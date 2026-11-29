@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (x *Sessions) Fork(_ context.Context, r *resource.SessionControl) (*resource.Session, error) {
+func (x *Sessions) Fork(_ context.Context, r *resource.SessionForkRequest) (*resource.Session, error) {
 	s := x.S
 	s.mu.Lock()
 	defer s.mu.Unlock()

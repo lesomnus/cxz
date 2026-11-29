@@ -17,7 +17,7 @@ func TestForkCopiesSettingsAndHistoryButKeepsIndependentSessions(t *testing.T) {
 			defer s.Close()
 			x := &Sessions{S: s}
 			source, _ := s.find(ref(id))
-			request := resource.SessionControl_builder{Ref: ref(id), RunId: proto.String(source.value.GetStatus().GetRunId()), ClientId: proto.String("fork-preview")}.Build()
+			request := resource.SessionForkRequest_builder{Ref: ref(id), RunId: proto.String(source.value.GetStatus().GetRunId()), ClientId: proto.String("fork-preview")}.Build()
 			original := proto.Clone(source.value)
 			child, err := x.Fork(t.Context(), request)
 			if err != nil {

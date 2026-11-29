@@ -22,7 +22,7 @@ service SessionService {
   rpc Resume(SessionControl) returns (Session);
   // Branch a settled conversation, retaining its project, account and settings.
   // client_id makes retries return the same child rather than creating another.
-  rpc Fork(SessionControl) returns (Session);
+  rpc Fork(SessionForkRequest) returns (Session);
   // Rebind a stopped session to another account of the same agent. The
   // conversation, its provider history and its settings stay with the session;
   // the new account may need its own login before the session runs again.
@@ -34,6 +34,11 @@ service SessionService {
   rpc Logs(SessionLogsRequest) returns (SessionLogsReply);
   // What this session takes up on disk, measured when asked.
   rpc Storage(SessionRef) returns (SessionStorageReply);
+  // A conversation in a form it can be restored from, and the restoring of one.
+  // The same frames travel both ways, so moving a session between connections
+  // and saving one to a file are one format rather than two.
+  rpc Export(SessionRef) returns (stream Archive);
+  rpc Import(stream Archive) returns (Session);
   rpc Permission(SessionPermissionRequest) returns (SessionReceipt);
   rpc Send(SessionSendRequest) returns (SessionReceipt);
   rpc Attach(SessionAttachRequest) returns (SessionAttachment);
@@ -169,6 +174,24 @@ message SessionSearchReply {
   SessionSearchSummary summary = 3;
 }
 message SessionControl { SessionRef ref = 1; string run_id = 2; string client_id = 3; }
+
+// Where a fork's child goes and what it is called. Everything after client_id
+// is optional, and empty means what a fork has always meant: the same project,
+// the same account, the parent's title, and a word the server picks.
+message SessionForkRequest {
+  SessionRef ref = 1;
+  string run_id = 2;
+  string client_id = 3;
+  // The child's project. Another project needs an account that can be used
+  // there, so the two are given together or not at all.
+  ProjectRef project = 4;
+  AccountRef account = 5;
+  // Shown, and inherited from the parent when empty: a fork of a conversation
+  // is still about whatever the conversation was about.
+  string name = 6;
+  // The handle in addresses. Empty takes an unused word, as a new session does.
+  string alias = 7;
+}
 message SessionSwitchAccountRequest { SessionRef ref = 1; AccountRef account = 2; }
 // cancel takes back the message waiting to be sent, instead of sending text.
 message SessionSendRequest { SessionRef ref = 1; string run_id = 2; string client_id = 3; string text = 4; bool cancel = 5; }
@@ -229,6 +252,85 @@ message SessionLogsReply { string text = 1; }
 // to look at before deciding a session has to be started over. The rest of the
 // profile is the agent's home, caches and temporary files, worth seeing when it
 // is unexpectedly the large part.
+// Order is target (import only), header, events, then files, then trailer.
+// Files come after the events because what an import has to decide -- whether
+// the conversation is settled, whether it has a provider identity, whether the
+// account it is placed on matches its binding -- is decidable from the header
+// and the events, and is better decided before several hundred megabytes move.
+//
+// A login is never in here: the files are the ones the archived conversation
+// owns, and a profile's credentials are not among them.
+message Archive {
+  oneof part {
+    ArchiveTarget target = 1;
+    ArchiveHeader header = 2;
+    ArchiveAccount account = 7;
+    ArchiveEvents events = 3;
+    ArchiveFile file = 4;
+    bytes chunk = 5;
+    ArchiveTrailer trailer = 6;
+  }
+}
+
+// Where the child is placed. An import supplies it and an export never does, so
+// one archive can be restored onto any project and account.
+message ArchiveTarget {
+  ProjectRef project = 1;
+  AccountRef account = 2;
+  string client_id = 3;
+  string name = 4;
+  string alias = 5;
+}
+
+// Declared so an import can refuse before the bytes move; the events that
+// follow are what prove it.
+message ArchiveHeader {
+  uint32 version = 1;
+  bytes manifest = 2;
+  string vendor_id = 3;
+  uint64 last_seq = 4;
+  string state = 5;
+  uint64 events = 6;
+  uint64 files = 7;
+  uint64 bytes = 8;
+}
+
+// The account the conversation was running on, so that the arriving side can
+// make it exist without being asked to. What makes this worth carrying is the
+// pin: without it the first login over there picks whichever provider account
+// the browser happened to be signed in to and remembers that one.
+//
+// No credential. Claude logs in per session profile and Codex once per
+// installation, so there is nothing here to copy even if it were wanted; what
+// arrives is a name, a login shape and which provider account it means.
+message ArchiveAccount {
+  string alias = 1;
+  string name = 2;
+  string desc = 3;
+  string agent = 4;
+  string auth_backend = 5;
+  string login_identity = 6;
+}
+
+// Records as the conversation's own store keeps them, so there is no second
+// encoding of a conversation to keep in step with the first.
+message ArchiveEvents { repeated bytes events = 1; }
+
+// Path is relative to the conversation's history folder, so an import writes it
+// under its own account's. Digest names the file that arrived wrong.
+message ArchiveFile {
+  string path = 1;
+  uint64 size = 2;
+  bytes digest = 3;
+}
+
+// Its absence is how a truncated archive is told from a complete one.
+message ArchiveTrailer {
+  uint64 events = 1;
+  uint64 files = 2;
+  bytes digest = 3;
+}
+
 message SessionStorageReply {
   int64 journal_bytes = 1;
   int64 provider_bytes = 2;

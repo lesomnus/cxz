@@ -16,9 +16,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/resource"
 )
 
 // Version is the archive the current binary writes. An import refuses what it
@@ -35,13 +35,13 @@ const chunk = 1 << 20
 // move it in the shape the other will write it.
 const EventBatch = 2048
 
-type Sink func(*api.ArchiveFrame) error
+type Sink func(*resource.Archive) error
 
 // Write streams one session's conversation and the provider files that belong
 // to the conversation being archived. The events come first because what an
 // import has to decide is decidable from them, and the files are the part worth
 // deciding before.
-func Write(ctx context.Context, root string, session core.Session, snapshot core.Snapshot, events []core.Event, send Sink) error {
+func Write(ctx context.Context, root string, session core.Session, snapshot core.Snapshot, events []core.Event, account *resource.ArchiveAccount, send Sink) error {
 	manifest, err := json.Marshal(session)
 	if err != nil {
 		return err
@@ -51,28 +51,29 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 		return err
 	}
 	digest := sha256.New()
-	emit := func(frame *api.ArchiveFrame) error {
+	emit := func(frame *resource.Archive) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		mix(digest, frame)
 		return send(frame)
 	}
-	if err = emit(&api.ArchiveFrame{Part: &api.ArchiveFrame_Header{Header: &api.ArchiveHeader{
-		Version:  Version,
-		Manifest: manifest,
-		VendorId: snapshot.VendorID,
-		LastSeq:  snapshot.LastSeq,
-		State:    snapshot.State,
-		Events:   uint64(len(events)),
-		Files:    uint64(len(files)),
-		Bytes:    total,
-	}}}); err != nil {
+	version, vendor, last, state := uint32(Version), snapshot.VendorID, snapshot.LastSeq, snapshot.State
+	count, fileCount := uint64(len(events)), uint64(len(files))
+	if err = emit(resource.Archive_builder{Header: resource.ArchiveHeader_builder{
+		Version: &version, Manifest: manifest, VendorId: &vendor, LastSeq: &last,
+		State: &state, Events: &count, Files: &fileCount, Bytes: &total,
+	}.Build()}.Build()); err != nil {
 		return err
+	}
+	if account != nil {
+		if err = emit(resource.Archive_builder{Account: account}.Build()); err != nil {
+			return err
+		}
 	}
 	for start := 0; start < len(events); start += EventBatch {
 		batch := events[start:min(start+EventBatch, len(events))]
-		out := &api.ArchiveEvents{Events: make([][]byte, 0, len(batch))}
+		records := make([][]byte, 0, len(batch))
 		for i := range batch {
 			// The store's own encoding, so the archive and the store say the
 			// same thing about a record.
@@ -80,9 +81,9 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 			if err != nil {
 				return err
 			}
-			out.Events = append(out.Events, record)
+			records = append(records, record)
 		}
-		if err = emit(&api.ArchiveFrame{Part: &api.ArchiveFrame_Events{Events: out}}); err != nil {
+		if err = emit(resource.Archive_builder{Events: resource.ArchiveEvents_builder{Events: records}.Build()}.Build()); err != nil {
 			return err
 		}
 	}
@@ -91,11 +92,9 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 			return err
 		}
 	}
-	return emit(&api.ArchiveFrame{Part: &api.ArchiveFrame_Trailer{Trailer: &api.ArchiveTrailer{
-		Events: uint64(len(events)),
-		Files:  uint64(len(files)),
-		Digest: digest.Sum(nil),
-	}}})
+	return emit(resource.Archive_builder{Trailer: resource.ArchiveTrailer_builder{
+		Events: &count, Files: &fileCount, Digest: digest.Sum(nil),
+	}.Build()}.Build())
 }
 
 type sourceFile struct {
@@ -165,7 +164,7 @@ func Wanted(relative, vendor string) bool {
 	return name == vendor+".jsonl" || strings.HasSuffix(name, "-"+vendor+".jsonl")
 }
 
-func writeFile(ctx context.Context, file sourceFile, emit func(*api.ArchiveFrame) error) error {
+func writeFile(ctx context.Context, file sourceFile, emit func(*resource.Archive) error) error {
 	in, err := os.Open(file.path)
 	if err != nil {
 		return err
@@ -193,13 +192,13 @@ func writeFile(ctx context.Context, file sourceFile, emit func(*api.ArchiveFrame
 			return readErr
 		}
 	}
-	if err = emit(&api.ArchiveFrame{Part: &api.ArchiveFrame_File{File: &api.ArchiveFile{
-		Path: file.relative, Size: sent, Digest: content.Sum(nil),
-	}}}); err != nil {
+	if err = emit(resource.Archive_builder{File: resource.ArchiveFile_builder{
+		Path: &file.relative, Size: &sent, Digest: content.Sum(nil),
+	}.Build()}.Build()); err != nil {
 		return err
 	}
 	for _, piece := range chunks {
-		if err = emit(&api.ArchiveFrame{Part: &api.ArchiveFrame_Chunk{Chunk: piece}}); err != nil {
+		if err = emit(resource.Archive_builder{Chunk: piece}.Build()); err != nil {
 			return err
 		}
 	}
@@ -210,22 +209,29 @@ func writeFile(ctx context.Context, file sourceFile, emit func(*api.ArchiveFrame
 // mix folds a frame into the archive's digest. Only what identifies a frame and
 // what it carries is mixed, so the digest says the same thing about an archive
 // that travelled a link and one that was written to a file.
-func mix(h hash.Hash, frame *api.ArchiveFrame) {
-	switch part := frame.Part.(type) {
-	case *api.ArchiveFrame_Header:
-		fmt.Fprintf(h, "header\x00%d\x00%s\x00%d\x00%s\x00%d\x00%d\x00%d\x00", part.Header.Version, part.Header.VendorId, part.Header.LastSeq, part.Header.State, part.Header.Events, part.Header.Files, part.Header.Bytes)
-		h.Write(part.Header.Manifest)
-	case *api.ArchiveFrame_Events:
-		fmt.Fprintf(h, "events\x00%d\x00", len(part.Events.Events))
-		for _, record := range part.Events.Events {
+func mix(h hash.Hash, frame *resource.Archive) {
+	switch frame.WhichPart() {
+	case resource.Archive_Header_case:
+		header := frame.GetHeader()
+		fmt.Fprintf(h, "header\x00%d\x00%s\x00%d\x00%s\x00%d\x00%d\x00%d\x00", header.GetVersion(), header.GetVendorId(), header.GetLastSeq(), header.GetState(), header.GetEvents(), header.GetFiles(), header.GetBytes())
+		h.Write(header.GetManifest())
+	case resource.Archive_Events_case:
+		records := frame.GetEvents().GetEvents()
+		fmt.Fprintf(h, "events\x00%d\x00", len(records))
+		for _, record := range records {
 			fmt.Fprintf(h, "%d\x00", len(record))
 			h.Write(record)
 		}
-	case *api.ArchiveFrame_File:
-		fmt.Fprintf(h, "file\x00%s\x00%d\x00", part.File.Path, part.File.Size)
-		h.Write(part.File.Digest)
-	case *api.ArchiveFrame_Chunk:
-		fmt.Fprintf(h, "chunk\x00%d\x00", len(part.Chunk))
-		h.Write(part.Chunk)
+	case resource.Archive_Account_case:
+		a := frame.GetAccount()
+		fmt.Fprintf(h, "account\x00%s\x00%s\x00%s\x00%s\x00%s\x00%s\x00", a.GetAlias(), a.GetName(), a.GetDesc(), a.GetAgent(), a.GetAuthBackend(), a.GetLoginIdentity())
+	case resource.Archive_File_case:
+		file := frame.GetFile()
+		fmt.Fprintf(h, "file\x00%s\x00%d\x00", file.GetPath(), file.GetSize())
+		h.Write(file.GetDigest())
+	case resource.Archive_Chunk_case:
+		chunk := frame.GetChunk()
+		fmt.Fprintf(h, "chunk\x00%d\x00", len(chunk))
+		h.Write(chunk)
 	}
 }

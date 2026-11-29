@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/resource"
 )
 
 // Read assembles an archive as its frames arrive and hands the result to
@@ -22,8 +22,11 @@ import (
 // restored until the header and the events agree with each other.
 type Read struct {
 	// Target is the first frame of an import and says where the child goes.
-	Target *api.ArchiveTarget
-	Header *api.ArchiveHeader
+	Target *resource.ArchiveTarget
+	Header *resource.ArchiveHeader
+	// Account is what the conversation was running on, carried so the arriving
+	// side can make it exist pinned rather than let a login pin it.
+	Account *resource.ArchiveAccount
 	// Session is the manifest the archive describes, before any placement.
 	Session core.Session
 	Events  []core.Event
@@ -115,7 +118,7 @@ func copyTree(ctx context.Context, from, to string) error {
 	})
 }
 
-func (r *Read) Frame(ctx context.Context, frame *api.ArchiveFrame) error {
+func (r *Read) Frame(ctx context.Context, frame *resource.Archive) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -123,38 +126,47 @@ func (r *Read) Frame(ctx context.Context, frame *api.ArchiveFrame) error {
 		return fmt.Errorf("archive continues past its trailer")
 	}
 	mix(r.digest, frame)
-	switch part := frame.Part.(type) {
-	case *api.ArchiveFrame_Target:
+	switch frame.WhichPart() {
+	case resource.Archive_Target_case:
 		if r.Header != nil || r.Target != nil {
 			return fmt.Errorf("archive target must come first and once")
 		}
-		r.Target = part.Target
-	case *api.ArchiveFrame_Header:
+		r.Target = frame.GetTarget()
+	case resource.Archive_Header_case:
 		if r.Header != nil {
 			return fmt.Errorf("archive has more than one header")
 		}
-		if part.Header.GetVersion() != Version {
-			return fmt.Errorf("archive version %d cannot be read by this build", part.Header.GetVersion())
+		header := frame.GetHeader()
+		if header.GetVersion() != Version {
+			return fmt.Errorf("archive version %d cannot be read by this build", header.GetVersion())
 		}
-		if err := json.Unmarshal(part.Header.GetManifest(), &r.Session); err != nil {
+		if err := json.Unmarshal(header.GetManifest(), &r.Session); err != nil {
 			return fmt.Errorf("archive manifest: %w", err)
 		}
-		r.Header = part.Header
-	case *api.ArchiveFrame_Events:
+		r.Header = header
+	case resource.Archive_Account_case:
+		if r.Header == nil {
+			return fmt.Errorf("archive account arrived before its header")
+		}
+		if len(r.Events) > 0 {
+			return fmt.Errorf("archive account arrived after its events")
+		}
+		r.Account = frame.GetAccount()
+	case resource.Archive_Events_case:
 		if r.Header == nil {
 			return fmt.Errorf("archive events arrived before its header")
 		}
 		if r.current != nil || r.files > 0 {
 			return fmt.Errorf("archive events arrived after its files")
 		}
-		for _, record := range part.Events.GetEvents() {
+		for _, record := range frame.GetEvents().GetEvents() {
 			var event core.Event
 			if err := json.Unmarshal(record, &event); err != nil {
 				return fmt.Errorf("archive event: %w", err)
 			}
 			r.Events = append(r.Events, event)
 		}
-	case *api.ArchiveFrame_File:
+	case resource.Archive_File_case:
 		if err := r.closeCurrent(); err != nil {
 			return err
 		}
@@ -164,7 +176,8 @@ func (r *Read) Frame(ctx context.Context, frame *api.ArchiveFrame) error {
 		if r.folder == "" {
 			return fmt.Errorf("archive files arrived with nowhere to stage them")
 		}
-		relative, err := safeRelative(part.File.GetPath())
+		file := frame.GetFile()
+		relative, err := safeRelative(file.GetPath())
 		if err != nil {
 			return err
 		}
@@ -176,32 +189,34 @@ func (r *Read) Frame(ctx context.Context, frame *api.ArchiveFrame) error {
 		if err != nil {
 			return err
 		}
-		r.current = &openFile{path: path, file: out, content: sha256.New(), want: part.File.GetDigest(), size: part.File.GetSize()}
+		r.current = &openFile{path: path, file: out, content: sha256.New(), want: file.GetDigest(), size: file.GetSize()}
 		r.files++
-	case *api.ArchiveFrame_Chunk:
+	case resource.Archive_Chunk_case:
+		chunk := frame.GetChunk()
 		if r.current == nil {
 			return fmt.Errorf("archive chunk belongs to no file")
 		}
-		if r.current.written+uint64(len(part.Chunk)) > r.current.size {
+		if r.current.written+uint64(len(chunk)) > r.current.size {
 			return fmt.Errorf("archive file %s is longer than it declared", r.current.path)
 		}
-		if _, err := r.current.file.Write(part.Chunk); err != nil {
+		if _, err := r.current.file.Write(chunk); err != nil {
 			return err
 		}
-		r.current.content.Write(part.Chunk)
-		r.current.written += uint64(len(part.Chunk))
-	case *api.ArchiveFrame_Trailer:
+		r.current.content.Write(chunk)
+		r.current.written += uint64(len(chunk))
+	case resource.Archive_Trailer_case:
 		if err := r.closeCurrent(); err != nil {
 			return err
 		}
 		if r.Header == nil {
 			return fmt.Errorf("archive ended without a header")
 		}
-		if part.Trailer.GetEvents() != uint64(len(r.Events)) {
-			return fmt.Errorf("archive carried %d events and declared %d", len(r.Events), part.Trailer.GetEvents())
+		trailer := frame.GetTrailer()
+		if trailer.GetEvents() != uint64(len(r.Events)) {
+			return fmt.Errorf("archive carried %d events and declared %d", len(r.Events), trailer.GetEvents())
 		}
-		if part.Trailer.GetFiles() != uint64(r.files) {
-			return fmt.Errorf("archive carried %d files and declared %d", r.files, part.Trailer.GetFiles())
+		if trailer.GetFiles() != uint64(r.files) {
+			return fmt.Errorf("archive carried %d files and declared %d", r.files, trailer.GetFiles())
 		}
 		r.done = true
 	default:

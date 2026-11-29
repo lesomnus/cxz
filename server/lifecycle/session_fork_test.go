@@ -50,7 +50,7 @@ func TestForkResolvesSourceAndPublishesChildWithSameResourceEdges(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	child, err := stack.Session().Fork(t.Context(), resource.SessionControl_builder{Ref: resource.SessionRef_builder{Alias: ptr(source.GetAlias())}.Build(), RunId: ptr("parent-run"), ClientId: ptr("fork-key")}.Build())
+	child, err := stack.Session().Fork(t.Context(), resource.SessionForkRequest_builder{Ref: resource.SessionRef_builder{Alias: ptr(source.GetAlias())}.Build(), RunId: ptr("parent-run"), ClientId: ptr("fork-key")}.Build())
 	if err != nil {
 		t.Fatal(err)
 	}

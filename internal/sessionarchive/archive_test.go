@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
 	"github.com/lesomnus/cxz/internal/sessionfork"
 	"github.com/lesomnus/cxz/internal/supervisor"
+	"github.com/lesomnus/cxz/resource"
 )
 
 func init() { sessionarchive.Replay = supervisor.Replay }
@@ -27,8 +27,8 @@ func TestArchiveRestoresAConversationIntoAnotherInstallation(t *testing.T) {
 			source, session, events := sourceInstallation(t, agent)
 			snapshot := supervisor.Replay(events)
 
-			var frames []*api.ArchiveFrame
-			if err := sessionarchive.Write(context.Background(), source, session, snapshot, events, func(f *api.ArchiveFrame) error {
+			var frames []*resource.Archive
+			if err := sessionarchive.Write(context.Background(), source, session, snapshot, events, archivedAccount(), func(f *resource.Archive) error {
 				frames = append(frames, f)
 				return nil
 			}); err != nil {
@@ -63,6 +63,15 @@ func TestArchiveRestoresAConversationIntoAnotherInstallation(t *testing.T) {
 			restored, err := read.Accept()
 			if err != nil {
 				t.Fatal(err)
+			}
+			// The account came along so the arriving side can make it exist
+			// already pinned, rather than let its first login pin whatever it
+			// reaches. No credential is in it; there is no field for one.
+			if read.Account == nil || read.Account.GetAlias() != "work" {
+				t.Fatal("the account did not cross", read.Account)
+			}
+			if read.Account.GetLoginIdentity() != "a-pinned-provider-account" {
+				t.Fatal("the pin did not cross", read.Account.GetLoginIdentity())
 			}
 			if restored.VendorID != snapshot.VendorID || restored.LastSeq != snapshot.LastSeq {
 				t.Fatal("the archive did not carry the conversation's state", restored)
@@ -122,14 +131,17 @@ func TestArchiveCarriesNoCredential(t *testing.T) {
 	source, session, events := sourceInstallation(t, "claude")
 	var paths []string
 	var blobs [][]byte
-	if err := sessionarchive.Write(context.Background(), source, session, supervisor.Replay(events), events, func(f *api.ArchiveFrame) error {
-		switch part := f.Part.(type) {
-		case *api.ArchiveFrame_File:
-			paths = append(paths, part.File.GetPath())
-		case *api.ArchiveFrame_Chunk:
-			blobs = append(blobs, part.Chunk)
-		case *api.ArchiveFrame_Header:
-			blobs = append(blobs, part.Header.GetManifest())
+	if err := sessionarchive.Write(context.Background(), source, session, supervisor.Replay(events), events, archivedAccount(), func(f *resource.Archive) error {
+		switch f.WhichPart() {
+		case resource.Archive_File_case:
+			paths = append(paths, f.GetFile().GetPath())
+		case resource.Archive_Chunk_case:
+			blobs = append(blobs, f.GetChunk())
+		case resource.Archive_Header_case:
+			blobs = append(blobs, f.GetHeader().GetManifest())
+		case resource.Archive_Account_case:
+			a := f.GetAccount()
+			blobs = append(blobs, []byte(a.GetAlias()+a.GetName()+a.GetDesc()+a.GetAgent()+a.GetAuthBackend()+a.GetLoginIdentity()))
 		}
 		return nil
 	}); err != nil {
@@ -153,9 +165,9 @@ func TestArchiveCarriesNoCredential(t *testing.T) {
 func TestArchiveRefusesWhatDoesNotAddUp(t *testing.T) {
 	source, session, events := sourceInstallation(t, "claude")
 	snapshot := supervisor.Replay(events)
-	collect := func() []*api.ArchiveFrame {
-		var frames []*api.ArchiveFrame
-		if err := sessionarchive.Write(context.Background(), source, session, snapshot, events, func(f *api.ArchiveFrame) error {
+	collect := func() []*resource.Archive {
+		var frames []*resource.Archive
+		if err := sessionarchive.Write(context.Background(), source, session, snapshot, events, archivedAccount(), func(f *resource.Archive) error {
 			frames = append(frames, f)
 			return nil
 		}); err != nil {
@@ -163,7 +175,7 @@ func TestArchiveRefusesWhatDoesNotAddUp(t *testing.T) {
 		}
 		return frames
 	}
-	feed := func(t *testing.T, frames []*api.ArchiveFrame, folder string) (*sessionarchive.Read, error) {
+	feed := func(t *testing.T, frames []*resource.Archive, folder string) (*sessionarchive.Read, error) {
 		read := sessionarchive.NewRead()
 		read.Stage(folder)
 		for _, f := range frames {
@@ -182,7 +194,7 @@ func TestArchiveRefusesWhatDoesNotAddUp(t *testing.T) {
 	})
 	t.Run("declared more events than it carried", func(t *testing.T) {
 		frames := collect()
-		frames[0].GetHeader().Events += 1
+		frames[0].GetHeader().SetEvents(frames[0].GetHeader().GetEvents() + 1)
 		read, err := feed(t, frames, filepath.Join(t.TempDir(), "staged"))
 		if err != nil {
 			t.Fatal(err)
@@ -193,7 +205,7 @@ func TestArchiveRefusesWhatDoesNotAddUp(t *testing.T) {
 	})
 	t.Run("declared a provider conversation it does not have", func(t *testing.T) {
 		frames := collect()
-		frames[0].GetHeader().VendorId = "someone-else"
+		frames[0].GetHeader().SetVendorId("someone-else")
 		read, err := feed(t, frames, filepath.Join(t.TempDir(), "staged"))
 		if err != nil {
 			t.Fatal(err)
@@ -236,9 +248,10 @@ func TestArchiveRefusesWhatDoesNotAddUp(t *testing.T) {
 		if err := read.Frame(context.Background(), header); err != nil {
 			t.Fatal(err)
 		}
-		err := read.Frame(context.Background(), &api.ArchiveFrame{Part: &api.ArchiveFrame_File{
-			File: &api.ArchiveFile{Path: "../escape.jsonl", Size: 1},
-		}})
+		escape, size := "../escape.jsonl", uint64(1)
+		err := read.Frame(context.Background(), resource.Archive_builder{
+			File: resource.ArchiveFile_builder{Path: &escape, Size: &size}.Build(),
+		}.Build())
 		if err == nil {
 			t.Fatal("a path outside the folder was accepted")
 		}
@@ -299,4 +312,12 @@ func sourceInstallation(t *testing.T, agent string) (string, core.Session, []cor
 		events[i].TimeMS = int64(1000 + i)
 	}
 	return root, session, events
+}
+
+func archivedAccount() *resource.ArchiveAccount {
+	alias, name, agent := "work", "Work", "claude"
+	backend, pin := accounts.ProjectLocalOAuth, "a-pinned-provider-account"
+	return resource.ArchiveAccount_builder{
+		Alias: &alias, Name: &name, Agent: &agent, AuthBackend: &backend, LoginIdentity: &pin,
+	}.Build()
 }

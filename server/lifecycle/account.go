@@ -203,7 +203,16 @@ func (s AccountServer) Add(ctx context.Context, r *resource.AccountAddRequest) (
 	if err != nil {
 		return nil, err
 	}
-	a, err := store.Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, key), Alias: r.GetAlias(), Name: name, Desc: r.GetDesc(), Agent: r.GetAgent(), AuthBackend: backend.Info().ID}.Build())
+	// A pin may arrive with the account. That is how the same account is made
+	// to exist on another connection: the alias and what provider account it
+	// means travel together, so a login there is measured against the same one
+	// from its first attempt rather than pinning whatever it happened to reach.
+	// Nothing else about an account crosses -- a credential never does.
+	//
+	// Carried at creation rather than patched after it, so there is no moment
+	// where the account exists unpinned and a login could claim it.
+	identity := r.GetLoginIdentity()
+	a, err := store.Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, key), Alias: r.GetAlias(), Name: name, Desc: r.GetDesc(), Agent: r.GetAgent(), AuthBackend: backend.Info().ID, LoginIdentity: &identity}.Build())
 	if err != nil {
 		return nil, err
 	}
@@ -246,20 +255,45 @@ func (s AccountServer) Patch(ctx context.Context, r *resource.AccountPatchReques
 func (s AccountServer) Apply(context.Context, *resource.AccountApplyRequest) (*resource.Account, error) {
 	return nil, closed()
 }
-func (s Layer) ensureAccount(ctx context.Context, alias, agent, backend string) error {
+
+// A pin may be supplied, and is when an account arrives with a conversation
+// from another connection. Without one this creates an account pinned to
+// nothing, which is right for the paths that recover an account from a session
+// that already mentions it -- and wrong for an arriving conversation, whose
+// first login would then pin whichever provider account it reached.
+func (s Layer) ensureAccount(ctx context.Context, alias, agent, backend string, pin ...string) error {
 	if alias == "" {
 		return nil
 	}
 	if _, err := accounts.Resolve(agent, backend); err != nil {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
+	identity := ""
+	if len(pin) > 0 {
+		identity = pin[0]
+	}
 	v, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: runtimeAccountRef(alias), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
 	if status.Code(err) == codes.NotFound {
-		_, err = s.Next().Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, alias), Alias: alias, Name: alias, Agent: agent, AuthBackend: backend}.Build())
+		_, err = s.Next().Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, alias), Alias: alias, Name: alias, Agent: agent, AuthBackend: backend, LoginIdentity: &identity}.Build())
 		return err
 	}
-	if err == nil && (v.GetAgent() != agent || v.GetAuthBackend() != backend) {
+	if err != nil {
+		return err
+	}
+	if v.GetAgent() != agent || v.GetAuthBackend() != backend {
 		return status.Error(codes.FailedPrecondition, "account agent mismatch")
 	}
+	if identity == "" || v.GetLoginIdentity() == identity {
+		return nil
+	}
+	if v.GetLoginIdentity() != "" {
+		// The one case that cannot be settled here: this connection's account
+		// of that name is a different provider account. Saying so is better
+		// than placing a conversation on a login it did not come from.
+		return status.Error(codes.FailedPrecondition, "this connection's account "+alias+" is a different provider account; unpin it there or choose another account")
+	}
+	_, err = s.Next().Account().Patch(ctx, resource.AccountPatchRequest_builder{
+		Ref: runtimeAccountRef(alias), LoginIdentity: &identity, DateUpdated: v.GetDateUpdated(),
+	}.Build())
 	return err
 }

@@ -3852,6 +3852,266 @@ func (b0 SessionControl_builder) Build() *SessionControl {
 	return m0
 }
 
+// Where a fork's child goes and what it is called. Everything after client_id
+// is optional, and empty means what a fork has always meant: the same project,
+// the same account, the parent's title, and a word the server picks.
+type SessionForkRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref         *SessionRef            `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_RunId       *string                `protobuf:"bytes,2,opt,name=run_id,json=runId"`
+	xxx_hidden_ClientId    *string                `protobuf:"bytes,3,opt,name=client_id,json=clientId"`
+	xxx_hidden_Project     *ProjectRef            `protobuf:"bytes,4,opt,name=project"`
+	xxx_hidden_Account     *AccountRef            `protobuf:"bytes,5,opt,name=account"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,6,opt,name=name"`
+	xxx_hidden_Alias       *string                `protobuf:"bytes,7,opt,name=alias"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SessionForkRequest) Reset() {
+	*x = SessionForkRequest{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionForkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionForkRequest) ProtoMessage() {}
+
+func (x *SessionForkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SessionForkRequest) GetRef() *SessionRef {
+	if x != nil {
+		return x.xxx_hidden_Ref
+	}
+	return nil
+}
+
+func (x *SessionForkRequest) GetRunId() string {
+	if x != nil {
+		if x.xxx_hidden_RunId != nil {
+			return *x.xxx_hidden_RunId
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SessionForkRequest) GetClientId() string {
+	if x != nil {
+		if x.xxx_hidden_ClientId != nil {
+			return *x.xxx_hidden_ClientId
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SessionForkRequest) GetProject() *ProjectRef {
+	if x != nil {
+		return x.xxx_hidden_Project
+	}
+	return nil
+}
+
+func (x *SessionForkRequest) GetAccount() *AccountRef {
+	if x != nil {
+		return x.xxx_hidden_Account
+	}
+	return nil
+}
+
+func (x *SessionForkRequest) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SessionForkRequest) GetAlias() string {
+	if x != nil {
+		if x.xxx_hidden_Alias != nil {
+			return *x.xxx_hidden_Alias
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SessionForkRequest) SetRef(v *SessionRef) {
+	x.xxx_hidden_Ref = v
+}
+
+func (x *SessionForkRequest) SetRunId(v string) {
+	x.xxx_hidden_RunId = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+}
+
+func (x *SessionForkRequest) SetClientId(v string) {
+	x.xxx_hidden_ClientId = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
+}
+
+func (x *SessionForkRequest) SetProject(v *ProjectRef) {
+	x.xxx_hidden_Project = v
+}
+
+func (x *SessionForkRequest) SetAccount(v *AccountRef) {
+	x.xxx_hidden_Account = v
+}
+
+func (x *SessionForkRequest) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 7)
+}
+
+func (x *SessionForkRequest) SetAlias(v string) {
+	x.xxx_hidden_Alias = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
+}
+
+func (x *SessionForkRequest) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Ref != nil
+}
+
+func (x *SessionForkRequest) HasRunId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SessionForkRequest) HasClientId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *SessionForkRequest) HasProject() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Project != nil
+}
+
+func (x *SessionForkRequest) HasAccount() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Account != nil
+}
+
+func (x *SessionForkRequest) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *SessionForkRequest) HasAlias() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
+func (x *SessionForkRequest) ClearRef() {
+	x.xxx_hidden_Ref = nil
+}
+
+func (x *SessionForkRequest) ClearRunId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_RunId = nil
+}
+
+func (x *SessionForkRequest) ClearClientId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_ClientId = nil
+}
+
+func (x *SessionForkRequest) ClearProject() {
+	x.xxx_hidden_Project = nil
+}
+
+func (x *SessionForkRequest) ClearAccount() {
+	x.xxx_hidden_Account = nil
+}
+
+func (x *SessionForkRequest) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *SessionForkRequest) ClearAlias() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_Alias = nil
+}
+
+type SessionForkRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Ref      *SessionRef
+	RunId    *string
+	ClientId *string
+	// The child's project. Another project needs an account that can be used
+	// there, so the two are given together or not at all.
+	Project *ProjectRef
+	Account *AccountRef
+	// Shown, and inherited from the parent when empty: a fork of a conversation
+	// is still about whatever the conversation was about.
+	Name *string
+	// The handle in addresses. Empty takes an unused word, as a new session does.
+	Alias *string
+}
+
+func (b0 SessionForkRequest_builder) Build() *SessionForkRequest {
+	m0 := &SessionForkRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Ref = b.Ref
+	if b.RunId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		x.xxx_hidden_RunId = b.RunId
+	}
+	if b.ClientId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
+		x.xxx_hidden_ClientId = b.ClientId
+	}
+	x.xxx_hidden_Project = b.Project
+	x.xxx_hidden_Account = b.Account
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 7)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Alias != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		x.xxx_hidden_Alias = b.Alias
+	}
+	return m0
+}
+
 type SessionSwitchAccountRequest struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref     *SessionRef            `protobuf:"bytes,1,opt,name=ref"`
@@ -3862,7 +4122,7 @@ type SessionSwitchAccountRequest struct {
 
 func (x *SessionSwitchAccountRequest) Reset() {
 	*x = SessionSwitchAccountRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[22]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3874,7 +4134,7 @@ func (x *SessionSwitchAccountRequest) String() string {
 func (*SessionSwitchAccountRequest) ProtoMessage() {}
 
 func (x *SessionSwitchAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[22]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3957,7 +4217,7 @@ type SessionReceipt struct {
 
 func (x *SessionReceipt) Reset() {
 	*x = SessionReceipt{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[23]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3969,7 +4229,7 @@ func (x *SessionReceipt) String() string {
 func (*SessionReceipt) ProtoMessage() {}
 
 func (x *SessionReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[23]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4070,7 +4330,7 @@ type SessionCopyAgentDataRequest struct {
 
 func (x *SessionCopyAgentDataRequest) Reset() {
 	*x = SessionCopyAgentDataRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[24]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4082,7 +4342,7 @@ func (x *SessionCopyAgentDataRequest) String() string {
 func (*SessionCopyAgentDataRequest) ProtoMessage() {}
 
 func (x *SessionCopyAgentDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[24]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4229,7 +4489,7 @@ type SessionReadAgentDataRequest struct {
 
 func (x *SessionReadAgentDataRequest) Reset() {
 	*x = SessionReadAgentDataRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[25]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4241,7 +4501,7 @@ func (x *SessionReadAgentDataRequest) String() string {
 func (*SessionReadAgentDataRequest) ProtoMessage() {}
 
 func (x *SessionReadAgentDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[25]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4331,7 +4591,7 @@ type SessionReadAgentDataReply struct {
 
 func (x *SessionReadAgentDataReply) Reset() {
 	*x = SessionReadAgentDataReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[26]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4343,7 +4603,7 @@ func (x *SessionReadAgentDataReply) String() string {
 func (*SessionReadAgentDataReply) ProtoMessage() {}
 
 func (x *SessionReadAgentDataReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[26]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4410,7 +4670,7 @@ type SessionLogsRequest struct {
 
 func (x *SessionLogsRequest) Reset() {
 	*x = SessionLogsRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[27]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4422,7 +4682,7 @@ func (x *SessionLogsRequest) String() string {
 func (*SessionLogsRequest) ProtoMessage() {}
 
 func (x *SessionLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[27]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4509,7 +4769,7 @@ type SessionLogsReply struct {
 
 func (x *SessionLogsReply) Reset() {
 	*x = SessionLogsReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[28]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4521,7 +4781,7 @@ func (x *SessionLogsReply) String() string {
 func (*SessionLogsReply) ProtoMessage() {}
 
 func (x *SessionLogsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[28]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4576,12 +4836,6 @@ func (b0 SessionLogsReply_builder) Build() *SessionLogsReply {
 	return m0
 }
 
-// Told apart by who decides that it grows. The journal is cxz's own, and a
-// retention policy can reach it. The provider's transcripts are the agent's,
-// grow with every turn, and nothing in cxz prunes them -- which is the number
-// to look at before deciding a session has to be started over. The rest of the
-// profile is the agent's home, caches and temporary files, worth seeing when it
-// is unexpectedly the large part.
 type SessionStorageReply struct {
 	state                    protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_JournalBytes  int64                  `protobuf:"varint,1,opt,name=journal_bytes,json=journalBytes"`
@@ -4596,7 +4850,7 @@ type SessionStorageReply struct {
 
 func (x *SessionStorageReply) Reset() {
 	*x = SessionStorageReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[29]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4608,7 +4862,7 @@ func (x *SessionStorageReply) String() string {
 func (*SessionStorageReply) ProtoMessage() {}
 
 func (x *SessionStorageReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[29]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4747,6 +5001,1494 @@ func (b0 SessionStorageReply_builder) Build() *SessionStorageReply {
 	return m0
 }
 
+// Told apart by who decides that it grows. The journal is cxz's own, and a
+// retention policy can reach it. The provider's transcripts are the agent's,
+// grow with every turn, and nothing in cxz prunes them -- which is the number
+// to look at before deciding a session has to be started over. The rest of the
+// profile is the agent's home, caches and temporary files, worth seeing when it
+// is unexpectedly the large part.
+// Order is target (import only), header, events, then files, then trailer.
+// Files come after the events because what an import has to decide -- whether
+// the conversation is settled, whether it has a provider identity, whether the
+// account it is placed on matches its binding -- is decidable from the header
+// and the events, and is better decided before several hundred megabytes move.
+//
+// A login is never in here: the files are the ones the archived conversation
+// owns, and a profile's credentials are not among them.
+type Archive struct {
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Part isArchive_Part         `protobuf_oneof:"part"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Archive) Reset() {
+	*x = Archive{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Archive) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Archive) ProtoMessage() {}
+
+func (x *Archive) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *Archive) GetTarget() *ArchiveTarget {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_Target); ok {
+			return x.Target
+		}
+	}
+	return nil
+}
+
+func (x *Archive) GetHeader() *ArchiveHeader {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_Header); ok {
+			return x.Header
+		}
+	}
+	return nil
+}
+
+func (x *Archive) GetAccount() *ArchiveAccount {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_Account); ok {
+			return x.Account
+		}
+	}
+	return nil
+}
+
+func (x *Archive) GetEvents() *ArchiveEvents {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_Events); ok {
+			return x.Events
+		}
+	}
+	return nil
+}
+
+func (x *Archive) GetFile() *ArchiveFile {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_File); ok {
+			return x.File
+		}
+	}
+	return nil
+}
+
+func (x *Archive) GetChunk() []byte {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_Chunk); ok {
+			return x.Chunk
+		}
+	}
+	return nil
+}
+
+func (x *Archive) GetTrailer() *ArchiveTrailer {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Part.(*archive_Trailer); ok {
+			return x.Trailer
+		}
+	}
+	return nil
+}
+
+func (x *Archive) SetTarget(v *ArchiveTarget) {
+	if v == nil {
+		x.xxx_hidden_Part = nil
+		return
+	}
+	x.xxx_hidden_Part = &archive_Target{v}
+}
+
+func (x *Archive) SetHeader(v *ArchiveHeader) {
+	if v == nil {
+		x.xxx_hidden_Part = nil
+		return
+	}
+	x.xxx_hidden_Part = &archive_Header{v}
+}
+
+func (x *Archive) SetAccount(v *ArchiveAccount) {
+	if v == nil {
+		x.xxx_hidden_Part = nil
+		return
+	}
+	x.xxx_hidden_Part = &archive_Account{v}
+}
+
+func (x *Archive) SetEvents(v *ArchiveEvents) {
+	if v == nil {
+		x.xxx_hidden_Part = nil
+		return
+	}
+	x.xxx_hidden_Part = &archive_Events{v}
+}
+
+func (x *Archive) SetFile(v *ArchiveFile) {
+	if v == nil {
+		x.xxx_hidden_Part = nil
+		return
+	}
+	x.xxx_hidden_Part = &archive_File{v}
+}
+
+func (x *Archive) SetChunk(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Part = &archive_Chunk{v}
+}
+
+func (x *Archive) SetTrailer(v *ArchiveTrailer) {
+	if v == nil {
+		x.xxx_hidden_Part = nil
+		return
+	}
+	x.xxx_hidden_Part = &archive_Trailer{v}
+}
+
+func (x *Archive) HasPart() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Part != nil
+}
+
+func (x *Archive) HasTarget() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_Target)
+	return ok
+}
+
+func (x *Archive) HasHeader() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_Header)
+	return ok
+}
+
+func (x *Archive) HasAccount() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_Account)
+	return ok
+}
+
+func (x *Archive) HasEvents() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_Events)
+	return ok
+}
+
+func (x *Archive) HasFile() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_File)
+	return ok
+}
+
+func (x *Archive) HasChunk() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_Chunk)
+	return ok
+}
+
+func (x *Archive) HasTrailer() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Part.(*archive_Trailer)
+	return ok
+}
+
+func (x *Archive) ClearPart() {
+	x.xxx_hidden_Part = nil
+}
+
+func (x *Archive) ClearTarget() {
+	if _, ok := x.xxx_hidden_Part.(*archive_Target); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+func (x *Archive) ClearHeader() {
+	if _, ok := x.xxx_hidden_Part.(*archive_Header); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+func (x *Archive) ClearAccount() {
+	if _, ok := x.xxx_hidden_Part.(*archive_Account); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+func (x *Archive) ClearEvents() {
+	if _, ok := x.xxx_hidden_Part.(*archive_Events); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+func (x *Archive) ClearFile() {
+	if _, ok := x.xxx_hidden_Part.(*archive_File); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+func (x *Archive) ClearChunk() {
+	if _, ok := x.xxx_hidden_Part.(*archive_Chunk); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+func (x *Archive) ClearTrailer() {
+	if _, ok := x.xxx_hidden_Part.(*archive_Trailer); ok {
+		x.xxx_hidden_Part = nil
+	}
+}
+
+const Archive_Part_not_set_case case_Archive_Part = 0
+const Archive_Target_case case_Archive_Part = 1
+const Archive_Header_case case_Archive_Part = 2
+const Archive_Account_case case_Archive_Part = 7
+const Archive_Events_case case_Archive_Part = 3
+const Archive_File_case case_Archive_Part = 4
+const Archive_Chunk_case case_Archive_Part = 5
+const Archive_Trailer_case case_Archive_Part = 6
+
+func (x *Archive) WhichPart() case_Archive_Part {
+	if x == nil {
+		return Archive_Part_not_set_case
+	}
+	switch x.xxx_hidden_Part.(type) {
+	case *archive_Target:
+		return Archive_Target_case
+	case *archive_Header:
+		return Archive_Header_case
+	case *archive_Account:
+		return Archive_Account_case
+	case *archive_Events:
+		return Archive_Events_case
+	case *archive_File:
+		return Archive_File_case
+	case *archive_Chunk:
+		return Archive_Chunk_case
+	case *archive_Trailer:
+		return Archive_Trailer_case
+	default:
+		return Archive_Part_not_set_case
+	}
+}
+
+type Archive_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Fields of oneof xxx_hidden_Part:
+	Target  *ArchiveTarget
+	Header  *ArchiveHeader
+	Account *ArchiveAccount
+	Events  *ArchiveEvents
+	File    *ArchiveFile
+	Chunk   []byte
+	Trailer *ArchiveTrailer
+	// -- end of xxx_hidden_Part
+}
+
+func (b0 Archive_builder) Build() *Archive {
+	m0 := &Archive{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Target != nil {
+		x.xxx_hidden_Part = &archive_Target{b.Target}
+	}
+	if b.Header != nil {
+		x.xxx_hidden_Part = &archive_Header{b.Header}
+	}
+	if b.Account != nil {
+		x.xxx_hidden_Part = &archive_Account{b.Account}
+	}
+	if b.Events != nil {
+		x.xxx_hidden_Part = &archive_Events{b.Events}
+	}
+	if b.File != nil {
+		x.xxx_hidden_Part = &archive_File{b.File}
+	}
+	if b.Chunk != nil {
+		x.xxx_hidden_Part = &archive_Chunk{b.Chunk}
+	}
+	if b.Trailer != nil {
+		x.xxx_hidden_Part = &archive_Trailer{b.Trailer}
+	}
+	return m0
+}
+
+type case_Archive_Part protoreflect.FieldNumber
+
+func (x case_Archive_Part) String() string {
+	md := file_cxz_session_svc_g_proto_msgTypes[31].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isArchive_Part interface {
+	isArchive_Part()
+}
+
+type archive_Target struct {
+	Target *ArchiveTarget `protobuf:"bytes,1,opt,name=target,oneof"`
+}
+
+type archive_Header struct {
+	Header *ArchiveHeader `protobuf:"bytes,2,opt,name=header,oneof"`
+}
+
+type archive_Account struct {
+	Account *ArchiveAccount `protobuf:"bytes,7,opt,name=account,oneof"`
+}
+
+type archive_Events struct {
+	Events *ArchiveEvents `protobuf:"bytes,3,opt,name=events,oneof"`
+}
+
+type archive_File struct {
+	File *ArchiveFile `protobuf:"bytes,4,opt,name=file,oneof"`
+}
+
+type archive_Chunk struct {
+	Chunk []byte `protobuf:"bytes,5,opt,name=chunk,oneof"`
+}
+
+type archive_Trailer struct {
+	Trailer *ArchiveTrailer `protobuf:"bytes,6,opt,name=trailer,oneof"`
+}
+
+func (*archive_Target) isArchive_Part() {}
+
+func (*archive_Header) isArchive_Part() {}
+
+func (*archive_Account) isArchive_Part() {}
+
+func (*archive_Events) isArchive_Part() {}
+
+func (*archive_File) isArchive_Part() {}
+
+func (*archive_Chunk) isArchive_Part() {}
+
+func (*archive_Trailer) isArchive_Part() {}
+
+// Where the child is placed. An import supplies it and an export never does, so
+// one archive can be restored onto any project and account.
+type ArchiveTarget struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Project     *ProjectRef            `protobuf:"bytes,1,opt,name=project"`
+	xxx_hidden_Account     *AccountRef            `protobuf:"bytes,2,opt,name=account"`
+	xxx_hidden_ClientId    *string                `protobuf:"bytes,3,opt,name=client_id,json=clientId"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,4,opt,name=name"`
+	xxx_hidden_Alias       *string                `protobuf:"bytes,5,opt,name=alias"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ArchiveTarget) Reset() {
+	*x = ArchiveTarget{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveTarget) ProtoMessage() {}
+
+func (x *ArchiveTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ArchiveTarget) GetProject() *ProjectRef {
+	if x != nil {
+		return x.xxx_hidden_Project
+	}
+	return nil
+}
+
+func (x *ArchiveTarget) GetAccount() *AccountRef {
+	if x != nil {
+		return x.xxx_hidden_Account
+	}
+	return nil
+}
+
+func (x *ArchiveTarget) GetClientId() string {
+	if x != nil {
+		if x.xxx_hidden_ClientId != nil {
+			return *x.xxx_hidden_ClientId
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveTarget) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveTarget) GetAlias() string {
+	if x != nil {
+		if x.xxx_hidden_Alias != nil {
+			return *x.xxx_hidden_Alias
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveTarget) SetProject(v *ProjectRef) {
+	x.xxx_hidden_Project = v
+}
+
+func (x *ArchiveTarget) SetAccount(v *AccountRef) {
+	x.xxx_hidden_Account = v
+}
+
+func (x *ArchiveTarget) SetClientId(v string) {
+	x.xxx_hidden_ClientId = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 5)
+}
+
+func (x *ArchiveTarget) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 5)
+}
+
+func (x *ArchiveTarget) SetAlias(v string) {
+	x.xxx_hidden_Alias = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 5)
+}
+
+func (x *ArchiveTarget) HasProject() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Project != nil
+}
+
+func (x *ArchiveTarget) HasAccount() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Account != nil
+}
+
+func (x *ArchiveTarget) HasClientId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ArchiveTarget) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *ArchiveTarget) HasAlias() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *ArchiveTarget) ClearProject() {
+	x.xxx_hidden_Project = nil
+}
+
+func (x *ArchiveTarget) ClearAccount() {
+	x.xxx_hidden_Account = nil
+}
+
+func (x *ArchiveTarget) ClearClientId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_ClientId = nil
+}
+
+func (x *ArchiveTarget) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *ArchiveTarget) ClearAlias() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_Alias = nil
+}
+
+type ArchiveTarget_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Project  *ProjectRef
+	Account  *AccountRef
+	ClientId *string
+	Name     *string
+	Alias    *string
+}
+
+func (b0 ArchiveTarget_builder) Build() *ArchiveTarget {
+	m0 := &ArchiveTarget{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Project = b.Project
+	x.xxx_hidden_Account = b.Account
+	if b.ClientId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 5)
+		x.xxx_hidden_ClientId = b.ClientId
+	}
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 5)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Alias != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 5)
+		x.xxx_hidden_Alias = b.Alias
+	}
+	return m0
+}
+
+// Declared so an import can refuse before the bytes move; the events that
+// follow are what prove it.
+type ArchiveHeader struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Version     uint32                 `protobuf:"varint,1,opt,name=version"`
+	xxx_hidden_Manifest    []byte                 `protobuf:"bytes,2,opt,name=manifest"`
+	xxx_hidden_VendorId    *string                `protobuf:"bytes,3,opt,name=vendor_id,json=vendorId"`
+	xxx_hidden_LastSeq     uint64                 `protobuf:"varint,4,opt,name=last_seq,json=lastSeq"`
+	xxx_hidden_State       *string                `protobuf:"bytes,5,opt,name=state"`
+	xxx_hidden_Events      uint64                 `protobuf:"varint,6,opt,name=events"`
+	xxx_hidden_Files       uint64                 `protobuf:"varint,7,opt,name=files"`
+	xxx_hidden_Bytes       uint64                 `protobuf:"varint,8,opt,name=bytes"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ArchiveHeader) Reset() {
+	*x = ArchiveHeader{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveHeader) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveHeader) ProtoMessage() {}
+
+func (x *ArchiveHeader) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ArchiveHeader) GetVersion() uint32 {
+	if x != nil {
+		return x.xxx_hidden_Version
+	}
+	return 0
+}
+
+func (x *ArchiveHeader) GetManifest() []byte {
+	if x != nil {
+		return x.xxx_hidden_Manifest
+	}
+	return nil
+}
+
+func (x *ArchiveHeader) GetVendorId() string {
+	if x != nil {
+		if x.xxx_hidden_VendorId != nil {
+			return *x.xxx_hidden_VendorId
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveHeader) GetLastSeq() uint64 {
+	if x != nil {
+		return x.xxx_hidden_LastSeq
+	}
+	return 0
+}
+
+func (x *ArchiveHeader) GetState() string {
+	if x != nil {
+		if x.xxx_hidden_State != nil {
+			return *x.xxx_hidden_State
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveHeader) GetEvents() uint64 {
+	if x != nil {
+		return x.xxx_hidden_Events
+	}
+	return 0
+}
+
+func (x *ArchiveHeader) GetFiles() uint64 {
+	if x != nil {
+		return x.xxx_hidden_Files
+	}
+	return 0
+}
+
+func (x *ArchiveHeader) GetBytes() uint64 {
+	if x != nil {
+		return x.xxx_hidden_Bytes
+	}
+	return 0
+}
+
+func (x *ArchiveHeader) SetVersion(v uint32) {
+	x.xxx_hidden_Version = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
+}
+
+func (x *ArchiveHeader) SetManifest(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Manifest = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
+}
+
+func (x *ArchiveHeader) SetVendorId(v string) {
+	x.xxx_hidden_VendorId = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
+}
+
+func (x *ArchiveHeader) SetLastSeq(v uint64) {
+	x.xxx_hidden_LastSeq = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
+}
+
+func (x *ArchiveHeader) SetState(v string) {
+	x.xxx_hidden_State = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+}
+
+func (x *ArchiveHeader) SetEvents(v uint64) {
+	x.xxx_hidden_Events = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 8)
+}
+
+func (x *ArchiveHeader) SetFiles(v uint64) {
+	x.xxx_hidden_Files = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+}
+
+func (x *ArchiveHeader) SetBytes(v uint64) {
+	x.xxx_hidden_Bytes = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 8)
+}
+
+func (x *ArchiveHeader) HasVersion() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ArchiveHeader) HasManifest() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ArchiveHeader) HasVendorId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ArchiveHeader) HasLastSeq() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *ArchiveHeader) HasState() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *ArchiveHeader) HasEvents() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *ArchiveHeader) HasFiles() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
+func (x *ArchiveHeader) HasBytes() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
+}
+
+func (x *ArchiveHeader) ClearVersion() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Version = 0
+}
+
+func (x *ArchiveHeader) ClearManifest() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Manifest = nil
+}
+
+func (x *ArchiveHeader) ClearVendorId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_VendorId = nil
+}
+
+func (x *ArchiveHeader) ClearLastSeq() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_LastSeq = 0
+}
+
+func (x *ArchiveHeader) ClearState() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_State = nil
+}
+
+func (x *ArchiveHeader) ClearEvents() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_Events = 0
+}
+
+func (x *ArchiveHeader) ClearFiles() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_Files = 0
+}
+
+func (x *ArchiveHeader) ClearBytes() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	x.xxx_hidden_Bytes = 0
+}
+
+type ArchiveHeader_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Version  *uint32
+	Manifest []byte
+	VendorId *string
+	LastSeq  *uint64
+	State    *string
+	Events   *uint64
+	Files    *uint64
+	Bytes    *uint64
+}
+
+func (b0 ArchiveHeader_builder) Build() *ArchiveHeader {
+	m0 := &ArchiveHeader{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Version != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
+		x.xxx_hidden_Version = *b.Version
+	}
+	if b.Manifest != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
+		x.xxx_hidden_Manifest = b.Manifest
+	}
+	if b.VendorId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
+		x.xxx_hidden_VendorId = b.VendorId
+	}
+	if b.LastSeq != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
+		x.xxx_hidden_LastSeq = *b.LastSeq
+	}
+	if b.State != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
+		x.xxx_hidden_State = b.State
+	}
+	if b.Events != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 8)
+		x.xxx_hidden_Events = *b.Events
+	}
+	if b.Files != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
+		x.xxx_hidden_Files = *b.Files
+	}
+	if b.Bytes != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 8)
+		x.xxx_hidden_Bytes = *b.Bytes
+	}
+	return m0
+}
+
+// The account the conversation was running on, so that the arriving side can
+// make it exist without being asked to. What makes this worth carrying is the
+// pin: without it the first login over there picks whichever provider account
+// the browser happened to be signed in to and remembers that one.
+//
+// No credential. Claude logs in per session profile and Codex once per
+// installation, so there is nothing here to copy even if it were wanted; what
+// arrives is a name, a login shape and which provider account it means.
+type ArchiveAccount struct {
+	state                    protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Alias         *string                `protobuf:"bytes,1,opt,name=alias"`
+	xxx_hidden_Name          *string                `protobuf:"bytes,2,opt,name=name"`
+	xxx_hidden_Desc          *string                `protobuf:"bytes,3,opt,name=desc"`
+	xxx_hidden_Agent         *string                `protobuf:"bytes,4,opt,name=agent"`
+	xxx_hidden_AuthBackend   *string                `protobuf:"bytes,5,opt,name=auth_backend,json=authBackend"`
+	xxx_hidden_LoginIdentity *string                `protobuf:"bytes,6,opt,name=login_identity,json=loginIdentity"`
+	XXX_raceDetectHookData   protoimpl.RaceDetectHookData
+	XXX_presence             [1]uint32
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *ArchiveAccount) Reset() {
+	*x = ArchiveAccount{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveAccount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveAccount) ProtoMessage() {}
+
+func (x *ArchiveAccount) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ArchiveAccount) GetAlias() string {
+	if x != nil {
+		if x.xxx_hidden_Alias != nil {
+			return *x.xxx_hidden_Alias
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveAccount) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveAccount) GetDesc() string {
+	if x != nil {
+		if x.xxx_hidden_Desc != nil {
+			return *x.xxx_hidden_Desc
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveAccount) GetAgent() string {
+	if x != nil {
+		if x.xxx_hidden_Agent != nil {
+			return *x.xxx_hidden_Agent
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveAccount) GetAuthBackend() string {
+	if x != nil {
+		if x.xxx_hidden_AuthBackend != nil {
+			return *x.xxx_hidden_AuthBackend
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveAccount) GetLoginIdentity() string {
+	if x != nil {
+		if x.xxx_hidden_LoginIdentity != nil {
+			return *x.xxx_hidden_LoginIdentity
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveAccount) SetAlias(v string) {
+	x.xxx_hidden_Alias = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+}
+
+func (x *ArchiveAccount) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
+}
+
+func (x *ArchiveAccount) SetDesc(v string) {
+	x.xxx_hidden_Desc = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
+}
+
+func (x *ArchiveAccount) SetAgent(v string) {
+	x.xxx_hidden_Agent = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+}
+
+func (x *ArchiveAccount) SetAuthBackend(v string) {
+	x.xxx_hidden_AuthBackend = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 6)
+}
+
+func (x *ArchiveAccount) SetLoginIdentity(v string) {
+	x.xxx_hidden_LoginIdentity = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 6)
+}
+
+func (x *ArchiveAccount) HasAlias() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ArchiveAccount) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ArchiveAccount) HasDesc() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ArchiveAccount) HasAgent() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *ArchiveAccount) HasAuthBackend() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *ArchiveAccount) HasLoginIdentity() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *ArchiveAccount) ClearAlias() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Alias = nil
+}
+
+func (x *ArchiveAccount) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *ArchiveAccount) ClearDesc() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Desc = nil
+}
+
+func (x *ArchiveAccount) ClearAgent() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Agent = nil
+}
+
+func (x *ArchiveAccount) ClearAuthBackend() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_AuthBackend = nil
+}
+
+func (x *ArchiveAccount) ClearLoginIdentity() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_LoginIdentity = nil
+}
+
+type ArchiveAccount_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Alias         *string
+	Name          *string
+	Desc          *string
+	Agent         *string
+	AuthBackend   *string
+	LoginIdentity *string
+}
+
+func (b0 ArchiveAccount_builder) Build() *ArchiveAccount {
+	m0 := &ArchiveAccount{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Alias != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		x.xxx_hidden_Alias = b.Alias
+	}
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Desc != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
+		x.xxx_hidden_Desc = b.Desc
+	}
+	if b.Agent != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
+		x.xxx_hidden_Agent = b.Agent
+	}
+	if b.AuthBackend != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 6)
+		x.xxx_hidden_AuthBackend = b.AuthBackend
+	}
+	if b.LoginIdentity != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 6)
+		x.xxx_hidden_LoginIdentity = b.LoginIdentity
+	}
+	return m0
+}
+
+// Records as the conversation's own store keeps them, so there is no second
+// encoding of a conversation to keep in step with the first.
+type ArchiveEvents struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Events [][]byte               `protobuf:"bytes,1,rep,name=events"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ArchiveEvents) Reset() {
+	*x = ArchiveEvents{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveEvents) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveEvents) ProtoMessage() {}
+
+func (x *ArchiveEvents) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ArchiveEvents) GetEvents() [][]byte {
+	if x != nil {
+		return x.xxx_hidden_Events
+	}
+	return nil
+}
+
+func (x *ArchiveEvents) SetEvents(v [][]byte) {
+	x.xxx_hidden_Events = v
+}
+
+type ArchiveEvents_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Events [][]byte
+}
+
+func (b0 ArchiveEvents_builder) Build() *ArchiveEvents {
+	m0 := &ArchiveEvents{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Events = b.Events
+	return m0
+}
+
+// Path is relative to the conversation's history folder, so an import writes it
+// under its own account's. Digest names the file that arrived wrong.
+type ArchiveFile struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Path        *string                `protobuf:"bytes,1,opt,name=path"`
+	xxx_hidden_Size        uint64                 `protobuf:"varint,2,opt,name=size"`
+	xxx_hidden_Digest      []byte                 `protobuf:"bytes,3,opt,name=digest"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ArchiveFile) Reset() {
+	*x = ArchiveFile{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveFile) ProtoMessage() {}
+
+func (x *ArchiveFile) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ArchiveFile) GetPath() string {
+	if x != nil {
+		if x.xxx_hidden_Path != nil {
+			return *x.xxx_hidden_Path
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ArchiveFile) GetSize() uint64 {
+	if x != nil {
+		return x.xxx_hidden_Size
+	}
+	return 0
+}
+
+func (x *ArchiveFile) GetDigest() []byte {
+	if x != nil {
+		return x.xxx_hidden_Digest
+	}
+	return nil
+}
+
+func (x *ArchiveFile) SetPath(v string) {
+	x.xxx_hidden_Path = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *ArchiveFile) SetSize(v uint64) {
+	x.xxx_hidden_Size = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *ArchiveFile) SetDigest(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Digest = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *ArchiveFile) HasPath() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ArchiveFile) HasSize() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ArchiveFile) HasDigest() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ArchiveFile) ClearPath() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Path = nil
+}
+
+func (x *ArchiveFile) ClearSize() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Size = 0
+}
+
+func (x *ArchiveFile) ClearDigest() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Digest = nil
+}
+
+type ArchiveFile_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Path   *string
+	Size   *uint64
+	Digest []byte
+}
+
+func (b0 ArchiveFile_builder) Build() *ArchiveFile {
+	m0 := &ArchiveFile{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Path != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Path = b.Path
+	}
+	if b.Size != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Size = *b.Size
+	}
+	if b.Digest != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Digest = b.Digest
+	}
+	return m0
+}
+
+// Its absence is how a truncated archive is told from a complete one.
+type ArchiveTrailer struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Events      uint64                 `protobuf:"varint,1,opt,name=events"`
+	xxx_hidden_Files       uint64                 `protobuf:"varint,2,opt,name=files"`
+	xxx_hidden_Digest      []byte                 `protobuf:"bytes,3,opt,name=digest"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ArchiveTrailer) Reset() {
+	*x = ArchiveTrailer{}
+	mi := &file_cxz_session_svc_g_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveTrailer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveTrailer) ProtoMessage() {}
+
+func (x *ArchiveTrailer) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_svc_g_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ArchiveTrailer) GetEvents() uint64 {
+	if x != nil {
+		return x.xxx_hidden_Events
+	}
+	return 0
+}
+
+func (x *ArchiveTrailer) GetFiles() uint64 {
+	if x != nil {
+		return x.xxx_hidden_Files
+	}
+	return 0
+}
+
+func (x *ArchiveTrailer) GetDigest() []byte {
+	if x != nil {
+		return x.xxx_hidden_Digest
+	}
+	return nil
+}
+
+func (x *ArchiveTrailer) SetEvents(v uint64) {
+	x.xxx_hidden_Events = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *ArchiveTrailer) SetFiles(v uint64) {
+	x.xxx_hidden_Files = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *ArchiveTrailer) SetDigest(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Digest = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *ArchiveTrailer) HasEvents() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ArchiveTrailer) HasFiles() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ArchiveTrailer) HasDigest() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ArchiveTrailer) ClearEvents() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Events = 0
+}
+
+func (x *ArchiveTrailer) ClearFiles() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Files = 0
+}
+
+func (x *ArchiveTrailer) ClearDigest() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Digest = nil
+}
+
+type ArchiveTrailer_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Events *uint64
+	Files  *uint64
+	Digest []byte
+}
+
+func (b0 ArchiveTrailer_builder) Build() *ArchiveTrailer {
+	m0 := &ArchiveTrailer{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Events != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Events = *b.Events
+	}
+	if b.Files != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Files = *b.Files
+	}
+	if b.Digest != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Digest = b.Digest
+	}
+	return m0
+}
+
 type SessionPermissionRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref         *SessionRef            `protobuf:"bytes,1,opt,name=ref"`
@@ -4761,7 +6503,7 @@ type SessionPermissionRequest struct {
 
 func (x *SessionPermissionRequest) Reset() {
 	*x = SessionPermissionRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[30]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4773,7 +6515,7 @@ func (x *SessionPermissionRequest) String() string {
 func (*SessionPermissionRequest) ProtoMessage() {}
 
 func (x *SessionPermissionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[30]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4932,7 +6674,7 @@ type SessionSendRequest struct {
 
 func (x *SessionSendRequest) Reset() {
 	*x = SessionSendRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[31]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4944,7 +6686,7 @@ func (x *SessionSendRequest) String() string {
 func (*SessionSendRequest) ProtoMessage() {}
 
 func (x *SessionSendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[31]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5129,7 +6871,7 @@ type SessionAttachRequest struct {
 
 func (x *SessionAttachRequest) Reset() {
 	*x = SessionAttachRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[32]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5141,7 +6883,7 @@ func (x *SessionAttachRequest) String() string {
 func (*SessionAttachRequest) ProtoMessage() {}
 
 func (x *SessionAttachRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[32]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5263,7 +7005,7 @@ type SessionAttachment struct {
 
 func (x *SessionAttachment) Reset() {
 	*x = SessionAttachment{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[33]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5275,7 +7017,7 @@ func (x *SessionAttachment) String() string {
 func (*SessionAttachment) ProtoMessage() {}
 
 func (x *SessionAttachment) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[33]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5349,7 +7091,7 @@ type SessionActivityRequest struct {
 
 func (x *SessionActivityRequest) Reset() {
 	*x = SessionActivityRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[34]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5361,7 +7103,7 @@ func (x *SessionActivityRequest) String() string {
 func (*SessionActivityRequest) ProtoMessage() {}
 
 func (x *SessionActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[34]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5516,7 +7258,7 @@ type SessionUpdateRequest struct {
 
 func (x *SessionUpdateRequest) Reset() {
 	*x = SessionUpdateRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[35]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5528,7 +7270,7 @@ func (x *SessionUpdateRequest) String() string {
 func (*SessionUpdateRequest) ProtoMessage() {}
 
 func (x *SessionUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[35]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5717,7 +7459,7 @@ type SessionUpdateStatus struct {
 
 func (x *SessionUpdateStatus) Reset() {
 	*x = SessionUpdateStatus{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[36]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5729,7 +7471,7 @@ func (x *SessionUpdateStatus) String() string {
 func (*SessionUpdateStatus) ProtoMessage() {}
 
 func (x *SessionUpdateStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[36]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5986,7 +7728,7 @@ type SessionReplyRequest struct {
 
 func (x *SessionReplyRequest) Reset() {
 	*x = SessionReplyRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[37]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5998,7 +7740,7 @@ func (x *SessionReplyRequest) String() string {
 func (*SessionReplyRequest) ProtoMessage() {}
 
 func (x *SessionReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[37]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6216,7 +7958,7 @@ type SessionEventsRequest struct {
 
 func (x *SessionEventsRequest) Reset() {
 	*x = SessionEventsRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[38]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6228,7 +7970,7 @@ func (x *SessionEventsRequest) String() string {
 func (*SessionEventsRequest) ProtoMessage() {}
 
 func (x *SessionEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[38]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6375,7 +8117,7 @@ type SessionEventBatch struct {
 
 func (x *SessionEventBatch) Reset() {
 	*x = SessionEventBatch{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[39]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6387,7 +8129,7 @@ func (x *SessionEventBatch) String() string {
 func (*SessionEventBatch) ProtoMessage() {}
 
 func (x *SessionEventBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[39]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6442,7 +8184,7 @@ type SessionTranscriptRequest struct {
 
 func (x *SessionTranscriptRequest) Reset() {
 	*x = SessionTranscriptRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[40]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6454,7 +8196,7 @@ func (x *SessionTranscriptRequest) String() string {
 func (*SessionTranscriptRequest) ProtoMessage() {}
 
 func (x *SessionTranscriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[40]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6633,7 +8375,7 @@ type SessionTranscriptReply struct {
 
 func (x *SessionTranscriptReply) Reset() {
 	*x = SessionTranscriptReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[41]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6645,7 +8387,7 @@ func (x *SessionTranscriptReply) String() string {
 func (*SessionTranscriptReply) ProtoMessage() {}
 
 func (x *SessionTranscriptReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[41]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6826,7 +8568,7 @@ type SessionRowsRequest struct {
 
 func (x *SessionRowsRequest) Reset() {
 	*x = SessionRowsRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[42]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6838,7 +8580,7 @@ func (x *SessionRowsRequest) String() string {
 func (*SessionRowsRequest) ProtoMessage() {}
 
 func (x *SessionRowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[42]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6959,7 +8701,7 @@ type SessionRow struct {
 
 func (x *SessionRow) Reset() {
 	*x = SessionRow{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[43]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6971,7 +8713,7 @@ func (x *SessionRow) String() string {
 func (*SessionRow) ProtoMessage() {}
 
 func (x *SessionRow) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[43]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7059,7 +8801,7 @@ type SessionEventDetailsRequest struct {
 
 func (x *SessionEventDetailsRequest) Reset() {
 	*x = SessionEventDetailsRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[44]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7071,7 +8813,7 @@ func (x *SessionEventDetailsRequest) String() string {
 func (*SessionEventDetailsRequest) ProtoMessage() {}
 
 func (x *SessionEventDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[44]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7156,7 +8898,7 @@ type SessionBackgroundRequest struct {
 
 func (x *SessionBackgroundRequest) Reset() {
 	*x = SessionBackgroundRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[45]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7168,7 +8910,7 @@ func (x *SessionBackgroundRequest) String() string {
 func (*SessionBackgroundRequest) ProtoMessage() {}
 
 func (x *SessionBackgroundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[45]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7227,7 +8969,7 @@ type SessionBackgroundReply struct {
 
 func (x *SessionBackgroundReply) Reset() {
 	*x = SessionBackgroundReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[46]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7239,7 +8981,7 @@ func (x *SessionBackgroundReply) String() string {
 func (*SessionBackgroundReply) ProtoMessage() {}
 
 func (x *SessionBackgroundReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[46]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7340,7 +9082,7 @@ type SessionModelsRequest struct {
 
 func (x *SessionModelsRequest) Reset() {
 	*x = SessionModelsRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[47]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7352,7 +9094,7 @@ func (x *SessionModelsRequest) String() string {
 func (*SessionModelsRequest) ProtoMessage() {}
 
 func (x *SessionModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[47]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7509,7 +9251,7 @@ type SessionModelsReply struct {
 
 func (x *SessionModelsReply) Reset() {
 	*x = SessionModelsReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[48]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7521,7 +9263,7 @@ func (x *SessionModelsReply) String() string {
 func (*SessionModelsReply) ProtoMessage() {}
 
 func (x *SessionModelsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[48]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7790,7 +9532,7 @@ type SessionSearchRequest struct {
 
 func (x *SessionSearchRequest) Reset() {
 	*x = SessionSearchRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[49]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7802,7 +9544,7 @@ func (x *SessionSearchRequest) String() string {
 func (*SessionSearchRequest) ProtoMessage() {}
 
 func (x *SessionSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[49]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8168,7 +9910,7 @@ type SessionSearchReply struct {
 
 func (x *SessionSearchReply) Reset() {
 	*x = SessionSearchReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[50]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8180,7 +9922,7 @@ func (x *SessionSearchReply) String() string {
 func (*SessionSearchReply) ProtoMessage() {}
 
 func (x *SessionSearchReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[50]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8298,7 +10040,7 @@ type SessionSearchVisit struct {
 
 func (x *SessionSearchVisit) Reset() {
 	*x = SessionSearchVisit{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[51]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8310,7 +10052,7 @@ func (x *SessionSearchVisit) String() string {
 func (*SessionSearchVisit) ProtoMessage() {}
 
 func (x *SessionSearchVisit) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[51]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8678,7 +10420,7 @@ type SessionSearchHit struct {
 
 func (x *SessionSearchHit) Reset() {
 	*x = SessionSearchHit{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[52]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8690,7 +10432,7 @@ func (x *SessionSearchHit) String() string {
 func (*SessionSearchHit) ProtoMessage() {}
 
 func (x *SessionSearchHit) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[52]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8912,7 +10654,7 @@ type SessionSearchProgress struct {
 
 func (x *SessionSearchProgress) Reset() {
 	*x = SessionSearchProgress{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[53]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8924,7 +10666,7 @@ func (x *SessionSearchProgress) String() string {
 func (*SessionSearchProgress) ProtoMessage() {}
 
 func (x *SessionSearchProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[53]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9157,7 +10899,7 @@ type SessionSearchSummary struct {
 
 func (x *SessionSearchSummary) Reset() {
 	*x = SessionSearchSummary{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[54]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9169,7 +10911,7 @@ func (x *SessionSearchSummary) String() string {
 func (*SessionSearchSummary) ProtoMessage() {}
 
 func (x *SessionSearchSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[54]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9522,7 +11264,7 @@ type AuxRunRequest struct {
 
 func (x *AuxRunRequest) Reset() {
 	*x = AuxRunRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[55]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9534,7 +11276,7 @@ func (x *AuxRunRequest) String() string {
 func (*AuxRunRequest) ProtoMessage() {}
 
 func (x *AuxRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[55]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9643,7 +11385,7 @@ type AuxState struct {
 
 func (x *AuxState) Reset() {
 	*x = AuxState{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[56]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9655,7 +11397,7 @@ func (x *AuxState) String() string {
 func (*AuxState) ProtoMessage() {}
 
 func (x *AuxState) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[56]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9833,7 +11575,7 @@ type AuxSummary struct {
 
 func (x *AuxSummary) Reset() {
 	*x = AuxSummary{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[57]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9845,7 +11587,7 @@ func (x *AuxSummary) String() string {
 func (*AuxSummary) ProtoMessage() {}
 
 func (x *AuxSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[57]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10018,7 +11760,7 @@ type Aux struct {
 
 func (x *Aux) Reset() {
 	*x = Aux{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[58]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10030,7 +11772,7 @@ func (x *Aux) String() string {
 func (*Aux) ProtoMessage() {}
 
 func (x *Aux) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[58]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10364,7 +12106,7 @@ type AuxResult struct {
 
 func (x *AuxResult) Reset() {
 	*x = AuxResult{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[59]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10376,7 +12118,7 @@ func (x *AuxResult) String() string {
 func (*AuxResult) ProtoMessage() {}
 
 func (x *AuxResult) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[59]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10506,7 +12248,7 @@ type AuxUsage struct {
 
 func (x *AuxUsage) Reset() {
 	*x = AuxUsage{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[60]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10518,7 +12260,7 @@ func (x *AuxUsage) String() string {
 func (*AuxUsage) ProtoMessage() {}
 
 func (x *AuxUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[60]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10684,7 +12426,7 @@ type AuxPreference struct {
 
 func (x *AuxPreference) Reset() {
 	*x = AuxPreference{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[61]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10696,7 +12438,7 @@ func (x *AuxPreference) String() string {
 func (*AuxPreference) ProtoMessage() {}
 
 func (x *AuxPreference) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[61]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10816,7 +12558,7 @@ type AuxStatusRequest struct {
 
 func (x *AuxStatusRequest) Reset() {
 	*x = AuxStatusRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[62]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10828,7 +12570,7 @@ func (x *AuxStatusRequest) String() string {
 func (*AuxStatusRequest) ProtoMessage() {}
 
 func (x *AuxStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[62]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10943,7 +12685,7 @@ type AuxPreferRequest struct {
 
 func (x *AuxPreferRequest) Reset() {
 	*x = AuxPreferRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[63]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10955,7 +12697,7 @@ func (x *AuxPreferRequest) String() string {
 func (*AuxPreferRequest) ProtoMessage() {}
 
 func (x *AuxPreferRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[63]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11029,7 +12771,7 @@ type AuxCancelRequest struct {
 
 func (x *AuxCancelRequest) Reset() {
 	*x = AuxCancelRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[64]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11041,7 +12783,7 @@ func (x *AuxCancelRequest) String() string {
 func (*AuxCancelRequest) ProtoMessage() {}
 
 func (x *AuxCancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[64]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11129,7 +12871,7 @@ type SessionHistoryFloorRequest struct {
 
 func (x *SessionHistoryFloorRequest) Reset() {
 	*x = SessionHistoryFloorRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[65]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11141,7 +12883,7 @@ func (x *SessionHistoryFloorRequest) String() string {
 func (*SessionHistoryFloorRequest) ProtoMessage() {}
 
 func (x *SessionHistoryFloorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[65]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11201,7 +12943,7 @@ type SessionHistoryFloorReply struct {
 
 func (x *SessionHistoryFloorReply) Reset() {
 	*x = SessionHistoryFloorReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[66]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11213,7 +12955,7 @@ func (x *SessionHistoryFloorReply) String() string {
 func (*SessionHistoryFloorReply) ProtoMessage() {}
 
 func (x *SessionHistoryFloorReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[66]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11277,7 +13019,7 @@ type SessionMcpRequest struct {
 
 func (x *SessionMcpRequest) Reset() {
 	*x = SessionMcpRequest{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[67]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11289,7 +13031,7 @@ func (x *SessionMcpRequest) String() string {
 func (*SessionMcpRequest) ProtoMessage() {}
 
 func (x *SessionMcpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[67]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11383,7 +13125,7 @@ type SessionMcpLogsReply struct {
 
 func (x *SessionMcpLogsReply) Reset() {
 	*x = SessionMcpLogsReply{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[68]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11395,7 +13137,7 @@ func (x *SessionMcpLogsReply) String() string {
 func (*SessionMcpLogsReply) ProtoMessage() {}
 
 func (x *SessionMcpLogsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[68]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11494,7 +13236,7 @@ type SessionNotification struct {
 
 func (x *SessionNotification) Reset() {
 	*x = SessionNotification{}
-	mi := &file_cxz_session_svc_g_proto_msgTypes[69]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11506,7 +13248,7 @@ func (x *SessionNotification) String() string {
 func (*SessionNotification) ProtoMessage() {}
 
 func (x *SessionNotification) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_svc_g_proto_msgTypes[69]
+	mi := &file_cxz_session_svc_g_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11731,7 +13473,15 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\x0eSessionControl\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1b\n" +
-	"\tclient_id\x18\x03 \x01(\tR\bclientId\"k\n" +
+	"\tclient_id\x18\x03 \x01(\tR\bclientId\"\xeb\x01\n" +
+	"\x12SessionForkRequest\x12!\n" +
+	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12\x15\n" +
+	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1b\n" +
+	"\tclient_id\x18\x03 \x01(\tR\bclientId\x12)\n" +
+	"\aproject\x18\x04 \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12)\n" +
+	"\aaccount\x18\x05 \x01(\v2\x0f.cxz.AccountRefR\aaccount\x12\x12\n" +
+	"\x04name\x18\x06 \x01(\tR\x04name\x12\x14\n" +
+	"\x05alias\x18\a \x01(\tR\x05alias\"k\n" +
 	"\x1bSessionSwitchAccountRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12)\n" +
 	"\aaccount\x18\x02 \x01(\v2\x0f.cxz.AccountRefR\aaccount\"E\n" +
@@ -11759,7 +13509,48 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\x0eprovider_bytes\x18\x02 \x01(\x03R\rproviderBytes\x12#\n" +
 	"\rprofile_bytes\x18\x03 \x01(\x03R\fprofileBytes\x12\x1f\n" +
 	"\vtotal_bytes\x18\x04 \x01(\x03R\n" +
-	"totalBytes\"\x85\x01\n" +
+	"totalBytes\"\xbd\x02\n" +
+	"\aArchive\x12,\n" +
+	"\x06target\x18\x01 \x01(\v2\x12.cxz.ArchiveTargetH\x00R\x06target\x12,\n" +
+	"\x06header\x18\x02 \x01(\v2\x12.cxz.ArchiveHeaderH\x00R\x06header\x12/\n" +
+	"\aaccount\x18\a \x01(\v2\x13.cxz.ArchiveAccountH\x00R\aaccount\x12,\n" +
+	"\x06events\x18\x03 \x01(\v2\x12.cxz.ArchiveEventsH\x00R\x06events\x12&\n" +
+	"\x04file\x18\x04 \x01(\v2\x10.cxz.ArchiveFileH\x00R\x04file\x12\x16\n" +
+	"\x05chunk\x18\x05 \x01(\fH\x00R\x05chunk\x12/\n" +
+	"\atrailer\x18\x06 \x01(\v2\x13.cxz.ArchiveTrailerH\x00R\atrailerB\x06\n" +
+	"\x04part\"\xac\x01\n" +
+	"\rArchiveTarget\x12)\n" +
+	"\aproject\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12)\n" +
+	"\aaccount\x18\x02 \x01(\v2\x0f.cxz.AccountRefR\aaccount\x12\x1b\n" +
+	"\tclient_id\x18\x03 \x01(\tR\bclientId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x14\n" +
+	"\x05alias\x18\x05 \x01(\tR\x05alias\"\xd7\x01\n" +
+	"\rArchiveHeader\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12\x1a\n" +
+	"\bmanifest\x18\x02 \x01(\fR\bmanifest\x12\x1b\n" +
+	"\tvendor_id\x18\x03 \x01(\tR\bvendorId\x12\x19\n" +
+	"\blast_seq\x18\x04 \x01(\x04R\alastSeq\x12\x14\n" +
+	"\x05state\x18\x05 \x01(\tR\x05state\x12\x16\n" +
+	"\x06events\x18\x06 \x01(\x04R\x06events\x12\x14\n" +
+	"\x05files\x18\a \x01(\x04R\x05files\x12\x14\n" +
+	"\x05bytes\x18\b \x01(\x04R\x05bytes\"\xae\x01\n" +
+	"\x0eArchiveAccount\x12\x14\n" +
+	"\x05alias\x18\x01 \x01(\tR\x05alias\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04desc\x18\x03 \x01(\tR\x04desc\x12\x14\n" +
+	"\x05agent\x18\x04 \x01(\tR\x05agent\x12!\n" +
+	"\fauth_backend\x18\x05 \x01(\tR\vauthBackend\x12%\n" +
+	"\x0elogin_identity\x18\x06 \x01(\tR\rloginIdentity\"'\n" +
+	"\rArchiveEvents\x12\x16\n" +
+	"\x06events\x18\x01 \x03(\fR\x06events\"M\n" +
+	"\vArchiveFile\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x04R\x04size\x12\x16\n" +
+	"\x06digest\x18\x03 \x01(\fR\x06digest\"V\n" +
+	"\x0eArchiveTrailer\x12\x16\n" +
+	"\x06events\x18\x01 \x01(\x04R\x06events\x12\x14\n" +
+	"\x05files\x18\x02 \x01(\x04R\x05files\x12\x16\n" +
+	"\x06digest\x18\x03 \x01(\fR\x06digest\"\x85\x01\n" +
 	"\x18SessionPermissionRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1b\n" +
@@ -11997,7 +13788,7 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"generation\x12\x17\n" +
 	"\x03seq\x18\x03 \x01(\x04B\x05\xaa\x01\x02\b\x02R\x03seq\x12$\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\trequestId2\xbb\x13\n" +
+	"request_id\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\trequestId2\x92\x14\n" +
 	"\x0eSessionService\x12+\n" +
 	"\x03Add\x12\x16.cxz.SessionAddRequest\x1a\f.cxz.Session\x12+\n" +
 	"\x03Get\x12\x16.cxz.SessionGetRequest\x1a\f.cxz.Session\x12/\n" +
@@ -12010,15 +13801,17 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\tReadState\x12\x1c.cxz.SessionReadStateRequest\x1a\x15.cxz.SessionReadState\x12O\n" +
 	"\x11ConversationStats\x12\x1d.cxz.ConversationStatsRequest\x1a\x1b.cxz.ConversationStatsReply\x12*\n" +
 	"\x05Start\x12\x13.cxz.SessionControl\x1a\f.cxz.Session\x12+\n" +
-	"\x06Resume\x12\x13.cxz.SessionControl\x1a\f.cxz.Session\x12)\n" +
-	"\x04Fork\x12\x13.cxz.SessionControl\x1a\f.cxz.Session\x12?\n" +
+	"\x06Resume\x12\x13.cxz.SessionControl\x1a\f.cxz.Session\x12-\n" +
+	"\x04Fork\x12\x17.cxz.SessionForkRequest\x1a\f.cxz.Session\x12?\n" +
 	"\rSwitchAccount\x12 .cxz.SessionSwitchAccountRequest\x1a\f.cxz.Session\x12)\n" +
 	"\x04Stop\x12\x13.cxz.SessionControl\x1a\f.cxz.Session\x125\n" +
 	"\tInterrupt\x12\x13.cxz.SessionControl\x1a\x13.cxz.SessionReceipt\x12F\n" +
 	"\rCopyAgentData\x12 .cxz.SessionCopyAgentDataRequest\x1a\x13.cxz.SessionReceipt\x12Q\n" +
 	"\rReadAgentData\x12 .cxz.SessionReadAgentDataRequest\x1a\x1e.cxz.SessionReadAgentDataReply\x126\n" +
 	"\x04Logs\x12\x17.cxz.SessionLogsRequest\x1a\x15.cxz.SessionLogsReply\x124\n" +
-	"\aStorage\x12\x0f.cxz.SessionRef\x1a\x18.cxz.SessionStorageReply\x12@\n" +
+	"\aStorage\x12\x0f.cxz.SessionRef\x1a\x18.cxz.SessionStorageReply\x12)\n" +
+	"\x06Export\x12\x0f.cxz.SessionRef\x1a\f.cxz.Archive0\x01\x12&\n" +
+	"\x06Import\x12\f.cxz.Archive\x1a\f.cxz.Session(\x01\x12@\n" +
 	"\n" +
 	"Permission\x12\x1d.cxz.SessionPermissionRequest\x1a\x13.cxz.SessionReceipt\x124\n" +
 	"\x04Send\x12\x17.cxz.SessionSendRequest\x1a\x13.cxz.SessionReceipt\x12;\n" +
@@ -12046,7 +13839,7 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"RestartMcp\x12\x16.cxz.SessionMcpRequest\x1a\x13.cxz.SessionReceiptB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_session_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
+var file_cxz_session_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 78)
 var file_cxz_session_svc_g_proto_goTypes = []any{
 	(*SessionAddRequest)(nil),           // 0: cxz.SessionAddRequest
 	(*SessionGetRequest)(nil),           // 1: cxz.SessionGetRequest
@@ -12070,240 +13863,263 @@ var file_cxz_session_svc_g_proto_goTypes = []any{
 	(*ConversationStatsDay)(nil),        // 19: cxz.ConversationStatsDay
 	(*ConversationStatsCoverage)(nil),   // 20: cxz.ConversationStatsCoverage
 	(*SessionControl)(nil),              // 21: cxz.SessionControl
-	(*SessionSwitchAccountRequest)(nil), // 22: cxz.SessionSwitchAccountRequest
-	(*SessionReceipt)(nil),              // 23: cxz.SessionReceipt
-	(*SessionCopyAgentDataRequest)(nil), // 24: cxz.SessionCopyAgentDataRequest
-	(*SessionReadAgentDataRequest)(nil), // 25: cxz.SessionReadAgentDataRequest
-	(*SessionReadAgentDataReply)(nil),   // 26: cxz.SessionReadAgentDataReply
-	(*SessionLogsRequest)(nil),          // 27: cxz.SessionLogsRequest
-	(*SessionLogsReply)(nil),            // 28: cxz.SessionLogsReply
-	(*SessionStorageReply)(nil),         // 29: cxz.SessionStorageReply
-	(*SessionPermissionRequest)(nil),    // 30: cxz.SessionPermissionRequest
-	(*SessionSendRequest)(nil),          // 31: cxz.SessionSendRequest
-	(*SessionAttachRequest)(nil),        // 32: cxz.SessionAttachRequest
-	(*SessionAttachment)(nil),           // 33: cxz.SessionAttachment
-	(*SessionActivityRequest)(nil),      // 34: cxz.SessionActivityRequest
-	(*SessionUpdateRequest)(nil),        // 35: cxz.SessionUpdateRequest
-	(*SessionUpdateStatus)(nil),         // 36: cxz.SessionUpdateStatus
-	(*SessionReplyRequest)(nil),         // 37: cxz.SessionReplyRequest
-	(*SessionEventsRequest)(nil),        // 38: cxz.SessionEventsRequest
-	(*SessionEventBatch)(nil),           // 39: cxz.SessionEventBatch
-	(*SessionTranscriptRequest)(nil),    // 40: cxz.SessionTranscriptRequest
-	(*SessionTranscriptReply)(nil),      // 41: cxz.SessionTranscriptReply
-	(*SessionRowsRequest)(nil),          // 42: cxz.SessionRowsRequest
-	(*SessionRow)(nil),                  // 43: cxz.SessionRow
-	(*SessionEventDetailsRequest)(nil),  // 44: cxz.SessionEventDetailsRequest
-	(*SessionBackgroundRequest)(nil),    // 45: cxz.SessionBackgroundRequest
-	(*SessionBackgroundReply)(nil),      // 46: cxz.SessionBackgroundReply
-	(*SessionModelsRequest)(nil),        // 47: cxz.SessionModelsRequest
-	(*SessionModelsReply)(nil),          // 48: cxz.SessionModelsReply
-	(*SessionSearchRequest)(nil),        // 49: cxz.SessionSearchRequest
-	(*SessionSearchReply)(nil),          // 50: cxz.SessionSearchReply
-	(*SessionSearchVisit)(nil),          // 51: cxz.SessionSearchVisit
-	(*SessionSearchHit)(nil),            // 52: cxz.SessionSearchHit
-	(*SessionSearchProgress)(nil),       // 53: cxz.SessionSearchProgress
-	(*SessionSearchSummary)(nil),        // 54: cxz.SessionSearchSummary
-	(*AuxRunRequest)(nil),               // 55: cxz.AuxRunRequest
-	(*AuxState)(nil),                    // 56: cxz.AuxState
-	(*AuxSummary)(nil),                  // 57: cxz.AuxSummary
-	(*Aux)(nil),                         // 58: cxz.Aux
-	(*AuxResult)(nil),                   // 59: cxz.AuxResult
-	(*AuxUsage)(nil),                    // 60: cxz.AuxUsage
-	(*AuxPreference)(nil),               // 61: cxz.AuxPreference
-	(*AuxStatusRequest)(nil),            // 62: cxz.AuxStatusRequest
-	(*AuxPreferRequest)(nil),            // 63: cxz.AuxPreferRequest
-	(*AuxCancelRequest)(nil),            // 64: cxz.AuxCancelRequest
-	(*SessionHistoryFloorRequest)(nil),  // 65: cxz.SessionHistoryFloorRequest
-	(*SessionHistoryFloorReply)(nil),    // 66: cxz.SessionHistoryFloorReply
-	(*SessionMcpRequest)(nil),           // 67: cxz.SessionMcpRequest
-	(*SessionMcpLogsReply)(nil),         // 68: cxz.SessionMcpLogsReply
-	(*SessionNotification)(nil),         // 69: cxz.SessionNotification
-	(*ProjectRef)(nil),                  // 70: cxz.ProjectRef
-	(*timestamppb.Timestamp)(nil),       // 71: google.protobuf.Timestamp
-	(*SessionStatus)(nil),               // 72: cxz.SessionStatus
-	(*AccountRef)(nil),                  // 73: cxz.AccountRef
-	(*AuthBindingRef)(nil),              // 74: cxz.AuthBindingRef
-	(*ProjectSelect)(nil),               // 75: cxz.ProjectSelect
-	(*AccountSelect)(nil),               // 76: cxz.AccountSelect
-	(*AuthBindingSelect)(nil),           // 77: cxz.AuthBindingSelect
-	(*patchpb.Patch)(nil),               // 78: patch.Patch
-	(*Session)(nil),                     // 79: cxz.Session
-	(*SessionEvent)(nil),                // 80: cxz.SessionEvent
-	(AuxKind)(0),                        // 81: cxz.AuxKind
+	(*SessionForkRequest)(nil),          // 22: cxz.SessionForkRequest
+	(*SessionSwitchAccountRequest)(nil), // 23: cxz.SessionSwitchAccountRequest
+	(*SessionReceipt)(nil),              // 24: cxz.SessionReceipt
+	(*SessionCopyAgentDataRequest)(nil), // 25: cxz.SessionCopyAgentDataRequest
+	(*SessionReadAgentDataRequest)(nil), // 26: cxz.SessionReadAgentDataRequest
+	(*SessionReadAgentDataReply)(nil),   // 27: cxz.SessionReadAgentDataReply
+	(*SessionLogsRequest)(nil),          // 28: cxz.SessionLogsRequest
+	(*SessionLogsReply)(nil),            // 29: cxz.SessionLogsReply
+	(*SessionStorageReply)(nil),         // 30: cxz.SessionStorageReply
+	(*Archive)(nil),                     // 31: cxz.Archive
+	(*ArchiveTarget)(nil),               // 32: cxz.ArchiveTarget
+	(*ArchiveHeader)(nil),               // 33: cxz.ArchiveHeader
+	(*ArchiveAccount)(nil),              // 34: cxz.ArchiveAccount
+	(*ArchiveEvents)(nil),               // 35: cxz.ArchiveEvents
+	(*ArchiveFile)(nil),                 // 36: cxz.ArchiveFile
+	(*ArchiveTrailer)(nil),              // 37: cxz.ArchiveTrailer
+	(*SessionPermissionRequest)(nil),    // 38: cxz.SessionPermissionRequest
+	(*SessionSendRequest)(nil),          // 39: cxz.SessionSendRequest
+	(*SessionAttachRequest)(nil),        // 40: cxz.SessionAttachRequest
+	(*SessionAttachment)(nil),           // 41: cxz.SessionAttachment
+	(*SessionActivityRequest)(nil),      // 42: cxz.SessionActivityRequest
+	(*SessionUpdateRequest)(nil),        // 43: cxz.SessionUpdateRequest
+	(*SessionUpdateStatus)(nil),         // 44: cxz.SessionUpdateStatus
+	(*SessionReplyRequest)(nil),         // 45: cxz.SessionReplyRequest
+	(*SessionEventsRequest)(nil),        // 46: cxz.SessionEventsRequest
+	(*SessionEventBatch)(nil),           // 47: cxz.SessionEventBatch
+	(*SessionTranscriptRequest)(nil),    // 48: cxz.SessionTranscriptRequest
+	(*SessionTranscriptReply)(nil),      // 49: cxz.SessionTranscriptReply
+	(*SessionRowsRequest)(nil),          // 50: cxz.SessionRowsRequest
+	(*SessionRow)(nil),                  // 51: cxz.SessionRow
+	(*SessionEventDetailsRequest)(nil),  // 52: cxz.SessionEventDetailsRequest
+	(*SessionBackgroundRequest)(nil),    // 53: cxz.SessionBackgroundRequest
+	(*SessionBackgroundReply)(nil),      // 54: cxz.SessionBackgroundReply
+	(*SessionModelsRequest)(nil),        // 55: cxz.SessionModelsRequest
+	(*SessionModelsReply)(nil),          // 56: cxz.SessionModelsReply
+	(*SessionSearchRequest)(nil),        // 57: cxz.SessionSearchRequest
+	(*SessionSearchReply)(nil),          // 58: cxz.SessionSearchReply
+	(*SessionSearchVisit)(nil),          // 59: cxz.SessionSearchVisit
+	(*SessionSearchHit)(nil),            // 60: cxz.SessionSearchHit
+	(*SessionSearchProgress)(nil),       // 61: cxz.SessionSearchProgress
+	(*SessionSearchSummary)(nil),        // 62: cxz.SessionSearchSummary
+	(*AuxRunRequest)(nil),               // 63: cxz.AuxRunRequest
+	(*AuxState)(nil),                    // 64: cxz.AuxState
+	(*AuxSummary)(nil),                  // 65: cxz.AuxSummary
+	(*Aux)(nil),                         // 66: cxz.Aux
+	(*AuxResult)(nil),                   // 67: cxz.AuxResult
+	(*AuxUsage)(nil),                    // 68: cxz.AuxUsage
+	(*AuxPreference)(nil),               // 69: cxz.AuxPreference
+	(*AuxStatusRequest)(nil),            // 70: cxz.AuxStatusRequest
+	(*AuxPreferRequest)(nil),            // 71: cxz.AuxPreferRequest
+	(*AuxCancelRequest)(nil),            // 72: cxz.AuxCancelRequest
+	(*SessionHistoryFloorRequest)(nil),  // 73: cxz.SessionHistoryFloorRequest
+	(*SessionHistoryFloorReply)(nil),    // 74: cxz.SessionHistoryFloorReply
+	(*SessionMcpRequest)(nil),           // 75: cxz.SessionMcpRequest
+	(*SessionMcpLogsReply)(nil),         // 76: cxz.SessionMcpLogsReply
+	(*SessionNotification)(nil),         // 77: cxz.SessionNotification
+	(*ProjectRef)(nil),                  // 78: cxz.ProjectRef
+	(*timestamppb.Timestamp)(nil),       // 79: google.protobuf.Timestamp
+	(*SessionStatus)(nil),               // 80: cxz.SessionStatus
+	(*AccountRef)(nil),                  // 81: cxz.AccountRef
+	(*AuthBindingRef)(nil),              // 82: cxz.AuthBindingRef
+	(*ProjectSelect)(nil),               // 83: cxz.ProjectSelect
+	(*AccountSelect)(nil),               // 84: cxz.AccountSelect
+	(*AuthBindingSelect)(nil),           // 85: cxz.AuthBindingSelect
+	(*patchpb.Patch)(nil),               // 86: patch.Patch
+	(*Session)(nil),                     // 87: cxz.Session
+	(*SessionEvent)(nil),                // 88: cxz.SessionEvent
+	(AuxKind)(0),                        // 89: cxz.AuxKind
 }
 var file_cxz_session_svc_g_proto_depIdxs = []int32{
-	70,  // 0: cxz.SessionAddRequest.project:type_name -> cxz.ProjectRef
-	71,  // 1: cxz.SessionAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	72,  // 2: cxz.SessionAddRequest.status:type_name -> cxz.SessionStatus
-	73,  // 3: cxz.SessionAddRequest.account:type_name -> cxz.AccountRef
-	74,  // 4: cxz.SessionAddRequest.auth_binding:type_name -> cxz.AuthBindingRef
+	78,  // 0: cxz.SessionAddRequest.project:type_name -> cxz.ProjectRef
+	79,  // 1: cxz.SessionAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	80,  // 2: cxz.SessionAddRequest.status:type_name -> cxz.SessionStatus
+	81,  // 3: cxz.SessionAddRequest.account:type_name -> cxz.AccountRef
+	82,  // 4: cxz.SessionAddRequest.auth_binding:type_name -> cxz.AuthBindingRef
 	2,   // 5: cxz.SessionGetRequest.ref:type_name -> cxz.SessionRef
 	3,   // 6: cxz.SessionGetRequest.select:type_name -> cxz.SessionSelect
-	75,  // 7: cxz.SessionSelect.project:type_name -> cxz.ProjectSelect
-	76,  // 8: cxz.SessionSelect.account:type_name -> cxz.AccountSelect
-	77,  // 9: cxz.SessionSelect.auth_binding:type_name -> cxz.AuthBindingSelect
+	83,  // 7: cxz.SessionSelect.project:type_name -> cxz.ProjectSelect
+	84,  // 8: cxz.SessionSelect.account:type_name -> cxz.AccountSelect
+	85,  // 9: cxz.SessionSelect.auth_binding:type_name -> cxz.AuthBindingSelect
 	2,   // 10: cxz.SessionPatchRequest.ref:type_name -> cxz.SessionRef
-	71,  // 11: cxz.SessionPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	72,  // 12: cxz.SessionPatchRequest.status:type_name -> cxz.SessionStatus
+	79,  // 11: cxz.SessionPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	80,  // 12: cxz.SessionPatchRequest.status:type_name -> cxz.SessionStatus
 	2,   // 13: cxz.SessionApplyRequest.ref:type_name -> cxz.SessionRef
-	78,  // 14: cxz.SessionApplyRequest.patch:type_name -> patch.Patch
+	86,  // 14: cxz.SessionApplyRequest.patch:type_name -> patch.Patch
 	9,   // 15: cxz.SessionListRequest.filters:type_name -> cxz.SessionFilter
-	79,  // 16: cxz.SessionListResponse.items:type_name -> cxz.Session
+	87,  // 16: cxz.SessionListResponse.items:type_name -> cxz.Session
 	2,   // 17: cxz.SessionFilter.ref:type_name -> cxz.SessionRef
-	70,  // 18: cxz.SessionFilter.project:type_name -> cxz.ProjectRef
-	73,  // 19: cxz.SessionFilter.account:type_name -> cxz.AccountRef
+	78,  // 18: cxz.SessionFilter.project:type_name -> cxz.ProjectRef
+	81,  // 19: cxz.SessionFilter.account:type_name -> cxz.AccountRef
 	9,   // 20: cxz.SessionWatchRequest.filters:type_name -> cxz.SessionFilter
 	12,  // 21: cxz.SessionWatchResponse.items:type_name -> cxz.SessionWatchItem
-	79,  // 22: cxz.SessionWatchItem.value:type_name -> cxz.Session
+	87,  // 22: cxz.SessionWatchItem.value:type_name -> cxz.Session
 	2,   // 23: cxz.SessionMarkReadRequest.ref:type_name -> cxz.SessionRef
 	2,   // 24: cxz.SessionReadStateRequest.ref:type_name -> cxz.SessionRef
-	70,  // 25: cxz.ConversationStatsRequest.project:type_name -> cxz.ProjectRef
+	78,  // 25: cxz.ConversationStatsRequest.project:type_name -> cxz.ProjectRef
 	2,   // 26: cxz.ConversationStatsRequest.session:type_name -> cxz.SessionRef
-	73,  // 27: cxz.ConversationStatsRequest.account:type_name -> cxz.AccountRef
+	81,  // 27: cxz.ConversationStatsRequest.account:type_name -> cxz.AccountRef
 	18,  // 28: cxz.ConversationStatsReply.total:type_name -> cxz.ConversationStatsValues
 	19,  // 29: cxz.ConversationStatsReply.days:type_name -> cxz.ConversationStatsDay
 	20,  // 30: cxz.ConversationStatsReply.sessions:type_name -> cxz.ConversationStatsCoverage
 	18,  // 31: cxz.ConversationStatsDay.values:type_name -> cxz.ConversationStatsValues
 	2,   // 32: cxz.SessionControl.ref:type_name -> cxz.SessionRef
-	2,   // 33: cxz.SessionSwitchAccountRequest.ref:type_name -> cxz.SessionRef
-	73,  // 34: cxz.SessionSwitchAccountRequest.account:type_name -> cxz.AccountRef
-	2,   // 35: cxz.SessionCopyAgentDataRequest.ref:type_name -> cxz.SessionRef
-	2,   // 36: cxz.SessionCopyAgentDataRequest.target:type_name -> cxz.SessionRef
-	2,   // 37: cxz.SessionReadAgentDataRequest.ref:type_name -> cxz.SessionRef
-	2,   // 38: cxz.SessionLogsRequest.ref:type_name -> cxz.SessionRef
-	2,   // 39: cxz.SessionPermissionRequest.ref:type_name -> cxz.SessionRef
-	2,   // 40: cxz.SessionSendRequest.ref:type_name -> cxz.SessionRef
-	2,   // 41: cxz.SessionAttachRequest.ref:type_name -> cxz.SessionRef
-	2,   // 42: cxz.SessionActivityRequest.ref:type_name -> cxz.SessionRef
-	2,   // 43: cxz.SessionUpdateRequest.ref:type_name -> cxz.SessionRef
-	2,   // 44: cxz.SessionReplyRequest.ref:type_name -> cxz.SessionRef
-	2,   // 45: cxz.SessionEventsRequest.ref:type_name -> cxz.SessionRef
-	80,  // 46: cxz.SessionEventBatch.events:type_name -> cxz.SessionEvent
-	2,   // 47: cxz.SessionTranscriptRequest.ref:type_name -> cxz.SessionRef
-	80,  // 48: cxz.SessionTranscriptReply.events:type_name -> cxz.SessionEvent
-	80,  // 49: cxz.SessionTranscriptReply.preceding_input:type_name -> cxz.SessionEvent
-	80,  // 50: cxz.SessionTranscriptReply.metadata:type_name -> cxz.SessionEvent
-	2,   // 51: cxz.SessionRowsRequest.ref:type_name -> cxz.SessionRef
-	80,  // 52: cxz.SessionRow.event:type_name -> cxz.SessionEvent
-	2,   // 53: cxz.SessionEventDetailsRequest.ref:type_name -> cxz.SessionRef
-	2,   // 54: cxz.SessionBackgroundRequest.ref:type_name -> cxz.SessionRef
-	2,   // 55: cxz.SessionModelsRequest.ref:type_name -> cxz.SessionRef
-	71,  // 56: cxz.SessionSearchRequest.since:type_name -> google.protobuf.Timestamp
-	71,  // 57: cxz.SessionSearchRequest.until:type_name -> google.protobuf.Timestamp
-	51,  // 58: cxz.SessionSearchReply.visit:type_name -> cxz.SessionSearchVisit
-	53,  // 59: cxz.SessionSearchReply.progress:type_name -> cxz.SessionSearchProgress
-	54,  // 60: cxz.SessionSearchReply.summary:type_name -> cxz.SessionSearchSummary
-	52,  // 61: cxz.SessionSearchVisit.hits:type_name -> cxz.SessionSearchHit
-	71,  // 62: cxz.SessionSearchSummary.since:type_name -> google.protobuf.Timestamp
-	71,  // 63: cxz.SessionSearchSummary.until:type_name -> google.protobuf.Timestamp
-	2,   // 64: cxz.AuxRunRequest.ref:type_name -> cxz.SessionRef
-	81,  // 65: cxz.AuxRunRequest.kinds:type_name -> cxz.AuxKind
-	57,  // 66: cxz.AuxState.summaries:type_name -> cxz.AuxSummary
-	58,  // 67: cxz.AuxState.current:type_name -> cxz.Aux
-	58,  // 68: cxz.AuxState.recent:type_name -> cxz.Aux
-	61,  // 69: cxz.AuxState.preferences:type_name -> cxz.AuxPreference
-	81,  // 70: cxz.Aux.kinds:type_name -> cxz.AuxKind
-	59,  // 71: cxz.Aux.results:type_name -> cxz.AuxResult
-	60,  // 72: cxz.Aux.usage:type_name -> cxz.AuxUsage
-	81,  // 73: cxz.AuxResult.kind:type_name -> cxz.AuxKind
-	81,  // 74: cxz.AuxUsage.kind:type_name -> cxz.AuxKind
-	81,  // 75: cxz.AuxPreference.kind:type_name -> cxz.AuxKind
-	71,  // 76: cxz.AuxPreference.since:type_name -> google.protobuf.Timestamp
-	2,   // 77: cxz.AuxStatusRequest.ref:type_name -> cxz.SessionRef
-	2,   // 78: cxz.AuxPreferRequest.ref:type_name -> cxz.SessionRef
-	61,  // 79: cxz.AuxPreferRequest.preferences:type_name -> cxz.AuxPreference
-	2,   // 80: cxz.AuxCancelRequest.ref:type_name -> cxz.SessionRef
-	2,   // 81: cxz.SessionHistoryFloorRequest.ref:type_name -> cxz.SessionRef
-	2,   // 82: cxz.SessionMcpRequest.ref:type_name -> cxz.SessionRef
-	0,   // 83: cxz.SessionService.Add:input_type -> cxz.SessionAddRequest
-	1,   // 84: cxz.SessionService.Get:input_type -> cxz.SessionGetRequest
-	4,   // 85: cxz.SessionService.Patch:input_type -> cxz.SessionPatchRequest
-	5,   // 86: cxz.SessionService.Apply:input_type -> cxz.SessionApplyRequest
-	2,   // 87: cxz.SessionService.Erase:input_type -> cxz.SessionRef
-	7,   // 88: cxz.SessionService.List:input_type -> cxz.SessionListRequest
-	10,  // 89: cxz.SessionService.Watch:input_type -> cxz.SessionWatchRequest
-	13,  // 90: cxz.SessionService.MarkRead:input_type -> cxz.SessionMarkReadRequest
-	15,  // 91: cxz.SessionService.ReadState:input_type -> cxz.SessionReadStateRequest
-	16,  // 92: cxz.SessionService.ConversationStats:input_type -> cxz.ConversationStatsRequest
-	21,  // 93: cxz.SessionService.Start:input_type -> cxz.SessionControl
-	21,  // 94: cxz.SessionService.Resume:input_type -> cxz.SessionControl
-	21,  // 95: cxz.SessionService.Fork:input_type -> cxz.SessionControl
-	22,  // 96: cxz.SessionService.SwitchAccount:input_type -> cxz.SessionSwitchAccountRequest
-	21,  // 97: cxz.SessionService.Stop:input_type -> cxz.SessionControl
-	21,  // 98: cxz.SessionService.Interrupt:input_type -> cxz.SessionControl
-	24,  // 99: cxz.SessionService.CopyAgentData:input_type -> cxz.SessionCopyAgentDataRequest
-	25,  // 100: cxz.SessionService.ReadAgentData:input_type -> cxz.SessionReadAgentDataRequest
-	27,  // 101: cxz.SessionService.Logs:input_type -> cxz.SessionLogsRequest
-	2,   // 102: cxz.SessionService.Storage:input_type -> cxz.SessionRef
-	30,  // 103: cxz.SessionService.Permission:input_type -> cxz.SessionPermissionRequest
-	31,  // 104: cxz.SessionService.Send:input_type -> cxz.SessionSendRequest
-	32,  // 105: cxz.SessionService.Attach:input_type -> cxz.SessionAttachRequest
-	34,  // 106: cxz.SessionService.Activity:input_type -> cxz.SessionActivityRequest
-	35,  // 107: cxz.SessionService.UpdateAgent:input_type -> cxz.SessionUpdateRequest
-	37,  // 108: cxz.SessionService.Reply:input_type -> cxz.SessionReplyRequest
-	38,  // 109: cxz.SessionService.History:input_type -> cxz.SessionEventsRequest
-	40,  // 110: cxz.SessionService.Transcript:input_type -> cxz.SessionTranscriptRequest
-	42,  // 111: cxz.SessionService.Rows:input_type -> cxz.SessionRowsRequest
-	44,  // 112: cxz.SessionService.EventDetails:input_type -> cxz.SessionEventDetailsRequest
-	45,  // 113: cxz.SessionService.Background:input_type -> cxz.SessionBackgroundRequest
-	47,  // 114: cxz.SessionService.Models:input_type -> cxz.SessionModelsRequest
-	38,  // 115: cxz.SessionService.Events:input_type -> cxz.SessionEventsRequest
-	49,  // 116: cxz.SessionService.Search:input_type -> cxz.SessionSearchRequest
-	55,  // 117: cxz.SessionService.AuxRun:input_type -> cxz.AuxRunRequest
-	62,  // 118: cxz.SessionService.AuxStatus:input_type -> cxz.AuxStatusRequest
-	62,  // 119: cxz.SessionService.AuxEvents:input_type -> cxz.AuxStatusRequest
-	63,  // 120: cxz.SessionService.AuxPrefer:input_type -> cxz.AuxPreferRequest
-	64,  // 121: cxz.SessionService.AuxCancel:input_type -> cxz.AuxCancelRequest
-	65,  // 122: cxz.SessionService.GetHistoryFloor:input_type -> cxz.SessionHistoryFloorRequest
-	67,  // 123: cxz.SessionService.McpLogs:input_type -> cxz.SessionMcpRequest
-	67,  // 124: cxz.SessionService.RestartMcp:input_type -> cxz.SessionMcpRequest
-	79,  // 125: cxz.SessionService.Add:output_type -> cxz.Session
-	79,  // 126: cxz.SessionService.Get:output_type -> cxz.Session
-	79,  // 127: cxz.SessionService.Patch:output_type -> cxz.Session
-	79,  // 128: cxz.SessionService.Apply:output_type -> cxz.Session
-	6,   // 129: cxz.SessionService.Erase:output_type -> cxz.SessionEraseResponse
-	8,   // 130: cxz.SessionService.List:output_type -> cxz.SessionListResponse
-	11,  // 131: cxz.SessionService.Watch:output_type -> cxz.SessionWatchResponse
-	14,  // 132: cxz.SessionService.MarkRead:output_type -> cxz.SessionReadState
-	14,  // 133: cxz.SessionService.ReadState:output_type -> cxz.SessionReadState
-	17,  // 134: cxz.SessionService.ConversationStats:output_type -> cxz.ConversationStatsReply
-	79,  // 135: cxz.SessionService.Start:output_type -> cxz.Session
-	79,  // 136: cxz.SessionService.Resume:output_type -> cxz.Session
-	79,  // 137: cxz.SessionService.Fork:output_type -> cxz.Session
-	79,  // 138: cxz.SessionService.SwitchAccount:output_type -> cxz.Session
-	79,  // 139: cxz.SessionService.Stop:output_type -> cxz.Session
-	23,  // 140: cxz.SessionService.Interrupt:output_type -> cxz.SessionReceipt
-	23,  // 141: cxz.SessionService.CopyAgentData:output_type -> cxz.SessionReceipt
-	26,  // 142: cxz.SessionService.ReadAgentData:output_type -> cxz.SessionReadAgentDataReply
-	28,  // 143: cxz.SessionService.Logs:output_type -> cxz.SessionLogsReply
-	29,  // 144: cxz.SessionService.Storage:output_type -> cxz.SessionStorageReply
-	23,  // 145: cxz.SessionService.Permission:output_type -> cxz.SessionReceipt
-	23,  // 146: cxz.SessionService.Send:output_type -> cxz.SessionReceipt
-	33,  // 147: cxz.SessionService.Attach:output_type -> cxz.SessionAttachment
-	23,  // 148: cxz.SessionService.Activity:output_type -> cxz.SessionReceipt
-	36,  // 149: cxz.SessionService.UpdateAgent:output_type -> cxz.SessionUpdateStatus
-	23,  // 150: cxz.SessionService.Reply:output_type -> cxz.SessionReceipt
-	39,  // 151: cxz.SessionService.History:output_type -> cxz.SessionEventBatch
-	41,  // 152: cxz.SessionService.Transcript:output_type -> cxz.SessionTranscriptReply
-	43,  // 153: cxz.SessionService.Rows:output_type -> cxz.SessionRow
-	39,  // 154: cxz.SessionService.EventDetails:output_type -> cxz.SessionEventBatch
-	46,  // 155: cxz.SessionService.Background:output_type -> cxz.SessionBackgroundReply
-	48,  // 156: cxz.SessionService.Models:output_type -> cxz.SessionModelsReply
-	80,  // 157: cxz.SessionService.Events:output_type -> cxz.SessionEvent
-	50,  // 158: cxz.SessionService.Search:output_type -> cxz.SessionSearchReply
-	56,  // 159: cxz.SessionService.AuxRun:output_type -> cxz.AuxState
-	56,  // 160: cxz.SessionService.AuxStatus:output_type -> cxz.AuxState
-	56,  // 161: cxz.SessionService.AuxEvents:output_type -> cxz.AuxState
-	56,  // 162: cxz.SessionService.AuxPrefer:output_type -> cxz.AuxState
-	56,  // 163: cxz.SessionService.AuxCancel:output_type -> cxz.AuxState
-	66,  // 164: cxz.SessionService.GetHistoryFloor:output_type -> cxz.SessionHistoryFloorReply
-	68,  // 165: cxz.SessionService.McpLogs:output_type -> cxz.SessionMcpLogsReply
-	23,  // 166: cxz.SessionService.RestartMcp:output_type -> cxz.SessionReceipt
-	125, // [125:167] is the sub-list for method output_type
-	83,  // [83:125] is the sub-list for method input_type
-	83,  // [83:83] is the sub-list for extension type_name
-	83,  // [83:83] is the sub-list for extension extendee
-	0,   // [0:83] is the sub-list for field type_name
+	2,   // 33: cxz.SessionForkRequest.ref:type_name -> cxz.SessionRef
+	78,  // 34: cxz.SessionForkRequest.project:type_name -> cxz.ProjectRef
+	81,  // 35: cxz.SessionForkRequest.account:type_name -> cxz.AccountRef
+	2,   // 36: cxz.SessionSwitchAccountRequest.ref:type_name -> cxz.SessionRef
+	81,  // 37: cxz.SessionSwitchAccountRequest.account:type_name -> cxz.AccountRef
+	2,   // 38: cxz.SessionCopyAgentDataRequest.ref:type_name -> cxz.SessionRef
+	2,   // 39: cxz.SessionCopyAgentDataRequest.target:type_name -> cxz.SessionRef
+	2,   // 40: cxz.SessionReadAgentDataRequest.ref:type_name -> cxz.SessionRef
+	2,   // 41: cxz.SessionLogsRequest.ref:type_name -> cxz.SessionRef
+	32,  // 42: cxz.Archive.target:type_name -> cxz.ArchiveTarget
+	33,  // 43: cxz.Archive.header:type_name -> cxz.ArchiveHeader
+	34,  // 44: cxz.Archive.account:type_name -> cxz.ArchiveAccount
+	35,  // 45: cxz.Archive.events:type_name -> cxz.ArchiveEvents
+	36,  // 46: cxz.Archive.file:type_name -> cxz.ArchiveFile
+	37,  // 47: cxz.Archive.trailer:type_name -> cxz.ArchiveTrailer
+	78,  // 48: cxz.ArchiveTarget.project:type_name -> cxz.ProjectRef
+	81,  // 49: cxz.ArchiveTarget.account:type_name -> cxz.AccountRef
+	2,   // 50: cxz.SessionPermissionRequest.ref:type_name -> cxz.SessionRef
+	2,   // 51: cxz.SessionSendRequest.ref:type_name -> cxz.SessionRef
+	2,   // 52: cxz.SessionAttachRequest.ref:type_name -> cxz.SessionRef
+	2,   // 53: cxz.SessionActivityRequest.ref:type_name -> cxz.SessionRef
+	2,   // 54: cxz.SessionUpdateRequest.ref:type_name -> cxz.SessionRef
+	2,   // 55: cxz.SessionReplyRequest.ref:type_name -> cxz.SessionRef
+	2,   // 56: cxz.SessionEventsRequest.ref:type_name -> cxz.SessionRef
+	88,  // 57: cxz.SessionEventBatch.events:type_name -> cxz.SessionEvent
+	2,   // 58: cxz.SessionTranscriptRequest.ref:type_name -> cxz.SessionRef
+	88,  // 59: cxz.SessionTranscriptReply.events:type_name -> cxz.SessionEvent
+	88,  // 60: cxz.SessionTranscriptReply.preceding_input:type_name -> cxz.SessionEvent
+	88,  // 61: cxz.SessionTranscriptReply.metadata:type_name -> cxz.SessionEvent
+	2,   // 62: cxz.SessionRowsRequest.ref:type_name -> cxz.SessionRef
+	88,  // 63: cxz.SessionRow.event:type_name -> cxz.SessionEvent
+	2,   // 64: cxz.SessionEventDetailsRequest.ref:type_name -> cxz.SessionRef
+	2,   // 65: cxz.SessionBackgroundRequest.ref:type_name -> cxz.SessionRef
+	2,   // 66: cxz.SessionModelsRequest.ref:type_name -> cxz.SessionRef
+	79,  // 67: cxz.SessionSearchRequest.since:type_name -> google.protobuf.Timestamp
+	79,  // 68: cxz.SessionSearchRequest.until:type_name -> google.protobuf.Timestamp
+	59,  // 69: cxz.SessionSearchReply.visit:type_name -> cxz.SessionSearchVisit
+	61,  // 70: cxz.SessionSearchReply.progress:type_name -> cxz.SessionSearchProgress
+	62,  // 71: cxz.SessionSearchReply.summary:type_name -> cxz.SessionSearchSummary
+	60,  // 72: cxz.SessionSearchVisit.hits:type_name -> cxz.SessionSearchHit
+	79,  // 73: cxz.SessionSearchSummary.since:type_name -> google.protobuf.Timestamp
+	79,  // 74: cxz.SessionSearchSummary.until:type_name -> google.protobuf.Timestamp
+	2,   // 75: cxz.AuxRunRequest.ref:type_name -> cxz.SessionRef
+	89,  // 76: cxz.AuxRunRequest.kinds:type_name -> cxz.AuxKind
+	65,  // 77: cxz.AuxState.summaries:type_name -> cxz.AuxSummary
+	66,  // 78: cxz.AuxState.current:type_name -> cxz.Aux
+	66,  // 79: cxz.AuxState.recent:type_name -> cxz.Aux
+	69,  // 80: cxz.AuxState.preferences:type_name -> cxz.AuxPreference
+	89,  // 81: cxz.Aux.kinds:type_name -> cxz.AuxKind
+	67,  // 82: cxz.Aux.results:type_name -> cxz.AuxResult
+	68,  // 83: cxz.Aux.usage:type_name -> cxz.AuxUsage
+	89,  // 84: cxz.AuxResult.kind:type_name -> cxz.AuxKind
+	89,  // 85: cxz.AuxUsage.kind:type_name -> cxz.AuxKind
+	89,  // 86: cxz.AuxPreference.kind:type_name -> cxz.AuxKind
+	79,  // 87: cxz.AuxPreference.since:type_name -> google.protobuf.Timestamp
+	2,   // 88: cxz.AuxStatusRequest.ref:type_name -> cxz.SessionRef
+	2,   // 89: cxz.AuxPreferRequest.ref:type_name -> cxz.SessionRef
+	69,  // 90: cxz.AuxPreferRequest.preferences:type_name -> cxz.AuxPreference
+	2,   // 91: cxz.AuxCancelRequest.ref:type_name -> cxz.SessionRef
+	2,   // 92: cxz.SessionHistoryFloorRequest.ref:type_name -> cxz.SessionRef
+	2,   // 93: cxz.SessionMcpRequest.ref:type_name -> cxz.SessionRef
+	0,   // 94: cxz.SessionService.Add:input_type -> cxz.SessionAddRequest
+	1,   // 95: cxz.SessionService.Get:input_type -> cxz.SessionGetRequest
+	4,   // 96: cxz.SessionService.Patch:input_type -> cxz.SessionPatchRequest
+	5,   // 97: cxz.SessionService.Apply:input_type -> cxz.SessionApplyRequest
+	2,   // 98: cxz.SessionService.Erase:input_type -> cxz.SessionRef
+	7,   // 99: cxz.SessionService.List:input_type -> cxz.SessionListRequest
+	10,  // 100: cxz.SessionService.Watch:input_type -> cxz.SessionWatchRequest
+	13,  // 101: cxz.SessionService.MarkRead:input_type -> cxz.SessionMarkReadRequest
+	15,  // 102: cxz.SessionService.ReadState:input_type -> cxz.SessionReadStateRequest
+	16,  // 103: cxz.SessionService.ConversationStats:input_type -> cxz.ConversationStatsRequest
+	21,  // 104: cxz.SessionService.Start:input_type -> cxz.SessionControl
+	21,  // 105: cxz.SessionService.Resume:input_type -> cxz.SessionControl
+	22,  // 106: cxz.SessionService.Fork:input_type -> cxz.SessionForkRequest
+	23,  // 107: cxz.SessionService.SwitchAccount:input_type -> cxz.SessionSwitchAccountRequest
+	21,  // 108: cxz.SessionService.Stop:input_type -> cxz.SessionControl
+	21,  // 109: cxz.SessionService.Interrupt:input_type -> cxz.SessionControl
+	25,  // 110: cxz.SessionService.CopyAgentData:input_type -> cxz.SessionCopyAgentDataRequest
+	26,  // 111: cxz.SessionService.ReadAgentData:input_type -> cxz.SessionReadAgentDataRequest
+	28,  // 112: cxz.SessionService.Logs:input_type -> cxz.SessionLogsRequest
+	2,   // 113: cxz.SessionService.Storage:input_type -> cxz.SessionRef
+	2,   // 114: cxz.SessionService.Export:input_type -> cxz.SessionRef
+	31,  // 115: cxz.SessionService.Import:input_type -> cxz.Archive
+	38,  // 116: cxz.SessionService.Permission:input_type -> cxz.SessionPermissionRequest
+	39,  // 117: cxz.SessionService.Send:input_type -> cxz.SessionSendRequest
+	40,  // 118: cxz.SessionService.Attach:input_type -> cxz.SessionAttachRequest
+	42,  // 119: cxz.SessionService.Activity:input_type -> cxz.SessionActivityRequest
+	43,  // 120: cxz.SessionService.UpdateAgent:input_type -> cxz.SessionUpdateRequest
+	45,  // 121: cxz.SessionService.Reply:input_type -> cxz.SessionReplyRequest
+	46,  // 122: cxz.SessionService.History:input_type -> cxz.SessionEventsRequest
+	48,  // 123: cxz.SessionService.Transcript:input_type -> cxz.SessionTranscriptRequest
+	50,  // 124: cxz.SessionService.Rows:input_type -> cxz.SessionRowsRequest
+	52,  // 125: cxz.SessionService.EventDetails:input_type -> cxz.SessionEventDetailsRequest
+	53,  // 126: cxz.SessionService.Background:input_type -> cxz.SessionBackgroundRequest
+	55,  // 127: cxz.SessionService.Models:input_type -> cxz.SessionModelsRequest
+	46,  // 128: cxz.SessionService.Events:input_type -> cxz.SessionEventsRequest
+	57,  // 129: cxz.SessionService.Search:input_type -> cxz.SessionSearchRequest
+	63,  // 130: cxz.SessionService.AuxRun:input_type -> cxz.AuxRunRequest
+	70,  // 131: cxz.SessionService.AuxStatus:input_type -> cxz.AuxStatusRequest
+	70,  // 132: cxz.SessionService.AuxEvents:input_type -> cxz.AuxStatusRequest
+	71,  // 133: cxz.SessionService.AuxPrefer:input_type -> cxz.AuxPreferRequest
+	72,  // 134: cxz.SessionService.AuxCancel:input_type -> cxz.AuxCancelRequest
+	73,  // 135: cxz.SessionService.GetHistoryFloor:input_type -> cxz.SessionHistoryFloorRequest
+	75,  // 136: cxz.SessionService.McpLogs:input_type -> cxz.SessionMcpRequest
+	75,  // 137: cxz.SessionService.RestartMcp:input_type -> cxz.SessionMcpRequest
+	87,  // 138: cxz.SessionService.Add:output_type -> cxz.Session
+	87,  // 139: cxz.SessionService.Get:output_type -> cxz.Session
+	87,  // 140: cxz.SessionService.Patch:output_type -> cxz.Session
+	87,  // 141: cxz.SessionService.Apply:output_type -> cxz.Session
+	6,   // 142: cxz.SessionService.Erase:output_type -> cxz.SessionEraseResponse
+	8,   // 143: cxz.SessionService.List:output_type -> cxz.SessionListResponse
+	11,  // 144: cxz.SessionService.Watch:output_type -> cxz.SessionWatchResponse
+	14,  // 145: cxz.SessionService.MarkRead:output_type -> cxz.SessionReadState
+	14,  // 146: cxz.SessionService.ReadState:output_type -> cxz.SessionReadState
+	17,  // 147: cxz.SessionService.ConversationStats:output_type -> cxz.ConversationStatsReply
+	87,  // 148: cxz.SessionService.Start:output_type -> cxz.Session
+	87,  // 149: cxz.SessionService.Resume:output_type -> cxz.Session
+	87,  // 150: cxz.SessionService.Fork:output_type -> cxz.Session
+	87,  // 151: cxz.SessionService.SwitchAccount:output_type -> cxz.Session
+	87,  // 152: cxz.SessionService.Stop:output_type -> cxz.Session
+	24,  // 153: cxz.SessionService.Interrupt:output_type -> cxz.SessionReceipt
+	24,  // 154: cxz.SessionService.CopyAgentData:output_type -> cxz.SessionReceipt
+	27,  // 155: cxz.SessionService.ReadAgentData:output_type -> cxz.SessionReadAgentDataReply
+	29,  // 156: cxz.SessionService.Logs:output_type -> cxz.SessionLogsReply
+	30,  // 157: cxz.SessionService.Storage:output_type -> cxz.SessionStorageReply
+	31,  // 158: cxz.SessionService.Export:output_type -> cxz.Archive
+	87,  // 159: cxz.SessionService.Import:output_type -> cxz.Session
+	24,  // 160: cxz.SessionService.Permission:output_type -> cxz.SessionReceipt
+	24,  // 161: cxz.SessionService.Send:output_type -> cxz.SessionReceipt
+	41,  // 162: cxz.SessionService.Attach:output_type -> cxz.SessionAttachment
+	24,  // 163: cxz.SessionService.Activity:output_type -> cxz.SessionReceipt
+	44,  // 164: cxz.SessionService.UpdateAgent:output_type -> cxz.SessionUpdateStatus
+	24,  // 165: cxz.SessionService.Reply:output_type -> cxz.SessionReceipt
+	47,  // 166: cxz.SessionService.History:output_type -> cxz.SessionEventBatch
+	49,  // 167: cxz.SessionService.Transcript:output_type -> cxz.SessionTranscriptReply
+	51,  // 168: cxz.SessionService.Rows:output_type -> cxz.SessionRow
+	47,  // 169: cxz.SessionService.EventDetails:output_type -> cxz.SessionEventBatch
+	54,  // 170: cxz.SessionService.Background:output_type -> cxz.SessionBackgroundReply
+	56,  // 171: cxz.SessionService.Models:output_type -> cxz.SessionModelsReply
+	88,  // 172: cxz.SessionService.Events:output_type -> cxz.SessionEvent
+	58,  // 173: cxz.SessionService.Search:output_type -> cxz.SessionSearchReply
+	64,  // 174: cxz.SessionService.AuxRun:output_type -> cxz.AuxState
+	64,  // 175: cxz.SessionService.AuxStatus:output_type -> cxz.AuxState
+	64,  // 176: cxz.SessionService.AuxEvents:output_type -> cxz.AuxState
+	64,  // 177: cxz.SessionService.AuxPrefer:output_type -> cxz.AuxState
+	64,  // 178: cxz.SessionService.AuxCancel:output_type -> cxz.AuxState
+	74,  // 179: cxz.SessionService.GetHistoryFloor:output_type -> cxz.SessionHistoryFloorReply
+	76,  // 180: cxz.SessionService.McpLogs:output_type -> cxz.SessionMcpLogsReply
+	24,  // 181: cxz.SessionService.RestartMcp:output_type -> cxz.SessionReceipt
+	138, // [138:182] is the sub-list for method output_type
+	94,  // [94:138] is the sub-list for method input_type
+	94,  // [94:94] is the sub-list for extension type_name
+	94,  // [94:94] is the sub-list for extension extendee
+	0,   // [0:94] is the sub-list for field type_name
 }
 
 func init() { file_cxz_session_svc_g_proto_init() }
@@ -12322,13 +14138,22 @@ func file_cxz_session_svc_g_proto_init() {
 		(*sessionRef_RuntimeId)(nil),
 		(*sessionRef_ClientId)(nil),
 	}
+	file_cxz_session_svc_g_proto_msgTypes[31].OneofWrappers = []any{
+		(*archive_Target)(nil),
+		(*archive_Header)(nil),
+		(*archive_Account)(nil),
+		(*archive_Events)(nil),
+		(*archive_File)(nil),
+		(*archive_Chunk)(nil),
+		(*archive_Trailer)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_session_svc_g_proto_rawDesc), len(file_cxz_session_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   70,
+			NumMessages:   78,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

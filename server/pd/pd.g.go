@@ -8439,7 +8439,7 @@ func (s interceptSession) Resume(ctx context.Context, req *resource.SessionContr
 		resource.SessionService_Resume_FullMethodName, req, s.SessionServiceServer.Resume)
 }
 
-func (s interceptSession) Fork(ctx context.Context, req *resource.SessionControl) (*resource.Session, error) {
+func (s interceptSession) Fork(ctx context.Context, req *resource.SessionForkRequest) (*resource.Session, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.SessionServiceServer,
 		resource.SessionService_Fork_FullMethodName, req, s.SessionServiceServer.Fork)
 }
@@ -8477,6 +8477,11 @@ func (s interceptSession) Logs(ctx context.Context, req *resource.SessionLogsReq
 func (s interceptSession) Storage(ctx context.Context, req *resource.SessionRef) (*resource.SessionStorageReply, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.SessionServiceServer,
 		resource.SessionService_Storage_FullMethodName, req, s.SessionServiceServer.Storage)
+}
+
+func (s interceptSession) Export(req *resource.SessionRef, out grpc.ServerStreamingServer[resource.Archive]) error {
+	return grpcx.RunStream(s.stream, s.SessionServiceServer,
+		resource.SessionService_Export_FullMethodName, req, out, s.SessionServiceServer.Export)
 }
 
 func (s interceptSession) Permission(ctx context.Context, req *resource.SessionPermissionRequest) (*resource.SessionReceipt, error) {
@@ -11256,7 +11261,7 @@ func unpack(op *pdpb.Op) (proto.Message, error) {
 	case resource.SessionService_Resume_FullMethodName:
 		v = &resource.SessionControl{}
 	case resource.SessionService_Fork_FullMethodName:
-		v = &resource.SessionControl{}
+		v = &resource.SessionForkRequest{}
 	case resource.SessionService_SwitchAccount_FullMethodName:
 		v = &resource.SessionSwitchAccountRequest{}
 	case resource.SessionService_Stop_FullMethodName:
@@ -11516,7 +11521,7 @@ func dispatch(ctx context.Context, s resource.Server, m string, v proto.Message)
 	case resource.SessionService_Resume_FullMethodName:
 		res, err = s.Session().Resume(ctx, v.(*resource.SessionControl))
 	case resource.SessionService_Fork_FullMethodName:
-		res, err = s.Session().Fork(ctx, v.(*resource.SessionControl))
+		res, err = s.Session().Fork(ctx, v.(*resource.SessionForkRequest))
 	case resource.SessionService_SwitchAccount_FullMethodName:
 		res, err = s.Session().SwitchAccount(ctx, v.(*resource.SessionSwitchAccountRequest))
 	case resource.SessionService_Stop_FullMethodName:
