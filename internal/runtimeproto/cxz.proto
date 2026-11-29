@@ -20,6 +20,8 @@ service Sessions {
   rpc FileMappings(FileMappingsInput) returns (Receipt);
   rpc Create(CreateRequest) returns (Session);
   rpc ForkSession(SessionForkInput) returns (Session);
+  rpc ExportSession(SessionRef) returns (stream ArchiveFrame);
+  rpc ImportSession(stream ArchiveFrame) returns (Session);
   // Rebind a stopped session to another account of the same agent, moving its
   // provider history inside the session's own profile. Credentials stay.
   rpc SwitchSessionAccount(SessionAccountInput) returns (Session);
@@ -143,6 +145,78 @@ service Sessions {
 message Empty {}
 message CreateRequest { string workspace = 1; string title = 2; string client_id = 3; string agent = 4; string model = 5; string account = 6; string auth_backend = 7; string auth_binding = 8; }
 message SessionForkInput { string session_id = 1; string run_id = 2; string client_id = 3; }
+
+// A conversation in a form it can be restored from, as a sequence of frames.
+// The same frames travel a stream and sit in a file, so moving a session and
+// saving one are the same format rather than two.
+//
+// Order is target (import only), header, events, then files, then trailer.
+// Files come last because what an import has to decide -- whether the
+// conversation is settled, whether it has a provider identity, whether the
+// account it is being placed on matches its binding -- is decidable from the
+// header and the events, and should be decided before several hundred
+// megabytes move.
+//
+// A login is never in here. The files are the ones the forked conversation
+// owns, found by the same walk a local fork uses, and a profile's credentials
+// are not under that walk -- excluded by where it goes rather than by a filter
+// that could be forgotten.
+message ArchiveFrame {
+  oneof part {
+    ArchiveTarget target = 1;
+    ArchiveHeader header = 2;
+    ArchiveEvents events = 3;
+    ArchiveFile file = 4;
+    bytes chunk = 5;
+    ArchiveTrailer trailer = 6;
+  }
+}
+
+// Events as the store itself keeps them: the JSON of one record each. Carrying
+// the store's own bytes means there is no second mapping of a conversation to
+// keep in step with the first, and nothing of a record is lost on the way.
+message ArchiveEvents { repeated bytes events = 1; }
+
+// Where the child is to be placed. An import supplies it; an export never does,
+// so one archive can be restored onto any project and account.
+message ArchiveTarget {
+  string project_id = 1;
+  string workspace = 2;
+  string account = 3;
+  string auth_backend = 4;
+  string auth_binding = 5;
+  string client_id = 6;
+  string session_id = 7;
+}
+
+// Declared so that an import can refuse before the bytes move. The events that
+// follow are what prove it: the snapshot is replayed from them and compared.
+message ArchiveHeader {
+  uint32 version = 1;
+  bytes manifest = 2;
+  string vendor_id = 3;
+  uint64 last_seq = 4;
+  string state = 5;
+  uint64 events = 6;
+  uint64 files = 7;
+  uint64 bytes = 8;
+}
+
+// Path is relative to the conversation's history folder, so an import writes it
+// under its own account's folder. Digest names the file that arrived wrong; a
+// torn transcript is otherwise refused by the provider later and less clearly.
+message ArchiveFile {
+  string path = 1;
+  uint64 size = 2;
+  bytes digest = 3;
+}
+
+// Its absence is how a truncated archive is told from a complete one.
+message ArchiveTrailer {
+  uint64 events = 1;
+  uint64 files = 2;
+  bytes digest = 3;
+}
 message SessionAccountInput { string session_id = 1; string account = 2; string auth_backend = 3; string auth_binding = 4; }
 message SessionRef { string id = 1; }
 message Session {

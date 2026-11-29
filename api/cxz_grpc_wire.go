@@ -30,6 +30,8 @@ const (
 	Sessions_FileMappings_FullMethodName           = "/cxz.runtime.Sessions/FileMappings"
 	Sessions_Create_FullMethodName                 = "/cxz.runtime.Sessions/Create"
 	Sessions_ForkSession_FullMethodName            = "/cxz.runtime.Sessions/ForkSession"
+	Sessions_ExportSession_FullMethodName          = "/cxz.runtime.Sessions/ExportSession"
+	Sessions_ImportSession_FullMethodName          = "/cxz.runtime.Sessions/ImportSession"
 	Sessions_SwitchSessionAccount_FullMethodName   = "/cxz.runtime.Sessions/SwitchSessionAccount"
 	Sessions_List_FullMethodName                   = "/cxz.runtime.Sessions/List"
 	Sessions_Get_FullMethodName                    = "/cxz.runtime.Sessions/Get"
@@ -110,6 +112,8 @@ type SessionsClient interface {
 	FileMappings(ctx context.Context, in *FileMappingsInput, opts ...grpc.CallOption) (*Receipt, error)
 	Create(ctx context.Context, in *CreateRequest, opts ...grpc.CallOption) (*Session, error)
 	ForkSession(ctx context.Context, in *SessionForkInput, opts ...grpc.CallOption) (*Session, error)
+	ExportSession(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ArchiveFrame], error)
+	ImportSession(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[ArchiveFrame, Session], error)
 	SwitchSessionAccount(ctx context.Context, in *SessionAccountInput, opts ...grpc.CallOption) (*Session, error)
 	List(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SessionList, error)
 	Get(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (*Session, error)
@@ -293,6 +297,38 @@ func (c *sessionsClient) ForkSession(ctx context.Context, in *SessionForkInput, 
 	return out, nil
 }
 
+func (c *sessionsClient) ExportSession(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ArchiveFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[0], Sessions_ExportSession_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SessionRef, ArchiveFrame]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Sessions_ExportSessionClient = grpc.ServerStreamingClient[ArchiveFrame]
+
+func (c *sessionsClient) ImportSession(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[ArchiveFrame, Session], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[1], Sessions_ImportSession_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ArchiveFrame, Session]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Sessions_ImportSessionClient = grpc.ClientStreamingClient[ArchiveFrame, Session]
+
 func (c *sessionsClient) SwitchSessionAccount(ctx context.Context, in *SessionAccountInput, opts ...grpc.CallOption) (*Session, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Session)
@@ -455,7 +491,7 @@ func (c *sessionsClient) Stop(ctx context.Context, in *Control, opts ...grpc.Cal
 
 func (c *sessionsClient) Watch(ctx context.Context, in *WatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Event], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[0], Sessions_Watch_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[2], Sessions_Watch_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -494,7 +530,7 @@ func (c *sessionsClient) Transcript(ctx context.Context, in *TranscriptRequest, 
 
 func (c *sessionsClient) Rows(ctx context.Context, in *RowsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Row], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[1], Sessions_Rows_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[3], Sessions_Rows_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -543,7 +579,7 @@ func (c *sessionsClient) Models(ctx context.Context, in *ModelsRequest, opts ...
 
 func (c *sessionsClient) Search(ctx context.Context, in *SearchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SearchReply], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[2], Sessions_Search_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[4], Sessions_Search_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -642,7 +678,7 @@ func (c *sessionsClient) AuxStatus(ctx context.Context, in *AuxStatusInput, opts
 
 func (c *sessionsClient) AuxEvents(ctx context.Context, in *AuxStatusInput, opts ...grpc.CallOption) (grpc.ServerStreamingClient[AuxState], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[3], Sessions_AuxEvents_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[5], Sessions_AuxEvents_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -974,6 +1010,8 @@ type SessionsServer interface {
 	FileMappings(context.Context, *FileMappingsInput) (*Receipt, error)
 	Create(context.Context, *CreateRequest) (*Session, error)
 	ForkSession(context.Context, *SessionForkInput) (*Session, error)
+	ExportSession(*SessionRef, grpc.ServerStreamingServer[ArchiveFrame]) error
+	ImportSession(grpc.ClientStreamingServer[ArchiveFrame, Session]) error
 	SwitchSessionAccount(context.Context, *SessionAccountInput) (*Session, error)
 	List(context.Context, *Empty) (*SessionList, error)
 	Get(context.Context, *SessionRef) (*Session, error)
@@ -1079,6 +1117,12 @@ func (UnimplementedSessionsServer) Create(context.Context, *CreateRequest) (*Ses
 }
 func (UnimplementedSessionsServer) ForkSession(context.Context, *SessionForkInput) (*Session, error) {
 	return nil, status.Error(codes.Unimplemented, "method ForkSession not implemented")
+}
+func (UnimplementedSessionsServer) ExportSession(*SessionRef, grpc.ServerStreamingServer[ArchiveFrame]) error {
+	return status.Error(codes.Unimplemented, "method ExportSession not implemented")
+}
+func (UnimplementedSessionsServer) ImportSession(grpc.ClientStreamingServer[ArchiveFrame, Session]) error {
+	return status.Error(codes.Unimplemented, "method ImportSession not implemented")
 }
 func (UnimplementedSessionsServer) SwitchSessionAccount(context.Context, *SessionAccountInput) (*Session, error) {
 	return nil, status.Error(codes.Unimplemented, "method SwitchSessionAccount not implemented")
@@ -1487,6 +1531,24 @@ func _Sessions_ForkSession_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _Sessions_ExportSession_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(SessionRef)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(SessionsServer).ExportSession(m, &grpc.GenericServerStream[SessionRef, ArchiveFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Sessions_ExportSessionServer = grpc.ServerStreamingServer[ArchiveFrame]
+
+func _Sessions_ImportSession_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(SessionsServer).ImportSession(&grpc.GenericServerStream[ArchiveFrame, Session]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Sessions_ImportSessionServer = grpc.ClientStreamingServer[ArchiveFrame, Session]
 
 func _Sessions_SwitchSessionAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SessionAccountInput)
@@ -2883,6 +2945,16 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ExportSession",
+			Handler:       _Sessions_ExportSession_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ImportSession",
+			Handler:       _Sessions_ImportSession_Handler,
+			ClientStreams: true,
+		},
 		{
 			StreamName:    "Watch",
 			Handler:       _Sessions_Watch_Handler,
