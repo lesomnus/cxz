@@ -544,6 +544,14 @@ export const messages = {
   Latest: "Latest",
   "Just now": "Just now",
   Fork: "Fork",
+  "Fork session": "Fork session",
+  "Where it goes": "Where it goes",
+  "* required": "* required",
+  "Inherited from this conversation when empty":
+    "Inherited from this conversation when empty",
+  "Assigned automatically when empty": "Assigned automatically when empty",
+  "Forking into another connection is not available from the browser yet.":
+    "Forking into another connection is not available from the browser yet.",
   Live: "Live",
   "Loading files…": "Loading files…",
   "Loading projects…": "Loading projects…",

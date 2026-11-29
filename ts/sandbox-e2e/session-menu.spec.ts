@@ -122,6 +122,14 @@ test("Fork preserves the conversation and new input stays in the child session",
   );
   const previous = await messages.allTextContents();
   await choose(page, "Fork");
+  // Both of the answers a fork must have are already given -- the
+  // conversation's own connection and project -- so going where the parent is
+  // takes nothing but a confirmation.
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Fork session" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Fork", exact: true }).click();
   await expect(page).toHaveURL(/#\/c\/@local\/session\/session-fork-/);
   await expect(messages).toHaveText(previous);
   const input = page.getByRole("textbox", { name: "Message", exact: true });
@@ -138,6 +146,29 @@ test("Fork preserves the conversation and new input stays in the child session",
     page.getByRole("heading", { name: "Current status" }),
   ).toBeVisible();
   await expect(messages).toHaveText(previous);
+});
+test("Fork takes the title and alias it is given, and refuses one no address can hold", async ({
+  page,
+}) => {
+  await ready(page);
+  await choose(page, "Fork");
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: "Title", exact: true })
+    .fill("Second direction");
+  const alias = dialog.getByRole("textbox", { name: "Alias", exact: true });
+  const confirm = dialog.getByRole("button", { name: "Fork", exact: true });
+  await alias.fill("No");
+  await expect(confirm).toBeDisabled();
+  await expect(dialog.getByText(/Alias must be 3–20 characters/)).toBeVisible();
+  await alias.fill("juniper");
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page).toHaveURL(/#\/c\/@local\/session\/juniper$/);
+  await expect(
+    page.getByRole("heading", { name: "Current status" }),
+  ).toBeVisible();
+  await expect(page.getByText("Second direction").first()).toBeVisible();
 });
 test("Stop and Resume toggle, while Restart requires confirmation and preserves conversation history", async ({
   page,

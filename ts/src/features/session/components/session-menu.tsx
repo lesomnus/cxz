@@ -23,7 +23,8 @@ export type SessionMenuProps = {
   onOpenChange?: (open: boolean) => void;
   manage: (operation: SessionOperation, run: string) => Promise<boolean>;
   erase?: (target: SessionTarget) => Promise<boolean>;
-  fork?: () => void | Promise<unknown>;
+  /** Opens the dialog that asks where the child goes; it does not fork. */
+  fork?: () => void;
   upload?: (directory?: boolean) => void;
   terminal?: {
     visible: boolean;
@@ -67,16 +68,15 @@ export function SessionMenu({
     target: SessionTarget;
     kind: "stop" | "restart" | "erase";
   }>();
-  // Fork needs the menu to stay open until it finishes, so every item here
-  // runs under awaitAction: the menu closes after the item rather than before
-  // it, handing focus back to its trigger as it goes. A confirmation opened
-  // from inside the item would therefore come up over a menu that is still
-  // there, and the focus the close hands back lands nowhere -- a modal is
-  // open -- while the menu item it was recorded against is unmounted with the
+  // Every item here runs under awaitAction: the menu closes after the item
+  // rather than before it, handing focus back to its trigger as it goes. A
+  // dialog opened from inside the item would therefore come up over a menu that
+  // is still there, and the focus the close hands back lands nowhere -- a modal
+  // is open -- while the menu item it was recorded against is unmounted with the
   // menu. So an item only records what was asked for, and the dialog is opened
   // once the menu reports itself closed and the trigger has the focus again.
-  const requested = useRef<"stop" | "restart" | "erase">(undefined);
-  function confirm(kind: "stop" | "restart" | "erase") {
+  const requested = useRef<"stop" | "restart" | "erase" | "fork">(undefined);
+  function confirm(kind: "stop" | "restart" | "erase" | "fork") {
     requested.current = kind;
   }
   function menuOpenChanged(open: boolean) {
@@ -84,6 +84,10 @@ export function SessionMenu({
     const kind = requested.current;
     requested.current = undefined;
     if (open || !kind || !session) return;
+    if (kind === "fork") {
+      fork?.();
+      return;
+    }
     setConfirmation({ target: controlTarget(session), kind });
   }
   return (
@@ -131,7 +135,7 @@ export function SessionMenu({
                         ) ||
                         !!session?.status?.pending.length ||
                         !!session?.status?.queued,
-                      run: fork,
+                      run: () => confirm("fork"),
                     },
                   ]
                 : []),

@@ -439,16 +439,19 @@ test("Fork waits for the new session, opens it, and only starts it after login",
     await page.getByRole("menuitem", { name, exact: true }).click();
   };
   const forks = () => f.requests.filter((r) => r.path.endsWith("/Fork"));
+  const dialog = page.getByRole("dialog");
   try {
     await choose("Fork");
+    await dialog.getByRole("button", { name: "Fork", exact: true }).click();
     await expect(
-      page.getByRole("menuitem", { name: "Fork", exact: true }),
-    ).toHaveAttribute("aria-busy", "true");
+      dialog.getByRole("button", { name: "Fork", exact: true }),
+    ).toHaveAttribute("data-loading", "true");
     await expect.poll(() => forks().length).toBe(1);
     await expect(page).toHaveURL(/\/c\/@local\/session\/seal$/);
   } finally {
     forkResponse.resolve();
   }
+  await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/c\/@local\/session\/forked-seal$/);
   await expect(page.locator("article.input .message-body").last()).toHaveText(
     "Please continue",
@@ -501,8 +504,12 @@ test("Fork reports the server's rejection in the conversation", async ({
   });
   await page.getByRole("button", { name: "Session menu" }).click();
   await page.getByRole("menuitem", { name: "Fork", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Fork", exact: true }).click();
+  // The dialog keeps what was typed, because a rejection is often something to
+  // answer differently rather than to start over from.
   await expect(
-    page.getByRole("alert").filter({ hasText: "stale run_id" }),
+    dialog.getByRole("alert").filter({ hasText: "stale run_id" }),
   ).toBeVisible();
   await expect(
     page.getByText(/check the session list before retrying/i),
