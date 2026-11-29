@@ -98,17 +98,33 @@ test("native undo and redo restore exact references even with identical labels",
   const initial = new PasteProjection(first.token + second.token, pastes);
   const history = new PasteEditHistory(initial);
   const remaining = new PasteProjection(second.token, pastes);
-  history.record(remaining.source, remaining.text);
+  const before = {
+    start: first.token.length,
+    end: first.token.length,
+    direction: "none",
+  } as const;
+  const after = { start: 0, end: 0, direction: "none" } as const;
+  history.record(remaining.source, remaining.text, { before, after });
   for (let index = 1; index <= 200; index++)
     history.record(
       remaining.source + "x".repeat(index),
       remaining.text + "x".repeat(index),
     );
   const typingUndo =
-    history.restore(remaining.text, "historyUndo") ?? remaining.source;
+    history.restore(remaining.text, "historyUndo")?.source ?? remaining.source;
   history.record(typingUndo, remaining.text);
-  expect(history.restore(initial.text, "historyUndo")).toBe(initial.source);
-  expect(history.restore(remaining.text, "historyRedo")).toBe(second.token);
+  expect(history.restore(initial.text, "historyUndo")).toEqual({
+    source: initial.source,
+    selection: before,
+  });
+  expect(history.restore(remaining.text, "historyRedo")).toEqual({
+    source: second.token,
+    selection: after,
+  });
+  expect(history.step("historyUndo")).toEqual({
+    source: initial.source,
+    selection: before,
+  });
 });
 
 function pasteText(label: string) {

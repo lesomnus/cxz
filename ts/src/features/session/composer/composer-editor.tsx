@@ -67,6 +67,7 @@ import {
 import {
   PasteEditHistory,
   PasteProjection,
+  type PasteEditSelections,
   type ProjectedPasteRange,
 } from "./paste-projection";
 import type { PastePresentation } from "./paste-presentation";
@@ -175,9 +176,10 @@ export function ComposerEditor({
     | undefined
   >(undefined);
   const caretMotion = useRef<"forward" | "backward" | undefined>(undefined);
-  const expectedEdit = useRef<{ text: string; source: string } | undefined>(
-    undefined,
-  );
+  const expectedEdit = useRef<
+    | { text: string; source: string; selections: PasteEditSelections }
+    | undefined
+  >(undefined);
   const followOnEdit = useRef(false);
   const [chipLayouts, setChipLayouts] = useState(
     new Map<string, { label: string; text: string }>(),
@@ -210,9 +212,13 @@ export function ComposerEditor({
   history.current.observe(projection);
   const latest = useRef({ value, source, projection, replace, readOnly });
   latest.current = { value, source, projection, replace, readOnly };
-  function commit(nextSource: string, text: string) {
+  function commit(
+    nextSource: string,
+    text: string,
+    selections?: PasteEditSelections,
+  ) {
     logicalHistory.current = false;
-    history.current!.record(nextSource, text);
+    history.current!.record(nextSource, text, selections);
     onSourceChange(nextSource);
   }
   function changedUploads(paste: ComposerPaste, persist = true) {
@@ -582,7 +588,6 @@ export function ComposerEditor({
     selectionEnd ??= caret;
     const el = input.current!;
     const next = value.slice(0, start) + text + value.slice(end);
-    expectedEdit.current = { text: next, source: nextSource };
     // Native input can commit React synchronously, including async file drops.
     // Stage the caret before that commit so it cannot rewind the next keystroke.
     const staged = new PasteProjection(
@@ -593,7 +598,16 @@ export function ComposerEditor({
     );
     const sourceCaret = staged.toSource(caret);
     const sourceEnd = staged.toSource(selectionEnd);
-    cursor.current = { start: sourceCaret, end: sourceEnd, direction };
+    const selections = {
+      before: {
+        start: projection.toSource(el.selectionStart),
+        end: projection.toSource(el.selectionEnd),
+        direction: el.selectionDirection,
+      },
+      after: { start: sourceCaret, end: sourceEnd, direction },
+    };
+    expectedEdit.current = { text: next, source: nextSource, selections };
+    cursor.current = selections.after;
     el.focus({ preventScroll: true });
     el.setSelectionRange(start, end);
     // Native insertion preserves the browser's undo stack and selection behavior.
@@ -606,7 +620,7 @@ export function ComposerEditor({
       !(accepted.source === nextSource && el.value === accepted.text)
     ) {
       el.setRangeText(text, start, end, "end");
-      commit(nextSource, next);
+      commit(nextSource, next, selections);
     }
     const committed =
       latest.current.projection.source === nextSource
@@ -834,17 +848,17 @@ export function ComposerEditor({
               // on undo. React onChange then never fires; onInput still does.
               handledHistory.current = native;
               const next = new PasteProjection(
-                restored,
+                restored.source,
                 pastes,
                 frozenPresentations.current,
                 chipLayouts,
               );
-              cursor.current = {
+              cursor.current = restored.selection ?? {
                 start: next.toSource(el.selectionStart),
                 end: next.toSource(el.selectionEnd),
                 direction: el.selectionDirection,
               };
-              onSourceChange(restored);
+              onSourceChange(restored.source);
             }}
             onChange={(event) => {
               if (handledHistory.current === event.nativeEvent) return;
@@ -855,11 +869,14 @@ export function ComposerEditor({
                 inputType === "historyUndo" || inputType === "historyRedo"
                   ? history.current!.restore(next, inputType)
                   : undefined;
-              const nextSource =
+              const prepared =
                 next === expectedEdit.current?.text
-                  ? expectedEdit.current.source
-                  : (restored ??
-                    projection.edit(next, event.target.selectionEnd));
+                  ? expectedEdit.current
+                  : undefined;
+              const nextSource =
+                prepared?.source ??
+                restored?.source ??
+                projection.edit(next, event.target.selectionEnd);
               if (nextSource === undefined) {
                 event.target.value = value;
                 normalizedSelection();
@@ -868,7 +885,8 @@ export function ComposerEditor({
               followOnEdit.current =
                 event.target.selectionStart === event.target.selectionEnd &&
                 next.indexOf("\n", event.target.selectionEnd) < 0;
-              commit(nextSource, next);
+              if (restored?.selection) cursor.current = restored.selection;
+              commit(nextSource, next, prepared?.selections);
               updateSuggestions();
             }}
             onPaste={(event) => {
@@ -1016,12 +1034,12 @@ export function ComposerEditor({
                 );
                 if (restored !== undefined) {
                   event.preventDefault();
-                  cursor.current = {
-                    start: restored.length,
-                    end: restored.length,
+                  cursor.current = restored.selection ?? {
+                    start: restored.source.length,
+                    end: restored.source.length,
                     direction: "none",
                   };
-                  onSourceChange(restored);
+                  onSourceChange(restored.source);
                   return;
                 }
               }

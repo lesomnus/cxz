@@ -5,6 +5,7 @@ import {
 } from "./composer-pastes";
 import { presentPaste, type PastePresentation } from "./paste-presentation";
 import { fileChipText } from "@lesomnus/nox";
+import type { EditorSelection } from "./editor-selection";
 
 export type ProjectedPasteRange = PasteRange & {
   sourceStart: number;
@@ -116,10 +117,19 @@ export class PasteProjection {
 
 // Native undo restores visible text. Keep bounded reference snapshots so it
 // also restores the right bodies, rather than guessing from duplicate labels.
+type SourceSelection = Pick<EditorSelection, "start" | "end" | "direction">;
+export type PasteEditSelections = {
+  before: SourceSelection;
+  after: SourceSelection;
+};
+type RestoredEdit = { source: string; selection?: SourceSelection };
+type HistoryDirection = "historyUndo" | "historyRedo";
 type EditState = {
   source: string;
   signature: string;
   views: Map<string, string>;
+  undo?: RestoredEdit;
+  redo?: RestoredEdit;
 };
 export class PasteEditHistory {
   private states: EditState[];
@@ -150,7 +160,7 @@ export class PasteEditHistory {
     // identity history; native text edits can preserve references directly.
     if (state.views.size > 4) state.views.delete([...state.views.keys()][1]);
   }
-  record(source: string, view: string) {
+  record(source: string, view: string, selections?: PasteEditSelections) {
     const current = this.states[this.index];
     const signature = this.signature(source);
     if (current.signature === signature) {
@@ -159,17 +169,26 @@ export class PasteEditHistory {
       return;
     }
     this.states.splice(this.index + 1);
-    this.states.push({ source, signature, views: new Map([[view, source]]) });
+    this.states.push({
+      source,
+      signature,
+      views: new Map([[view, source]]),
+      undo: selections && {
+        source: current.source,
+        selection: selections.before,
+      },
+      redo: selections && { source, selection: selections.after },
+    });
     // Retain entry state as well as recent structural edits.
     if (this.states.length > 100) this.states.splice(1, 1);
     this.index = this.states.length - 1;
   }
-  restore(view: string, direction: "historyUndo" | "historyRedo") {
+  restore(view: string, direction: HistoryDirection) {
     const current = this.states[this.index];
     const same = current.views.get(view);
     if (same !== undefined && same !== current.source) {
       current.source = same;
-      return same;
+      return { source: same };
     }
     const step = direction === "historyUndo" ? -1 : 1;
     for (
@@ -178,18 +197,25 @@ export class PasteEditHistory {
       index += step
     ) {
       const source = this.states[index].views.get(view);
-      if (source !== undefined) {
-        this.index = index;
-        this.states[index].source = source;
-        return source;
-      }
+      if (source !== undefined) return this.move(index, source, direction);
     }
     return undefined;
   }
-  step(direction: "historyUndo" | "historyRedo") {
+  step(direction: HistoryDirection) {
     const index = this.index + (direction === "historyUndo" ? -1 : 1);
     if (index < 0 || index >= this.states.length) return undefined;
+    return this.move(index, this.states[index].source, direction);
+  }
+  private move(
+    index: number,
+    source: string,
+    direction: HistoryDirection,
+  ): RestoredEdit {
+    const state = this.states[index];
+    const restore =
+      direction === "historyUndo" ? this.states[index + 1].undo : state.redo;
     this.index = index;
-    return this.states[index].source;
+    state.source = source;
+    return restore?.source === source ? restore : { source };
   }
 }
