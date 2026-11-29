@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { FormField, ValueMenu } from "@lesomnus/nox";
+import { key } from "@lesomnus/payday/store";
+import type { Account } from "#gen/cxz/account_pb";
 import type { Session } from "#gen/cxz/session_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
@@ -15,21 +17,32 @@ import { isSessionRunning } from "#src/features/session/model/session-actions.ts
 export function SessionAccountDialog({
   c,
   session,
+  account,
   switchAccount,
   close,
 }: {
   c: Pick<Connection, "accounts">;
   session: Session;
+  account?: Account;
   switchAccount: (alias: string) => Promise<boolean>;
   close: () => void;
 }) {
   useLocale();
   const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
-  const current = session.account?.alias ?? "";
-  const choices = (accounts.data ?? []).filter(
-    (a) => a.agent === session.agent && a.alias !== current,
+  const available = (accounts.data ?? []).filter(
+    (a) => a.agent === session.agent,
   );
-  const [alias, setAlias] = useState("");
+  const bound = account ?? session.account;
+  const boundId = key(bound?.id);
+  const listed = available.find((a) =>
+    boundId ? key(a.id) === boundId : a.alias === bound?.alias,
+  );
+  const current = listed ?? bound;
+  const currentAlias = current?.alias ?? "";
+  const choices =
+    current?.alias && !listed ? [current, ...available] : available;
+  const [selection, select] = useState<string>();
+  const alias = selection ?? currentAlias;
   const running = isSessionRunning(session);
   return (
     <ConfirmationDialog
@@ -39,7 +52,7 @@ export function SessionAccountDialog({
       failureMessage={t(
         "Could not change the account. Check session status before retrying.",
       )}
-      confirmDisabled={!alias}
+      confirmDisabled={!alias || alias === currentAlias}
       execute={() => switchAccount(alias)}
     >
       <p>
@@ -61,7 +74,9 @@ export function SessionAccountDialog({
           alignItemWithTrigger
           value={alias}
           options={[
-            { value: "", label: t("Choose an account") },
+            ...(!currentAlias
+              ? [{ value: "", label: t("Choose an account") }]
+              : []),
             ...choices.map((a) => ({
               value: a.alias,
               label: a.name || a.alias,
@@ -69,10 +84,10 @@ export function SessionAccountDialog({
               icon: <AgentBrand agent={a.agent} />,
             })),
           ]}
-          choose={setAlias}
+          choose={select}
         />
       </FormField>
-      {accounts.data && !choices.length && (
+      {accounts.data && !available.some((a) => a.alias !== currentAlias) && (
         <p className="muted">
           {t("No other account is registered for this agent.")}
         </p>

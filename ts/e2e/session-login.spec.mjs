@@ -349,9 +349,21 @@ async function changeAccount(page, confirmLabel) {
   await expect(change.locator('[data-icon="switch-account"]')).toBeVisible();
   await change.click();
   const dialog = page.getByRole("dialog", { name: "Change account" });
-  await dialog.getByRole("combobox", { name: "Account" }).click();
+  const menu = dialog.getByRole("combobox", { name: "Account" });
+  const confirm = dialog.getByRole("button", {
+    name: confirmLabel,
+    exact: true,
+  });
+  await expect(menu).toContainText("Claude account");
+  await expect(confirm).toBeDisabled();
+  await menu.click();
+  await expect(page.getByRole("option", { selected: true })).toHaveAttribute(
+    "data-option-value",
+    "work1",
+  );
   await page.getByRole("option", { name: /Second Claude account/ }).click();
-  await dialog.getByRole("button", { name: confirmLabel, exact: true }).click();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
   await expect(dialog).toBeHidden();
 }
 
