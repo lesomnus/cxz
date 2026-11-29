@@ -23,6 +23,33 @@ type Request struct {
 	ID       string `json:"id"`
 	ClientID string `json:"client_id"`
 	RunID    string `json:"run_id"`
+	// Placement puts the child somewhere the source is not. A fork within one
+	// installation inherits the source's project and account, and leaves this
+	// empty; a fork onto another connection cannot, because neither the project
+	// nor the login exists there. The binding is recomputed either way, so a
+	// placement that does not match its project and account is refused here
+	// rather than at the child's first start.
+	Placement *Placement `json:"placement,omitempty"`
+	// History supplies the provider's transcripts when they are not on this
+	// filesystem to be copied -- when they arrived over a link, for instance.
+	// Empty reads them from the source's own profile, as a local fork does.
+	History HistorySource `json:"-"`
+}
+
+type Placement struct {
+	ProjectID   string `json:"project_id"`
+	Workspace   string `json:"workspace"`
+	Account     string `json:"account"`
+	AuthBackend string `json:"auth_backend"`
+	AuthBinding string `json:"auth_binding"`
+}
+
+// HistorySource writes the forked conversation's provider files into the
+// child's history folder and answers with the transcript the provider will be
+// told to resume from. Taking a writer rather than returning bytes keeps a
+// transfer of several hundred megabytes out of memory.
+type HistorySource interface {
+	Write(ctx context.Context, folder string, vendor string) (native string, err error)
 }
 
 var runtimeID = regexp.MustCompile(`^[a-f0-9]{24}$`)
@@ -54,6 +81,11 @@ func Prepare(ctx context.Context, root string, source core.Session, snapshot cor
 	}
 	target := source
 	target.ID, target.CreateID, target.CreatedAt, target.Supervisor = request.ID, request.ClientID, time.Now().UnixMilli(), ""
+	if p := request.Placement; p != nil {
+		target.ProjectID, target.Workspace = p.ProjectID, p.Workspace
+		target.Account, target.AuthBackend, target.AuthBinding = p.Account, p.AuthBackend, p.AuthBinding
+		target.LegacyProjectID = ""
+	}
 	target.Fork = &core.ForkOrigin{SessionID: source.ID, RunID: snapshot.RunID, VendorID: snapshot.VendorID, ThroughSeq: snapshot.LastSeq}
 	_, err = accounts.ResolveBinding(target.Kind, target.AuthBackend, target.AuthProjectID(), target.Account, target.AuthBinding)
 	if err != nil {
@@ -101,15 +133,19 @@ func Prepare(ctx context.Context, root string, source core.Session, snapshot cor
 		if source.Kind == "codex" {
 			folder = "sessions"
 		}
-		sourceConfig := accounts.Config(accounts.SessionRoot(root, source.CreateID), source.Account)
 		targetConfig := accounts.Config(profile, target.Account)
 		destination := filepath.Join(targetConfig, folder)
 		if _, err = os.Lstat(destination); !os.IsNotExist(err) {
 			return result, fmt.Errorf("fork target already contains provider history")
 		}
 		copiedHistory = destination
+		history := request.History
+		if history == nil {
+			sourceConfig := accounts.Config(accounts.SessionRoot(root, source.CreateID), source.Account)
+			history = localHistory{filepath.Join(sourceConfig, folder)}
+		}
 		var native string
-		native, err = copyHistory(ctx, filepath.Join(sourceConfig, folder), destination, snapshot.VendorID)
+		native, err = history.Write(ctx, destination, snapshot.VendorID)
 		if err != nil {
 			return result, err
 		}
@@ -256,6 +292,14 @@ func remove(path string) error {
 		return err
 	}
 	return os.RemoveAll(path)
+}
+
+// localHistory is the same-installation case: the source's profile is on this
+// filesystem and its files are copied out of it.
+type localHistory struct{ dir string }
+
+func (h localHistory) Write(ctx context.Context, folder, vendor string) (string, error) {
+	return copyHistory(ctx, h.dir, folder, vendor)
 }
 
 // Only the conversation being forked is carried over. A session profile
