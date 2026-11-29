@@ -17,7 +17,7 @@ func TestForkCopiesSettingsAndHistoryButKeepsIndependentSessions(t *testing.T) {
 			defer s.Close()
 			x := &Sessions{S: s}
 			source, _ := s.find(ref(id))
-			request := resource.SessionControl_builder{Ref: ref(id), RunId: proto.String(source.value.GetStatus().GetRunId()), ClientId: proto.String("fork-preview")}.Build()
+			request := resource.SessionForkRequest_builder{Ref: ref(id), RunId: proto.String(source.value.GetStatus().GetRunId()), ClientId: proto.String("fork-preview")}.Build()
 			original := proto.Clone(source.value)
 			child, err := x.Fork(t.Context(), request)
 			if err != nil {
@@ -51,5 +51,45 @@ func TestForkCopiesSettingsAndHistoryButKeepsIndependentSessions(t *testing.T) {
 				t.Fatal("forked in-flight turn", err)
 			}
 		})
+	}
+}
+
+// What the dialog asks for, as the dialog's own placeholders describe it: an
+// answer given is used, and one left out is the server's to fill in.
+func TestForkTakesTheNameProjectAndAliasItIsGiven(t *testing.T) {
+	s := New(1, time.Millisecond)
+	defer s.Close()
+	x := &Sessions{S: s}
+	source, _ := s.find(ref("session-1"))
+	run := source.value.GetStatus().GetRunId()
+	elsewhere := s.projects[1]
+	child, err := x.Fork(t.Context(), resource.SessionForkRequest_builder{
+		Ref: ref("session-1"), RunId: proto.String(run), ClientId: proto.String("asked"),
+		Project: resource.ProjectRef_builder{Alias: proto.String(elsewhere.GetAlias())}.Build(),
+		Account: resource.AccountRef_builder{Alias: proto.String("work")}.Build(),
+		Name:    proto.String("Second direction"), Alias: proto.String("juniper"),
+	}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if child.GetName() != "Second direction" || child.GetAlias() != "juniper" || child.GetProject().GetAlias() != elsewhere.GetAlias() {
+		t.Fatal("fork ignored what it was asked for", child)
+	}
+	if source.value.GetProject().GetAlias() == elsewhere.GetAlias() {
+		t.Fatal("fork moved the parent")
+	}
+	bad := resource.SessionForkRequest_builder{
+		Ref: ref("session-1"), RunId: proto.String(run), ClientId: proto.String("bad-alias"),
+		Alias: proto.String("No"),
+	}.Build()
+	if _, err := x.Fork(t.Context(), bad); status.Code(err) != codes.InvalidArgument {
+		t.Fatal("took an alias no address can hold", err)
+	}
+	lonely := resource.SessionForkRequest_builder{
+		Ref: ref("session-1"), RunId: proto.String(run), ClientId: proto.String("lonely-project"),
+		Project: resource.ProjectRef_builder{Alias: proto.String(elsewhere.GetAlias())}.Build(),
+	}.Build()
+	if _, err := x.Fork(t.Context(), lonely); status.Code(err) != codes.InvalidArgument {
+		t.Fatal("placed a child where it has no account", err)
 	}
 }

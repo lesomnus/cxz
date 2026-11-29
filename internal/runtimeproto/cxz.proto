@@ -142,7 +142,22 @@ service Sessions {
 }
 message Empty {}
 message CreateRequest { string workspace = 1; string title = 2; string client_id = 3; string agent = 4; string model = 5; string account = 6; string auth_backend = 7; string auth_binding = 8; }
-message SessionForkInput { string session_id = 1; string run_id = 2; string client_id = 3; }
+// Everything after client_id places the child somewhere the source is not, and
+// is empty for a fork that stays where it is. The binding is computed by the
+// layer that knows accounts and projects, and checked again against the two of
+// them before anything is written.
+message SessionForkInput {
+  string session_id = 1;
+  string run_id = 2;
+  string client_id = 3;
+  string project_id = 4;
+  string workspace = 5;
+  string account = 6;
+  string auth_backend = 7;
+  string auth_binding = 8;
+  string title = 9;
+}
+
 message SessionAccountInput { string session_id = 1; string account = 2; string auth_backend = 3; string auth_binding = 4; }
 message SessionRef { string id = 1; }
 message Session {

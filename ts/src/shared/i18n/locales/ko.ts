@@ -544,6 +544,14 @@ export const messages = {
   Latest: "최신 대화",
   "Just now": "방금",
   Fork: "분기",
+  "Fork session": "세션 분기",
+  "Where it goes": "분기한 세션이 놓일 곳",
+  "* required": "* 필수",
+  "Inherited from this conversation when empty":
+    "비워두면 이 대화의 제목을 물려받습니다",
+  "Assigned automatically when empty": "비워두면 자동으로 지정됩니다",
+  "Forking into another connection is not available from the browser yet.":
+    "다른 connection으로 분기하는 기능은 아직 브라우저에서 쓸 수 없습니다.",
   Live: "실시간",
   "Loading files…": "파일 로딩 중…",
   "Loading projects…": "프로젝트 로딩 중…",

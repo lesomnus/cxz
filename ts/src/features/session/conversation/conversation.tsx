@@ -44,7 +44,11 @@ import {
 } from "#src/features/session/model/session-actions.ts";
 import { performSessionControl } from "#src/features/session/model/session-control-batch.ts";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useWorkspaceRoute } from "#src/app/router.tsx";
+import { useRouteConnections, useWorkspaceRoute } from "#src/app/router.tsx";
+import {
+  SessionFork,
+  type ForkTarget,
+} from "#src/features/session/components/session-fork.tsx";
 import { t, translateKnown } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import React, {
@@ -120,7 +124,12 @@ import { pasteRanges } from "#src/features/session/composer/composer-pastes.ts";
 import { SessionSearch } from "./session-search";
 
 type ConversationProps = { c: Connection; id: string; projects: Project[] };
-type ForkRequest = { source: string; run: string; clientId: string };
+type ForkRequest = {
+  source: string;
+  run: string;
+  signature: string;
+  clientId: string;
+};
 
 function forkFailure(error: unknown) {
   const failure = ConnectError.from(error);
@@ -176,6 +185,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
   } = cached;
   const { setEvents, setMetadata, setPending, setQueued } = feed;
   const { seq: requestedSeq } = useWorkspaceRoute();
+  const connections = useRouteConnections();
   const openedSearch = useRef("");
   const [sending, setSending] = useState(false);
   const current = useQuery(SessionService.method.get, {
@@ -209,6 +219,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
   const [terminalVisible, setTerminalVisible] = useState(false);
   const [terminalActivated, setTerminalActivated] = useState(false);
   const [accountDialog, setAccountDialog] = useState(false);
+  const [forkOpen, setForkOpen] = useState(false);
   const terminalVisibleRef = useRef(false);
   function showTerminal(show: boolean) {
     terminalVisibleRef.current = show;
@@ -845,29 +856,67 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     authenticationRequired(metadata, s.status?.runId ?? "");
   const startLabel = sessionStartLabel(s);
   const forkRequest = useRef<ForkRequest | undefined>(undefined);
-  async function forkConversation() {
-    const sourcePath = router.state.location.pathname;
-    return action(async (session) => {
-      const run = session.status?.runId ?? "";
-      const previous = forkRequest.current;
-      const attempt =
-        previous?.source === id && previous.run === run
-          ? previous
-          : { source: id, run, clientId: crypto.randomUUID() };
-      forkRequest.current = attempt;
-      const child = await c.sessions.fork(
+  // Where the child went, kept until the dialog has finished closing: going
+  // there at once would unmount the dialog mid-exit, and the conversation the
+  // dialog belongs to with it.
+  const forked = useRef<{ child: Session; from: string } | undefined>(
+    undefined,
+  );
+  async function forkConversation(target: ForkTarget) {
+    const session = s;
+    if (!session) return;
+    const run = session.status?.runId ?? "";
+    // A retry after a fork whose outcome is unknown must be the same request,
+    // or an arrived child is forked a second time. What was asked for is part
+    // of the request, so changing an answer and retrying asks anew.
+    const signature = JSON.stringify([
+      target.project,
+      target.account,
+      target.name,
+      target.alias,
+    ]);
+    const previous = forkRequest.current;
+    const attempt =
+      previous?.source === id &&
+      previous.run === run &&
+      previous.signature === signature
+        ? previous
+        : { source: id, run, signature, clientId: crypto.randomUUID() };
+    forkRequest.current = attempt;
+    let child;
+    try {
+      child = await c.sessions.fork(
         {
           ref: ref(attempt.source),
           runId: attempt.run,
           clientId: attempt.clientId,
+          // A project of its own needs the account to use there, so the two are
+          // sent together or not at all; neither means the parent's.
+          ...(target.project
+            ? {
+                project: projectRef(target.project),
+                account: accountRef(target.account),
+              }
+            : {}),
+          name: target.name,
+          alias: target.alias,
         },
         { timeoutMs: 120000 },
       );
-      c.store.apply("cxz.Session", [{ id: child.id, value: child }]);
-      if (mounted.current && router.state.location.pathname === sourcePath)
-        await navigate(sessionLocation(child));
-      forkRequest.current = undefined;
-    }, forkFailure);
+    } catch (error) {
+      throw new Error(forkFailure(error));
+    }
+    c.store.apply("cxz.Session", [{ id: child.id, value: child }]);
+    forkRequest.current = undefined;
+    forked.current = { child, from: router.state.location.pathname };
+  }
+  function closeFork() {
+    setForkOpen(false);
+    const done = forked.current;
+    forked.current = undefined;
+    if (!done || !mounted.current) return;
+    if (router.state.location.pathname === done.from)
+      void navigate(sessionLocation(done.child));
   }
   async function switchAccount(alias: string) {
     return action(async (session) => {
@@ -1371,7 +1420,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
               toggle: () => showTerminal(!terminalVisibleRef.current),
             }}
             busy={busy}
-            fork={forkConversation}
+            fork={() => setForkOpen(true)}
             tools={[
               {
                 label: "Insert secret",
@@ -1440,6 +1489,17 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
         />
         <UsageInfo info={info} agent={s?.agent ?? ""} />
       </ConversationComposer>
+      {forkOpen && s && (
+        <SessionFork
+          c={c}
+          connections={connections}
+          projects={projects}
+          parentProject={projectId}
+          agent={s.agent}
+          fork={forkConversation}
+          close={closeFork}
+        />
+      )}
       {accountDialog && s && (
         <SessionAccountDialog
           c={c}

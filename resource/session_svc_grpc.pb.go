@@ -39,6 +39,8 @@ const (
 	SessionService_ReadAgentData_FullMethodName     = "/cxz.SessionService/ReadAgentData"
 	SessionService_Logs_FullMethodName              = "/cxz.SessionService/Logs"
 	SessionService_Storage_FullMethodName           = "/cxz.SessionService/Storage"
+	SessionService_Export_FullMethodName            = "/cxz.SessionService/Export"
+	SessionService_Import_FullMethodName            = "/cxz.SessionService/Import"
 	SessionService_Permission_FullMethodName        = "/cxz.SessionService/Permission"
 	SessionService_Send_FullMethodName              = "/cxz.SessionService/Send"
 	SessionService_Attach_FullMethodName            = "/cxz.SessionService/Attach"
@@ -101,7 +103,7 @@ type SessionServiceClient interface {
 	Resume(ctx context.Context, in *SessionControl, opts ...grpc.CallOption) (*Session, error)
 	// Branch a settled conversation, retaining its project, account and settings.
 	// client_id makes retries return the same child rather than creating another.
-	Fork(ctx context.Context, in *SessionControl, opts ...grpc.CallOption) (*Session, error)
+	Fork(ctx context.Context, in *SessionForkRequest, opts ...grpc.CallOption) (*Session, error)
 	// Rebind a stopped session to another account of the same agent. The
 	// conversation, its provider history and its settings stay with the session;
 	// the new account may need its own login before the session runs again.
@@ -113,6 +115,11 @@ type SessionServiceClient interface {
 	Logs(ctx context.Context, in *SessionLogsRequest, opts ...grpc.CallOption) (*SessionLogsReply, error)
 	// What this session takes up on disk, measured when asked.
 	Storage(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (*SessionStorageReply, error)
+	// A conversation in a form it can be restored from, and the restoring of one.
+	// The same frames travel both ways, so moving a session between connections
+	// and saving one to a file are one format rather than two.
+	Export(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Archive], error)
+	Import(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[Archive, Session], error)
 	Permission(ctx context.Context, in *SessionPermissionRequest, opts ...grpc.CallOption) (*SessionReceipt, error)
 	Send(ctx context.Context, in *SessionSendRequest, opts ...grpc.CallOption) (*SessionReceipt, error)
 	Attach(ctx context.Context, in *SessionAttachRequest, opts ...grpc.CallOption) (*SessionAttachment, error)
@@ -294,7 +301,7 @@ func (c *sessionServiceClient) Resume(ctx context.Context, in *SessionControl, o
 	return out, nil
 }
 
-func (c *sessionServiceClient) Fork(ctx context.Context, in *SessionControl, opts ...grpc.CallOption) (*Session, error) {
+func (c *sessionServiceClient) Fork(ctx context.Context, in *SessionForkRequest, opts ...grpc.CallOption) (*Session, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Session)
 	err := c.cc.Invoke(ctx, SessionService_Fork_FullMethodName, in, out, cOpts...)
@@ -373,6 +380,38 @@ func (c *sessionServiceClient) Storage(ctx context.Context, in *SessionRef, opts
 	}
 	return out, nil
 }
+
+func (c *sessionServiceClient) Export(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Archive], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[1], SessionService_Export_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SessionRef, Archive]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SessionService_ExportClient = grpc.ServerStreamingClient[Archive]
+
+func (c *sessionServiceClient) Import(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[Archive, Session], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[2], SessionService_Import_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[Archive, Session]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SessionService_ImportClient = grpc.ClientStreamingClient[Archive, Session]
 
 func (c *sessionServiceClient) Permission(ctx context.Context, in *SessionPermissionRequest, opts ...grpc.CallOption) (*SessionReceipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -456,7 +495,7 @@ func (c *sessionServiceClient) Transcript(ctx context.Context, in *SessionTransc
 
 func (c *sessionServiceClient) Rows(ctx context.Context, in *SessionRowsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionRow], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[1], SessionService_Rows_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[3], SessionService_Rows_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -505,7 +544,7 @@ func (c *sessionServiceClient) Models(ctx context.Context, in *SessionModelsRequ
 
 func (c *sessionServiceClient) Events(ctx context.Context, in *SessionEventsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[2], SessionService_Events_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[4], SessionService_Events_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -524,7 +563,7 @@ type SessionService_EventsClient = grpc.ServerStreamingClient[SessionEvent]
 
 func (c *sessionServiceClient) Search(ctx context.Context, in *SessionSearchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionSearchReply], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[3], SessionService_Search_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[5], SessionService_Search_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -563,7 +602,7 @@ func (c *sessionServiceClient) AuxStatus(ctx context.Context, in *AuxStatusReque
 
 func (c *sessionServiceClient) AuxEvents(ctx context.Context, in *AuxStatusRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[AuxState], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[4], SessionService_AuxEvents_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[6], SessionService_AuxEvents_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -668,7 +707,7 @@ type SessionServiceServer interface {
 	Resume(context.Context, *SessionControl) (*Session, error)
 	// Branch a settled conversation, retaining its project, account and settings.
 	// client_id makes retries return the same child rather than creating another.
-	Fork(context.Context, *SessionControl) (*Session, error)
+	Fork(context.Context, *SessionForkRequest) (*Session, error)
 	// Rebind a stopped session to another account of the same agent. The
 	// conversation, its provider history and its settings stay with the session;
 	// the new account may need its own login before the session runs again.
@@ -680,6 +719,11 @@ type SessionServiceServer interface {
 	Logs(context.Context, *SessionLogsRequest) (*SessionLogsReply, error)
 	// What this session takes up on disk, measured when asked.
 	Storage(context.Context, *SessionRef) (*SessionStorageReply, error)
+	// A conversation in a form it can be restored from, and the restoring of one.
+	// The same frames travel both ways, so moving a session between connections
+	// and saving one to a file are one format rather than two.
+	Export(*SessionRef, grpc.ServerStreamingServer[Archive]) error
+	Import(grpc.ClientStreamingServer[Archive, Session]) error
 	Permission(context.Context, *SessionPermissionRequest) (*SessionReceipt, error)
 	Send(context.Context, *SessionSendRequest) (*SessionReceipt, error)
 	Attach(context.Context, *SessionAttachRequest) (*SessionAttachment, error)
@@ -768,7 +812,7 @@ func (UnimplementedSessionServiceServer) Start(context.Context, *SessionControl)
 func (UnimplementedSessionServiceServer) Resume(context.Context, *SessionControl) (*Session, error) {
 	return nil, status.Error(codes.Unimplemented, "method Resume not implemented")
 }
-func (UnimplementedSessionServiceServer) Fork(context.Context, *SessionControl) (*Session, error) {
+func (UnimplementedSessionServiceServer) Fork(context.Context, *SessionForkRequest) (*Session, error) {
 	return nil, status.Error(codes.Unimplemented, "method Fork not implemented")
 }
 func (UnimplementedSessionServiceServer) SwitchAccount(context.Context, *SessionSwitchAccountRequest) (*Session, error) {
@@ -791,6 +835,12 @@ func (UnimplementedSessionServiceServer) Logs(context.Context, *SessionLogsReque
 }
 func (UnimplementedSessionServiceServer) Storage(context.Context, *SessionRef) (*SessionStorageReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method Storage not implemented")
+}
+func (UnimplementedSessionServiceServer) Export(*SessionRef, grpc.ServerStreamingServer[Archive]) error {
+	return status.Error(codes.Unimplemented, "method Export not implemented")
+}
+func (UnimplementedSessionServiceServer) Import(grpc.ClientStreamingServer[Archive, Session]) error {
+	return status.Error(codes.Unimplemented, "method Import not implemented")
 }
 func (UnimplementedSessionServiceServer) Permission(context.Context, *SessionPermissionRequest) (*SessionReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method Permission not implemented")
@@ -1089,7 +1139,7 @@ func _SessionService_Resume_Handler(srv interface{}, ctx context.Context, dec fu
 }
 
 func _SessionService_Fork_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SessionControl)
+	in := new(SessionForkRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -1101,7 +1151,7 @@ func _SessionService_Fork_Handler(srv interface{}, ctx context.Context, dec func
 		FullMethod: SessionService_Fork_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionServiceServer).Fork(ctx, req.(*SessionControl))
+		return srv.(SessionServiceServer).Fork(ctx, req.(*SessionForkRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1231,6 +1281,24 @@ func _SessionService_Storage_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _SessionService_Export_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(SessionRef)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(SessionServiceServer).Export(m, &grpc.GenericServerStream[SessionRef, Archive]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SessionService_ExportServer = grpc.ServerStreamingServer[Archive]
+
+func _SessionService_Import_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(SessionServiceServer).Import(&grpc.GenericServerStream[Archive, Session]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SessionService_ImportServer = grpc.ClientStreamingServer[Archive, Session]
 
 func _SessionService_Permission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SessionPermissionRequest)
@@ -1761,6 +1829,16 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "Watch",
 			Handler:       _SessionService_Watch_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "Export",
+			Handler:       _SessionService_Export_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "Import",
+			Handler:       _SessionService_Import_Handler,
+			ClientStreams: true,
 		},
 		{
 			StreamName:    "Rows",

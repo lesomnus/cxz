@@ -1,10 +1,12 @@
 package websandbox
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
 	"github.com/lesomnus/cxz/internal/resourceid"
+	"github.com/lesomnus/cxz/internal/sessionalias"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -12,16 +14,28 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (x *Sessions) Fork(_ context.Context, r *resource.SessionControl) (*resource.Session, error) {
+func (x *Sessions) Fork(_ context.Context, r *resource.SessionForkRequest) (*resource.Session, error) {
 	s := x.S
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if r.GetClientId() == "" || r.GetRunId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "run_id and client_id required")
 	}
+	if r.HasProject() != r.HasAccount() {
+		return nil, status.Error(codes.InvalidArgument, "a fork into another project needs the account to use there")
+	}
+	if alias := r.GetAlias(); alias != "" && !sessionalias.Valid(alias) {
+		return nil, status.Error(codes.InvalidArgument, sessionalias.Rule)
+	}
 	source, err := s.find(r.GetRef())
 	if err != nil {
 		return nil, err
+	}
+	project := source.value.GetProject()
+	if r.HasProject() {
+		if project = s.findProject(r.GetProject()); project == nil {
+			return nil, status.Error(codes.NotFound, "sandbox project not found")
+		}
 	}
 	for _, existing := range s.sessions {
 		if existing.value.GetClientId() == r.GetClientId() {
@@ -47,7 +61,13 @@ func (x *Sessions) Fork(_ context.Context, r *resource.SessionControl) (*resourc
 	id := fmt.Sprintf("session-fork-%d", s.rev+1)
 	child.value.SetId(resourceid.Bytes(8, id))
 	child.value.SetRuntimeId(id)
-	child.value.SetAlias(id)
+	// An empty answer is the server's to fill in, which is what the dialog's
+	// placeholders promise: an unused word, and the parent's own title.
+	child.value.SetAlias(cmp.Or(r.GetAlias(), id))
+	if name := r.GetName(); name != "" {
+		child.value.SetName(name)
+	}
+	child.value.SetProject(proto.Clone(project).(*resource.Project))
 	child.value.SetClientId(r.GetClientId())
 	child.value.SetDateCreated(timestamppb.Now())
 	child.value.SetDateUpdated(timestamppb.Now())

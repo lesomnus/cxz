@@ -209,6 +209,20 @@ func (s *Server) find(r *resource.SessionRef) (*session, error) {
 	}
 	return nil, status.Error(codes.NotFound, "sandbox session not found")
 }
+
+// findProject resolves a reference without taking the lock, for callers that
+// hold it already.
+func (s *Server) findProject(r *resource.ProjectRef) *resource.Project {
+	if r == nil {
+		return nil
+	}
+	for _, v := range s.projects {
+		if matchProject(v, r) {
+			return v
+		}
+	}
+	return nil
+}
 func sessionMatches(st *session, filters []*resource.SessionFilter) bool {
 	if len(filters) == 0 {
 		return true

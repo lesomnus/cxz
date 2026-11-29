@@ -162,6 +162,12 @@ type SessionForkInput struct {
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	RunId         string                 `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
 	ClientId      string                 `protobuf:"bytes,3,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,4,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Workspace     string                 `protobuf:"bytes,5,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	Account       string                 `protobuf:"bytes,6,opt,name=account,proto3" json:"account,omitempty"`
+	AuthBackend   string                 `protobuf:"bytes,7,opt,name=auth_backend,json=authBackend,proto3" json:"auth_backend,omitempty"`
+	AuthBinding   string                 `protobuf:"bytes,8,opt,name=auth_binding,json=authBinding,proto3" json:"auth_binding,omitempty"`
+	Title         string                 `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -213,6 +219,48 @@ func (x *SessionForkInput) GetRunId() string {
 func (x *SessionForkInput) GetClientId() string {
 	if x != nil {
 		return x.ClientId
+	}
+	return ""
+}
+
+func (x *SessionForkInput) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *SessionForkInput) GetWorkspace() string {
+	if x != nil {
+		return x.Workspace
+	}
+	return ""
+}
+
+func (x *SessionForkInput) GetAccount() string {
+	if x != nil {
+		return x.Account
+	}
+	return ""
+}
+
+func (x *SessionForkInput) GetAuthBackend() string {
+	if x != nil {
+		return x.AuthBackend
+	}
+	return ""
+}
+
+func (x *SessionForkInput) GetAuthBinding() string {
+	if x != nil {
+		return x.AuthBinding
+	}
+	return ""
+}
+
+func (x *SessionForkInput) GetTitle() string {
+	if x != nil {
+		return x.Title
 	}
 	return ""
 }
@@ -7483,12 +7531,19 @@ const file_cxz_proto_rawDesc = "" +
 	"\x05model\x18\x05 \x01(\tR\x05model\x12\x18\n" +
 	"\aaccount\x18\x06 \x01(\tR\aaccount\x12!\n" +
 	"\fauth_backend\x18\a \x01(\tR\vauthBackend\x12!\n" +
-	"\fauth_binding\x18\b \x01(\tR\vauthBinding\"e\n" +
+	"\fauth_binding\x18\b \x01(\tR\vauthBinding\"\x98\x02\n" +
 	"\x10SessionForkInput\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1b\n" +
-	"\tclient_id\x18\x03 \x01(\tR\bclientId\"\x94\x01\n" +
+	"\tclient_id\x18\x03 \x01(\tR\bclientId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x04 \x01(\tR\tprojectId\x12\x1c\n" +
+	"\tworkspace\x18\x05 \x01(\tR\tworkspace\x12\x18\n" +
+	"\aaccount\x18\x06 \x01(\tR\aaccount\x12!\n" +
+	"\fauth_backend\x18\a \x01(\tR\vauthBackend\x12!\n" +
+	"\fauth_binding\x18\b \x01(\tR\vauthBinding\x12\x14\n" +
+	"\x05title\x18\t \x01(\tR\x05title\"\x94\x01\n" +
 	"\x13SessionAccountInput\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x18\n" +

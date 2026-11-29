@@ -65,6 +65,14 @@ func (s *Server) ForkSession(ctx context.Context, r *api.SessionForkInput) (*api
 		return nil, err
 	} else {
 		request := sessionfork.Request{ID: id, ClientID: r.ClientId, RunID: r.RunId}
+		// A placement travels as part of the request, including to a running
+		// supervisor, which is why it is in the request rather than beside it.
+		if r.ProjectId != "" {
+			request.Placement = &sessionfork.Placement{
+				ProjectID: r.ProjectId, Workspace: r.Workspace, Account: r.Account,
+				AuthBackend: r.AuthBackend, AuthBinding: r.AuthBinding,
+			}
+		}
 		var live core.Snapshot
 		if supervisor.Call(ctx, s.root, source.ID, "status", nil, &live) == nil {
 			if err = supervisor.Call(ctx, s.root, source.ID, "fork", request, &child); err != nil {
@@ -104,7 +112,12 @@ func (s *Server) ForkSession(ctx context.Context, r *api.SessionForkInput) (*api
 			}
 		}
 	}
+	// A fork of a conversation is still about what the conversation was about,
+	// so the parent's title is what it keeps unless one was asked for.
 	child.Title = source.Title
+	if r.Title != "" {
+		child.Title = r.Title
+	}
 	if err = core.WriteJSON(filepath.Join(core.Dir(s.root, id), "session.json"), child); err != nil {
 		return nil, err
 	}

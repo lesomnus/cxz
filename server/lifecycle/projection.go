@@ -211,7 +211,7 @@ func (s Layer) saveProject(ctx context.Context, v *api.Project) (*resource.Proje
 	}
 	return srv.Patch(ctx, resource.ProjectPatchRequest_builder{Ref: ref, Config: &v.Config, Status: state, DateUpdatedForce: ptr(true)}.Build())
 }
-func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string) (*resource.Session, error) {
+func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string, requested ...string) (*resource.Session, error) {
 	srv := s.Next().Session()
 	ref := sessionRef(v.Id)
 	old, err := srv.Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
@@ -237,9 +237,17 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string)
 		if binding.GetBindingId() != v.AuthBinding {
 			return nil, status.Error(codes.FailedPrecondition, "runtime auth binding mismatch")
 		}
-		alias, err := s.newSessionAlias(ctx)
-		if err != nil {
-			return nil, err
+		// A name that was asked for, or a word nobody is using. The unique
+		// index is what refuses a collision either way.
+		alias := ""
+		if len(requested) > 0 {
+			alias = requested[0]
+		}
+		if alias == "" {
+			alias, err = s.newSessionAlias(ctx)
+			if err != nil {
+				return nil, err
+			}
 		}
 		return srv.Add(ctx, resource.SessionAddRequest_builder{Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: timestamppb.New(time.UnixMilli(v.CreatedAt)), Status: state}.Build())
 	}
