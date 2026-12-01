@@ -156,9 +156,15 @@ message SessionForkInput {
   string auth_backend = 7;
   string auth_binding = 8;
   string title = 9;
+  // The account's agent, so the side that is asked to place the child can make
+  // the account exist before resolving it. It registers one when a session
+  // manifest names it, and a fork names it before any manifest there does.
+  string agent = 10;
 }
 
-message SessionAccountInput { string session_id = 1; string account = 2; string auth_backend = 3; string auth_binding = 4; }
+// agent is carried for the same reason as in SessionForkInput: a switch names
+// an account before any session manifest on the far side does.
+message SessionAccountInput { string session_id = 1; string account = 2; string auth_backend = 3; string auth_binding = 4; string agent = 5; }
 message SessionRef { string id = 1; }
 message Session {
   string id = 1; string workspace = 2; string title = 3; string state = 4;

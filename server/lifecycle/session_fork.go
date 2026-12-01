@@ -54,7 +54,7 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 			return nil, err
 		}
 		input.ProjectId, input.Workspace = target, project.GetWorkspace()
-		input.Account, input.AuthBackend, input.AuthBinding = key, account.GetAuthBackend(), binding.GetBindingId()
+		input.Account, input.Agent, input.AuthBackend, input.AuthBinding = key, account.GetAgent(), account.GetAuthBackend(), binding.GetBindingId()
 	}
 	child, err := s.shared.runtime.ForkSession(ctx, input)
 	if err != nil {
