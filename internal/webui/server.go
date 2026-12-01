@@ -37,7 +37,11 @@ type Config struct {
 	// origin -- an Ingress with the organisation's certificate. It listens in
 	// plaintext and tells the browser what the proxy's TLS lets it: HSTS and
 	// Secure cookies, as for its own certificate.
-	TLSProxy            bool
+	TLSProxy bool
+	// Connections are other gateways this one fronts. The browser reaches them
+	// at this origin under the connection prefix, and their sessions are held
+	// here rather than handed to it.
+	Connections         []connectioncatalog.Remote
 	ConfigurationEditor http.Handler
 }
 
@@ -55,7 +59,7 @@ func Loopback(host string) bool {
 }
 
 func (c Config) Validate() error {
-	if c.ConnectionAlias != "" && !connectionAlias.MatchString(c.ConnectionAlias) {
+	if c.ConnectionAlias != "" && !connectioncatalog.Addressable(c.ConnectionAlias) {
 		return fmt.Errorf("connection alias must be 1–40 lowercase letters, digits or hyphens and start with a letter or digit")
 	}
 	u, err := url.Parse(c.Origin)
@@ -108,6 +112,29 @@ type browserAuth struct {
 	token     [32]byte
 	mu        sync.Mutex
 	sessions  map[[32]byte]browserSession
+	// hub is the connections this gateway fronts, nil when it serves only
+	// itself. client is what it reaches them with.
+	hub    *hub
+	client *http.Client
+}
+
+// scoped is the connection a request was scoped to, when it is one this
+// gateway fronts.
+func (a *browserAuth) scoped(r *http.Request) *remote {
+	return a.hub.find(scopedConnection(r))
+}
+
+// signedIn reports a live session with this gateway. A connection behind it is
+// reached with a session this gateway holds, so the browser has to have proven
+// itself here first -- otherwise reaching this origin would be reaching every
+// installation it fronts.
+func (a *browserAuth) signedIn(r *http.Request) bool {
+	c, err := r.Cookie(cookieName)
+	if err != nil {
+		return false
+	}
+	_, ok := a.session(c.Value)
+	return ok
 }
 
 // Handler authenticates browser requests; the Manager handles Connect RPCs.
@@ -134,16 +161,30 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		})
 	}
 	mux.Handle(configeditor.Prefix, configuration)
-	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
+	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession), client: hubClient()}
+	fronted, err := newHub(c.Connections, func(r *remote) string {
+		return connectionPrefix + r.Name
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	auth.hub = fronted
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A path scoped to a connection this gateway fronts is that gateway's
+		// to answer. Nothing here looks at the body to decide: the connection
+		// arrived in the path, which is what lets a call this build does not
+		// know still reach an installation that does.
+		if scoped := auth.scoped(r); scoped != nil {
+			scoped.proxy.ServeHTTP(w, r)
+			return
+		}
 		if pdweb.Rpc(r) {
 			rpc.ServeHTTP(w, r)
 			return
 		}
 		mux.ServeHTTP(w, r)
 	})
-	catalog := connectioncatalog.Origin{Alias: c.ConnectionAlias, ID: c.ConnectionID, Target: c.Origin}
-	return scopeConnection(catalog, auth.wrap(handler)), func() {
+	return scopeConnection(c.catalog(), auth.wrap(handler)), func() {
 		auth.mu.Lock()
 		for k := range auth.sessions {
 			auth.revoke(k)
@@ -178,9 +219,31 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 			http.Error(w, "origin required", http.StatusForbidden)
 			return
 		}
+		// Asking through any connection gives the same list, so the catalogue is
+		// answered here whichever connection the path was scoped to.
 		if a.catalog != nil && r.Method == http.MethodPost && r.URL.Path == connectionListPath {
 			a.catalog(w)
 			return
+		}
+		// The three sign-in paths belong to the connection the request was
+		// scoped to. For one this gateway fronts they are about the session
+		// held here for it, not about the browser's session with this gateway,
+		// and the browser never signs in to a remote itself -- this gateway
+		// does, with a token that stays on this side.
+		if scoped := a.scoped(r); scoped != nil {
+			switch {
+			case r.URL.Path == "/auth/login":
+				http.Error(w, "a connection is signed in to by the gateway, not by the browser", http.StatusNotFound)
+				return
+			case r.URL.Path == "/auth/status" && a.signedIn(r):
+				scoped.signIn(w, a.client)
+				return
+			case r.URL.Path == "/auth/logout" && r.Method == http.MethodPost:
+				if a.signedIn(r) {
+					scoped.logOut(w, a.client)
+					return
+				}
+			}
 		}
 		if r.URL.Path == "/auth/login" && r.Method == http.MethodPost {
 			a.login(w, r)

@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -24,8 +25,11 @@ const connectionPrefix = "/c/"
 // A handle this gateway does not serve is left exactly as it arrived. The app
 // shell is what tells a person their bookmark names a connection that is not
 // here, and it cannot do that if the request is refused before reaching it.
-// Routing such a handle to another installation is what an attached gateway
-// will add; one connection is all this one has.
+//
+// A handle naming a connection this gateway fronts is stripped the same way and
+// marked, so what is behind decides between serving it and forwarding it. The
+// mark rather than the path is what carries that, because the path behind the
+// prefix is deliberately identical either way.
 func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handle, rest, ok := splitConnection(r.URL.Path)
@@ -38,11 +42,16 @@ func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.
 			http.Error(w, "invalid connection catalogue", http.StatusInternalServerError)
 			return
 		}
-		if connectioncatalog.Resolve(items, handle) == nil {
+		found := connectioncatalog.Resolve(items, handle)
+		if found == nil {
 			next.ServeHTTP(w, r)
 			return
 		}
-		scoped := r.Clone(r.Context())
+		ctx := r.Context()
+		if found.GetTransport() == "gateway" {
+			ctx = context.WithValue(ctx, scopedKey{}, found.GetName())
+		}
+		scoped := r.Clone(ctx)
 		scoped.URL.Path = rest
 		// RawPath only exists when it differs from Path, and the remainder of an
 		// escaped path is not derivable from the decoded one. Dropping it makes
@@ -50,6 +59,16 @@ func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.
 		scoped.URL.RawPath = ""
 		next.ServeHTTP(w, scoped)
 	})
+}
+
+type scopedKey struct{}
+
+// scopedConnection names the connection a request was scoped to when that is
+// one this gateway fronts rather than itself. Empty means this installation,
+// which is also what an unprefixed path means.
+func scopedConnection(r *http.Request) string {
+	name, _ := r.Context().Value(scopedKey{}).(string)
+	return name
 }
 
 // splitConnection takes the handle out of a path. The handle is one segment:

@@ -3,6 +3,7 @@ package webconfig
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -31,5 +32,55 @@ func TestLoad(t *testing.T) {
 		if _, err = Load(path, false); err == nil {
 			t.Fatalf("accepted %s", bad)
 		}
+	}
+}
+
+func TestConnectionsBecomeWhatTheGatewayFronts(t *testing.T) {
+	dir := t.TempDir()
+	own := filepath.Join(dir, "token")
+	far := filepath.Join(dir, "far-token")
+	for _, p := range []string{own, far} {
+		if err := os.WriteFile(p, []byte(strings.Repeat("a", 64)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	base := Config{
+		Listen: "127.0.0.1:7350", Origin: "http://127.0.0.1:7350", TokenFile: own,
+		Connections: []Connection{{
+			Name: "far", ID: "3f1a232d-563f-416d-aea4-844b3a39ec4f",
+			Origin: "https://far.cxz.example", TokenFile: far,
+		}},
+	}
+	v, err := base.Runtime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Connections) != 1 {
+		t.Fatalf("connections = %d", len(v.Connections))
+	}
+	got := v.Connections[0]
+	if got.Name != "far" || got.Origin != "https://far.cxz.example" || got.TokenFile != far {
+		t.Fatal("wrong connection", got)
+	}
+	if got.ID.String() != "3f1a232d-563f-416d-aea4-844b3a39ec4f" {
+		t.Fatal("id was not carried", got.ID)
+	}
+
+	// A name the browser cannot put in a path is refused rather than quietly
+	// dropped from the catalogue: the connection would be unreachable.
+	bad := base
+	bad.Connections = []Connection{{Name: "My_Box", Origin: "https://far.cxz.example", TokenFile: far}}
+	if _, err = bad.Runtime(); err == nil {
+		t.Fatal("a name that cannot be a path segment was accepted")
+	}
+	// Without a token this gateway cannot sign in to it, so there is nothing to
+	// front.
+	bad.Connections = []Connection{{Name: "far", Origin: "https://far.cxz.example"}}
+	if _, err = bad.Runtime(); err == nil {
+		t.Fatal("a connection with no access token was accepted")
+	}
+	bad.Connections = []Connection{{Name: "far", ID: "not-a-uuid", Origin: "https://far.cxz.example", TokenFile: far}}
+	if _, err = bad.Runtime(); err == nil {
+		t.Fatal("a connection with an unparseable id was accepted")
 	}
 }

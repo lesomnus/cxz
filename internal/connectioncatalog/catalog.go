@@ -16,6 +16,7 @@ package connectioncatalog
 
 import (
 	"context"
+	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -153,3 +154,71 @@ func byName(items []*resource.Connection, name string) *resource.Connection {
 	}
 	return nil
 }
+
+// Remote is another gateway this one fronts. The browser reaches it at this
+// gateway's origin under the connection prefix, and the session for it is held
+// here rather than handed to the browser -- two gateways' cookies could not
+// live in one browser origin anyway, since both are named `__Host-cxz` and a
+// `__Host-` cookie must have Path=/.
+type Remote struct {
+	Name string
+	// ID is the remote's own connection id where it is known, so one
+	// installation keeps one id wherever it appears. Zero derives the same id
+	// the remote would report for itself, from its origin.
+	ID uuid.UUID
+	// Origin is the gateway reached, and what the row reports as its target.
+	Origin string
+	// TokenFile is read to sign in to that gateway. It never appears in a row:
+	// a catalog is published to a browser, and the list does not say secrets.
+	TokenFile string
+}
+
+// Hub is the catalog of a gateway that fronts itself and others. Self is first
+// and is the default, so a client that knows nothing of connections keeps
+// reaching the installation it was served from.
+type Hub struct {
+	Self    Origin
+	Remotes []Remote
+}
+
+func (h Hub) List(ctx context.Context) ([]*resource.Connection, error) {
+	out, err := h.Self.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	taken := map[string]bool{}
+	for _, row := range out {
+		taken[row.GetName()] = true
+	}
+	for _, r := range h.Remotes {
+		if r.Name == "" || taken[r.Name] {
+			// A name collides with this gateway's own or with an earlier
+			// remote. Refusing the whole catalog would take the working
+			// connections down with the misconfigured one; the gateway's own
+			// row is the one that must survive.
+			continue
+		}
+		taken[r.Name] = true
+		id := r.ID
+		if id == uuid.Nil {
+			id = uuid.NewSHA1(uuid.NameSpaceURL, []byte(r.Origin))
+		}
+		out = append(out, resource.Connection_builder{
+			Id: id[:], Name: r.Name, Target: r.Origin,
+			// Reached through this gateway rather than by the browser itself.
+			Transport: "gateway", ReadOnly: true,
+		}.Build())
+	}
+	return out, nil
+}
+
+// name is what a handle may be when it is a name rather than an id. It is the
+// rule a URL path segment allows, which is stricter than what settings.jsonc
+// allows a connection to be called -- that is why a connection is addressed by
+// id, so a name is free to be display text. A name that can be a path is
+// usable both ways; one that cannot is reachable by id only, and a gateway
+// fronting it has to be told a name it can put in a path.
+var name = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+
+// Addressable reports a name a gateway can carry in a path.
+func Addressable(v string) bool { return name.MatchString(v) }
