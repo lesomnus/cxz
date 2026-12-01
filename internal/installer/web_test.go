@@ -42,7 +42,7 @@ func webFixture(t *testing.T) (transport.Installation, webconfig.Config, string)
 func TestWebContainerIsolation(t *testing.T) {
 	v, c, root := webFixture(t)
 	editorDir := filepath.Join(root, "configuration-editor")
-	args, err := webArgs(v, c, editorDir)
+	args, err := webArgs(v, c, editorDir, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,13 +62,13 @@ func TestWebContainerIsolation(t *testing.T) {
 		t.Fatalf("unexpected configuration editor mount: %s", joined)
 	}
 	c.Listen = "[::1]:7443"
-	args, err = webArgs(v, c, "")
+	args, err = webArgs(v, c, "", "")
 	if err != nil || !strings.Contains(strings.Join(args, " "), "[::1]:7443:7350") {
 		t.Fatalf("%v %v", args, err)
 	}
 	for _, bad := range []string{":0", ":65536", "localhost:7350", "7350"} {
 		c.Listen = bad
-		if _, err = webArgs(v, c, ""); err == nil {
+		if _, err = webArgs(v, c, "", ""); err == nil {
 			t.Fatalf("accepted %s", bad)
 		}
 	}
@@ -82,7 +82,7 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	v, c, _ := webFixture(t)
 	c.Certificate, c.Key = "", ""
 	c.Origin = "http://127.0.0.1:7350"
-	args, err := webArgs(v, c, "")
+	args, err := webArgs(v, c, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	}
 	for _, exposed := range []string{"0.0.0.0:7350", "192.0.2.10:7350", ":7350"} {
 		c.Listen = exposed
-		if _, err = webArgs(v, c, ""); err == nil {
+		if _, err = webArgs(v, c, "", ""); err == nil {
 			t.Fatalf("published plaintext on %s", exposed)
 		}
 	}
@@ -208,5 +208,66 @@ func TestServiceStatusUsesLiveManagerImageWithoutRewritingHostMetadata(t *testin
 				t.Fatal("host metadata changed")
 			}
 		})
+	}
+}
+
+// A gateway that fronts other connections has to be able to read them, and to
+// read each one's token. Neither is derivable inside the container from a
+// host path, so both are mounted and named where they land.
+func TestWebContainerReceivesTheConnectionsItFronts(t *testing.T) {
+	v, c, root := webFixture(t)
+	far := filepath.Join(root, "far-token")
+	if err := os.WriteFile(far, []byte(strings.Repeat("b", 64)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c.Connections = []webconfig.Connection{{Name: "far", Origin: "https://far.example", TokenFile: far}}
+	generated, err := webconfig.WriteConnections(root, c.Connections)
+	if err != nil {
+		t.Fatal(err)
+	}
+	args, err := webArgs(v, c, "", generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(args, " ")
+	for _, want := range []string{
+		"source=" + far + ",target=" + webconfig.ConnectionTokenDir + "/far,readonly",
+		"source=" + generated + ",target=" + webconfig.ConnectionsPath + ",readonly",
+		"--connections-file " + webconfig.ConnectionsPath,
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing %q in %s", want, joined)
+		}
+	}
+	// What the container reads names the mounted token, not the host's.
+	fronted, err := webconfig.LoadConnections(generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fronted) != 1 || fronted[0].TokenFile != webconfig.ConnectionTokenDir+"/far" {
+		t.Fatalf("token path was not rewritten: %+v", fronted)
+	}
+	if fronted[0].Origin != "https://far.example" || fronted[0].Name != "far" {
+		t.Fatalf("connection did not survive: %+v", fronted[0])
+	}
+	// The token itself is not written into the file the container reads.
+	body, err := os.ReadFile(generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "bbbb") || strings.Contains(string(body), root) {
+		t.Fatalf("the generated file leaks a secret or a host path: %s", body)
+	}
+
+	// Nothing to front leaves no file behind for a later gateway to read.
+	c.Connections = nil
+	if generated, err = webconfig.WriteConnections(root, nil); err != nil || generated != "" {
+		t.Fatalf("%q %v", generated, err)
+	}
+	if args, err = webArgs(v, c, "", generated); err != nil {
+		t.Fatal(err)
+	}
+	if joined = strings.Join(args, " "); strings.Contains(joined, "connections") {
+		t.Fatalf("a gateway with nothing to front was given connections: %s", joined)
 	}
 }

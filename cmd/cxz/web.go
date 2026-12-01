@@ -34,7 +34,12 @@ func webFlags() flg.Flags {
 }
 
 func webServeFlags() flg.Flags {
-	return append(webFlags(), stringFlag("assets-dir", "Built browser UI directory (or CXZ_WEB_ASSETS_DIR)", ""))
+	return append(webFlags(),
+		stringFlag("assets-dir", "Built browser UI directory (or CXZ_WEB_ASSETS_DIR)", ""),
+		// Written by the installer with the paths this container can see; see
+		// webconfig.WriteConnections.
+		stringFlag("connections-file", "Generated connections this gateway fronts", ""),
+	)
 }
 
 // loadWebConfig reads the configuration without applying flags, and reports
@@ -190,6 +195,16 @@ func serveWeb(published bool) func(context.Context, *xli.Command) error {
 		// configuration, it is an absent one; say which command writes it.
 		if path == "" && cfg.Origin == "" {
 			return fmt.Errorf("no web configuration; run cxz web up to write %s, or pass --config", webconfig.DefaultPath(stateFrom(ctx)))
+		}
+		// Merged before Runtime so a generated connection is checked the same
+		// way a configured one is: a name a path can carry, a token to sign in
+		// with, an id that parses.
+		if path := flg.MustGet[string](c, "connections-file"); path != "" {
+			fronted, err := webconfig.LoadConnections(path)
+			if err != nil {
+				return err
+			}
+			cfg.Connections = append(cfg.Connections, fronted...)
 		}
 		config, err := cfg.Runtime()
 		if err != nil {
