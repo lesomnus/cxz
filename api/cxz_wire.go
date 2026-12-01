@@ -168,6 +168,7 @@ type SessionForkInput struct {
 	AuthBackend   string                 `protobuf:"bytes,7,opt,name=auth_backend,json=authBackend,proto3" json:"auth_backend,omitempty"`
 	AuthBinding   string                 `protobuf:"bytes,8,opt,name=auth_binding,json=authBinding,proto3" json:"auth_binding,omitempty"`
 	Title         string                 `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
+	Agent         string                 `protobuf:"bytes,10,opt,name=agent,proto3" json:"agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -265,12 +266,20 @@ func (x *SessionForkInput) GetTitle() string {
 	return ""
 }
 
+func (x *SessionForkInput) GetAgent() string {
+	if x != nil {
+		return x.Agent
+	}
+	return ""
+}
+
 type SessionAccountInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	Account       string                 `protobuf:"bytes,2,opt,name=account,proto3" json:"account,omitempty"`
 	AuthBackend   string                 `protobuf:"bytes,3,opt,name=auth_backend,json=authBackend,proto3" json:"auth_backend,omitempty"`
 	AuthBinding   string                 `protobuf:"bytes,4,opt,name=auth_binding,json=authBinding,proto3" json:"auth_binding,omitempty"`
+	Agent         string                 `protobuf:"bytes,5,opt,name=agent,proto3" json:"agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -329,6 +338,13 @@ func (x *SessionAccountInput) GetAuthBackend() string {
 func (x *SessionAccountInput) GetAuthBinding() string {
 	if x != nil {
 		return x.AuthBinding
+	}
+	return ""
+}
+
+func (x *SessionAccountInput) GetAgent() string {
+	if x != nil {
+		return x.Agent
 	}
 	return ""
 }
@@ -7531,7 +7547,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\x05model\x18\x05 \x01(\tR\x05model\x12\x18\n" +
 	"\aaccount\x18\x06 \x01(\tR\aaccount\x12!\n" +
 	"\fauth_backend\x18\a \x01(\tR\vauthBackend\x12!\n" +
-	"\fauth_binding\x18\b \x01(\tR\vauthBinding\"\x98\x02\n" +
+	"\fauth_binding\x18\b \x01(\tR\vauthBinding\"\xae\x02\n" +
 	"\x10SessionForkInput\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x15\n" +
@@ -7543,13 +7559,16 @@ const file_cxz_proto_rawDesc = "" +
 	"\aaccount\x18\x06 \x01(\tR\aaccount\x12!\n" +
 	"\fauth_backend\x18\a \x01(\tR\vauthBackend\x12!\n" +
 	"\fauth_binding\x18\b \x01(\tR\vauthBinding\x12\x14\n" +
-	"\x05title\x18\t \x01(\tR\x05title\"\x94\x01\n" +
+	"\x05title\x18\t \x01(\tR\x05title\x12\x14\n" +
+	"\x05agent\x18\n" +
+	" \x01(\tR\x05agent\"\xaa\x01\n" +
 	"\x13SessionAccountInput\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x18\n" +
 	"\aaccount\x18\x02 \x01(\tR\aaccount\x12!\n" +
 	"\fauth_backend\x18\x03 \x01(\tR\vauthBackend\x12!\n" +
-	"\fauth_binding\x18\x04 \x01(\tR\vauthBinding\"\x1c\n" +
+	"\fauth_binding\x18\x04 \x01(\tR\vauthBinding\x12\x14\n" +
+	"\x05agent\x18\x05 \x01(\tR\x05agent\"\x1c\n" +
 	"\n" +
 	"SessionRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\xe6\x04\n" +
