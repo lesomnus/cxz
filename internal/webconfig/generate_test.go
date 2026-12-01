@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -50,7 +51,7 @@ func TestGeneratedConfigurationServesAsWritten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reloaded != cfg {
+	if !reflect.DeepEqual(reloaded, cfg) {
 		t.Fatalf("%+v != %+v", reloaded, cfg)
 	}
 }

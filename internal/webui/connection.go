@@ -1,34 +1,37 @@
 package webui
 
 import (
+	"context"
 	"net/http"
-	"regexp"
 
-	"github.com/google/uuid"
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
 const connectionListPath = resource.ConnectionService_List_FullMethodName
 
-var connectionAlias = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+// catalog is what this gateway answers about connections: itself, and the ones
+// it fronts. Routing reads the same answer, so a handle the browser was offered
+// is a handle that resolves.
+func (c Config) catalog() connectioncatalog.Hub {
+	return connectioncatalog.Hub{
+		Self:    connectioncatalog.Origin{Alias: c.ConnectionAlias, ID: c.ConnectionID, Target: c.Origin},
+		Remotes: c.Connections,
+	}
+}
 
 // Connection catalog metadata is available before login so the browser can
-// resolve a bookmark and show that connection's sign-in page.
+// resolve a bookmark and show that connection's sign-in page. Answering before
+// authentication is safe because a catalog row carries no credential -- not a
+// token, not a token path.
 func (c Config) listConnection(w http.ResponseWriter) {
-	name := c.ConnectionAlias
-	if name == "" {
-		name = "local"
+	items, err := c.catalog().List(context.Background())
+	if err != nil {
+		http.Error(w, "invalid connection catalogue", http.StatusInternalServerError)
+		return
 	}
-	id := c.ConnectionID
-	if id == uuid.Nil {
-		id = uuid.NewSHA1(uuid.NameSpaceURL, []byte(c.Origin))
-	}
-	entry := resource.Connection_builder{
-		Id: id[:], Name: name, Target: c.Origin, Transport: "origin",
-		IsDefault: true, ReadOnly: true,
-	}.Build()
-	reply := resource.ConnectionListResponse_builder{Items: []*resource.Connection{entry}}.Build()
+	reply := resource.ConnectionListResponse_builder{Items: items}.Build()
 	data, err := protojson.Marshal(reply)
 	if err != nil {
 		http.Error(w, "invalid connection catalogue", http.StatusInternalServerError)
