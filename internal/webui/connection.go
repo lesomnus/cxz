@@ -3,7 +3,6 @@ package webui
 import (
 	"context"
 	"net/http"
-	"regexp"
 
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/resource"
@@ -12,15 +11,22 @@ import (
 
 const connectionListPath = resource.ConnectionService_List_FullMethodName
 
-var connectionAlias = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+// catalog is what this gateway answers about connections: itself, and the ones
+// it fronts. Routing reads the same answer, so a handle the browser was offered
+// is a handle that resolves.
+func (c Config) catalog() connectioncatalog.Hub {
+	return connectioncatalog.Hub{
+		Self:    connectioncatalog.Origin{Alias: c.ConnectionAlias, ID: c.ConnectionID, Target: c.Origin},
+		Remotes: c.Connections,
+	}
+}
 
 // Connection catalog metadata is available before login so the browser can
 // resolve a bookmark and show that connection's sign-in page. Answering before
-// authentication is safe because a catalog row carries no credential.
+// authentication is safe because a catalog row carries no credential -- not a
+// token, not a token path.
 func (c Config) listConnection(w http.ResponseWriter) {
-	items, err := connectioncatalog.Origin{
-		Alias: c.ConnectionAlias, ID: c.ConnectionID, Target: c.Origin,
-	}.List(context.Background())
+	items, err := c.catalog().List(context.Background())
 	if err != nil {
 		http.Error(w, "invalid connection catalogue", http.StatusInternalServerError)
 		return
