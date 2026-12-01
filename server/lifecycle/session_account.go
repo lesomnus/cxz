@@ -82,7 +82,7 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 	// A first start that failed may still have saved its runtime manifest
 	// (see Start), so only a session that never asked for one skips the runtime.
 	if v.GetStatus().GetState() != "created" {
-		_, err = s.shared.runtime.SwitchSessionAccount(ctx, &api.SessionAccountInput{SessionId: v.GetRuntimeId(), Account: key, AuthBackend: a.GetAuthBackend(), AuthBinding: binding.GetBindingId()})
+		_, err = s.shared.runtime.SwitchSessionAccount(ctx, &api.SessionAccountInput{SessionId: v.GetRuntimeId(), Account: key, Agent: a.GetAgent(), AuthBackend: a.GetAuthBackend(), AuthBinding: binding.GetBindingId()})
 		if err != nil && !(awaitingFirstRun(v) && runtimeSessionMissing(err)) {
 			return nil, err
 		}

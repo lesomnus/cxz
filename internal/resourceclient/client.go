@@ -17,6 +17,7 @@ import (
 type Client struct {
 	projects      resource.ProjectServiceClient
 	sessions      resource.SessionServiceClient
+	accounts      resource.AccountServiceClient
 	installation  resource.InstallationServiceClient
 	skills        resource.SkillServiceClient
 	mcpServers    resource.McpServerServiceClient
@@ -34,6 +35,7 @@ func New(conn grpc.ClientConnInterface, uploads ...*attachmenthttp.Client) *Clie
 	c := &Client{
 		projects:      resource.NewProjectServiceClient(conn),
 		sessions:      resource.NewSessionServiceClient(conn),
+		accounts:      resource.NewAccountServiceClient(conn),
 		installation:  resource.NewInstallationServiceClient(conn),
 		skills:        resource.NewSkillServiceClient(conn),
 		mcpServers:    resource.NewMcpServerServiceClient(conn),
@@ -128,6 +130,9 @@ func (c *Client) Create(ctx context.Context, r *api.CreateRequest, opts ...grpc.
 		if _, err = c.projects.Start(ctx, resource.ProjectStartRequest_builder{Ref: pr(projectid.String(p.GetId())), ClientId: &r.ClientId, Agent: &r.Agent}.Build(), opts...); err != nil {
 			return nil, err
 		}
+	}
+	if err = c.ensureAccount(ctx, r.Account, r.Agent, r.AuthBackend, opts...); err != nil {
+		return nil, err
 	}
 	b, err := c.Bind(ctx, projectid.String(p.GetId()), r.Account)
 	if err != nil {
