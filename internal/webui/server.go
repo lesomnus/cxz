@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/internal/configeditor"
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/resource"
 
 	pdweb "github.com/lesomnus/payday/web"
@@ -141,7 +142,8 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		}
 		mux.ServeHTTP(w, r)
 	})
-	return auth.wrap(handler), func() {
+	catalog := connectioncatalog.Origin{Alias: c.ConnectionAlias, ID: c.ConnectionID, Target: c.Origin}
+	return scopeConnection(catalog, auth.wrap(handler)), func() {
 		auth.mu.Lock()
 		for k := range auth.sessions {
 			auth.revoke(k)
