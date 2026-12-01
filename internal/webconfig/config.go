@@ -124,3 +124,63 @@ func (c Config) Runtime() (webui.Config, error) {
 	}
 	return v, nil
 }
+
+// ConnectionsPath is where the gateway container reads the connections it
+// fronts. The file is generated rather than the host's own settings: a token
+// path that means something on the host means nothing inside the container, so
+// the paths are rewritten to where they are mounted, the way the gateway's own
+// token already is.
+const ConnectionsPath = "/web/connections.json"
+
+// ConnectionTokenDir is where each fronted connection's token is mounted.
+const ConnectionTokenDir = "/web/connections"
+
+type connectionsFile struct {
+	Connections []Connection `json:"connections"`
+}
+
+// LoadConnections reads a generated connections file. It is not a whole
+// configuration and is not validated as one: the gateway's own origin, token
+// and TLS arrive as flags, and this says only which other gateways it fronts.
+func LoadConnections(path string) ([]Connection, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var v connectionsFile
+	d := json.NewDecoder(io.LimitReader(f, 1<<20))
+	d.DisallowUnknownFields()
+	if err = d.Decode(&v); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return v.Connections, nil
+}
+
+// WriteConnections writes what the container will read, with each token path
+// replaced by where that token is mounted. It returns the host path to mount at
+// ConnectionsPath, or "" when there is nothing to front.
+func WriteConnections(root string, connections []Connection) (string, error) {
+	path := filepath.Join(root, "web-connections.json")
+	if len(connections) == 0 {
+		// Nothing to front. Removing it keeps a gateway from reading what a
+		// previous configuration left behind.
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
+		return "", nil
+	}
+	out := connectionsFile{Connections: make([]Connection, 0, len(connections))}
+	for _, c := range connections {
+		c.TokenFile = ConnectionTokenDir + "/" + c.Name
+		out.Connections = append(out.Connections, c)
+	}
+	body, err := json.MarshalIndent(out, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	if err = os.WriteFile(path, append(body, '\n'), 0600); err != nil {
+		return "", err
+	}
+	return path, nil
+}

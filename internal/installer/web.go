@@ -123,7 +123,7 @@ func findWeb(ctx context.Context, v transport.Installation) (dockerx.Container, 
 	return cs[0], true, nil
 }
 
-func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir string) ([]string, error) {
+func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, connectionsFile string) ([]string, error) {
 	host, port, err := net.SplitHostPort(cfg.Listen)
 	if err != nil {
 		return nil, fmt.Errorf("web listen: %w", err)
@@ -159,7 +159,19 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir str
 		args = append(args, "--mount", "type=bind,source="+configEditorDir+",target=/web/configuration-editor,readonly",
 			"-e", configeditor.SocketEnv+"=/web/configuration-editor/host.sock")
 	}
+	// Each fronted connection's token is mounted where the generated
+	// connections file says it is, so a path that means something on the host
+	// is not handed to a container that cannot see it.
+	for _, c := range cfg.Connections {
+		args = append(args, "--mount", "type=bind,source="+c.TokenFile+",target="+webconfig.ConnectionTokenDir+"/"+c.Name+",readonly")
+	}
+	if connectionsFile != "" {
+		args = append(args, "--mount", "type=bind,source="+connectionsFile+",target="+webconfig.ConnectionsPath+",readonly")
+	}
 	args = append(args, v.Image, "--state", "/var/lib/cxz", "-x", "_web-serve", "--listen", "0.0.0.0:7350", "--origin", cfg.Origin, "--access-token-file", "/web/token")
+	if connectionsFile != "" {
+		args = append(args, "--connections-file", webconfig.ConnectionsPath)
+	}
 	if cfg.ConnectionAlias != "" {
 		args = append(args, "--connection-alias", cfg.ConnectionAlias)
 	}
@@ -185,7 +197,11 @@ func replaceWeb(ctx context.Context, root string, v transport.Installation, cfg 
 	if err != nil {
 		return err
 	}
-	args, err := webArgs(v, cfg, dir)
+	connections, err := webconfig.WriteConnections(root, cfg.Connections)
+	if err != nil {
+		return err
+	}
+	args, err := webArgs(v, cfg, dir, connections)
 	if err != nil {
 		return err
 	}
