@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"text/tabwriter"
 
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/xli"
@@ -66,18 +67,28 @@ func connectionList(_ context.Context, c *xli.Command, _ xli.Next) error {
 		Transport string `json:"transport"`
 		Detail    string `json:"transport_detail,omitempty"`
 	}
+	// Which connections exist is the catalog's answer, and it contacts nothing
+	// -- the property this command has and must keep, because a list of where
+	// things are is most wanted when none of them answers. The transport a row
+	// reports is what this client will actually attach by, not the target's
+	// scheme: an enrolled ssh entry reaches a relay over mutual TLS, and
+	// reporting ssh would describe a channel that carries nothing but the
+	// enrollment. Tunnel and the detail stay here because they are facts about
+	// this client's stored identity rather than about the connection.
+	catalog := connectioncatalog.Settings{Config: cfg, State: state, Transport: func(name, resolved string) (string, string) {
+		return connectionTransport(state, name, resolved)
+	}}
+	items, err := catalog.List(context.Background())
+	if err != nil {
+		return err
+	}
 	rows := []row{}
-	if cfg.Connections != nil {
-		for _, name := range cfg.Connections.Names() {
-			entry := cfg.Connections.Entries[name]
-			e, _ := transport.ParseEndpoint(entry.Resolve("/client-state").Target)
-			// The target is what was configured; the transport is what this
-			// client will actually use, which for an enrolled ssh connection is
-			// mutual TLS. Reporting only the target would describe a channel
-			// that carries nothing but the enrollment.
-			scheme, detail := connectionTransport(state, name, entry.Resolve(state).Target)
-			rows = append(rows, row{name, entry.Target, name == cfg.Connections.DefaultName(), e.Scheme == "ssh", scheme, detail})
-		}
+	for _, item := range items {
+		name := item.GetName()
+		entry := cfg.Connections.Entries[name]
+		e, _ := transport.ParseEndpoint(entry.Resolve("/client-state").Target)
+		_, detail := connectionTransport(state, name, entry.Resolve(state).Target)
+		rows = append(rows, row{name, item.GetTarget(), item.GetIsDefault(), e.Scheme == "ssh", item.GetTransport(), detail})
 	}
 	if format == "json" {
 		return json.NewEncoder(c.Writer).Encode(rows)

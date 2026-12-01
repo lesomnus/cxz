@@ -1,0 +1,108 @@
+// Package connectioncatalog answers which connections a client may attach to.
+//
+// A connection is a fact about the client rather than about a Manager -- a
+// Manager does not know what name it was dialled by -- so the authority is
+// whatever the client talked to first: the settings file a CLI read, or the
+// gateway a browser signed in to. That is why an installed Manager keeps
+// answering Unimplemented for this one resource (see the comment on
+// cxz.Connection and server/lifecycle/stack.go), and why the catalog lives
+// beside the clients instead of behind them.
+//
+// Each answer is a list of cxz.Connection rows and nothing else. How to reach
+// one is a separate question with a separate answer, because the two vary
+// independently: a settings file and an attached manager can both say "this
+// connection exists" while being reached in completely different ways.
+package connectioncatalog
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/lesomnus/cxz/internal/settings"
+	"github.com/lesomnus/cxz/internal/transport"
+	"github.com/lesomnus/cxz/resource"
+)
+
+// Catalog is the list, and only the list. No credential appears in a row --
+// not a token, not a token path, not a certificate path -- so a catalog can be
+// published to a browser without redacting anything first.
+type Catalog interface {
+	List(ctx context.Context) ([]*resource.Connection, error)
+}
+
+// Origin is the catalog of a gateway that serves exactly itself: the browser
+// got here somehow, and that is the one connection it has. Read-only, because
+// the origin a page was served from is not something the page may forget.
+type Origin struct {
+	// Alias names it. Empty is "local", which is what an installation that was
+	// never given a name is called.
+	Alias string
+	// ID is the connection's identity when the installation has one. Zero
+	// derives a stable one from the origin, so a browser bookmark keeps
+	// resolving across restarts.
+	ID uuid.UUID
+	// Target is the origin the gateway serves, which is also how it is reached.
+	Target string
+}
+
+func (o Origin) List(context.Context) ([]*resource.Connection, error) {
+	name := o.Alias
+	if name == "" {
+		name = "local"
+	}
+	id := o.ID
+	if id == uuid.Nil {
+		id = uuid.NewSHA1(uuid.NameSpaceURL, []byte(o.Target))
+	}
+	return []*resource.Connection{resource.Connection_builder{
+		Id: id[:], Name: name, Target: o.Target, Transport: "origin",
+		IsDefault: true, ReadOnly: true,
+	}.Build()}, nil
+}
+
+// Settings is the catalog of a client that reads connections from
+// settings.jsonc. It contacts nothing: that is the property `cxz connection ls`
+// has and must keep, because a list of where things are is most wanted when
+// none of them answers.
+type Settings struct {
+	Config settings.Config
+	// State resolves ${STATE} in a target or token path.
+	State string
+	// Transport reports what the client will actually attach by, which is not
+	// always the target's scheme: an enrolled ssh entry reaches a relay over
+	// mutual TLS, and reporting ssh would describe a channel that carries
+	// nothing but the enrollment. Nil falls back to the target's own scheme.
+	Transport func(name, resolved string) (scheme, detail string)
+}
+
+func (s Settings) List(context.Context) ([]*resource.Connection, error) {
+	c := s.Config.Connections
+	if c == nil {
+		return nil, nil
+	}
+	preferred := c.DefaultName()
+	out := make([]*resource.Connection, 0, len(c.Entries))
+	for _, name := range c.Names() {
+		entry := c.Entries[name]
+		resolved := entry.Resolve(s.State).Target
+		scheme := ""
+		if s.Transport != nil {
+			scheme, _ = s.Transport(name, resolved)
+		}
+		if scheme == "" {
+			e, err := transport.ParseEndpoint(resolved)
+			if err == nil {
+				scheme = e.Scheme
+			}
+		}
+		// No id. Which identity a settings-backed connection has is still open
+		// -- see the gateway restructuring issue -- and inventing one here
+		// would fix the answer before the question is decided. Nothing reads it
+		// yet; name is the address a client uses.
+		out = append(out, resource.Connection_builder{
+			Name: name, Target: entry.Target, Transport: scheme,
+			IsDefault: name == preferred, ReadOnly: true,
+		}.Build())
+	}
+	return out, nil
+}
