@@ -99,11 +99,64 @@ func TestSettingsReportsWhatTheClientWillAttachBy(t *testing.T) {
 	if rows[1].GetIsDefault() != true || rows[0].GetIsDefault() || rows[2].GetIsDefault() {
 		t.Fatal("wrong default", rows[0].GetIsDefault(), rows[1].GetIsDefault(), rows[2].GetIsDefault())
 	}
-	// Which identity a settings-backed connection has is still open, so no row
-	// claims one. A client addresses these by name.
+	// Every row is addressable, and the address survives a restart and an edit
+	// elsewhere in the file.
+	seen := map[string]bool{}
 	for _, row := range rows {
-		if len(row.GetId()) != 0 {
-			t.Fatal("a settings row invented an id", row.GetName())
+		if len(row.GetId()) != 16 {
+			t.Fatal("row is not addressable", row.GetName(), row.GetId())
+		}
+		seen[string(row.GetId())] = true
+	}
+	if len(seen) != 3 {
+		t.Fatal("two rows share one id")
+	}
+	again, err := Settings{Config: cfg, State: "/elsewhere"}.List(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range again {
+		if !seen[string(row.GetId())] {
+			// Derived from the name, so resolving ${STATE} differently -- or
+			// changing a target -- does not move the address.
+			t.Fatal("id moved with the state directory", row.GetName())
+		}
+	}
+}
+
+func TestResolveTakesANameOrAnAddress(t *testing.T) {
+	cfg := settings.Config{Connections: &settings.Connections{Entries: map[string]settings.Connection{
+		"box": {Target: "ssh://box"}, "My_Box": {Target: "ssh://other"},
+	}}}
+	rows, err := Settings{Config: cfg, State: "/state"}.List(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	box := byName(rows, "box")
+	if box == nil {
+		t.Fatal("missing row")
+	}
+	id := uuid.UUID(box.GetId()).String()
+	for _, handle := range []string{"box", "@box", id, strings.ToUpper(id)} {
+		if got := Resolve(rows, handle); got == nil || got.GetName() != "box" {
+			t.Fatalf("handle %q did not resolve to box: %v", handle, got)
+		}
+	}
+	// A name settings.jsonc allows but a URL path segment does not is still
+	// reachable, which is the point of addressing by id.
+	upper := byName(rows, "My_Box")
+	if got := Resolve(rows, uuid.UUID(upper.GetId()).String()); got == nil || got.GetName() != "My_Box" {
+		t.Fatal("a display name was not reachable by address", got)
+	}
+	if got := Resolve(rows, "My_Box"); got == nil || got.GetName() != "My_Box" {
+		t.Fatal("a name that is not a path segment is still a name", got)
+	}
+	for _, handle := range []string{"", "@", "nope", "@nope", "3f1a232d-563f-416d-aea4-844b3a39ec4f"} {
+		if got := Resolve(rows, handle); got != nil {
+			// A well-formed id that names nothing must not fall back to being
+			// tried as a name: that would turn a stale address into a
+			// different connection.
+			t.Fatalf("handle %q resolved to %s", handle, got.GetName())
 		}
 	}
 }

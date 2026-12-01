@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"text/tabwriter"
 
+	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -60,7 +61,11 @@ func connectionList(_ context.Context, c *xli.Command, _ xli.Next) error {
 		return err
 	}
 	type row struct {
-		Name      string `json:"name"`
+		Name string `json:"name"`
+		// The address form, for a caller that puts a connection in a URL or
+		// passes it to --endpoint. Out of the table on purpose: 36 characters
+		// would push the columns a person reads off the screen.
+		ID        string `json:"id"`
 		Target    string `json:"target"`
 		Default   bool   `json:"default"`
 		Tunnel    bool   `json:"tunnel"`
@@ -88,7 +93,11 @@ func connectionList(_ context.Context, c *xli.Command, _ xli.Next) error {
 		entry := cfg.Connections.Entries[name]
 		e, _ := transport.ParseEndpoint(entry.Resolve("/client-state").Target)
 		_, detail := connectionTransport(state, name, entry.Resolve(state).Target)
-		rows = append(rows, row{name, item.GetTarget(), item.GetIsDefault(), e.Scheme == "ssh", item.GetTransport(), detail})
+		id := ""
+		if v, err := uuid.FromBytes(item.GetId()); err == nil {
+			id = v.String()
+		}
+		rows = append(rows, row{name, id, item.GetTarget(), item.GetIsDefault(), e.Scheme == "ssh", item.GetTransport(), detail})
 	}
 	if format == "json" {
 		return json.NewEncoder(c.Writer).Encode(rows)
