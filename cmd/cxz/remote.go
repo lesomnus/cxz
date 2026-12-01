@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -54,8 +55,16 @@ func runRemote(ctx context.Context, state string, o remoteOptions) error {
 		if endpoint == "" {
 			return runConfigured(ctx, state, cfg, "", session, o)
 		}
-		if _, ok := cfg.Connections.Entries[endpoint]; ok {
-			return runConfigured(ctx, state, cfg, endpoint, session, o)
+		// A configured connection can be named or addressed by its catalog id,
+		// which is the same rule the browser applies to a /c/ path segment. A
+		// name is what a person reads and may be anything settings.jsonc
+		// allows; the id is what survives being put in an address.
+		items, err := connectioncatalog.Settings{Config: cfg, State: state}.List(ctx)
+		if err != nil {
+			return err
+		}
+		if found := connectioncatalog.Resolve(items, endpoint); found != nil {
+			return runConfigured(ctx, state, cfg, found.GetName(), session, o)
 		}
 	}
 	if endpoint == "" {

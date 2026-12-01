@@ -16,12 +16,17 @@ package connectioncatalog
 
 import (
 	"context"
+	"strings"
 
 	"github.com/google/uuid"
+	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/resource"
 )
+
+// connectionDomain is cxz.Connection's own, declared beside the entity.
+const connectionDomain = 12
 
 // Catalog is the list, and only the list. No credential appears in a row --
 // not a token, not a token path, not a certificate path -- so a catalog can be
@@ -95,14 +100,56 @@ func (s Settings) List(context.Context) ([]*resource.Connection, error) {
 				scheme = e.Scheme
 			}
 		}
-		// No id. Which identity a settings-backed connection has is still open
-		// -- see the gateway restructuring issue -- and inventing one here
-		// would fix the answer before the question is decided. Nothing reads it
-		// yet; name is the address a client uses.
+		// The id is this catalog's address for the row, derived from the name so
+		// that it survives a restart and an edit elsewhere in the file. It is
+		// not an identity of the installation reached: two clients that both
+		// call something "box" derive the same id while reaching different
+		// machines, and which machine a row reaches is the target's business.
+		// That is also why the name may stay what a person typed -- addressing
+		// goes through the id, so a name is free to be display text.
 		out = append(out, resource.Connection_builder{
+			Id:   resourceid.Bytes(connectionDomain, name),
 			Name: name, Target: entry.Target, Transport: scheme,
 			IsDefault: name == preferred, ReadOnly: true,
 		}.Build())
 	}
 	return out, nil
+}
+
+// Resolve finds the connection a handle names. A handle is either the name a
+// person reads or the id the catalog addresses it by, which is the same rule
+// the browser already applies to a /c/ path segment: `@alias` is a name, and
+// anything else is an id. The two forms exist because a name is free to be
+// display text -- settings.jsonc allows upper case and underscores that a URL
+// path segment does not -- so the id is what survives being put in an address.
+//
+// Nil when nothing matches. A caller that cannot proceed without a connection
+// says so itself; this only answers which one was meant.
+func Resolve(items []*resource.Connection, handle string) *resource.Connection {
+	if handle == "" {
+		return nil
+	}
+	if name, ok := strings.CutPrefix(handle, "@"); ok {
+		return byName(items, name)
+	}
+	if id, err := uuid.Parse(handle); err == nil {
+		for _, item := range items {
+			if len(item.GetId()) == len(id) && uuid.UUID(item.GetId()) == id {
+				return item
+			}
+		}
+		// A well-formed id that names nothing is not then tried as a name: it
+		// would turn a stale address into a different connection.
+		return nil
+	}
+	return byName(items, handle)
+}
+
+func byName(items []*resource.Connection, name string) *resource.Connection {
+	for _, item := range items {
+		if item.GetName() == name {
+			return item
+		}
+	}
+	return nil
 }
