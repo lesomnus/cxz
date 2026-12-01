@@ -2,6 +2,8 @@ package webui
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -134,12 +136,13 @@ func (r *remote) forget() {
 // stays on this side.
 func (r *remote) signIn(w http.ResponseWriter, client *http.Client) {
 	w.Header().Set("Cache-Control", "no-store")
-	status, err := r.ask(client, http.MethodGet, "/auth/status", nil, r.session())
+	status, header, err := r.ask(client, http.MethodGet, "/auth/status", nil, r.session())
 	if err != nil {
 		http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
 		return
 	}
 	if status != http.StatusUnauthorized {
+		r.identify(w, header, nil)
 		w.WriteHeader(status)
 		return
 	}
@@ -149,19 +152,50 @@ func (r *remote) signIn(w http.ResponseWriter, client *http.Client) {
 		http.Error(w, "cxz connection "+r.Name+" has no readable access token", http.StatusBadGateway)
 		return
 	}
+	trimmed := strings.TrimSpace(string(token))
 	body, err := json.Marshal(struct {
 		Token string `json:"token"`
-	}{strings.TrimSpace(string(token))})
+	}{trimmed})
 	if err != nil {
 		http.Error(w, "cxz connection "+r.Name+" sign-in failed", http.StatusBadGateway)
 		return
 	}
-	code, err := r.ask(client, http.MethodPost, "/auth/login", body, "")
+	code, header, err := r.ask(client, http.MethodPost, "/auth/login", body, "")
 	if err != nil {
 		http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
 		return
 	}
+	if code >= 400 {
+		// Not the browser's refusal to pass on. 401 here would tell it to
+		// authenticate itself to a connection it never signs in to, and it
+		// would offer a token box that cannot work. What failed is this
+		// gateway's own sign-in, with its own configured credential.
+		http.Error(w, "cxz could not sign in to connection "+r.Name+"; check its gateway and access token", http.StatusBadGateway)
+		return
+	}
+	r.identify(w, header, []byte(trimmed))
 	w.WriteHeader(code)
+}
+
+// identify passes on the connection's identity, which partitions the browser's
+// read caches: two connections' records must not land in one cache. A gateway
+// that reports none leaves it to be derived from the credential this one holds,
+// so the partition still exists and still differs per connection.
+func (r *remote) identify(w http.ResponseWriter, header http.Header, token []byte) {
+	if identity := header.Get("Payday-Identity"); identity != "" {
+		w.Header().Set("Payday-Identity", identity)
+		return
+	}
+	if token == nil {
+		raw, err := os.ReadFile(r.TokenFile)
+		if err != nil {
+			return
+		}
+		token = []byte(strings.TrimSpace(string(raw)))
+	}
+	secret := sha256.Sum256(token)
+	derived := sha256.Sum256(append([]byte("cxz.web.cache:"), secret[:]...))
+	w.Header().Set("Payday-Identity", hex.EncodeToString(derived[:16]))
 }
 
 // logOut drops this gateway's session for the remote and tells the remote. The
@@ -171,19 +205,19 @@ func (r *remote) logOut(w http.ResponseWriter, client *http.Client) {
 	cookie := r.session()
 	r.forget()
 	if cookie != "" {
-		_, _ = r.ask(client, http.MethodPost, "/auth/logout", nil, cookie)
+		_, _, _ = r.ask(client, http.MethodPost, "/auth/logout", nil, cookie)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (r *remote) ask(client *http.Client, method, path string, body []byte, cookie string) (int, error) {
+func (r *remote) ask(client *http.Client, method, path string, body []byte, cookie string) (int, http.Header, error) {
 	var reader io.Reader
 	if body != nil {
 		reader = bytes.NewReader(body)
 	}
 	request, err := http.NewRequest(method, r.Origin+path, reader)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	request.Header.Set("Origin", r.Origin)
 	if body != nil {
@@ -194,7 +228,7 @@ func (r *remote) ask(client *http.Client, method, path string, body []byte, cook
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	defer response.Body.Close()
 	// Read the body out so the connection is reusable, and take the session
@@ -203,7 +237,7 @@ func (r *remote) ask(client *http.Client, method, path string, body []byte, cook
 	if set := response.Header.Values("Set-Cookie"); len(set) > 0 {
 		r.take(set)
 	}
-	return response.StatusCode, nil
+	return response.StatusCode, response.Header, nil
 }
 
 // hubClient refuses redirects: a gateway that answers sign-in with one is not

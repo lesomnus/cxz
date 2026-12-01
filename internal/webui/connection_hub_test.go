@@ -42,6 +42,7 @@ func newUpstream(t *testing.T, token string) *upstream {
 		}
 		u.session.Store("granted")
 		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "granted", Path: "/"})
+		w.Header().Set("Payday-Identity", "far-identity")
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("/auth/logout", func(w http.ResponseWriter, r *http.Request) {
@@ -54,6 +55,7 @@ func newUpstream(t *testing.T, token string) *upstream {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		w.Header().Set("Payday-Identity", "far-identity")
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -139,8 +141,14 @@ func TestHubHoldsEachConnectionsSessionAndNeverHandsItToTheBrowser(t *testing.T)
 		return w
 	}
 	// Asking about the connection signs this gateway in to it.
-	if got := ask(http.MethodGet, "/c/@far/auth/status"); got.Code != http.StatusNoContent {
-		t.Fatalf("connection sign-in: %d %s", got.Code, got.Body)
+	signedIn := ask(http.MethodGet, "/c/@far/auth/status")
+	if signedIn.Code != http.StatusNoContent {
+		t.Fatalf("connection sign-in: %d %s", signedIn.Code, signedIn.Body)
+	}
+	// The connection's identity comes back, which is what partitions the
+	// browser's read caches between connections.
+	if got := signedIn.Header().Get("Payday-Identity"); got != "far-identity" {
+		t.Fatalf("Payday-Identity = %q", got)
 	}
 	if up.logins.Load() != 1 {
 		t.Fatalf("logins = %d", up.logins.Load())
@@ -287,5 +295,82 @@ func TestAConnectionWithAnUnusableOriginIsRefusedAtStartup(t *testing.T) {
 	}
 	if _, _, err := Handler(c, nil, fstest.MapFS{"index.html": {Data: []byte("s")}}, http.NotFoundHandler()); err == nil {
 		t.Fatal("a connection with a path in its origin was accepted")
+	}
+}
+
+// A gateway that reports no identity still gets a partition of its own, so two
+// connections' records cannot land in one read cache.
+func TestAConnectionWithoutAReportedIdentityStillGetsOne(t *testing.T) {
+	quiet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer quiet.Close()
+	dir := t.TempDir()
+	tokens := map[string]string{"one": "token-one", "two": "token-two"}
+	own := "0123456789abcdef0123456789abcdef"
+	var remotes []connectioncatalog.Remote
+	for name, token := range tokens {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(token), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		remotes = append(remotes, connectioncatalog.Remote{Name: name, Origin: quiet.URL, TokenFile: path})
+	}
+	c := Config{Listen: "127.0.0.1:7350", Origin: "http://127.0.0.1:7350", Token: own, Connections: remotes}
+	h, stop, err := Handler(c, nil, fstest.MapFS{"index.html": {Data: []byte("shell")}}, http.NotFoundHandler())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	session := hubSession(t, h, own)
+	seen := map[string]string{}
+	for name := range tokens {
+		r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7350/c/@"+name+"/auth/status", nil)
+		r.Header.Set("Origin", "http://127.0.0.1:7350")
+		r.AddCookie(&http.Cookie{Name: cookieName, Value: session})
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		identity := w.Header().Get("Payday-Identity")
+		if identity == "" {
+			t.Fatalf("%s got no identity", name)
+		}
+		seen[name] = identity
+	}
+	if seen["one"] == seen["two"] {
+		t.Fatal("two connections share one read cache", seen)
+	}
+}
+
+// What failed is this gateway's own sign-in, not the browser's. Answering 401
+// would tell the browser to authenticate itself to a connection it never signs
+// in to, and offer it a token box that cannot work.
+func TestAGatewayThatRefusesOurTokenIsNotTheBrowsersProblem(t *testing.T) {
+	up := newUpstream(t, "the-right-token")
+	dir := t.TempDir()
+	tokenFile := filepath.Join(dir, "wrong")
+	if err := os.WriteFile(tokenFile, []byte("the-wrong-token"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	own := "0123456789abcdef0123456789abcdef"
+	c := Config{
+		Listen: "127.0.0.1:7350", Origin: "http://127.0.0.1:7350", Token: own,
+		Connections: []connectioncatalog.Remote{{Name: "far", Origin: up.server.URL, TokenFile: tokenFile}},
+	}
+	h, stop, err := Handler(c, nil, fstest.MapFS{"index.html": {Data: []byte("shell")}}, http.NotFoundHandler())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	session := hubSession(t, h, own)
+	r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7350/c/@far/auth/status", nil)
+	r.Header.Set("Origin", "http://127.0.0.1:7350")
+	r.AddCookie(&http.Cookie{Name: cookieName, Value: session})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusBadGateway {
+		t.Fatalf("expected a bad gateway, got %d %s", w.Code, w.Body)
+	}
+	if !strings.Contains(w.Body.String(), "far") {
+		t.Fatalf("the message does not name the connection: %s", w.Body)
 	}
 }
