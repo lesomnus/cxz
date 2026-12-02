@@ -3,14 +3,17 @@ package webconfig
 
 import (
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webui"
@@ -30,16 +33,41 @@ type Config struct {
 	// this origin under /c/. Their sessions are held by this gateway, so the
 	// access token of each stays on this side and never enters a browser.
 	Connections []Connection `json:"connections,omitempty"`
+	// Hub is a gateway this one attaches to by dialing out, for when nothing
+	// can dial this one: it then appears there as a connection.
+	Hub *Hub `json:"hub,omitempty"`
 }
 
 // Connection is another installation's gateway. The id is that installation's
 // own where it is known, so one installation keeps one id wherever it appears.
 type Connection struct {
-	Name      string `json:"name"`
-	ID        string `json:"id,omitempty"`
-	Origin    string `json:"origin"`
+	Name   string `json:"name"`
+	ID     string `json:"id,omitempty"`
+	Origin string `json:"origin,omitempty"`
+	// TokenFile signs in to the gateway at Origin, or, for an attached
+	// connection, is the credential that gateway presents when it dials in.
 	TokenFile string `json:"access_token_file"`
+	// Attach is a gateway this one cannot dial; it dials in. It has no origin.
+	Attach bool `json:"attach,omitempty"`
 }
+
+// Hub is where an attaching gateway dials.
+type Hub struct {
+	// Origin is the hub's browser origin.
+	Origin string `json:"origin"`
+	// TokenFile is the attach credential the hub issued for this gateway.
+	TokenFile string `json:"token_file"`
+	// CAFile verifies the hub instead of the system roots, for a hub with a
+	// private certificate.
+	CAFile string `json:"ca_file,omitempty"`
+}
+
+// HubTokenPath and HubCAPath are where an installed gateway reads its hub's
+// files, mounted the way its own token is.
+const (
+	HubTokenPath = "/web/hub-token"
+	HubCAPath    = "/web/hub-ca.pem"
+)
 
 func Load(path string, optional bool) (Config, error) {
 	c := Config{Listen: "127.0.0.1:7350"}
@@ -65,7 +93,11 @@ func Load(path string, optional bool) (Config, error) {
 }
 
 func (c *Config) Resolve(base string) {
-	for _, p := range []*string{&c.Certificate, &c.Key, &c.TokenFile} {
+	paths := []*string{&c.Certificate, &c.Key, &c.TokenFile}
+	if c.Hub != nil {
+		paths = append(paths, &c.Hub.TokenFile, &c.Hub.CAFile)
+	}
+	for _, p := range paths {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(base, *p)
 		}
@@ -85,7 +117,7 @@ func (c Config) Runtime() (webui.Config, error) {
 		}
 	}
 	for _, r := range c.Connections {
-		entry := connectioncatalog.Remote{Name: r.Name, Origin: r.Origin, TokenFile: r.TokenFile}
+		entry := connectioncatalog.Remote{Name: r.Name, Origin: r.Origin, TokenFile: r.TokenFile, Attach: r.Attach}
 		if r.ID != "" {
 			id, err := uuid.Parse(r.ID)
 			if err != nil || id == uuid.Nil {
@@ -101,7 +133,13 @@ func (c Config) Runtime() (webui.Config, error) {
 		if r.TokenFile == "" {
 			return v, fmt.Errorf("connection %s: access_token_file is required", r.Name)
 		}
+		if r.Attach && r.Origin != "" {
+			return v, fmt.Errorf("connection %s: an attached connection dials in and has no origin", r.Name)
+		}
 		v.Connections = append(v.Connections, entry)
+	}
+	if v.Attach, err = c.Hub.target(); err != nil {
+		return v, err
 	}
 	if err = v.Validate(); err != nil {
 		return v, err
@@ -117,12 +155,42 @@ func (c Config) Runtime() (webui.Config, error) {
 	for _, r := range c.Connections {
 		paths = append(paths, r.TokenFile)
 	}
+	if c.Hub != nil {
+		paths = append(paths, c.Hub.TokenFile, c.Hub.CAFile)
+	}
 	for _, p := range paths {
 		if strings.ContainsAny(p, ",\n\r") {
 			return v, fmt.Errorf("unsupported web file path")
 		}
 	}
 	return v, nil
+}
+
+func (h *Hub) target() (*attach.Target, error) {
+	if h == nil {
+		return nil, nil
+	}
+	origin, err := url.Parse(h.Origin)
+	if err != nil || h.Origin == "" {
+		return nil, fmt.Errorf("hub origin must be https://host[:port]")
+	}
+	token, err := transport.ReadToken(h.TokenFile)
+	if err != nil {
+		return nil, fmt.Errorf("hub token: %w", err)
+	}
+	t := &attach.Target{Origin: origin, Token: token}
+	if h.CAFile != "" {
+		pem, err := os.ReadFile(h.CAFile)
+		if err != nil {
+			return nil, fmt.Errorf("hub CA: %w", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("hub CA: %s holds no PEM certificate", h.CAFile)
+		}
+		t.TLS = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	}
+	return t, nil
 }
 
 // ConnectionsPath is where the gateway container reads the connections it

@@ -168,6 +168,12 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	if connectionsFile != "" {
 		args = append(args, "--mount", "type=bind,source="+connectionsFile+",target="+webconfig.ConnectionsPath+",readonly")
 	}
+	if h := cfg.Hub; h != nil {
+		args = append(args, "--mount", "type=bind,source="+h.TokenFile+",target="+webconfig.HubTokenPath+",readonly")
+		if h.CAFile != "" {
+			args = append(args, "--mount", "type=bind,source="+h.CAFile+",target="+webconfig.HubCAPath+",readonly")
+		}
+	}
 	args = append(args, v.Image, "--state", "/var/lib/cxz", "-x", "_web-serve", "--listen", "0.0.0.0:7350", "--origin", cfg.Origin, "--access-token-file", "/web/token")
 	if connectionsFile != "" {
 		args = append(args, "--connections-file", webconfig.ConnectionsPath)
@@ -185,6 +191,12 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	// only, which the check above requires of any plaintext gateway.
 	if cfg.TLSProxy {
 		args = append(args, "--tls-proxy")
+	}
+	if h := cfg.Hub; h != nil {
+		args = append(args, "--hub", h.Origin, "--hub-token-file", webconfig.HubTokenPath)
+		if h.CAFile != "" {
+			args = append(args, "--hub-ca-file", webconfig.HubCAPath)
+		}
 	}
 	return args, nil
 }

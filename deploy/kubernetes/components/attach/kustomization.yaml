@@ -1,0 +1,32 @@
+# The browser gateway attached to a hub, for an installation nothing can reach:
+# behind NAT, on a cluster network with no Ingress. The gateway dials out to the
+# hub's https origin and serves it over that connection, so it needs no
+# inbound port, no DNS name and no certificate of its own. It appears on the
+# hub as a connection; the hub's own sign-in is the one people use.
+#
+# The Secret cxz-hub holds the attach credential the hub issued for this
+# installation (key token). For a hub with a private certificate, add its CA
+# as key ca.crt and append --hub-ca-file /hub/ca.crt. Set the hub's origin
+# below.
+#
+# The gateway's own origin stays loopback: port-forward still works, and is
+# the way in when the hub is down.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: {kind: Deployment, name: cxz-manager}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: cxz-manager}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: web
+                args: [--state, /var/lib/cxz, -x, _web-serve, --listen, "0.0.0.0:7350", --origin, "http://127.0.0.1:7350", --access-token-file, /web/token, --hub, "https://cxz.example", --hub-token-file, /hub/token]
+                volumeMounts:
+                  - {name: hub, mountPath: /hub, readOnly: true}
+            volumes:
+              - name: hub
+                secret: {secretName: cxz-hub}

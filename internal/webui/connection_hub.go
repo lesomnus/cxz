@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -15,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 )
 
@@ -35,6 +38,11 @@ type remote struct {
 	connectioncatalog.Remote
 	target *url.URL
 	proxy  *httputil.ReverseProxy
+	client *http.Client
+	// slot is the connection an attached remote opened, nil for one this
+	// gateway dials. It is the proxy's and the client's Transport, so nothing
+	// else here differs between the two.
+	slot *attach.Slot
 
 	mu     sync.Mutex
 	cookie string
@@ -49,19 +57,38 @@ func newHub(remotes []connectioncatalog.Remote, prefix func(*remote) string) (*h
 		if _, exists := h.remotes[r.Name]; exists {
 			continue
 		}
-		target, err := url.Parse(r.Origin)
-		if err != nil || target.Scheme == "" || target.Host == "" || target.Path != "" {
-			return nil, fmt.Errorf("connection %s: origin must be scheme://host[:port] without a path", r.Name)
+		entry := &remote{Remote: r, client: hubClient()}
+		if r.Attach {
+			if r.Origin != "" {
+				return nil, fmt.Errorf("connection %s: an attached connection dials in and has no origin", r.Name)
+			}
+			// The remote serves this connection as trusted, whatever it is
+			// called; the name only has to be a valid authority.
+			entry.target = &url.URL{Scheme: "http", Host: r.Name}
+			entry.slot = &attach.Slot{}
+			entry.client.Transport = entry.slot
+		} else {
+			target, err := url.Parse(r.Origin)
+			if err != nil || target.Scheme == "" || target.Host == "" || target.Path != "" {
+				return nil, fmt.Errorf("connection %s: origin must be scheme://host[:port] without a path", r.Name)
+			}
+			entry.target = target
 		}
-		entry := &remote{Remote: r, target: target}
+		target := entry.target
 		entry.proxy = &httputil.ReverseProxy{
 			Rewrite: func(p *httputil.ProxyRequest) {
 				p.Out.URL.Scheme = target.Scheme
 				p.Out.URL.Host = target.Host
 				p.Out.Host = target.Host
 				// The remote checks the exact origin it serves, and this is a
-				// request it is answering, not one the browser made to it.
-				p.Out.Header.Set("Origin", r.Origin)
+				// request it is answering, not one the browser made to it. An
+				// attached remote checks no origin: the connection is the
+				// credential.
+				if r.Attach {
+					p.Out.Header.Del("Origin")
+				} else {
+					p.Out.Header.Set("Origin", r.Origin)
+				}
 				// The browser's cookie is this gateway's, and means nothing
 				// upstream. The remote's own session is what goes.
 				p.Out.Header.Del("Cookie")
@@ -86,10 +113,13 @@ func newHub(remotes []connectioncatalog.Remote, prefix func(*remote) string) (*h
 				if r.Context().Err() != nil {
 					return
 				}
-				http.Error(w, "cxz connection "+entry.Name+" is unreachable", http.StatusBadGateway)
+				entry.unreachable(w, err)
 			},
 			// A call may be a long-lived stream and a body may be a large file.
 			FlushInterval: -1,
+		}
+		if entry.slot != nil {
+			entry.proxy.Transport = entry.slot
 		}
 		h.remotes[r.Name] = entry
 	}
@@ -101,6 +131,76 @@ func (h *hub) find(name string) *remote {
 		return nil
 	}
 	return h.remotes[name]
+}
+
+// attachable reports whether any connection dials in, which is when this
+// gateway answers at attach.Path at all.
+func (h *hub) attachable() bool {
+	if h == nil {
+		return false
+	}
+	for _, r := range h.remotes {
+		if r.slot != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// accept takes an attaching remote's connection. The credential it presents
+// is what says which connection it is: each attached connection has its own,
+// so there is no name to trust from the remote.
+func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
+	presented := attach.Bearer(r)
+	var found *remote
+	for _, entry := range h.remotes {
+		if entry.slot == nil {
+			continue
+		}
+		raw, err := os.ReadFile(entry.TokenFile)
+		if err != nil {
+			continue
+		}
+		// Every candidate is compared, so the time taken does not say which
+		// connection a guess came close to.
+		if want := strings.TrimSpace(string(raw)); len(want) >= 32 && attach.Equal(presented, want) {
+			found = entry
+		}
+	}
+	if found == nil {
+		http.Error(w, "unknown attach credential", http.StatusUnauthorized)
+		return
+	}
+	conn, err := attach.Accept(w, r)
+	if err != nil {
+		return
+	}
+	if err = found.slot.Attach(conn); err != nil {
+		log.Printf("cxz web: connection %s: attach: %v", found.Name, err)
+		return
+	}
+	log.Printf("cxz web: connection %s attached from %s", found.Name, r.RemoteAddr)
+}
+
+func (h *hub) close() {
+	if h == nil {
+		return
+	}
+	for _, r := range h.remotes {
+		if r.slot != nil {
+			r.slot.Close()
+		}
+	}
+}
+
+// unreachable says why a remote did not answer. Not being attached is a state
+// the connection is in, not a failure of this gateway, and it is said so.
+func (r *remote) unreachable(w http.ResponseWriter, err error) {
+	if errors.Is(err, attach.ErrNotAttached) {
+		http.Error(w, "cxz connection "+r.Name+" is not attached", http.StatusServiceUnavailable)
+		return
+	}
+	http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
 }
 
 func (r *remote) session() string {
@@ -134,16 +234,23 @@ func (r *remote) forget() {
 // one when it does not. It is the remote's `/auth/status` as seen from here:
 // the browser asks about a connection, not about a credential, and the token
 // stays on this side.
-func (r *remote) signIn(w http.ResponseWriter, client *http.Client) {
+func (r *remote) signIn(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
-	status, header, err := r.ask(client, http.MethodGet, "/auth/status", nil, r.session())
+	status, header, err := r.ask(http.MethodGet, "/auth/status", nil, r.session())
 	if err != nil {
-		http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
+		r.unreachable(w, err)
 		return
 	}
 	if status != http.StatusUnauthorized {
 		r.identify(w, header, nil)
 		w.WriteHeader(status)
+		return
+	}
+	if r.slot != nil {
+		// An attached remote serves this gateway as signed in. Refusing it
+		// means it does not take this connection as its hub, and the token
+		// here is an attach credential, not one to sign in with.
+		http.Error(w, "cxz connection "+r.Name+" refused this gateway", http.StatusBadGateway)
 		return
 	}
 	r.forget()
@@ -160,9 +267,9 @@ func (r *remote) signIn(w http.ResponseWriter, client *http.Client) {
 		http.Error(w, "cxz connection "+r.Name+" sign-in failed", http.StatusBadGateway)
 		return
 	}
-	code, header, err := r.ask(client, http.MethodPost, "/auth/login", body, "")
+	code, header, err := r.ask(http.MethodPost, "/auth/login", body, "")
 	if err != nil {
-		http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
+		r.unreachable(w, err)
 		return
 	}
 	if code >= 400 {
@@ -201,32 +308,34 @@ func (r *remote) identify(w http.ResponseWriter, header http.Header, token []byt
 // logOut drops this gateway's session for the remote and tells the remote. The
 // browser's own session with this gateway is untouched: signing out of one
 // connection is not signing out of the hub.
-func (r *remote) logOut(w http.ResponseWriter, client *http.Client) {
+func (r *remote) logOut(w http.ResponseWriter) {
 	cookie := r.session()
 	r.forget()
 	if cookie != "" {
-		_, _, _ = r.ask(client, http.MethodPost, "/auth/logout", nil, cookie)
+		_, _, _ = r.ask(http.MethodPost, "/auth/logout", nil, cookie)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (r *remote) ask(client *http.Client, method, path string, body []byte, cookie string) (int, http.Header, error) {
+func (r *remote) ask(method, path string, body []byte, cookie string) (int, http.Header, error) {
 	var reader io.Reader
 	if body != nil {
 		reader = bytes.NewReader(body)
 	}
-	request, err := http.NewRequest(method, r.Origin+path, reader)
+	request, err := http.NewRequest(method, r.target.String()+path, reader)
 	if err != nil {
 		return 0, nil, err
 	}
-	request.Header.Set("Origin", r.Origin)
+	if !r.Attach {
+		request.Header.Set("Origin", r.Origin)
+	}
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
 	if cookie != "" {
 		request.Header.Set("Cookie", cookie)
 	}
-	response, err := client.Do(request)
+	response, err := r.client.Do(request)
 	if err != nil {
 		return 0, nil, err
 	}

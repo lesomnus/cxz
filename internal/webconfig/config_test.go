@@ -84,3 +84,69 @@ func TestConnectionsBecomeWhatTheGatewayFronts(t *testing.T) {
 		t.Fatal("a connection with an unparseable id was accepted")
 	}
 }
+
+func TestAHubIsWhereTheGatewayAttaches(t *testing.T) {
+	dir := t.TempDir()
+	own := filepath.Join(dir, "token")
+	hubToken := filepath.Join(dir, "hub-token")
+	for _, p := range []string{own, hubToken} {
+		if err := os.WriteFile(p, []byte(strings.Repeat("h", 64)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(dir, "web.json")
+	if err := os.WriteFile(path, []byte(`{"origin":"http://127.0.0.1:7350","access_token_file":"token","hub":{"origin":"https://cxz.example","token_file":"hub-token"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Hub == nil || cfg.Hub.TokenFile != hubToken {
+		t.Fatalf("hub token path was not resolved: %+v", cfg.Hub)
+	}
+	v, err := cfg.Runtime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Attach == nil || v.Attach.Origin.String() != "https://cxz.example" || v.Attach.Token != strings.Repeat("h", 64) {
+		t.Fatalf("attach target: %+v", v.Attach)
+	}
+
+	// The credential and everything after it cross that connection.
+	cfg.Hub.Origin = "http://cxz.example"
+	if _, err = cfg.Runtime(); err == nil {
+		t.Fatal("a plaintext hub on a network was accepted")
+	}
+	cfg.Hub.Origin = "https://cxz.example"
+	cfg.Hub.CAFile = own
+	if _, err = cfg.Runtime(); err == nil {
+		t.Fatal("a CA file with no certificate was accepted")
+	}
+}
+
+func TestAnAttachedConnectionHasNoOrigin(t *testing.T) {
+	dir := t.TempDir()
+	own := filepath.Join(dir, "token")
+	far := filepath.Join(dir, "far-attach")
+	for _, p := range []string{own, far} {
+		if err := os.WriteFile(p, []byte(strings.Repeat("a", 64)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := Config{
+		Listen: "127.0.0.1:7350", Origin: "http://127.0.0.1:7350", TokenFile: own,
+		Connections: []Connection{{Name: "far", Attach: true, TokenFile: far}},
+	}
+	v, err := c.Runtime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Connections) != 1 || !v.Connections[0].Attach || v.Connections[0].Target() != "attach://far" {
+		t.Fatalf("%+v", v.Connections)
+	}
+	c.Connections[0].Origin = "https://far.example"
+	if _, err = c.Runtime(); err == nil {
+		t.Fatal("an attached connection with an origin was accepted")
+	}
+}

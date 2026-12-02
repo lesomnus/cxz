@@ -1,0 +1,228 @@
+package webui
+
+import (
+	"context"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/lesomnus/cxz/internal/attach"
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
+)
+
+const attachToken = "attach-0123456789abcdef0123456789"
+
+// attachFixture is a hub and a remote gateway that only dials out. The remote
+// is reached solely over the connection it opens; its own listener is there
+// to show it still refuses everything that does not come that way.
+type attachFixture struct {
+	hub, remote string // origins
+	hubToken    string
+	start       func()
+}
+
+func listenLoopback(t *testing.T) net.Listener {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+func newAttachFixture(t *testing.T) *attachFixture {
+	t.Helper()
+	dir := t.TempDir()
+	tokenFile := filepath.Join(dir, "far-attach")
+	if err := os.WriteFile(tokenFile, []byte(attachToken+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := &attachFixture{hubToken: "hub-0123456789abcdef0123456789abcd"}
+
+	l := listenLoopback(t)
+	f.hub = "http://" + l.Addr().String()
+	h, stop, err := Handler(Config{
+		Listen: l.Addr().String(), Origin: f.hub, Token: f.hubToken, ConnectionAlias: "hub",
+		Connections: []connectioncatalog.Remote{{Name: "far", Attach: true, TokenFile: tokenFile}},
+	}, nil, fstest.MapFS{"index.html": {Data: []byte("hub shell")}}, http.NotFoundHandler())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(stop)
+	server := &http.Server{Handler: h}
+	go func() { _ = server.Serve(l) }()
+	t.Cleanup(func() { server.Close() })
+
+	// The remote's own listener: picked first so its origin is known.
+	rl := listenLoopback(t)
+	f.remote = "http://" + rl.Addr().String()
+	rl.Close()
+	hubURL, _ := url.Parse(f.hub)
+	rpc := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "remote rpc "+r.URL.Path)
+	})
+	f.start = func() {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			err := Serve(ctx, Config{
+				Listen: rl.Addr().String(), Origin: f.remote, Token: "remote-0123456789abcdef0123456789ab",
+				Attach: &attach.Target{Origin: hubURL, Token: attachToken},
+			}, nil, fstest.MapFS{"index.html": {Data: []byte("remote shell")}}, rpc)
+			if err != nil {
+				t.Errorf("remote: %v", err)
+			}
+		}()
+		t.Cleanup(func() {
+			cancel()
+			<-done
+		})
+	}
+	return f
+}
+
+func (f *attachFixture) ask(t *testing.T, session, method, path, body string) (int, string, http.Header) {
+	t.Helper()
+	var reader io.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
+	}
+	r, _ := http.NewRequest(method, f.hub+path, reader)
+	if method != http.MethodGet {
+		r.Header.Set("Origin", f.hub)
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Connect-Protocol-Version", "1")
+	}
+	if session != "" {
+		r.AddCookie(&http.Cookie{Name: cookieName, Value: session})
+	}
+	res, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	out, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(out), res.Header
+}
+
+func (f *attachFixture) signIn(t *testing.T) string {
+	t.Helper()
+	r, _ := http.NewRequest(http.MethodPost, f.hub+"/auth/login", strings.NewReader(`{"token":"`+f.hubToken+`"}`))
+	r.Header.Set("Origin", f.hub)
+	r.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	for _, c := range res.Cookies() {
+		if c.Name == cookieName {
+			return c.Value
+		}
+	}
+	t.Fatalf("no hub session: %d", res.StatusCode)
+	return ""
+}
+
+func (f *attachFixture) waitAttached(t *testing.T, session string) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		code, _, _ := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
+		if code == http.StatusNoContent {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("remote did not attach: %d", code)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
+	f := newAttachFixture(t)
+	session := f.signIn(t)
+
+	// Known, but not there yet: a state, not a missing connection.
+	code, body, _ := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
+	if code != http.StatusServiceUnavailable || !strings.Contains(body, "not attached") {
+		t.Fatalf("before attach: %d %q", code, body)
+	}
+
+	f.start()
+	f.waitAttached(t, session)
+
+	// Signed in without this hub holding any credential for the remote, and
+	// the identity is the remote's own, which partitions the browser's cache.
+	code, _, header := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
+	if code != http.StatusNoContent || header.Get("Payday-Identity") == "" {
+		t.Fatalf("status: %d identity %q", code, header.Get("Payday-Identity"))
+	}
+	hubIdentity := func() string {
+		_, _, h := f.ask(t, session, http.MethodGet, "/auth/status", "")
+		return h.Get("Payday-Identity")
+	}()
+	if header.Get("Payday-Identity") == hubIdentity {
+		t.Fatal("the remote reported the hub's identity")
+	}
+
+	// A call reaches the remote's handler with the prefix stripped.
+	code, body, _ = f.ask(t, session, http.MethodPost, "/c/@far/cxz.SessionService/List", "{}")
+	if code != http.StatusOK || body != "remote rpc /cxz.SessionService/List" {
+		t.Fatalf("rpc: %d %q", code, body)
+	}
+	// And the app shell is the remote's.
+	if code, body, _ = f.ask(t, session, http.MethodGet, "/c/@far/", ""); code != http.StatusOK || !strings.Contains(body, "remote shell") {
+		t.Fatalf("shell: %d %q", code, body)
+	}
+}
+
+// Attaching does not open the remote: its own listener still wants a session,
+// and the hub still wants one of the browser before reaching anything behind it.
+func TestAttachingTrustsOnlyTheConnectionTheRemoteOpened(t *testing.T) {
+	f := newAttachFixture(t)
+	f.start()
+	f.waitAttached(t, f.signIn(t))
+
+	r, _ := http.NewRequest(http.MethodPost, f.remote+"/cxz.SessionService/List", strings.NewReader("{}"))
+	r.Header.Set("Origin", f.remote)
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Connect-Protocol-Version", "1")
+	res, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("remote's own listener answered %d without a session", res.StatusCode)
+	}
+
+	if code, _, _ := f.ask(t, "", http.MethodPost, "/c/@far/cxz.SessionService/List", "{}"); code != http.StatusUnauthorized {
+		t.Fatalf("hub forwarded without a browser session: %d", code)
+	}
+}
+
+func TestAnUnknownAttachCredentialIsRefused(t *testing.T) {
+	f := newAttachFixture(t)
+	hubURL, _ := url.Parse(f.hub)
+	_, err := attach.Target{Origin: hubURL, Token: "not-the-token-0123456789abcdef0123"}.Dial(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "401") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestTheCatalogueListsAnAttachedConnection(t *testing.T) {
+	f := newAttachFixture(t)
+	code, body, _ := f.ask(t, f.signIn(t), http.MethodPost, connectionListPath, "{}")
+	if code != http.StatusOK || !strings.Contains(body, `"attach://far"`) {
+		t.Fatalf("%d %s", code, body)
+	}
+}

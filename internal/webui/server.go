@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/resource"
@@ -43,6 +45,10 @@ type Config struct {
 	// here rather than handed to it.
 	Connections         []connectioncatalog.Remote
 	ConfigurationEditor http.Handler
+	// Attach is a hub this gateway dials out to and then serves, for when
+	// nothing can dial this gateway. A request arriving that way is the hub's,
+	// which authenticated the person; see attachedRequest.
+	Attach *attach.Target
 }
 
 // Loopback reports a host the browser can only reach on this machine. It is the
@@ -92,6 +98,20 @@ func (c Config) Validate() error {
 	if len(c.Token) < 32 {
 		return fmt.Errorf("web access token must contain at least 32 bytes")
 	}
+	if a := c.Attach; a != nil {
+		h := a.Origin
+		if h == nil || (h.Scheme != "https" && h.Scheme != "http") || h.Host == "" || h.User != nil || (h.Path != "" && h.Path != "/") || h.RawQuery != "" || h.Fragment != "" {
+			return fmt.Errorf("hub must be https://host[:port], or http://127.0.0.1[:port], without a path")
+		}
+		// The attach credential and everything served afterwards cross this
+		// connection; only a loopback hub may carry them in plaintext.
+		if h.Scheme == "http" && !Loopback(h.Hostname()) {
+			return fmt.Errorf("hub %q must use https; http is accepted only for a loopback address", h)
+		}
+		if len(a.Token) < 32 {
+			return fmt.Errorf("hub attach token must contain at least 32 bytes")
+		}
+	}
 	return nil
 }
 
@@ -113,9 +133,8 @@ type browserAuth struct {
 	mu        sync.Mutex
 	sessions  map[[32]byte]browserSession
 	// hub is the connections this gateway fronts, nil when it serves only
-	// itself. client is what it reaches them with.
-	hub    *hub
-	client *http.Client
+	// itself.
+	hub *hub
 }
 
 // scoped is the connection a request was scoped to, when it is one this
@@ -129,6 +148,9 @@ func (a *browserAuth) scoped(r *http.Request) *remote {
 // itself here first -- otherwise reaching this origin would be reaching every
 // installation it fronts.
 func (a *browserAuth) signedIn(r *http.Request) bool {
+	if attachedRequest(r) {
+		return true
+	}
 	c, err := r.Cookie(cookieName)
 	if err != nil {
 		return false
@@ -161,7 +183,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		})
 	}
 	mux.Handle(configeditor.Prefix, configuration)
-	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession), client: hubClient()}
+	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
 	fronted, err := newHub(c.Connections, func(r *remote) string {
 		return connectionPrefix + r.Name
 	})
@@ -184,13 +206,37 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		}
 		mux.ServeHTTP(w, r)
 	})
-	return scopeConnection(c.catalog(), auth.wrap(handler)), func() {
+	served := scopeConnection(c.catalog(), auth.wrap(handler))
+	// A remote attaching is not a browser and has no session here: the
+	// credential it presents is checked before anything else is read.
+	entry := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == attach.Path && fronted.attachable() {
+			fronted.accept(w, r)
+			return
+		}
+		served.ServeHTTP(w, r)
+	})
+	return entry, func() {
+		fronted.close()
 		auth.mu.Lock()
 		for k := range auth.sessions {
 			auth.revoke(k)
 		}
 		auth.mu.Unlock()
 	}, nil
+}
+
+type attachedKey struct{}
+
+// attachedRequest reports a request that arrived over the connection this
+// gateway opened to its hub. It is the hub's: the hub authenticated the person
+// and holds no credential for this gateway -- the connection is one this side
+// dialed, to a hub it verified, which is the same argument by which a mutual
+// TLS handshake needs no second credential. Only Serve sets it, and only on
+// that connection, so nothing a client sends can.
+func attachedRequest(r *http.Request) bool {
+	v, _ := r.Context().Value(attachedKey{}).(bool)
+	return v
 }
 
 func (a *browserAuth) wrap(next http.Handler) http.Handler {
@@ -210,12 +256,15 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		// Exact host and origin binding also protects authenticated Connect GETs.
+		// A request from the hub has none to bind: the browser's origin is the
+		// hub's, and the hub checked it.
+		attached := attachedRequest(r)
 		u, _ := url.Parse(a.origin)
-		if r.Host != u.Host || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != a.origin) {
+		if !attached && (r.Host != u.Host || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != a.origin)) {
 			http.Error(w, "origin refused", http.StatusForbidden)
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Origin") != a.origin {
+		if !attached && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Origin") != a.origin {
 			http.Error(w, "origin required", http.StatusForbidden)
 			return
 		}
@@ -236,14 +285,29 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 				http.Error(w, "a connection is signed in to by the gateway, not by the browser", http.StatusNotFound)
 				return
 			case r.URL.Path == "/auth/status" && a.signedIn(r):
-				scoped.signIn(w, a.client)
+				scoped.signIn(w)
 				return
 			case r.URL.Path == "/auth/logout" && r.Method == http.MethodPost:
 				if a.signedIn(r) {
-					scoped.logOut(w, a.client)
+					scoped.logOut(w)
 					return
 				}
 			}
+		}
+		// The hub is signed in for as long as it is attached, and signing in or
+		// out is its business with the person, not this gateway's.
+		if attached {
+			switch r.URL.Path {
+			case "/auth/status", "/auth/login":
+				w.Header().Set("Payday-Identity", a.identity())
+				w.WriteHeader(http.StatusNoContent)
+				return
+			case "/auth/logout":
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			next.ServeHTTP(w, r)
+			return
 		}
 		if r.URL.Path == "/auth/login" && r.Method == http.MethodPost {
 			a.login(w, r)
@@ -362,6 +426,22 @@ func Serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets 
 		return err
 	}
 	defer closeHandler()
+	if c.Attach != nil {
+		hub := c.Attach.Origin.Redacted()
+		listener := attach.Listen(*c.Attach, func(err error) {
+			log.Printf("cxz web: attach to %s: %v", hub, err)
+		})
+		defer listener.Close()
+		served := attach.Server(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), attachedKey{}, true)))
+		}))
+		defer served.Close()
+		go func() {
+			if err := served.Serve(listener); err != nil && !errors.Is(err, net.ErrClosed) && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("cxz web: attach to %s stopped: %v", hub, err)
+			}
+		}()
+	}
 	s := &http.Server{Addr: c.Listen, Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
 	done := make(chan struct{})
 	defer close(done)

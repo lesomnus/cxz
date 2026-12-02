@@ -271,3 +271,30 @@ func TestWebContainerReceivesTheConnectionsItFronts(t *testing.T) {
 		t.Fatalf("a gateway with nothing to front was given connections: %s", joined)
 	}
 }
+
+// An attaching gateway reads its hub credential where it is mounted, never
+// from a host path.
+func TestWebContainerReceivesItsHub(t *testing.T) {
+	v, c, root := webFixture(t)
+	token := filepath.Join(root, "hub-token")
+	if err := os.WriteFile(token, []byte(strings.Repeat("h", 64)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c.Hub = &webconfig.Hub{Origin: "https://cxz.example", TokenFile: token}
+	args, err := webArgs(v, c, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(args, " ")
+	for _, want := range []string{
+		"source=" + token + ",target=" + webconfig.HubTokenPath + ",readonly",
+		"--hub https://cxz.example --hub-token-file " + webconfig.HubTokenPath,
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing %q in %s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "hub-ca") {
+		t.Fatalf("a CA was passed without one configured: %s", joined)
+	}
+}
