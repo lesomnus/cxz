@@ -58,6 +58,7 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     .getByRole("button", { name: "Demo project", exact: true });
   await projectHeading.click();
   await expect(projectHeading).toHaveAttribute("aria-expanded", "false");
+  await expect(session).toBeVisible();
   await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await projectHeading.dblclick();
   await expect(page).toHaveURL(/\/project\/demo$/);
@@ -127,6 +128,69 @@ test("a deep link survives sign-in, redirects and unknown routes stay navigable"
     page.getByRole("button", { name: "Connect", exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/session\/demo-chat$/);
+});
+
+test("the session panel keeps the open stopped session and its project visible", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "settings",
+      JSON.stringify({ "session.panel.hideStopped": true }),
+    ),
+  );
+  const id = (byte: number) => Buffer.alloc(16, byte).toString("base64");
+  const projects = [
+    {
+      id: id(1),
+      alias: "paused-project",
+      name: "Paused project",
+      status: { containerState: "CONTAINER_STATE_STOPPED" },
+    },
+    {
+      id: id(2),
+      alias: "running-project",
+      name: "Running project",
+      status: { containerState: "CONTAINER_STATE_RUNNING" },
+    },
+  ];
+  const sessions = [
+    { alias: "open-stopped", state: "stopped", project: projects[0] },
+    { alias: "other-paused", state: "idle", project: projects[0] },
+    { alias: "other-stopped", state: "stopped", project: projects[1] },
+    { alias: "open-running", state: "idle", project: projects[1] },
+  ].map(({ alias, state, project }, index) => ({
+    id: id(index + 3),
+    alias,
+    runtimeId: alias,
+    agent: "codex",
+    project,
+    status: { state },
+  }));
+  await page.route("**/cxz.ProjectService/List", (route) =>
+    route.fulfill({ json: { items: projects } }),
+  );
+  await page.route("**/cxz.SessionService/List", (route) =>
+    route.fulfill({ json: { items: sessions } }),
+  );
+  await page.route("**/cxz.ProjectService/Watch", () => {});
+  await page.route("**/cxz.SessionService/Watch", () => {});
+  await page.goto("/session/open-stopped");
+  const panel = page.getByRole("complementary", { name: "Session list" });
+  const paused = panel.getByRole("region", { name: "Paused project" });
+  const running = panel.getByRole("region", { name: "Running project" });
+  await expect(
+    paused.getByRole("link", { name: /open-stopped/ }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(paused.getByRole("link")).toHaveCount(1);
+  const next = running.getByRole("link", { name: /open-running/ });
+  await expect(next).toBeVisible();
+  await expect(running.getByRole("link")).toHaveCount(1);
+  await next.click();
+  await expect(page).toHaveURL(/\/session\/open-running$/);
+  await expect(paused).toHaveCount(0);
+  await expect(running.getByRole("link")).toHaveCount(1);
 });
 
 test("profile sign out failures stay visible and can be retried", async ({
@@ -536,9 +600,9 @@ test("project and session catalogs share the tab across connections", async ({
   await westOption.click();
   await expect(filter).toHaveText("west");
   await expect(plugIcon).toBeVisible();
-  await expect(localChat.filter({ hasNotText: "West duplicate" })).toHaveCount(
-    0,
-  );
+  await expect(
+    localChat.filter({ hasNotText: "West duplicate" }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(westChat).toBeVisible();
   await expect(page).toHaveURL(/\/session\/demo-chat\?conn=%40local$/);
   await expect(
@@ -605,5 +669,8 @@ test("project and session catalogs share the tab across connections", async ({
   await confirm.click();
   await created;
   await expect(page).toHaveURL(/\/session\/west-created$/);
+  await expect(localChat.filter({ hasNotText: "West duplicate" })).toHaveCount(
+    0,
+  );
   expect(westVersionReads).toBe(previousVersionReads + 1);
 });

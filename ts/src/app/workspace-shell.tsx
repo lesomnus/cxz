@@ -102,7 +102,13 @@ function WorkspaceContent({
   const selectedCatalog = catalogs.find(
     ({ handle }) => handle === panelConnection,
   );
-  const panelCatalogs = selectedCatalog ? [selectedCatalog] : catalogs;
+  const panelCatalogs = selectedCatalog
+    ? catalogs.filter(
+        (catalog) =>
+          catalog === selectedCatalog ||
+          (!!route.session && catalog.connection === c),
+      )
+    : catalogs;
   useEffect(() => {
     for (const project of inventory.projects) {
       if (!project.status) continue;
@@ -431,6 +437,9 @@ function WorkspaceContent({
                     catalog={catalog}
                     showConnection={panelCatalogs.length > 1}
                     selected={catalog.connection === c ? session : ""}
+                    onlySelected={
+                      !!selectedCatalog && catalog !== selectedCatalog
+                    }
                     background={
                       catalog.connection === c ? background : undefined
                     }
@@ -468,6 +477,7 @@ function SessionPanelCatalog({
   catalog,
   showConnection,
   selected,
+  onlySelected,
   background,
   collapsed,
   collapsible,
@@ -477,6 +487,7 @@ function SessionPanelCatalog({
   catalog: ConnectionInventory;
   showConnection: boolean;
   selected: string;
+  onlySelected: boolean;
   background?: ReadonlySet<string>;
   collapsed: ReadonlySet<string>;
   collapsible: boolean;
@@ -497,7 +508,9 @@ function SessionPanelCatalog({
     for (const session of inventory.sessions) {
       if (
         !session.project ||
-        (hideStopped && resumableStates.has(session.status?.state ?? ""))
+        ((onlySelected ||
+          (hideStopped && resumableStates.has(session.status?.state ?? ""))) &&
+          !matchesResource(session, selected))
       )
         continue;
       const id = key(session.project.id);
@@ -506,13 +519,17 @@ function SessionPanelCatalog({
       grouped.set(id, sessions);
     }
     return grouped;
-  }, [inventory.sessions, hideStopped]);
-  const projects = inventory.projects.filter(
-    (p) =>
-      p.status?.containerState !== ContainerState.ABSENT &&
-      p.status?.containerState !== ContainerState.STOPPED &&
-      sessionsByProject.has(key(p.id)),
-  );
+  }, [inventory.sessions, hideStopped, onlySelected, selected]);
+  const projects = inventory.projects.flatMap((project) => {
+    const items = sessionsByProject.get(key(project.id));
+    if (!items) return [];
+    const state = project.status?.containerState;
+    const visible =
+      state === ContainerState.ABSENT || state === ContainerState.STOPPED
+        ? items.filter((s) => matchesResource(s, selected))
+        : items;
+    return visible.length ? [{ project, items: visible }] : [];
+  });
   const error = inventory.errors.projects || inventory.errors.sessions;
   if (
     !projects.length &&
@@ -528,13 +545,13 @@ function SessionPanelCatalog({
           {handle.replace(/^@/, "")}
         </div>
       )}
-      {projects.map((project) => {
+      {projects.map(({ project, items }) => {
         const id = `${handle}/${projectId(project)}`;
         return (
           <SessionTreeGroup
             key={id}
             project={project}
-            items={sessionsByProject.get(key(project.id)) ?? []}
+            items={items}
             loading={inventory.loading.sessions}
             selected={selected}
             unread={unread}
