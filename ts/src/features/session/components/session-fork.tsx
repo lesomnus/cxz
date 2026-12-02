@@ -155,9 +155,7 @@ export function SessionFork({
                       <ConnectionIcon
                         c={c}
                         transport={item.entry?.transport}
-                        baseUrl={
-                          item.baseUrl === c.baseUrl ? undefined : item.baseUrl
-                        }
+                        baseUrl={item.baseUrl || c.baseUrl}
                       />
                     ),
                   }))}

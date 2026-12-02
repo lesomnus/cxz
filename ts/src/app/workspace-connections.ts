@@ -12,6 +12,7 @@ export type ConnectionInventory = {
   handle: string;
   connection: Connection;
   inventory: Inventory;
+  projectBackend?: string;
   accounts?: readonly Account[];
 };
 

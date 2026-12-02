@@ -170,11 +170,7 @@ export function ProjectAdd({
                         backend={
                           item.handle === target?.handle ? backend : undefined
                         }
-                        baseUrl={
-                          item.handle === target?.handle
-                            ? undefined
-                            : item.baseUrl
-                        }
+                        baseUrl={item.baseUrl || c.baseUrl}
                       />
                     ),
                   }))}

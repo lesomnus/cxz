@@ -6,6 +6,7 @@ import {
   ACCOUNT_LIST_KEY,
 } from "#src/shared/api/read-cache.ts";
 import { Connection } from "#src/shared/api/connection.ts";
+import { readProjectConnection } from "#src/shared/api/project-connection.ts";
 import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
 import { recordClientError } from "#src/shared/logs/client-logs.ts";
 import type { ConnectionInventory } from "./workspace-connections";
@@ -50,7 +51,7 @@ export function useConnectionClients(
     const controller = new AbortController();
     const { signal } = controller;
     const clients = new Map<string, Connection>();
-    const refreshAccounts = new Map<string, () => void>();
+    const refreshMetadata = new Map<string, () => void>();
     const subscriptions: (() => void)[] = [];
     const unavailable = new Set<string>();
     const probing = new Set<string>();
@@ -67,10 +68,17 @@ export function useConnectionClients(
       clients.set(handle, client);
       unavailable.delete(handle);
       let accounts: readonly Account[] | undefined;
+      let projectBackend: string | undefined;
       const publish = () => {
         const inventory = client.inventory.snapshot();
         client.attention.observe(inventory.sessions);
-        const catalog = { handle, connection: client, inventory, accounts };
+        const catalog = {
+          handle,
+          connection: client,
+          inventory,
+          accounts,
+          projectBackend,
+        };
         setState((state) => {
           if (signal.aborted) return state;
           const pending = new Set(state.pending);
@@ -87,8 +95,30 @@ export function useConnectionClients(
       subscriptions.push(client.inventory.subscribe(publish));
       publish();
 
-      if (entries.length > 1) {
-        const update = () => {
+      let readingBackend = false;
+      const updateBackend = (next: string) => {
+        if (signal.aborted || projectBackend === next) return;
+        projectBackend = next;
+        publish();
+      };
+      const updateAccounts = (next: readonly Account[]) => {
+        if (signal.aborted || accounts === next) return;
+        accounts = next;
+        publish();
+      };
+      const refresh = () => {
+        if (!readingBackend) {
+          readingBackend = true;
+          void readProjectConnection(client, signal)
+            .then(
+              ({ backend }) => updateBackend(backend),
+              () => {
+                if (projectBackend === undefined) updateBackend("");
+              },
+            )
+            .finally(() => (readingBackend = false));
+        }
+        if (entries.length > 1)
           void client.reads
             .read(
               ACCOUNT_LIST_KEY,
@@ -99,15 +129,9 @@ export function useConnectionClients(
             .then(updateAccounts, () => {
               if (!accounts) updateAccounts([]);
             });
-        };
-        const updateAccounts = (next: readonly Account[]) => {
-          if (signal.aborted || accounts === next) return;
-          accounts = next;
-          publish();
-        };
-        refreshAccounts.set(handle, update);
-        update();
-      }
+      };
+      refreshMetadata.set(handle, refresh);
+      refresh();
     }
 
     async function check(target: RoutableConnection) {
@@ -161,7 +185,7 @@ export function useConnectionClients(
         const client = clients.get(target.handle);
         if (client) {
           client.inventory.refresh();
-          refreshAccounts.get(target.handle)?.();
+          refreshMetadata.get(target.handle)?.();
         } else void check(target);
       }
     }

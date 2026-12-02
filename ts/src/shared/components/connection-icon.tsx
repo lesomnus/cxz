@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext } from "react";
+import { WorkspaceInventories } from "#src/app/workspace-connections.ts";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { useProjectConnection } from "#src/shared/api/project-connection.ts";
 import { Icon, type IconProps } from "#src/shared/icons/icon.tsx";
@@ -27,21 +28,28 @@ export function ConnectionIcon({
   transport?: string;
 }) {
   const theme = useTheme();
-  const icon = useRef<SVGSVGElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    if (!baseUrl || visible || !icon.current) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setVisible(true);
-    });
-    observer.observe(icon.current);
-    return () => observer.disconnect();
-  }, [baseUrl, visible]);
-  const { data } = useProjectConnection(c, visible ? baseUrl : undefined, {
+  const catalog = useContext(WorkspaceInventories)?.find(
+    ({ connection }) => connection.baseUrl === baseUrl,
+  );
+  const lookup = !catalog && backend === undefined ? baseUrl : undefined;
+  const { data, error } = useProjectConnection(c, lookup, {
     cached: true,
   });
-  const runtime = data && data.baseUrl === baseUrl ? data.backend : undefined;
-  const projectBackend = backend ?? runtime;
+  const projectBackend =
+    backend ??
+    (catalog
+      ? catalog.projectBackend
+      : data?.baseUrl === lookup
+        ? data?.backend
+        : undefined);
+  if (baseUrl && projectBackend === undefined && (catalog || !error))
+    return (
+      <span
+        className={styles.brand}
+        aria-hidden="true"
+        data-connection-icon-pending=""
+      />
+    );
   if (projectBackend === "kubernetes")
     return (
       <img
@@ -55,5 +63,5 @@ export function ConnectionIcon({
     projectBackend === "docker"
       ? "connection-docker"
       : (transports.get(transport) ?? "connection-gateway");
-  return <Icon ref={icon} name={name} size="var(--ui-icon-size-small)" />;
+  return <Icon name={name} size="var(--ui-icon-size-small)" />;
 }

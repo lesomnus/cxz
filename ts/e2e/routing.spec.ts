@@ -317,6 +317,8 @@ test("project and session catalogs share the tab across connections", async ({
   const remote = "/c/@west";
   const ids = Buffer.alloc(16, 7).toString("base64");
   let projectReads = 0;
+  let westVersionReads = 0;
+  let pendingWestVersion: Promise<void> | undefined;
   let projectName = "West project";
   let alias = "demo";
   const project = () => ({
@@ -412,17 +414,18 @@ test("project and session catalogs share the tab across connections", async ({
     if (path.endsWith("/Watch") || path.endsWith("/Listen")) return;
     return route.fulfill({ json: {} });
   });
-  await page.route("**/cxz.InstallationService/Version", (route) =>
-    route.fulfill({
-      json: {
-        projectBackend: new URL(route.request().url()).pathname.startsWith(
-          `${remote}/`,
-        )
-          ? "kubernetes"
-          : "docker",
-      },
-    }),
-  );
+  await page.route("**/cxz.InstallationService/Version", async (route) => {
+    const west = new URL(route.request().url()).pathname.startsWith(
+      `${remote}/`,
+    );
+    if (west) {
+      westVersionReads++;
+      await pendingWestVersion;
+    }
+    return route.fulfill({
+      json: { projectBackend: west ? "kubernetes" : "docker" },
+    });
+  });
 
   await page.goto("/session");
   await expect(page.getByRole("link", { name: /West chat/ })).toHaveAttribute(
@@ -479,6 +482,11 @@ test("project and session catalogs share the tab across connections", async ({
     page.getByRole("article", { name: "West account" }),
   ).toBeVisible();
 
+  const previousVersionReads = westVersionReads;
+  let releaseVersion!: () => void;
+  pendingWestVersion = new Promise<void>((resolve) => {
+    releaseVersion = resolve;
+  });
   await page.goto("/session/demo-chat?conn=%40local");
   const panel = page.getByRole("complementary", { name: "Session list" });
   const filter = panel.getByRole("combobox", { name: "Connection" });
@@ -499,9 +507,20 @@ test("project and session catalogs share the tab across connections", async ({
     localChat.filter({ hasNotText: "West duplicate" }),
   ).toBeVisible();
   await expect(westChat).toBeVisible();
-  await filter.click();
   const localOption = page.getByRole("option", { name: "local", exact: true });
   const westOption = page.getByRole("option", { name: "west", exact: true });
+  try {
+    await expect.poll(() => westVersionReads).toBe(previousVersionReads + 1);
+    await filter.click();
+    await expect(
+      westOption.locator("[data-connection-icon-pending]"),
+    ).toBeVisible();
+    await expect(
+      westOption.locator('[data-icon="connection-gateway"]'),
+    ).toHaveCount(0);
+  } finally {
+    releaseVersion();
+  }
   await expect(westOption.getByText("west", { exact: true })).toHaveCSS(
     "font-family",
     /monospace/,
@@ -524,6 +543,10 @@ test("project and session catalogs share the tab across connections", async ({
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
   await filter.click();
+  await expect(
+    westOption.locator('[data-icon="connection-kubernetes"]'),
+  ).toBeVisible();
+  expect(westVersionReads).toBe(previousVersionReads + 1);
   await page.getByRole("option", { name: "All", exact: true }).click();
   await expect(
     localChat.filter({ hasNotText: "West duplicate" }),

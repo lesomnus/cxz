@@ -7,6 +7,9 @@ import { rpcFetch } from "#src/shared/api/stream-fetch.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 
+const metadataTTL = 5 * 60_000;
+const metadataKey = (baseUrl: string) => `project-connection/${baseUrl}`;
+
 function unavailable(error: unknown) {
   const code = ConnectError.from(error).code;
   return code === Code.Unimplemented || code === Code.NotFound;
@@ -45,6 +48,15 @@ async function projectConnection(
   return { projects, backend: backend ?? "", baseUrl };
 }
 
+export function readProjectConnection(c: Connection, signal: AbortSignal) {
+  return c.reads.read(
+    metadataKey(c.baseUrl),
+    metadataTTL,
+    (signal) => projectConnection(c, c.baseUrl, signal),
+    signal,
+  );
+}
+
 export function useProjectConnection(
   c: Connection,
   baseUrl?: string,
@@ -58,8 +70,8 @@ export function useProjectConnection(
       cache: cached
         ? {
             store: c.reads,
-            key: `project-connection/${baseUrl}`,
-            ttl: 5 * 60_000,
+            key: metadataKey(baseUrl ?? ""),
+            ttl: metadataTTL,
           }
         : undefined,
     },
