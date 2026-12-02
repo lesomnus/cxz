@@ -546,7 +546,6 @@ export const messages = {
   Fork: "분기",
   "Fork session": "세션 분기",
   "Where it goes": "분기한 세션이 놓일 곳",
-  "* required": "* 필수",
   "Inherited from this conversation when empty":
     "비워두면 이 대화의 제목을 물려받습니다",
   "Assigned automatically when empty": "비워두면 자동으로 지정됩니다",

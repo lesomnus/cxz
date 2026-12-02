@@ -22,12 +22,16 @@ import { listAccounts } from "#src/features/accounts/account-data.ts";
 import { AnchoredDialog } from "#src/shared/components/anchored-dialog.tsx";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
+import { ConnectionIcon } from "#src/shared/components/connection-icon.tsx";
+import { useRouteConnections } from "#src/app/router.tsx";
+import { t } from "#src/shared/i18n/i18n.ts";
 import styles from "#src/shared/components/resource-surface.module.css";
 
 export function SessionCreate({
   c: initialConnection,
   projects,
   catalogs,
+  initialConnectionHandle,
   initialProject,
   fixedProject,
   anchor,
@@ -38,6 +42,7 @@ export function SessionCreate({
   c: Connection;
   projects: Project[];
   catalogs?: readonly ConnectionInventory[];
+  initialConnectionHandle?: string;
   initialProject?: string;
   fixedProject?: string;
   anchor?: HTMLElement | null;
@@ -46,6 +51,7 @@ export function SessionCreate({
   close: () => void;
 }) {
   const initialHandle = useContext(ConnectionScope);
+  const routableConnections = useRouteConnections();
   const { sessionLocation } = useResourceRoutes();
   const dialogClose = useDialogClose(close);
   const navigate = useNavigate();
@@ -53,8 +59,9 @@ export function SessionCreate({
   const pending = useRef(false);
   const request = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => request.current?.abort(), []);
+  const chooseScope = fixedProject === undefined;
   const scopes =
-    !fixedProject && catalogs?.length
+    chooseScope && catalogs?.length
       ? catalogs.map(({ connection, handle, inventory }) => ({
           connection,
           handle,
@@ -62,40 +69,29 @@ export function SessionCreate({
             connection === initialConnection ? projects : inventory.projects,
         }))
       : [{ connection: initialConnection, handle: initialHandle, projects }];
-  const multiple = scopes.length > 1;
-  const scoped = !fixedProject && catalogs !== undefined;
-  const choices = scopes.flatMap(({ connection, handle, projects }) =>
-    projects.map((project) => ({
-      connection,
-      handle,
-      project,
-      value: scoped ? `${handle}/${projectId(project)}` : projectId(project),
-    })),
+  const [chosenHandle, setHandle] = useState(
+    initialConnectionHandle ?? initialHandle,
   );
-  const defaultProject =
-    choices.find(
-      (choice) =>
-        choice.connection === initialConnection &&
-        projectId(choice.project) === initialProject,
-    ) ??
-    choices.find((choice) => choice.connection === initialConnection) ??
-    choices[0];
   const [chosenProject, setProject] = useState(
-    () => defaultProject?.value ?? "",
+    chosenHandle === initialHandle ? (initialProject ?? "") : "",
   );
-  const choice =
-    choices.find((choice) => choice.value === chosenProject) ?? defaultProject;
-  const c = choice?.connection ?? initialConnection;
-  const handle = choice?.handle ?? initialHandle;
-  const project = fixedProject ?? projectId(choice?.project);
+  const scope =
+    scopes.find(({ handle }) => handle === chosenHandle) ?? scopes[0]!;
+  const { connection: c, handle } = scope;
+  const project =
+    fixedProject ??
+    projectId(
+      scope.projects.find((project) => projectId(project) === chosenProject) ??
+        scope.projects[0],
+    );
   const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
   const [alias, setAlias] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const creation = useRef({ signature: "", id: "" });
-  const selected =
-    !accounts.loading && accounts.data?.find((a) => a.alias === alias);
+  const availableAccounts = accounts.loading ? [] : (accounts.data ?? []);
+  const selected = availableAccounts.find((a) => a.alias === alias);
   async function createSession() {
     if (!selected || !project || pending.current || !dialogClose.open) return;
     pending.current = true;
@@ -141,7 +137,7 @@ export function SessionCreate({
   }
   return (
     <AnchoredDialog
-      title="Add session"
+      title={t("Add session")}
       anchor={anchor}
       centered={centered}
       trigger={trigger}
@@ -158,10 +154,10 @@ export function SessionCreate({
         }}
       >
         <Card
-          title="Add session"
+          title={t("Add session")}
           close={dialogClose.dismiss}
           closeDisabled={busy}
-          closeLabel="Close"
+          closeLabel={t("Close")}
           footer={
             <CardActions>
               <Button
@@ -170,14 +166,14 @@ export function SessionCreate({
                 loading={busy}
                 disabled={busy || !project || !selected}
               >
-                Confirm
+                {t("Confirm")}
               </Button>
               <Button
                 type="button"
                 disabled={busy}
                 onClick={dialogClose.dismiss}
               >
-                Cancel
+                {t("Cancel")}
               </Button>
             </CardActions>
           }
@@ -187,54 +183,70 @@ export function SessionCreate({
               as="fieldset"
               columns={1}
               disabled={busy}
-              aria-label="Session details"
+              aria-label={t("Session details")}
             >
-              {fixedProject === undefined && (
-                <FormField label="Project">
-                  <ValueMenu
-                    label="Project"
-                    searchable
-                    value={choice?.value ?? ""}
-                    options={choices.map(({ project, value }) => ({
-                      value,
-                      label: project.name || project.alias,
-                      searchText: project.alias,
-                    }))}
-                    groups={
-                      multiple
-                        ? scopes.map(({ handle }) => ({
-                            label: handle,
-                            items: choices
-                              .filter((choice) => choice.handle === handle)
-                              .map(({ project, value }) => ({
-                                value,
-                                label: project.name || project.alias,
-                                searchText: `${project.alias} ${handle}`,
-                              })),
-                          }))
-                        : undefined
-                    }
-                    choose={(value) => {
-                      if (
-                        choices.find((choice) => choice.value === value)
-                          ?.connection !== c
-                      )
+              {chooseScope && (
+                <>
+                  <FormField label={t("Connection")} required>
+                    <ValueMenu
+                      label={t("Connection")}
+                      value={handle}
+                      disabled={busy || scopes.length < 2}
+                      options={scopes.map(({ connection, handle }) => {
+                        const entry = routableConnections.find(
+                          (entry) => entry.handle === handle,
+                        );
+                        return {
+                          value: handle,
+                          label: entry?.alias ?? handle.replace(/^@/, ""),
+                          icon: (
+                            <ConnectionIcon
+                              c={connection}
+                              baseUrl={connection.baseUrl}
+                              transport={entry?.entry?.transport}
+                            />
+                          ),
+                        };
+                      })}
+                      choose={(value) => {
+                        if (value === handle) return;
+                        setHandle(value);
+                        setProject("");
                         setAlias("");
-                      setProject(value);
-                    }}
-                    disabled={busy}
-                  />
-                </FormField>
+                        setError("");
+                      }}
+                    />
+                  </FormField>
+                  <FormField label={t("Project")} required>
+                    <ValueMenu
+                      label={t("Project")}
+                      searchable
+                      value={project}
+                      display={
+                        scope.projects.length
+                          ? undefined
+                          : t("No projects yet.")
+                      }
+                      options={scope.projects.map((project) => ({
+                        value: projectId(project),
+                        label: project.name || project.alias,
+                        searchText: project.alias,
+                      }))}
+                      choose={setProject}
+                      disabled={busy || !scope.projects.length}
+                    />
+                  </FormField>
+                </>
               )}
-              <FormField label="Account">
+              <FormField label={t("Account")} required>
                 <ValueMenu
-                  label="Account"
+                  label={t("Account")}
                   reserveDescriptionSpace
                   alignItemWithTrigger
                   value={alias}
                   options={[
-                    { value: "", label: "Choose an account" },
-                    ...(accounts.data ?? []).map((a) => ({
+                    { value: "", label: t("Choose an account") },
+                    ...availableAccounts.map((a) => ({
                       value: a.alias,
                       label: a.name || a.alias,
                       description: a.alias,
@@ -242,10 +254,10 @@ export function SessionCreate({
                     })),
                   ]}
                   choose={setAlias}
-                  disabled={busy}
+                  disabled={busy || accounts.loading}
                 />
               </FormField>
-              <FormField label="Title" htmlFor={`${formId}-title`}>
+              <FormField label={t("Title")} htmlFor={`${formId}-title`}>
                 <input
                   id={`${formId}-title`}
                   autoFocus
@@ -255,7 +267,7 @@ export function SessionCreate({
                 />
               </FormField>
             </Form>
-            {(error || accounts.error) && (
+            {(error || (!accounts.loading && accounts.error)) && (
               <ErrorNotice error={error || accounts.error} />
             )}
           </div>

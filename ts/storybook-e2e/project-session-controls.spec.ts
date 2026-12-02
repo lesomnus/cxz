@@ -374,6 +374,9 @@ test("Add session inside the header menu opens the create form for the current p
   await expect(page.getByRole("menu")).toHaveCount(0);
   const dialog = page.getByRole("dialog", { name: "Add session", exact: true });
   await expect(
+    dialog.getByRole("combobox", { name: "Connection", exact: true }),
+  ).toHaveCount(0);
+  await expect(
     dialog.getByRole("combobox", { name: "Project", exact: true }),
   ).toHaveCount(0);
   await expect

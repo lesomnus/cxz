@@ -5,9 +5,3 @@
 .body {
   flex: 1;
 }
-/* The marker is about the fields above it, so it sits with them rather than
-   taking a row of its own in the grid. */
-.legend {
-  margin-top: calc(-0.5 * var(--ui-space));
-  color: var(--ui-muted);
-}

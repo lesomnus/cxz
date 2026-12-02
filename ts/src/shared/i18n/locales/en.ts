@@ -547,7 +547,6 @@ export const messages = {
   Fork: "Fork",
   "Fork session": "Fork session",
   "Where it goes": "Where it goes",
-  "* required": "* required",
   "Inherited from this conversation when empty":
     "Inherited from this conversation when empty",
   "Assigned automatically when empty": "Assigned automatically when empty",

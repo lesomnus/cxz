@@ -453,6 +453,7 @@ function WorkspaceContent({
             c={c}
             projects={projects}
             catalogs={catalogs}
+            initialConnectionHandle={selectedCatalog?.handle}
             initialProject={projectId(selectedSession?.project)}
             centered
             close={() => setAddingSession(false)}

@@ -326,6 +326,14 @@ test("project and session catalogs share the tab across connections", async ({
     workspace: "/workspace",
     status: { containerState: "CONTAINER_STATE_RUNNING" },
   });
+  const createdSession = () => ({
+    id: Buffer.alloc(16, 11).toString("base64"),
+    alias: "west-created",
+    runtimeId: "west-created",
+    name: "Created on West",
+    agent: "codex",
+    project: project(),
+  });
   await page.route("**/cxz.ConnectionService/List", (route) =>
     route.fulfill({
       json: {
@@ -356,6 +364,24 @@ test("project and session catalogs share the tab across connections", async ({
     }
     if (path === "/cxz.ProjectService/Get")
       return route.fulfill({ json: project() });
+    if (path === "/cxz.AuthBindingService/Add") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        project: { id: ids },
+        account: { alias: "west-account" },
+      });
+      return route.fulfill({ json: { bindingId: "west-binding" } });
+    }
+    if (path === "/cxz.SessionService/Add") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        name: "Created on West",
+        project: { id: ids },
+        account: { alias: "west-account" },
+        authBinding: { bindingId: "west-binding" },
+      });
+      return route.fulfill({ json: createdSession() });
+    }
+    if (path === "/cxz.SessionService/Get")
+      return route.fulfill({ json: createdSession() });
     if (path === "/cxz.AccountService/List")
       return route.fulfill({
         json: {
@@ -502,4 +528,53 @@ test("project and session catalogs share the tab across connections", async ({
   await expect(
     localChat.filter({ hasNotText: "West duplicate" }),
   ).toBeVisible();
+
+  await filter.click();
+  await westOption.click();
+  await panel.getByRole("button", { name: "Session panel options" }).click();
+  await page
+    .getByRole("menuitem", { name: "Add session", exact: true })
+    .click();
+  const create = page.getByRole("dialog", { name: "Add session", exact: true });
+  const connectionSelect = create.getByRole("combobox", { name: "Connection" });
+  const projectSelect = create.getByRole("combobox", { name: "Project" });
+  const accountSelect = create.getByRole("combobox", { name: "Account" });
+  const title = create.getByRole("textbox", { name: "Title" });
+  const confirm = create.getByRole("button", { name: "Confirm", exact: true });
+  await expect(connectionSelect).toHaveText("west");
+  await expect(projectSelect).toHaveText("West updated");
+  const marks = create.locator("[data-form-required]");
+  await expect(marks).toHaveCount(3);
+  await expect(marks.first()).toHaveCSS("color", "rgb(153, 52, 62)");
+  await expect(
+    create
+      .getByText("Connection", { exact: true })
+      .filter({ has: page.locator("[data-form-required]") }),
+  ).toBeVisible();
+  await expect(create.locator(".card-heading")).toHaveCSS("height", "24px");
+  await expect(
+    create.getByRole("button", { name: "Close", exact: true }),
+  ).toHaveCSS("width", "40px");
+  await title.fill("Created on West");
+  await accountSelect.click();
+  await page.getByRole("option", { name: "West account west-account" }).click();
+  await expect(confirm).toBeEnabled();
+  await connectionSelect.click();
+  await localOption.click();
+  await expect(projectSelect).toHaveText("Demo project");
+  await expect(accountSelect).toContainText("Choose an account");
+  await expect(confirm).toBeDisabled();
+  await expect(title).toHaveValue("Created on West");
+  await connectionSelect.click();
+  await westOption.click();
+  await accountSelect.click();
+  await page.getByRole("option", { name: "West account west-account" }).click();
+  const created = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `${remote}/cxz.SessionService/Add` &&
+      response.ok(),
+  );
+  await confirm.click();
+  await created;
+  await expect(page).toHaveURL(/\/session\/west-created$/);
 });

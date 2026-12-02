@@ -143,7 +143,7 @@ export function SessionFork({
               disabled={busy}
               aria-label={t("Where it goes")}
             >
-              <FormField label={`${t("Connection")} *`}>
+              <FormField label={t("Connection")} required>
                 <ValueMenu
                   label={t("Connection")}
                   value={handle}
@@ -168,7 +168,7 @@ export function SessionFork({
                   }}
                 />
               </FormField>
-              <FormField label={`${t("Project")} *`}>
+              <FormField label={t("Project")} required>
                 <ValueMenu
                   label={t("Project")}
                   searchable
@@ -186,7 +186,7 @@ export function SessionFork({
                 />
               </FormField>
               {moved && (
-                <FormField label={`${t("Account")} *`}>
+                <FormField label={t("Account")} required>
                   <ValueMenu
                     label={t("Account")}
                     reserveDescriptionSpace
@@ -225,7 +225,6 @@ export function SessionFork({
                   onChange={(event) => setAlias(event.target.value)}
                 />
               </FormField>
-              <small className={styles.legend}>{t("* required")}</small>
               {elsewhere && (
                 <ErrorNotice
                   local
