@@ -1,3 +1,11 @@
+.headerControl {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.headerControl button:global(.setting-trigger) {
+  padding: 0 var(--ui-control-inline-inset);
+}
 .panel
   :global([data-navigation-panel-actions])
   button:global(.session-panel-menu-trigger) {

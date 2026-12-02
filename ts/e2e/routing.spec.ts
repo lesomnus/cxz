@@ -441,4 +441,34 @@ test("project and session catalogs share the tab across connections", async ({
   await expect(
     page.getByRole("article", { name: "West account" }),
   ).toBeVisible();
+
+  await page.goto("/session/demo-chat?conn=%40local");
+  const panel = page.getByRole("complementary", { name: "Session list" });
+  const filter = panel.getByRole("combobox", { name: "Connection" });
+  const localChat = panel.getByRole("link", {
+    name: "demo-chat",
+    exact: false,
+  });
+  const westChat = panel.getByRole("link", { name: /West chat/ });
+  await expect(filter).toHaveText("All");
+  await expect(
+    localChat.filter({ hasNotText: "West duplicate" }),
+  ).toBeVisible();
+  await expect(westChat).toBeVisible();
+  await filter.click();
+  await page.getByRole("option", { name: "@west", exact: true }).click();
+  await expect(filter).toHaveText("@west");
+  await expect(localChat.filter({ hasNotText: "West duplicate" })).toHaveCount(
+    0,
+  );
+  await expect(westChat).toBeVisible();
+  await expect(page).toHaveURL(/\/session\/demo-chat\?conn=%40local$/);
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toBeVisible();
+  await filter.click();
+  await page.getByRole("option", { name: "All", exact: true }).click();
+  await expect(
+    localChat.filter({ hasNotText: "West duplicate" }),
+  ).toBeVisible();
 });

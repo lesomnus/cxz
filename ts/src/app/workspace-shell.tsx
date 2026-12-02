@@ -16,7 +16,7 @@ import {
 } from "react";
 import type { Session } from "#gen/cxz/session_pb";
 import { ContainerState } from "#gen/cxz/project_pb";
-import { ActionMenu } from "@lesomnus/nox";
+import { ActionMenu, ValueMenu } from "@lesomnus/nox";
 import { Connection } from "#src/shared/api/connection.ts";
 import { ProfileMenu } from "./profile-menu";
 import { ErrorCenter } from "./error-center";
@@ -91,6 +91,11 @@ function WorkspaceContent({
   const resource = route.resource === "not-found" ? "sessions" : route.resource;
   const inventory = useResourceInventory(c);
   const catalogs = useWorkspaceInventories(c, inventory);
+  const [panelConnection, setPanelConnection] = useState("");
+  const selectedCatalog = catalogs.find(
+    ({ handle }) => handle === panelConnection,
+  );
+  const panelCatalogs = selectedCatalog ? [selectedCatalog] : catalogs;
   useEffect(() => {
     for (const project of inventory.projects) {
       if (!project.status) continue;
@@ -296,7 +301,24 @@ function WorkspaceContent({
                 resource === "sessions" ? '[data-unread="true"]' : undefined
               }
               className={resource === "sessions" ? "session-panel" : ""}
-              title={resource === "sessions" ? t("Sessions") : t("Settings")}
+              headerControl={
+                <ValueMenu
+                  label={t("Connection")}
+                  variant="compact"
+                  value={selectedCatalog?.handle ?? ""}
+                  valueIcon={
+                    <Icon name="filter" size="var(--ui-icon-size-small)" />
+                  }
+                  options={[
+                    { value: "", label: t("All") },
+                    ...catalogs.map(({ handle }) => ({
+                      value: handle,
+                      label: handle,
+                    })),
+                  ]}
+                  choose={setPanelConnection}
+                />
+              }
               actions={
                 resource === "sessions" && (
                   <ActionMenu
@@ -384,11 +406,11 @@ function WorkspaceContent({
                 className="session-tree"
                 aria-label={t("Projects and sessions")}
               >
-                {catalogs.map((catalog) => (
+                {panelCatalogs.map((catalog) => (
                   <SessionPanelCatalog
                     key={catalog.handle}
                     catalog={catalog}
-                    showConnection={catalogs.length > 1}
+                    showConnection={panelCatalogs.length > 1}
                     selected={catalog.connection === c ? session : ""}
                     background={
                       catalog.connection === c ? background : undefined

@@ -103,6 +103,7 @@ export const messages = {
   "Log level": "Log level",
   "Log category": "Log category",
   "All projects": "All projects",
+  All: "All",
   Category: "Category",
   "Loading more logs…": "Loading more logs…",
   "All levels": "All levels",

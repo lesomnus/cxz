@@ -971,6 +971,7 @@ export const messages = {
   "Last seen": "최근 발생",
   "Error details": "오류 상세",
   Connection: "연결",
+  All: "전체",
   "Add project": "프로젝트 추가",
   "Project details": "프로젝트 상세 정보",
   "Unsupported project runtime": "지원하지 않는 프로젝트 런타임입니다.",
