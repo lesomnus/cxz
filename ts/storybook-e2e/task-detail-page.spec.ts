@@ -146,11 +146,7 @@ test("title reserves two lines and metadata groups assignment, activity and fina
     await links.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")),
     ),
-  ).toEqual([
-    "/session/elm?connection=%40local",
-    "/project/workspace?connection=%40local",
-    "/session/oak?connection=%40local",
-  ]);
+  ).toEqual(["/session/elm", "/project/workspace", "/session/oak"]);
   const sidebar = (await information.locator("..").boundingBox())!;
   const description = (await detail(page)
     .getByRole("region", { name: "Task description", exact: true })
@@ -929,10 +925,7 @@ test("saving keeps the detail page open and updates the alias route", async ({
       name: "Open task: Updated task title",
       exact: true,
     }),
-  ).toHaveAttribute(
-    "href",
-    "/project/workspace/task/renamed-task?connection=%40local",
-  );
+  ).toHaveAttribute("href", "/project/workspace/task/renamed-task");
 });
 
 test("single-task boundaries remain stable and Add still opens a dialog", async ({

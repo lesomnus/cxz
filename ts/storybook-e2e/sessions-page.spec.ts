@@ -341,9 +341,7 @@ test("Sessions sort by conversation recency and preserve selection through live 
   const oldest = table(page)
     .locator("tbody tr")
     .filter({
-      has: page.locator(
-        '[data-session-navigation][href$="/web-oak?connection=%40local"]',
-      ),
+      has: page.locator('[data-session-navigation][href$="/web-oak"]'),
     });
   await oldest.getByRole("checkbox").check();
   await page
@@ -404,9 +402,7 @@ test("Sessions hide projects without containers and follow container lifecycle u
     "/iframe.html?id=pages-sessions--container-lifecycle&viewMode=story",
   );
   const rows = table(page).locator("tbody tr");
-  const api = table(page).locator(
-    'tbody a[href="/project/api?connection=%40local"]',
-  );
+  const api = table(page).locator('tbody a[href="/project/api"]');
   await expect(rows).toHaveCount(5);
   await expect(api).toHaveCount(0);
   await page

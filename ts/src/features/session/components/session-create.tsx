@@ -1,7 +1,7 @@
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import {
   ConnectionScope,
-  sessionLocation,
+  useResourceRoutes,
 } from "#src/shared/navigation/resource-route.ts";
 import { projectId, projectRef } from "#src/shared/api/project-id.ts";
 import { useContext, useEffect, useId, useRef, useState } from "react";
@@ -46,6 +46,7 @@ export function SessionCreate({
   close: () => void;
 }) {
   const initialHandle = useContext(ConnectionScope);
+  const { sessionLocation } = useResourceRoutes();
   const dialogClose = useDialogClose(close);
   const navigate = useNavigate();
   const formId = useId();
@@ -128,7 +129,7 @@ export function SessionCreate({
       dialogClose.complete(() => {
         c.pendingSessionStarts.add(session.runtimeId);
         close();
-        void navigate(sessionLocation(session, handle));
+        void navigate(sessionLocation(session, undefined, handle));
       });
     } catch (error) {
       if (controller.signal.aborted) return;

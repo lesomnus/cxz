@@ -23,17 +23,17 @@ async function choose(page: Page, name: string) {
 test("the viewed session carries its project into other pages and picks up later project changes", async ({
   page,
 }) => {
-  await page.goto("/sandbox.html#/session/session-8?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-8");
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible({ timeout: 45000 });
   await visit(page, "Projects view");
   await expect(picker(page)).toHaveText("Secondary project");
-  await expect(page).toHaveURL(/#\/project\/project-2\?connection=%40local$/);
+  await expect(page).toHaveURL(/#\/project\/project-2$/);
   await visit(page, "Tasks");
   await expect(picker(page)).toHaveText("Secondary project");
   await expect(page).toHaveURL(
-    /#\/project\/project-2\/task\?connection=%40local&assignee=session-8$/,
+    /#\/project\/project-2\/task\?assignee=session-8$/,
   );
 
   await visit(page, "Accounts");
@@ -48,13 +48,11 @@ test("the viewed session carries its project into other pages and picks up later
 
   // Returning to the existing conversation makes its project current again.
   await visit(page, "Sessions view");
-  await expect(page).toHaveURL(/#\/session\/session-8\?connection=%40local$/);
+  await expect(page).toHaveURL(/#\/session\/session-8$/);
   await visit(page, "Tasks");
   await expect(picker(page)).toHaveText("Secondary project");
   await visit(page, "Memory");
-  await expect(page).toHaveURL(
-    /#\/project\/project-2\/memory\?connection=%40local$/,
-  );
+  await expect(page).toHaveURL(/#\/project\/project-2\/memory$/);
   await expect(picker(page)).toHaveText("Secondary project");
   await expect(
     page.getByRole("main", { name: "Shared memory workspace", exact: true }),
@@ -64,7 +62,7 @@ test("the viewed session carries its project into other pages and picks up later
 test("explicit routes, browser history and reload retain the displayed project", async ({
   page,
 }) => {
-  await page.goto("/sandbox.html#/project/project-2?connection=%40local");
+  await page.goto("/sandbox.html#/project/project-2");
   await expect(picker(page)).toHaveText("Secondary project", {
     timeout: 45000,
   });
@@ -96,21 +94,17 @@ test("explicit routes, browser history and reload retain the displayed project",
 test("remembered scope does not override an explicit missing project or guess an unscoped task's project", async ({
   page,
 }) => {
-  await page.goto("/sandbox.html#/project/project-2?connection=%40local");
+  await page.goto("/sandbox.html#/project/project-2");
   await expect(picker(page)).toHaveText("Secondary project", {
     timeout: 45000,
   });
-  await page.evaluate(
-    () => (location.hash = "/task/missing-task?connection=%40local"),
-  );
+  await page.evaluate(() => (location.hash = "/task/missing-task"));
   await expect(
     page.getByText("Choose a project to open this task.", { exact: true }),
   ).toBeVisible();
   await visit(page, "Projects view");
   await expect(picker(page)).toHaveText("Secondary project");
-  await page.evaluate(
-    () => (location.hash = "/project/missing-project/task?connection=%40local"),
-  );
+  await page.evaluate(() => (location.hash = "/project/missing-project/task"));
   await expect(
     page.getByText("Project not found. Choose another project.", {
       exact: true,
@@ -121,7 +115,7 @@ test("remembered scope does not override an explicit missing project or guess an
 test("reselecting Projects opens the project table and keeps list URLs and history distinct from details", async ({
   page,
 }) => {
-  await page.goto("/sandbox.html#/project/project-2?connection=%40local");
+  await page.goto("/sandbox.html#/project/project-2");
   await expect(picker(page)).toHaveText("Secondary project", {
     timeout: 45000,
   });
@@ -152,14 +146,14 @@ test("reselecting Projects opens the project table and keeps list URLs and histo
   await table
     .getByRole("link", { name: "Secondary project project-2", exact: true })
     .click();
-  await expect(page).toHaveURL(/#\/project\/project-2\?connection=%40local$/);
+  await expect(page).toHaveURL(/#\/project\/project-2$/);
   await expect(picker(page)).toHaveText("Secondary project");
 });
 
 test("reselecting Sessions opens its existing list without forgetting the last conversation or draft", async ({
   page,
 }) => {
-  await page.goto("/sandbox.html#/session/session-8?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-8");
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeVisible({ timeout: 45000 });
   await input.fill("Keep my draft while browsing the session list");
@@ -171,14 +165,14 @@ test("reselecting Sessions opens its existing list without forgetting the last c
   const list = page.getByRole("main");
   await expect(list.getByRole("link", { name: /session-8/ })).toHaveAttribute(
     "href",
-    "/sandbox.html#/session/session-8?connection=%40local",
+    "/sandbox.html#/session/session-8",
   );
   await visit(page, "Sessions view");
   await expect(page).toHaveURL(/#\/session$/);
   await visit(page, "Projects view");
   await expect(picker(page)).toHaveText("Secondary project");
   await visit(page, "Sessions view");
-  await expect(page).toHaveURL(/#\/session\/session-8\?connection=%40local$/);
+  await expect(page).toHaveURL(/#\/session\/session-8$/);
   await expect(input).toHaveValue(
     "Keep my draft while browsing the session list",
   );

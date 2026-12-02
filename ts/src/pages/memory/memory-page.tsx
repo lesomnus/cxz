@@ -29,7 +29,6 @@ import { useResourceSelection } from "#src/shared/api/resource-selection.ts";
 import { useWorkspaceRoute } from "#src/app/router.tsx";
 import {
   matchesResource,
-  memoryLocation as memoryAddress,
   resourceHandle,
   uuid,
   useResourceRoutes,
@@ -135,7 +134,7 @@ export function MemoryPage({
           value={id}
           loading={projectsLoading}
           choose={(project, connection) =>
-            void navigate(memoryAddress(project, undefined, connection))
+            void navigate(memoryLocation(project, undefined, connection))
           }
         />
         <SessionPicker

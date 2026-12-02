@@ -1,33 +1,34 @@
 # Web addresses
 
 Project and session lists combine all connections served by the Web gateway.
-Opening `/` redirects to the session list. Resource URLs use a singular path,
-with an optional `connection` query value. Generated detail links name their
-connection by `@alias`. The connection UUID also works and survives an alias
-rename. Browsers encode the `@` in the query as `%40`.
+Opening `/` redirects to the session list. Resource URLs use a singular path
+and prefer a resource's alias, with its UUID as a fallback.
 
-| Page                  | Address                                                     |
-| --------------------- | ----------------------------------------------------------- |
-| Session library       | `/session`                                                  |
-| Session               | `/session/oak?connection=%40local`                           |
-| Session by UUID       | `/session/00000000-0000-8000-8007-000000000001`                |
-| Conversation position | `/session/oak?connection=%40local&seq=120`                   |
-| Project catalog       | `/project`                                                  |
-| Project dashboard     | `/project/cxz?connection=%40local`                            |
-| Account               | `/account/work1?connection=%40local`                          |
-| Project task table    | `/project/cxz/task?connection=%40local`                       |
-| Project task          | `/project/cxz/task/fix-login?connection=%40local`             |
-| Project memories      | `/project/cxz/memory?connection=%40local`                     |
-| Memory document       | `/project/cxz/memory/{memory ID}?connection=%40local`         |
-| Search                | `/search?connection=%40local`                                |
-| Auxiliary AI          | `/setting/auxiliary`                                         |
+| Page                  | Address                                                |
+| --------------------- | ------------------------------------------------------ |
+| Session library       | `/session`                                             |
+| Session               | `/session/oak`                                         |
+| Session by UUID       | `/session/00000000-0000-8000-8007-000000000001`           |
+| Conversation position | `/session/oak?seq=120`                                 |
+| Session on West when aliases overlap | `/session/oak?conn=%40west`            |
+| Project catalog       | `/project`                                             |
+| Project dashboard     | `/project/cxz`                                         |
+| Account               | `/account/work1`                                       |
+| Project task table    | `/project/cxz/task`                                    |
+| Project task          | `/project/cxz/task/fix-login`                          |
+| Project memories      | `/project/cxz/memory`                                 |
+| Memory document       | `/project/cxz/memory/{memory ID}`                     |
+| Search                | `/search`                                              |
+| Auxiliary AI          | `/setting/auxiliary`                                   |
 
-Generated resource links prefer aliases with UUID fallback. A UUID in the path
-is always interpreted as an ID. Without a connection query, the browser looks
-up the session or project across available catalogs. If several connections
-match, the user chooses which one to open. An explicit unavailable connection
-shows an error. Mutations and subscriptions use the resolved connection and
-stable resource IDs.
+Generated links add `conn` when the same reference appears in more than one
+connection. The value accepts a connection's `@alias` or UUID. Browsers encode
+the `@` as `%40`. A UUID in the path is always interpreted as an ID. On opening
+an unscoped address directly, the browser uses the first matching connection
+in the gateway's catalog order. An explicit unavailable connection shows an
+error. Within the tab, history also retains the connection for collection pages
+and freshly created resources whose inventory has yet to update. Mutations
+use the resolved connection and stable resource IDs.
 
 The tab keeps a separate inventory per authenticated connection. Project and
 session Watch streams update those inventories. The tab refreshes them once a
@@ -44,8 +45,8 @@ and `run` query parameters. An unscoped task detail can ask for a project.
 
 Browser settings live at `/setting/general`, `/setting/editor` and
 `/setting/connection`. Older `/c/@alias/…`, `/c/<connection UUID>/…` and
-plural browser paths redirect to the corresponding current addresses. Dialog
-and conversation position queries survive these redirects. Legacy runtime
+plural browser paths redirect to the corresponding current addresses.
+Existing `?connection=…` links are accepted as `?conn=…`. Legacy runtime
 session handles remain readable. The retired `/c/_/` address identifies no
 connection.
 

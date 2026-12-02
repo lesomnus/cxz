@@ -4,7 +4,7 @@ test.use({
   viewport: { width: 1440, height: 900 },
 });
 async function ready(page: Page) {
-  await page.goto("/sandbox.html#/session/session-1?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-1");
   await expect(
     page.getByRole("heading", { name: "Current status" }),
   ).toBeVisible({ timeout: 45000 });
@@ -164,7 +164,7 @@ test("Fork takes the title and alias it is given, and refuses one no address can
   await alias.fill("juniper");
   await expect(confirm).toBeEnabled();
   await confirm.click();
-  await expect(page).toHaveURL(/#\/session\/juniper\?connection=%40local$/);
+  await expect(page).toHaveURL(/#\/session\/juniper$/);
   await expect(
     page.getByRole("heading", { name: "Current status" }),
   ).toBeVisible();

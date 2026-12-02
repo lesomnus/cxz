@@ -85,9 +85,7 @@ for (const view of ["sessions", "projects"] as const) {
     });
     try {
       await page.goto(
-        view === "projects"
-          ? `/project/${projectFixture(3).uuid}?connection=%40local`
-          : "/session",
+        view === "projects" ? `/project/${projectFixture(3).uuid}` : "/session",
       );
       const selector =
         view === "projects"

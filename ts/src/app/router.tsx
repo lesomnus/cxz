@@ -18,9 +18,7 @@ import {
   stringifyRouteSearch,
 } from "#src/shared/navigation/resource-route.ts";
 import {
-  defaultConnection,
   localConnection,
-  standaloneConnection,
   type RoutableConnection,
 } from "#src/shared/api/routable-connections.ts";
 
@@ -52,13 +50,9 @@ declare module "@tanstack/react-router" {
 }
 const rootRoute = createRootRouteWithContext<WorkspaceRouterContext>()({
   component: RouterShell,
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { connection?: string } => ({
-    connection:
-      typeof search.connection === "string" && search.connection
-        ? search.connection
-        : undefined,
+  validateSearch: (search: Record<string, unknown>): { conn?: string } => ({
+    conn:
+      typeof search.conn === "string" && search.conn ? search.conn : undefined,
   }),
   beforeLoad: async ({ context, location }) => {
     try {
@@ -178,7 +172,7 @@ const tasksRoute = createRoute({
       const location = taskLocation(search);
       throw redirect({
         ...location,
-        search: { ...location.search, connection: search.connection },
+        search: { ...location.search, conn: search.conn },
         replace: true,
       });
     }
@@ -194,7 +188,7 @@ const taskRoute = createRoute({
       const location = taskLocation({ ...search, task: params.taskId });
       throw redirect({
         ...location,
-        search: { ...location.search, connection: search.connection },
+        search: { ...location.search, conn: search.conn },
         replace: true,
       });
     }
@@ -277,13 +271,13 @@ const notFoundRoute = createRoute({
   path: "$",
   component: RouteView,
   staticData: { resource: "not-found" },
-  beforeLoad: ({ location, context }) => {
+  beforeLoad: ({ location }) => {
     const legacy = /^\/c\/([^/]+)(\/.*)?$/.exec(location.pathname);
     if (legacy) {
       const [, handle, path = "/session"] = legacy;
-      let connection: string;
+      let conn: string;
       try {
-        connection = decodeURIComponent(handle!);
+        conn = decodeURIComponent(handle!);
       } catch {
         return;
       }
@@ -292,7 +286,7 @@ const notFoundRoute = createRoute({
       if (path === "/auxiliary") {
         throw redirect({
           to: "/setting/auxiliary",
-          search: { connection },
+          search: { conn },
           replace: true,
         });
       }
@@ -300,16 +294,15 @@ const notFoundRoute = createRoute({
         throw redirect({
           href:
             path +
-            stringifyRouteSearch({ ...location.search, connection }) +
+            stringifyRouteSearch({ ...location.search, conn }) +
             (location.hash ? `#${location.hash}` : ""),
           replace: true,
         });
       }
     }
     const parts = location.pathname.split("/").filter(Boolean);
-    const connection =
-      defaultConnection(context.connections)?.handle ?? standaloneConnection;
     const query = location.search as Record<string, unknown>;
+    const conn = typeof query.conn === "string" ? query.conn : undefined;
     let handle: string | undefined;
     try {
       handle = parts[1] && decodeURIComponent(parts[1]);
@@ -322,17 +315,17 @@ const notFoundRoute = createRoute({
         ...(handle
           ? sessionLocation(
               handle,
-              connection,
+              conn,
               typeof query.seq === "string" ? query.seq : undefined,
             )
-          : resourceLocation("sessions")),
+          : resourceLocation("sessions", conn)),
         replace: true,
       });
     if (parts[0] === "projects" && !handle)
       throw redirect({
         ...projectLocation(
           typeof query.project === "string" ? query.project : undefined,
-          connection,
+          conn,
         ),
         replace: true,
       });
@@ -340,7 +333,7 @@ const notFoundRoute = createRoute({
       throw redirect({
         ...accountLocation(
           typeof query.account === "string" ? query.account : undefined,
-          connection,
+          conn,
         ),
         replace: true,
       });
@@ -351,7 +344,7 @@ const notFoundRoute = createRoute({
             ...taskSearch(query),
             task: typeof query.task === "string" ? query.task : undefined,
           },
-          connection,
+          conn,
         ),
         replace: true,
       });
@@ -359,7 +352,7 @@ const notFoundRoute = createRoute({
       throw redirect({ to: "/setting/auxiliary", replace: true });
     if (parts[0] === "search" && !handle)
       throw redirect({
-        ...resourceLocation("search", connection),
+        ...resourceLocation("search", conn),
         replace: true,
       });
     if (
@@ -440,13 +433,13 @@ export function useWorkspaceRoute() {
   const listTaskSearch = tasksRoute.useSearch({ shouldThrow: false });
   const memoryDocument = memoryDocumentRoute.useParams({ shouldThrow: false });
   const memoryProject = projectMemoryRoute.useParams({ shouldThrow: false });
-  const { connection } = rootRoute.useSearch();
+  const { conn } = rootRoute.useSearch();
   const taskFilters =
     scopedTaskSearch ?? scopedTasksSearch ?? detailTaskSearch ?? listTaskSearch;
   const resource = match?.staticData.resource ?? "sessions";
   return {
     resource,
-    connection,
+    conn,
     settingsTopic: match?.staticData.settingsTopic ?? "general",
     session: sessionRoute.useParams({ shouldThrow: false })?.sessionId ?? "",
     seq: sessionRoute.useSearch({ shouldThrow: false })?.seq,

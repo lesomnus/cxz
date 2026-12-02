@@ -101,9 +101,7 @@ test("WorkSummary opens created Tasks above the trigger without shifting the con
   await expect(
     menu.getByRole("menuitem", { name: /Implement Task MCP tools/ }),
   ).toHaveCount(1);
-  await expect(
-    menu.locator('a[href$="/task/task-1?connection=%40local"]'),
-  ).toHaveCount(0);
+  await expect(menu.locator('a[href$="/task/task-1"]')).toHaveCount(0);
   const box = (await menu.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(before.y);
   expect(Math.abs((await trigger.boundingBox())!.y - before.y)).toBeLessThan(1);
@@ -129,10 +127,7 @@ test("WorkSummary opens created Tasks above the trigger without shifting the con
     .getByRole("menu", menuName)
     .locator('a[role="menuitem"]')
     .first();
-  await expect(link).toHaveAttribute(
-    "href",
-    "/project/workspace/task/task-4?connection=%40local",
-  );
+  await expect(link).toHaveAttribute("href", "/project/workspace/task/task-4");
   await link.click();
   await expect(page.getByRole("menu", menuName)).toHaveCount(0);
   await expect(

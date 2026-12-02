@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { Provider } from "@lesomnus/payday/react";
 import { authenticate } from "#src/shared/api/connection.ts";
 import { Button } from "@lesomnus/nox";
@@ -19,7 +20,8 @@ import { RouteLink } from "#src/shared/navigation/route-link.tsx";
 import {
   ConnectionScope,
   resourceLocation,
-  matchesResource,
+  findResourceConnection,
+  type RouteResource,
 } from "#src/shared/navigation/resource-route.ts";
 import {
   defaultConnection,
@@ -48,34 +50,44 @@ export function App({ children }: PropsWithChildren) {
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const explicit =
-    route.connection && resolveConnection(entries, route.connection);
-  const handle = route.project ?? route.tasks.project ?? route.memoryProject;
-  const candidates =
-    !route.connection && (route.session || handle)
-      ? inventories.filter(({ inventory }) =>
-          route.session
-            ? inventory.sessions.some((session) =>
-                matchesResource(session, route.session),
-              )
-            : inventory.projects.some((project) =>
-                matchesResource(project, handle!),
-              ),
-        )
-      : [];
+  const hint = useRouterState({
+    select: (state) => state.location.state.cxzConnection,
+  });
+  const explicit = route.conn && resolveConnection(entries, route.conn);
+  const hinted =
+    hint && access.catalogs.has(hint) && resolveConnection(entries, hint);
+  const project = route.project ?? route.tasks.project ?? route.memoryProject;
+  const kind: RouteResource = route.session
+    ? "sessions"
+    : route.account
+      ? "accounts"
+      : "projects";
+  const handle = route.session || route.account || project;
+  const match =
+    !route.conn && handle && findResourceConnection(inventories, kind, handle);
+  const inferred = match ? resolveConnection(entries, match.handle) : undefined;
   const pending =
     access.auth === "ready" &&
-    !route.connection &&
-    !!(route.session || handle) &&
+    !route.conn &&
+    !hinted &&
+    !!handle &&
     entries.length > 1 &&
-    (access.pending.size > 0 ||
-      inventories.some(({ inventory }) =>
-        route.session ? inventory.loading.sessions : inventory.loading.projects,
-      ));
-  const inferred = candidates.length === 1 ? candidates[0]?.handle : undefined;
+    entries
+      .slice(0, inferred ? entries.indexOf(inferred) : entries.length)
+      .some(({ handle }) => {
+        if (access.pending.has(handle)) return true;
+        const catalog = access.catalogs.get(handle);
+        return (
+          catalog &&
+          (kind === "accounts"
+            ? catalog.accounts === undefined
+            : catalog.inventory.loading[kind])
+        );
+      });
   const target =
     explicit ||
-    (inferred && resolveConnection(entries, inferred)) ||
+    hinted ||
+    inferred ||
     (last.current &&
       access.catalogs.has(last.current) &&
       resolveConnection(entries, last.current)) ||
@@ -85,7 +97,7 @@ export function App({ children }: PropsWithChildren) {
     entries.find((entry) => access.catalogs.has(entry.handle)) ||
     preferred;
   const connection = target && access.catalogs.get(target.handle)?.connection;
-  if (connection && (explicit || inferred)) last.current = target.handle;
+  if (connection && !pending) last.current = target.handle;
 
   const authOrigin = gateway?.baseUrl ?? location.origin;
 
@@ -127,7 +139,7 @@ export function App({ children }: PropsWithChildren) {
         <LogsPage />
       </div>
     );
-  if (route.connection && !explicit) return <NotFoundPage />;
+  if (route.conn && !explicit) return <NotFoundPage />;
   if (access.auth === "required")
     return (
       <main className="login">
@@ -161,23 +173,6 @@ export function App({ children }: PropsWithChildren) {
         {t("Loading…")}
       </main>
     );
-  if (candidates.length > 1) {
-    return (
-      <main className="empty route-not-found">
-        <h1>{t("Connection")}</h1>
-        {candidates.map(({ handle }) => (
-          <RouteLink
-            key={handle}
-            to="."
-            search={(previous) => ({ ...previous, connection: handle })}
-          >
-            {handle}
-          </RouteLink>
-        ))}
-        <RouteLink to="/session">{t("Back to sessions")}</RouteLink>
-      </main>
-    );
-  }
   if (!connection || !target)
     return (
       <main className="empty route-not-found">

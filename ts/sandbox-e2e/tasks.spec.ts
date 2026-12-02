@@ -10,7 +10,7 @@ test("Tasks routes and versioned forms work against the real WASM Task service",
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/sandbox.html#/session/session-1?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-1");
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeVisible({ timeout: 45000 });
   await page.getByRole("link", { name: "Tasks", exact: true }).click();
@@ -108,7 +108,7 @@ test("Tasks project toolbar switches projects and keeps Add accessible on mobile
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/sandbox.html#/project/project-2/task?connection=%40local");
+  await page.goto("/sandbox.html#/project/project-2/task");
   const picker = page.getByRole("combobox", {
     name: "Select project",
     exact: true,
@@ -119,9 +119,7 @@ test("Tasks project toolbar switches projects and keeps Add accessible on mobile
   await page
     .getByRole("option", { name: "Design playground", exact: true })
     .click();
-  await expect(page).toHaveURL(
-    new RegExp(`#/project/project-1/task\\?connection=%40local$`),
-  );
+  await expect(page).toHaveURL(new RegExp(`#/project/project-1/task$`));
   await expect(picker).toHaveText("Design playground");
   const add = page.getByRole("button", { name: "Add task", exact: true });
   await expect(add).toBeEnabled();

@@ -463,12 +463,12 @@ test("Fork waits for the new session, opens it, and only starts it after login",
       dialog.getByRole("button", { name: "Fork", exact: true }),
     ).toHaveAttribute("data-loading", "true");
     await expect.poll(() => forks().length).toBe(1);
-    await expect(page).toHaveURL(/\/session\/seal\?connection=%40local$/);
+    await expect(page).toHaveURL(/\/session\/seal$/);
   } finally {
     forkResponse.resolve();
   }
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/\/session\/forked-seal\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/forked-seal$/);
   await expect(page.locator("article.input .message-body").last()).toHaveText(
     "Please continue",
   );
@@ -495,7 +495,7 @@ test("Fork waits for the new session, opens it, and only starts it after login",
   expect(f.sockets[0].url.searchParams.get("key")).toBe(forks()[0].q.clientId);
   await panel.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(panel).toBeHidden();
-  await expect(page).toHaveURL(/\/session\/forked-seal\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/forked-seal$/);
   expect(starts()).toHaveLength(1);
   await expect(send).toBeDisabled();
   await choose("Start");

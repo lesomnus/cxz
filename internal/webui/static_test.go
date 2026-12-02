@@ -13,7 +13,7 @@ func TestSPAFileNavigation(t *testing.T) {
 		method, path, accept, body string
 		status                     int
 	}{
-		{"GET", "/session/oak?connection=%40local", "text/html", "app shell", 200},
+		{"GET", "/session/oak?conn=%40local", "text/html", "app shell", 200},
 		{"GET", "/session/alias.with.dots", "text/html", "app shell", 200},
 		{"GET", "/c/@local/session/oak", "text/html", "app shell", 200},
 		{"GET", "/c/@local/session/alias.with.dots", "text/html", "app shell", 200},

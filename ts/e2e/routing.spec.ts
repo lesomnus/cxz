@@ -21,16 +21,13 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page);
-  const response = await page.goto("/session/demo-chat?connection=%40local");
+  const response = await page.goto("/session/demo-chat");
   expect(response!.status()).toBe(200);
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeVisible();
   await input.fill("Draft across routes");
   const session = page.getByRole("link", { name: /demo-chat/ });
-  await expect(session).toHaveAttribute(
-    "href",
-    "/session/demo-chat?connection=%40local",
-  );
+  await expect(session).toHaveAttribute("href", "/session/demo-chat");
   await expect(session).toHaveClass(/active/);
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
@@ -45,13 +42,13 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
   await page.getByRole("link", { name: "Sessions view", exact: true }).click();
   await expect(input).toHaveValue("Draft across routes");
   await page.reload();
-  await expect(page).toHaveURL(/\/session\/demo-chat\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await expect(input).toBeVisible();
   const popupPromise = context.waitForEvent("page");
   await session.click({ modifiers: ["Control"] });
   const popup = await popupPromise;
   await popup.waitForLoadState();
-  await expect(popup).toHaveURL(/\/session\/demo-chat\?connection=%40local$/);
+  await expect(popup).toHaveURL(/\/session\/demo-chat$/);
   await expect(
     popup.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
@@ -61,9 +58,9 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     .getByRole("button", { name: "Demo project", exact: true });
   await projectHeading.click();
   await expect(projectHeading).toHaveAttribute("aria-expanded", "false");
-  await expect(page).toHaveURL(/\/session\/demo-chat\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await projectHeading.dblclick();
-  await expect(page).toHaveURL(/\/project\/demo\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   // Row selection keeps the project dashboard open.
   const workspace = page.getByRole("main", { name: "Project workspace" });
   await expect(workspace).toBeVisible();
@@ -76,7 +73,7 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     .first()
     .getByRole("checkbox")
     .click();
-  await expect(page).toHaveURL(/\/project\/demo\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   await expect(
     workspace.getByRole("checkbox", {
       name: "Select all sessions",
@@ -84,14 +81,14 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     }),
   ).toBeChecked();
   await page.getByRole("link", { name: "Sessions view", exact: true }).click();
-  await expect(page).toHaveURL(/\/session\/demo-chat\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await page.getByRole("button", { name: "Session panel options" }).click();
   await page
     .getByRole("menuitem", { name: "Disable project collapse" })
     .click();
   await expect(session).toBeVisible();
   await projectHeading.dblclick();
-  await expect(page).toHaveURL(/\/project\/demo\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   expect(errors).toEqual([]);
 });
 
@@ -123,20 +120,20 @@ test("a deep link survives sign-in, redirects and unknown routes stay navigable"
   expect((await page.request.get("/assets/missing.js")).status()).toBe(404);
   expect((await page.request.get("/auth/missing")).status()).toBe(404);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/session/demo-chat?connection=%40local");
+  await page.goto("/session/demo-chat");
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Connect", exact: true }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/session\/demo-chat\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
 });
 
 test("profile sign out failures stay visible and can be retried", async ({
   page,
 }) => {
   await signIn(page);
-  await page.goto("/account?connection=%40local");
+  await page.goto("/account");
   await page.route("**/auth/logout", (route) => route.fulfill({ status: 500 }));
   const profile = page.getByRole("button", { name: "Profile", exact: true });
   await profile.click();
@@ -199,7 +196,7 @@ test("alias and UUID URLs open the same session and preserve its draft", async (
   page,
 }) => {
   await signIn(page);
-  await page.goto("/session/demo-chat?connection=%40local");
+  await page.goto("/session/demo-chat");
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await input.fill("Same session, two readable locators");
   const response = await page.request.post("/cxz.SessionService/Get", {
@@ -224,14 +221,11 @@ test("alias and UUID URLs open the same session and preserve its draft", async (
   await page.goto(`/c/${connection}/session/${id}`);
   await expect(input).toHaveValue("Same session, two readable locators");
   await expect(page).toHaveURL(
-    new RegExp(`/session/${id}\\?connection=${connection}$`),
+    new RegExp(`/session/${id}\\?conn=${connection}$`),
   );
   const link = page.getByRole("link", { name: /demo-chat/ });
   await expect(link).toHaveClass(/active/);
-  await expect(link).toHaveAttribute(
-    "href",
-    "/session/demo-chat?connection=%40local",
-  );
+  await expect(link).toHaveAttribute("href", "/session/demo-chat");
   await link.click();
   await expect(input).toHaveValue("Same session, two readable locators");
 });
@@ -241,18 +235,14 @@ test("legacy bookmarks redirect to singular scoped routes without losing convers
 }) => {
   await signIn(page);
   await page.goto("/sessions/session?seq=2");
-  await expect(page).toHaveURL(
-    /\/session\/demo-chat\?connection=%40local&seq=2$/,
-  );
+  await expect(page).toHaveURL(/\/session\/demo-chat\?seq=2$/);
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
   await page.goto("/sessions/session?seq=%222%22");
-  await expect(page).toHaveURL(
-    /\/session\/demo-chat\?connection=%40local&seq=2$/,
-  );
+  await expect(page).toHaveURL(/\/session\/demo-chat\?seq=2$/);
   await page.goto("/projects?project=demo");
-  await expect(page).toHaveURL(/\/project\/demo\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Demo project");
@@ -328,9 +318,10 @@ test("project and session catalogs share the tab across connections", async ({
   const ids = Buffer.alloc(16, 7).toString("base64");
   let projectReads = 0;
   let projectName = "West project";
+  let alias = "demo";
   const project = () => ({
     id: ids,
-    alias: "demo",
+    alias,
     name: projectName,
     workspace: "/workspace",
     status: { containerState: "CONTAINER_STATE_RUNNING" },
@@ -365,19 +356,30 @@ test("project and session catalogs share the tab across connections", async ({
     }
     if (path === "/cxz.ProjectService/Get")
       return route.fulfill({ json: project() });
-    if (path === "/cxz.SessionService/List")
+    if (path === "/cxz.AccountService/List")
       return route.fulfill({
         json: {
           items: [
             {
-              id: Buffer.alloc(16, 8).toString("base64"),
-              alias: "west-chat",
-              name: "West chat",
-              runtimeId: "west-chat",
+              id: Buffer.alloc(16, 10).toString("base64"),
+              alias: "west-account",
+              name: "West account",
               agent: "codex",
-              project: project(),
             },
           ],
+        },
+      });
+    if (path === "/cxz.SessionService/List")
+      return route.fulfill({
+        json: {
+          items: ["west-chat", "demo-chat"].map((alias, index) => ({
+            id: Buffer.alloc(16, 8 + index).toString("base64"),
+            alias,
+            name: index === 0 ? "West chat" : "West duplicate",
+            runtimeId: alias,
+            agent: "codex",
+            project: project(),
+          })),
         },
       });
     // A settled inventory can stay silent until its next update.
@@ -388,16 +390,23 @@ test("project and session catalogs share the tab across connections", async ({
   await page.goto("/session");
   await expect(page.getByRole("link", { name: /West chat/ })).toHaveAttribute(
     "href",
-    "/session/west-chat?connection=%40west",
+    "/session/west-chat",
   );
-  await expect(page.getByRole("link", { name: /demo-chat/ })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /West duplicate/ }),
+  ).toHaveAttribute("href", "/session/demo-chat?conn=%40west");
+  await expect(
+    page
+      .getByRole("link", { name: /demo-chat/ })
+      .filter({ hasNotText: "West duplicate" }),
+  ).toHaveAttribute("href", "/session/demo-chat?conn=%40local");
   await page.getByRole("link", { name: "Projects view", exact: true }).click();
   await expect(
     page.getByRole("link", { name: /West project/ }),
-  ).toHaveAttribute("href", "/project/demo?connection=%40west");
+  ).toHaveAttribute("href", "/project/demo?conn=%40west");
   await expect(
     page.getByRole("link", { name: /Demo project/ }),
-  ).toHaveAttribute("href", "/project/demo?connection=%40local");
+  ).toHaveAttribute("href", "/project/demo?conn=%40local");
   await page.getByRole("link", { name: /West project/ }).click();
   await expect(
     page.getByRole("combobox", { name: "Select project" }),
@@ -413,11 +422,23 @@ test("project and session catalogs share the tab across connections", async ({
 
   await page.goto("/project/demo");
   await expect(
-    page.getByRole("heading", { name: "Connection", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "@west", exact: true }).click();
-  await expect(page).toHaveURL(/\/project\/demo\?connection=%40west$/);
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("Demo project");
+  await page.goto("/project/demo?conn=%40west");
   await expect(
     page.getByRole("combobox", { name: "Select project" }),
   ).toHaveText("West updated");
+  await page.goto("/project/demo?connection=%40west");
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("West updated");
+  alias = "west-demo";
+  await page.goto("/project/west-demo");
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("West updated");
+  await page.goto("/account/west-account");
+  await expect(
+    page.getByRole("article", { name: "West account" }),
+  ).toBeVisible();
 });

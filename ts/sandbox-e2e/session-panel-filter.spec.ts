@@ -13,11 +13,9 @@ test("the panel hides inactive sessions persistently and follows stop/resume upd
     if (!localStorage.getItem("settings"))
       localStorage.setItem("settings", JSON.stringify({ "editor.tabSize": 3 }));
   });
-  await page.goto("/sandbox.html#/session/session-1?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-1");
   const panel = page.getByRole("complementary", { name: "Session list" });
-  const stopped = panel.locator(
-    '.tree-session[href$="/session-7?connection=%40local"]',
-  );
+  const stopped = panel.locator('.tree-session[href$="/session-7"]');
   await expect(stopped).toBeVisible({ timeout: 45000 });
   await expect(panel.locator(".tree-session")).toHaveCount(SANDBOX_SESSIONS);
   const menu = page.getByRole("button", { name: "Session panel options" });
@@ -53,7 +51,7 @@ test("the panel hides inactive sessions persistently and follows stop/resume upd
 
   // A direct link remains usable even when its row is hidden. Resume and Stop
   // must update the filtered panel through the ordinary session subscription.
-  await page.goto("/sandbox.html#/session/session-7?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-7");
   const editor = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(editor).toBeVisible();
   await expect(stopped).toHaveCount(0);
@@ -72,7 +70,7 @@ test("the panel hides inactive sessions persistently and follows stop/resume upd
     .click();
   await expect(stopped).toHaveCount(0);
   await expect(editor).toBeVisible();
-  await expect(page).toHaveURL(/#\/session\/session-7\?connection=%40local$/);
+  await expect(page).toHaveURL(/#\/session\/session-7$/);
 
   await menu.click();
   await show.click();
@@ -90,7 +88,7 @@ test("project collapse can be disabled persistently without losing the current c
     if (!localStorage.getItem("settings"))
       localStorage.setItem("settings", JSON.stringify({ "editor.tabSize": 3 }));
   });
-  await page.goto("/sandbox.html#/session/session-1?connection=%40local");
+  await page.goto("/sandbox.html#/session/session-1");
   const panel = page.getByRole("complementary", { name: "Session list" });
   await expect(panel.locator(".tree-session")).toHaveCount(SANDBOX_SESSIONS, {
     timeout: 45000,
@@ -125,7 +123,7 @@ test("project collapse can be disabled persistently without losing the current c
   const rect = await heading.boundingBox();
   await page.mouse.click(rect!.x + rect!.width / 2, rect!.y + rect!.height / 2);
   await expect(rows).toHaveCount(count);
-  await expect(page).toHaveURL(/session\/session-1\?connection=%40local$/);
+  await expect(page).toHaveURL(/session\/session-1$/);
 
   // Re-enabling restores this view's previous collapsed choice.
   await menu.click();

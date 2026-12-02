@@ -837,11 +837,7 @@ test("conversation search uses loaded messages immediately without a Search requ
   page,
 }) => {
   const requests = await fixture(page);
-  await page
-    .locator(
-      '[data-session-navigation][href="/session/oak?connection=%40local"]',
-    )
-    .click();
+  await page.locator('[data-session-navigation][href="/session/oak"]').click();
   await expect(page.locator(".transcript")).toContainText("Current response");
   await page.getByRole("textbox", { name: "Message", exact: true }).focus();
   await page.keyboard.press("Control+Shift+F");
@@ -962,11 +958,7 @@ test("local session search Enter visits loaded responses before wrapping without
   page,
 }) => {
   const requests = await fixture(page);
-  await page
-    .locator(
-      '[data-session-navigation][href="/session/oak?connection=%40local"]',
-    )
-    .click();
+  await page.locator('[data-session-navigation][href="/session/oak"]').click();
   await expect(page.locator(".transcript")).toContainText("Current response");
   await page.getByRole("textbox", { name: "Message", exact: true }).focus();
   await page.keyboard.press("Control+Shift+F");
@@ -1115,8 +1107,7 @@ test("project picker supports fuzzy search, keyboard selection and dark form bac
 });
 
 const memoryProjectPath = "/project/project/memory";
-const memoryURL = (suffix = "") =>
-  `${memoryProjectPath}${suffix}?connection=%40local`;
+const memoryURL = (suffix = "") => `${memoryProjectPath}${suffix}`;
 function memoryFixtureUUID(name) {
   const hex = Buffer.from(name.padEnd(16, "0")).toString("hex");
   return [
@@ -1406,7 +1397,7 @@ for (const [name, path, message] of [
   ],
   [
     "wrong project",
-    `/project/${projectFixture(2).uuid}/memory/${memoryFixtureUUID("memory")}?connection=%40local`,
+    `/project/${projectFixture(2).uuid}/memory/${memoryFixtureUUID("memory")}`,
     "Memory not found",
   ],
 ])
@@ -1429,7 +1420,7 @@ for (const document of [false, true])
   test(`Memory UUID ${document ? "document" : "collection"} bookmarks stay valid while links prefer aliases`, async ({
     page,
   }) => {
-    const path = `/project/${projectFixture().uuid}/memory${document ? `/${memoryFixtureUUID("memory")}` : ""}?connection=%40local`;
+    const path = `/project/${projectFixture().uuid}/memory${document ? `/${memoryFixtureUUID("memory")}` : ""}`;
     const requests = await fixture(page, false, false, path);
     const research = page.getByRole("link", { name: /Research notes/ });
     await expect(
@@ -1471,17 +1462,13 @@ test("Memory links fall back to project UUIDs without an alias", async ({
   page,
 }) => {
   const path = `/project/${projectFixture().uuid}/memory`;
-  const connection = "?connection=%40local";
-  await fixture(page, false, false, path + connection, "");
+  await fixture(page, false, false, path, "");
   await expect(
     page.getByRole("link", { name: "Memory", exact: true }),
-  ).toHaveAttribute("href", path + connection);
+  ).toHaveAttribute("href", path);
   await expect(
     page.getByRole("link", { name: /Research notes/ }),
-  ).toHaveAttribute(
-    "href",
-    `${path}/${memoryFixtureUUID("memory")}${connection}`,
-  );
+  ).toHaveAttribute("href", `${path}/${memoryFixtureUUID("memory")}`);
   await page.getByRole("link", { name: /Research notes/ }).click();
   await expect(
     page.getByRole("heading", { name: "Shared notes", exact: true }),
@@ -1500,15 +1487,10 @@ test("Memory project picker navigates using the chosen project's alias", async (
   await page
     .getByRole("option", { name: "Docs playground", exact: true })
     .click();
-  await expect(page).toHaveURL(
-    /\/project\/docs-playground\/memory\?connection=%40local$/,
-  );
+  await expect(page).toHaveURL(/\/project\/docs-playground\/memory$/);
   await expect(
     page.getByRole("link", { name: "Memory", exact: true }),
-  ).toHaveAttribute(
-    "href",
-    "/project/docs-playground/memory?connection=%40local",
-  );
+  ).toHaveAttribute("href", "/project/docs-playground/memory");
   await expect
     .poll(
       () =>
@@ -1594,7 +1576,7 @@ test("failed conversation menu Erase preserves the session and draft for retry",
   await dialog.getByRole("button", { name: "Erase", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Action failed");
   await expect(input).toHaveValue("Keep this draft");
-  await expect(page).toHaveURL(/\/session\/oak\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/session\/oak$/);
   expect(
     requests.filter((r) => r.path === "/cxz.SessionService/Erase"),
   ).toHaveLength(0);
@@ -1609,7 +1591,7 @@ test("failed conversation menu Erase preserves the session and draft for retry",
 test("Errors page loads directly and shows all statuses after a dialog handoff and reload", async ({
   page,
 }) => {
-  await fixture(page, false, false, "/errors?connection=%40local");
+  await fixture(page, false, false, "/errors");
   const main = page.getByRole("main", { name: "Errors", exact: true });
   await expect(
     main.getByRole("table", { name: "Errors", exact: true }),
@@ -1621,10 +1603,10 @@ test("Errors page loads directly and shows all statuses after a dialog handoff a
     name: "Open errors page",
     exact: true,
   });
-  await expect(link).toHaveAttribute("href", "/errors?connection=%40local");
+  await expect(link).toHaveAttribute("href", "/errors");
   await link.click();
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/\/errors\?connection=%40local$/);
+  await expect(page).toHaveURL(/\/errors$/);
   await expect(
     main.getByRole("table", { name: "Errors", exact: true }),
   ).toBeVisible();

@@ -18,11 +18,11 @@ test("sidebar highlights only the current resource on project-scoped pages", asy
     exact: true,
   });
   for (const [path, label] of [
-    ["/project/demo/task?connection=%40local", "Tasks"],
-    ["/project/demo/task/example?connection=%40local", "Tasks"],
-    ["/project/demo/memory?connection=%40local", "Memory"],
-    ["/project/demo/memory/example?connection=%40local", "Memory"],
-    ["/project/demo?connection=%40local", "Projects view"],
+    ["/project/demo/task", "Tasks"],
+    ["/project/demo/task/example", "Tasks"],
+    ["/project/demo/memory", "Memory"],
+    ["/project/demo/memory/example", "Memory"],
+    ["/project/demo", "Projects view"],
     ["/project", "Projects view"],
   ]) {
     await page.goto(path);

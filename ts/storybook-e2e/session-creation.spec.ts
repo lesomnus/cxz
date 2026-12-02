@@ -159,10 +159,7 @@ for (const width of [1280, 390]) {
       await expect(message).toBeFocused();
       const selected = page.locator(".tree-session.active");
       await expect(selected).toContainText(name);
-      await expect(selected).toHaveAttribute(
-        "href",
-        `/session/new-${index}?connection=%40local`,
-      );
+      await expect(selected).toHaveAttribute("href", `/session/new-${index}`);
       await page
         .getByRole("navigation", { name: "Preview history" })
         .getByRole("button", { name: "Back", exact: true })

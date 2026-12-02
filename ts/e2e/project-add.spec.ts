@@ -266,9 +266,7 @@ test("project creation uses the chosen installation and a stable modal", async (
   );
   expect(await height()).toBe(initial);
   await confirm.click();
-  await expect(page).toHaveURL(
-    /\/project\/cluster-app\?connection=%40cluster$/,
-  );
+  await expect(page).toHaveURL(/\/project\/cluster-app$/);
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Cluster app");

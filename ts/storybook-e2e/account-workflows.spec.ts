@@ -555,10 +555,7 @@ for (const destination of ["conversation", "project"] as const) {
         name: "Account login workflow seal",
         exact: true,
       });
-      await expect(link).toHaveAttribute(
-        "href",
-        "/session/seal?connection=%40local",
-      );
+      await expect(link).toHaveAttribute("href", "/session/seal");
       await link.click();
       await expect(
         page.getByRole("textbox", { name: "Message", exact: true }),
@@ -568,10 +565,7 @@ for (const destination of ["conversation", "project"] as const) {
         name: "Demo workspace workspace",
         exact: true,
       });
-      await expect(link).toHaveAttribute(
-        "href",
-        "/project/workspace?connection=%40local",
-      );
+      await expect(link).toHaveAttribute("href", "/project/workspace");
       await link.focus();
       await page.keyboard.press("Enter");
       await expect(

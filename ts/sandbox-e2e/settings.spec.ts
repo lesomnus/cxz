@@ -150,7 +150,7 @@ test("font settings apply live to file editors and session drafts with independe
   await page.getByRole("link", { name: "Sessions view", exact: true }).click();
   await page
     .locator(
-      '[data-session-navigation][href="/sandbox.html#/session/session-1?connection=%40local"]',
+      '[data-session-navigation][href="/sandbox.html#/session/session-1"]',
     )
     .click({ timeout: 5000 });
   await expect(composer).toHaveCSS("font-family", /ui-monospace/);

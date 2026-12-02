@@ -11,7 +11,6 @@ import { TasksView } from "#src/features/tasks/tasks-view.tsx";
 import {
   ConnectionScope,
   matchesResource,
-  taskLocation as taskAddress,
   resourceHandle,
   useResourceRoutes,
 } from "#src/shared/navigation/resource-route.ts";
@@ -88,7 +87,7 @@ export function TasksPage(props: {
       select={(next, options) => {
         if (options?.connection && options.connection !== connection) {
           void navigate({
-            ...taskAddress(next, options.connection),
+            ...taskLocation(next, options.connection),
             replace: options.replace,
           });
           return;

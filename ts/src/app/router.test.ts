@@ -211,13 +211,13 @@ test("Errors accepts old bookmarks without filtering the unified list", async ()
 test.each([
   [
     "/c/@west/session/oak?seq=18446744073709551615",
-    "/session/oak?seq=18446744073709551615&connection=%40west",
+    "/session/oak?seq=18446744073709551615&conn=%40west",
   ],
   [
     `/c/${project}/project/cxz/task/fix-login?assignee=oak&run=one`,
-    `/project/cxz/task/fix-login?assignee=oak&run=one&connection=${project}`,
+    `/project/cxz/task/fix-login?assignee=oak&run=one&conn=${project}`,
   ],
-  ["/c/@local/auxiliary", "/setting/auxiliary?connection=%40local"],
+  ["/c/@local/auxiliary", "/setting/auxiliary?conn=%40local"],
 ])(
   "legacy scoped bookmarks keep the connection and query: %s",
   async (from, to) => {

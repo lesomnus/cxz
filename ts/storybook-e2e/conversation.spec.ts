@@ -243,17 +243,9 @@ test("session navigation highlights rows and long-list scrolling stays inside th
 }) => {
   const errors = await story(page, "sessions-panel--long-list");
   const selected = page.locator(".tree-session.active");
-  await expect(selected).toHaveAttribute(
-    "href",
-    "/session/oak?connection=%40local",
-  );
-  await page
-    .locator('.tree-session[href="/session/seal?connection=%40local"]')
-    .click();
-  await expect(selected).toHaveAttribute(
-    "href",
-    "/session/seal?connection=%40local",
-  );
+  await expect(selected).toHaveAttribute("href", "/session/oak");
+  await page.locator('.tree-session[href="/session/seal"]').click();
+  await expect(selected).toHaveAttribute("href", "/session/seal");
   const scrollbar = page.getByRole("scrollbar", { name: "Panel scroll" });
   await scrollbar.focus();
   await scrollbar.press("End");

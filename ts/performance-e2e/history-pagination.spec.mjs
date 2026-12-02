@@ -127,9 +127,7 @@ async function openConversation(page, largePayload = false) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await page
-    .locator(
-      '[data-session-navigation][href="/session/fixture?connection=%40local"]',
-    )
+    .locator('[data-session-navigation][href="/session/fixture"]')
     .click();
   await expect(page.locator(".virtual-messages")).toBeVisible();
   await page.waitForFunction(
