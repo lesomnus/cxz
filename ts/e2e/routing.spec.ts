@@ -462,6 +462,11 @@ test("project and session catalogs share the tab across connections", async ({
   });
   const westChat = panel.getByRole("link", { name: /West chat/ });
   await expect(filter).toHaveText("All");
+  await expect(filter.getByText("All", { exact: true })).toHaveCSS(
+    "font-family",
+    /monospace/,
+  );
+  await expect(panel.getByText("west", { exact: true })).toBeVisible();
   const plugIcon = filter.locator('[data-icon="plug"]');
   await expect(plugIcon).toBeVisible();
   await expect(
@@ -469,8 +474,12 @@ test("project and session catalogs share the tab across connections", async ({
   ).toBeVisible();
   await expect(westChat).toBeVisible();
   await filter.click();
-  const localOption = page.getByRole("option", { name: "@local", exact: true });
-  const westOption = page.getByRole("option", { name: "@west", exact: true });
+  const localOption = page.getByRole("option", { name: "local", exact: true });
+  const westOption = page.getByRole("option", { name: "west", exact: true });
+  await expect(westOption.getByText("west", { exact: true })).toHaveCSS(
+    "font-family",
+    /monospace/,
+  );
   await expect(
     localOption.locator('[data-icon="connection-docker"]'),
   ).toBeVisible();
@@ -478,7 +487,7 @@ test("project and session catalogs share the tab across connections", async ({
     westOption.locator('[data-icon="connection-kubernetes"]'),
   ).toBeVisible();
   await westOption.click();
-  await expect(filter).toHaveText("@west");
+  await expect(filter).toHaveText("west");
   await expect(plugIcon).toBeVisible();
   await expect(localChat.filter({ hasNotText: "West duplicate" })).toHaveCount(
     0,

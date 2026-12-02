@@ -38,6 +38,7 @@ import {
   useWorkspaceInventories,
 } from "./workspace-connections";
 import pageStyles from "#src/shared/components/resource-page.module.css";
+import panelStyles from "#src/shared/components/resource-panel.module.css";
 import { useSessionAttention } from "#src/features/session/model/use-session-attention.ts";
 import { resumableStates } from "#src/features/session/model/session-actions.ts";
 import { useSettings } from "#src/shared/settings/settings.ts";
@@ -313,11 +314,14 @@ function WorkspaceContent({
                   variant="compact"
                   value={selectedCatalog?.handle ?? ""}
                   valueIcon={connectionFilterIcon}
+                  renderLabel={({ label }) => (
+                    <span className={panelStyles.connectionName}>{label}</span>
+                  )}
                   options={[
                     { value: "", label: t("All"), icon: connectionFilterIcon },
                     ...catalogs.map(({ handle, connection }) => ({
                       value: handle,
-                      label: handle,
+                      label: handle.replace(/^@/, ""),
                       icon: (
                         <ConnectionIcon
                           c={connection}
@@ -519,7 +523,9 @@ function SessionPanelCatalog({
   return (
     <ConnectionScope value={handle}>
       {showConnection && (
-        <div className={pageStyles.connectionHeading}>{handle}</div>
+        <div className={pageStyles.connectionHeading}>
+          {handle.replace(/^@/, "")}
+        </div>
       )}
       {projects.map((project) => {
         const id = `${handle}/${projectId(project)}`;

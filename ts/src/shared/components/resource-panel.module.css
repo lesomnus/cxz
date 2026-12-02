@@ -6,6 +6,12 @@
 .headerControl button:global(.setting-trigger) {
   padding: 0 var(--ui-control-inline-inset);
 }
+.connectionName {
+  font-family: var(--ui-font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .panel
   :global([data-navigation-panel-actions])
   button:global(.session-panel-menu-trigger) {
