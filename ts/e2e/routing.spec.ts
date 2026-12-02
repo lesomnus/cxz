@@ -386,6 +386,17 @@ test("project and session catalogs share the tab across connections", async ({
     if (path.endsWith("/Watch") || path.endsWith("/Listen")) return;
     return route.fulfill({ json: {} });
   });
+  await page.route("**/cxz.InstallationService/Version", (route) =>
+    route.fulfill({
+      json: {
+        projectBackend: new URL(route.request().url()).pathname.startsWith(
+          `${remote}/`,
+        )
+          ? "kubernetes"
+          : "docker",
+      },
+    }),
+  );
 
   await page.goto("/session");
   await expect(page.getByRole("link", { name: /West chat/ })).toHaveAttribute(
@@ -451,13 +462,24 @@ test("project and session catalogs share the tab across connections", async ({
   });
   const westChat = panel.getByRole("link", { name: /West chat/ });
   await expect(filter).toHaveText("All");
+  const plugIcon = filter.locator('[data-icon="plug"]');
+  await expect(plugIcon).toBeVisible();
   await expect(
     localChat.filter({ hasNotText: "West duplicate" }),
   ).toBeVisible();
   await expect(westChat).toBeVisible();
   await filter.click();
-  await page.getByRole("option", { name: "@west", exact: true }).click();
+  const localOption = page.getByRole("option", { name: "@local", exact: true });
+  const westOption = page.getByRole("option", { name: "@west", exact: true });
+  await expect(
+    localOption.locator('[data-icon="connection-docker"]'),
+  ).toBeVisible();
+  await expect(
+    westOption.locator('[data-icon="connection-kubernetes"]'),
+  ).toBeVisible();
+  await westOption.click();
   await expect(filter).toHaveText("@west");
+  await expect(plugIcon).toBeVisible();
   await expect(localChat.filter({ hasNotText: "West duplicate" })).toHaveCount(
     0,
   );

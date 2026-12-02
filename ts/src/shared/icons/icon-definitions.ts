@@ -194,6 +194,7 @@ export const iconDefinitions = {
     path("M7 7.5h.01M7 16.5h.01"),
   ]),
   "connection-local": line([rect(3, 4, 18, 12, 1.5), path("M12 16v4m-4 0h8")]),
+  plug: line([path("M9 3v5m6-5v5M6 8h12m-1 0v4a5 5 0 0 1-10 0V8m5 9v4")]),
   upload: line([
     path("M12 15V3m-4 4 4-4 4 4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"),
   ]),

@@ -23,12 +23,13 @@ import { ErrorCenter } from "./error-center";
 import { ErrorCenterProvider } from "#src/shared/errors/error-context.tsx";
 import { SessionTreeGroup } from "#src/features/session/components/session-tree.tsx";
 import { ResourcePanel } from "#src/shared/components/resource-panel.tsx";
+import { ConnectionIcon } from "#src/shared/components/connection-icon.tsx";
 import { SessionCreate } from "#src/features/session/components/session-create.tsx";
 import { useScrollbars } from "#src/shared/scroll/scrollbars.ts";
 import { useResourceInventory } from "#src/shared/api/resource-inventory.ts";
 import { key } from "@lesomnus/payday/store";
 import { RouteLink } from "#src/shared/navigation/route-link.tsx";
-import { useWorkspaceRoute } from "./router";
+import { useRouteConnections, useWorkspaceRoute } from "./router";
 import { useWorkspaceProject } from "./use-workspace-project";
 import { ResourceIcon } from "#src/shared/navigation/resource-icon.tsx";
 import { WorkspaceContext } from "./workspace-context";
@@ -50,6 +51,10 @@ type WorkspaceProps = {
   logout: () => Promise<void>;
   exitLabel?: string;
 } & PropsWithChildren;
+const connectionFilterIcon = (
+  <Icon name="plug" size="var(--ui-icon-size-small)" />
+);
+
 export function Workspace(props: WorkspaceProps) {
   const route = useWorkspaceRoute();
   const [compact, setCompact] = useState(
@@ -91,6 +96,7 @@ function WorkspaceContent({
   const resource = route.resource === "not-found" ? "sessions" : route.resource;
   const inventory = useResourceInventory(c);
   const catalogs = useWorkspaceInventories(c, inventory);
+  const routableConnections = useRouteConnections();
   const [panelConnection, setPanelConnection] = useState("");
   const selectedCatalog = catalogs.find(
     ({ handle }) => handle === panelConnection,
@@ -306,14 +312,23 @@ function WorkspaceContent({
                   label={t("Connection")}
                   variant="compact"
                   value={selectedCatalog?.handle ?? ""}
-                  valueIcon={
-                    <Icon name="filter" size="var(--ui-icon-size-small)" />
-                  }
+                  valueIcon={connectionFilterIcon}
                   options={[
-                    { value: "", label: t("All") },
-                    ...catalogs.map(({ handle }) => ({
+                    { value: "", label: t("All"), icon: connectionFilterIcon },
+                    ...catalogs.map(({ handle, connection }) => ({
                       value: handle,
                       label: handle,
+                      icon: (
+                        <ConnectionIcon
+                          c={connection}
+                          baseUrl={connection.baseUrl}
+                          transport={
+                            routableConnections.find(
+                              (entry) => entry.handle === handle,
+                            )?.entry?.transport
+                          }
+                        />
+                      ),
                     })),
                   ]}
                   choose={setPanelConnection}
