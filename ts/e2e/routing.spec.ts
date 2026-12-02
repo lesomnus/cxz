@@ -454,11 +454,13 @@ test("project and session catalogs share the tab across connections", async ({
   await page.getByRole("link", { name: "Projects view", exact: true }).click();
   await expect(page.getByRole("link", { name: /Demo project/ })).toBeVisible();
   expect(projectReads).toBe(1);
+  expect(westVersionReads).toBe(1);
 
   projectName = "West updated";
-  await page.clock.fastForward(61_000);
+  await page.clock.fastForward(6 * 60_000);
   await expect(page.getByRole("link", { name: /West updated/ })).toBeVisible();
   expect(projectReads).toBe(2);
+  expect(westVersionReads).toBe(1);
 
   await page.goto("/project/demo");
   await expect(
@@ -565,6 +567,9 @@ test("project and session catalogs share the tab across connections", async ({
   const title = create.getByRole("textbox", { name: "Title" });
   const confirm = create.getByRole("button", { name: "Confirm", exact: true });
   await expect(connectionSelect).toHaveText("west");
+  await expect(
+    connectionSelect.locator('[data-icon="connection-kubernetes"]'),
+  ).toBeVisible();
   await expect(projectSelect).toHaveText("West updated");
   const marks = create.locator("[data-form-required]");
   await expect(marks).toHaveCount(3);
@@ -600,4 +605,5 @@ test("project and session catalogs share the tab across connections", async ({
   await confirm.click();
   await created;
   await expect(page).toHaveURL(/\/session\/west-created$/);
+  expect(westVersionReads).toBe(previousVersionReads + 1);
 });

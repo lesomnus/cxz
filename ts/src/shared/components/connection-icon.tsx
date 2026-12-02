@@ -1,11 +1,10 @@
-import { useContext } from "react";
-import { WorkspaceInventories } from "#src/app/workspace-connections.ts";
+import { useWorkspaceConnection } from "#src/app/workspace-connections.ts";
 import type { Connection } from "#src/shared/api/connection.ts";
-import { useProjectConnection } from "#src/shared/api/project-connection.ts";
+import { useProjectBackend } from "#src/shared/api/project-backend.ts";
 import { Icon, type IconProps } from "#src/shared/icons/icon.tsx";
 import { useTheme } from "#src/shared/theme/theme.tsx";
-import kubernetesBlack from "#src/shared/assets/brands/kubernetes-icon-black.svg";
-import kubernetesWhite from "#src/shared/assets/brands/kubernetes-icon-white.svg";
+import kubernetesBlack from "#src/shared/assets/brands/kubernetes-icon-black.svg?inline";
+import kubernetesWhite from "#src/shared/assets/brands/kubernetes-icon-white.svg?inline";
 import styles from "./connection-icon.module.css";
 
 const transports = new Map<string, IconProps["name"]>([
@@ -19,30 +18,15 @@ const transports = new Map<string, IconProps["name"]>([
 export function ConnectionIcon({
   c,
   baseUrl,
-  backend,
   transport = "origin",
 }: {
   c: Connection;
   baseUrl?: string;
-  backend?: string;
   transport?: string;
 }) {
   const theme = useTheme();
-  const catalog = useContext(WorkspaceInventories)?.find(
-    ({ connection }) => connection.baseUrl === baseUrl,
-  );
-  const lookup = !catalog && backend === undefined ? baseUrl : undefined;
-  const { data, error } = useProjectConnection(c, lookup, {
-    cached: true,
-  });
-  const projectBackend =
-    backend ??
-    (catalog
-      ? catalog.projectBackend
-      : data?.baseUrl === lookup
-        ? data?.backend
-        : undefined);
-  if (baseUrl && projectBackend === undefined && (catalog || !error))
+  const backend = useProjectBackend(useWorkspaceConnection(c, baseUrl));
+  if (baseUrl && (backend.status === "idle" || backend.status === "loading"))
     return (
       <span
         className={styles.brand}
@@ -50,7 +34,8 @@ export function ConnectionIcon({
         data-connection-icon-pending=""
       />
     );
-  if (projectBackend === "kubernetes")
+  const kind = backend.status === "ready" ? backend.kind : undefined;
+  if (kind === "kubernetes")
     return (
       <img
         alt=""
@@ -60,7 +45,7 @@ export function ConnectionIcon({
       />
     );
   const name =
-    projectBackend === "docker"
+    kind === "docker"
       ? "connection-docker"
       : (transports.get(transport) ?? "connection-gateway");
   return <Icon name={name} size="var(--ui-icon-size-small)" />;

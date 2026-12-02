@@ -12,7 +12,6 @@ export type ConnectionInventory = {
   handle: string;
   connection: Connection;
   inventory: Inventory;
-  projectBackend?: string;
   accounts?: readonly Account[];
 };
 
@@ -20,6 +19,21 @@ export const WorkspaceInventories = createContext<
   readonly ConnectionInventory[] | undefined
 >(undefined);
 export const WorkspaceInventoriesProvider = WorkspaceInventories.Provider;
+
+export const WorkspaceConnectionAccess = createContext<
+  | {
+      unavailable: ReadonlySet<string>;
+      retry: (handle: string) => void;
+    }
+  | undefined
+>(undefined);
+
+export function useWorkspaceConnection(current: Connection, baseUrl?: string) {
+  const all = useContext(WorkspaceInventories);
+  return baseUrl === current.baseUrl
+    ? current
+    : all?.find(({ connection }) => connection.baseUrl === baseUrl)?.connection;
+}
 
 export function useWorkspaceInventories(
   connection: Connection,

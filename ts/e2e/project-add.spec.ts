@@ -22,6 +22,7 @@ test("project creation uses the chosen installation and a stable modal", async (
   });
   const clusterId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
   const clusterRPC = `/c/${clusterId}`;
+  const versionReads = new Map<string, number>();
   await page.route("**/cxz.ConnectionService/List", (route) =>
     route.fulfill({
       json: {
@@ -51,6 +52,7 @@ test("project creation uses the chosen installation and a stable modal", async (
   );
   await page.route("**/cxz.InstallationService/Version", (route) => {
     const path = new URL(route.request().url()).pathname;
+    versionReads.set(path, (versionReads.get(path) ?? 0) + 1);
     if (path.startsWith("/c/@legacy/")) return route.fulfill({ json: {} });
     return route.fulfill({
       json: {
@@ -165,7 +167,8 @@ test("project creation uses the chosen installation and a stable modal", async (
   await connection.click();
   const cluster = page.getByRole("option", { name: "cluster", exact: true });
   const logo = cluster.locator('img[data-icon="connection-kubernetes"]');
-  await expect(logo).toHaveAttribute("src", /kubernetes-icon-white.*\.svg$/);
+  await expect(logo).toHaveAttribute("src", /^data:image\/svg\+xml[;,]/);
+  const darkLogoSrc = await logo.getAttribute("src");
   await expect(logo).not.toHaveJSProperty("naturalWidth", 0);
   await expect(logo).toHaveCSS("width", "20px");
   await cluster.click();
@@ -280,6 +283,13 @@ test("project creation uses the chosen installation and a stable modal", async (
     `${clusterRPC}/cxz.ProjectService/Add`,
     `${clusterRPC}/cxz.ProjectService/Add`,
   ]);
+  expect(versionReads).toEqual(
+    new Map([
+      ["/cxz.InstallationService/Version", 1],
+      [`${clusterRPC}/cxz.InstallationService/Version`, 1],
+      ["/c/@legacy/cxz.InstallationService/Version", 1],
+    ]),
+  );
   await page.goto(`${clusterRPC}/project/cluster-app`);
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
@@ -313,7 +323,8 @@ test("project creation uses the chosen installation and a stable modal", async (
   await page.reload();
   await expect(settingsLogo).toHaveAttribute(
     "src",
-    /kubernetes-icon-black.*\.svg$/,
+    /^data:image\/svg\+xml[;,]/,
   );
+  await expect(settingsLogo).not.toHaveAttribute("src", darkLogoSrc!);
   await expect(settingsLogo).not.toHaveJSProperty("naturalWidth", 0);
 });

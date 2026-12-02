@@ -28,7 +28,10 @@ import {
   resolveConnection,
 } from "#src/shared/api/routable-connections.ts";
 import { useConnectionClients } from "./connection-clients";
-import { WorkspaceInventoriesProvider } from "./workspace-connections";
+import {
+  WorkspaceConnectionAccess,
+  WorkspaceInventoriesProvider,
+} from "./workspace-connections";
 import { NotFoundPage } from "#src/pages/not-found/not-found-page.tsx";
 
 export function App({ children }: PropsWithChildren) {
@@ -186,13 +189,15 @@ export function App({ children }: PropsWithChildren) {
     );
   return (
     <WorkspaceInventoriesProvider value={inventories}>
-      <ConnectionScope value={target.handle}>
-        <Provider app={connection}>
-          <Workspace connection={connection} logout={logout}>
-            <Fragment key={connection.baseUrl}>{children}</Fragment>
-          </Workspace>
-        </Provider>
-      </ConnectionScope>
+      <WorkspaceConnectionAccess value={access}>
+        <ConnectionScope value={target.handle}>
+          <Provider app={connection}>
+            <Workspace connection={connection} logout={logout}>
+              <Fragment key={connection.baseUrl}>{children}</Fragment>
+            </Workspace>
+          </Provider>
+        </ConnectionScope>
+      </WorkspaceConnectionAccess>
     </WorkspaceInventoriesProvider>
   );
 }

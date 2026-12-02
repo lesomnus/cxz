@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useId,
   useMemo,
@@ -21,7 +22,7 @@ import {
 import { parseAlias } from "@lesomnus/payday/slug";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
-import { useProjectConnection } from "#src/shared/api/project-connection.ts";
+import { useProjectBackend } from "#src/shared/api/project-backend.ts";
 import { kubernetesWorkspace } from "#src/shared/api/project-id.ts";
 import { ConnectionIcon } from "#src/shared/components/connection-icon.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
@@ -29,6 +30,10 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { useRouteConnections } from "#src/app/router.tsx";
+import {
+  useWorkspaceConnection,
+  WorkspaceConnectionAccess,
+} from "#src/app/workspace-connections.ts";
 import { KubernetesProjectFields } from "./kubernetes-project-fields";
 import {
   defaultKubernetesProjectSettings,
@@ -70,12 +75,16 @@ export function ProjectAdd({
     connections.find((item) => item.baseUrl === c.baseUrl) ??
     connections[0];
   const target = entry && { ...entry, baseUrl: entry.baseUrl || c.baseUrl };
-  const runtime = useProjectConnection(c, target?.baseUrl);
-  const active =
-    target && runtime.data?.baseUrl === target.baseUrl
-      ? runtime.data
-      : undefined;
-  const backend = active?.backend;
+  const connection = useWorkspaceConnection(c, target?.baseUrl);
+  const access = useContext(WorkspaceConnectionAccess);
+  const runtime = useProjectBackend(connection);
+  const backend = runtime.status === "ready" ? runtime.kind : undefined;
+  const connectionError =
+    runtime.status === "error"
+      ? runtime.error
+      : target && access?.unavailable.has(target.handle)
+        ? t("Cannot reach cxz")
+        : "";
   const docker = backend === "docker";
   const kubernetes = backend === "kubernetes";
   const config =
@@ -85,13 +94,14 @@ export function ProjectAdd({
     [config, kubernetes],
   );
   const workspace = kubernetes ? kubernetesWorkspace : draft.workspace.trim();
-  const valid = !!active && (docker ? !!workspace : !!kubeSettings?.value);
+  const valid = !!connection && (docker ? !!workspace : !!kubeSettings?.value);
   const set = (field: keyof ProjectDraft, value: string) =>
     setDraft((old) => ({ ...old, [field]: value }));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!valid || !active || !target || request.current || !dialog.open) return;
+    if (!valid || !connection || !target || request.current || !dialog.open)
+      return;
     setError("");
     const name = draft.name.trim();
     const alias = draft.alias.trim();
@@ -106,7 +116,7 @@ export function ProjectAdd({
     request.current = controller;
     setBusy(true);
     try {
-      const project = await active.projects.add(
+      const project = await connection.projects.add(
         {
           workspace,
           name,
@@ -119,8 +129,9 @@ export function ProjectAdd({
         { signal: controller.signal, timeoutMs: 30000 },
       );
       if (controller.signal.aborted) return;
-      if (target.baseUrl === c.baseUrl)
-        c.store.apply("cxz.Project", [{ id: project.id, value: project }]);
+      connection.store.apply("cxz.Project", [
+        { id: project.id, value: project },
+      ]);
       dialog.complete(() => added(project, target.handle));
     } catch (error) {
       if (!controller.signal.aborted) setError(String(error));
@@ -167,9 +178,6 @@ export function ProjectAdd({
                       <ConnectionIcon
                         c={c}
                         transport={item.entry?.transport}
-                        backend={
-                          item.handle === target?.handle ? backend : undefined
-                        }
                         baseUrl={item.baseUrl || c.baseUrl}
                       />
                     ),
@@ -182,18 +190,24 @@ export function ProjectAdd({
                   }}
                 />
               </FormField>
-              {target && !active && runtime.loading && (
+              {target && backend === undefined && !connectionError && (
                 <small role="status">{t("Loading…")}</small>
               )}
-              {!active && runtime.error && (
+              {connectionError && target && (
                 <div className={styles.error}>
-                  <ErrorNotice error={runtime.error} local />
-                  <Button type="button" onClick={runtime.reload}>
+                  <ErrorNotice error={connectionError} local />
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      if (connection) void connection.projectBackend.load(true);
+                      else access?.retry(target.handle);
+                    }}
+                  >
                     {t("Retry")}
                   </Button>
                 </div>
               )}
-              {active && !docker && !kubernetes && (
+              {backend !== undefined && !docker && !kubernetes && (
                 <ErrorNotice
                   error={t(
                     backend
@@ -202,7 +216,7 @@ export function ProjectAdd({
                   )}
                 />
               )}
-              {(docker || kubernetes) && active && (
+              {(docker || kubernetes) && (
                 <>
                   {docker && (
                     <FormField
