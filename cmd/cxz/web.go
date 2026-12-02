@@ -30,6 +30,9 @@ func webFlags() flg.Flags {
 		stringFlag("tls-key", "TLS private key PEM file", ""),
 		stringFlag("access-token-file", "Browser access token file", ""),
 		switchFlag("tls-proxy", "Serve an https origin whose TLS a proxy in front ends, such as an Ingress"),
+		stringFlag("hub", "Hub origin to attach to by dialing out, for a gateway nothing can reach", ""),
+		stringFlag("hub-token-file", "Attach credential the hub issued for this gateway", ""),
+		stringFlag("hub-ca-file", "CA certificate PEM verifying a hub with a private certificate", ""),
 	}
 }
 
@@ -68,6 +71,18 @@ func overrideWebFlags(c *xli.Command, cfg *webconfig.Config) error {
 	}
 	if flg.MustGet[bool](c, "tls-proxy") {
 		cfg.TLSProxy = true
+	}
+	for name, target := range map[string]func(*webconfig.Hub) *string{
+		"hub":            func(h *webconfig.Hub) *string { return &h.Origin },
+		"hub-token-file": func(h *webconfig.Hub) *string { return &h.TokenFile },
+		"hub-ca-file":    func(h *webconfig.Hub) *string { return &h.CAFile },
+	} {
+		if value := flg.MustGet[string](c, name); value != "" {
+			if cfg.Hub == nil {
+				cfg.Hub = &webconfig.Hub{}
+			}
+			*target(cfg.Hub) = value
+		}
 	}
 	cwd, err := os.Getwd()
 	if err != nil {

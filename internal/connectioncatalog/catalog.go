@@ -170,7 +170,20 @@ type Remote struct {
 	Origin string
 	// TokenFile is read to sign in to that gateway. It never appears in a row:
 	// a catalog is published to a browser, and the list does not say secrets.
+	// For an attached remote it is instead the credential the remote presents
+	// when it attaches.
 	TokenFile string
+	// Attach is a remote this gateway cannot dial: it dials in and is served
+	// over the connection it opened. It has no Origin.
+	Attach bool
+}
+
+// Target is what a row reports the remote is reached at.
+func (r Remote) Target() string {
+	if r.Attach {
+		return "attach://" + r.Name
+	}
+	return r.Origin
 }
 
 // Hub is the catalog of a gateway that fronts itself and others. Self is first
@@ -201,10 +214,10 @@ func (h Hub) List(ctx context.Context) ([]*resource.Connection, error) {
 		taken[r.Name] = true
 		id := r.ID
 		if id == uuid.Nil {
-			id = uuid.NewSHA1(uuid.NameSpaceURL, []byte(r.Origin))
+			id = uuid.NewSHA1(uuid.NameSpaceURL, []byte(r.Target()))
 		}
 		out = append(out, resource.Connection_builder{
-			Id: id[:], Name: r.Name, Target: r.Origin,
+			Id: id[:], Name: r.Name, Target: r.Target(),
 			// Reached through this gateway rather than by the browser itself.
 			Transport: "gateway", ReadOnly: true,
 		}.Build())
