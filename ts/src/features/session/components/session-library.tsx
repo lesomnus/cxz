@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 import { key } from "@lesomnus/payday/store";
 import { Button } from "@lesomnus/nox";
-import { Connection } from "#src/shared/api/connection.ts";
+import type { Connection } from "#src/shared/api/connection.ts";
+import {
+  useWorkspaceInventories,
+  type ConnectionInventory,
+} from "#src/app/workspace-connections.ts";
+import { ConnectionScope } from "#src/shared/navigation/resource-route.ts";
 import { useResourceInventory } from "#src/shared/api/resource-inventory.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { listAccounts } from "#src/features/accounts/account-data.ts";
@@ -32,6 +37,90 @@ export function SessionLibrary({
 }) {
   const [creating, setCreating] = useState(false);
   const inventory = useResourceInventory(c);
+  const catalogs = useWorkspaceInventories(c, inventory);
+  const [refresh, setRefresh] = useState(0);
+  return (
+    <ResourcePage aria-label={t("Sessions")}>
+      <ResourceToolbar
+        actions={
+          <>
+            <Button
+              variant="toolbar"
+              aria-label={t("Add session")}
+              onClick={() => setCreating(true)}
+              disabled={
+                !catalogs.some(({ inventory }) => inventory.projects.length)
+              }
+            >
+              <Icon name="add" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="toolbar"
+              aria-label={t("Refresh")}
+              onClick={() => {
+                for (const { connection } of catalogs)
+                  connection.inventory.refresh();
+                setRefresh((previous) => previous + 1);
+              }}
+            >
+              <Icon name="refresh" aria-hidden="true" />
+            </Button>
+          </>
+        }
+      />
+      <PanelScroll
+        contentClassName={styles.contentPadding}
+        scrollbarLabel={t("Session list")}
+        horizontalScrollbar
+      >
+        <ResourceLayout>
+          {catalogs.map((catalog) => (
+            <ConnectionScope key={catalog.handle} value={catalog.handle}>
+              <section
+                aria-label={catalogs.length > 1 ? catalog.handle : undefined}
+              >
+                {catalogs.length > 1 && (
+                  <div className={styles.connectionHeading}>
+                    {catalog.handle}
+                  </div>
+                )}
+                <SessionLibraryTable
+                  catalog={catalog}
+                  active={active}
+                  refresh={refresh}
+                  addSession={() => setCreating(true)}
+                />
+              </section>
+            </ConnectionScope>
+          ))}
+        </ResourceLayout>
+      </PanelScroll>
+      {creating && (
+        <SessionCreate
+          c={c}
+          projects={projects}
+          catalogs={catalogs}
+          centered
+          close={() => setCreating(false)}
+        />
+      )}
+    </ResourcePage>
+  );
+}
+
+function SessionLibraryTable({
+  catalog,
+  active,
+  refresh,
+  addSession,
+}: {
+  catalog: ConnectionInventory;
+  active: boolean;
+  refresh: number;
+  addSession: () => void;
+}) {
+  const { connection: c, inventory } = catalog;
+  const { projects } = inventory;
   const listedSessions = useMemo(() => {
     const currentProjects = new Map(
       projects.map((project) => [key(project.id), project]),
@@ -48,68 +137,30 @@ export function SessionLibrary({
     () => sortSessionsByActivity(listedSessions, activity),
     [listedSessions, activity],
   );
-  const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
+  const accounts = useRemote((signal) => listAccounts(c, signal), [c], {
+    refresh,
+  });
   return (
-    <ResourcePage aria-label={t("Sessions")}>
-      <ResourceToolbar
-        actions={
-          <>
-            <Button
-              variant="toolbar"
-              aria-label={t("Add session")}
-              onClick={() => setCreating(true)}
-              disabled={!projects.length}
-            >
-              <Icon name="add" aria-hidden="true" />
-            </Button>
-            <Button
-              variant="toolbar"
-              aria-label={t("Refresh")}
-              onClick={() => {
-                c.inventory.refresh();
-                void accounts.reload();
-              }}
-            >
-              <Icon name="refresh" aria-hidden="true" />
-            </Button>
-          </>
-        }
-      />
-      <PanelScroll
-        contentClassName={styles.contentPadding}
-        scrollbarLabel={t("Session list")}
-        horizontalScrollbar
-      >
-        <ResourceLayout>
-          {(inventory.errors.sessions || accounts.error) && (
-            <ErrorNotice
-              error={String(inventory.errors.sessions || accounts.error)}
-            />
-          )}
-          <SessionTable
-            c={c}
-            sessions={sessions}
-            accounts={accounts.data ?? []}
-            projects={projects}
-            loading={inventory.loading.sessions}
-            variant="overview"
-            showProject
-            projectFirst
-            navigationIcon="open-project"
-            showToolbar={false}
-            scroll="page"
-            addSession={() => setCreating(true)}
-          />
-        </ResourceLayout>
-      </PanelScroll>
-      {creating && (
-        <SessionCreate
-          c={c}
-          projects={projects}
-          centered
-          close={() => setCreating(false)}
+    <>
+      {!!(inventory.errors.sessions || accounts.error) && (
+        <ErrorNotice
+          error={String(inventory.errors.sessions || accounts.error)}
         />
       )}
-    </ResourcePage>
+      <SessionTable
+        c={c}
+        sessions={sessions}
+        accounts={accounts.data ?? []}
+        projects={projects}
+        loading={inventory.loading.sessions}
+        variant="overview"
+        showProject
+        projectFirst
+        navigationIcon="open-project"
+        showToolbar={false}
+        scroll="page"
+        addSession={addSession}
+      />
+    </>
   );
 }

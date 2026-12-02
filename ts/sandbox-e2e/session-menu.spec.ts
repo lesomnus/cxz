@@ -4,7 +4,7 @@ test.use({
   viewport: { width: 1440, height: 900 },
 });
 async function ready(page: Page) {
-  await page.goto("/sandbox.html#/c/@local/session/session-1");
+  await page.goto("/sandbox.html#/session/session-1?connection=%40local");
   await expect(
     page.getByRole("heading", { name: "Current status" }),
   ).toBeVisible({ timeout: 45000 });
@@ -130,7 +130,7 @@ test("Fork preserves the conversation and new input stays in the child session",
     dialog.getByRole("heading", { name: "Fork session" }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Fork", exact: true }).click();
-  await expect(page).toHaveURL(/#\/c\/@local\/session\/session-fork-/);
+  await expect(page).toHaveURL(/#\/session\/session-fork-/);
   await expect(messages).toHaveText(previous);
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await input.fill("Explore the second direction in this fork.");
@@ -164,7 +164,7 @@ test("Fork takes the title and alias it is given, and refuses one no address can
   await alias.fill("juniper");
   await expect(confirm).toBeEnabled();
   await confirm.click();
-  await expect(page).toHaveURL(/#\/c\/@local\/session\/juniper$/);
+  await expect(page).toHaveURL(/#\/session\/juniper\?connection=%40local$/);
   await expect(
     page.getByRole("heading", { name: "Current status" }),
   ).toBeVisible();

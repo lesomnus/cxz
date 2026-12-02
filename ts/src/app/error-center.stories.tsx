@@ -399,7 +399,7 @@ function Preview({
           ),
       },
       createMemoryHistory({
-        initialEntries: [page ? "/c/@local/errors" : "/c/@local/account"],
+        initialEntries: [page ? "/errors" : "/account"],
       }),
     ),
   );

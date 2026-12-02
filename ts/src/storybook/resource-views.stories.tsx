@@ -87,7 +87,7 @@ function AccountPreview({
           />
         ),
       },
-      createMemoryHistory({ initialEntries: ["/c/@local/account"] }),
+      createMemoryHistory({ initialEntries: ["/account"] }),
     ),
   );
   return <RouterProvider router={router} />;
@@ -175,7 +175,7 @@ function MemoryPreview({
           />
         ),
       },
-      createMemoryHistory({ initialEntries: ["/c/@local/project/web/memory"] }),
+      createMemoryHistory({ initialEntries: ["/project/web/memory"] }),
     ),
   );
   return <RouterProvider router={router} />;

@@ -3,7 +3,7 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { useProject } from "#src/shared/api/use-project.ts";
 import { projectId, projectWorkspace } from "#src/shared/api/project-id.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { key } from "@lesomnus/payday/store";
@@ -22,7 +22,7 @@ import { ProjectIconPicker } from "#src/shared/components/project-icon-picker.ts
 import { type ProjectIconName } from "#src/shared/icons/icon.tsx";
 import { projectIconName } from "#src/shared/components/project-icon.ts";
 import { PanelScroll } from "#src/shared/components/panel-scroll.tsx";
-import { ProjectPicker } from "#src/shared/components/project-picker.tsx";
+import { WorkspaceProjectPicker } from "#src/shared/components/project-picker.tsx";
 import { ToolbarIconButton } from "#src/shared/components/toolbar-icon-button.tsx";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { loadSessionSizes } from "#src/features/session/model/session-storage.ts";
@@ -40,6 +40,7 @@ import {
 import { ProjectActions } from "./project-actions";
 import { ProjectAdd } from "./project-add";
 import { ProjectTable } from "./project-table";
+import { WorkspaceInventories } from "#src/app/workspace-connections.ts";
 import { containerNamePrefixLength } from "./project-container-name";
 import { SessionTable } from "#src/features/session/table/session-table.tsx";
 import { SessionCreate } from "#src/features/session/components/session-create.tsx";
@@ -58,6 +59,7 @@ import {
 import dashboardStyles from "#src/shared/components/resource-dashboard.module.css";
 import pageStyles from "#src/shared/components/resource-page.module.css";
 import {
+  ConnectionScope,
   resourceHandle,
   uuid,
   useResourceRoutes,
@@ -79,21 +81,56 @@ export function ProjectsPage({
   error?: string;
 }) {
   const { projectLocation } = useResourceRoutes();
+  const current = useContext(ConnectionScope);
+  const catalogs = useContext(WorkspaceInventories);
+  const [saved, setSaved] = useState<Map<string, Project>>(() => new Map());
+  function saveProject(connection: string, project: Project) {
+    setSaved((previous) =>
+      new Map(previous).set(`${connection}/${key(project.id)}`, project),
+    );
+  }
+  function visible(connection: string, projects: Project[]) {
+    return projects.map((p) => {
+      const updated = saved.get(`${connection}/${key(p.id)}`);
+      if (!updated) return p;
+      const a = p.dateUpdated;
+      const b = updated.dateUpdated;
+      return b &&
+        (!a ||
+          b.seconds > a.seconds ||
+          (b.seconds === a.seconds && b.nanos > a.nanos))
+        ? updated
+        : p;
+    });
+  }
   useLocale();
   const navigate = useNavigate();
-  const [saved, setSaved] = useState<Project>();
   const [adding, setAdding] = useState(false);
-  const visibleProjects = projects.map((p) => {
-    if (!saved || key(p.id) !== key(saved.id)) return p;
-    const a = p.dateUpdated,
-      b = saved.dateUpdated;
-    return b &&
-      (!a ||
-        b.seconds > a.seconds ||
-        (b.seconds === a.seconds && b.nanos > a.nanos))
-      ? saved
-      : p;
-  });
+  const visibleProjects = visible(current, projects);
+  const tables = catalogs?.length
+    ? catalogs.map(({ connection, handle, inventory }) => ({
+        connection,
+        handle,
+        projects:
+          handle === current
+            ? visibleProjects
+            : visible(handle, inventory.projects),
+        sessions: inventory.sessions,
+        projectsLoading: inventory.loading.projects,
+        sessionsLoading: inventory.loading.sessions,
+        error: inventory.errors.projects || inventory.errors.sessions,
+      }))
+    : [
+        {
+          connection: c,
+          handle: current,
+          projects: visibleProjects,
+          sessions,
+          projectsLoading,
+          sessionsLoading,
+          error,
+        },
+      ];
   const accounts = useRemote((signal) => listAccounts(c, signal), [c], {
     cache: { store: c.reads, key: ACCOUNT_LIST_KEY, ttl: ACCOUNT_INFO_TTL },
   });
@@ -112,18 +149,12 @@ export function ProjectsPage({
           />
         }
       >
-        <ProjectPicker
+        <WorkspaceProjectPicker
           projects={visibleProjects}
           value={projectId(project) ?? ""}
           loading={projectsLoading}
-          choose={(project) =>
-            void navigate(
-              projectLocation(
-                resourceHandle(
-                  visibleProjects.find((p) => projectId(p) === project)!,
-                ),
-              ),
-            )
+          choose={(project, connection) =>
+            void navigate(projectLocation(resourceHandle(project), connection))
           }
         />
       </ResourceToolbar>
@@ -137,15 +168,30 @@ export function ProjectsPage({
             horizontalScrollbar
           >
             <ResourceLayout>
-              {error && <ErrorNotice error={error} />}
-              <ProjectTable
-                c={c}
-                projects={visibleProjects}
-                sessions={sessions}
-                loading={projectsLoading}
-                sessionsLoading={sessionsLoading}
-                updated={setSaved}
-              />
+              {tables.map((table) => (
+                <ConnectionScope key={table.handle} value={table.handle}>
+                  <section
+                    aria-label={tables.length > 1 ? table.handle : undefined}
+                  >
+                    {tables.length > 1 && (
+                      <div className={pageStyles.connectionHeading}>
+                        {table.handle}
+                      </div>
+                    )}
+                    {!!table.error && (
+                      <ErrorNotice error={String(table.error)} />
+                    )}
+                    <ProjectTable
+                      c={table.connection}
+                      projects={table.projects}
+                      sessions={table.sessions}
+                      loading={table.projectsLoading}
+                      sessionsLoading={table.sessionsLoading}
+                      updated={(project) => saveProject(table.handle, project)}
+                    />
+                  </section>
+                </ConnectionScope>
+              ))}
             </ResourceLayout>
           </PanelScroll>
         }
@@ -163,7 +209,7 @@ export function ProjectsPage({
                     c={c}
                     project={project}
                     saved={(updated) => {
-                      setSaved(updated);
+                      saveProject(current, updated);
                       if (
                         selected === project.alias &&
                         !uuid(selected) &&
@@ -175,7 +221,6 @@ export function ProjectsPage({
                         });
                     }}
                     erased={() => {
-                      setSaved(undefined);
                       const next = visibleProjects.find(
                         (p) => key(p.id) !== key(project.id),
                       );

@@ -115,7 +115,7 @@ test("project creation uses the chosen installation and a stable modal", async (
     );
   });
 
-  await page.goto("/c/@local/project");
+  await page.goto("/project");
   await page.getByRole("button", { name: "Add project", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add project", exact: true });
   const workspace = dialog.getByLabel("Workspace path");
@@ -266,7 +266,9 @@ test("project creation uses the chosen installation and a stable modal", async (
   );
   expect(await height()).toBe(initial);
   await confirm.click();
-  await expect(page).toHaveURL(/\/c\/@cluster\/project\/cluster-app$/);
+  await expect(page).toHaveURL(
+    /\/project\/cluster-app\?connection=%40cluster$/,
+  );
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Cluster app");
@@ -285,7 +287,7 @@ test("project creation uses the chosen installation and a stable modal", async (
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Cluster app");
   await page.getByRole("link", { name: "Projects view", exact: true }).click();
-  await expect(page).toHaveURL(/\/c\/@cluster\/project$/);
+  await expect(page).toHaveURL(/\/project$/);
 
   await page.goto("/setting/connection");
   const connections = page.getByRole("table", {

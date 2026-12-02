@@ -175,7 +175,7 @@ function SidebarPreview({
           </div>
         ),
       },
-      createMemoryHistory({ initialEntries: ["/c/@local/account"] }),
+      createMemoryHistory({ initialEntries: ["/account"] }),
     ),
   );
   useEffect(() => () => c.dispose(), [c]);

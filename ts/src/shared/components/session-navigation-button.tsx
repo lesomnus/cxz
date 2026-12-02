@@ -22,7 +22,7 @@ export const SessionNavigationButton = forwardRef<
     search?: { seq?: string };
   }
 >(function SessionNavigationButton(
-  { session, annotation, unread = false, className = "", ...props },
+  { session, annotation, unread = false, className = "", search, ...props },
   ref,
 ) {
   const { sessionLocation } = useResourceRoutes();
@@ -31,7 +31,7 @@ export const SessionNavigationButton = forwardRef<
   return (
     <ResourceNavigationButton
       {...props}
-      {...sessionLocation(session)}
+      {...sessionLocation(session, search?.seq)}
       ref={ref}
       data-session-navigation=""
       data-unread={unread || undefined}

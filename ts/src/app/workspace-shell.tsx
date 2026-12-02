@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { Session } from "#gen/cxz/session_pb";
 import { ContainerState } from "#gen/cxz/project_pb";
@@ -31,10 +32,16 @@ import { useWorkspaceRoute } from "./router";
 import { useWorkspaceProject } from "./use-workspace-project";
 import { ResourceIcon } from "#src/shared/navigation/resource-icon.tsx";
 import { WorkspaceContext } from "./workspace-context";
+import {
+  type ConnectionInventory,
+  useWorkspaceInventories,
+} from "./workspace-connections";
+import pageStyles from "#src/shared/components/resource-page.module.css";
 import { useSessionAttention } from "#src/features/session/model/use-session-attention.ts";
 import { resumableStates } from "#src/features/session/model/session-actions.ts";
 import { useSettings } from "#src/shared/settings/settings.ts";
 import {
+  ConnectionScope,
   matchesResource,
   useResourceRoutes,
 } from "#src/shared/navigation/resource-route.ts";
@@ -83,6 +90,7 @@ function WorkspaceContent({
   const route = useWorkspaceRoute();
   const resource = route.resource === "not-found" ? "sessions" : route.resource;
   const inventory = useResourceInventory(c);
+  const catalogs = useWorkspaceInventories(c, inventory);
   useEffect(() => {
     for (const project of inventory.projects) {
       if (!project.status) continue;
@@ -130,9 +138,12 @@ function WorkspaceContent({
   // position and reserved space can animate together.
   const hasResourcePanel = resource === "sessions";
   const settingsTopic = route.settingsTopic;
-  const lastSession = useRef("");
+  const lastSession = useRef<{ id: string; handle?: string }>(undefined);
   if (route.resource === "sessions" && route.session)
-    lastSession.current = selectedSession?.alias || route.session;
+    lastSession.current = {
+      id: selectedSession?.alias || route.session,
+      handle: catalogs.find(({ connection }) => connection === c)?.handle,
+    };
   const [settingsFileOpen, setSettingsFileOpen] = useState(false);
   useEffect(() => setSettingsFileOpen(false), [resource, settingsTopic]);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -171,21 +182,14 @@ function WorkspaceContent({
     projects.find(
       (p) => currentProject && matchesResource(p, currentProject),
     ) ?? projects[0];
-  const sessionsByProject = useMemo(() => {
-    const grouped = new Map<string, Session[]>();
-    for (const session of inventory.sessions) {
-      if (
-        !session.project ||
-        (hideStopped && resumableStates.has(session.status?.state ?? ""))
-      )
-        continue;
-      const id = key(session.project.id);
-      const sessions = grouped.get(id) ?? [];
-      sessions.push(session);
-      grouped.set(id, sessions);
-    }
-    return grouped;
-  }, [inventory.sessions, hideStopped]);
+  function toggleProject(id: string) {
+    setCollapsed((old) => {
+      const next = new Set(old);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
   function sidebarLink(
     view: "sessions" | "search" | "tasks" | "memory" | "projects",
   ) {
@@ -205,7 +209,11 @@ function WorkspaceContent({
           ? route.resource === view
             ? resourceLocation(view)
             : lastSession.current
-              ? sessionLocation(lastSession.current)
+              ? sessionLocation(
+                  lastSession.current.id,
+                  undefined,
+                  lastSession.current.handle,
+                )
               : resourceLocation("sessions")
           : view === "tasks"
             ? taskLocation({ project: currentProject })
@@ -376,52 +384,24 @@ function WorkspaceContent({
                 className="session-tree"
                 aria-label={t("Projects and sessions")}
               >
-                {projects
-                  .filter(
-                    (p) =>
-                      p.status?.containerState !== ContainerState.ABSENT &&
-                      p.status?.containerState !== ContainerState.STOPPED &&
-                      sessionsByProject.has(key(p.id)),
-                  )
-                  .map((p) => (
-                    <SessionTreeGroup
-                      key={projectId(p)}
-                      project={p}
-                      items={sessionsByProject.get(key(p.id)) ?? []}
-                      loading={inventory.loading.sessions}
-                      selected={session}
-                      unread={unread}
-                      errors={errors}
-                      background={background}
-                      open={!collapsed.has(projectId(p))}
-                      collapsible={projectCollapse}
-                      toggle={() =>
-                        setCollapsed((old) => {
-                          const next = new Set(old);
-                          if (next.has(projectId(p))) next.delete(projectId(p));
-                          else next.add(projectId(p));
-                          return next;
-                        })
-                      }
-                    />
-                  ))}
-                {inventory.loading.sessions && !sessionsByProject.size && (
-                  <small className="tree-message">{t("Loading…")}</small>
-                )}
+                {catalogs.map((catalog) => (
+                  <SessionPanelCatalog
+                    key={catalog.handle}
+                    catalog={catalog}
+                    showConnection={catalogs.length > 1}
+                    selected={catalog.connection === c ? session : ""}
+                    background={
+                      catalog.connection === c ? background : undefined
+                    }
+                    collapsed={collapsed}
+                    collapsible={projectCollapse}
+                    hideStopped={hideStopped}
+                    toggleProject={toggleProject}
+                  />
+                ))}
               </div>
-
-              {!!(inventory.errors.projects || inventory.errors.sessions) && (
-                <ErrorNotice
-                  error={String(
-                    inventory.errors.projects || inventory.errors.sessions,
-                  )}
-                />
-              )}
               {resource === "sessions" && panelError && (
                 <ErrorNotice error={panelError} />
-              )}
-              {inventory.loading.projects && !projects.length && (
-                <p className="muted">{t("Loading projects…")}</p>
               )}
             </ResourcePanel>
           </ResourcePanelSlot>
@@ -431,6 +411,7 @@ function WorkspaceContent({
           <SessionCreate
             c={c}
             projects={projects}
+            catalogs={catalogs}
             initialProject={projectId(selectedSession?.project)}
             centered
             close={() => setAddingSession(false)}
@@ -438,6 +419,95 @@ function WorkspaceContent({
         )}
       </div>
     </WorkspaceContext.Provider>
+  );
+}
+
+function SessionPanelCatalog({
+  catalog,
+  showConnection,
+  selected,
+  background,
+  collapsed,
+  collapsible,
+  hideStopped,
+  toggleProject,
+}: {
+  catalog: ConnectionInventory;
+  showConnection: boolean;
+  selected: string;
+  background?: ReadonlySet<string>;
+  collapsed: ReadonlySet<string>;
+  collapsible: boolean;
+  hideStopped: boolean;
+  toggleProject: (id: string) => void;
+}) {
+  const { connection, handle, inventory } = catalog;
+  const unread = useSyncExternalStore(
+    connection.attention.subscribe,
+    connection.attention.snapshot,
+  );
+  const errors = useSyncExternalStore(
+    connection.attention.subscribe,
+    connection.attention.errorSnapshot,
+  );
+  const sessionsByProject = useMemo(() => {
+    const grouped = new Map<string, Session[]>();
+    for (const session of inventory.sessions) {
+      if (
+        !session.project ||
+        (hideStopped && resumableStates.has(session.status?.state ?? ""))
+      )
+        continue;
+      const id = key(session.project.id);
+      const sessions = grouped.get(id) ?? [];
+      sessions.push(session);
+      grouped.set(id, sessions);
+    }
+    return grouped;
+  }, [inventory.sessions, hideStopped]);
+  const projects = inventory.projects.filter(
+    (p) =>
+      p.status?.containerState !== ContainerState.ABSENT &&
+      p.status?.containerState !== ContainerState.STOPPED &&
+      sessionsByProject.has(key(p.id)),
+  );
+  const error = inventory.errors.projects || inventory.errors.sessions;
+  if (
+    !projects.length &&
+    !inventory.loading.projects &&
+    !inventory.loading.sessions &&
+    !error
+  )
+    return null;
+  return (
+    <ConnectionScope value={handle}>
+      {showConnection && (
+        <div className={pageStyles.connectionHeading}>{handle}</div>
+      )}
+      {projects.map((project) => {
+        const id = `${handle}/${projectId(project)}`;
+        return (
+          <SessionTreeGroup
+            key={id}
+            project={project}
+            items={sessionsByProject.get(key(project.id)) ?? []}
+            loading={inventory.loading.sessions}
+            selected={selected}
+            unread={unread}
+            errors={errors}
+            background={background}
+            open={!collapsed.has(id)}
+            collapsible={collapsible}
+            toggle={() => toggleProject(id)}
+          />
+        );
+      })}
+      {(inventory.loading.projects || inventory.loading.sessions) &&
+        !projects.length && (
+          <small className="tree-message">{t("Loading…")}</small>
+        )}
+      {!!error && <ErrorNotice error={String(error)} />}
+    </ConnectionScope>
   );
 }
 

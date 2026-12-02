@@ -110,7 +110,7 @@ function Preview({
             );
           },
         },
-        createMemoryHistory({ initialEntries: ["/c/@local/session"] }),
+        createMemoryHistory({ initialEntries: ["/session"] }),
       ),
     [kind, dialog, live],
   );

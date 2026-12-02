@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Session } from "#gen/cxz/session_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
@@ -9,7 +9,9 @@ import { useResourceSelection } from "#src/shared/api/resource-selection.ts";
 import { useWorkspaceRoute } from "#src/app/router.tsx";
 import { TasksView } from "#src/features/tasks/tasks-view.tsx";
 import {
+  ConnectionScope,
   matchesResource,
+  taskLocation as taskAddress,
   resourceHandle,
   useResourceRoutes,
 } from "#src/shared/navigation/resource-route.ts";
@@ -23,6 +25,7 @@ export function TasksPage(props: {
 }) {
   const { taskLocation } = useResourceRoutes();
   const navigate = useNavigate();
+  const connection = useContext(ConnectionScope);
   const { tasks } = useWorkspaceRoute();
   const stored = useResourceSelection(props.c);
   const project = tasks.project
@@ -83,6 +86,13 @@ export function TasksPage(props: {
       {...props}
       selection={selected}
       select={(next, options) => {
+        if (options?.connection && options.connection !== connection) {
+          void navigate({
+            ...taskAddress(next, options.connection),
+            replace: options.replace,
+          });
+          return;
+        }
         const target = props.projects.find(
           (p) => next.project && matchesResource(p, next.project),
         );
@@ -105,7 +115,7 @@ export function TasksPage(props: {
             next.assignee ?? "",
           );
         }
-        void navigate({ ...taskLocation(next), ...options });
+        void navigate({ ...taskLocation(next), replace: options?.replace });
       }}
     />
   );

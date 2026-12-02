@@ -46,7 +46,13 @@ function loginDetail(sessionKey = "original-creation", account = "work1") {
 }
 async function fixture(
   page,
-  { state = "idle", authFailure = true, forkError, forkReady, resumeError } = {},
+  {
+    state = "idle",
+    authFailure = true,
+    forkError,
+    forkReady,
+    resumeError,
+  } = {},
 ) {
   const id = (v) => Buffer.from(v.padEnd(16, "0")).toString("base64");
   const project = {
@@ -426,12 +432,10 @@ test("a failed automatic start reports the account change separately", async ({
   });
   await changeAccount(page, "Stop and change");
   await expect(
-    page
-      .getByRole("alert")
-      .filter({
-        hasText:
-          "Account changed. Could not start the session. runtime unreachable",
-      }),
+    page.getByRole("alert").filter({
+      hasText:
+        "Account changed. Could not start the session. runtime unreachable",
+    }),
   ).toBeVisible();
   expect(
     accountSwitchRequests(f.requests).map(({ operation }) => operation),
@@ -459,12 +463,12 @@ test("Fork waits for the new session, opens it, and only starts it after login",
       dialog.getByRole("button", { name: "Fork", exact: true }),
     ).toHaveAttribute("data-loading", "true");
     await expect.poll(() => forks().length).toBe(1);
-    await expect(page).toHaveURL(/\/c\/@local\/session\/seal$/);
+    await expect(page).toHaveURL(/\/session\/seal\?connection=%40local$/);
   } finally {
     forkResponse.resolve();
   }
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/\/c\/@local\/session\/forked-seal$/);
+  await expect(page).toHaveURL(/\/session\/forked-seal\?connection=%40local$/);
   await expect(page.locator("article.input .message-body").last()).toHaveText(
     "Please continue",
   );
@@ -491,7 +495,7 @@ test("Fork waits for the new session, opens it, and only starts it after login",
   expect(f.sockets[0].url.searchParams.get("key")).toBe(forks()[0].q.clientId);
   await panel.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(panel).toBeHidden();
-  await expect(page).toHaveURL(/\/c\/@local\/session\/forked-seal$/);
+  await expect(page).toHaveURL(/\/session\/forked-seal\?connection=%40local$/);
   expect(starts()).toHaveLength(1);
   await expect(send).toBeDisabled();
   await choose("Start");

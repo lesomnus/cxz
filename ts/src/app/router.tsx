@@ -52,6 +52,14 @@ declare module "@tanstack/react-router" {
 }
 const rootRoute = createRootRouteWithContext<WorkspaceRouterContext>()({
   component: RouterShell,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { connection?: string } => ({
+    connection:
+      typeof search.connection === "string" && search.connection
+        ? search.connection
+        : undefined,
+  }),
   beforeLoad: async ({ context, location }) => {
     try {
       return {
@@ -86,27 +94,22 @@ function RouteView() {
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  beforeLoad: ({ context }) => {
-    const connection =
-      defaultConnection(context.connections)?.handle ?? standaloneConnection;
-    throw redirect({
-      ...resourceLocation("sessions", connection),
-      replace: true,
-    });
+  beforeLoad: () => {
+    throw redirect({ to: "/session", replace: true });
   },
 });
-const connectionRoute = createRoute({
+const resourceRoutes = createRoute({
   getParentRoute: () => rootRoute,
-  path: "c/$connection",
+  id: "resources",
   component: RouteView,
 });
 const sessionListRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "session",
   staticData: { resource: "sessions" },
 });
 const sessionRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "session/$sessionId",
   staticData: { resource: "sessions" },
   validateSearch: (s: Record<string, unknown>): { seq?: string } => ({
@@ -115,22 +118,22 @@ const sessionRoute = createRoute({
   }),
 });
 const projectsRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "project",
   staticData: { resource: "projects" },
 });
 const projectRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "project/$projectId",
   staticData: { resource: "projects" },
 });
 const accountsRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "account",
   staticData: { resource: "accounts" },
 });
 const accountRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "account/$accountId",
   staticData: { resource: "accounts" },
 });
@@ -147,40 +150,42 @@ const taskSearch = (
     run: value("run"),
   };
 };
-const taskFilters = (search: Record<string, unknown>) => {
+const taskFilters = (
+  search: Record<string, unknown>,
+): { assignee?: string; run?: string } => {
   const { assignee, run } = taskSearch(search);
   return { assignee, run };
 };
 const projectTasksRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "project/$projectId/task",
   staticData: { resource: "tasks" },
   validateSearch: taskFilters,
 });
 const projectTaskRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "project/$projectId/task/$taskId",
   staticData: { resource: "tasks" },
   validateSearch: taskFilters,
 });
 const tasksRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "task",
   staticData: { resource: "tasks" },
   validateSearch: taskSearch,
-  beforeLoad: ({ search, params }) => {
+  beforeLoad: ({ search }) => {
     if (search.project) {
       const location = taskLocation(search);
       throw redirect({
         ...location,
-        params: { ...location.params, connection: params.connection },
+        search: { ...location.search, connection: search.connection },
         replace: true,
       });
     }
   },
 });
 const taskRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "task/$taskId",
   staticData: { resource: "tasks" },
   validateSearch: taskSearch,
@@ -189,37 +194,37 @@ const taskRoute = createRoute({
       const location = taskLocation({ ...search, task: params.taskId });
       throw redirect({
         ...location,
-        params: { ...location.params, connection: params.connection },
+        search: { ...location.search, connection: search.connection },
         replace: true,
       });
     }
   },
 });
 const errorsRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "errors",
   staticData: { resource: "errors" },
 });
 const searchRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "search",
   staticData: { resource: "search" },
 });
 const projectMemoryRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "project/$projectId/memory",
   staticData: { resource: "memory" },
 });
 const memoryDocumentRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "project/$projectId/memory/$memoryId",
   staticData: { resource: "memory" },
 });
 const auxiliaryRoute = createRoute({
-  getParentRoute: () => connectionRoute,
+  getParentRoute: () => resourceRoutes,
   path: "auxiliary",
-  beforeLoad: () => {
-    throw redirect({ to: "/setting/auxiliary", replace: true });
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/setting/auxiliary", search, replace: true });
   },
 });
 const settingsRoute = createRoute({
@@ -273,6 +278,34 @@ const notFoundRoute = createRoute({
   component: RouteView,
   staticData: { resource: "not-found" },
   beforeLoad: ({ location, context }) => {
+    const legacy = /^\/c\/([^/]+)(\/.*)?$/.exec(location.pathname);
+    if (legacy) {
+      const [, handle, path = "/session"] = legacy;
+      let connection: string;
+      try {
+        connection = decodeURIComponent(handle!);
+      } catch {
+        return;
+      }
+      // Only redirect client routes. In particular, do not reinterpret RPC
+      // URLs or allow a legacy path to redirect off this origin.
+      if (path === "/auxiliary") {
+        throw redirect({
+          to: "/setting/auxiliary",
+          search: { connection },
+          replace: true,
+        });
+      }
+      if (/^\/(session|project|task|account|search|errors)(\/|$)/.test(path)) {
+        throw redirect({
+          href:
+            path +
+            stringifyRouteSearch({ ...location.search, connection }) +
+            (location.hash ? `#${location.hash}` : ""),
+          replace: true,
+        });
+      }
+    }
     const parts = location.pathname.split("/").filter(Boolean);
     const connection =
       defaultConnection(context.connections)?.handle ?? standaloneConnection;
@@ -287,9 +320,12 @@ const notFoundRoute = createRoute({
     if (parts[0] === "sessions")
       throw redirect({
         ...(handle
-          ? sessionLocation(handle, connection)
-          : resourceLocation("sessions", connection)),
-        search: { seq: typeof query.seq === "string" ? query.seq : undefined },
+          ? sessionLocation(
+              handle,
+              connection,
+              typeof query.seq === "string" ? query.seq : undefined,
+            )
+          : resourceLocation("sessions")),
         replace: true,
       });
     if (parts[0] === "projects" && !handle)
@@ -349,7 +385,7 @@ const notFoundRoute = createRoute({
 });
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  connectionRoute.addChildren([
+  resourceRoutes.addChildren([
     sessionListRoute,
     sessionRoute,
     projectsRoute,
@@ -404,9 +440,9 @@ export function useWorkspaceRoute() {
   const listTaskSearch = tasksRoute.useSearch({ shouldThrow: false });
   const memoryDocument = memoryDocumentRoute.useParams({ shouldThrow: false });
   const memoryProject = projectMemoryRoute.useParams({ shouldThrow: false });
-  const connection = connectionRoute.useParams({
-    shouldThrow: false,
-  })?.connection;
+  const { connection } = rootRoute.useSearch();
+  const taskFilters =
+    scopedTaskSearch ?? scopedTasksSearch ?? detailTaskSearch ?? listTaskSearch;
   const resource = match?.staticData.resource ?? "sessions";
   return {
     resource,
@@ -417,11 +453,8 @@ export function useWorkspaceRoute() {
     account: accountRoute.useParams({ shouldThrow: false })?.accountId ?? "",
     project: projectRoute.useParams({ shouldThrow: false })?.projectId,
     tasks: {
-      ...(scopedTaskSearch ??
-        scopedTasksSearch ??
-        detailTaskSearch ??
-        listTaskSearch ??
-        {}),
+      assignee: taskFilters?.assignee,
+      run: taskFilters?.run,
       project:
         scopedTask?.projectId ??
         scopedTasks?.projectId ??

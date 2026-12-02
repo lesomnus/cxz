@@ -84,9 +84,12 @@ test("shared card examples keep logos and alias while truncating names and retai
   }
   await expect(buttons.first()).toHaveAttribute(
     "href",
-    "/c/@local/session/oak",
+    "/session/oak?connection=%40local",
   );
-  await expect(buttons.nth(1)).toHaveAttribute("href", "/c/@local/session/elm");
+  await expect(buttons.nth(1)).toHaveAttribute(
+    "href",
+    "/session/elm?connection=%40local",
+  );
   expect(
     await buttons
       .first()

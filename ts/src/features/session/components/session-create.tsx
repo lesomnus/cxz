@@ -1,7 +1,10 @@
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
-import { useResourceRoutes } from "#src/shared/navigation/resource-route.ts";
+import {
+  ConnectionScope,
+  sessionLocation,
+} from "#src/shared/navigation/resource-route.ts";
 import { projectId, projectRef } from "#src/shared/api/project-id.ts";
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -13,6 +16,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
+import type { ConnectionInventory } from "#src/app/workspace-connections.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { listAccounts } from "#src/features/accounts/account-data.ts";
 import { AnchoredDialog } from "#src/shared/components/anchored-dialog.tsx";
@@ -21,8 +25,9 @@ import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import styles from "#src/shared/components/resource-surface.module.css";
 
 export function SessionCreate({
-  c,
+  c: initialConnection,
   projects,
+  catalogs,
   initialProject,
   fixedProject,
   anchor,
@@ -32,6 +37,7 @@ export function SessionCreate({
 }: {
   c: Connection;
   projects: Project[];
+  catalogs?: readonly ConnectionInventory[];
   initialProject?: string;
   fixedProject?: string;
   anchor?: HTMLElement | null;
@@ -39,33 +45,62 @@ export function SessionCreate({
   centered?: boolean;
   close: () => void;
 }) {
-  const { sessionLocation } = useResourceRoutes();
+  const initialHandle = useContext(ConnectionScope);
   const dialogClose = useDialogClose(close);
   const navigate = useNavigate();
   const formId = useId();
   const pending = useRef(false);
   const request = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => request.current?.abort(), []);
-  const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
+  const scopes =
+    !fixedProject && catalogs?.length
+      ? catalogs.map(({ connection, handle, inventory }) => ({
+          connection,
+          handle,
+          projects:
+            connection === initialConnection ? projects : inventory.projects,
+        }))
+      : [{ connection: initialConnection, handle: initialHandle, projects }];
+  const multiple = scopes.length > 1;
+  const scoped = !fixedProject && catalogs !== undefined;
+  const choices = scopes.flatMap(({ connection, handle, projects }) =>
+    projects.map((project) => ({
+      connection,
+      handle,
+      project,
+      value: scoped ? `${handle}/${projectId(project)}` : projectId(project),
+    })),
+  );
   const defaultProject =
-    projects.find((p) => projectId(p) === initialProject) ?? projects[0];
-  const [chosenProject, setProject] = useState(() => projectId(defaultProject));
-  const project = fixedProject ?? chosenProject;
+    choices.find(
+      (choice) =>
+        choice.connection === initialConnection &&
+        projectId(choice.project) === initialProject,
+    ) ??
+    choices.find((choice) => choice.connection === initialConnection) ??
+    choices[0];
+  const [chosenProject, setProject] = useState(
+    () => defaultProject?.value ?? "",
+  );
+  const choice =
+    choices.find((choice) => choice.value === chosenProject) ?? defaultProject;
+  const c = choice?.connection ?? initialConnection;
+  const handle = choice?.handle ?? initialHandle;
+  const project = fixedProject ?? projectId(choice?.project);
+  const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
   const [alias, setAlias] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const creation = useRef({ signature: "", id: "" });
-  const selected = accounts.data?.find((a) => a.alias === alias);
-  useEffect(() => {
-    if (!project && defaultProject) setProject(projectId(defaultProject));
-  }, [defaultProject, project]);
+  const selected =
+    !accounts.loading && accounts.data?.find((a) => a.alias === alias);
   async function createSession() {
     if (!selected || !project || pending.current || !dialogClose.open) return;
     pending.current = true;
     const controller = new AbortController();
     request.current = controller;
-    const signature = JSON.stringify([project, alias, title]);
+    const signature = JSON.stringify([handle, project, alias, title]);
     if (creation.current.signature !== signature)
       creation.current = { signature, id: crypto.randomUUID() };
     const clientId = creation.current.id;
@@ -93,7 +128,7 @@ export function SessionCreate({
       dialogClose.complete(() => {
         c.pendingSessionStarts.add(session.runtimeId);
         close();
-        void navigate(sessionLocation(session));
+        void navigate(sessionLocation(session, handle));
       });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -158,13 +193,34 @@ export function SessionCreate({
                   <ValueMenu
                     label="Project"
                     searchable
-                    value={project}
-                    options={projects.map((p) => ({
-                      value: projectId(p),
-                      label: p.name || p.alias,
-                      searchText: p.alias,
+                    value={choice?.value ?? ""}
+                    options={choices.map(({ project, value }) => ({
+                      value,
+                      label: project.name || project.alias,
+                      searchText: project.alias,
                     }))}
-                    choose={setProject}
+                    groups={
+                      multiple
+                        ? scopes.map(({ handle }) => ({
+                            label: handle,
+                            items: choices
+                              .filter((choice) => choice.handle === handle)
+                              .map(({ project, value }) => ({
+                                value,
+                                label: project.name || project.alias,
+                                searchText: `${project.alias} ${handle}`,
+                              })),
+                          }))
+                        : undefined
+                    }
+                    choose={(value) => {
+                      if (
+                        choices.find((choice) => choice.value === value)
+                          ?.connection !== c
+                      )
+                        setAlias("");
+                      setProject(value);
+                    }}
                     disabled={busy}
                   />
                 </FormField>

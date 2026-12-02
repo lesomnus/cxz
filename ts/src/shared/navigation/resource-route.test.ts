@@ -21,18 +21,20 @@ test("resource addresses prefer aliases with UUID fallback and explicit self sco
   expect(resourceHandle(resource)).toBe("oak");
   expect(resourceHandle({ ...resource, alias: "" })).toBe(id);
   expect(sessionLocation(resource)).toEqual({
-    to: "/c/$connection/session/$sessionId",
-    params: { connection: "@local", sessionId: "oak" },
+    to: "/session/$sessionId",
+    params: { sessionId: "oak" },
+    search: { connection: "@local", seq: undefined },
   });
   expect(projectLocation(id)).toMatchObject({
-    params: { connection: "@local", projectId: id },
+    params: { projectId: id },
+    search: { connection: "@local" },
   });
   expect(
     taskLocation({ project: "cxz", task: "fix-login", run: "run-1" }),
   ).toMatchObject({
-    to: "/c/$connection/project/$projectId/task/$taskId",
-    params: { connection: "@local", projectId: "cxz", taskId: "fix-login" },
-    search: { run: "run-1" },
+    to: "/project/$projectId/task/$taskId",
+    params: { projectId: "cxz", taskId: "fix-login" },
+    search: { connection: "@local", run: "run-1" },
   });
 });
 
@@ -68,12 +70,14 @@ test("route queries preserve large sequence numbers and encoded references verba
     seq: "18446744073709551615",
     project: "project-one",
     q: "a+b & c",
+    connection: "@west",
     absent: undefined,
   };
   expect(parseRouteSearch(stringifyRouteSearch(search))).toEqual({
     seq: search.seq,
     project: search.project,
     q: search.q,
+    connection: search.connection,
   });
 });
 
@@ -87,16 +91,17 @@ test("old JSON-quoted sequence links retain the exact sequence value", async () 
 
 test("Memory document links keep their document ID and accept explicit project references", () => {
   expect(memoryLocation(id)).toEqual({
-    to: "/c/$connection/project/$projectId/memory",
-    params: { connection: "@local", projectId: id },
+    to: "/project/$projectId/memory",
+    params: { projectId: id },
+    search: { connection: "@local" },
   });
   expect(memoryLocation(id, "00000000-0000-8000-8007-000000000200")).toEqual({
-    to: "/c/$connection/project/$projectId/memory/$memoryId",
+    to: "/project/$projectId/memory/$memoryId",
     params: {
-      connection: "@local",
       projectId: id,
       memoryId: "00000000-0000-8000-8007-000000000200",
     },
+    search: { connection: "@local" },
   });
 });
 
@@ -119,9 +124,9 @@ test("Task links nest under their project, preferring both aliases with UUID fal
       run: "run-1",
     }),
   ).toEqual({
-    to: "/c/$connection/project/$projectId/task/$taskId",
-    params: { connection: "@local", projectId: "oak", taskId: "fix-login" },
-    search: { assignee: "oak", run: "run-1" },
+    to: "/project/$projectId/task/$taskId",
+    params: { projectId: "oak", taskId: "fix-login" },
+    search: { connection: "@local", assignee: "oak", run: "run-1" },
   });
   expect(
     taskLocation({
@@ -133,8 +138,8 @@ test("Task links nest under their project, preferring both aliases with UUID fal
     taskId: id,
   });
   expect(taskLocation({ project: resource })).toEqual({
-    to: "/c/$connection/project/$projectId/task",
-    params: { connection: "@local", projectId: "oak" },
-    search: {},
+    to: "/project/$projectId/task",
+    params: { projectId: "oak" },
+    search: { connection: "@local" },
   });
 });

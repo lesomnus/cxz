@@ -66,28 +66,29 @@ export function matchesResource(
 }
 
 export const resourcePaths = {
-  sessions: "/c/$connection/session",
-  projects: "/c/$connection/project",
-  tasks: "/c/$connection/task",
-  accounts: "/c/$connection/account",
-  search: "/c/$connection/search",
-  errors: "/c/$connection/errors",
+  sessions: "/session",
+  projects: "/project",
+  tasks: "/task",
+  accounts: "/account",
+  search: "/search",
+  errors: "/errors",
 } as const;
 
 export function resourceLocation(
   resource: keyof typeof resourcePaths,
-  connection = standaloneConnection,
+  connection?: string,
 ) {
-  return { to: resourcePaths[resource], params: { connection } };
+  return { to: resourcePaths[resource], search: { connection } };
 }
 export function sessionLocation(
   session: string | Parameters<typeof resourceHandle>[0],
   connection = standaloneConnection,
+  seq?: string,
 ) {
   return {
-    to: "/c/$connection/session/$sessionId" as const,
+    to: "/session/$sessionId" as const,
+    search: { connection, seq },
     params: {
-      connection,
       sessionId:
         typeof session === "string" ? session : resourceHandle(session),
     },
@@ -99,10 +100,11 @@ export function projectLocation(
 ) {
   return project
     ? {
-        to: "/c/$connection/project/$projectId" as const,
-        params: { connection, projectId: project },
+        to: "/project/$projectId" as const,
+        params: { projectId: project },
+        search: { connection },
       }
-    : resourceLocation("projects", connection);
+    : resourceLocation("projects");
 }
 export function memoryLocation(
   project: string | Parameters<typeof resourceHandle>[0],
@@ -113,12 +115,14 @@ export function memoryLocation(
     typeof project === "string" ? project : resourceHandle(project);
   return memory
     ? {
-        to: "/c/$connection/project/$projectId/memory/$memoryId" as const,
-        params: { connection, projectId, memoryId: memory },
+        to: "/project/$projectId/memory/$memoryId" as const,
+        params: { projectId, memoryId: memory },
+        search: { connection },
       }
     : {
-        to: "/c/$connection/project/$projectId/memory" as const,
-        params: { connection, projectId },
+        to: "/project/$projectId/memory" as const,
+        params: { projectId },
+        search: { connection },
       };
 }
 export function accountLocation(
@@ -127,8 +131,9 @@ export function accountLocation(
 ) {
   return account
     ? {
-        to: "/c/$connection/account/$accountId" as const,
-        params: { connection, accountId: account },
+        to: "/account/$accountId" as const,
+        params: { accountId: account },
+        search: { connection },
       }
     : resourceLocation("accounts", connection);
 }
@@ -151,23 +156,23 @@ export function taskLocation(
   if (projectId) {
     return taskId
       ? {
-          to: "/c/$connection/project/$projectId/task/$taskId" as const,
-          params: { connection, projectId, taskId },
-          search,
+          to: "/project/$projectId/task/$taskId" as const,
+          params: { projectId, taskId },
+          search: { connection, ...search },
         }
       : {
-          to: "/c/$connection/project/$projectId/task" as const,
-          params: { connection, projectId },
-          search,
+          to: "/project/$projectId/task" as const,
+          params: { projectId },
+          search: { connection, ...search },
         };
   }
   return taskId
     ? {
-        to: "/c/$connection/task/$taskId" as const,
-        params: { connection, taskId },
-        search,
+        to: "/task/$taskId" as const,
+        params: { taskId },
+        search: { connection, ...search },
       }
-    : { ...resourceLocation("tasks", connection), search };
+    : { to: "/task" as const, search: { connection, ...search } };
 }
 
 export function useResourceRoutes() {
@@ -175,9 +180,17 @@ export function useResourceRoutes() {
   return useMemo(
     () => ({
       resourceLocation: (resource: keyof typeof resourcePaths) =>
-        resourceLocation(resource, connection),
-      sessionLocation: (session: Parameters<typeof sessionLocation>[0]) =>
-        sessionLocation(session, connection),
+        resourceLocation(
+          resource,
+          resource === "sessions" || resource === "projects"
+            ? undefined
+            : connection,
+        ),
+      sessionLocation: (
+        session: Parameters<typeof sessionLocation>[0],
+        seq?: string,
+        target = connection,
+      ) => sessionLocation(session, target, seq),
       projectLocation: (project?: string, target = connection) =>
         projectLocation(project, target),
       memoryLocation: (

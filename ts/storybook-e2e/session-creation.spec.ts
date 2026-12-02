@@ -161,7 +161,7 @@ for (const width of [1280, 390]) {
       await expect(selected).toContainText(name);
       await expect(selected).toHaveAttribute(
         "href",
-        `/c/@local/session/new-${index}`,
+        `/session/new-${index}?connection=%40local`,
       );
       await page
         .getByRole("navigation", { name: "Preview history" })
