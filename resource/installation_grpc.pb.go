@@ -32,6 +32,8 @@ const (
 	InstallationService_SaveAgents_FullMethodName         = "/cxz.InstallationService/SaveAgents"
 	InstallationService_SaveDevcontainer_FullMethodName   = "/cxz.InstallationService/SaveDevcontainer"
 	InstallationService_SaveSharedFiles_FullMethodName    = "/cxz.InstallationService/SaveSharedFiles"
+	InstallationService_SaveSkills_FullMethodName         = "/cxz.InstallationService/SaveSkills"
+	InstallationService_SaveMcpServers_FullMethodName     = "/cxz.InstallationService/SaveMcpServers"
 	InstallationService_RenderDevcontainer_FullMethodName = "/cxz.InstallationService/RenderDevcontainer"
 	InstallationService_Diagnostics_FullMethodName        = "/cxz.InstallationService/Diagnostics"
 	InstallationService_Capture_FullMethodName            = "/cxz.InstallationService/Capture"
@@ -81,6 +83,11 @@ type InstallationServiceClient interface {
 	// installation applies, and the files it shares into each project.
 	SaveDevcontainer(ctx context.Context, in *SaveDevcontainerRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	SaveSharedFiles(ctx context.Context, in *SaveSharedFilesRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
+	// Manager to project: the skills and the MCP servers this project's
+	// sessions may see, already resolved. They land at the next agent start.
+	// A project's runtime answers these; a manager is the side that calls them.
+	SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
+	SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	// What a handle's devcontainer configuration renders to, merge order
 	// included. Read only.
 	RenderDevcontainer(ctx context.Context, in *RenderDevcontainerRequest, opts ...grpc.CallOption) (*RenderDevcontainerReply, error)
@@ -231,6 +238,26 @@ func (c *installationServiceClient) SaveSharedFiles(ctx context.Context, in *Sav
 	return out, nil
 }
 
+func (c *installationServiceClient) SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InstallationReceipt)
+	err := c.cc.Invoke(ctx, InstallationService_SaveSkills_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InstallationReceipt)
+	err := c.cc.Invoke(ctx, InstallationService_SaveMcpServers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *installationServiceClient) RenderDevcontainer(ctx context.Context, in *RenderDevcontainerRequest, opts ...grpc.CallOption) (*RenderDevcontainerReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RenderDevcontainerReply)
@@ -314,6 +341,11 @@ type InstallationServiceServer interface {
 	// installation applies, and the files it shares into each project.
 	SaveDevcontainer(context.Context, *SaveDevcontainerRequest) (*InstallationReceipt, error)
 	SaveSharedFiles(context.Context, *SaveSharedFilesRequest) (*InstallationReceipt, error)
+	// Manager to project: the skills and the MCP servers this project's
+	// sessions may see, already resolved. They land at the next agent start.
+	// A project's runtime answers these; a manager is the side that calls them.
+	SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error)
+	SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error)
 	// What a handle's devcontainer configuration renders to, merge order
 	// included. Read only.
 	RenderDevcontainer(context.Context, *RenderDevcontainerRequest) (*RenderDevcontainerReply, error)
@@ -372,6 +404,12 @@ func (UnimplementedInstallationServiceServer) SaveDevcontainer(context.Context, 
 }
 func (UnimplementedInstallationServiceServer) SaveSharedFiles(context.Context, *SaveSharedFilesRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSharedFiles not implemented")
+}
+func (UnimplementedInstallationServiceServer) SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveSkills not implemented")
+}
+func (UnimplementedInstallationServiceServer) SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveMcpServers not implemented")
 }
 func (UnimplementedInstallationServiceServer) RenderDevcontainer(context.Context, *RenderDevcontainerRequest) (*RenderDevcontainerReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method RenderDevcontainer not implemented")
@@ -640,6 +678,42 @@ func _InstallationService_SaveSharedFiles_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstallationService_SaveSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveSkillsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).SaveSkills(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_SaveSkills_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).SaveSkills(ctx, req.(*SaveSkillsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_SaveMcpServers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveMcpServersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).SaveMcpServers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_SaveMcpServers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).SaveMcpServers(ctx, req.(*SaveMcpServersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _InstallationService_RenderDevcontainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RenderDevcontainerRequest)
 	if err := dec(in); err != nil {
@@ -770,6 +844,14 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveSharedFiles",
 			Handler:    _InstallationService_SaveSharedFiles_Handler,
+		},
+		{
+			MethodName: "SaveSkills",
+			Handler:    _InstallationService_SaveSkills_Handler,
+		},
+		{
+			MethodName: "SaveMcpServers",
+			Handler:    _InstallationService_SaveMcpServers_Handler,
 		},
 		{
 			MethodName: "RenderDevcontainer",

@@ -1,10 +1,11 @@
-// Package skillconfig holds the installation's Agent Skills library and which
-// projects see each skill. A skill is a directory with a SKILL.md, read by both
+// Package skillconfig holds the installation's Agent Skills library and who
+// sees each skill. A skill is a directory with a SKILL.md, read by both
 // supported agents from their own config directory, so cxz stores one copy and
-// decides per project which ones are delivered.
+// decides which ones are delivered: by the installation's default, a project's
+// decision, and a session's, the narrowest winning.
 //
-// The library lives beside the other user-managed sources, under the share
-// directory, so `cxz share` edits it and nothing has to be uploaded.
+// The library is the manager's own (store.go), written and read through the
+// API.
 package skillconfig
 
 import (
@@ -30,6 +31,7 @@ const (
 	maxSkillFile   = 256 * 1024
 	filename       = "skills.json"
 	runtimeFile    = "skills-runtime.json"
+	planFile       = "skills-plan.json"
 )
 
 // The Agent Skills specification: lowercase alphanumerics and single hyphens,
@@ -38,6 +40,8 @@ var validName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 type Skill struct {
 	Description string `json:"description,omitempty"`
+	// Digest identifies the stored contents (see Digest).
+	Digest string `json:"digest,omitempty"`
 	// The default for projects that have not decided for themselves. New
 	// skills start off: a name and description are loaded into every session's
 	// context whether or not the skill is used.
@@ -47,14 +51,33 @@ type Skill struct {
 type Config struct {
 	Skills   map[string]Skill           `json:"skills"`
 	Projects map[string]map[string]bool `json:"projects,omitempty"`
+	// Sessions are sessions' own decisions, each with the project the session
+	// belongs to: a project's delivery has to carry what its sessions turned
+	// on, and forgetting a project forgets its sessions' decisions too.
+	Sessions map[string]SessionSkills `json:"sessions,omitempty"`
+}
+
+type SessionSkills struct {
+	Project string          `json:"project"`
+	Skills  map[string]bool `json:"skills"`
 }
 
 type Entry struct {
 	Name        string
 	Description string
+	Digest      string
 	// Set when this project decided for itself rather than inheriting.
-	Override  *bool
-	Effective bool
+	Override *bool
+	// Set when the session in view decided for itself.
+	SessionOverride *bool
+	Effective       bool
+}
+
+// Scope is whose view a listing answers with: the installation's defaults (both
+// empty), a project's, or one session's within its project.
+type Scope struct {
+	Project string
+	Session string
 }
 
 // Listing is the library as one scope sees it. Every operation returns one,
@@ -63,9 +86,6 @@ type Listing struct {
 	Entries []Entry
 	Message string
 }
-
-// Library is where the user keeps skill directories.
-func Library(root string) string { return filepath.Join(filemap.ShareDir(root), "skills") }
 
 func ValidateName(name string) error {
 	switch {
@@ -86,10 +106,7 @@ type frontmatter struct {
 	Description string `yaml:"description"`
 }
 
-// Read reports what a skill directory declares about itself, and refuses what
-// the specification refuses: the frontmatter's name has to match the directory
-// that holds it, so a skill cannot be delivered under a name it does not answer
-// to.
+// Read reports what a skill directory declares about itself.
 func Read(library, name string) (Skill, error) {
 	if err := ValidateName(name); err != nil {
 		return Skill{}, err
@@ -101,6 +118,13 @@ func Read(library, name string) (Skill, error) {
 	if err != nil {
 		return Skill{}, err
 	}
+	return parse(name, b)
+}
+
+// parse refuses what the specification refuses: the frontmatter's name has to
+// match the directory that holds it, so a skill cannot be delivered under a
+// name it does not answer to.
+func parse(name string, b []byte) (Skill, error) {
 	if len(b) > maxSkillFile {
 		return Skill{}, fmt.Errorf("SKILL.md exceeds %d KiB", maxSkillFile/1024)
 	}
@@ -153,16 +177,26 @@ func save(root string, c Config) error {
 	return core.WriteJSON(filepath.Join(root, filename), c)
 }
 
-// Resolve names the skills a project receives. A project's own decision wins
-// over the global default; with no decision it inherits.
-func (c Config) Resolve(project string) []string {
-	var out []string
-	for name, s := range c.Skills {
-		enabled := s.Enabled
-		if v, ok := c.Projects[project][name]; ok {
-			enabled = v
+// effective is one skill's answer in a scope: the session's own decision, else
+// its project's, else the installation's default.
+func (c Config) effective(name string, scope Scope) (on bool, project, session *bool) {
+	on = c.Skills[name].Enabled
+	if v, ok := c.Projects[scope.Project][name]; ok {
+		on, project = v, &v
+	}
+	if scope.Session != "" {
+		if v, ok := c.Sessions[scope.Session].Skills[name]; ok {
+			on, session = v, &v
 		}
-		if enabled {
+	}
+	return on, project, session
+}
+
+// Resolve names the skills a scope receives.
+func (c Config) Resolve(scope Scope) []string {
+	var out []string
+	for name := range c.Skills {
+		if on, _, _ := c.effective(name, scope); on {
 			out = append(out, name)
 		}
 	}
@@ -170,67 +204,126 @@ func (c Config) Resolve(project string) []string {
 	return out
 }
 
-func (c Config) View(project string) Listing {
+// scope fills in a session's project: a session is always seen within its own.
+func (c Config) scope(s Scope) Scope {
+	if s.Session != "" {
+		if v, ok := c.Sessions[s.Session]; ok && v.Project != "" {
+			s.Project = v.Project
+		}
+	}
+	return s
+}
+
+func (c Config) View(scope Scope) Listing {
+	scope = c.scope(scope)
 	r := Listing{Entries: []Entry{}}
 	for name, s := range c.Skills {
-		e := Entry{Name: name, Description: s.Description, Effective: s.Enabled}
-		if v, ok := c.Projects[project][name]; ok {
-			e.Override = &v
-			e.Effective = v
-		}
-		r.Entries = append(r.Entries, e)
+		on, project, session := c.effective(name, scope)
+		r.Entries = append(r.Entries, Entry{Name: name, Description: s.Description, Digest: s.Digest, Override: project, SessionOverride: session, Effective: on})
 	}
 	sort.Slice(r.Entries, func(i, j int) bool { return r.Entries[i].Name < r.Entries[j].Name })
 	return r
 }
 
-// Mappings describes where a project's skills are delivered. Both agents read
-// their skills from their own configuration directory, so one destination
-// serves either of them and no mapping needs an agent.
-func (c Config) Mappings(project string) []filemap.Mapping {
+// Plan is what a project runtime is told about who gets which skill: the
+// project's own set, and each of its sessions' decisions against it.
+type Plan struct {
+	Default  []string                   `json:"default"`
+	Sessions map[string]map[string]bool `json:"sessions,omitempty"`
+}
+
+func (c Config) Plan(project string) Plan {
+	p := Plan{Default: c.Resolve(Scope{Project: project})}
+	for id, s := range c.Sessions {
+		if s.Project != project || len(s.Skills) == 0 {
+			continue
+		}
+		if p.Sessions == nil {
+			p.Sessions = map[string]map[string]bool{}
+		}
+		decided := map[string]bool{}
+		for name, on := range s.Skills {
+			if _, ok := c.Skills[name]; ok {
+				decided[name] = on
+			}
+		}
+		p.Sessions[id] = decided
+	}
+	return p
+}
+
+// For names the skills one session gets.
+func (p Plan) For(session string) []string {
+	on := map[string]bool{}
+	for _, name := range p.Default {
+		on[name] = true
+	}
+	for name, v := range p.Sessions[session] {
+		on[name] = v
+	}
+	var out []string
+	for name, v := range on {
+		if v {
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Mappings describes what a project's delivery carries: every skill any of its
+// sessions may see. Both agents read their skills from their own configuration
+// directory, so one destination serves either of them and no mapping needs an
+// agent.
+func (c Config) Mappings(root, project string) []filemap.Mapping {
+	carried := map[string]bool{}
+	plan := c.Plan(project)
+	for _, name := range plan.Default {
+		carried[name] = true
+	}
+	for _, decided := range plan.Sessions {
+		for name, on := range decided {
+			if on {
+				carried[name] = true
+			}
+		}
+	}
+	names := make([]string, 0, len(carried))
+	for name := range carried {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	library, _ := filepath.Abs(Library(root))
 	var out []filemap.Mapping
-	for _, name := range c.Resolve(project) {
+	for _, name := range names {
 		out = append(out, filemap.Mapping{
-			// Slash-joined on purpose: the destination is a container path and
-			// the source is expanded by the manager, not by this machine.
-			Src: filemap.ShareVariable + "/skills/" + name,
+			Src: filepath.Join(library, name),
+			// Slash-joined on purpose: the destination is a container path.
 			Dst: "${AGENT_CONFIG_DIR}/skills/" + name,
 		})
 	}
 	return out
 }
 
-// List reports the library without changing it. project chooses whose view:
-// empty is the installation's own defaults.
-func List(root, project string) (Listing, error) {
+// List reports the library without changing it, as scope sees it.
+func List(root string, scope Scope) (Listing, error) {
 	c, err := Load(root)
 	if err != nil {
 		return Listing{}, err
 	}
-	return c.View(project), nil
+	return c.View(scope), nil
 }
 
-// Add registers a directory from the library. Registration is
-// installation-wide; project only chooses whose view comes back.
+// Add brings a skill in from the share directory (Import). Kept for clients
+// that registered skills by name before the library was the manager's.
 func Add(root, project, name string) (Listing, error) {
-	return edit(root, project, name, func(c *Config) (string, error) {
-		if _, ok := c.Skills[name]; !ok && len(c.Skills) >= MaxSkills {
-			return "", fmt.Errorf("installation already holds %d skills", MaxSkills)
-		}
-		s, err := Read(Library(root), name)
-		if err != nil {
-			return "", err
-		}
-		// Re-reading a registered skill refreshes its description without
-		// disturbing where it is already switched on.
-		s.Enabled = c.Skills[name].Enabled
-		c.Skills[name] = s
-		return name + " registered; enable it globally or for a project", nil
-	})
+	return Import(root, project, name)
 }
 
+// Remove deletes a skill: its registration, every decision about it, and its
+// stored files.
 func Remove(root, project, name string) (Listing, error) {
-	return edit(root, project, name, func(c *Config) (string, error) {
+	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
 		if err := c.registered(name); err != nil {
 			return "", err
 		}
@@ -238,13 +331,19 @@ func Remove(root, project, name string) (Listing, error) {
 		for _, p := range c.Projects {
 			delete(p, name)
 		}
-		return name + " removed from the library; its directory is untouched", nil
+		for _, s := range c.Sessions {
+			delete(s.Skills, name)
+		}
+		if err := os.RemoveAll(filepath.Join(Library(root), name)); err != nil {
+			return "", err
+		}
+		return name + " removed", nil
 	})
 }
 
 // SetDefault decides what a project sees when it has not decided for itself.
 func SetDefault(root, name string, enabled bool) (Listing, error) {
-	return edit(root, "", name, func(c *Config) (string, error) {
+	return edit(root, Scope{}, name, func(c *Config) (string, error) {
 		if err := c.registered(name); err != nil {
 			return "", err
 		}
@@ -260,7 +359,7 @@ func SetProject(root, project, name string, enabled bool) (Listing, error) {
 	if project == "" {
 		return Listing{}, fmt.Errorf("a project skill needs a project")
 	}
-	return edit(root, project, name, func(c *Config) (string, error) {
+	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
 		if err := c.registered(name); err != nil {
 			return "", err
 		}
@@ -282,13 +381,70 @@ func ClearProject(root, project, name string) (Listing, error) {
 	if project == "" {
 		return Listing{}, fmt.Errorf("inherit needs a project to restore")
 	}
-	return edit(root, project, name, func(c *Config) (string, error) {
+	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
 		delete(c.Projects[project], name)
 		if len(c.Projects[project]) == 0 {
 			delete(c.Projects, project)
 		}
 		return "", nil
 	})
+}
+
+// SetSession decides for one session, overriding its project's view. project
+// is the session's own, which the caller knows and this package does not.
+func SetSession(root, project, session, name string, enabled bool) (Listing, error) {
+	if project == "" || session == "" {
+		return Listing{}, fmt.Errorf("a session skill needs a session and its project")
+	}
+	return edit(root, Scope{Project: project, Session: session}, name, func(c *Config) (string, error) {
+		if err := c.registered(name); err != nil {
+			return "", err
+		}
+		if c.Sessions == nil {
+			c.Sessions = map[string]SessionSkills{}
+		}
+		s := c.Sessions[session]
+		s.Project = project
+		if s.Skills == nil {
+			s.Skills = map[string]bool{}
+		}
+		s.Skills[name] = enabled
+		c.Sessions[session] = s
+		return "", nil
+	})
+}
+
+// ClearSession drops a session's own decision so it follows its project again.
+func ClearSession(root, session, name string) (Listing, error) {
+	if session == "" {
+		return Listing{}, fmt.Errorf("inherit needs a session to restore")
+	}
+	return edit(root, Scope{Session: session}, name, func(c *Config) (string, error) {
+		s, ok := c.Sessions[session]
+		if !ok {
+			return "", nil
+		}
+		delete(s.Skills, name)
+		if len(s.Skills) == 0 {
+			delete(c.Sessions, session)
+		} else {
+			c.Sessions[session] = s
+		}
+		return "", nil
+	})
+}
+
+// ForgetSession drops everything a session decided; the session is gone.
+func ForgetSession(root, session string) error {
+	c, err := Load(root)
+	if err != nil {
+		return err
+	}
+	if _, ok := c.Sessions[session]; !ok {
+		return nil
+	}
+	delete(c.Sessions, session)
+	return save(root, c)
 }
 
 func (c Config) registered(name string) error {
@@ -301,7 +457,7 @@ func (c Config) registered(name string) error {
 // edit is the part every change shares: the name is valid, the config is read
 // and written once, and the view that comes back is the one the caller asked
 // for rather than the one the change happened to touch.
-func edit(root, project, name string, change func(*Config) (string, error)) (Listing, error) {
+func edit(root string, scope Scope, name string, change func(*Config) (string, error)) (Listing, error) {
 	if err := ValidateName(name); err != nil {
 		return Listing{}, err
 	}
@@ -316,7 +472,7 @@ func edit(root, project, name string, change func(*Config) (string, error)) (Lis
 	if err := save(root, c); err != nil {
 		return Listing{}, err
 	}
-	out := c.View(project)
+	out := c.View(scope)
 	out.Message = message
 	return out, nil
 }
@@ -367,19 +523,74 @@ func Delivered(b filemap.Bundle) []string {
 	return out
 }
 
-// ApplyRuntime brings a session's skills directory to what the project was
+// SavePlan keeps who gets which of the delivered skills. An empty plan is a
+// manager that sends none, and leaves every delivered skill to every session.
+func SavePlan(root string, raw []byte) error {
+	path := filepath.Join(root, planFile)
+	if len(raw) == 0 {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	var p Plan
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return fmt.Errorf("invalid skills plan: %w", err)
+	}
+	if err := os.MkdirAll(root, 0700); err != nil {
+		return err
+	}
+	return core.WriteJSON(path, p)
+}
+
+func loadPlan(root string) (*Plan, error) {
+	b, err := os.ReadFile(filepath.Join(root, planFile))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var p Plan
+	if err := json.Unmarshal(b, &p); err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// ApplyRuntime brings a session's skills directory to what that session was
 // last told to have. cxz owns that directory: the library is how a skill gets
-// there, so a name it did not deliver is one it delivered before and no longer
-// does, and it goes. Dot-prefixed entries are left alone -- that is where the
-// provider keeps its own skills.
-func ApplyRuntime(root, agent, config, home, workspace string) error {
+// there, so a name it does not deliver to this session is one it delivered
+// before and no longer does, and it goes. Dot-prefixed entries are left alone
+// -- that is where the provider keeps its own skills.
+func ApplyRuntime(root, session, agent, config, home, workspace string) error {
 	b, err := LoadRuntime(root)
 	if err != nil {
 		return err
 	}
+	plan, err := loadPlan(root)
+	if err != nil {
+		return err
+	}
 	keep := map[string]bool{}
-	for _, name := range Delivered(b) {
-		keep[name] = true
+	if plan == nil {
+		for _, name := range Delivered(b) {
+			keep[name] = true
+		}
+	} else {
+		for _, name := range plan.For(session) {
+			keep[name] = true
+		}
+		mine := filemap.Bundle{}
+		for _, f := range b.Files {
+			rest, ok := strings.CutPrefix(filepath.ToSlash(f.Dst), "${AGENT_CONFIG_DIR}/skills/")
+			name, _, _ := strings.Cut(rest, "/")
+			if ok && !keep[name] {
+				continue
+			}
+			mine.Files = append(mine.Files, f)
+		}
+		b = mine
 	}
 	dir := filepath.Join(config, "skills")
 	entries, err := os.ReadDir(dir)
@@ -404,10 +615,20 @@ func ForgetProject(root, project string) error {
 	if err != nil {
 		return err
 	}
-	if _, ok := c.Projects[project]; !ok {
+	changed := false
+	if _, ok := c.Projects[project]; ok {
+		delete(c.Projects, project)
+		changed = true
+	}
+	for id, s := range c.Sessions {
+		if s.Project == project {
+			delete(c.Sessions, id)
+			changed = true
+		}
+	}
+	if !changed {
 		return nil
 	}
-	delete(c.Projects, project)
 	return save(root, c)
 }
 
@@ -417,9 +638,15 @@ func MigrateProject(root, old, next string) error {
 	if err != nil {
 		return err
 	}
+	for id, s := range c.Sessions {
+		if s.Project == old {
+			s.Project = next
+			c.Sessions[id] = s
+		}
+	}
 	values, ok := c.Projects[old]
 	if !ok {
-		return nil
+		return save(root, c)
 	}
 	if c.Projects[next] == nil {
 		c.Projects[next] = map[string]bool{}

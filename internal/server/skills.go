@@ -63,8 +63,36 @@ func (s *Server) ClearProjectSkill(ctx context.Context, r *api.ClearProjectSkill
 	return s.manager.ClearProjectSkill(ctx, r)
 }
 
+func (s *Server) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillsReply, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.PutSkill(ctx, r)
+}
+
+func (s *Server) GetSkill(ctx context.Context, r *api.SkillGetInput) (*api.SkillFiles, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.GetSkill(ctx, r)
+}
+
+func (s *Server) SetSessionSkill(ctx context.Context, r *api.SessionSkillInput) (*api.SkillsReply, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.SetSessionSkill(ctx, r)
+}
+
+func (s *Server) ClearSessionSkill(ctx context.Context, r *api.ClearSessionSkillInput) (*api.SkillsReply, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.ClearSessionSkill(ctx, r)
+}
+
 // SyncSkills stores what the manager decided this project may see, for the
-// next agent launch to lay out. A manager has nothing to store: it is the
+// next agent launch to lay out: the skills, and which session gets which. A manager has nothing to store: it is the
 // caller, and answering here would mean an installation delivering to itself.
 func (s *Server) SyncSkills(ctx context.Context, r *api.SyncSkillsInput) (*api.Receipt, error) {
 	if s.manager != nil {
@@ -74,7 +102,12 @@ func (s *Server) SyncSkills(ctx context.Context, r *api.SyncSkillsInput) (*api.R
 	if err != nil {
 		return nil, err
 	}
-	err = skillconfig.SaveRuntime(s.root, b)
+	if err = skillconfig.SaveRuntime(s.root, b); err != nil {
+		return nil, err
+	}
+	// A manager that sends no plan clears the old one: every session then
+	// gets everything delivered, as before plans existed.
+	err = skillconfig.SavePlan(s.root, r.Plan)
 	return &api.Receipt{Status: "Skills saved for new agent launches"}, err
 }
 

@@ -188,12 +188,13 @@ piping into `yq` or a diff.
 ## Skills and MCP
 
 ```sh
-cxz skill list [--project PROJECT]
-cxz skill add NAME                          # register from ${CXZ_SHARE_DIR}/skills
+cxz skill list [--project PROJECT | --session SESSION]
+cxz skill add PATH                          # store a local directory with SKILL.md
+cxz skill get NAME [--to DIR]
 cxz skill remove NAME
-cxz skill enable NAME [--project PROJECT]
-cxz skill disable NAME [--project PROJECT]
-cxz skill inherit NAME --project PROJECT
+cxz skill enable NAME [--project PROJECT | --session SESSION]
+cxz skill disable NAME [--project PROJECT | --session SESSION]
+cxz skill inherit NAME (--project PROJECT | --session SESSION)
 
 cxz mcp list [--project PROJECT]
 cxz mcp add ID FILE
@@ -206,7 +207,8 @@ cxz mcp restart ID --project PROJECT --session SESSION
 ```
 
 Both follow the same shape: a global default, with an optional per-project override,
-and `inherit` to drop the override. See [skills](skills.md) and [MCP](mcp.md).
+and `inherit` to drop the override. Skills add a third, narrowest level, a
+session's own decision (`--session`). See [skills](skills.md) and [MCP](mcp.md).
 
 ## Auxiliary AI
 

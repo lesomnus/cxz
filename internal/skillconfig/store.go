@@ -1,0 +1,319 @@
+package skillconfig
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/lesomnus/cxz/internal/filemap"
+)
+
+// The library's contents are the manager's own, under its state, written and
+// read through the API. It used to be the share directory, edited in place on
+// the manager's host; that only ever worked where the editor and the manager
+// shared a filesystem, which a Docker installation's volume and a Kubernetes
+// manager's volume do not.
+
+// MaxFiles and MaxBytes bound one skill by what one delivery may carry, so a
+// skill that is accepted can always be delivered on its own.
+const (
+	MaxFiles = 512
+	MaxBytes = filemap.Limit
+	maxPath  = 256
+)
+
+// File is one file of a skill, its path relative to the skill's directory.
+type File struct {
+	Path       string
+	Data       []byte
+	Executable bool
+}
+
+// Library is where the manager keeps skill directories.
+func Library(root string) string { return filepath.Join(root, "skills") }
+
+// LegacyLibrary is where skills were kept before the manager owned them: the
+// share directory `cxz share` edits. Read only to bring them in.
+func LegacyLibrary(root string) string { return filepath.Join(filemap.ShareDir(root), "skills") }
+
+func validatePath(p string) error {
+	switch {
+	case p == "" || len(p) > maxPath:
+		return fmt.Errorf("skill file path must be 1-%d characters", maxPath)
+	case strings.ContainsAny(p, "\\\x00"):
+		return fmt.Errorf("skill file path %q must use / and no NUL", p)
+	case path.IsAbs(p) || path.Clean(p) != p:
+		return fmt.Errorf("skill file path %q must be relative and clean", p)
+	}
+	for _, part := range strings.Split(p, "/") {
+		if part == ".." || part == "." {
+			return fmt.Errorf("skill file path %q must stay inside the skill", p)
+		}
+	}
+	return nil
+}
+
+// Digest is the identity of a skill's contents: paths, executability and bytes,
+// independent of order. Equal digests are equal skills.
+func Digest(files []File) string {
+	sorted := append([]File(nil), files...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
+	h := sha256.New()
+	for _, f := range sorted {
+		h.Write([]byte(f.Path))
+		h.Write([]byte{0})
+		h.Write([]byte(strconv.FormatBool(f.Executable)))
+		h.Write([]byte{0})
+		h.Write([]byte(strconv.Itoa(len(f.Data))))
+		h.Write([]byte{0})
+		h.Write(f.Data)
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil))
+}
+
+// check refuses what cannot be stored or delivered, and reads what the skill
+// says about itself from its SKILL.md.
+func check(name string, files []File) (Skill, error) {
+	if err := ValidateName(name); err != nil {
+		return Skill{}, err
+	}
+	if len(files) == 0 {
+		return Skill{}, fmt.Errorf("%s has no files", name)
+	}
+	if len(files) > MaxFiles {
+		return Skill{}, fmt.Errorf("%s has more than %d files", name, MaxFiles)
+	}
+	total := 0
+	seen := map[string]bool{}
+	var skill []byte
+	for _, f := range files {
+		if err := validatePath(f.Path); err != nil {
+			return Skill{}, err
+		}
+		if seen[f.Path] {
+			return Skill{}, fmt.Errorf("%s lists %s twice", name, f.Path)
+		}
+		seen[f.Path] = true
+		total += len(f.Data)
+		if f.Path == "SKILL.md" {
+			skill = f.Data
+		}
+	}
+	// A file and a directory of the same name cannot both be written.
+	for p := range seen {
+		for dir := path.Dir(p); dir != "."; dir = path.Dir(dir) {
+			if seen[dir] {
+				return Skill{}, fmt.Errorf("%s has %s as both a file and a directory", name, dir)
+			}
+		}
+	}
+	if total > MaxBytes {
+		return Skill{}, fmt.Errorf("%s exceeds %d MiB", name, MaxBytes>>20)
+	}
+	if skill == nil {
+		return Skill{}, fmt.Errorf("%s has no SKILL.md", name)
+	}
+	return parse(name, skill)
+}
+
+// writeSkill replaces a skill's directory with files, all or nothing: the new
+// directory is complete before it takes the name.
+func writeSkill(root, name string, files []File) error {
+	library := Library(root)
+	if err := os.MkdirAll(library, 0700); err != nil {
+		return err
+	}
+	var suffix [6]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		return err
+	}
+	tag := hex.EncodeToString(suffix[:])
+	staging := filepath.Join(library, ".put-"+name+"-"+tag)
+	if err := os.MkdirAll(staging, 0700); err != nil {
+		return err
+	}
+	defer os.RemoveAll(staging)
+	for _, f := range files {
+		target := filepath.Join(staging, filepath.FromSlash(f.Path))
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+		mode := os.FileMode(0600)
+		if f.Executable {
+			mode = 0700
+		}
+		if err := os.WriteFile(target, f.Data, mode); err != nil {
+			return err
+		}
+	}
+	final := filepath.Join(library, name)
+	old := filepath.Join(library, ".old-"+name+"-"+tag)
+	if err := os.Rename(final, old); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Rename(staging, final); err != nil {
+		_ = os.Rename(old, final)
+		return err
+	}
+	return os.RemoveAll(old)
+}
+
+// readDir reads a skill directory back as files.
+func readDir(dir string) ([]File, error) {
+	var out []File
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("skill must contain regular files only: %s", p)
+		}
+		if len(out) >= MaxFiles {
+			return fmt.Errorf("skill has more than %d files", MaxFiles)
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(dir, p)
+		if err != nil {
+			return err
+		}
+		out = append(out, File{Path: filepath.ToSlash(rel), Data: b, Executable: info.Mode().Perm()&0111 != 0})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out, nil
+}
+
+// Put stores a skill whole, replacing what was under its name, and registers
+// it. A new skill starts off, as a registration always has; replacing one
+// keeps where it is switched on.
+func Put(root, project, name string, files []File) (Listing, error) {
+	s, err := check(name, files)
+	if err != nil {
+		return Listing{}, err
+	}
+	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
+		prev, existed := c.Skills[name]
+		if !existed && len(c.Skills) >= MaxSkills {
+			return "", fmt.Errorf("installation already holds %d skills", MaxSkills)
+		}
+		if err := writeSkill(root, name, files); err != nil {
+			return "", err
+		}
+		s.Enabled = prev.Enabled
+		s.Digest = Digest(files)
+		c.Skills[name] = s
+		if existed {
+			return name + " replaced", nil
+		}
+		return name + " stored; enable it globally, for a project or for a session", nil
+	})
+}
+
+// Get reads a stored skill back.
+func Get(root, name string) ([]File, string, error) {
+	if err := ValidateName(name); err != nil {
+		return nil, "", err
+	}
+	c, err := Load(root)
+	if err != nil {
+		return nil, "", err
+	}
+	if err := c.registered(name); err != nil {
+		return nil, "", err
+	}
+	files, err := readDir(filepath.Join(Library(root), name))
+	if err != nil {
+		return nil, "", err
+	}
+	return files, Digest(files), nil
+}
+
+// Import brings a skill from the share directory into the library: how
+// `cxz skill add NAME` keeps working for a skill written with `cxz share` on
+// the manager's own host.
+func Import(root, project, name string) (Listing, error) {
+	if err := ValidateName(name); err != nil {
+		return Listing{}, err
+	}
+	files, err := readDir(filepath.Join(LegacyLibrary(root), name))
+	if os.IsNotExist(err) || (err != nil && os.IsNotExist(unwrapPath(err))) {
+		return Listing{}, fmt.Errorf("%s has no SKILL.md", name)
+	}
+	if err != nil {
+		return Listing{}, err
+	}
+	return Put(root, project, name, files)
+}
+
+func unwrapPath(err error) error {
+	if pe, ok := err.(*fs.PathError); ok {
+		return pe.Err
+	}
+	return err
+}
+
+// MigrateLegacy copies registered skills that are only in the share directory
+// into the library, once, so delivery reads one place. It reports the names it
+// could not bring in; they stay registered and are not delivered until they are
+// stored again.
+func MigrateLegacy(root string) ([]string, error) {
+	c, err := Load(root)
+	if err != nil {
+		return nil, err
+	}
+	var failed []string
+	changed := false
+	for name, s := range c.Skills {
+		if _, err := os.Stat(filepath.Join(Library(root), name)); err == nil {
+			if s.Digest == "" {
+				if files, err := readDir(filepath.Join(Library(root), name)); err == nil {
+					s.Digest = Digest(files)
+					c.Skills[name] = s
+					changed = true
+				}
+			}
+			continue
+		}
+		files, err := readDir(filepath.Join(LegacyLibrary(root), name))
+		if err == nil {
+			if _, err = check(name, files); err == nil {
+				err = writeSkill(root, name, files)
+			}
+		}
+		if err != nil {
+			failed = append(failed, name)
+			continue
+		}
+		s.Digest = Digest(files)
+		c.Skills[name] = s
+		changed = true
+	}
+	if changed {
+		if err := save(root, c); err != nil {
+			return failed, err
+		}
+	}
+	sort.Strings(failed)
+	return failed, nil
+}

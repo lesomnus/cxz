@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/lesomnus/cxz/api"
@@ -12,38 +15,65 @@ import (
 )
 
 func skillCommand() *xli.Command {
-	c := &xli.Command{Name: "skill", Brief: "Manage the Agent Skills library and which projects see each skill", Handler: xli.OnRun(func(_ context.Context, c *xli.Command, _ xli.Next) error { return c.PrintHelp(c.Writer) })}
+	c := &xli.Command{Name: "skill", Brief: "Manage the installation's Agent Skills and who sees each one", Handler: xli.OnRun(func(_ context.Context, c *xli.Command, _ xli.Next) error { return c.PrintHelp(c.Writer) })}
 	brief := map[string]string{
 		"list":    "List the library and effective activation",
-		"add":     "Register a skill directory from ${CXZ_SHARE_DIR}/skills",
-		"remove":  "Remove a registration; the directory is kept",
-		"enable":  "Enable globally by default or for one project",
-		"disable": "Disable globally by default or for one project",
-		"inherit": "Restore a project's global default",
+		"add":     "Store a skill: a local directory with SKILL.md (or a name in the manager's ${CXZ_SHARE_DIR}/skills)",
+		"get":     "Download a stored skill into a directory",
+		"remove":  "Delete a skill from the library",
+		"enable":  "Enable by default, for one project, or for one session",
+		"disable": "Disable by default, for one project, or for one session",
+		"inherit": "Drop a project's or a session's own decision",
 	}
-	for _, op := range []string{"list", "add", "remove", "enable", "disable", "inherit"} {
-		command := &xli.Command{Name: op, Brief: brief[op], Flags: flg.Flags{mcpStringFlag("project", "Project ID or path (omit for global defaults)", "")}}
+	for _, op := range []string{"list", "add", "get", "remove", "enable", "disable", "inherit"} {
+		flags := flg.Flags{mcpStringFlag("project", "Project ID or path (omit for global defaults)", "")}
+		switch op {
+		case "list", "enable", "disable", "inherit":
+			flags = append(flags, mcpStringFlag("session", "Session alias or ID: decide for this session within its project", ""))
+		case "get":
+			flags = flg.Flags{mcpStringFlag("to", "Directory to write the skill into (default: ./NAME)", "")}
+		}
+		command := &xli.Command{Name: op, Brief: brief[op], Flags: flags}
 		if op != "list" {
-			command.Args = arg.Args{mcpStringArg("NAME", false)}
+			name := "NAME"
+			if op == "add" {
+				name = "PATH"
+			}
+			command.Args = arg.Args{mcpStringArg(name, false)}
 		}
 		command.Handler = xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
-			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 			defer cancel()
-			project := flg.MustGet[string](c, "project")
+			project, session, to := "", "", ""
+			if v, ok := flg.Get[string](c, "project"); ok {
+				project = v
+			}
+			if v, ok := flg.Get[string](c, "session"); ok {
+				session = v
+			}
+			if v, ok := flg.Get[string](c, "to"); ok {
+				to = v
+			}
 			name := ""
-			if c.Name != "list" {
+			switch c.Name {
+			case "list":
+			case "add":
+				name = arg.MustGet[string](c, "PATH")
+			default:
 				name = arg.MustGet[string](c, "NAME")
 			}
-			if c.Name == "inherit" && project == "" {
-				return fmt.Errorf("inherit needs a project to restore")
+			if c.Name == "inherit" && project == "" && session == "" {
+				return fmt.Errorf("inherit needs a project or a session to restore")
 			}
-			session := ""
 			client, closeClient, err := configConnect(ctx, c, &project, &session)
 			if err != nil {
 				return err
 			}
 			defer closeClient()
-			reply, err := callSkill(ctx, client, c.Name, project, name)
+			if c.Name == "get" {
+				return getSkill(ctx, c, client, name, to)
+			}
+			reply, err := callSkill(ctx, client, c.Name, project, session, name)
 			if err != nil {
 				return err
 			}
@@ -55,26 +85,116 @@ func skillCommand() *xli.Command {
 }
 
 // Each verb is its own call, and enable and disable split by scope rather than
-// by name: setting the installation's default and deciding for one project are
+// by name: the installation's default, a project's decision and a session's are
 // different decisions written to different places.
-func callSkill(ctx context.Context, client api.SessionsClient, op, project, name string) (*api.SkillsReply, error) {
+func callSkill(ctx context.Context, client api.SessionsClient, op, project, session, name string) (*api.SkillsReply, error) {
 	switch op {
 	case "list":
-		return client.GetSkills(ctx, &api.SkillsInput{Project: project})
+		return client.GetSkills(ctx, &api.SkillsInput{Project: project, Session: session})
 	case "add":
+		if info, err := os.Stat(name); err == nil && info.IsDir() {
+			in, err := readSkillDir(name)
+			if err != nil {
+				return nil, err
+			}
+			in.Project = project
+			return client.PutSkill(ctx, in)
+		}
+		// Not a local directory: a skill already in the manager's share
+		// directory, brought in by name.
 		return client.AddSkill(ctx, &api.SkillInput{Project: project, Name: name})
 	case "remove":
 		return client.RemoveSkill(ctx, &api.SkillInput{Project: project, Name: name})
 	case "enable", "disable":
 		on := op == "enable"
-		if project == "" {
-			return client.SetSkillDefault(ctx, &api.SkillDefaultInput{Name: name, Enabled: on})
+		switch {
+		case session != "":
+			return client.SetSessionSkill(ctx, &api.SessionSkillInput{Session: session, Name: name, Enabled: on})
+		case project != "":
+			return client.SetProjectSkill(ctx, &api.ProjectSkillInput{Project: project, Name: name, Enabled: on})
 		}
-		return client.SetProjectSkill(ctx, &api.ProjectSkillInput{Project: project, Name: name, Enabled: on})
+		return client.SetSkillDefault(ctx, &api.SkillDefaultInput{Name: name, Enabled: on})
 	case "inherit":
+		if session != "" {
+			return client.ClearSessionSkill(ctx, &api.ClearSessionSkillInput{Session: session, Name: name})
+		}
 		return client.ClearProjectSkill(ctx, &api.ClearProjectSkillInput{Project: project, Name: name})
 	}
 	return nil, fmt.Errorf("unknown skill command: %s", op)
+}
+
+// readSkillDir reads a skill directory as the manager stores it. The skill's
+// name is its directory's, which its SKILL.md has to declare; the manager
+// checks that and the limits, so this only refuses what it cannot send.
+func readSkillDir(dir string) (*api.SkillPutInput, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	in := &api.SkillPutInput{Name: filepath.Base(abs)}
+	err = filepath.WalkDir(abs, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("a skill holds regular files only: %s", path)
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(abs, path)
+		if err != nil {
+			return err
+		}
+		in.Files = append(in.Files, &api.SkillFile{Path: filepath.ToSlash(rel), Data: b, Executable: info.Mode().Perm()&0111 != 0})
+		return nil
+	})
+	return in, err
+}
+
+// getSkill writes a stored skill into a directory that does not exist yet, so
+// a download never mixes with what is already there.
+func getSkill(ctx context.Context, c *xli.Command, client api.SessionsClient, name, to string) error {
+	v, err := client.GetSkill(ctx, &api.SkillGetInput{Name: name})
+	if err != nil {
+		return err
+	}
+	if to == "" {
+		to = name
+	}
+	if _, err := os.Stat(to); err == nil {
+		return fmt.Errorf("%s already exists; choose another --to", to)
+	}
+	root, err := filepath.Abs(to)
+	if err != nil {
+		return err
+	}
+	for _, f := range v.Files {
+		target := filepath.Join(root, filepath.FromSlash(f.Path))
+		if rel, err := filepath.Rel(root, target); err != nil || !filepath.IsLocal(rel) {
+			return fmt.Errorf("refusing a file outside the skill: %s", f.Path)
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+		mode := os.FileMode(0600)
+		if f.Executable {
+			mode = 0700
+		}
+		if err := os.WriteFile(target, f.Data, mode); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintf(c.Writer, "%s (%d files, %s) -> %s\n", v.Name, len(v.Files), v.Digest, to)
+	return nil
 }
 
 func printSkills(c *xli.Command, r *api.SkillsReply) error {
@@ -82,7 +202,7 @@ func printSkills(c *xli.Command, r *api.SkillsReply) error {
 		fmt.Fprintln(c.Writer, r.Message)
 	}
 	if len(r.Entries) == 0 {
-		fmt.Fprintln(c.Writer, "No skills registered. Put a directory with SKILL.md in ${CXZ_SHARE_DIR}/skills and run cxz skill add <name>.")
+		fmt.Fprintln(c.Writer, "No skills stored. Run cxz skill add <directory with SKILL.md>.")
 		return nil
 	}
 	for _, e := range r.Entries {
@@ -90,9 +210,12 @@ func printSkills(c *xli.Command, r *api.SkillsReply) error {
 		if e.Effective {
 			state = "on"
 		}
-		if e.Override != nil {
+		switch {
+		case e.SessionOverride != nil:
+			state += " (session)"
+		case e.Override != nil:
 			state += " (project)"
-		} else {
+		default:
 			state += " (inherited)"
 		}
 		fmt.Fprintf(c.Writer, "%-24s %-16s %s\n", e.Name, state, e.Description)

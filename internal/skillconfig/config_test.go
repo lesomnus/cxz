@@ -9,9 +9,10 @@ import (
 	"github.com/lesomnus/cxz/internal/filemap"
 )
 
+// write puts a skill where `cxz share` would, for Add to import.
 func write(t *testing.T, root, name, body string) {
 	t.Helper()
-	dir := filepath.Join(Library(root), name)
+	dir := filepath.Join(LegacyLibrary(root), name)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,7 @@ func TestAProjectSeesOnlyWhatItEnabled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := c.Resolve("alpha"); len(got) != 0 {
+	if got := c.Resolve(Scope{Project: "alpha"}); len(got) != 0 {
 		t.Fatal("a newly registered skill reached a project on its own:", got)
 	}
 
@@ -57,13 +58,13 @@ func TestAProjectSeesOnlyWhatItEnabled(t *testing.T) {
 	}
 	c, _ = Load(root)
 	for project, want := range map[string]string{"alpha": "deploy,review", "beta": "", "gamma": "review"} {
-		if got := strings.Join(c.Resolve(project), ","); got != want {
+		if got := strings.Join(c.Resolve(Scope{Project: project}), ","); got != want {
 			t.Fatalf("%s resolved to %q, want %q", project, got, want)
 		}
 	}
 
 	// The view separates a project's own decision from what it inherits.
-	for _, e := range c.View("beta").Entries {
+	for _, e := range c.View(Scope{Project: "beta"}).Entries {
 		switch e.Name {
 		case "review":
 			if e.Override == nil || *e.Override || e.Effective {
@@ -80,7 +81,7 @@ func TestAProjectSeesOnlyWhatItEnabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, _ = Load(root)
-	if got := strings.Join(c.Resolve("beta"), ","); got != "review" {
+	if got := strings.Join(c.Resolve(Scope{Project: "beta"}), ","); got != "review" {
 		t.Fatalf("inherit did not restore the global default: %q", got)
 	}
 }
@@ -97,7 +98,7 @@ func TestDeliveryTargetsOneDirectoryForBothAgents(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, _ := Load(root)
-	m := c.Mappings("alpha")
+	m := c.Mappings(root, "alpha")
 	if len(m) != 1 || m[0].Dst != "${AGENT_CONFIG_DIR}/skills/review" || m[0].Agent != "" {
 		t.Fatalf("unexpected delivery: %+v", m)
 	}
@@ -126,14 +127,14 @@ func TestDisablingRemovesWhatWasDelivered(t *testing.T) {
 	deliver := func(project string) {
 		t.Helper()
 		c, _ := Load(root)
-		b, err := filemap.Snapshot(root, c.Mappings(project))
+		b, err := filemap.Snapshot(root, c.Mappings(root, project))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := SaveRuntime(root, b); err != nil {
 			t.Fatal(err)
 		}
-		if err := ApplyRuntime(root, "claude", config, t.TempDir(), t.TempDir()); err != nil {
+		if err := ApplyRuntime(root, "", "claude", config, t.TempDir(), t.TempDir()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -196,10 +197,10 @@ func TestADecisionCannotBeMadeByNamingAnother(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, _ := Load(root)
-	if got := strings.Join(c.Resolve("alpha"), ","); got != "review" {
+	if got := strings.Join(c.Resolve(Scope{Project: "alpha"}), ","); got != "review" {
 		t.Fatalf("a default overwrote a project's own decision: %q", got)
 	}
-	if got := strings.Join(c.Resolve("beta"), ","); got != "" {
+	if got := strings.Join(c.Resolve(Scope{Project: "beta"}), ","); got != "" {
 		t.Fatalf("a project that inherits did not follow the default: %q", got)
 	}
 
@@ -216,7 +217,7 @@ func TestADecisionCannotBeMadeByNamingAnother(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, _ = Load(root)
-	if got := strings.Join(c.Resolve("alpha"), ","); got != "" {
+	if got := strings.Join(c.Resolve(Scope{Project: "alpha"}), ","); got != "" {
 		t.Fatalf("alpha did not go back to inheriting: %q", got)
 	}
 }
@@ -225,7 +226,7 @@ func TestADecisionCannotBeMadeByNamingAnother(t *testing.T) {
 // every change, with the save skipped by checking the action string.
 func TestListingDoesNotCreateAConfig(t *testing.T) {
 	root := t.TempDir()
-	if _, err := List(root, "alpha"); err != nil {
+	if _, err := List(root, Scope{Project: "alpha"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, filename)); !os.IsNotExist(err) {

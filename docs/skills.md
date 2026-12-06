@@ -6,70 +6,82 @@ An [Agent Skill](https://agentskills.io/specification) is a directory holding a
 their own configuration directory, which cxz gives each session, so one library
 serves either of them and nothing has to be declared per provider.
 
-cxz stores the library once and decides per project which skills are delivered.
-A skill nobody enabled reaches nobody.
+cxz stores the library once per installation and decides who sees each skill:
+the installation's default, a project's decision, and a session's. A skill
+nobody enabled reaches nobody.
 
-## Where skills live
+## The library
 
-The library is under the share directory the installation already uses for
-user-managed sources:
-
-```
-${CXZ_SHARE_DIR}/skills/<name>/SKILL.md
-```
-
-`cxz share` edits files there, so a skill is written in place and never
-uploaded. `<name>` must match the `name` in the frontmatter — lowercase
-letters, digits and single hyphens — and `.system` is refused because Codex
-installs its own skills under that name.
-
-Registration reads the frontmatter and records the description:
+The manager keeps the library in its own state and it is written and read
+through the API, so it works the same on a Docker or a Kubernetes installation
+and from any client, on the manager's host or not:
 
 ```sh
-cxz skill add code-review          # register what is already in the library
-cxz skill list                     # global defaults
-cxz skill list --project web       # what that project sees, and why
+cxz skill add ./code-review        # store a local directory, replacing any skill of that name
+cxz skill get code-review --to ./x # download it
+cxz skill list                     # the installation's defaults
+cxz skill remove code-review       # delete it and every decision about it
 ```
 
-## Scope
+A skill is stored whole: `add` replaces what was under the name, and a file
+the new version does not have is gone. The name is the directory's, which the
+`name` in its frontmatter has to match: lowercase letters, digits and single
+hyphens. `.system` is refused because Codex installs its own skills under that
+name. A skill holds at most 512 files and 2 MiB, which is also what one delivery
+may carry.
 
-A skill has a global default and an optional per-project decision:
+Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
+tell whether it holds the same skill as an installation without reading it.
+
+`cxz skill add NAME`, with a name rather than a directory, brings in a skill
+from `${CXZ_SHARE_DIR}/skills/NAME` on the manager's own filesystem. That is
+where the library used to be; skills registered from there are copied into the
+manager's library the first time the manager starts after the change.
+
+## Who sees a skill
+
+Three levels, the narrowest winning:
 
 ```sh
-cxz skill enable code-review               # on wherever a project has not decided
-cxz skill disable code-review --project web  # this project opts out
-cxz skill enable deploy --project web        # this project opts in
-cxz skill inherit deploy --project web       # follow the global default again
+cxz skill enable code-review                        # the installation's default
+cxz skill disable code-review --project web         # this project decides
+cxz skill enable deploy --session tea               # this session decides, within its project
+cxz skill inherit deploy --session tea              # follow the project again
+cxz skill inherit code-review --project web         # follow the default again
+cxz skill list --session tea                        # what that session sees, and why
 ```
 
-`list` reports each skill as `on`/`off` with `(inherited)` or `(project)`, so a
-project's own decision is distinguishable from the default it follows.
+`list` reports each skill as `on`/`off` with `(inherited)`, `(project)` or
+`(session)`, so whose decision an answer is stays visible.
 
-**New registrations start disabled.** A skill's name and description are loaded
-into every session's context whether or not the skill is used, so switching one
-on everywhere is a decision rather than the default. Changing a global default
-affects only the projects still inheriting it.
+**New skills start disabled.** A skill's name and description are loaded into
+every session's context whether or not the skill is used, so switching one on
+everywhere is a decision rather than the default. Changing a default affects
+only those still inheriting it.
 
 ## Delivery
 
-The manager resolves the list for a project and pushes only those skills,
-alongside file mappings and MCP configuration, before a session is resumed or
-created. An unactivated skill costs the project nothing, not even the bytes.
-Delivery is bounded by the same budget as file mappings: 512 files and 2 MiB
-per project.
+Before a session is resumed or created, the manager pushes the project its
+skills alongside file mappings and MCP configuration: every skill any of the
+project's sessions may see, and a plan saying which session gets which. An
+unactivated skill costs the project nothing, not even the bytes. A change is
+also pushed to running projects at once.
 
-Skills land in the session's agent configuration directory at
+Each session's skills land in its agent configuration directory at
 `skills/<name>/`, with the executable bit preserved so `scripts/` runs. They
-apply at the **next agent start**, like the other pushed preferences; saving
-never restarts an agent.
+apply at the session's **next agent start**; saving never restarts an agent.
+Resuming a session keeps its conversation, so turning a skill on for a session
+is: decide, then restart that session.
 
-cxz owns that directory. A name it did not deliver is one it delivered before
-and no longer does, so it is removed — turning a skill off takes it away rather
-than leaving it behind. Dot-prefixed entries are left alone, which is where
-Codex keeps its own `.system` skills.
+cxz owns that directory. A name it does not deliver to the session is one it
+delivered before and no longer does, so it is removed — turning a skill off
+takes it away rather than leaving it behind. Dot-prefixed entries are left
+alone, which is where Codex keeps its own `.system` skills.
 
 A project runtime older than the manager does not know the push and is skipped
 rather than treated as a failure; the skills arrive when that runtime updates.
+One that knows the push but not the plan lays out every skill its project
+carries for every session.
 
 ## What this is not for
 
