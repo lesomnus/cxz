@@ -3026,6 +3026,10 @@ summary:hover {
 .editor-control-line {
   min-height: 1.5em;
 }
+.editor-control-line:not([data-empty]) .editor-line-end::after {
+  /* Bring the pilcrow's ink closer to the last character without advancing it. */
+  left: -0.1em;
+}
 .composer-editor[data-word-wrap="false"]
   :is(textarea, .editor-mirror, .editor-control-mirror) {
   white-space: pre;

@@ -1499,7 +1499,11 @@ export function ComposerEditor({
                       end: range.end - start,
                     }));
                   return (
-                    <div className="editor-control-line" key={index}>
+                    <div
+                      className="editor-control-line"
+                      data-empty={line.length === 0 || undefined}
+                      key={index}
+                    >
                       {controlCharacters(line, hidden)}
                       {index < lines.length - 1 && (
                         <ControlCharacter

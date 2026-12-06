@@ -61,6 +61,57 @@ for (const wordWrap of [true, false]) {
   });
 }
 
+test("line-end marks sit close to wrapped text and align with blank lines", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        "composer.wordWrap": true,
+        "composer.showControlCharacters": true,
+      }),
+    ),
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    "/iframe.html?id=conversation-composer--empty&viewMode=story",
+  );
+  const value =
+    "tenant A의 요청자가 teantn B에 대한 쿼리를 넣었을 때 라는건가? 그건 요청 검증에서 막혀야하는거 아닌가?\n\n";
+  const input = page.getByRole("textbox", { name: "Message", exact: true });
+  await input.fill(value);
+  await page.evaluate(() => document.fonts.ready);
+  const editor = page.locator(".composer-editor");
+  const marks = editor.locator(".editor-line-end");
+  await expect(marks).toHaveCount(2);
+  const placement = await editor.evaluate((element) => {
+    const line = element.querySelector(".editor-line")!;
+    const text = line.lastElementChild!.lastChild!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    range.setStart(text, text.textContent!.length - 1);
+    const last = range.getBoundingClientRect();
+    const [mark, blank] = element.querySelectorAll(".editor-line-end");
+    const bounds = mark.getBoundingClientRect();
+    return {
+      wrapped: bounds.top - line.getBoundingClientRect().top,
+      rowOffset: bounds.top - last.top,
+      markerInset:
+        bounds.left +
+        parseFloat(getComputedStyle(mark, "::after").left) -
+        last.right,
+      blankInset: parseFloat(getComputedStyle(blank, "::after").left),
+    };
+  });
+  expect(placement.wrapped).toBeGreaterThan(14);
+  expect(Math.abs(placement.rowOffset)).toBeLessThan(0.5);
+  expect(placement.markerInset).toBeLessThan(0);
+  expect(placement.markerInset).toBeGreaterThan(-3);
+  expect(placement.blankInset).toBe(0);
+  await expect(input).toHaveValue(value);
+});
+
 test("plain Korean drafts keep native text and caret together during composition", async ({
   page,
 }) => {
