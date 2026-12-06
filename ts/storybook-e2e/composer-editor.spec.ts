@@ -61,7 +61,7 @@ for (const wordWrap of [true, false]) {
   });
 }
 
-test("line-end marks sit close to wrapped text and align with blank lines", async ({
+test("line-end marks use the text layout when the control-character layer wraps differently", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -85,9 +85,13 @@ test("line-end marks sit close to wrapped text and align with blank lines", asyn
   const editor = page.locator(".composer-editor");
   const marks = editor.locator(".editor-line-end");
   await expect(marks).toHaveCount(2);
+  await expect(marks.first()).toHaveCSS("visibility", "visible");
+  await page.addStyleTag({
+    content: ".editor-control-mirror { letter-spacing: 0.6px; }",
+  });
   const placement = await editor.evaluate((element) => {
-    const line = element.querySelector(".editor-line")!;
-    const text = line.lastElementChild!.lastChild!;
+    const [line, empty] = element.querySelectorAll(".editor-line");
+    const text = line.lastElementChild!.firstChild!;
     const range = document.createRange();
     range.selectNodeContents(text);
     range.setStart(text, text.textContent!.length - 1);
@@ -101,14 +105,14 @@ test("line-end marks sit close to wrapped text and align with blank lines", asyn
         bounds.left +
         parseFloat(getComputedStyle(mark, "::after").left) -
         last.right,
-      blankInset: parseFloat(getComputedStyle(blank, "::after").left),
+      blankInset:
+        blank.getBoundingClientRect().left - empty.getBoundingClientRect().left,
     };
   });
   expect(placement.wrapped).toBeGreaterThan(14);
   expect(Math.abs(placement.rowOffset)).toBeLessThan(0.5);
-  expect(placement.markerInset).toBeLessThan(0);
-  expect(placement.markerInset).toBeGreaterThan(-3);
-  expect(placement.blankInset).toBe(0);
+  expect(Math.abs(placement.markerInset)).toBeLessThan(0.5);
+  expect(Math.abs(placement.blankInset)).toBeLessThan(0.5);
   await expect(input).toHaveValue(value);
 });
 

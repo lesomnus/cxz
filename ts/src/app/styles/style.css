@@ -1329,6 +1329,7 @@ pre {
   color: var(--shade-237);
 }
 .composer-editor {
+  --control-character-color: var(--shade-119);
   display: flex;
   position: relative;
   font-family: var(--ui-font-mono);
@@ -3018,7 +3019,6 @@ summary:hover {
   user-select: none;
 }
 .editor-control-mirror {
-  --control-character-color: var(--shade-119);
   position: relative;
   color: transparent;
   overflow-wrap: anywhere;
@@ -3026,9 +3026,9 @@ summary:hover {
 .editor-control-line {
   min-height: 1.5em;
 }
-.editor-control-line:not([data-empty]) .editor-line-end::after {
-  /* Bring the pilcrow's ink closer to the last character without advancing it. */
-  left: -0.1em;
+.editor-line-end {
+  /* Use the text mirror's line breaks, including when native text paints above it. */
+  visibility: visible;
 }
 .composer-editor[data-word-wrap="false"]
   :is(textarea, .editor-mirror, .editor-control-mirror) {
@@ -3042,6 +3042,8 @@ summary:hover {
 }
 
 .composer-send-ghost .editor-controls-surface,
-.composer-input[data-send-exiting] .editor-controls-surface {
+.composer-send-ghost .editor-line-end,
+.composer-input[data-send-exiting]
+  :is(.editor-controls-surface, .editor-line-end) {
   visibility: hidden;
 }

@@ -1373,6 +1373,9 @@ export function ComposerEditor({
                   (range) =>
                     range.start >= start && range.end <= start + line.length,
                 );
+                const lineEnd = showControls && index < lines.length - 1 && (
+                  <ControlCharacter className="editor-line-end" symbol="¶" />
+                );
                 let offset = start;
                 const parts = chips.flatMap((range) => {
                   const fragment = (
@@ -1425,6 +1428,7 @@ export function ComposerEditor({
                               block!.indent.length + block!.fence.length,
                             )}
                           </span>
+                          {lineEnd}
                         </span>
                         <div className="editor-code-controls">
                           <select
@@ -1474,6 +1478,7 @@ export function ComposerEditor({
                         <span aria-hidden="true">
                           {text(offset, start + line.length) ||
                             (line.length === 0 ? "\u200b" : "")}
+                          {lineEnd}
                         </span>
                       </>
                     )}
@@ -1499,20 +1504,8 @@ export function ComposerEditor({
                       end: range.end - start,
                     }));
                   return (
-                    <div
-                      className="editor-control-line"
-                      data-empty={line.length === 0 || undefined}
-                      key={index}
-                    >
+                    <div className="editor-control-line" key={index}>
                       {controlCharacters(line, hidden)}
-                      {index < lines.length - 1 && (
-                        <ControlCharacter
-                          className="editor-line-end"
-                          symbol="¶"
-                        >
-                          {"\u200b"}
-                        </ControlCharacter>
-                      )}
                       {!line && "\u200b"}
                     </div>
                   );
