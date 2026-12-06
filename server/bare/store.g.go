@@ -25,6 +25,8 @@ import (
 	rowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	session "github.com/lesomnus/cxz/internal/ent/session"
 	sessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
+	skill "github.com/lesomnus/cxz/internal/ent/skill"
+	skillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	task "github.com/lesomnus/cxz/internal/ent/task"
 	tasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	tenant "github.com/lesomnus/cxz/internal/ent/tenant"
@@ -397,6 +399,8 @@ type Scope interface {
 	OwedScope(ctx context.Context) (predicate.Owed, error)
 	RowSealScope(ctx context.Context) (predicate.RowSeal, error)
 	SessionReadScope(ctx context.Context) (predicate.SessionRead, error)
+	SkillScope(ctx context.Context) (predicate.Skill, error)
+	SkillActivationScope(ctx context.Context) (predicate.SkillActivation, error)
 	TaskScope(ctx context.Context) (predicate.Task, error)
 	TaskLinkScope(ctx context.Context) (predicate.TaskLink, error)
 }
@@ -465,6 +469,12 @@ func (Unscoped) RowSealScope(_ context.Context) (predicate.RowSeal, error) {
 	return nil, nil
 }
 func (Unscoped) SessionReadScope(_ context.Context) (predicate.SessionRead, error) {
+	return nil, nil
+}
+func (Unscoped) SkillScope(_ context.Context) (predicate.Skill, error) {
+	return nil, nil
+}
+func (Unscoped) SkillActivationScope(_ context.Context) (predicate.SkillActivation, error) {
 	return nil, nil
 }
 func (Unscoped) TaskScope(_ context.Context) (predicate.Task, error) {
@@ -853,6 +863,46 @@ func (ss Scopes) SessionReadScope(ctx context.Context) (predicate.SessionRead, e
 	return sessionread.And(ps...), nil
 }
 
+func (ss Scopes) SkillScope(ctx context.Context) (predicate.Skill, error) {
+	ps := make([]predicate.Skill, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.SkillScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return skill.And(ps...), nil
+}
+
+func (ss Scopes) SkillActivationScope(ctx context.Context) (predicate.SkillActivation, error) {
+	ps := make([]predicate.SkillActivation, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.SkillActivationScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return skillactivation.And(ps...), nil
+}
+
 func (ss Scopes) TaskScope(ctx context.Context) (predicate.Task, error) {
 	ps := make([]predicate.Task, 0, len(ss))
 	for _, s := range ss {
@@ -1028,7 +1078,7 @@ func ItemError(i int, err error) error {
 // is rendered for that dialect, not just what this server writes.
 //
 // That set is also what a soft erasure needs, so this is the whole
-// check. Account, AuthBinding, Connection, Holder, Project, Session, Task and TaskLink free the names they held when a row
+// check. Account, AuthBinding, Connection, Holder, Project, Session, Skill, SkillActivation, Task and TaskLink free the names they held when a row
 // is erased, which is a unique index covering only the rows that are
 // still there -- a partial index, and the dialects above are the ones
 // that have one. MySQL does not, and ent writes the annotation out for
@@ -1097,6 +1147,10 @@ func (s Server) Owed() resource.OwedServiceServer       { return OwedServiceServ
 func (s Server) RowSeal() resource.RowSealServiceServer { return RowSealServiceServer{Store: s.Store} }
 func (s Server) SessionRead() resource.SessionReadServiceServer {
 	return SessionReadServiceServer{Store: s.Store}
+}
+func (s Server) Skill() resource.SkillServiceServer { return SkillServiceServer{Store: s.Store} }
+func (s Server) SkillActivation() resource.SkillActivationServiceServer {
+	return SkillActivationServiceServer{Store: s.Store}
 }
 func (s Server) Task() resource.TaskServiceServer { return TaskServiceServer{Store: s.Store} }
 func (s Server) TaskLink() resource.TaskLinkServiceServer {

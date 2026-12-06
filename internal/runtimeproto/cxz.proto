@@ -97,26 +97,23 @@ service Sessions {
   rpc GetHistoryFloor(SessionRef) returns (HistoryFloorReply);
   rpc PutSecretFile(PutSecretFileInput) returns (SecretFileReply);
   rpc DeleteSecretFile(DeleteSecretFileInput) returns (SecretFileReply);
-  // The installation's Agent Skills library, and which projects see each
-  // skill. One method per decision rather than one with a verb: enabling a
-  // skill by default and enabling it for one project write to different
-  // places, and restoring a project's default has nowhere to put an on/off
-  // that would be ignored. So no request here can name one and mean another.
-  rpc GetSkills(SkillsInput) returns (SkillsReply);
-  rpc AddSkill(SkillInput) returns (SkillsReply);
-  rpc RemoveSkill(SkillInput) returns (SkillsReply);
-  rpc SetSkillDefault(SkillDefaultInput) returns (SkillsReply);
-  rpc SetProjectSkill(ProjectSkillInput) returns (SkillsReply);
-  rpc ClearProjectSkill(ClearProjectSkillInput) returns (SkillsReply);
-  // The library's contents, held by the manager: a skill is written whole and
-  // read back whole, so a client anywhere -- not only one on the manager's
-  // host -- can keep one.
-  rpc PutSkill(SkillPutInput) returns (SkillsReply);
+  // The installation's Agent Skills library, as records: what the Skill and
+  // SkillActivation entities are served from (server/lifecycle/skills.go). A
+  // project is its id and a session its runtime id here; the resource layer
+  // turns entity references into those.
+  rpc ListSkills(Empty) returns (SkillRecords);
+  // Store a skill whole, creating it or replacing its contents.
+  rpc PutSkill(SkillPutInput) returns (SkillPutReply);
+  rpc SetSkillEnabled(SkillEnabledInput) returns (SkillRecord);
+  rpc EraseSkill(SkillNameInput) returns (SkillRecord);
   rpc GetSkill(SkillGetInput) returns (SkillFiles);
-  // The session half, narrowest of the three: a session's own decision wins
-  // over its project's, which wins over the installation's default.
-  rpc SetSessionSkill(SessionSkillInput) returns (SkillsReply);
-  rpc ClearSessionSkill(ClearSessionSkillInput) returns (SkillsReply);
+  // A project's or a session's own decision: set by scope, changed by id,
+  // erased by either.
+  rpc SetSkillActivation(SkillActivationInput) returns (SkillActivationRecord);
+  rpc PatchSkillActivation(SkillActivationPatchInput) returns (SkillActivationRecord);
+  rpc EraseSkillActivation(SkillActivationEraseInput) returns (SkillActivationRecord);
+  // What one scope sees, and whose decision each answer is.
+  rpc ResolveSkills(SkillsInput) returns (SkillsReply);
   // Manager to project container: the skills this project is allowed to see,
   // already resolved. Resolving before the push is what keeps a library the
   // installation shares from arriving everywhere.
@@ -497,41 +494,48 @@ message HistoryPolicy {
 }
 message HistoryFloorReply { uint64 through = 1; }
 
-// project scopes the view that comes back: with one, each entry says what that
-// project sees and whether it decided for itself. Empty is the installation's
-// own defaults. A registration is installation-wide either way, so project on
-// an add or a remove only chooses whose view is reported back.
+// A scope: the installation's defaults (both empty), a project's, or one
+// session's within its own project.
 message SkillsInput { string project = 1; string session = 2; }
-message SkillInput { string project = 1; string name = 2; }
-message SkillDefaultInput { string name = 1; bool enabled = 2; }
-message ProjectSkillInput { string project = 1; string name = 2; bool enabled = 3; }
-message ClearProjectSkillInput { string project = 1; string name = 2; }
 message SkillEntry {
   string name = 1; string description = 2;
-  // Set only when this project decided for itself; absent means it inherits
-  // the installation's default, which is a different thing from agreeing with
-  // it.
+  // Set only when the project in view decided for itself.
   optional bool override = 3;
   bool effective = 4;
   // Set only when the session in view decided for itself.
   optional bool session_override = 5;
-  // The content's identity: equal digests are equal skills, so a client can
-  // tell whether it holds what the manager holds without reading either.
   string digest = 6;
 }
-message SkillsReply { repeated SkillEntry entries = 1; string message = 2; }
+message SkillsReply { repeated SkillEntry entries = 1; }
+message SkillRecord {
+  string id = 1; string name = 2; string description = 3; string digest = 4;
+  bool enabled = 5; int64 created_ms = 6; int64 updated_ms = 7;
+}
+// project is set on a session's decision too: the session's own project.
+message SkillActivationRecord {
+  string id = 1; string skill = 2; string project = 3; string session = 4;
+  bool enabled = 5; int64 created_ms = 6; int64 updated_ms = 7;
+}
+message SkillRecords { repeated SkillRecord skills = 1; repeated SkillActivationRecord activations = 2; }
+message SkillPutReply { SkillRecord skill = 1; bool created = 2; }
+message SkillEnabledInput { string name = 1; bool enabled = 2; }
+message SkillNameInput { string name = 1; }
+// A session's decision is made within its project, which the manager knows:
+// project may be left empty when session is set.
+message SkillActivationInput { string skill = 1; string project = 2; string session = 3; bool enabled = 4; }
+message SkillActivationPatchInput { string id = 1; bool enabled = 2; }
+// By id, or by skill and scope when id is empty.
+message SkillActivationEraseInput { string id = 1; string skill = 2; string project = 3; string session = 4; }
 // bundle carries every skill any session of the project may see; plan says
 // which of them each session gets (skillconfig.Plan, JSON). A runtime that
 // does not know plan lays out the whole bundle.
 message SyncSkillsInput { bytes bundle = 1; bytes plan = 2; }
 // A file of a skill: path is relative to the skill's directory, slash-separated.
 message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
-// put replaces the skill whole. project only chooses whose view comes back.
-message SkillPutInput { string project = 1; string name = 2; repeated SkillFile files = 3; }
+// Replaces the skill whole.
+message SkillPutInput { string name = 1; repeated SkillFile files = 2; }
 message SkillGetInput { string name = 1; }
 message SkillFiles { string name = 1; string digest = 2; repeated SkillFile files = 3; }
-message SessionSkillInput { string session = 1; string name = 2; bool enabled = 3; }
-message ClearSessionSkillInput { string session = 1; string name = 2; }
 
 // handle is not a key to a row: it may be a directory inside a workspace
 // rather than the workspace itself -- a .devcontainer directory is exactly

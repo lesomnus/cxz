@@ -1024,7 +1024,7 @@ func (s *Server) Watch(r *api.WatchRequest, stream grpc.ServerStreamingServer[ap
 	}
 }
 
-// These four have no entity behind them, so the generated
+// These have no entity behind them, so the generated
 // `resource.RegisterServer` does not know about them and the stack is asked for
 // the layer that answers them. See docs/plans/service-boundaries.md.
 func registerInstallation(g grpc.ServiceRegistrar, resources resource.Server) {
@@ -1033,7 +1033,6 @@ func registerInstallation(g grpc.ServiceRegistrar, resources resource.Server) {
 		return
 	}
 	resource.RegisterInstallationServiceServer(g, layer.Installation())
-	resource.RegisterSkillServiceServer(g, layer.Skill())
 	resource.RegisterMcpServerServiceServer(g, layer.McpServer())
 	resource.RegisterMcpConnectionServiceServer(g, layer.McpConnection())
 	if notifications := layer.Notifications(); notifications != nil {

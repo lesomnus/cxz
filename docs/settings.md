@@ -42,8 +42,8 @@ sessions. `cxz edit share PATH` opens one, creating parent directories as needed
 Reference it as `${CXZ_SHARE_DIR}` in a mapping source.
 
 The [skills](skills.md) library used to live here, under
-`${CXZ_SHARE_DIR}/skills/`; it is now the manager's own, written through the
-API, and `cxz skill add NAME` still brings a skill in from here.
+`${CXZ_SHARE_DIR}/skills/`. It is now the manager's own, written through the
+API; skills registered from here are copied in once when the manager starts.
 
 ## File mappings
 

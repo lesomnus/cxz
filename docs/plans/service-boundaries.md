@@ -270,6 +270,22 @@ message SkillEnableRequest { string name = 1; string in = 2; bool enabled = 3; }
 등록하면서 프로젝트를 "쓰는 대상"의 자리에 받았다. 지금은 `Add(name, in)`이고 `in`은
 "어느 프로젝트의 시야로 답할지"다 — 이름이 그렇게 읽히고, 주석이 그렇게 적혀 있다.
 
+#### 갱신 (2026-12): 스킬은 엔티티가 됐다
+
+위 결정을 스킬에 대해서는 뒤집었다. 그 사이 스킬의 진실이 "사람이 share 폴더에 쓰는 디렉터리"에서 "매니저가 소유하고 API로만 쓰는 저장소"로 바뀌었다. 그러면서 이 절의 전제가 둘 다 약해졌다:
+
+- **파일 중심이 아니게 됐다.** 내용은 매니저 state(`<root>/skills/<name>/`)에 API로 들어온다. 그러니 생성·교체·삭제·조회가 정확히 엔티티의 일이다. 이름도 그쪽이 맞다: `Erase`(완전 삭제), `Patch`(교체, 기본값), `Add`(생성). 이전 `Remove`·`SetDefault`·`Add`(가져오기)는 payday의 같은 이름과 뜻이 달랐다.
+- **결정이 세 단계가 됐다.** 설치본 기본, 프로젝트, 세션. 결정 하나가 레코드이고 지우면 상속이다. `SkillActivation`의 `Add`/`Patch`/`Erase`가 그것이다. 시야는 `SkillService.Resolve`가 답한다.
+- **웹 UI가 `Watch`를 원한다.**
+
+§5가 짚은 비용은 이렇게 치렀다:
+
+- **식별자.** `skills.json`이 스킬과 결정마다 `pdid` id(도메인 19, 20)와 시각을 들고 있다. 예전 맵 형식은 읽을 때 레코드로 바뀐다.
+- **자동 흐름.** `Layer`가 두 서비스의 메서드를 전부 직접 구현한다(`server/lifecycle/skills.go`). 생성된 테이블(`skill`, `skill_activation`)은 존재하지만 읽히지도 쓰이지도 않는다. `Apply`는 `Unimplemented`를 명시적으로 답한다.
+- **Watch.** 이 layer를 거친 변경은 RPC 이름과 함께 바로 알리고, 다른 경로의 변경(세션 삭제가 그 세션의 결정을 가져가는 것)은 몇 초마다 다시 읽어 찾는다.
+
+저장 위치는 그대로 매니저의 파일이다 — 바뀐 것은 계약뿐이다. `McpServerService`는 이 절의 결정대로 남아 있다.
+
 ### 6.4 행이 아닌 것: `Installation`
 
 엔진 7개, 진단 2개, 보존 3개, `InspectForeign`, `AuxConfig`/`AuxSetConfig`, 설정

@@ -60,6 +60,8 @@ type shared struct {
 	runtime        Runtime
 	observe        *observe.Log
 	notifications  *notificationState
+	// skills tells this layer's skill watchers what changed (skills.go).
+	skills skillHub
 }
 
 // Reconcile is a low-frequency safety net for changes made outside cxz.

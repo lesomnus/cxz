@@ -35,6 +35,8 @@ import (
 	entRowSeal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	entSession "github.com/lesomnus/cxz/internal/ent/session"
 	entSessionRead "github.com/lesomnus/cxz/internal/ent/sessionread"
+	entSkill "github.com/lesomnus/cxz/internal/ent/skill"
+	entSkillActivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	entTask "github.com/lesomnus/cxz/internal/ent/task"
 	entTaskLink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	entTenant "github.com/lesomnus/cxz/internal/ent/tenant"
@@ -124,6 +126,8 @@ const (
 	RowSealDomain                   pdid.Domain = 255 // "row-seal"
 	SessionDomain                   pdid.Domain = 8   // "session"
 	SessionReadDomain               pdid.Domain = 17  // "session-read"
+	SkillDomain                     pdid.Domain = 19  // "skill"
+	SkillActivationDomain           pdid.Domain = 20  // "skill-activation"
 	TaskDomain                      pdid.Domain = 11  // "task"
 	TaskLinkDomain                  pdid.Domain = 13  // "task-link"
 	TenantDomain                    pdid.Domain = 1   // "tenant"
@@ -147,6 +151,8 @@ func init() {
 	pdid.Register("cxz.RowSeal", RowSealDomain, "row-seal")
 	pdid.Register("cxz.Session", SessionDomain, "session")
 	pdid.Register("cxz.SessionRead", SessionReadDomain, "session-read")
+	pdid.Register("cxz.Skill", SkillDomain, "skill")
+	pdid.Register("cxz.SkillActivation", SkillActivationDomain, "skill-activation")
 	pdid.Register("cxz.Task", TaskDomain, "task")
 	pdid.Register("cxz.TaskLink", TaskLinkDomain, "task-link")
 	pdid.Register("cxz.Tenant", TenantDomain, "tenant")
@@ -174,6 +180,8 @@ var Domains = map[string]pdid.Domain{
 	"cxz.RowSeal":                   RowSealDomain,
 	"cxz.Session":                   SessionDomain,
 	"cxz.SessionRead":               SessionReadDomain,
+	"cxz.Skill":                     SkillDomain,
+	"cxz.SkillActivation":           SkillActivationDomain,
 	"cxz.Task":                      TaskDomain,
 	"cxz.TaskLink":                  TaskLinkDomain,
 	"cxz.Tenant":                    TenantDomain,
@@ -210,6 +218,8 @@ var IndexRenames = []rename.Index{
 	{Table: "project", From: "project_date_created_id", To: "project_page"},
 	{Table: "session", From: "session_date_created_id", To: "session_page"},
 	{Table: "sessionread", From: "sessionread_reader_id_session_id", To: "sessionread_reader_session"},
+	{Table: "skill", From: "skill_name_id", To: "skill_page"},
+	{Table: "skillactivation", From: "skillactivation_date_created_id", To: "skillactivation_page"},
 	{Table: "task", From: "task_date_created_id", To: "task_page"},
 	{Table: "tasklink", From: "tasklink_date_created_id", To: "tasklink_page"},
 	{Table: "tenant", From: "tenant_date_created_id", To: "tenant_page"},
@@ -359,6 +369,16 @@ func (wall) SessionScope(ctx context.Context) (predicate.Session, error) {
 
 // SessionReadScope: declared `global`, so it is not behind the wall at all.
 func (wall) SessionReadScope(ctx context.Context) (predicate.SessionRead, error) {
+	return nil, nil
+}
+
+// SkillScope: declared `global`, so it is not behind the wall at all.
+func (wall) SkillScope(ctx context.Context) (predicate.Skill, error) {
+	return nil, nil
+}
+
+// SkillActivationScope: declared `global`, so it is not behind the wall at all.
+func (wall) SkillActivationScope(ctx context.Context) (predicate.SkillActivation, error) {
 	return nil, nil
 }
 
@@ -4190,6 +4210,770 @@ func filterSessionRead(f *resource.SessionReadFilter) (predicate.SessionRead, er
 	return entSessionRead.And(ps...), nil
 }
 
+type sinkSkill struct {
+	resource.SkillServiceServer
+	store  bare.Store
+	w      *watch.Watch
+	namer  slug.Namer
+	joined bool
+}
+
+func (s Sink) Skill() resource.SkillServiceServer {
+	return sinkSkill{s.Server.Skill(), s.Server.Store, s.w, s.namer, s.joined}
+}
+
+// Erase forgets what the transaction was told about the row, before it is
+// erased: whether a frame may see it, and where a walk from it arrives.
+// Neither is true of a row that is gone, nor of another put under its
+// key. See [seen.Forget].
+func (s sinkSkill) Erase(ctx context.Context, req *resource.SkillRef) (*resource.SkillEraseResponse, error) {
+	seen.Forget(s.store.Db.Driver(), "Skill", req)
+
+	return s.SkillServiceServer.Erase(ctx, req)
+}
+
+// Apply forgets what the transaction was told about the row, before it is
+// written: a document may move it to a set the caller cannot see. See
+// [seen.Forget].
+func (s sinkSkill) Apply(ctx context.Context, req *resource.SkillApplyRequest) (*resource.Skill, error) {
+	seen.Forget(s.store.Db.Driver(), "Skill", req.GetRef())
+
+	return s.SkillServiceServer.Apply(ctx, req)
+}
+
+// Patch forgets what the transaction was told about the row, before it is
+// written; see [sinkSkill.Apply].
+func (s sinkSkill) Patch(ctx context.Context, req *resource.SkillPatchRequest) (*resource.Skill, error) {
+	seen.Forget(s.store.Db.Driver(), "Skill", req.GetRef())
+
+	return s.SkillServiceServer.Patch(ctx, req)
+}
+
+// orderSkill is how Skills come back.
+//
+// The last column is the key, and it is not decoration: a cursor cannot
+// tell apart two rows equal in every column of the order, so the page after
+// the first of them either repeats the second or skips it. Rows written by
+// one request are stamped a moment apart at best.
+var orderSkill = []sqlpage.Order{
+	{Column: entSkill.FieldName, Desc: false},
+	{Column: entSkill.FieldId, Desc: false},
+}
+
+func afterSkill(v string, by []sqlpage.Order, tag string) (func(*sql.Selector), error) {
+	var (
+		at0 string
+		at1 uuid.UUID
+	)
+	if err := pdAfter(v, tag, &at0, &at1); err != nil {
+		return nil, err
+	}
+
+	return sqlpage.After(by, []any{at0, at1})
+}
+
+func nextSkill(last *ent.Skill, tag string) (string, error) {
+	return pdNext(tag, last.Name, last.Id)
+}
+
+// orderBySkill is an order as ent orders a query by it.
+func orderBySkill(by []sqlpage.Order) []entSkill.OrderOption {
+	out := make([]entSkill.OrderOption, len(by))
+	for i, o := range by {
+		if o.Desc {
+			out[i] = sql.OrderByField(o.Column, sql.OrderDesc()).ToFunc()
+			continue
+		}
+
+		out[i] = sql.OrderByField(o.Column).ToFunc()
+	}
+
+	return out
+}
+
+const (
+	// SkillPageSize is what a request that did not say gets, and
+	// SkillPageLimit is the most it gets however loudly it asks.
+	SkillPageSize  = 100
+	SkillPageLimit = 500
+
+	// SkillFilterLimit is how many filters one request may carry. Each is a
+	// predicate in the same query, so it is what says how much of the
+	// database a request may ask to read -- and it is refused rather than
+	// clamped, because dropping half the filters would answer a question
+	// nobody asked.
+	SkillFilterLimit = 32
+)
+
+// List answers with the Skills that match any of the given filters, or with
+// every one there is if the request named none, a page at a time.
+func (s sinkSkill) List(ctx context.Context, req *resource.SkillListRequest) (*resource.SkillListResponse, error) {
+	q := s.store.Db.Skill.Query()
+
+	// Through the same narrowing every generated read goes through, and not
+	// by asking the scope alone: what narrows a read is the wall today and
+	// the wall and something else tomorrow, and a list that reached past it
+	// would be the one read that missed the something else.
+	if p, err := bare.SkillNarrow(ctx, s.store.Scope, nil); err != nil {
+		return nil, err
+	} else if p != nil {
+		q.Where(p)
+	}
+
+	if fs := req.GetFilters(); len(fs) > 0 {
+		if len(fs) > SkillFilterLimit {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"filters: %d of them, and %d is the most one list carries", len(fs), SkillFilterLimit)
+		}
+
+		ps := make([]predicate.Skill, 0, len(fs))
+		for i, f := range fs {
+			p, err := filterSkill(f)
+			if err != nil {
+				return nil, status.Errorf(codes.InvalidArgument, "filters[%d]: %s", i, err)
+			}
+
+			ps = append(ps, p)
+		}
+
+		q.Where(entSkill.Or(ps...))
+	}
+
+	// Which order, and which way: one the schema declared, and never one a
+	// request makes up, since an order is a walk of an index.
+	by, after, next, tag := orderSkill, afterSkill, nextSkill, ""
+	if req.GetReverse() {
+		// The same index, walked from the other end.
+		by, tag = pdReverse(by), tag+"/reverse"
+	}
+
+	if v := req.GetAfter(); v != "" {
+		p, err := after(v, by, tag)
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "after: %s", err)
+		}
+
+		q.Where(p)
+	}
+
+	// One row more than the page, which is how "is there another" is answered
+	// without a second query and without a count. The extra is dropped before
+	// the answer is built; it was only ever asked for to see whether it was
+	// there -- so a full last page answers with no cursor rather than sending
+	// the caller back for an empty one.
+	size := sqlpage.Size(int(req.GetSize()), SkillPageSize, SkillPageLimit)
+	us, err := q.Order(orderBySkill(by)...).Limit(size + 1).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	more := len(us) > size
+	if more {
+		us = us[:size]
+	}
+
+	items := make([]*resource.Skill, len(us))
+	for i, u := range us {
+		items[i] = u.Proto()
+	}
+
+	res := resource.SkillListResponse_builder{Items: items}.Build()
+	if more {
+		v, err := next(us[len(us)-1], tag)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "next: %s", err)
+		}
+
+		res.SetNext(v)
+	}
+
+	return res, nil
+}
+
+// filterSkill turns one filter into the predicate that selects what it
+// names. Naming nothing is refused, since the request asked for "these" and
+// did not say which.
+func filterSkill(f *resource.SkillFilter) (predicate.Skill, error) {
+	ps := make([]predicate.Skill, 0, 1)
+	if f.HasRef() {
+		p, err := bare.SkillPick(f.GetRef())
+		if err != nil {
+			return nil, err
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "a filter that names nothing")
+	}
+
+	return entSkill.And(ps...), nil
+}
+
+// SkillService is the prefix of every Rpc of that service, which is how a
+// change is known to be about a Skill. A service is named for the entity it
+// is about, so the name carries it.
+var SkillService = watch.ServiceOf(resource.SkillService_Get_FullMethodName)
+
+// Watch answers with the Skills this caller may see, as they are now and as
+// they change.
+//
+// What is sent is **state and never a delta**, which is what makes a stream
+// that missed something still correct: the next item about a row carries the
+// whole of it, so a client converges rather than replays. It is also what
+// makes the first message safe to duplicate against the ones after it.
+func (s sinkSkill) Watch(req *resource.SkillWatchRequest, out grpc.ServerStreamingServer[resource.SkillWatchResponse]) error {
+	ctx := out.Context()
+
+	// A watch with no filters is the whole table, forever. It is the one
+	// shape that has no cap at all, so it is the one shape refused.
+	fs := req.GetFilters()
+	switch {
+	case len(fs) == 0:
+		return status.Error(codes.InvalidArgument,
+			"filters: a watch says which rows it is about; one that says nothing is the whole table, for as long as it is open")
+	case len(fs) > SkillFilterLimit:
+		return status.Errorf(codes.InvalidArgument,
+			"filters: %d of them, and %d is the most one watch carries", len(fs), SkillFilterLimit)
+	}
+
+	// Resolved before anything is subscribed to, so a name that names
+	// nothing is an answer rather than a stream that quietly watches none.
+	watching, err := s.watchSkillKeys(ctx, fs)
+	if err != nil {
+		return err
+	}
+
+	var snapshot func(watch.Seen) error
+	if !req.GetSkipSnapshot() {
+		snapshot = func(sent watch.Seen) error { return s.watchNow(ctx, req, out, sent) }
+	}
+
+	if s.w == nil {
+		return status.Error(codes.Unimplemented,
+			"this deployment publishes no changes; see WithWatch")
+	}
+
+	return watch.Stream(ctx, s.w, SkillService, snapshot,
+		func(ks map[pdid.Id]string, sent watch.Seen) error {
+			items := make([]*resource.SkillWatchItem, 0, len(ks))
+			for k, action := range ks {
+				u, err := s.watchRead(ctx, watching, k)
+				if err != nil {
+					return err
+				}
+				if u == nil && !sent[k] {
+					// Not theirs, or not what they asked for, and they
+					// have never been told about it. A row that never
+					// matched is not news.
+					continue
+				}
+
+				sent[k] = u != nil
+				items = append(items, resource.SkillWatchItem_builder{
+					Id:     k.Bytes(),
+					Value:  u,
+					Action: action,
+				}.Build())
+			}
+			if len(items) == 0 {
+				return nil
+			}
+
+			return out.Send(resource.SkillWatchResponse_builder{Items: items}.Build())
+		})
+}
+
+// watchNow sends what matches right now, through the same List a caller
+// would have called -- so what a stream begins with and what a list answers
+// cannot disagree, and a client does not have to do both and race them.
+func (s sinkSkill) watchNow(
+	ctx context.Context, req *resource.SkillWatchRequest, out grpc.ServerStreamingServer[resource.SkillWatchResponse],
+	sent watch.Seen,
+) error {
+	after := ""
+	for {
+		res, err := s.List(ctx, resource.SkillListRequest_builder{
+			Filters: req.GetFilters(),
+			After:   after,
+		}.Build())
+		if err != nil {
+			return err
+		}
+
+		items := make([]*resource.SkillWatchItem, 0, len(res.GetItems()))
+		for _, u := range res.GetItems() {
+			k, err := pdid.From(u.GetId())
+			if err != nil {
+				return err
+			}
+
+			sent[k] = true
+			// No action: this is not something anybody asked for, it is
+			// what is already there.
+			items = append(items, resource.SkillWatchItem_builder{Id: u.GetId(), Value: u}.Build())
+		}
+		if len(items) > 0 {
+			if err := out.Send(resource.SkillWatchResponse_builder{Items: items}.Build()); err != nil {
+				return err
+			}
+		}
+
+		if after = res.GetNext(); after == "" {
+			return nil
+		}
+	}
+}
+
+// watchRead answers with the row as it is now, or nil when it is no longer
+// one this caller may see -- erased, walled off, or no longer matching what
+// they asked for. The three are deliberately indistinguishable to a caller:
+// a stream that told them apart would be saying which rows stopped being
+// theirs, which is the thing the wall is for.
+//
+// The Get is what keeps the wall out of this file. It goes through the same
+// server every other read does, with the context of the caller who asked, so
+// a row they may not see comes back NotFound and is never sent.
+func (s sinkSkill) watchRead(
+	ctx context.Context, watching []pdid.Id, k pdid.Id,
+) (*resource.Skill, error) {
+	// Not one of the rows this stream is about. Asked before the read, so a
+	// busy table costs a stream nothing for the rows it does not watch.
+	if !slices.Contains(watching, k) {
+		return nil, nil
+	}
+
+	v, err := s.Get(ctx, resource.SkillGetRequest_builder{
+		Ref: resource.SkillRef_builder{Id: k.Bytes()}.Build(),
+	}.Build())
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return nil, nil
+		}
+
+		return nil, err
+	}
+
+	return v, nil
+}
+
+// watchSkillKeys is the rows a stream is about, resolved once when it opens.
+//
+// A filter names a row and a row is named several ways -- by identifier, or
+// by whatever unique index the schema declared. Resolving them here rather
+// than comparing them per event does three things: the comparison afterwards
+// is an identifier against an identifier, a name that names nothing is
+// refused when the stream opens rather than silently watching nothing, and a
+// row renamed while the stream is open goes on being the row that was asked
+// for -- which is what somebody watching a thing meant.
+func (s sinkSkill) watchSkillKeys(
+	ctx context.Context, fs []*resource.SkillFilter,
+) ([]pdid.Id, error) {
+	ks := make([]pdid.Id, 0, len(fs))
+	for i, f := range fs {
+		if !f.HasRef() {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"filters[%d]: a watch says which rows it is about by naming them", i)
+		}
+
+		v, err := s.Get(ctx, resource.SkillGetRequest_builder{Ref: f.GetRef()}.Build())
+		if err != nil {
+			return nil, err
+		}
+
+		k, err := pdid.From(v.GetId())
+		if err != nil {
+			return nil, err
+		}
+
+		ks = append(ks, k)
+	}
+
+	return ks, nil
+}
+
+type sinkSkillActivation struct {
+	resource.SkillActivationServiceServer
+	store  bare.Store
+	w      *watch.Watch
+	namer  slug.Namer
+	joined bool
+}
+
+func (s Sink) SkillActivation() resource.SkillActivationServiceServer {
+	return sinkSkillActivation{s.Server.SkillActivation(), s.Server.Store, s.w, s.namer, s.joined}
+}
+
+// Erase forgets what the transaction was told about the row, before it is
+// erased: whether a frame may see it, and where a walk from it arrives.
+// Neither is true of a row that is gone, nor of another put under its
+// key. See [seen.Forget].
+func (s sinkSkillActivation) Erase(ctx context.Context, req *resource.SkillActivationRef) (*resource.SkillActivationEraseResponse, error) {
+	seen.Forget(s.store.Db.Driver(), "SkillActivation", req)
+
+	return s.SkillActivationServiceServer.Erase(ctx, req)
+}
+
+// Apply forgets what the transaction was told about the row, before it is
+// written: a document may move it to a set the caller cannot see. See
+// [seen.Forget].
+func (s sinkSkillActivation) Apply(ctx context.Context, req *resource.SkillActivationApplyRequest) (*resource.SkillActivation, error) {
+	seen.Forget(s.store.Db.Driver(), "SkillActivation", req.GetRef())
+
+	return s.SkillActivationServiceServer.Apply(ctx, req)
+}
+
+// Patch forgets what the transaction was told about the row, before it is
+// written; see [sinkSkillActivation.Apply].
+func (s sinkSkillActivation) Patch(ctx context.Context, req *resource.SkillActivationPatchRequest) (*resource.SkillActivation, error) {
+	seen.Forget(s.store.Db.Driver(), "SkillActivation", req.GetRef())
+
+	return s.SkillActivationServiceServer.Patch(ctx, req)
+}
+
+// orderSkillActivation is how SkillActivations come back.
+//
+// The last column is the key, and it is not decoration: a cursor cannot
+// tell apart two rows equal in every column of the order, so the page after
+// the first of them either repeats the second or skips it. Rows written by
+// one request are stamped a moment apart at best.
+var orderSkillActivation = []sqlpage.Order{
+	{Column: entSkillActivation.FieldDateCreated, Desc: false},
+	{Column: entSkillActivation.FieldId, Desc: false},
+}
+
+func afterSkillActivation(v string, by []sqlpage.Order, tag string) (func(*sql.Selector), error) {
+	var (
+		at0 time.Time
+		at1 uuid.UUID
+	)
+	if err := pdAfter(v, tag, &at0, &at1); err != nil {
+		return nil, err
+	}
+
+	return sqlpage.After(by, []any{at0, at1})
+}
+
+func nextSkillActivation(last *ent.SkillActivation, tag string) (string, error) {
+	return pdNext(tag, last.DateCreated, last.Id)
+}
+
+// orderBySkillActivation is an order as ent orders a query by it.
+func orderBySkillActivation(by []sqlpage.Order) []entSkillActivation.OrderOption {
+	out := make([]entSkillActivation.OrderOption, len(by))
+	for i, o := range by {
+		if o.Desc {
+			out[i] = sql.OrderByField(o.Column, sql.OrderDesc()).ToFunc()
+			continue
+		}
+
+		out[i] = sql.OrderByField(o.Column).ToFunc()
+	}
+
+	return out
+}
+
+const (
+	// SkillActivationPageSize is what a request that did not say gets, and
+	// SkillActivationPageLimit is the most it gets however loudly it asks.
+	SkillActivationPageSize  = 200
+	SkillActivationPageLimit = 1000
+
+	// SkillActivationFilterLimit is how many filters one request may carry. Each is a
+	// predicate in the same query, so it is what says how much of the
+	// database a request may ask to read -- and it is refused rather than
+	// clamped, because dropping half the filters would answer a question
+	// nobody asked.
+	SkillActivationFilterLimit = 32
+)
+
+// List answers with the SkillActivations that match any of the given filters, or with
+// every one there is if the request named none, a page at a time.
+func (s sinkSkillActivation) List(ctx context.Context, req *resource.SkillActivationListRequest) (*resource.SkillActivationListResponse, error) {
+	q := s.store.Db.SkillActivation.Query()
+
+	// Through the same narrowing every generated read goes through, and not
+	// by asking the scope alone: what narrows a read is the wall today and
+	// the wall and something else tomorrow, and a list that reached past it
+	// would be the one read that missed the something else.
+	if p, err := bare.SkillActivationNarrow(ctx, s.store.Scope, nil); err != nil {
+		return nil, err
+	} else if p != nil {
+		q.Where(p)
+	}
+
+	if fs := req.GetFilters(); len(fs) > 0 {
+		if len(fs) > SkillActivationFilterLimit {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"filters: %d of them, and %d is the most one list carries", len(fs), SkillActivationFilterLimit)
+		}
+
+		ps := make([]predicate.SkillActivation, 0, len(fs))
+		for i, f := range fs {
+			p, err := filterSkillActivation(f)
+			if err != nil {
+				return nil, status.Errorf(codes.InvalidArgument, "filters[%d]: %s", i, err)
+			}
+
+			ps = append(ps, p)
+		}
+
+		q.Where(entSkillActivation.Or(ps...))
+	}
+
+	// Which order, and which way: one the schema declared, and never one a
+	// request makes up, since an order is a walk of an index.
+	by, after, next, tag := orderSkillActivation, afterSkillActivation, nextSkillActivation, ""
+	if req.GetReverse() {
+		// The same index, walked from the other end.
+		by, tag = pdReverse(by), tag+"/reverse"
+	}
+
+	if v := req.GetAfter(); v != "" {
+		p, err := after(v, by, tag)
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "after: %s", err)
+		}
+
+		q.Where(p)
+	}
+
+	// One row more than the page, which is how "is there another" is answered
+	// without a second query and without a count. The extra is dropped before
+	// the answer is built; it was only ever asked for to see whether it was
+	// there -- so a full last page answers with no cursor rather than sending
+	// the caller back for an empty one.
+	size := sqlpage.Size(int(req.GetSize()), SkillActivationPageSize, SkillActivationPageLimit)
+	us, err := q.Order(orderBySkillActivation(by)...).Limit(size + 1).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	more := len(us) > size
+	if more {
+		us = us[:size]
+	}
+
+	items := make([]*resource.SkillActivation, len(us))
+	for i, u := range us {
+		items[i] = u.Proto()
+	}
+
+	res := resource.SkillActivationListResponse_builder{Items: items}.Build()
+	if more {
+		v, err := next(us[len(us)-1], tag)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "next: %s", err)
+		}
+
+		res.SetNext(v)
+	}
+
+	return res, nil
+}
+
+// filterSkillActivation turns one filter into the predicate that selects what it
+// names. Naming nothing is refused, since the request asked for "these" and
+// did not say which.
+func filterSkillActivation(f *resource.SkillActivationFilter) (predicate.SkillActivation, error) {
+	ps := make([]predicate.SkillActivation, 0, 1)
+	if f.HasRef() {
+		p, err := bare.SkillActivationPick(f.GetRef())
+		if err != nil {
+			return nil, err
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "a filter that names nothing")
+	}
+
+	return entSkillActivation.And(ps...), nil
+}
+
+// SkillActivationService is the prefix of every Rpc of that service, which is how a
+// change is known to be about a SkillActivation. A service is named for the entity it
+// is about, so the name carries it.
+var SkillActivationService = watch.ServiceOf(resource.SkillActivationService_Get_FullMethodName)
+
+// Watch answers with the SkillActivations this caller may see, as they are now and as
+// they change.
+//
+// What is sent is **state and never a delta**, which is what makes a stream
+// that missed something still correct: the next item about a row carries the
+// whole of it, so a client converges rather than replays. It is also what
+// makes the first message safe to duplicate against the ones after it.
+func (s sinkSkillActivation) Watch(req *resource.SkillActivationWatchRequest, out grpc.ServerStreamingServer[resource.SkillActivationWatchResponse]) error {
+	ctx := out.Context()
+
+	// A watch with no filters is the whole table, forever. It is the one
+	// shape that has no cap at all, so it is the one shape refused.
+	fs := req.GetFilters()
+	switch {
+	case len(fs) == 0:
+		return status.Error(codes.InvalidArgument,
+			"filters: a watch says which rows it is about; one that says nothing is the whole table, for as long as it is open")
+	case len(fs) > SkillActivationFilterLimit:
+		return status.Errorf(codes.InvalidArgument,
+			"filters: %d of them, and %d is the most one watch carries", len(fs), SkillActivationFilterLimit)
+	}
+
+	// Resolved before anything is subscribed to, so a name that names
+	// nothing is an answer rather than a stream that quietly watches none.
+	watching, err := s.watchSkillActivationKeys(ctx, fs)
+	if err != nil {
+		return err
+	}
+
+	var snapshot func(watch.Seen) error
+	if !req.GetSkipSnapshot() {
+		snapshot = func(sent watch.Seen) error { return s.watchNow(ctx, req, out, sent) }
+	}
+
+	if s.w == nil {
+		return status.Error(codes.Unimplemented,
+			"this deployment publishes no changes; see WithWatch")
+	}
+
+	return watch.Stream(ctx, s.w, SkillActivationService, snapshot,
+		func(ks map[pdid.Id]string, sent watch.Seen) error {
+			items := make([]*resource.SkillActivationWatchItem, 0, len(ks))
+			for k, action := range ks {
+				u, err := s.watchRead(ctx, watching, k)
+				if err != nil {
+					return err
+				}
+				if u == nil && !sent[k] {
+					// Not theirs, or not what they asked for, and they
+					// have never been told about it. A row that never
+					// matched is not news.
+					continue
+				}
+
+				sent[k] = u != nil
+				items = append(items, resource.SkillActivationWatchItem_builder{
+					Id:     k.Bytes(),
+					Value:  u,
+					Action: action,
+				}.Build())
+			}
+			if len(items) == 0 {
+				return nil
+			}
+
+			return out.Send(resource.SkillActivationWatchResponse_builder{Items: items}.Build())
+		})
+}
+
+// watchNow sends what matches right now, through the same List a caller
+// would have called -- so what a stream begins with and what a list answers
+// cannot disagree, and a client does not have to do both and race them.
+func (s sinkSkillActivation) watchNow(
+	ctx context.Context, req *resource.SkillActivationWatchRequest, out grpc.ServerStreamingServer[resource.SkillActivationWatchResponse],
+	sent watch.Seen,
+) error {
+	after := ""
+	for {
+		res, err := s.List(ctx, resource.SkillActivationListRequest_builder{
+			Filters: req.GetFilters(),
+			After:   after,
+		}.Build())
+		if err != nil {
+			return err
+		}
+
+		items := make([]*resource.SkillActivationWatchItem, 0, len(res.GetItems()))
+		for _, u := range res.GetItems() {
+			k, err := pdid.From(u.GetId())
+			if err != nil {
+				return err
+			}
+
+			sent[k] = true
+			// No action: this is not something anybody asked for, it is
+			// what is already there.
+			items = append(items, resource.SkillActivationWatchItem_builder{Id: u.GetId(), Value: u}.Build())
+		}
+		if len(items) > 0 {
+			if err := out.Send(resource.SkillActivationWatchResponse_builder{Items: items}.Build()); err != nil {
+				return err
+			}
+		}
+
+		if after = res.GetNext(); after == "" {
+			return nil
+		}
+	}
+}
+
+// watchRead answers with the row as it is now, or nil when it is no longer
+// one this caller may see -- erased, walled off, or no longer matching what
+// they asked for. The three are deliberately indistinguishable to a caller:
+// a stream that told them apart would be saying which rows stopped being
+// theirs, which is the thing the wall is for.
+//
+// The Get is what keeps the wall out of this file. It goes through the same
+// server every other read does, with the context of the caller who asked, so
+// a row they may not see comes back NotFound and is never sent.
+func (s sinkSkillActivation) watchRead(
+	ctx context.Context, watching []pdid.Id, k pdid.Id,
+) (*resource.SkillActivation, error) {
+	// Not one of the rows this stream is about. Asked before the read, so a
+	// busy table costs a stream nothing for the rows it does not watch.
+	if !slices.Contains(watching, k) {
+		return nil, nil
+	}
+
+	v, err := s.Get(ctx, resource.SkillActivationGetRequest_builder{
+		Ref: resource.SkillActivationRef_builder{Id: k.Bytes()}.Build(),
+	}.Build())
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return nil, nil
+		}
+
+		return nil, err
+	}
+
+	return v, nil
+}
+
+// watchSkillActivationKeys is the rows a stream is about, resolved once when it opens.
+//
+// A filter names a row and a row is named several ways -- by identifier, or
+// by whatever unique index the schema declared. Resolving them here rather
+// than comparing them per event does three things: the comparison afterwards
+// is an identifier against an identifier, a name that names nothing is
+// refused when the stream opens rather than silently watching nothing, and a
+// row renamed while the stream is open goes on being the row that was asked
+// for -- which is what somebody watching a thing meant.
+func (s sinkSkillActivation) watchSkillActivationKeys(
+	ctx context.Context, fs []*resource.SkillActivationFilter,
+) ([]pdid.Id, error) {
+	ks := make([]pdid.Id, 0, len(fs))
+	for i, f := range fs {
+		if !f.HasRef() {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"filters[%d]: a watch says which rows it is about by naming them", i)
+		}
+
+		v, err := s.Get(ctx, resource.SkillActivationGetRequest_builder{Ref: f.GetRef()}.Build())
+		if err != nil {
+			return nil, err
+		}
+
+		k, err := pdid.From(v.GetId())
+		if err != nil {
+			return nil, err
+		}
+
+		ks = append(ks, k)
+	}
+
+	return ks, nil
+}
+
 type sinkTask struct {
 	resource.TaskServiceServer
 	store  bare.Store
@@ -5936,6 +6720,10 @@ func described(key pdid.Id) (protoreflect.MessageDescriptor, []protoreflect.Fiel
 		return describedSession.md, describedSession.secret, describedSession.personal
 	case SessionReadDomain:
 		return describedSessionRead.md, describedSessionRead.secret, describedSessionRead.personal
+	case SkillDomain:
+		return describedSkill.md, describedSkill.secret, describedSkill.personal
+	case SkillActivationDomain:
+		return describedSkillActivation.md, describedSkillActivation.secret, describedSkillActivation.personal
 	case TaskDomain:
 		return describedTask.md, describedTask.secret, describedTask.personal
 	case TaskLinkDomain:
@@ -6018,6 +6806,12 @@ var (
 	describedSessionRead = describe((*resource.SessionRead)(nil),
 		[]protoreflect.FieldNumber{},
 		[]protoreflect.FieldNumber{})
+	describedSkill = describe((*resource.Skill)(nil),
+		[]protoreflect.FieldNumber{},
+		[]protoreflect.FieldNumber{})
+	describedSkillActivation = describe((*resource.SkillActivation)(nil),
+		[]protoreflect.FieldNumber{},
+		[]protoreflect.FieldNumber{})
 	describedTask = describe((*resource.Task)(nil),
 		[]protoreflect.FieldNumber{},
 		[]protoreflect.FieldNumber{})
@@ -6058,6 +6852,8 @@ func added(by string) bool {
 		resource.ProjectService_Add_FullMethodName,
 		resource.SessionService_Add_FullMethodName,
 		resource.SessionReadService_Add_FullMethodName,
+		resource.SkillService_Add_FullMethodName,
+		resource.SkillActivationService_Add_FullMethodName,
 		resource.TaskService_Add_FullMethodName,
 		resource.TaskLinkService_Add_FullMethodName,
 		resource.TenantService_Add_FullMethodName:
@@ -6222,6 +7018,10 @@ func left(ctx context.Context, s bare.Server, key pdid.Id, image proto.Message) 
 		vs, err = rowsSession(ctx, s.Db, entSession.IdEQ(uuid.UUID(key)))
 	case SessionReadDomain:
 		vs, err = rowsSessionRead(ctx, s.Db, entSessionRead.IdEQ(uuid.UUID(key)))
+	case SkillDomain:
+		vs, err = rowsSkill(ctx, s.Db, entSkill.IdEQ(uuid.UUID(key)))
+	case SkillActivationDomain:
+		vs, err = rowsSkillActivation(ctx, s.Db, entSkillActivation.IdEQ(uuid.UUID(key)))
 	case TaskDomain:
 		vs, err = rowsTask(ctx, s.Db, entTask.IdEQ(uuid.UUID(key)))
 	case TaskLinkDomain:
@@ -6621,6 +7421,12 @@ func Digests(ctx context.Context, db *ent.Client, d *audit.Digest, p trail.Polic
 	}
 	if err := audit.CheckKind(ctx, d, checkedSessionRead(db), archived, &out); err != nil {
 		return out, fmt.Errorf("session-read: %w", err)
+	}
+	if err := audit.CheckKind(ctx, d, checkedSkill(db), archived, &out); err != nil {
+		return out, fmt.Errorf("skill: %w", err)
+	}
+	if err := audit.CheckKind(ctx, d, checkedSkillActivation(db), archived, &out); err != nil {
+		return out, fmt.Errorf("skill-activation: %w", err)
 	}
 	if err := audit.CheckKind(ctx, d, checkedTask(db), archived, &out); err != nil {
 		return out, fmt.Errorf("task: %w", err)
@@ -7101,6 +7907,98 @@ func checkedSessionRead(db *ent.Client) audit.Kind {
 	}
 }
 
+// checkedSkill is what a check of the rows reads of the skill kind.
+func checkedSkill(db *ent.Client) audit.Kind {
+	read := func(ctx context.Context, ps ...predicate.Skill) (audit.Page, error) {
+		var out audit.Page
+		err := snapshot(ctx, db, func(ctx context.Context, db *ent.Client) error {
+			rows, err := rowsSkill(ctx, db, ps...)
+			if err != nil {
+				return err
+			}
+
+			recorded, err := newestDigests(ctx, db, objects(rows))
+			out = audit.Page{Rows: rows, Recorded: recorded}
+			return err
+		})
+
+		return out, err
+	}
+
+	return audit.Kind{
+		Domain: SkillDomain,
+		After: func(ctx context.Context, after pdid.Id) (audit.Page, error) {
+			return read(ctx, entSkill.IdGT(uuid.UUID(after)))
+		},
+		Of: func(ctx context.Context, ids []pdid.Id) (audit.Page, error) {
+			return read(ctx, entSkill.IdIn(uuids(ids)...))
+		},
+		Trail: func(ctx context.Context, yield func([]pdid.Id) error) error {
+			return trailObjects(ctx, db, SkillDomain, yield)
+		},
+		Gone: func(ctx context.Context, ids []pdid.Id) (map[pdid.Id]*audit.Recorded, error) {
+			var out map[pdid.Id]*audit.Recorded
+			err := snapshot(ctx, db, func(ctx context.Context, db *ent.Client) error {
+				rows, err := rowsSkill(ctx, db, entSkill.IdIn(uuids(ids)...))
+				if err != nil {
+					return err
+				}
+
+				out, err = goneOf(ctx, db, ids, rows)
+				return err
+			})
+
+			return out, err
+		},
+	}
+}
+
+// checkedSkillActivation is what a check of the rows reads of the skill-activation kind.
+func checkedSkillActivation(db *ent.Client) audit.Kind {
+	read := func(ctx context.Context, ps ...predicate.SkillActivation) (audit.Page, error) {
+		var out audit.Page
+		err := snapshot(ctx, db, func(ctx context.Context, db *ent.Client) error {
+			rows, err := rowsSkillActivation(ctx, db, ps...)
+			if err != nil {
+				return err
+			}
+
+			recorded, err := newestDigests(ctx, db, objects(rows))
+			out = audit.Page{Rows: rows, Recorded: recorded}
+			return err
+		})
+
+		return out, err
+	}
+
+	return audit.Kind{
+		Domain: SkillActivationDomain,
+		After: func(ctx context.Context, after pdid.Id) (audit.Page, error) {
+			return read(ctx, entSkillActivation.IdGT(uuid.UUID(after)))
+		},
+		Of: func(ctx context.Context, ids []pdid.Id) (audit.Page, error) {
+			return read(ctx, entSkillActivation.IdIn(uuids(ids)...))
+		},
+		Trail: func(ctx context.Context, yield func([]pdid.Id) error) error {
+			return trailObjects(ctx, db, SkillActivationDomain, yield)
+		},
+		Gone: func(ctx context.Context, ids []pdid.Id) (map[pdid.Id]*audit.Recorded, error) {
+			var out map[pdid.Id]*audit.Recorded
+			err := snapshot(ctx, db, func(ctx context.Context, db *ent.Client) error {
+				rows, err := rowsSkillActivation(ctx, db, entSkillActivation.IdIn(uuids(ids)...))
+				if err != nil {
+					return err
+				}
+
+				out, err = goneOf(ctx, db, ids, rows)
+				return err
+			})
+
+			return out, err
+		},
+	}
+}
+
 // checkedTask is what a check of the rows reads of the task kind.
 func checkedTask(db *ent.Client) audit.Kind {
 	read := func(ctx context.Context, ps ...predicate.Task) (audit.Page, error) {
@@ -7458,6 +8356,46 @@ func rowsSessionRead(ctx context.Context, db *ent.Client, ps ...predicate.Sessio
 	return out, nil
 }
 
+// rowsSkill is the rows `ps` says of the skill kind -- every row there is,
+// live or erased softly -- at most a page of them in identifier order, each as
+// a Get reads it.
+func rowsSkill(ctx context.Context, db *ent.Client, ps ...predicate.Skill) ([]audit.Live, error) {
+	q := db.Skill.Query().Where(ps...)
+	bare.SkillSelectInit(q, nil)
+
+	vs, err := q.Order(entSkill.ById()).Limit(audit.RowsPage).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]audit.Live, len(vs))
+	for i, v := range vs {
+		out[i] = audit.Live{Object: pdid.Id(v.Id), Row: v.Proto()}
+	}
+
+	return out, nil
+}
+
+// rowsSkillActivation is the rows `ps` says of the skill-activation kind -- every row there is,
+// live or erased softly -- at most a page of them in identifier order, each as
+// a Get reads it.
+func rowsSkillActivation(ctx context.Context, db *ent.Client, ps ...predicate.SkillActivation) ([]audit.Live, error) {
+	q := db.SkillActivation.Query().Where(ps...)
+	bare.SkillActivationSelectInit(q, nil)
+
+	vs, err := q.Order(entSkillActivation.ById()).Limit(audit.RowsPage).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]audit.Live, len(vs))
+	for i, v := range vs {
+		out[i] = audit.Live{Object: pdid.Id(v.Id), Row: v.Proto()}
+	}
+
+	return out, nil
+}
+
 // rowsTask is the rows `ps` says of the task kind -- every row there is,
 // live or erased softly -- at most a page of them in identifier order, each as
 // a Get reads it.
@@ -7761,6 +8699,10 @@ func record(ctx context.Context, db *ent.Client, content audit.Contents, action 
 				rows, err = rowsSession(ctx, db, entSession.IdIn(uuids(page)...))
 			case SessionReadDomain:
 				rows, err = rowsSessionRead(ctx, db, entSessionRead.IdIn(uuids(page)...))
+			case SkillDomain:
+				rows, err = rowsSkill(ctx, db, entSkill.IdIn(uuids(page)...))
+			case SkillActivationDomain:
+				rows, err = rowsSkillActivation(ctx, db, entSkillActivation.IdIn(uuids(page)...))
 			case TaskDomain:
 				rows, err = rowsTask(ctx, db, entTask.IdIn(uuids(page)...))
 			case TaskLinkDomain:
@@ -7901,6 +8843,10 @@ func (s trailStore) Carry(ctx context.Context, digest *audit.Digest, d pdid.Doma
 			rows, err = rowsSession(ctx, s.db, entSession.IdIn(uuids(ids)...))
 		case SessionReadDomain:
 			rows, err = rowsSessionRead(ctx, s.db, entSessionRead.IdIn(uuids(ids)...))
+		case SkillDomain:
+			rows, err = rowsSkill(ctx, s.db, entSkill.IdIn(uuids(ids)...))
+		case SkillActivationDomain:
+			rows, err = rowsSkillActivation(ctx, s.db, entSkillActivation.IdIn(uuids(ids)...))
 		case TaskDomain:
 			rows, err = rowsTask(ctx, s.db, entTask.IdIn(uuids(ids)...))
 		case TaskLinkDomain:
@@ -8893,6 +9839,104 @@ func (s interceptSessionRead) Apply(ctx context.Context, req *resource.SessionRe
 func (s interceptSessionRead) List(ctx context.Context, req *resource.SessionReadListRequest) (*resource.SessionReadListResponse, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.SessionReadServiceServer,
 		resource.SessionReadService_List_FullMethodName, req, s.SessionReadServiceServer.List)
+}
+
+func (s Intercept) Skill() resource.SkillServiceServer {
+	return interceptSkill{s, s.Next().Skill()}
+}
+
+type interceptSkill struct {
+	Intercept
+	resource.SkillServiceServer
+}
+
+func (s interceptSkill) Add(ctx context.Context, req *resource.SkillAddRequest) (*resource.Skill, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Add_FullMethodName, req, s.SkillServiceServer.Add)
+}
+
+func (s interceptSkill) Get(ctx context.Context, req *resource.SkillGetRequest) (*resource.Skill, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Get_FullMethodName, req, s.SkillServiceServer.Get)
+}
+
+func (s interceptSkill) Patch(ctx context.Context, req *resource.SkillPatchRequest) (*resource.Skill, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Patch_FullMethodName, req, s.SkillServiceServer.Patch)
+}
+
+func (s interceptSkill) Apply(ctx context.Context, req *resource.SkillApplyRequest) (*resource.Skill, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Apply_FullMethodName, req, s.SkillServiceServer.Apply)
+}
+
+func (s interceptSkill) Erase(ctx context.Context, req *resource.SkillRef) (*resource.SkillEraseResponse, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Erase_FullMethodName, req, s.SkillServiceServer.Erase)
+}
+
+func (s interceptSkill) List(ctx context.Context, req *resource.SkillListRequest) (*resource.SkillListResponse, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_List_FullMethodName, req, s.SkillServiceServer.List)
+}
+
+func (s interceptSkill) Watch(req *resource.SkillWatchRequest, out grpc.ServerStreamingServer[resource.SkillWatchResponse]) error {
+	return grpcx.RunStream(s.stream, s.SkillServiceServer,
+		resource.SkillService_Watch_FullMethodName, req, out, s.SkillServiceServer.Watch)
+}
+
+func (s interceptSkill) Download(ctx context.Context, req *resource.SkillRef) (*resource.SkillContent, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Download_FullMethodName, req, s.SkillServiceServer.Download)
+}
+
+func (s interceptSkill) Resolve(ctx context.Context, req *resource.SkillResolveRequest) (*resource.SkillResolution, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Resolve_FullMethodName, req, s.SkillServiceServer.Resolve)
+}
+
+func (s Intercept) SkillActivation() resource.SkillActivationServiceServer {
+	return interceptSkillActivation{s, s.Next().SkillActivation()}
+}
+
+type interceptSkillActivation struct {
+	Intercept
+	resource.SkillActivationServiceServer
+}
+
+func (s interceptSkillActivation) Add(ctx context.Context, req *resource.SkillActivationAddRequest) (*resource.SkillActivation, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillActivationServiceServer,
+		resource.SkillActivationService_Add_FullMethodName, req, s.SkillActivationServiceServer.Add)
+}
+
+func (s interceptSkillActivation) Get(ctx context.Context, req *resource.SkillActivationGetRequest) (*resource.SkillActivation, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillActivationServiceServer,
+		resource.SkillActivationService_Get_FullMethodName, req, s.SkillActivationServiceServer.Get)
+}
+
+func (s interceptSkillActivation) Patch(ctx context.Context, req *resource.SkillActivationPatchRequest) (*resource.SkillActivation, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillActivationServiceServer,
+		resource.SkillActivationService_Patch_FullMethodName, req, s.SkillActivationServiceServer.Patch)
+}
+
+func (s interceptSkillActivation) Apply(ctx context.Context, req *resource.SkillActivationApplyRequest) (*resource.SkillActivation, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillActivationServiceServer,
+		resource.SkillActivationService_Apply_FullMethodName, req, s.SkillActivationServiceServer.Apply)
+}
+
+func (s interceptSkillActivation) Erase(ctx context.Context, req *resource.SkillActivationRef) (*resource.SkillActivationEraseResponse, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillActivationServiceServer,
+		resource.SkillActivationService_Erase_FullMethodName, req, s.SkillActivationServiceServer.Erase)
+}
+
+func (s interceptSkillActivation) List(ctx context.Context, req *resource.SkillActivationListRequest) (*resource.SkillActivationListResponse, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillActivationServiceServer,
+		resource.SkillActivationService_List_FullMethodName, req, s.SkillActivationServiceServer.List)
+}
+
+func (s interceptSkillActivation) Watch(req *resource.SkillActivationWatchRequest, out grpc.ServerStreamingServer[resource.SkillActivationWatchResponse]) error {
+	return grpcx.RunStream(s.stream, s.SkillActivationServiceServer,
+		resource.SkillActivationService_Watch_FullMethodName, req, out, s.SkillActivationServiceServer.Watch)
 }
 
 func (s Intercept) Task() resource.TaskServiceServer {
@@ -11380,6 +12424,34 @@ func unpack(op *pdpb.Op) (proto.Message, error) {
 		v = &resource.SessionReadApplyRequest{}
 	case resource.SessionReadService_List_FullMethodName:
 		v = &resource.SessionReadListRequest{}
+	case resource.SkillService_Add_FullMethodName:
+		v = &resource.SkillAddRequest{}
+	case resource.SkillService_Get_FullMethodName:
+		v = &resource.SkillGetRequest{}
+	case resource.SkillService_Patch_FullMethodName:
+		v = &resource.SkillPatchRequest{}
+	case resource.SkillService_Apply_FullMethodName:
+		v = &resource.SkillApplyRequest{}
+	case resource.SkillService_Erase_FullMethodName:
+		v = &resource.SkillRef{}
+	case resource.SkillService_List_FullMethodName:
+		v = &resource.SkillListRequest{}
+	case resource.SkillService_Download_FullMethodName:
+		v = &resource.SkillRef{}
+	case resource.SkillService_Resolve_FullMethodName:
+		v = &resource.SkillResolveRequest{}
+	case resource.SkillActivationService_Add_FullMethodName:
+		v = &resource.SkillActivationAddRequest{}
+	case resource.SkillActivationService_Get_FullMethodName:
+		v = &resource.SkillActivationGetRequest{}
+	case resource.SkillActivationService_Patch_FullMethodName:
+		v = &resource.SkillActivationPatchRequest{}
+	case resource.SkillActivationService_Apply_FullMethodName:
+		v = &resource.SkillActivationApplyRequest{}
+	case resource.SkillActivationService_Erase_FullMethodName:
+		v = &resource.SkillActivationRef{}
+	case resource.SkillActivationService_List_FullMethodName:
+		v = &resource.SkillActivationListRequest{}
 	case resource.TaskService_Add_FullMethodName:
 		v = &resource.TaskAddRequest{}
 	case resource.TaskService_Get_FullMethodName:
@@ -11640,6 +12712,34 @@ func dispatch(ctx context.Context, s resource.Server, m string, v proto.Message)
 		res, err = s.SessionRead().Apply(ctx, v.(*resource.SessionReadApplyRequest))
 	case resource.SessionReadService_List_FullMethodName:
 		res, err = s.SessionRead().List(ctx, v.(*resource.SessionReadListRequest))
+	case resource.SkillService_Add_FullMethodName:
+		res, err = s.Skill().Add(ctx, v.(*resource.SkillAddRequest))
+	case resource.SkillService_Get_FullMethodName:
+		res, err = s.Skill().Get(ctx, v.(*resource.SkillGetRequest))
+	case resource.SkillService_Patch_FullMethodName:
+		res, err = s.Skill().Patch(ctx, v.(*resource.SkillPatchRequest))
+	case resource.SkillService_Apply_FullMethodName:
+		res, err = s.Skill().Apply(ctx, v.(*resource.SkillApplyRequest))
+	case resource.SkillService_Erase_FullMethodName:
+		res, err = s.Skill().Erase(ctx, v.(*resource.SkillRef))
+	case resource.SkillService_List_FullMethodName:
+		res, err = s.Skill().List(ctx, v.(*resource.SkillListRequest))
+	case resource.SkillService_Download_FullMethodName:
+		res, err = s.Skill().Download(ctx, v.(*resource.SkillRef))
+	case resource.SkillService_Resolve_FullMethodName:
+		res, err = s.Skill().Resolve(ctx, v.(*resource.SkillResolveRequest))
+	case resource.SkillActivationService_Add_FullMethodName:
+		res, err = s.SkillActivation().Add(ctx, v.(*resource.SkillActivationAddRequest))
+	case resource.SkillActivationService_Get_FullMethodName:
+		res, err = s.SkillActivation().Get(ctx, v.(*resource.SkillActivationGetRequest))
+	case resource.SkillActivationService_Patch_FullMethodName:
+		res, err = s.SkillActivation().Patch(ctx, v.(*resource.SkillActivationPatchRequest))
+	case resource.SkillActivationService_Apply_FullMethodName:
+		res, err = s.SkillActivation().Apply(ctx, v.(*resource.SkillActivationApplyRequest))
+	case resource.SkillActivationService_Erase_FullMethodName:
+		res, err = s.SkillActivation().Erase(ctx, v.(*resource.SkillActivationRef))
+	case resource.SkillActivationService_List_FullMethodName:
+		res, err = s.SkillActivation().List(ctx, v.(*resource.SkillActivationListRequest))
 	case resource.TaskService_Add_FullMethodName:
 		res, err = s.Task().Add(ctx, v.(*resource.TaskAddRequest))
 	case resource.TaskService_Get_FullMethodName:
@@ -11710,6 +12810,8 @@ func Resources(s resource.Server, drv dialect.Driver, guard batch.Guard, w *watc
 		&resource.RowSeal{},
 		&resource.Session{},
 		&resource.SessionRead{},
+		&resource.Skill{},
+		&resource.SkillActivation{},
 		&resource.Task{},
 		&resource.TaskLink{},
 		&resource.Tenant{},
@@ -12108,6 +13210,76 @@ func ResourceProjector(db *ent.Client, scope bare.Scope, guard batch.Guard) reso
 				return nil, err
 			}
 			return publicResource(v), nil
+		case *resource.Skill:
+			ctx, err := read.Allow(ctx, resource.SkillService_Get_FullMethodName, 1)
+			if err != nil {
+				switch status.Code(err) {
+				case codes.PermissionDenied, codes.Unauthenticated, codes.Unimplemented:
+					return nil, nil
+				}
+				return nil, err
+			}
+			pred, err := bare.SkillNarrow(ctx, scope, nil)
+			if err != nil {
+				return nil, err
+			}
+			row, err := resourcesql.Row(db.Dialect(), entSkill.Table, []resourcesql.Column{
+				{Number: 1, Name: entSkill.FieldId, Type: 64, Nullable: false, Key: 0},
+				{Number: 5, Name: entSkill.FieldName, Type: 9, Nullable: false, Key: 0},
+				{Number: 6, Name: entSkill.FieldDesc, Type: 9, Nullable: false, Key: 0},
+				{Number: 8, Name: entSkill.FieldDigest, Type: 9, Nullable: false, Key: 0},
+				{Number: 9, Name: entSkill.FieldEnabled, Type: 8, Nullable: false, Key: 0},
+				{Number: 13, Name: entSkill.FieldDateUpdated, Type: 65, Nullable: false, Key: 0},
+				{Number: 14, Name: entSkill.FieldDateErased, Type: 65, Nullable: true, Key: 0},
+				{Number: 15, Name: entSkill.FieldDateCreated, Type: 65, Nullable: false, Key: 0},
+			}, v)
+			if err != nil {
+				return nil, err
+			}
+			query := db.Skill.Query()
+			if pred != nil {
+				query.Where(pred)
+			}
+			ok, err := query.Modify(func(q *sql.Selector) { q.From(row) }).Exist(ctx)
+			if err != nil || !ok {
+				return nil, err
+			}
+			return publicResource(v), nil
+		case *resource.SkillActivation:
+			ctx, err := read.Allow(ctx, resource.SkillActivationService_Get_FullMethodName, 1)
+			if err != nil {
+				switch status.Code(err) {
+				case codes.PermissionDenied, codes.Unauthenticated, codes.Unimplemented:
+					return nil, nil
+				}
+				return nil, err
+			}
+			pred, err := bare.SkillActivationNarrow(ctx, scope, nil)
+			if err != nil {
+				return nil, err
+			}
+			row, err := resourcesql.Row(db.Dialect(), entSkillActivation.Table, []resourcesql.Column{
+				{Number: 1, Name: entSkillActivation.FieldId, Type: 64, Nullable: false, Key: 0},
+				{Number: 8, Name: entSkillActivation.SkillColumn, Type: 64, Nullable: false, Key: 1},
+				{Number: 9, Name: entSkillActivation.ProjectColumn, Type: 64, Nullable: true, Key: 1},
+				{Number: 10, Name: entSkillActivation.SessionColumn, Type: 64, Nullable: true, Key: 1},
+				{Number: 11, Name: entSkillActivation.FieldEnabled, Type: 8, Nullable: false, Key: 0},
+				{Number: 13, Name: entSkillActivation.FieldDateUpdated, Type: 65, Nullable: false, Key: 0},
+				{Number: 14, Name: entSkillActivation.FieldDateErased, Type: 65, Nullable: true, Key: 0},
+				{Number: 15, Name: entSkillActivation.FieldDateCreated, Type: 65, Nullable: false, Key: 0},
+			}, v)
+			if err != nil {
+				return nil, err
+			}
+			query := db.SkillActivation.Query()
+			if pred != nil {
+				query.Where(pred)
+			}
+			ok, err := query.Modify(func(q *sql.Selector) { q.From(row) }).Exist(ctx)
+			if err != nil || !ok {
+				return nil, err
+			}
+			return publicResource(v), nil
 		case *resource.Task:
 			ctx, err := read.Allow(ctx, resource.TaskService_Get_FullMethodName, 1)
 			if err != nil {
@@ -12323,6 +13495,22 @@ func resourceChangeKind(method string) pdpb.ChangeKind {
 		return pdpb.ChangeKind_CHANGE_KIND_UPDATED
 	case resource.SessionReadService_Apply_FullMethodName:
 		return pdpb.ChangeKind_CHANGE_KIND_UPDATED
+	case resource.SkillService_Add_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_CREATED
+	case resource.SkillService_Patch_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_UPDATED
+	case resource.SkillService_Apply_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_UPDATED
+	case resource.SkillService_Erase_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_DELETED
+	case resource.SkillActivationService_Add_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_CREATED
+	case resource.SkillActivationService_Patch_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_UPDATED
+	case resource.SkillActivationService_Apply_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_UPDATED
+	case resource.SkillActivationService_Erase_FullMethodName:
+		return pdpb.ChangeKind_CHANGE_KIND_DELETED
 	case resource.TaskService_Add_FullMethodName:
 		return pdpb.ChangeKind_CHANGE_KIND_CREATED
 	case resource.TaskService_Patch_FullMethodName:
@@ -12365,7 +13553,7 @@ func (r resourceRecorder) Record(ctx context.Context, s bare.Server, c bare.Chan
 		return nil
 	}
 	switch image.ProtoReflect().Descriptor().FullName() {
-	case "cxz.Access", "cxz.Account", "cxz.Audit", "cxz.AuthBinding", "cxz.Holder", "cxz.Memory", "cxz.NotificationReceiptRecord", "cxz.NotificationRecord", "cxz.Operator", "cxz.Project", "cxz.Session", "cxz.SessionRead", "cxz.Task", "cxz.TaskLink", "cxz.Tenant":
+	case "cxz.Access", "cxz.Account", "cxz.Audit", "cxz.AuthBinding", "cxz.Holder", "cxz.Memory", "cxz.NotificationReceiptRecord", "cxz.NotificationRecord", "cxz.Operator", "cxz.Project", "cxz.Session", "cxz.SessionRead", "cxz.Skill", "cxz.SkillActivation", "cxz.Task", "cxz.TaskLink", "cxz.Tenant":
 	default:
 		return nil
 	}

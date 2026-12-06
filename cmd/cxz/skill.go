@@ -18,7 +18,7 @@ func skillCommand() *xli.Command {
 	c := &xli.Command{Name: "skill", Brief: "Manage the installation's Agent Skills and who sees each one", Handler: xli.OnRun(func(_ context.Context, c *xli.Command, _ xli.Next) error { return c.PrintHelp(c.Writer) })}
 	brief := map[string]string{
 		"list":    "List the library and effective activation",
-		"add":     "Store a skill: a local directory with SKILL.md (or a name in the manager's ${CXZ_SHARE_DIR}/skills)",
+		"add":     "Store a skill from a local directory with SKILL.md, replacing one of that name",
 		"get":     "Download a stored skill into a directory",
 		"remove":  "Delete a skill from the library",
 		"enable":  "Enable by default, for one project, or for one session",
@@ -73,11 +73,11 @@ func skillCommand() *xli.Command {
 			if c.Name == "get" {
 				return getSkill(ctx, c, client, name, to)
 			}
-			reply, err := callSkill(ctx, client, c.Name, project, session, name)
+			reply, message, err := callSkill(ctx, client, c.Name, project, session, name)
 			if err != nil {
 				return err
 			}
-			return printSkills(c, reply)
+			return printSkills(c, message, reply)
 		})
 		c.Commands = append(c.Commands, command)
 	}
@@ -86,41 +86,54 @@ func skillCommand() *xli.Command {
 
 // Each verb is its own call, and enable and disable split by scope rather than
 // by name: the installation's default, a project's decision and a session's are
-// different decisions written to different places.
-func callSkill(ctx context.Context, client api.SessionsClient, op, project, session, name string) (*api.SkillsReply, error) {
+// different records. Every change answers with the scope's view after it, and
+// a line saying what happened.
+func callSkill(ctx context.Context, client api.SessionsClient, op, project, session, name string) (*api.SkillsReply, string, error) {
+	message := ""
 	switch op {
 	case "list":
-		return client.GetSkills(ctx, &api.SkillsInput{Project: project, Session: session})
 	case "add":
-		if info, err := os.Stat(name); err == nil && info.IsDir() {
-			in, err := readSkillDir(name)
-			if err != nil {
-				return nil, err
-			}
-			in.Project = project
-			return client.PutSkill(ctx, in)
+		info, err := os.Stat(name)
+		if err != nil || !info.IsDir() {
+			return nil, "", fmt.Errorf("%s is not a directory with a SKILL.md", name)
 		}
-		// Not a local directory: a skill already in the manager's share
-		// directory, brought in by name.
-		return client.AddSkill(ctx, &api.SkillInput{Project: project, Name: name})
+		in, err := readSkillDir(name)
+		if err != nil {
+			return nil, "", err
+		}
+		out, err := client.PutSkill(ctx, in)
+		if err != nil {
+			return nil, "", err
+		}
+		message = out.Skill.Name + " replaced"
+		if out.Created {
+			message = out.Skill.Name + " stored; enable it by default, for a project or for a session"
+		}
 	case "remove":
-		return client.RemoveSkill(ctx, &api.SkillInput{Project: project, Name: name})
+		if _, err := client.EraseSkill(ctx, &api.SkillNameInput{Name: name}); err != nil {
+			return nil, "", err
+		}
+		message = name + " removed"
 	case "enable", "disable":
 		on := op == "enable"
-		switch {
-		case session != "":
-			return client.SetSessionSkill(ctx, &api.SessionSkillInput{Session: session, Name: name, Enabled: on})
-		case project != "":
-			return client.SetProjectSkill(ctx, &api.ProjectSkillInput{Project: project, Name: name, Enabled: on})
+		var err error
+		if session != "" || project != "" {
+			_, err = client.SetSkillActivation(ctx, &api.SkillActivationInput{Skill: name, Project: project, Session: session, Enabled: on})
+		} else {
+			_, err = client.SetSkillEnabled(ctx, &api.SkillEnabledInput{Name: name, Enabled: on})
 		}
-		return client.SetSkillDefault(ctx, &api.SkillDefaultInput{Name: name, Enabled: on})
+		if err != nil {
+			return nil, "", err
+		}
 	case "inherit":
-		if session != "" {
-			return client.ClearSessionSkill(ctx, &api.ClearSessionSkillInput{Session: session, Name: name})
+		if _, err := client.EraseSkillActivation(ctx, &api.SkillActivationEraseInput{Skill: name, Project: project, Session: session}); err != nil {
+			return nil, "", err
 		}
-		return client.ClearProjectSkill(ctx, &api.ClearProjectSkillInput{Project: project, Name: name})
+	default:
+		return nil, "", fmt.Errorf("unknown skill command: %s", op)
 	}
-	return nil, fmt.Errorf("unknown skill command: %s", op)
+	view, err := client.ResolveSkills(ctx, &api.SkillsInput{Project: project, Session: session})
+	return view, message, err
 }
 
 // readSkillDir reads a skill directory as the manager stores it. The skill's
@@ -197,9 +210,9 @@ func getSkill(ctx context.Context, c *xli.Command, client api.SessionsClient, na
 	return nil
 }
 
-func printSkills(c *xli.Command, r *api.SkillsReply) error {
-	if r.Message != "" {
-		fmt.Fprintln(c.Writer, r.Message)
+func printSkills(c *xli.Command, message string, r *api.SkillsReply) error {
+	if message != "" {
+		fmt.Fprintln(c.Writer, message)
 	}
 	if len(r.Entries) == 0 {
 		fmt.Fprintln(c.Writer, "No skills stored. Run cxz skill add <directory with SKILL.md>.")

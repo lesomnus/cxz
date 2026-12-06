@@ -76,8 +76,8 @@ The [service boundaries proposal](plans/service-boundaries.md) is about where
 those RPCs live rather than what they do. 26 of `ProjectService`'s 47
 hand-written RPCs did not name a Project; it records which service each went to.
 Implemented: `ProjectService` is down to 12 hand-written RPCs, and
-`InstallationService`, `SkillService`, `McpServerService` and
-`McpConnectionService` carry the rest.
+`InstallationService`, `McpServerService` and `McpConnectionService` carry
+the rest. Skills have since become entities (`Skill`, `SkillActivation`).
 
 The [task relations plan](plans/task-relations.md) is about the thing a task
 cannot say today: that it is blocked by another task. It measures what is

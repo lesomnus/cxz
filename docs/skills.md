@@ -33,10 +33,24 @@ may carry.
 Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
 tell whether it holds the same skill as an installation without reading it.
 
-`cxz skill add NAME`, with a name rather than a directory, brings in a skill
-from `${CXZ_SHARE_DIR}/skills/NAME` on the manager's own filesystem. That is
-where the library used to be; skills registered from there are copied into the
-manager's library the first time the manager starts after the change.
+Skills registered before the library was the manager's own -- directories
+under `${CXZ_SHARE_DIR}/skills/` -- are copied in the first time the manager
+starts after the change.
+
+## The API
+
+Both are payday entities, served from the manager's files rather than a table
+(`server/lifecycle/skills.go`):
+
+| | |
+|---|---|
+| `SkillService` | `Add` (name and files), `Get`, `List`, `Patch` (`enabled` is the installation's default; `files` replace the contents whole), `Erase`, `Watch`, and `Download` (the contents) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
+| `SkillActivationService` | `Add` (a skill, and a project **or** a session), `Get`, `List`, `Patch` (`enabled`), `Erase` (inherit again), `Watch` |
+
+A skill is named by `id` or `name`. `desc` and `digest` are read from the
+contents and cannot be written. A patch carries the `date_updated` it was read
+at, or `date_updated_force`. A scope that already decided about a skill changes
+its decision with `Patch`; adding a second one is refused.
 
 ## Who sees a skill
 

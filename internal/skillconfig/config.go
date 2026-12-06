@@ -4,8 +4,9 @@
 // decides which ones are delivered: by the installation's default, a project's
 // decision, and a session's, the narrowest winning.
 //
-// The library is the manager's own (store.go), written and read through the
-// API.
+// These are the records behind the Skill and SkillActivation entities: the
+// library's contents are the manager's own files (store.go), and this index
+// beside them says what each skill is and who decided what about it.
 package skillconfig
 
 import (
@@ -16,10 +17,12 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
+	"github.com/lesomnus/payday/pdid"
 )
 
 // Codex installs its own skills into the same directory. Never take the name.
@@ -32,32 +35,54 @@ const (
 	filename       = "skills.json"
 	runtimeFile    = "skills-runtime.json"
 	planFile       = "skills-plan.json"
+
+	// The entities' domains (proto/cxz/skill.proto), which their ids carry.
+	skillDomain      = 19
+	activationDomain = 20
 )
 
 // The Agent Skills specification: lowercase alphanumerics and single hyphens,
 // not leading or trailing, and the name must match its directory.
 var validName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
+// Skill is one skill's record. Its name is the key it is stored under.
 type Skill struct {
+	ID          string `json:"id,omitempty"`
 	Description string `json:"description,omitempty"`
 	// Digest identifies the stored contents (see Digest).
 	Digest string `json:"digest,omitempty"`
 	// The default for projects that have not decided for themselves. New
 	// skills start off: a name and description are loaded into every session's
 	// context whether or not the skill is used.
-	Enabled bool `json:"enabled"`
+	Enabled bool  `json:"enabled"`
+	Created int64 `json:"created,omitempty"`
+	Updated int64 `json:"updated,omitempty"`
+}
+
+// Activation is one project's or one session's own decision about one skill.
+// A session's carries its project too: a project's delivery has to carry what
+// its sessions turned on, and forgetting a project forgets its sessions'
+// decisions.
+type Activation struct {
+	ID      string `json:"id"`
+	Skill   string `json:"skill"`
+	Project string `json:"project"`
+	Session string `json:"session,omitempty"`
+	Enabled bool   `json:"enabled"`
+	Created int64  `json:"created"`
+	Updated int64  `json:"updated"`
 }
 
 type Config struct {
-	Skills   map[string]Skill           `json:"skills"`
-	Projects map[string]map[string]bool `json:"projects,omitempty"`
-	// Sessions are sessions' own decisions, each with the project the session
-	// belongs to: a project's delivery has to carry what its sessions turned
-	// on, and forgetting a project forgets its sessions' decisions too.
-	Sessions map[string]SessionSkills `json:"sessions,omitempty"`
+	Skills      map[string]Skill `json:"skills"`
+	Activations []Activation     `json:"activations,omitempty"`
+	// The maps decisions were kept in before they were records. Read only to
+	// convert them; never written.
+	LegacyProjects map[string]map[string]bool `json:"projects,omitempty"`
+	LegacySessions map[string]legacySession   `json:"sessions,omitempty"`
 }
 
-type SessionSkills struct {
+type legacySession struct {
 	Project string          `json:"project"`
 	Skills  map[string]bool `json:"skills"`
 }
@@ -80,11 +105,9 @@ type Scope struct {
 	Session string
 }
 
-// Listing is the library as one scope sees it. Every operation returns one,
-// because a change to activation is only legible next to what it changed.
+// Listing is the library as one scope sees it.
 type Listing struct {
 	Entries []Entry
-	Message string
 }
 
 func ValidateName(name string) error {
@@ -104,21 +127,6 @@ func ValidateName(name string) error {
 type frontmatter struct {
 	Name        string `yaml:"name"`
 	Description string `yaml:"description"`
-}
-
-// Read reports what a skill directory declares about itself.
-func Read(library, name string) (Skill, error) {
-	if err := ValidateName(name); err != nil {
-		return Skill{}, err
-	}
-	b, err := os.ReadFile(filepath.Join(library, name, "SKILL.md"))
-	if os.IsNotExist(err) {
-		return Skill{}, fmt.Errorf("%s has no SKILL.md", name)
-	}
-	if err != nil {
-		return Skill{}, err
-	}
-	return parse(name, b)
 }
 
 // parse refuses what the specification refuses: the frontmatter's name has to
@@ -152,6 +160,13 @@ func parse(name string, b []byte) (Skill, error) {
 	return Skill{Description: f.Description}, nil
 }
 
+func now() int64 { return time.Now().UnixMilli() }
+
+func newID(domain uint16) string { return pdid.New(pdid.Domain(domain)).Uuid().String() }
+
+// Load reads the index, giving every record what a record has -- an id and
+// its times -- and turning decisions kept as maps into records. The result is
+// written the next time anything is saved.
 func Load(root string) (Config, error) {
 	c := Config{Skills: map[string]Skill{}}
 	b, err := os.ReadFile(filepath.Join(root, filename))
@@ -167,6 +182,32 @@ func Load(root string) (Config, error) {
 	if c.Skills == nil {
 		c.Skills = map[string]Skill{}
 	}
+	t := now()
+	for name, s := range c.Skills {
+		if s.ID == "" {
+			s.ID = newID(skillDomain)
+		}
+		if s.Created == 0 {
+			s.Created, s.Updated = t, t
+		}
+		c.Skills[name] = s
+	}
+	projects := make([]string, 0, len(c.LegacyProjects))
+	for project := range c.LegacyProjects {
+		projects = append(projects, project)
+	}
+	sort.Strings(projects)
+	for _, project := range projects {
+		for name, on := range c.LegacyProjects[project] {
+			c.Activations = append(c.Activations, Activation{ID: newID(activationDomain), Skill: name, Project: project, Enabled: on, Created: t, Updated: t})
+		}
+	}
+	for session, s := range c.LegacySessions {
+		for name, on := range s.Skills {
+			c.Activations = append(c.Activations, Activation{ID: newID(activationDomain), Skill: name, Project: s.Project, Session: session, Enabled: on, Created: t, Updated: t})
+		}
+	}
+	c.LegacyProjects, c.LegacySessions = nil, nil
 	return c, nil
 }
 
@@ -174,22 +215,58 @@ func save(root string, c Config) error {
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return err
 	}
+	c.LegacyProjects, c.LegacySessions = nil, nil
 	return core.WriteJSON(filepath.Join(root, filename), c)
+}
+
+// decision finds the activation a scope's own decision about a skill is: a
+// session's when scope names one, else its project's.
+func (c Config) decision(name string, scope Scope) (int, bool) {
+	for i, a := range c.Activations {
+		if a.Skill != name {
+			continue
+		}
+		if scope.Session != "" {
+			if a.Session == scope.Session {
+				return i, true
+			}
+			continue
+		}
+		if a.Session == "" && a.Project == scope.Project && scope.Project != "" {
+			return i, true
+		}
+	}
+	return -1, false
 }
 
 // effective is one skill's answer in a scope: the session's own decision, else
 // its project's, else the installation's default.
 func (c Config) effective(name string, scope Scope) (on bool, project, session *bool) {
 	on = c.Skills[name].Enabled
-	if v, ok := c.Projects[scope.Project][name]; ok {
+	if i, ok := c.decision(name, Scope{Project: scope.Project}); ok {
+		v := c.Activations[i].Enabled
 		on, project = v, &v
 	}
 	if scope.Session != "" {
-		if v, ok := c.Sessions[scope.Session].Skills[name]; ok {
+		if i, ok := c.decision(name, Scope{Session: scope.Session}); ok {
+			v := c.Activations[i].Enabled
 			on, session = v, &v
 		}
 	}
 	return on, project, session
+}
+
+// scope fills in a session's project: a session is always seen within its own.
+func (c Config) scope(s Scope) Scope {
+	if s.Session != "" {
+		for _, a := range c.Activations {
+			if a.Session == s.Session && a.Project != "" {
+				s.Project = a.Project
+				break
+			}
+		}
+	}
+	return s
 }
 
 // Resolve names the skills a scope receives.
@@ -202,16 +279,6 @@ func (c Config) Resolve(scope Scope) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// scope fills in a session's project: a session is always seen within its own.
-func (c Config) scope(s Scope) Scope {
-	if s.Session != "" {
-		if v, ok := c.Sessions[s.Session]; ok && v.Project != "" {
-			s.Project = v.Project
-		}
-	}
-	return s
 }
 
 func (c Config) View(scope Scope) Listing {
@@ -234,20 +301,20 @@ type Plan struct {
 
 func (c Config) Plan(project string) Plan {
 	p := Plan{Default: c.Resolve(Scope{Project: project})}
-	for id, s := range c.Sessions {
-		if s.Project != project || len(s.Skills) == 0 {
+	for _, a := range c.Activations {
+		if a.Session == "" || a.Project != project {
+			continue
+		}
+		if _, ok := c.Skills[a.Skill]; !ok {
 			continue
 		}
 		if p.Sessions == nil {
 			p.Sessions = map[string]map[string]bool{}
 		}
-		decided := map[string]bool{}
-		for name, on := range s.Skills {
-			if _, ok := c.Skills[name]; ok {
-				decided[name] = on
-			}
+		if p.Sessions[a.Session] == nil {
+			p.Sessions[a.Session] = map[string]bool{}
 		}
-		p.Sessions[id] = decided
+		p.Sessions[a.Session][a.Skill] = a.Enabled
 	}
 	return p
 }
@@ -305,7 +372,7 @@ func (c Config) Mappings(root, project string) []filemap.Mapping {
 	return out
 }
 
-// List reports the library without changing it, as scope sees it.
+// List reports the library as scope sees it.
 func List(root string, scope Scope) (Listing, error) {
 	c, err := Load(root)
 	if err != nil {
@@ -314,167 +381,140 @@ func List(root string, scope Scope) (Listing, error) {
 	return c.View(scope), nil
 }
 
-// Add brings a skill in from the share directory (Import). Kept for clients
-// that registered skills by name before the library was the manager's.
-func Add(root, project, name string) (Listing, error) {
-	return Import(root, project, name)
+// Records is every skill and every decision, as the entities read them.
+func Records(root string) (map[string]Skill, []Activation, error) {
+	c, err := Load(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	return c.Skills, c.Activations, nil
 }
 
-// Remove deletes a skill: its registration, every decision about it, and its
-// stored files.
-func Remove(root, project, name string) (Listing, error) {
-	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
-		if err := c.registered(name); err != nil {
-			return "", err
+// SetEnabled decides the installation's default for one skill.
+func SetEnabled(root, name string, enabled bool) (Skill, error) {
+	var out Skill
+	err := edit(root, func(c *Config) error {
+		s, ok := c.Skills[name]
+		if !ok {
+			return fmt.Errorf("%s is not in the library", name)
+		}
+		if s.Enabled != enabled {
+			s.Enabled, s.Updated = enabled, now()
+		}
+		c.Skills[name] = s
+		out = s
+		return nil
+	})
+	return out, err
+}
+
+// Erase deletes a skill: its record, every decision about it, and its files.
+func Erase(root, name string) (Skill, error) {
+	var out Skill
+	err := edit(root, func(c *Config) error {
+		s, ok := c.Skills[name]
+		if !ok {
+			return fmt.Errorf("%s is not in the library", name)
 		}
 		delete(c.Skills, name)
-		for _, p := range c.Projects {
-			delete(p, name)
+		kept := c.Activations[:0]
+		for _, a := range c.Activations {
+			if a.Skill != name {
+				kept = append(kept, a)
+			}
 		}
-		for _, s := range c.Sessions {
-			delete(s.Skills, name)
-		}
-		if err := os.RemoveAll(filepath.Join(Library(root), name)); err != nil {
-			return "", err
-		}
-		return name + " removed", nil
+		c.Activations = kept
+		out = s
+		return os.RemoveAll(filepath.Join(Library(root), name))
 	})
+	return out, err
 }
 
-// SetDefault decides what a project sees when it has not decided for itself.
-func SetDefault(root, name string, enabled bool) (Listing, error) {
-	return edit(root, Scope{}, name, func(c *Config) (string, error) {
-		if err := c.registered(name); err != nil {
-			return "", err
-		}
-		s := c.Skills[name]
-		s.Enabled = enabled
-		c.Skills[name] = s
-		return "", nil
-	})
-}
-
-// SetProject decides for one project, overriding the default.
-func SetProject(root, project, name string, enabled bool) (Listing, error) {
-	if project == "" {
-		return Listing{}, fmt.Errorf("a project skill needs a project")
+// Activate records a project's or a session's own decision about a skill,
+// replacing the one it had. A session's decision needs its project, which the
+// caller knows and this package does not.
+func Activate(root, name string, scope Scope, enabled bool) (Activation, error) {
+	if scope.Project == "" {
+		return Activation{}, fmt.Errorf("a decision needs a project, and a session's needs its project")
 	}
-	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
-		if err := c.registered(name); err != nil {
-			return "", err
+	var out Activation
+	err := edit(root, func(c *Config) error {
+		if _, ok := c.Skills[name]; !ok {
+			return fmt.Errorf("%s is not in the library", name)
 		}
-		if c.Projects == nil {
-			c.Projects = map[string]map[string]bool{}
+		t := now()
+		if i, ok := c.decision(name, scope); ok {
+			a := c.Activations[i]
+			if a.Enabled != enabled {
+				a.Enabled, a.Updated = enabled, t
+			}
+			c.Activations[i] = a
+			out = a
+			return nil
 		}
-		if c.Projects[project] == nil {
-			c.Projects[project] = map[string]bool{}
-		}
-		c.Projects[project][name] = enabled
-		return "", nil
+		out = Activation{ID: newID(activationDomain), Skill: name, Project: scope.Project, Session: scope.Session, Enabled: enabled, Created: t, Updated: t}
+		c.Activations = append(c.Activations, out)
+		return nil
 	})
+	return out, err
 }
 
-// ClearProject drops a project's own decision so it inherits again. There is
-// nowhere here to put an on or an off, which is the point of it being its own
-// call: restoring a default is not a third value of one.
-func ClearProject(root, project, name string) (Listing, error) {
-	if project == "" {
-		return Listing{}, fmt.Errorf("inherit needs a project to restore")
-	}
-	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
-		delete(c.Projects[project], name)
-		if len(c.Projects[project]) == 0 {
-			delete(c.Projects, project)
+// SetActivation changes a decision found by its id.
+func SetActivation(root, id string, enabled bool) (Activation, error) {
+	var out Activation
+	err := edit(root, func(c *Config) error {
+		for i, a := range c.Activations {
+			if a.ID != id {
+				continue
+			}
+			if a.Enabled != enabled {
+				a.Enabled, a.Updated = enabled, now()
+			}
+			c.Activations[i] = a
+			out = a
+			return nil
 		}
-		return "", nil
+		return fmt.Errorf("no skill decision %s", id)
 	})
+	return out, err
 }
 
-// SetSession decides for one session, overriding its project's view. project
-// is the session's own, which the caller knows and this package does not.
-func SetSession(root, project, session, name string, enabled bool) (Listing, error) {
-	if project == "" || session == "" {
-		return Listing{}, fmt.Errorf("a session skill needs a session and its project")
-	}
-	return edit(root, Scope{Project: project, Session: session}, name, func(c *Config) (string, error) {
-		if err := c.registered(name); err != nil {
-			return "", err
+// EraseActivation drops a decision, so its project or session inherits again.
+// It is found by its id, or by its skill and scope when id is empty.
+func EraseActivation(root, id, name string, scope Scope) (Activation, error) {
+	var out Activation
+	err := edit(root, func(c *Config) error {
+		at := -1
+		if id != "" {
+			for i, a := range c.Activations {
+				if a.ID == id {
+					at = i
+					break
+				}
+			}
+		} else if i, ok := c.decision(name, scope); ok {
+			at = i
 		}
-		if c.Sessions == nil {
-			c.Sessions = map[string]SessionSkills{}
+		if at < 0 {
+			return fmt.Errorf("no such skill decision")
 		}
-		s := c.Sessions[session]
-		s.Project = project
-		if s.Skills == nil {
-			s.Skills = map[string]bool{}
-		}
-		s.Skills[name] = enabled
-		c.Sessions[session] = s
-		return "", nil
+		out = c.Activations[at]
+		c.Activations = append(c.Activations[:at], c.Activations[at+1:]...)
+		return nil
 	})
+	return out, err
 }
 
-// ClearSession drops a session's own decision so it follows its project again.
-func ClearSession(root, session, name string) (Listing, error) {
-	if session == "" {
-		return Listing{}, fmt.Errorf("inherit needs a session to restore")
-	}
-	return edit(root, Scope{Session: session}, name, func(c *Config) (string, error) {
-		s, ok := c.Sessions[session]
-		if !ok {
-			return "", nil
-		}
-		delete(s.Skills, name)
-		if len(s.Skills) == 0 {
-			delete(c.Sessions, session)
-		} else {
-			c.Sessions[session] = s
-		}
-		return "", nil
-	})
-}
-
-// ForgetSession drops everything a session decided; the session is gone.
-func ForgetSession(root, session string) error {
+// edit is the part every change shares: the index is read and written once.
+func edit(root string, change func(*Config) error) error {
 	c, err := Load(root)
 	if err != nil {
 		return err
 	}
-	if _, ok := c.Sessions[session]; !ok {
-		return nil
+	if err := change(&c); err != nil {
+		return err
 	}
-	delete(c.Sessions, session)
 	return save(root, c)
-}
-
-func (c Config) registered(name string) error {
-	if _, ok := c.Skills[name]; !ok {
-		return fmt.Errorf("%s is not registered", name)
-	}
-	return nil
-}
-
-// edit is the part every change shares: the name is valid, the config is read
-// and written once, and the view that comes back is the one the caller asked
-// for rather than the one the change happened to touch.
-func edit(root string, scope Scope, name string, change func(*Config) (string, error)) (Listing, error) {
-	if err := ValidateName(name); err != nil {
-		return Listing{}, err
-	}
-	c, err := Load(root)
-	if err != nil {
-		return Listing{}, err
-	}
-	message, err := change(&c)
-	if err != nil {
-		return Listing{}, err
-	}
-	if err := save(root, c); err != nil {
-		return Listing{}, err
-	}
-	out := c.View(scope)
-	out.Message = message
-	return out, nil
 }
 
 func RuntimePath(root string) string { return filepath.Join(root, runtimeFile) }
@@ -608,54 +648,61 @@ func ApplyRuntime(root, session, agent, config, home, workspace string) error {
 	return filemap.ApplyBundle(b, agent, config, home, workspace)
 }
 
-// ForgetProject leaves global skill definitions and shared files intact.
-// The manager serializes this with other skill configuration changes.
+// ForgetProject drops a project's decisions and its sessions'; the project is
+// gone. Skills and shared files stay.
 func ForgetProject(root, project string) error {
+	return forget(root, func(a Activation) bool { return a.Project == project })
+}
+
+// ForgetSession drops everything a session decided; the session is gone.
+func ForgetSession(root, session string) error {
+	return forget(root, func(a Activation) bool { return a.Session == session })
+}
+
+func forget(root string, gone func(Activation) bool) error {
 	c, err := Load(root)
 	if err != nil {
 		return err
 	}
-	changed := false
-	if _, ok := c.Projects[project]; ok {
-		delete(c.Projects, project)
-		changed = true
-	}
-	for id, s := range c.Sessions {
-		if s.Project == project {
-			delete(c.Sessions, id)
-			changed = true
+	kept := c.Activations[:0]
+	for _, a := range c.Activations {
+		if !gone(a) {
+			kept = append(kept, a)
 		}
 	}
-	if !changed {
+	if len(kept) == len(c.Activations) {
 		return nil
 	}
+	c.Activations = kept
 	return save(root, c)
 }
 
-// MigrateProject preserves project overrides when its legacy handle is retired.
+// MigrateProject moves decisions from a project's retired handle to its new
+// one. A decision the new handle already has wins.
 func MigrateProject(root, old, next string) error {
 	c, err := Load(root)
 	if err != nil {
 		return err
 	}
-	for id, s := range c.Sessions {
-		if s.Project == old {
-			s.Project = next
-			c.Sessions[id] = s
+	changed := false
+	kept := c.Activations[:0]
+	for _, a := range c.Activations {
+		if a.Project != old {
+			kept = append(kept, a)
+			continue
 		}
-	}
-	values, ok := c.Projects[old]
-	if !ok {
-		return save(root, c)
-	}
-	if c.Projects[next] == nil {
-		c.Projects[next] = map[string]bool{}
-	}
-	for key, value := range values {
-		if _, exists := c.Projects[next][key]; !exists {
-			c.Projects[next][key] = value
+		changed = true
+		if a.Session == "" {
+			if _, exists := c.decision(a.Skill, Scope{Project: next}); exists {
+				continue
+			}
 		}
+		a.Project = next
+		kept = append(kept, a)
 	}
-	delete(c.Projects, old)
+	if !changed {
+		return nil
+	}
+	c.Activations = kept
 	return save(root, c)
 }

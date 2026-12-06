@@ -21,53 +21,32 @@ func (s *Server) requireManagerSkills() error {
 	return nil
 }
 
-func (s *Server) GetSkills(ctx context.Context, r *api.SkillsInput) (*api.SkillsReply, error) {
+func (s *Server) ListSkills(ctx context.Context, r *api.Empty) (*api.SkillRecords, error) {
 	if err := s.requireManagerSkills(); err != nil {
 		return nil, err
 	}
-	return s.manager.GetSkills(ctx, r)
+	return s.manager.ListSkills(ctx, r)
 }
 
-func (s *Server) AddSkill(ctx context.Context, r *api.SkillInput) (*api.SkillsReply, error) {
-	if err := s.requireManagerSkills(); err != nil {
-		return nil, err
-	}
-	return s.manager.AddSkill(ctx, r)
-}
-
-func (s *Server) RemoveSkill(ctx context.Context, r *api.SkillInput) (*api.SkillsReply, error) {
-	if err := s.requireManagerSkills(); err != nil {
-		return nil, err
-	}
-	return s.manager.RemoveSkill(ctx, r)
-}
-
-func (s *Server) SetSkillDefault(ctx context.Context, r *api.SkillDefaultInput) (*api.SkillsReply, error) {
-	if err := s.requireManagerSkills(); err != nil {
-		return nil, err
-	}
-	return s.manager.SetSkillDefault(ctx, r)
-}
-
-func (s *Server) SetProjectSkill(ctx context.Context, r *api.ProjectSkillInput) (*api.SkillsReply, error) {
-	if err := s.requireManagerSkills(); err != nil {
-		return nil, err
-	}
-	return s.manager.SetProjectSkill(ctx, r)
-}
-
-func (s *Server) ClearProjectSkill(ctx context.Context, r *api.ClearProjectSkillInput) (*api.SkillsReply, error) {
-	if err := s.requireManagerSkills(); err != nil {
-		return nil, err
-	}
-	return s.manager.ClearProjectSkill(ctx, r)
-}
-
-func (s *Server) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillsReply, error) {
+func (s *Server) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
 	if err := s.requireManagerSkills(); err != nil {
 		return nil, err
 	}
 	return s.manager.PutSkill(ctx, r)
+}
+
+func (s *Server) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.SetSkillEnabled(ctx, r)
+}
+
+func (s *Server) EraseSkill(ctx context.Context, r *api.SkillNameInput) (*api.SkillRecord, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.EraseSkill(ctx, r)
 }
 
 func (s *Server) GetSkill(ctx context.Context, r *api.SkillGetInput) (*api.SkillFiles, error) {
@@ -77,23 +56,38 @@ func (s *Server) GetSkill(ctx context.Context, r *api.SkillGetInput) (*api.Skill
 	return s.manager.GetSkill(ctx, r)
 }
 
-func (s *Server) SetSessionSkill(ctx context.Context, r *api.SessionSkillInput) (*api.SkillsReply, error) {
+func (s *Server) SetSkillActivation(ctx context.Context, r *api.SkillActivationInput) (*api.SkillActivationRecord, error) {
 	if err := s.requireManagerSkills(); err != nil {
 		return nil, err
 	}
-	return s.manager.SetSessionSkill(ctx, r)
+	return s.manager.SetSkillActivation(ctx, r)
 }
 
-func (s *Server) ClearSessionSkill(ctx context.Context, r *api.ClearSessionSkillInput) (*api.SkillsReply, error) {
+func (s *Server) PatchSkillActivation(ctx context.Context, r *api.SkillActivationPatchInput) (*api.SkillActivationRecord, error) {
 	if err := s.requireManagerSkills(); err != nil {
 		return nil, err
 	}
-	return s.manager.ClearSessionSkill(ctx, r)
+	return s.manager.PatchSkillActivation(ctx, r)
+}
+
+func (s *Server) EraseSkillActivation(ctx context.Context, r *api.SkillActivationEraseInput) (*api.SkillActivationRecord, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.EraseSkillActivation(ctx, r)
+}
+
+func (s *Server) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.SkillsReply, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.ResolveSkills(ctx, r)
 }
 
 // SyncSkills stores what the manager decided this project may see, for the
-// next agent launch to lay out: the skills, and which session gets which. A manager has nothing to store: it is the
-// caller, and answering here would mean an installation delivering to itself.
+// next agent launch to lay out: the skills, and which session gets which.
+// A manager has nothing to store: it is the caller, and answering here would
+// mean an installation delivering to itself.
 func (s *Server) SyncSkills(ctx context.Context, r *api.SyncSkillsInput) (*api.Receipt, error) {
 	if s.manager != nil {
 		return s.manager.SyncSkills(ctx, r)

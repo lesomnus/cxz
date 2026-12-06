@@ -75,16 +75,15 @@ const (
 	Sessions_GetHistoryFloor_FullMethodName        = "/cxz.runtime.Sessions/GetHistoryFloor"
 	Sessions_PutSecretFile_FullMethodName          = "/cxz.runtime.Sessions/PutSecretFile"
 	Sessions_DeleteSecretFile_FullMethodName       = "/cxz.runtime.Sessions/DeleteSecretFile"
-	Sessions_GetSkills_FullMethodName              = "/cxz.runtime.Sessions/GetSkills"
-	Sessions_AddSkill_FullMethodName               = "/cxz.runtime.Sessions/AddSkill"
-	Sessions_RemoveSkill_FullMethodName            = "/cxz.runtime.Sessions/RemoveSkill"
-	Sessions_SetSkillDefault_FullMethodName        = "/cxz.runtime.Sessions/SetSkillDefault"
-	Sessions_SetProjectSkill_FullMethodName        = "/cxz.runtime.Sessions/SetProjectSkill"
-	Sessions_ClearProjectSkill_FullMethodName      = "/cxz.runtime.Sessions/ClearProjectSkill"
+	Sessions_ListSkills_FullMethodName             = "/cxz.runtime.Sessions/ListSkills"
 	Sessions_PutSkill_FullMethodName               = "/cxz.runtime.Sessions/PutSkill"
+	Sessions_SetSkillEnabled_FullMethodName        = "/cxz.runtime.Sessions/SetSkillEnabled"
+	Sessions_EraseSkill_FullMethodName             = "/cxz.runtime.Sessions/EraseSkill"
 	Sessions_GetSkill_FullMethodName               = "/cxz.runtime.Sessions/GetSkill"
-	Sessions_SetSessionSkill_FullMethodName        = "/cxz.runtime.Sessions/SetSessionSkill"
-	Sessions_ClearSessionSkill_FullMethodName      = "/cxz.runtime.Sessions/ClearSessionSkill"
+	Sessions_SetSkillActivation_FullMethodName     = "/cxz.runtime.Sessions/SetSkillActivation"
+	Sessions_PatchSkillActivation_FullMethodName   = "/cxz.runtime.Sessions/PatchSkillActivation"
+	Sessions_EraseSkillActivation_FullMethodName   = "/cxz.runtime.Sessions/EraseSkillActivation"
+	Sessions_ResolveSkills_FullMethodName          = "/cxz.runtime.Sessions/ResolveSkills"
 	Sessions_SyncSkills_FullMethodName             = "/cxz.runtime.Sessions/SyncSkills"
 	Sessions_RenderDevcontainer_FullMethodName     = "/cxz.runtime.Sessions/RenderDevcontainer"
 	Sessions_GetMcpServers_FullMethodName          = "/cxz.runtime.Sessions/GetMcpServers"
@@ -159,16 +158,15 @@ type SessionsClient interface {
 	GetHistoryFloor(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (*HistoryFloorReply, error)
 	PutSecretFile(ctx context.Context, in *PutSecretFileInput, opts ...grpc.CallOption) (*SecretFileReply, error)
 	DeleteSecretFile(ctx context.Context, in *DeleteSecretFileInput, opts ...grpc.CallOption) (*SecretFileReply, error)
-	GetSkills(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	AddSkill(ctx context.Context, in *SkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	RemoveSkill(ctx context.Context, in *SkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	SetSkillDefault(ctx context.Context, in *SkillDefaultInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	SetProjectSkill(ctx context.Context, in *ProjectSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	ClearProjectSkill(ctx context.Context, in *ClearProjectSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	PutSkill(ctx context.Context, in *SkillPutInput, opts ...grpc.CallOption) (*SkillsReply, error)
+	ListSkills(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SkillRecords, error)
+	PutSkill(ctx context.Context, in *SkillPutInput, opts ...grpc.CallOption) (*SkillPutReply, error)
+	SetSkillEnabled(ctx context.Context, in *SkillEnabledInput, opts ...grpc.CallOption) (*SkillRecord, error)
+	EraseSkill(ctx context.Context, in *SkillNameInput, opts ...grpc.CallOption) (*SkillRecord, error)
 	GetSkill(ctx context.Context, in *SkillGetInput, opts ...grpc.CallOption) (*SkillFiles, error)
-	SetSessionSkill(ctx context.Context, in *SessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	ClearSessionSkill(ctx context.Context, in *ClearSessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
+	SetSkillActivation(ctx context.Context, in *SkillActivationInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
+	PatchSkillActivation(ctx context.Context, in *SkillActivationPatchInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
+	EraseSkillActivation(ctx context.Context, in *SkillActivationEraseInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
+	ResolveSkills(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*SkillsReply, error)
 	SyncSkills(ctx context.Context, in *SyncSkillsInput, opts ...grpc.CallOption) (*Receipt, error)
 	RenderDevcontainer(ctx context.Context, in *RenderDevcontainerInput, opts ...grpc.CallOption) (*RenderDevcontainerReply, error)
 	GetMcpServers(ctx context.Context, in *McpServersInput, opts ...grpc.CallOption) (*McpServersReply, error)
@@ -787,70 +785,40 @@ func (c *sessionsClient) DeleteSecretFile(ctx context.Context, in *DeleteSecretF
 	return out, nil
 }
 
-func (c *sessionsClient) GetSkills(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+func (c *sessionsClient) ListSkills(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SkillRecords, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_GetSkills_FullMethodName, in, out, cOpts...)
+	out := new(SkillRecords)
+	err := c.cc.Invoke(ctx, Sessions_ListSkills_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *sessionsClient) AddSkill(ctx context.Context, in *SkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+func (c *sessionsClient) PutSkill(ctx context.Context, in *SkillPutInput, opts ...grpc.CallOption) (*SkillPutReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_AddSkill_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *sessionsClient) RemoveSkill(ctx context.Context, in *SkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_RemoveSkill_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *sessionsClient) SetSkillDefault(ctx context.Context, in *SkillDefaultInput, opts ...grpc.CallOption) (*SkillsReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_SetSkillDefault_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *sessionsClient) SetProjectSkill(ctx context.Context, in *ProjectSkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_SetProjectSkill_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *sessionsClient) ClearProjectSkill(ctx context.Context, in *ClearProjectSkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_ClearProjectSkill_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *sessionsClient) PutSkill(ctx context.Context, in *SkillPutInput, opts ...grpc.CallOption) (*SkillsReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
+	out := new(SkillPutReply)
 	err := c.cc.Invoke(ctx, Sessions_PutSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) SetSkillEnabled(ctx context.Context, in *SkillEnabledInput, opts ...grpc.CallOption) (*SkillRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillRecord)
+	err := c.cc.Invoke(ctx, Sessions_SetSkillEnabled_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) EraseSkill(ctx context.Context, in *SkillNameInput, opts ...grpc.CallOption) (*SkillRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillRecord)
+	err := c.cc.Invoke(ctx, Sessions_EraseSkill_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -867,20 +835,40 @@ func (c *sessionsClient) GetSkill(ctx context.Context, in *SkillGetInput, opts .
 	return out, nil
 }
 
-func (c *sessionsClient) SetSessionSkill(ctx context.Context, in *SessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+func (c *sessionsClient) SetSkillActivation(ctx context.Context, in *SkillActivationInput, opts ...grpc.CallOption) (*SkillActivationRecord, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_SetSessionSkill_FullMethodName, in, out, cOpts...)
+	out := new(SkillActivationRecord)
+	err := c.cc.Invoke(ctx, Sessions_SetSkillActivation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *sessionsClient) ClearSessionSkill(ctx context.Context, in *ClearSessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+func (c *sessionsClient) PatchSkillActivation(ctx context.Context, in *SkillActivationPatchInput, opts ...grpc.CallOption) (*SkillActivationRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillActivationRecord)
+	err := c.cc.Invoke(ctx, Sessions_PatchSkillActivation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) EraseSkillActivation(ctx context.Context, in *SkillActivationEraseInput, opts ...grpc.CallOption) (*SkillActivationRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillActivationRecord)
+	err := c.cc.Invoke(ctx, Sessions_EraseSkillActivation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) ResolveSkills(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*SkillsReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SkillsReply)
-	err := c.cc.Invoke(ctx, Sessions_ClearSessionSkill_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, Sessions_ResolveSkills_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1067,16 +1055,15 @@ type SessionsServer interface {
 	GetHistoryFloor(context.Context, *SessionRef) (*HistoryFloorReply, error)
 	PutSecretFile(context.Context, *PutSecretFileInput) (*SecretFileReply, error)
 	DeleteSecretFile(context.Context, *DeleteSecretFileInput) (*SecretFileReply, error)
-	GetSkills(context.Context, *SkillsInput) (*SkillsReply, error)
-	AddSkill(context.Context, *SkillInput) (*SkillsReply, error)
-	RemoveSkill(context.Context, *SkillInput) (*SkillsReply, error)
-	SetSkillDefault(context.Context, *SkillDefaultInput) (*SkillsReply, error)
-	SetProjectSkill(context.Context, *ProjectSkillInput) (*SkillsReply, error)
-	ClearProjectSkill(context.Context, *ClearProjectSkillInput) (*SkillsReply, error)
-	PutSkill(context.Context, *SkillPutInput) (*SkillsReply, error)
+	ListSkills(context.Context, *Empty) (*SkillRecords, error)
+	PutSkill(context.Context, *SkillPutInput) (*SkillPutReply, error)
+	SetSkillEnabled(context.Context, *SkillEnabledInput) (*SkillRecord, error)
+	EraseSkill(context.Context, *SkillNameInput) (*SkillRecord, error)
 	GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error)
-	SetSessionSkill(context.Context, *SessionSkillInput) (*SkillsReply, error)
-	ClearSessionSkill(context.Context, *ClearSessionSkillInput) (*SkillsReply, error)
+	SetSkillActivation(context.Context, *SkillActivationInput) (*SkillActivationRecord, error)
+	PatchSkillActivation(context.Context, *SkillActivationPatchInput) (*SkillActivationRecord, error)
+	EraseSkillActivation(context.Context, *SkillActivationEraseInput) (*SkillActivationRecord, error)
+	ResolveSkills(context.Context, *SkillsInput) (*SkillsReply, error)
 	SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error)
 	RenderDevcontainer(context.Context, *RenderDevcontainerInput) (*RenderDevcontainerReply, error)
 	GetMcpServers(context.Context, *McpServersInput) (*McpServersReply, error)
@@ -1267,35 +1254,32 @@ func (UnimplementedSessionsServer) PutSecretFile(context.Context, *PutSecretFile
 func (UnimplementedSessionsServer) DeleteSecretFile(context.Context, *DeleteSecretFileInput) (*SecretFileReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteSecretFile not implemented")
 }
-func (UnimplementedSessionsServer) GetSkills(context.Context, *SkillsInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetSkills not implemented")
+func (UnimplementedSessionsServer) ListSkills(context.Context, *Empty) (*SkillRecords, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSkills not implemented")
 }
-func (UnimplementedSessionsServer) AddSkill(context.Context, *SkillInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method AddSkill not implemented")
-}
-func (UnimplementedSessionsServer) RemoveSkill(context.Context, *SkillInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method RemoveSkill not implemented")
-}
-func (UnimplementedSessionsServer) SetSkillDefault(context.Context, *SkillDefaultInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetSkillDefault not implemented")
-}
-func (UnimplementedSessionsServer) SetProjectSkill(context.Context, *ProjectSkillInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetProjectSkill not implemented")
-}
-func (UnimplementedSessionsServer) ClearProjectSkill(context.Context, *ClearProjectSkillInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method ClearProjectSkill not implemented")
-}
-func (UnimplementedSessionsServer) PutSkill(context.Context, *SkillPutInput) (*SkillsReply, error) {
+func (UnimplementedSessionsServer) PutSkill(context.Context, *SkillPutInput) (*SkillPutReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method PutSkill not implemented")
+}
+func (UnimplementedSessionsServer) SetSkillEnabled(context.Context, *SkillEnabledInput) (*SkillRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSkillEnabled not implemented")
+}
+func (UnimplementedSessionsServer) EraseSkill(context.Context, *SkillNameInput) (*SkillRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method EraseSkill not implemented")
 }
 func (UnimplementedSessionsServer) GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSkill not implemented")
 }
-func (UnimplementedSessionsServer) SetSessionSkill(context.Context, *SessionSkillInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetSessionSkill not implemented")
+func (UnimplementedSessionsServer) SetSkillActivation(context.Context, *SkillActivationInput) (*SkillActivationRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSkillActivation not implemented")
 }
-func (UnimplementedSessionsServer) ClearSessionSkill(context.Context, *ClearSessionSkillInput) (*SkillsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method ClearSessionSkill not implemented")
+func (UnimplementedSessionsServer) PatchSkillActivation(context.Context, *SkillActivationPatchInput) (*SkillActivationRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method PatchSkillActivation not implemented")
+}
+func (UnimplementedSessionsServer) EraseSkillActivation(context.Context, *SkillActivationEraseInput) (*SkillActivationRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method EraseSkillActivation not implemented")
+}
+func (UnimplementedSessionsServer) ResolveSkills(context.Context, *SkillsInput) (*SkillsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveSkills not implemented")
 }
 func (UnimplementedSessionsServer) SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SyncSkills not implemented")
@@ -2334,110 +2318,20 @@ func _Sessions_DeleteSecretFile_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Sessions_GetSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SkillsInput)
+func _Sessions_ListSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(SessionsServer).GetSkills(ctx, in)
+		return srv.(SessionsServer).ListSkills(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Sessions_GetSkills_FullMethodName,
+		FullMethod: Sessions_ListSkills_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).GetSkills(ctx, req.(*SkillsInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Sessions_AddSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SkillInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionsServer).AddSkill(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Sessions_AddSkill_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).AddSkill(ctx, req.(*SkillInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Sessions_RemoveSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SkillInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionsServer).RemoveSkill(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Sessions_RemoveSkill_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).RemoveSkill(ctx, req.(*SkillInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Sessions_SetSkillDefault_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SkillDefaultInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionsServer).SetSkillDefault(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Sessions_SetSkillDefault_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).SetSkillDefault(ctx, req.(*SkillDefaultInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Sessions_SetProjectSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ProjectSkillInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionsServer).SetProjectSkill(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Sessions_SetProjectSkill_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).SetProjectSkill(ctx, req.(*ProjectSkillInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Sessions_ClearProjectSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ClearProjectSkillInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionsServer).ClearProjectSkill(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Sessions_ClearProjectSkill_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).ClearProjectSkill(ctx, req.(*ClearProjectSkillInput))
+		return srv.(SessionsServer).ListSkills(ctx, req.(*Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2460,6 +2354,42 @@ func _Sessions_PutSkill_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Sessions_SetSkillEnabled_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillEnabledInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).SetSkillEnabled(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_SetSkillEnabled_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).SetSkillEnabled(ctx, req.(*SkillEnabledInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_EraseSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillNameInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).EraseSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_EraseSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).EraseSkill(ctx, req.(*SkillNameInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Sessions_GetSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SkillGetInput)
 	if err := dec(in); err != nil {
@@ -2478,38 +2408,74 @@ func _Sessions_GetSkill_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Sessions_SetSessionSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SessionSkillInput)
+func _Sessions_SetSkillActivation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillActivationInput)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(SessionsServer).SetSessionSkill(ctx, in)
+		return srv.(SessionsServer).SetSkillActivation(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Sessions_SetSessionSkill_FullMethodName,
+		FullMethod: Sessions_SetSkillActivation_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).SetSessionSkill(ctx, req.(*SessionSkillInput))
+		return srv.(SessionsServer).SetSkillActivation(ctx, req.(*SkillActivationInput))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Sessions_ClearSessionSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ClearSessionSkillInput)
+func _Sessions_PatchSkillActivation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillActivationPatchInput)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(SessionsServer).ClearSessionSkill(ctx, in)
+		return srv.(SessionsServer).PatchSkillActivation(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Sessions_ClearSessionSkill_FullMethodName,
+		FullMethod: Sessions_PatchSkillActivation_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).ClearSessionSkill(ctx, req.(*ClearSessionSkillInput))
+		return srv.(SessionsServer).PatchSkillActivation(ctx, req.(*SkillActivationPatchInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_EraseSkillActivation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillActivationEraseInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).EraseSkillActivation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_EraseSkillActivation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).EraseSkillActivation(ctx, req.(*SkillActivationEraseInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_ResolveSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillsInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).ResolveSkills(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_ResolveSkills_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).ResolveSkills(ctx, req.(*SkillsInput))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2946,44 +2912,40 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Sessions_DeleteSecretFile_Handler,
 		},
 		{
-			MethodName: "GetSkills",
-			Handler:    _Sessions_GetSkills_Handler,
-		},
-		{
-			MethodName: "AddSkill",
-			Handler:    _Sessions_AddSkill_Handler,
-		},
-		{
-			MethodName: "RemoveSkill",
-			Handler:    _Sessions_RemoveSkill_Handler,
-		},
-		{
-			MethodName: "SetSkillDefault",
-			Handler:    _Sessions_SetSkillDefault_Handler,
-		},
-		{
-			MethodName: "SetProjectSkill",
-			Handler:    _Sessions_SetProjectSkill_Handler,
-		},
-		{
-			MethodName: "ClearProjectSkill",
-			Handler:    _Sessions_ClearProjectSkill_Handler,
+			MethodName: "ListSkills",
+			Handler:    _Sessions_ListSkills_Handler,
 		},
 		{
 			MethodName: "PutSkill",
 			Handler:    _Sessions_PutSkill_Handler,
 		},
 		{
+			MethodName: "SetSkillEnabled",
+			Handler:    _Sessions_SetSkillEnabled_Handler,
+		},
+		{
+			MethodName: "EraseSkill",
+			Handler:    _Sessions_EraseSkill_Handler,
+		},
+		{
 			MethodName: "GetSkill",
 			Handler:    _Sessions_GetSkill_Handler,
 		},
 		{
-			MethodName: "SetSessionSkill",
-			Handler:    _Sessions_SetSessionSkill_Handler,
+			MethodName: "SetSkillActivation",
+			Handler:    _Sessions_SetSkillActivation_Handler,
 		},
 		{
-			MethodName: "ClearSessionSkill",
-			Handler:    _Sessions_ClearSessionSkill_Handler,
+			MethodName: "PatchSkillActivation",
+			Handler:    _Sessions_PatchSkillActivation_Handler,
+		},
+		{
+			MethodName: "EraseSkillActivation",
+			Handler:    _Sessions_EraseSkillActivation_Handler,
+		},
+		{
+			MethodName: "ResolveSkills",
+			Handler:    _Sessions_ResolveSkills_Handler,
 		},
 		{
 			MethodName: "SyncSkills",

@@ -26,6 +26,8 @@ import (
 	"github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/lesomnus/cxz/internal/ent/session"
 	"github.com/lesomnus/cxz/internal/ent/sessionread"
+	"github.com/lesomnus/cxz/internal/ent/skill"
+	"github.com/lesomnus/cxz/internal/ent/skillactivation"
 	"github.com/lesomnus/cxz/internal/ent/task"
 	"github.com/lesomnus/cxz/internal/ent/tasklink"
 	"github.com/lesomnus/cxz/internal/ent/tenant"
@@ -109,6 +111,8 @@ func checkColumn(t, c string) error {
 			rowseal.Table:                   rowseal.ValidColumn,
 			session.Table:                   session.ValidColumn,
 			sessionread.Table:               sessionread.ValidColumn,
+			skill.Table:                     skill.ValidColumn,
+			skillactivation.Table:           skillactivation.ValidColumn,
 			task.Table:                      task.ValidColumn,
 			tasklink.Table:                  tasklink.ValidColumn,
 			tenant.Table:                    tenant.ValidColumn,

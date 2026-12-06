@@ -204,30 +204,35 @@ func readDir(dir string) ([]File, error) {
 	return out, nil
 }
 
-// Put stores a skill whole, replacing what was under its name, and registers
-// it. A new skill starts off, as a registration always has; replacing one
-// keeps where it is switched on.
-func Put(root, project, name string, files []File) (Listing, error) {
+// Put stores a skill whole, replacing what was under its name. A new skill
+// starts off; replacing one keeps where it is switched on. It reports the
+// skill's record and whether it was new.
+func Put(root, name string, files []File) (Skill, bool, error) {
 	s, err := check(name, files)
 	if err != nil {
-		return Listing{}, err
+		return Skill{}, false, err
 	}
-	return edit(root, Scope{Project: project}, name, func(c *Config) (string, error) {
+	var out Skill
+	created := false
+	err = edit(root, func(c *Config) error {
 		prev, existed := c.Skills[name]
 		if !existed && len(c.Skills) >= MaxSkills {
-			return "", fmt.Errorf("installation already holds %d skills", MaxSkills)
+			return fmt.Errorf("installation already holds %d skills", MaxSkills)
 		}
 		if err := writeSkill(root, name, files); err != nil {
-			return "", err
+			return err
 		}
-		s.Enabled = prev.Enabled
-		s.Digest = Digest(files)
-		c.Skills[name] = s
-		if existed {
-			return name + " replaced", nil
+		t := now()
+		out = prev
+		if !existed {
+			out = Skill{ID: newID(skillDomain), Created: t}
+			created = true
 		}
-		return name + " stored; enable it globally, for a project or for a session", nil
+		out.Description, out.Digest, out.Updated = s.Description, Digest(files), t
+		c.Skills[name] = out
+		return nil
 	})
+	return out, created, err
 }
 
 // Get reads a stored skill back.
@@ -239,38 +244,14 @@ func Get(root, name string) ([]File, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	if err := c.registered(name); err != nil {
-		return nil, "", err
+	if _, ok := c.Skills[name]; !ok {
+		return nil, "", fmt.Errorf("%s is not in the library", name)
 	}
 	files, err := readDir(filepath.Join(Library(root), name))
 	if err != nil {
 		return nil, "", err
 	}
 	return files, Digest(files), nil
-}
-
-// Import brings a skill from the share directory into the library: how
-// `cxz skill add NAME` keeps working for a skill written with `cxz share` on
-// the manager's own host.
-func Import(root, project, name string) (Listing, error) {
-	if err := ValidateName(name); err != nil {
-		return Listing{}, err
-	}
-	files, err := readDir(filepath.Join(LegacyLibrary(root), name))
-	if os.IsNotExist(err) || (err != nil && os.IsNotExist(unwrapPath(err))) {
-		return Listing{}, fmt.Errorf("%s has no SKILL.md", name)
-	}
-	if err != nil {
-		return Listing{}, err
-	}
-	return Put(root, project, name, files)
-}
-
-func unwrapPath(err error) error {
-	if pe, ok := err.(*fs.PathError); ok {
-		return pe.Err
-	}
-	return err
 }
 
 // MigrateLegacy copies registered skills that are only in the share directory

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/lesomnus/cxz/api"
@@ -53,34 +54,66 @@ func (m *Manager) skillScope(ctx context.Context, project, session string) (skil
 	return skillconfig.Scope{Project: id}, err
 }
 
-func (m *Manager) GetSkills(ctx context.Context, r *api.SkillsInput) (*api.SkillsReply, error) {
-	scope, err := m.skillScope(ctx, r.Project, r.Session)
+func skillRecord(name string, s skillconfig.Skill) *api.SkillRecord {
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated}
+}
+
+func activationRecord(a skillconfig.Activation) *api.SkillActivationRecord {
+	return &api.SkillActivationRecord{Id: a.ID, Skill: a.Skill, Project: a.Project, Session: a.Session, Enabled: a.Enabled, CreatedMs: a.Created, UpdatedMs: a.Updated}
+}
+
+func (m *Manager) ListSkills(ctx context.Context, _ *api.Empty) (*api.SkillRecords, error) {
+	m.skillsMu.Lock()
+	skills, activations, err := skillconfig.Records(m.Root)
+	m.skillsMu.Unlock()
 	if err != nil {
 		return nil, err
 	}
-	listing, err := skillconfig.List(m.Root, scope)
-	if err != nil {
-		return nil, err
+	out := &api.SkillRecords{}
+	for name, s := range skills {
+		out.Skills = append(out.Skills, skillRecord(name, s))
 	}
-	return skillsReply(listing), nil
+	for _, a := range activations {
+		out.Activations = append(out.Activations, activationRecord(a))
+	}
+	return out, nil
 }
 
-// AddSkill brings a skill in from the share directory on the manager's own
-// filesystem. PutSkill is how a skill arrives from anywhere else.
-func (m *Manager) AddSkill(ctx context.Context, r *api.SkillInput) (*api.SkillsReply, error) {
-	return m.changeSkills(ctx, r.Project, "", func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.Add(m.Root, scope.Project, r.Name)
-	})
-}
-
-func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillsReply, error) {
+func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
 	files := make([]skillconfig.File, 0, len(r.Files))
 	for _, f := range r.Files {
 		files = append(files, skillconfig.File{Path: f.Path, Data: f.Data, Executable: f.Executable})
 	}
-	return m.changeSkills(ctx, r.Project, "", func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.Put(m.Root, scope.Project, r.Name, files)
+	var created bool
+	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
+		s, c, err := skillconfig.Put(m.Root, r.Name, files)
+		created = c
+		return s, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &api.SkillPutReply{Skill: skillRecord(r.Name, s), Created: created}, nil
+}
+
+func (m *Manager) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
+	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
+		return skillconfig.SetEnabled(m.Root, r.Name, r.Enabled)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return skillRecord(r.Name, s), nil
+}
+
+func (m *Manager) EraseSkill(ctx context.Context, r *api.SkillNameInput) (*api.SkillRecord, error) {
+	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
+		return skillconfig.Erase(m.Root, r.Name)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return skillRecord(r.Name, s), nil
 }
 
 func (m *Manager) GetSkill(ctx context.Context, r *api.SkillGetInput) (*api.SkillFiles, error) {
@@ -97,51 +130,69 @@ func (m *Manager) GetSkill(ctx context.Context, r *api.SkillGetInput) (*api.Skil
 	return out, nil
 }
 
-func (m *Manager) RemoveSkill(ctx context.Context, r *api.SkillInput) (*api.SkillsReply, error) {
-	return m.changeSkills(ctx, r.Project, "", func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.Remove(m.Root, scope.Project, r.Name)
-	})
-}
-
-func (m *Manager) SetSkillDefault(ctx context.Context, r *api.SkillDefaultInput) (*api.SkillsReply, error) {
-	return m.changeSkills(ctx, "", "", func(skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.SetDefault(m.Root, r.Name, r.Enabled)
-	})
-}
-
-func (m *Manager) SetProjectSkill(ctx context.Context, r *api.ProjectSkillInput) (*api.SkillsReply, error) {
-	return m.changeSkills(ctx, r.Project, "", func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.SetProject(m.Root, scope.Project, r.Name, r.Enabled)
-	})
-}
-
-func (m *Manager) ClearProjectSkill(ctx context.Context, r *api.ClearProjectSkillInput) (*api.SkillsReply, error) {
-	return m.changeSkills(ctx, r.Project, "", func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.ClearProject(m.Root, scope.Project, r.Name)
-	})
-}
-
-func (m *Manager) SetSessionSkill(ctx context.Context, r *api.SessionSkillInput) (*api.SkillsReply, error) {
-	if r.Session == "" {
-		return nil, fmt.Errorf("a session skill needs a session")
+func (m *Manager) SetSkillActivation(ctx context.Context, r *api.SkillActivationInput) (*api.SkillActivationRecord, error) {
+	scope, err := m.skillScope(ctx, r.Project, r.Session)
+	if err != nil {
+		return nil, err
 	}
-	return m.changeSkills(ctx, "", r.Session, func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		return skillconfig.SetSession(m.Root, scope.Project, scope.Session, r.Name, r.Enabled)
+	if scope.Project == "" {
+		return nil, fmt.Errorf("a skill decision needs a project or a session")
+	}
+	a, err := changeSkill(m, ctx, scope.Project, func() (skillconfig.Activation, error) {
+		return skillconfig.Activate(m.Root, r.Skill, scope, r.Enabled)
 	})
+	if err != nil {
+		return nil, err
+	}
+	return activationRecord(a), nil
 }
 
-func (m *Manager) ClearSessionSkill(ctx context.Context, r *api.ClearSessionSkillInput) (*api.SkillsReply, error) {
-	if r.Session == "" {
-		return nil, fmt.Errorf("inherit needs a session to restore")
+func (m *Manager) PatchSkillActivation(ctx context.Context, r *api.SkillActivationPatchInput) (*api.SkillActivationRecord, error) {
+	m.skillsMu.Lock()
+	a, err := skillconfig.SetActivation(m.Root, r.Id, r.Enabled)
+	m.skillsMu.Unlock()
+	if err != nil {
+		return nil, err
 	}
-	return m.changeSkills(ctx, "", r.Session, func(scope skillconfig.Scope) (skillconfig.Listing, error) {
-		if _, err := skillconfig.ClearSession(m.Root, scope.Session, r.Name); err != nil {
-			return skillconfig.Listing{}, err
+	m.pushSkillsReported(ctx, a.Project)
+	return activationRecord(a), nil
+}
+
+func (m *Manager) EraseSkillActivation(ctx context.Context, r *api.SkillActivationEraseInput) (*api.SkillActivationRecord, error) {
+	scope := skillconfig.Scope{}
+	if r.Id == "" {
+		var err error
+		if scope, err = m.skillScope(ctx, r.Project, r.Session); err != nil {
+			return nil, err
 		}
-		// With its last decision gone the session is no longer recorded, so
-		// its view is answered within the project it belongs to.
-		return skillconfig.List(m.Root, scope)
-	})
+	}
+	m.skillsMu.Lock()
+	a, err := skillconfig.EraseActivation(m.Root, r.Id, r.Skill, scope)
+	m.skillsMu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	m.pushSkillsReported(ctx, a.Project)
+	return activationRecord(a), nil
+}
+
+func (m *Manager) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.SkillsReply, error) {
+	scope, err := m.skillScope(ctx, r.Project, r.Session)
+	if err != nil {
+		return nil, err
+	}
+	listing, err := skillconfig.List(m.Root, scope)
+	if err != nil {
+		return nil, err
+	}
+	out := &api.SkillsReply{}
+	for _, e := range listing.Entries {
+		out.Entries = append(out.Entries, &api.SkillEntry{
+			Name: e.Name, Description: e.Description, Digest: e.Digest,
+			Override: e.Override, SessionOverride: e.SessionOverride, Effective: e.Effective,
+		})
+	}
+	return out, nil
 }
 
 // SyncSkills is answered by a project container, not by a manager: the manager
@@ -150,27 +201,28 @@ func (m *Manager) SyncSkills(context.Context, *api.SyncSkillsInput) (*api.Receip
 	return nil, fmt.Errorf("skills are delivered to a project, not to a manager")
 }
 
-// changeSkills saves the change and then pushes it, because the change decides
-// what a project may see; leaving it until something else happens to sync
-// would mean a skill is switched on and not there. Changes are serialized: a
-// put writes files and the index, and two at once would lose one.
-func (m *Manager) changeSkills(ctx context.Context, project, session string, change func(skillconfig.Scope) (skillconfig.Listing, error)) (*api.SkillsReply, error) {
-	scope, err := m.skillScope(ctx, project, session)
-	if err != nil {
-		return nil, err
-	}
+// changeSkill saves a change and then pushes it to the projects it reaches --
+// project, or every one when the change is the installation's -- because a
+// change decides what a project may see; leaving it until something else
+// happens to sync would mean a skill is switched on and not there. Changes are
+// serialized: a put writes files and the index, and two at once would lose one.
+// The change is saved either way; a project that could not be told gets it when
+// it next starts a session.
+func changeSkill[T any](m *Manager, ctx context.Context, project string, change func() (T, error)) (T, error) {
 	m.skillsMu.Lock()
-	listing, err := change(scope)
+	out, err := change()
 	m.skillsMu.Unlock()
 	if err != nil {
-		return nil, err
+		return out, err
 	}
-	out := skillsReply(listing)
-	if failed := m.pushSkills(ctx, scope.Project); len(failed) > 0 {
-		out.Message = strings.TrimSuffix(out.Message+"; ", "; ") +
-			fmt.Sprintf("projects needing a retry: %s", strings.Join(failed, ", "))
-	}
+	m.pushSkillsReported(ctx, project)
 	return out, nil
+}
+
+func (m *Manager) pushSkillsReported(ctx context.Context, project string) {
+	if failed := m.pushSkills(ctx, project); len(failed) > 0 {
+		fmt.Fprintf(os.Stderr, "skills: projects needing a retry: %s\n", strings.Join(failed, ", "))
+	}
 }
 
 // projectScope turns the handle a caller used into the project id the
@@ -185,17 +237,6 @@ func (m *Manager) projectScope(ctx context.Context, handle string) (string, erro
 		return "", err
 	}
 	return p.ID, nil
-}
-
-func skillsReply(v skillconfig.Listing) *api.SkillsReply {
-	out := &api.SkillsReply{Message: v.Message}
-	for _, e := range v.Entries {
-		out.Entries = append(out.Entries, &api.SkillEntry{
-			Name: e.Name, Description: e.Description, Digest: e.Digest,
-			Override: e.Override, SessionOverride: e.SessionOverride, Effective: e.Effective,
-		})
-	}
-	return out
 }
 
 // pushSkills refreshes running projects, or just one when the change was
@@ -232,8 +273,7 @@ func (m *Manager) pushSkills(ctx context.Context, project string) []string {
 }
 
 // projectRunning is whether a project's runtime is there to be told: its
-// container on Docker, its pod on Kubernetes. It used to ask Docker even on
-// Kubernetes, where every running project then counted as unreachable.
+// container on Docker, its pod on Kubernetes.
 func (m *Manager) projectRunning(ctx context.Context, p *Project) bool {
 	if m.kube != nil {
 		pod, err := m.kubePod(ctx, p)
