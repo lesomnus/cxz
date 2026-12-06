@@ -46,6 +46,10 @@ type Tx struct {
 	Session *SessionClient
 	// SessionRead is the client for interacting with the SessionRead builders.
 	SessionRead *SessionReadClient
+	// Skill is the client for interacting with the Skill builders.
+	Skill *SkillClient
+	// SkillActivation is the client for interacting with the SkillActivation builders.
+	SkillActivation *SkillActivationClient
 	// Task is the client for interacting with the Task builders.
 	Task *TaskClient
 	// TaskLink is the client for interacting with the TaskLink builders.
@@ -200,6 +204,8 @@ func (tx *Tx) init() {
 	tx.RowSeal = NewRowSealClient(tx.config)
 	tx.Session = NewSessionClient(tx.config)
 	tx.SessionRead = NewSessionReadClient(tx.config)
+	tx.Skill = NewSkillClient(tx.config)
+	tx.SkillActivation = NewSkillActivationClient(tx.config)
 	tx.Task = NewTaskClient(tx.config)
 	tx.TaskLink = NewTaskLinkClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)

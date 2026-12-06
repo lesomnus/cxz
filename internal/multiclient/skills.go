@@ -11,35 +11,70 @@ import (
 )
 
 // A library belongs to one installation, so a skills call follows the
-// connection its project names -- or the one being looked at, when it names
-// none. The project travels in a field now, so routing reads it instead of
-// parsing a payload to find it.
+// connection its session or project names -- or the one being looked at, when
+// it names neither, as every call about the library itself does.
 
-func (c *Client) GetSkills(ctx context.Context, r *api.SkillsInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	in := proto.Clone(r).(*api.SkillsInput)
-	// A session in view routes by itself: its project is its own.
-	if r.Session != "" {
-		_, id, client, err := c.route(ctx, r.Session)
-		if err != nil {
-			return nil, err
-		}
-		in.Session, in.Project = id, ""
-		return client.GetSkills(ctx, in, opts...)
+// scoped routes by the session when there is one, else by the project, and
+// hands the call the ids that connection knows them by.
+func (c *Client) scoped(ctx context.Context, project, session string) (string, string, api.SessionsClient, error) {
+	if session != "" {
+		_, id, client, err := c.route(ctx, session)
+		return "", id, client, err
 	}
-	_, id, client, err := c.route(ctx, r.Project)
+	_, id, client, err := c.route(ctx, project)
+	return id, "", client, err
+}
+
+func (c *Client) ListSkills(ctx context.Context, r *api.Empty, opts ...grpc.CallOption) (*api.SkillRecords, error) {
+	_, _, client, err := c.route(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	in.Project = id
-	return client.GetSkills(ctx, in, opts...)
+	return client.ListSkills(ctx, r, opts...)
 }
 
-func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Project, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.SkillPutInput)
-		in.Project = id
-		return client.PutSkill(ctx, in, opts...)
-	})
+func (c *Client) ResolveSkills(ctx context.Context, r *api.SkillsInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	project, session, client, err := c.scoped(ctx, r.Project, r.Session)
+	if err != nil {
+		return nil, err
+	}
+	return client.ResolveSkills(ctx, &api.SkillsInput{Project: project, Session: session}, opts...)
+}
+
+func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillPutReply, error) {
+	_, _, client, err := c.route(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	out, err := client.PutSkill(ctx, r, opts...)
+	if err == nil {
+		c.refreshSource(ctx, "")
+	}
+	return out, err
+}
+
+func (c *Client) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput, opts ...grpc.CallOption) (*api.SkillRecord, error) {
+	_, _, client, err := c.route(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	out, err := client.SetSkillEnabled(ctx, r, opts...)
+	if err == nil {
+		c.refreshSource(ctx, "")
+	}
+	return out, err
+}
+
+func (c *Client) EraseSkill(ctx context.Context, r *api.SkillNameInput, opts ...grpc.CallOption) (*api.SkillRecord, error) {
+	_, _, client, err := c.route(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	out, err := client.EraseSkill(ctx, r, opts...)
+	if err == nil {
+		c.refreshSource(ctx, "")
+	}
+	return out, err
 }
 
 // GetSkill reads from the connection being looked at: a skill's name says
@@ -52,70 +87,38 @@ func (c *Client) GetSkill(ctx context.Context, r *api.SkillGetInput, opts ...grp
 	return client.GetSkill(ctx, proto.Clone(r).(*api.SkillGetInput), opts...)
 }
 
-func (c *Client) SetSessionSkill(ctx context.Context, r *api.SessionSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Session, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.SessionSkillInput)
-		in.Session = id
-		return client.SetSessionSkill(ctx, in, opts...)
-	})
-}
-
-func (c *Client) ClearSessionSkill(ctx context.Context, r *api.ClearSessionSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Session, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.ClearSessionSkillInput)
-		in.Session = id
-		return client.ClearSessionSkill(ctx, in, opts...)
-	})
-}
-
-func (c *Client) AddSkill(ctx context.Context, r *api.SkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Project, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.SkillInput)
-		in.Project = id
-		return client.AddSkill(ctx, in, opts...)
-	})
-}
-
-func (c *Client) RemoveSkill(ctx context.Context, r *api.SkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Project, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.SkillInput)
-		in.Project = id
-		return client.RemoveSkill(ctx, in, opts...)
-	})
-}
-
-func (c *Client) SetSkillDefault(ctx context.Context, r *api.SkillDefaultInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, "", func(client api.SessionsClient, _ string) (*api.SkillsReply, error) {
-		return client.SetSkillDefault(ctx, proto.Clone(r).(*api.SkillDefaultInput), opts...)
-	})
-}
-
-func (c *Client) SetProjectSkill(ctx context.Context, r *api.ProjectSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Project, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.ProjectSkillInput)
-		in.Project = id
-		return client.SetProjectSkill(ctx, in, opts...)
-	})
-}
-
-func (c *Client) ClearProjectSkill(ctx context.Context, r *api.ClearProjectSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
-	return c.changeSkill(ctx, r.Project, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
-		in := proto.Clone(r).(*api.ClearProjectSkillInput)
-		in.Project = id
-		return client.ClearProjectSkill(ctx, in, opts...)
-	})
-}
-
-// A change decides what a running project may see, so the connection that made
-// it is refreshed; a read is not.
-func (c *Client) changeSkill(ctx context.Context, ref string, call func(api.SessionsClient, string) (*api.SkillsReply, error)) (*api.SkillsReply, error) {
-	_, id, client, err := c.route(ctx, ref)
+func (c *Client) SetSkillActivation(ctx context.Context, r *api.SkillActivationInput, opts ...grpc.CallOption) (*api.SkillActivationRecord, error) {
+	project, session, client, err := c.scoped(ctx, r.Project, r.Session)
 	if err != nil {
 		return nil, err
 	}
-	out, err := call(client, id)
+	in := proto.Clone(r).(*api.SkillActivationInput)
+	in.Project, in.Session = project, session
+	out, err := client.SetSkillActivation(ctx, in, opts...)
 	if err == nil {
-		c.refreshSource(ctx, ref)
+		c.refreshSource(ctx, r.Session+r.Project)
+	}
+	return out, err
+}
+
+func (c *Client) PatchSkillActivation(ctx context.Context, r *api.SkillActivationPatchInput, opts ...grpc.CallOption) (*api.SkillActivationRecord, error) {
+	_, _, client, err := c.route(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	return client.PatchSkillActivation(ctx, r, opts...)
+}
+
+func (c *Client) EraseSkillActivation(ctx context.Context, r *api.SkillActivationEraseInput, opts ...grpc.CallOption) (*api.SkillActivationRecord, error) {
+	project, session, client, err := c.scoped(ctx, r.Project, r.Session)
+	if err != nil {
+		return nil, err
+	}
+	in := proto.Clone(r).(*api.SkillActivationEraseInput)
+	in.Project, in.Session = project, session
+	out, err := client.EraseSkillActivation(ctx, in, opts...)
+	if err == nil {
+		c.refreshSource(ctx, r.Session+r.Project)
 	}
 	return out, err
 }

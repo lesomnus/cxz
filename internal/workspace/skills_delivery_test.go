@@ -58,14 +58,19 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"review", "deploy"} {
-		if _, err := m.PutSkill(ctx, &api.SkillPutInput{Name: name, Files: skillFiles(name)}); err != nil {
-			t.Fatal(err)
+		out, err := m.PutSkill(ctx, &api.SkillPutInput{Name: name, Files: skillFiles(name)})
+		if err != nil || !out.Created || out.Skill.Id == "" {
+			t.Fatal(out, err)
 		}
 	}
-	if _, err := m.SetSkillDefault(ctx, &api.SkillDefaultInput{Name: "review", Enabled: true}); err != nil {
+	if _, err := m.SetSkillEnabled(ctx, &api.SkillEnabledInput{Name: "review", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
-	view, err := m.SetSessionSkill(ctx, &api.SessionSkillInput{Session: "s1", Name: "deploy", Enabled: true})
+	a, err := m.SetSkillActivation(ctx, &api.SkillActivationInput{Session: "s1", Skill: "deploy", Enabled: true})
+	if err != nil || a.Project != p.ID || a.Session != "s1" {
+		t.Fatal("a session's decision is not recorded within its project", a, err)
+	}
+	view, err := m.ResolveSkills(ctx, &api.SkillsInput{Session: "s1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +79,7 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 			t.Fatal("s1's view does not report its own decision", e)
 		}
 	}
-	if _, err := m.SetSessionSkill(ctx, &api.SessionSkillInput{Session: "nope", Name: "deploy", Enabled: true}); err == nil {
+	if _, err := m.SetSkillActivation(ctx, &api.SkillActivationInput{Session: "nope", Skill: "deploy", Enabled: true}); err == nil {
 		t.Fatal("decided for a session no project has")
 	}
 
@@ -121,9 +126,12 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 	if err != nil || len(files.Files) != 2 || files.Digest == "" {
 		t.Fatal(files, err)
 	}
-	c, _ := skillconfig.Load(root)
-	if _, ok := c.Sessions["s1"]; !ok {
-		t.Fatal("s1's decision was not recorded")
+	records, err := m.ListSkills(ctx, &api.Empty{})
+	if err != nil || len(records.Skills) != 2 || len(records.Activations) != 1 {
+		t.Fatal("the records do not say what was stored and decided", records, err)
+	}
+	if _, err := m.EraseSkillActivation(ctx, &api.SkillActivationEraseInput{Session: "s1", Skill: "deploy"}); err != nil {
+		t.Fatal(err)
 	}
 }
 

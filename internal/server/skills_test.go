@@ -16,16 +16,19 @@ import (
 // caller would read as "nothing is registered".
 func TestTheLibraryNeedsAManager(t *testing.T) {
 	s := &Server{}
-	if _, err := s.GetSkills(t.Context(), &api.SkillsInput{}); status.Code(err) != codes.FailedPrecondition {
+	if _, err := s.ListSkills(t.Context(), &api.Empty{}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}
-	if _, err := s.AddSkill(t.Context(), &api.SkillInput{Name: "review"}); status.Code(err) != codes.FailedPrecondition {
+	if _, err := s.ResolveSkills(t.Context(), &api.SkillsInput{}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}
-	if _, err := s.SetSkillDefault(t.Context(), &api.SkillDefaultInput{Name: "review"}); status.Code(err) != codes.FailedPrecondition {
+	if _, err := s.PutSkill(t.Context(), &api.SkillPutInput{Name: "review"}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}
-	if _, err := s.ClearProjectSkill(t.Context(), &api.ClearProjectSkillInput{Project: "p", Name: "review"}); status.Code(err) != codes.FailedPrecondition {
+	if _, err := s.SetSkillEnabled(t.Context(), &api.SkillEnabledInput{Name: "review"}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal(err)
+	}
+	if _, err := s.EraseSkillActivation(t.Context(), &api.SkillActivationEraseInput{Project: "p", Skill: "review"}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}
 	if _, err := s.RenderDevcontainer(t.Context(), &api.RenderDevcontainerInput{Handle: "/w"}); status.Code(err) != codes.FailedPrecondition {

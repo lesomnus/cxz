@@ -1,78 +1,71 @@
 edition = "2023";
 package cxz;
+import "google/protobuf/timestamp.proto";
+import "orm.proto";
+import "payday.proto";
+import "cxz/project.proto";
+import "cxz/session.proto";
+option features.field_presence = IMPLICIT;
 option go_package = "github.com/lesomnus/cxz/resource";
 
-// The installation's Agent Skills library, and which projects see each skill.
-// Not a Project, and not a row: a skill is a directory under the share
-// directory, registered once for the installation and switched on per project,
-// with an index the manager owns. So this service has no entity behind it -- no
-// table, and nothing generated but its messages and stubs.
+// An Agent Skill in the installation's library: a directory with a SKILL.md,
+// which both agents read from their own configuration directory.
 //
-// One method per decision rather than one with a verb: enabling a skill by
-// default and enabling it for one project write to different places, and
-// restoring a project's default has nowhere to put an on/off that would be
-// ignored. So no request here can name one and mean another.
-service SkillService {
-  rpc List(SkillListRequest) returns (SkillList);
-  rpc Add(SkillAddRequest) returns (SkillList);
-  rpc Remove(SkillRemoveRequest) returns (SkillList);
-  rpc SetDefault(SkillDefaultRequest) returns (SkillList);
-  rpc Enable(SkillEnableRequest) returns (SkillList);
-  rpc Clear(SkillClearRequest) returns (SkillList);
-  // The library's contents. A skill is written whole and read back whole; the
-  // manager keeps it in its own state, so this works the same wherever the
-  // installation runs and whichever machine the client is on.
-  rpc Put(SkillPutRequest) returns (SkillList);
-  rpc Get(SkillGetRequest) returns (SkillContent);
-  // The session half: what one session decided, against its project's view.
-  rpc EnableSession(SkillSessionEnableRequest) returns (SkillList);
-  rpc ClearSession(SkillSessionClearRequest) returns (SkillList);
+// The library is the manager's own files, not rows: the contents live under
+// its state and the index beside them, so delivery reads one place whether the
+// call came through this API or not. This entity is the contract over them --
+// the server behind it is written by hand (server/lifecycle/skills.go), not
+// generated. See docs/skills.md.
+message Skill {
+  bytes id = 1 [(orm.field) = {type: TYPE_UUID, key: true, default: ""}];
+  // The Agent Skills name: lowercase letters, digits and single hyphens. The
+  // frontmatter of its SKILL.md has to declare the same.
+  string name = 5 [(orm.field) = {unique: true, immutable: true}];
+  // The description, read from SKILL.md; never written directly.
+  string desc = 6;
+  // The identity of the contents ("sha256:..."): equal digests are equal
+  // skills, so a client can tell whether it holds what an installation holds.
+  string digest = 8;
+  // The installation's default for every project that has not decided.
+  // A new skill starts off: its name and description reach every session's
+  // context whether it is used or not.
+  bool enabled = 9;
+  google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
+  google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
+  google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];
+  option (orm.message) = {
+    rpc: {crud: true}
+    indexes: [{name: "page", refs: [{name: "name", number: 5}, {name: "id", number: 1}]}]
+  };
+  option (payday.entity) = {
+    domain: 19
+    global: {}
+    list: {order: [{field: {name: "name"}}, {field: {name: "id"}}], by: [{name: "ref"}], size: 100, max: 500}
+    watch: {}
+  };
 }
 
-// `in` and `project` are a project's id or workspace path rather than a
-// `ProjectRef`. Two reasons, and the first is a hard one: a `ProjectRef` is
-// written by contract generation, so only a file payday generates a contract for
-// can name it -- and an extra service declared in such an overlay may not reuse
-// a method name the entity's own contract has, which `List`, `Add` and `Remove`
-// all are. The second is that the project here is not the row being acted on. It
-// chooses whose view comes back. Resolving a handle to an id is the client's job
-// already (`internal/resourceclient`), so what arrives is an id either way.
-// See docs/plans/service-boundaries.md.
-
-// `in` is the project whose view comes back -- "as seen in" and never "to".
-// Every entry then says what that project sees and whether it decided for
-// itself; without it the view is the installation's own defaults. A
-// registration is installation-wide, which is why `Add` and `Remove` take `in`
-// and still do not write anything about it: it chooses the answer, not the
-// subject. That reading used to be impossible -- the field was `ref`, in the
-// position every other request uses for the row it acts on.
-// `session`, when set, is the session whose view comes back; its project is
-// the session's own, whatever `in` says.
-message SkillListRequest { string in = 1; string session = 2; }
-message SkillAddRequest { string name = 1; string in = 2; }
-message SkillRemoveRequest { string name = 1; string in = 2; }
-message SkillDefaultRequest { string name = 1; bool enabled = 2; }
-// The project half: what one project decided, against the default.
-message SkillEnableRequest { string name = 1; string in = 2; bool enabled = 3; }
-message SkillClearRequest { string name = 1; string in = 2; }
-message SkillEntry {
-  string name = 1; string description = 2;
-  // Set only when this project decided for itself; absent means it inherits
-  // the installation's default, which is a different thing from agreeing with
-  // it.
-  bool override = 3;
-  bool effective = 4;
-  // Set only when the session in view decided for itself.
-  bool session_override = 5;
-  // The content's identity: equal digests are equal skills.
-  string digest = 6;
+// One project's or one session's own decision about one skill, against the
+// installation's default. The narrowest decision wins: a session's over its
+// project's, a project's over the default. Erasing a decision is inheriting
+// again. Exactly one of project and session is set.
+message SkillActivation {
+  bytes id = 1 [(orm.field) = {type: TYPE_UUID, key: true, default: ""}];
+  Skill skill = 8 [(orm.edge) = {immutable: true}];
+  Project project = 9 [(orm.edge) = {immutable: true, nullable: true}];
+  Session session = 10 [(orm.edge) = {immutable: true, nullable: true}];
+  bool enabled = 11;
+  google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
+  google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
+  google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];
+  option (orm.message) = {
+    rpc: {crud: true}
+    indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]
+  };
+  option (payday.entity) = {
+    domain: 20
+    global: {}
+    list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}], size: 200, max: 1000}
+    watch: {}
+  };
 }
-message SkillList { repeated SkillEntry entries = 1; string message = 2; }
-// A file of a skill: path is relative to the skill's directory, slash-separated.
-message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
-// Put replaces the skill whole; `in` only chooses whose view comes back.
-message SkillPutRequest { string name = 1; string in = 2; repeated SkillFile files = 3; }
-message SkillGetRequest { string name = 1; }
-message SkillContent { string name = 1; string digest = 2; repeated SkillFile files = 3; }
-message SkillSessionEnableRequest { string name = 1; string session = 2; bool enabled = 3; }
-message SkillSessionClearRequest { string name = 1; string session = 2; }

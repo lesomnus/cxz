@@ -20,6 +20,7 @@ type Client struct {
 	accounts      resource.AccountServiceClient
 	installation  resource.InstallationServiceClient
 	skills        resource.SkillServiceClient
+	activations   resource.SkillActivationServiceClient
 	mcpServers    resource.McpServerServiceClient
 	mcpConnection resource.McpConnectionServiceClient
 	Accounts      resource.AccountServiceClient
@@ -38,6 +39,7 @@ func New(conn grpc.ClientConnInterface, uploads ...*attachmenthttp.Client) *Clie
 		accounts:      resource.NewAccountServiceClient(conn),
 		installation:  resource.NewInstallationServiceClient(conn),
 		skills:        resource.NewSkillServiceClient(conn),
+		activations:   resource.NewSkillActivationServiceClient(conn),
 		mcpServers:    resource.NewMcpServerServiceClient(conn),
 		mcpConnection: resource.NewMcpConnectionServiceClient(conn),
 		Accounts:      resource.NewAccountServiceClient(conn),

@@ -30,6 +30,7 @@ import { ProjectSchema } from './cxz/project_pb.js'
 import { RowSealSchema } from './cxz/payday/rowseal_pb.js'
 import { SessionSchema } from './cxz/session_pb.js'
 import { SessionReadSchema } from './cxz/session_read_pb.js'
+import { SkillSchema, SkillActivationSchema } from './cxz/skill_pb.js'
 import { TaskSchema } from './cxz/task_pb.js'
 import { TaskLinkSchema } from './cxz/task_link_pb.js'
 import { TenantSchema } from './cxz/payday/tenant_pb.js'
@@ -50,6 +51,7 @@ import { ProjectService } from './cxz/project_svc_pb.js'
 import { RowSealService } from './cxz/payday/rowseal_svc_pb.js'
 import { SessionService } from './cxz/session_svc_pb.js'
 import { SessionReadService } from './cxz/session_read_svc_pb.js'
+import { SkillService, SkillActivationService } from './cxz/skill_svc_pb.js'
 import { TaskService } from './cxz/task_svc_pb.js'
 import { TaskLinkService } from './cxz/task_link_svc_pb.js'
 import { TenantService } from './cxz/payday/tenant_svc_pb.js'
@@ -248,6 +250,29 @@ export const SessionRead = {
 	service: SessionReadService,
 } as const satisfies EntityDesc
 
+/** cxz.Skill, as the store holds it. */
+export const Skill = {
+	typeName: "cxz.Skill",
+	schema: SkillSchema,
+	domain: 19,
+	version: "dateUpdated",
+	key: "id",
+	ids: ["id"],
+	service: SkillService,
+} as const satisfies EntityDesc
+
+/** cxz.SkillActivation, as the store holds it. */
+export const SkillActivation = {
+	typeName: "cxz.SkillActivation",
+	schema: SkillActivationSchema,
+	domain: 20,
+	version: "dateUpdated",
+	refs: [{ field: "skill", to: "cxz.Skill" }, { field: "project", to: "cxz.Project" }, { field: "session", to: "cxz.Session" }],
+	key: "id",
+	ids: ["id"],
+	service: SkillActivationService,
+} as const satisfies EntityDesc
+
 /** cxz.Task, as the store holds it. */
 export const Task = {
 	typeName: "cxz.Task",
@@ -286,5 +311,5 @@ export const Tenant = {
 } as const satisfies EntityDesc
 
 /** Every entity of this app, which is what a store is opened over. */
-export const entities = [Access, Account, Archived, Audit, AuthBinding, Connection, Holder, Memory, NotificationReceiptRecord, NotificationRecord, Operator, Outbox, Owed, Project, RowSeal, Session, SessionRead, Task, TaskLink, Tenant] as const
+export const entities = [Access, Account, Archived, Audit, AuthBinding, Connection, Holder, Memory, NotificationReceiptRecord, NotificationRecord, Operator, Outbox, Owed, Project, RowSeal, Session, SessionRead, Skill, SkillActivation, Task, TaskLink, Tenant] as const
 

@@ -44,6 +44,8 @@ type Server interface {
 	Owed() OwedServiceServer
 	RowSeal() RowSealServiceServer
 	SessionRead() SessionReadServiceServer
+	Skill() SkillServiceServer
+	SkillActivation() SkillActivationServiceServer
 	Task() TaskServiceServer
 	TaskLink() TaskLinkServiceServer
 }
@@ -71,6 +73,8 @@ func RegisterServer(g grpc.ServiceRegistrar, s Server) {
 	RegisterOwedServiceServer(g, s.Owed())
 	RegisterRowSealServiceServer(g, s.RowSeal())
 	RegisterSessionReadServiceServer(g, s.SessionRead())
+	RegisterSkillServiceServer(g, s.Skill())
+	RegisterSkillActivationServiceServer(g, s.SkillActivation())
 	RegisterTaskServiceServer(g, s.Task())
 	RegisterTaskLinkServiceServer(g, s.TaskLink())
 }
@@ -94,6 +98,8 @@ type UnimplementedServer struct {
 	OwedServer                      OwedServiceServer
 	RowSealServer                   RowSealServiceServer
 	SessionReadServer               SessionReadServiceServer
+	SkillServer                     SkillServiceServer
+	SkillActivationServer           SkillActivationServiceServer
 	TaskServer                      TaskServiceServer
 	TaskLinkServer                  TaskLinkServiceServer
 }
@@ -130,6 +136,10 @@ func (UnimplementedServer) RowSeal() RowSealServiceServer { return Unimplemented
 func (UnimplementedServer) SessionRead() SessionReadServiceServer {
 	return UnimplementedSessionReadServiceServer{}
 }
+func (UnimplementedServer) Skill() SkillServiceServer { return UnimplementedSkillServiceServer{} }
+func (UnimplementedServer) SkillActivation() SkillActivationServiceServer {
+	return UnimplementedSkillActivationServiceServer{}
+}
 func (UnimplementedServer) Task() TaskServiceServer { return UnimplementedTaskServiceServer{} }
 func (UnimplementedServer) TaskLink() TaskLinkServiceServer {
 	return UnimplementedTaskLinkServiceServer{}
@@ -154,6 +164,8 @@ type StaticServer struct {
 	OwedServer                      OwedServiceServer
 	RowSealServer                   RowSealServiceServer
 	SessionReadServer               SessionReadServiceServer
+	SkillServer                     SkillServiceServer
+	SkillActivationServer           SkillActivationServiceServer
 	TaskServer                      TaskServiceServer
 	TaskLinkServer                  TaskLinkServiceServer
 }
@@ -176,12 +188,14 @@ func (s StaticServer) NotificationRecord() NotificationRecordServiceServer {
 func (s StaticServer) NotificationReceiptRecord() NotificationReceiptRecordServiceServer {
 	return s.NotificationReceiptRecordServer
 }
-func (s StaticServer) Outbox() OutboxServiceServer           { return s.OutboxServer }
-func (s StaticServer) Owed() OwedServiceServer               { return s.OwedServer }
-func (s StaticServer) RowSeal() RowSealServiceServer         { return s.RowSealServer }
-func (s StaticServer) SessionRead() SessionReadServiceServer { return s.SessionReadServer }
-func (s StaticServer) Task() TaskServiceServer               { return s.TaskServer }
-func (s StaticServer) TaskLink() TaskLinkServiceServer       { return s.TaskLinkServer }
+func (s StaticServer) Outbox() OutboxServiceServer                   { return s.OutboxServer }
+func (s StaticServer) Owed() OwedServiceServer                       { return s.OwedServer }
+func (s StaticServer) RowSeal() RowSealServiceServer                 { return s.RowSealServer }
+func (s StaticServer) SessionRead() SessionReadServiceServer         { return s.SessionReadServer }
+func (s StaticServer) Skill() SkillServiceServer                     { return s.SkillServer }
+func (s StaticServer) SkillActivation() SkillActivationServiceServer { return s.SkillActivationServer }
+func (s StaticServer) Task() TaskServiceServer                       { return s.TaskServer }
+func (s StaticServer) TaskLink() TaskLinkServiceServer               { return s.TaskLinkServer }
 
 type Client interface {
 	Account() AccountServiceClient
@@ -202,6 +216,8 @@ type Client interface {
 	Owed() OwedServiceClient
 	RowSeal() RowSealServiceClient
 	SessionRead() SessionReadServiceClient
+	Skill() SkillServiceClient
+	SkillActivation() SkillActivationServiceClient
 	Task() TaskServiceClient
 	TaskLink() TaskLinkServiceClient
 }
@@ -226,6 +242,8 @@ func NewClient(c *grpc.ClientConn) Client {
 		_Owed:                      NewOwedServiceClient(c),
 		_RowSeal:                   NewRowSealServiceClient(c),
 		_SessionRead:               NewSessionReadServiceClient(c),
+		_Skill:                     NewSkillServiceClient(c),
+		_SkillActivation:           NewSkillActivationServiceClient(c),
 		_Task:                      NewTaskServiceClient(c),
 		_TaskLink:                  NewTaskLinkServiceClient(c),
 	}
@@ -250,6 +268,8 @@ type client struct {
 	_Owed                      OwedServiceClient
 	_RowSeal                   RowSealServiceClient
 	_SessionRead               SessionReadServiceClient
+	_Skill                     SkillServiceClient
+	_SkillActivation           SkillActivationServiceClient
 	_Task                      TaskServiceClient
 	_TaskLink                  TaskLinkServiceClient
 }
@@ -270,12 +290,14 @@ func (c *client) NotificationRecord() NotificationRecordServiceClient { return c
 func (c *client) NotificationReceiptRecord() NotificationReceiptRecordServiceClient {
 	return c._NotificationReceiptRecord
 }
-func (c *client) Outbox() OutboxServiceClient           { return c._Outbox }
-func (c *client) Owed() OwedServiceClient               { return c._Owed }
-func (c *client) RowSeal() RowSealServiceClient         { return c._RowSeal }
-func (c *client) SessionRead() SessionReadServiceClient { return c._SessionRead }
-func (c *client) Task() TaskServiceClient               { return c._Task }
-func (c *client) TaskLink() TaskLinkServiceClient       { return c._TaskLink }
+func (c *client) Outbox() OutboxServiceClient                   { return c._Outbox }
+func (c *client) Owed() OwedServiceClient                       { return c._Owed }
+func (c *client) RowSeal() RowSealServiceClient                 { return c._RowSeal }
+func (c *client) SessionRead() SessionReadServiceClient         { return c._SessionRead }
+func (c *client) Skill() SkillServiceClient                     { return c._Skill }
+func (c *client) SkillActivation() SkillActivationServiceClient { return c._SkillActivation }
+func (c *client) Task() TaskServiceClient                       { return c._Task }
+func (c *client) TaskLink() TaskLinkServiceClient               { return c._TaskLink }
 
 // Middleware is a server that delegates to another server.
 type Middleware interface {

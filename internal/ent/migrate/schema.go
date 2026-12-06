@@ -614,6 +614,82 @@ var (
 			},
 		},
 	}
+	// SkillColumns holds the columns for the "skill" table.
+	SkillColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUuid, Unique: true},
+		{Name: "name", Type: field.TypeString},
+		{Name: "desc", Type: field.TypeString},
+		{Name: "digest", Type: field.TypeString},
+		{Name: "enabled", Type: field.TypeBool},
+		{Name: "date_updated", Type: field.TypeTime},
+		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
+		{Name: "date_created", Type: field.TypeTime, Nullable: true},
+	}
+	// SkillTable holds the schema information for the "skill" table.
+	SkillTable = &schema.Table{
+		Name:       "skill",
+		Columns:    SkillColumns,
+		PrimaryKey: []*schema.Column{SkillColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "skill_page",
+				Unique:  false,
+				Columns: []*schema.Column{SkillColumns[1], SkillColumns[0]},
+			},
+			{
+				Name:    "skill_name",
+				Unique:  true,
+				Columns: []*schema.Column{SkillColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "date_erased IS NULL",
+				},
+			},
+		},
+	}
+	// SkillactivationColumns holds the columns for the "skillactivation" table.
+	SkillactivationColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUuid, Unique: true},
+		{Name: "enabled", Type: field.TypeBool},
+		{Name: "date_updated", Type: field.TypeTime},
+		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
+		{Name: "date_created", Type: field.TypeTime, Nullable: true},
+		{Name: "skill_id", Type: field.TypeUuid},
+		{Name: "project_id", Type: field.TypeUuid, Nullable: true},
+		{Name: "session_id", Type: field.TypeUuid, Nullable: true},
+	}
+	// SkillactivationTable holds the schema information for the "skillactivation" table.
+	SkillactivationTable = &schema.Table{
+		Name:       "skillactivation",
+		Columns:    SkillactivationColumns,
+		PrimaryKey: []*schema.Column{SkillactivationColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "skillactivation_skill_skill",
+				Columns:    []*schema.Column{SkillactivationColumns[5]},
+				RefColumns: []*schema.Column{SkillColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "skillactivation_project_project",
+				Columns:    []*schema.Column{SkillactivationColumns[6]},
+				RefColumns: []*schema.Column{ProjectColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "skillactivation_session_session",
+				Columns:    []*schema.Column{SkillactivationColumns[7]},
+				RefColumns: []*schema.Column{SessionColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "skillactivation_page",
+				Unique:  false,
+				Columns: []*schema.Column{SkillactivationColumns[4], SkillactivationColumns[0]},
+			},
+		},
+	}
 	// TaskColumns holds the columns for the "task" table.
 	TaskColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUuid, Unique: true},
@@ -766,6 +842,8 @@ var (
 		RowsealTable,
 		SessionTable,
 		SessionreadTable,
+		SkillTable,
+		SkillactivationTable,
 		TaskTable,
 		TasklinkTable,
 		TenantTable,
@@ -831,6 +909,15 @@ func init() {
 	SessionreadTable.ForeignKeys[0].RefTable = SessionTable
 	SessionreadTable.Annotation = &entsql.Annotation{
 		Table: "sessionread",
+	}
+	SkillTable.Annotation = &entsql.Annotation{
+		Table: "skill",
+	}
+	SkillactivationTable.ForeignKeys[0].RefTable = SkillTable
+	SkillactivationTable.ForeignKeys[1].RefTable = ProjectTable
+	SkillactivationTable.ForeignKeys[2].RefTable = SessionTable
+	SkillactivationTable.Annotation = &entsql.Annotation{
+		Table: "skillactivation",
 	}
 	TaskTable.ForeignKeys[0].RefTable = ProjectTable
 	TaskTable.Annotation = &entsql.Annotation{

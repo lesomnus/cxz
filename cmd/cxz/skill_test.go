@@ -22,121 +22,81 @@ type skillSink struct {
 	name    string
 	enabled bool
 	files   []string
+	resolve [2]string
 }
 
-func (s *skillSink) GetSkills(_ context.Context, r *api.SkillsInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project = "GetSkills", r.Project
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) AddSkill(_ context.Context, r *api.SkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project, s.name = "AddSkill", r.Project, r.Name
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) RemoveSkill(_ context.Context, r *api.SkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project, s.name = "RemoveSkill", r.Project, r.Name
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) SetSkillDefault(_ context.Context, r *api.SkillDefaultInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project, s.name, s.enabled = "SetSkillDefault", "", r.Name, r.Enabled
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) SetProjectSkill(_ context.Context, r *api.ProjectSkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project, s.name, s.enabled = "SetProjectSkill", r.Project, r.Name, r.Enabled
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) ClearProjectSkill(_ context.Context, r *api.ClearProjectSkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project, s.name = "ClearProjectSkill", r.Project, r.Name
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) SetSessionSkill(_ context.Context, r *api.SessionSkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.session, s.name, s.enabled = "SetSessionSkill", r.Session, r.Name, r.Enabled
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) ClearSessionSkill(_ context.Context, r *api.ClearSessionSkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.session, s.name = "ClearSessionSkill", r.Session, r.Name
-	return &api.SkillsReply{}, nil
-}
-func (s *skillSink) PutSkill(_ context.Context, r *api.SkillPutInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
-	s.call, s.project, s.name = "PutSkill", r.Project, r.Name
-	for _, f := range r.Files {
-		s.files = append(s.files, f.Path)
+func (s *skillSink) ResolveSkills(_ context.Context, r *api.SkillsInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
+	s.resolve = [2]string{r.Project, r.Session}
+	if s.call == "" {
+		s.call, s.project, s.session = "ResolveSkills", r.Project, r.Session
 	}
 	return &api.SkillsReply{}, nil
 }
+func (s *skillSink) EraseSkill(_ context.Context, r *api.SkillNameInput, _ ...grpc.CallOption) (*api.SkillRecord, error) {
+	s.call, s.name = "EraseSkill", r.Name
+	return &api.SkillRecord{}, nil
+}
+func (s *skillSink) SetSkillEnabled(_ context.Context, r *api.SkillEnabledInput, _ ...grpc.CallOption) (*api.SkillRecord, error) {
+	s.call, s.name, s.enabled = "SetSkillEnabled", r.Name, r.Enabled
+	return &api.SkillRecord{}, nil
+}
+func (s *skillSink) SetSkillActivation(_ context.Context, r *api.SkillActivationInput, _ ...grpc.CallOption) (*api.SkillActivationRecord, error) {
+	s.call, s.project, s.session, s.name, s.enabled = "SetSkillActivation", r.Project, r.Session, r.Skill, r.Enabled
+	return &api.SkillActivationRecord{}, nil
+}
+func (s *skillSink) EraseSkillActivation(_ context.Context, r *api.SkillActivationEraseInput, _ ...grpc.CallOption) (*api.SkillActivationRecord, error) {
+	s.call, s.project, s.session, s.name = "EraseSkillActivation", r.Project, r.Session, r.Skill
+	return &api.SkillActivationRecord{}, nil
+}
+func (s *skillSink) PutSkill(_ context.Context, r *api.SkillPutInput, _ ...grpc.CallOption) (*api.SkillPutReply, error) {
+	s.call, s.name = "PutSkill", r.Name
+	for _, f := range r.Files {
+		s.files = append(s.files, f.Path)
+	}
+	return &api.SkillPutReply{Skill: &api.SkillRecord{Name: r.Name}, Created: true}, nil
+}
 
-// The six commands stayed, and each one now names the call it makes. enable and
-// disable split by scope: with no project they set the installation's default,
-// and with one they decide for that project -- which the action string decided
-// by whether a field happened to be empty.
+// Each command names the call it makes. enable and disable split by scope:
+// with nothing named they set the installation's default, with a project or a
+// session they record that scope's decision, and inherit erases it. Every
+// change answers with the view of the scope it was made in.
 func TestEachSkillCommandNamesItsCall(t *testing.T) {
 	for _, tc := range []struct {
 		op, project, session, want string
 		enabled                    bool
 	}{
-		{op: "list", want: "GetSkills"},
-		{op: "list", project: "P", want: "GetSkills"},
-		{op: "add", want: "AddSkill"},
-		{op: "remove", want: "RemoveSkill"},
-		{op: "enable", want: "SetSkillDefault", enabled: true},
-		{op: "disable", want: "SetSkillDefault"},
-		{op: "enable", project: "P", want: "SetProjectSkill", enabled: true},
-		{op: "disable", project: "P", want: "SetProjectSkill"},
-		{op: "inherit", project: "P", want: "ClearProjectSkill"},
-		{op: "enable", session: "S", want: "SetSessionSkill", enabled: true},
-		{op: "disable", project: "P", session: "S", want: "SetSessionSkill"},
-		{op: "inherit", session: "S", want: "ClearSessionSkill"},
+		{op: "list", want: "ResolveSkills"},
+		{op: "list", project: "P", want: "ResolveSkills"},
+		{op: "list", session: "S", want: "ResolveSkills"},
+		{op: "remove", want: "EraseSkill"},
+		{op: "enable", want: "SetSkillEnabled", enabled: true},
+		{op: "disable", want: "SetSkillEnabled"},
+		{op: "enable", project: "P", want: "SetSkillActivation", enabled: true},
+		{op: "disable", project: "P", want: "SetSkillActivation"},
+		{op: "enable", session: "S", want: "SetSkillActivation", enabled: true},
+		{op: "inherit", project: "P", want: "EraseSkillActivation"},
+		{op: "inherit", session: "S", want: "EraseSkillActivation"},
 	} {
 		sink := &skillSink{}
-		if _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review"); err != nil {
+		if _, _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review"); err != nil {
 			t.Fatal(tc.op, err)
 		}
 		if sink.call != tc.want {
-			t.Fatalf("%s with project %q called %s, want %s", tc.op, tc.project, sink.call, tc.want)
+			t.Fatalf("%s with project %q session %q called %s, want %s", tc.op, tc.project, tc.session, sink.call, tc.want)
 		}
-		if tc.session != "" {
-			if sink.session != tc.session {
-				t.Fatalf("%s lost the session: %q", tc.op, sink.session)
-			}
-		} else if sink.project != tc.project {
-			t.Fatalf("%s lost the project: %q", tc.op, sink.project)
+		if sink.project != tc.project || sink.session != tc.session {
+			t.Fatalf("%s lost its scope: %q %q", tc.op, sink.project, sink.session)
 		}
 		if sink.enabled != tc.enabled {
 			t.Fatalf("%s carried enabled=%v", tc.op, sink.enabled)
 		}
-	}
-}
-
-// Printing has to tell a project's own decision apart from what it inherits.
-// An entry that agrees with the default is not an entry that decided.
-func TestPrintedStateSeparatesOwnFromInherited(t *testing.T) {
-	on := true
-	var buf bytes.Buffer
-	c := &xli.Command{Name: "list", Writer: &buf}
-	err := printSkills(c, &api.SkillsReply{Entries: []*api.SkillEntry{
-		{Name: "review", Effective: true, Override: &on},
-		{Name: "deploy", Effective: true},
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
-		switch {
-		case strings.HasPrefix(line, "review"):
-			if !strings.Contains(line, "on (project)") {
-				t.Fatal("a project's own decision is not reported as its own:", line)
-			}
-		case strings.HasPrefix(line, "deploy"):
-			if !strings.Contains(line, "on (inherited)") {
-				t.Fatal("an inherited entry is not reported as inherited:", line)
-			}
-		default:
-			t.Fatal("unexpected line:", line)
+		if sink.resolve != [2]string{tc.project, tc.session} {
+			t.Fatalf("%s answered with another scope's view: %+v", tc.op, sink.resolve)
 		}
 	}
 }
 
-// add takes a local directory and stores it whole, named after the directory;
-// a bare name is still a skill in the manager's own share directory.
+// add takes a local directory and stores it whole, named after the directory.
 func TestAddUploadsALocalDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "review")
 	if err := os.MkdirAll(filepath.Join(dir, "scripts"), 0700); err != nil {
@@ -148,15 +108,37 @@ func TestAddUploadsALocalDirectory(t *testing.T) {
 		}
 	}
 	sink := &skillSink{}
-	if _, err := callSkill(t.Context(), sink, "add", "P", "", dir); err != nil {
+	_, message, err := callSkill(t.Context(), sink, "add", "", "", dir)
+	if err != nil {
 		t.Fatal(err)
 	}
 	sort.Strings(sink.files)
-	if sink.call != "PutSkill" || sink.name != "review" || sink.project != "P" || strings.Join(sink.files, ",") != "SKILL.md,scripts/run.sh" {
-		t.Fatalf("%+v", sink)
+	if sink.call != "PutSkill" || sink.name != "review" || strings.Join(sink.files, ",") != "SKILL.md,scripts/run.sh" || !strings.Contains(message, "stored") {
+		t.Fatalf("%+v %q", sink, message)
 	}
-	sink = &skillSink{}
-	if _, err := callSkill(t.Context(), sink, "add", "", "", "not-a-local-dir"); err != nil || sink.call != "AddSkill" {
-		t.Fatalf("a bare name was not brought in from the share directory: %+v %v", sink, err)
+	if _, _, err := callSkill(t.Context(), &skillSink{}, "add", "", "", "not-a-local-dir"); err == nil {
+		t.Fatal("a name that is not a directory was accepted")
+	}
+}
+
+// Printing tells whose decision each answer is.
+func TestPrintedStateSaysWhoseDecisionItIs(t *testing.T) {
+	on := true
+	var buf bytes.Buffer
+	c := &xli.Command{Name: "list", Writer: &buf}
+	err := printSkills(c, "", &api.SkillsReply{Entries: []*api.SkillEntry{
+		{Name: "review", Effective: true, Override: &on},
+		{Name: "deploy", Effective: true},
+		{Name: "ship", Effective: true, SessionOverride: &on},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		for prefix, want := range map[string]string{"review": "on (project)", "deploy": "on (inherited)", "ship": "on (session)"} {
+			if strings.HasPrefix(line, prefix) && !strings.Contains(line, want) {
+				t.Fatalf("%s should read %q: %s", prefix, want, line)
+			}
+		}
 	}
 }

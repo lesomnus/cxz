@@ -28,6 +28,8 @@ import (
 	"github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/lesomnus/cxz/internal/ent/session"
 	"github.com/lesomnus/cxz/internal/ent/sessionread"
+	"github.com/lesomnus/cxz/internal/ent/skill"
+	"github.com/lesomnus/cxz/internal/ent/skillactivation"
 	"github.com/lesomnus/cxz/internal/ent/task"
 	"github.com/lesomnus/cxz/internal/ent/tasklink"
 	"github.com/lesomnus/cxz/internal/ent/tenant"
@@ -74,6 +76,10 @@ type Client struct {
 	Session *SessionClient
 	// SessionRead is the client for interacting with the SessionRead builders.
 	SessionRead *SessionReadClient
+	// Skill is the client for interacting with the Skill builders.
+	Skill *SkillClient
+	// SkillActivation is the client for interacting with the SkillActivation builders.
+	SkillActivation *SkillActivationClient
 	// Task is the client for interacting with the Task builders.
 	Task *TaskClient
 	// TaskLink is the client for interacting with the TaskLink builders.
@@ -107,6 +113,8 @@ func (c *Client) init() {
 	c.RowSeal = NewRowSealClient(c.config)
 	c.Session = NewSessionClient(c.config)
 	c.SessionRead = NewSessionReadClient(c.config)
+	c.Skill = NewSkillClient(c.config)
+	c.SkillActivation = NewSkillActivationClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.TaskLink = NewTaskLinkClient(c.config)
 	c.Tenant = NewTenantClient(c.config)
@@ -219,6 +227,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		RowSeal:                   NewRowSealClient(cfg),
 		Session:                   NewSessionClient(cfg),
 		SessionRead:               NewSessionReadClient(cfg),
+		Skill:                     NewSkillClient(cfg),
+		SkillActivation:           NewSkillActivationClient(cfg),
 		Task:                      NewTaskClient(cfg),
 		TaskLink:                  NewTaskLinkClient(cfg),
 		Tenant:                    NewTenantClient(cfg),
@@ -258,6 +268,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		RowSeal:                   NewRowSealClient(cfg),
 		Session:                   NewSessionClient(cfg),
 		SessionRead:               NewSessionReadClient(cfg),
+		Skill:                     NewSkillClient(cfg),
+		SkillActivation:           NewSkillActivationClient(cfg),
 		Task:                      NewTaskClient(cfg),
 		TaskLink:                  NewTaskLinkClient(cfg),
 		Tenant:                    NewTenantClient(cfg),
@@ -338,8 +350,8 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Access, c.Account, c.Archived, c.Audit, c.AuthBinding, c.Connection, c.Holder,
 		c.Memory, c.NotificationReceiptRecord, c.NotificationRecord, c.Operator,
-		c.Outbox, c.Owed, c.Project, c.RowSeal, c.Session, c.SessionRead, c.Task,
-		c.TaskLink, c.Tenant,
+		c.Outbox, c.Owed, c.Project, c.RowSeal, c.Session, c.SessionRead, c.Skill,
+		c.SkillActivation, c.Task, c.TaskLink, c.Tenant,
 	} {
 		n.Use(hooks...)
 	}
@@ -351,8 +363,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Access, c.Account, c.Archived, c.Audit, c.AuthBinding, c.Connection, c.Holder,
 		c.Memory, c.NotificationReceiptRecord, c.NotificationRecord, c.Operator,
-		c.Outbox, c.Owed, c.Project, c.RowSeal, c.Session, c.SessionRead, c.Task,
-		c.TaskLink, c.Tenant,
+		c.Outbox, c.Owed, c.Project, c.RowSeal, c.Session, c.SessionRead, c.Skill,
+		c.SkillActivation, c.Task, c.TaskLink, c.Tenant,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -395,6 +407,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Session.mutate(ctx, m)
 	case *SessionReadMutation:
 		return c.SessionRead.mutate(ctx, m)
+	case *SkillMutation:
+		return c.Skill.mutate(ctx, m)
+	case *SkillActivationMutation:
+		return c.SkillActivation.mutate(ctx, m)
 	case *TaskMutation:
 		return c.Task.mutate(ctx, m)
 	case *TaskLinkMutation:
@@ -2795,6 +2811,320 @@ func (c *SessionReadClient) mutate(ctx context.Context, m *SessionReadMutation) 
 	}
 }
 
+// SkillClient is a client for the Skill schema.
+type SkillClient struct {
+	config
+}
+
+// NewSkillClient returns a client for the Skill from the given config.
+func NewSkillClient(c config) *SkillClient {
+	return &SkillClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `skill.Hooks(f(g(h())))`.
+func (c *SkillClient) Use(hooks ...Hook) {
+	c.hooks.Skill = append(c.hooks.Skill, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `skill.Intercept(f(g(h())))`.
+func (c *SkillClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Skill = append(c.inters.Skill, interceptors...)
+}
+
+// Create returns a builder for creating a Skill entity.
+func (c *SkillClient) Create() *SkillCreate {
+	mutation := newSkillMutation(c.config, OpCreate)
+	return &SkillCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Skill entities.
+func (c *SkillClient) CreateBulk(builders ...*SkillCreate) *SkillCreateBulk {
+	return &SkillCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SkillClient) MapCreateBulk(slice any, setFunc func(*SkillCreate, int)) *SkillCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SkillCreateBulk{err: fmt.Errorf("calling to SkillClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SkillCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SkillCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Skill.
+func (c *SkillClient) Update() *SkillUpdate {
+	mutation := newSkillMutation(c.config, OpUpdate)
+	return &SkillUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SkillClient) UpdateOne(_m *Skill) *SkillUpdateOne {
+	mutation := newSkillMutation(c.config, OpUpdateOne, withSkill(_m))
+	return &SkillUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneId returns an update builder for the given id.
+func (c *SkillClient) UpdateOneId(id uuid.UUID) *SkillUpdateOne {
+	mutation := newSkillMutation(c.config, OpUpdateOne, withSkillId(id))
+	return &SkillUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Skill.
+func (c *SkillClient) Delete() *SkillDelete {
+	mutation := newSkillMutation(c.config, OpDelete)
+	return &SkillDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SkillClient) DeleteOne(_m *Skill) *SkillDeleteOne {
+	return c.DeleteOneId(_m.Id)
+}
+
+// DeleteOneId returns a builder for deleting the given entity by its id.
+func (c *SkillClient) DeleteOneId(id uuid.UUID) *SkillDeleteOne {
+	builder := c.Delete().Where(skill.Id(id))
+	builder.mutation.id = &id
+	builder.mutation.SetOp(OpDeleteOne)
+	return &SkillDeleteOne{builder}
+}
+
+// Query returns a query builder for Skill.
+func (c *SkillClient) Query() *SkillQuery {
+	return &SkillQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSkill},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Skill entity by its id.
+func (c *SkillClient) Get(ctx context.Context, id uuid.UUID) (*Skill, error) {
+	return c.Query().Where(skill.Id(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SkillClient) GetX(ctx context.Context, id uuid.UUID) *Skill {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SkillClient) Hooks() []Hook {
+	return c.hooks.Skill
+}
+
+// Interceptors returns the client interceptors.
+func (c *SkillClient) Interceptors() []Interceptor {
+	return c.inters.Skill
+}
+
+func (c *SkillClient) mutate(ctx context.Context, m *SkillMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SkillCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SkillUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SkillUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SkillDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Skill mutation op: %q", m.Op())
+	}
+}
+
+// SkillActivationClient is a client for the SkillActivation schema.
+type SkillActivationClient struct {
+	config
+}
+
+// NewSkillActivationClient returns a client for the SkillActivation from the given config.
+func NewSkillActivationClient(c config) *SkillActivationClient {
+	return &SkillActivationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `skillactivation.Hooks(f(g(h())))`.
+func (c *SkillActivationClient) Use(hooks ...Hook) {
+	c.hooks.SkillActivation = append(c.hooks.SkillActivation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `skillactivation.Intercept(f(g(h())))`.
+func (c *SkillActivationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SkillActivation = append(c.inters.SkillActivation, interceptors...)
+}
+
+// Create returns a builder for creating a SkillActivation entity.
+func (c *SkillActivationClient) Create() *SkillActivationCreate {
+	mutation := newSkillActivationMutation(c.config, OpCreate)
+	return &SkillActivationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SkillActivation entities.
+func (c *SkillActivationClient) CreateBulk(builders ...*SkillActivationCreate) *SkillActivationCreateBulk {
+	return &SkillActivationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SkillActivationClient) MapCreateBulk(slice any, setFunc func(*SkillActivationCreate, int)) *SkillActivationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SkillActivationCreateBulk{err: fmt.Errorf("calling to SkillActivationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SkillActivationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SkillActivationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SkillActivation.
+func (c *SkillActivationClient) Update() *SkillActivationUpdate {
+	mutation := newSkillActivationMutation(c.config, OpUpdate)
+	return &SkillActivationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SkillActivationClient) UpdateOne(_m *SkillActivation) *SkillActivationUpdateOne {
+	mutation := newSkillActivationMutation(c.config, OpUpdateOne, withSkillActivation(_m))
+	return &SkillActivationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneId returns an update builder for the given id.
+func (c *SkillActivationClient) UpdateOneId(id uuid.UUID) *SkillActivationUpdateOne {
+	mutation := newSkillActivationMutation(c.config, OpUpdateOne, withSkillActivationId(id))
+	return &SkillActivationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SkillActivation.
+func (c *SkillActivationClient) Delete() *SkillActivationDelete {
+	mutation := newSkillActivationMutation(c.config, OpDelete)
+	return &SkillActivationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SkillActivationClient) DeleteOne(_m *SkillActivation) *SkillActivationDeleteOne {
+	return c.DeleteOneId(_m.Id)
+}
+
+// DeleteOneId returns a builder for deleting the given entity by its id.
+func (c *SkillActivationClient) DeleteOneId(id uuid.UUID) *SkillActivationDeleteOne {
+	builder := c.Delete().Where(skillactivation.Id(id))
+	builder.mutation.id = &id
+	builder.mutation.SetOp(OpDeleteOne)
+	return &SkillActivationDeleteOne{builder}
+}
+
+// Query returns a query builder for SkillActivation.
+func (c *SkillActivationClient) Query() *SkillActivationQuery {
+	return &SkillActivationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSkillActivation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SkillActivation entity by its id.
+func (c *SkillActivationClient) Get(ctx context.Context, id uuid.UUID) (*SkillActivation, error) {
+	return c.Query().Where(skillactivation.Id(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SkillActivationClient) GetX(ctx context.Context, id uuid.UUID) *SkillActivation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySkill queries the skill edge of a SkillActivation.
+func (c *SkillActivationClient) QuerySkill(_m *SkillActivation) *SkillQuery {
+	query := (&SkillClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.Id
+		step := sqlgraph.NewStep(
+			sqlgraph.From(skillactivation.Table, skillactivation.FieldId, id),
+			sqlgraph.To(skill.Table, skill.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, skillactivation.SkillTable, skillactivation.SkillColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProject queries the project edge of a SkillActivation.
+func (c *SkillActivationClient) QueryProject(_m *SkillActivation) *ProjectQuery {
+	query := (&ProjectClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.Id
+		step := sqlgraph.NewStep(
+			sqlgraph.From(skillactivation.Table, skillactivation.FieldId, id),
+			sqlgraph.To(project.Table, project.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, skillactivation.ProjectTable, skillactivation.ProjectColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySession queries the session edge of a SkillActivation.
+func (c *SkillActivationClient) QuerySession(_m *SkillActivation) *SessionQuery {
+	query := (&SessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.Id
+		step := sqlgraph.NewStep(
+			sqlgraph.From(skillactivation.Table, skillactivation.FieldId, id),
+			sqlgraph.To(session.Table, session.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, skillactivation.SessionTable, skillactivation.SessionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SkillActivationClient) Hooks() []Hook {
+	return c.hooks.SkillActivation
+}
+
+// Interceptors returns the client interceptors.
+func (c *SkillActivationClient) Interceptors() []Interceptor {
+	return c.inters.SkillActivation
+}
+
+func (c *SkillActivationClient) mutate(ctx context.Context, m *SkillActivationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SkillActivationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SkillActivationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SkillActivationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SkillActivationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SkillActivation mutation op: %q", m.Op())
+	}
+}
+
 // TaskClient is a client for the Task schema.
 type TaskClient struct {
 	config
@@ -3263,11 +3593,13 @@ type (
 	hooks struct {
 		Access, Account, Archived, Audit, AuthBinding, Connection, Holder, Memory,
 		NotificationReceiptRecord, NotificationRecord, Operator, Outbox, Owed, Project,
-		RowSeal, Session, SessionRead, Task, TaskLink, Tenant []ent.Hook
+		RowSeal, Session, SessionRead, Skill, SkillActivation, Task, TaskLink,
+		Tenant []ent.Hook
 	}
 	inters struct {
 		Access, Account, Archived, Audit, AuthBinding, Connection, Holder, Memory,
 		NotificationReceiptRecord, NotificationRecord, Operator, Outbox, Owed, Project,
-		RowSeal, Session, SessionRead, Task, TaskLink, Tenant []ent.Interceptor
+		RowSeal, Session, SessionRead, Skill, SkillActivation, Task, TaskLink,
+		Tenant []ent.Interceptor
 	}
 )
