@@ -17,12 +17,55 @@ import (
 
 func (c *Client) GetSkills(ctx context.Context, r *api.SkillsInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
 	in := proto.Clone(r).(*api.SkillsInput)
+	// A session in view routes by itself: its project is its own.
+	if r.Session != "" {
+		_, id, client, err := c.route(ctx, r.Session)
+		if err != nil {
+			return nil, err
+		}
+		in.Session, in.Project = id, ""
+		return client.GetSkills(ctx, in, opts...)
+	}
 	_, id, client, err := c.route(ctx, r.Project)
 	if err != nil {
 		return nil, err
 	}
 	in.Project = id
 	return client.GetSkills(ctx, in, opts...)
+}
+
+func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	return c.changeSkill(ctx, r.Project, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
+		in := proto.Clone(r).(*api.SkillPutInput)
+		in.Project = id
+		return client.PutSkill(ctx, in, opts...)
+	})
+}
+
+// GetSkill reads from the connection being looked at: a skill's name says
+// nothing about which installation holds it.
+func (c *Client) GetSkill(ctx context.Context, r *api.SkillGetInput, opts ...grpc.CallOption) (*api.SkillFiles, error) {
+	_, _, client, err := c.route(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	return client.GetSkill(ctx, proto.Clone(r).(*api.SkillGetInput), opts...)
+}
+
+func (c *Client) SetSessionSkill(ctx context.Context, r *api.SessionSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	return c.changeSkill(ctx, r.Session, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
+		in := proto.Clone(r).(*api.SessionSkillInput)
+		in.Session = id
+		return client.SetSessionSkill(ctx, in, opts...)
+	})
+}
+
+func (c *Client) ClearSessionSkill(ctx context.Context, r *api.ClearSessionSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	return c.changeSkill(ctx, r.Session, func(client api.SessionsClient, id string) (*api.SkillsReply, error) {
+		in := proto.Clone(r).(*api.ClearSessionSkillInput)
+		in.Session = id
+		return client.ClearSessionSkill(ctx, in, opts...)
+	})
 }
 
 func (c *Client) AddSkill(ctx context.Context, r *api.SkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {

@@ -108,6 +108,15 @@ service Sessions {
   rpc SetSkillDefault(SkillDefaultInput) returns (SkillsReply);
   rpc SetProjectSkill(ProjectSkillInput) returns (SkillsReply);
   rpc ClearProjectSkill(ClearProjectSkillInput) returns (SkillsReply);
+  // The library's contents, held by the manager: a skill is written whole and
+  // read back whole, so a client anywhere -- not only one on the manager's
+  // host -- can keep one.
+  rpc PutSkill(SkillPutInput) returns (SkillsReply);
+  rpc GetSkill(SkillGetInput) returns (SkillFiles);
+  // The session half, narrowest of the three: a session's own decision wins
+  // over its project's, which wins over the installation's default.
+  rpc SetSessionSkill(SessionSkillInput) returns (SkillsReply);
+  rpc ClearSessionSkill(ClearSessionSkillInput) returns (SkillsReply);
   // Manager to project container: the skills this project is allowed to see,
   // already resolved. Resolving before the push is what keeps a library the
   // installation shares from arriving everywhere.
@@ -492,7 +501,7 @@ message HistoryFloorReply { uint64 through = 1; }
 // project sees and whether it decided for itself. Empty is the installation's
 // own defaults. A registration is installation-wide either way, so project on
 // an add or a remove only chooses whose view is reported back.
-message SkillsInput { string project = 1; }
+message SkillsInput { string project = 1; string session = 2; }
 message SkillInput { string project = 1; string name = 2; }
 message SkillDefaultInput { string name = 1; bool enabled = 2; }
 message ProjectSkillInput { string project = 1; string name = 2; bool enabled = 3; }
@@ -504,9 +513,25 @@ message SkillEntry {
   // it.
   optional bool override = 3;
   bool effective = 4;
+  // Set only when the session in view decided for itself.
+  optional bool session_override = 5;
+  // The content's identity: equal digests are equal skills, so a client can
+  // tell whether it holds what the manager holds without reading either.
+  string digest = 6;
 }
 message SkillsReply { repeated SkillEntry entries = 1; string message = 2; }
-message SyncSkillsInput { bytes bundle = 1; }
+// bundle carries every skill any session of the project may see; plan says
+// which of them each session gets (skillconfig.Plan, JSON). A runtime that
+// does not know plan lays out the whole bundle.
+message SyncSkillsInput { bytes bundle = 1; bytes plan = 2; }
+// A file of a skill: path is relative to the skill's directory, slash-separated.
+message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
+// put replaces the skill whole. project only chooses whose view comes back.
+message SkillPutInput { string project = 1; string name = 2; repeated SkillFile files = 3; }
+message SkillGetInput { string name = 1; }
+message SkillFiles { string name = 1; string digest = 2; repeated SkillFile files = 3; }
+message SessionSkillInput { string session = 1; string name = 2; bool enabled = 3; }
+message ClearSessionSkillInput { string session = 1; string name = 2; }
 
 // handle is not a key to a row: it may be a directory inside a workspace
 // rather than the workspace itself -- a .devcontainer directory is exactly

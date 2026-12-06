@@ -81,6 +81,10 @@ const (
 	Sessions_SetSkillDefault_FullMethodName        = "/cxz.runtime.Sessions/SetSkillDefault"
 	Sessions_SetProjectSkill_FullMethodName        = "/cxz.runtime.Sessions/SetProjectSkill"
 	Sessions_ClearProjectSkill_FullMethodName      = "/cxz.runtime.Sessions/ClearProjectSkill"
+	Sessions_PutSkill_FullMethodName               = "/cxz.runtime.Sessions/PutSkill"
+	Sessions_GetSkill_FullMethodName               = "/cxz.runtime.Sessions/GetSkill"
+	Sessions_SetSessionSkill_FullMethodName        = "/cxz.runtime.Sessions/SetSessionSkill"
+	Sessions_ClearSessionSkill_FullMethodName      = "/cxz.runtime.Sessions/ClearSessionSkill"
 	Sessions_SyncSkills_FullMethodName             = "/cxz.runtime.Sessions/SyncSkills"
 	Sessions_RenderDevcontainer_FullMethodName     = "/cxz.runtime.Sessions/RenderDevcontainer"
 	Sessions_GetMcpServers_FullMethodName          = "/cxz.runtime.Sessions/GetMcpServers"
@@ -161,6 +165,10 @@ type SessionsClient interface {
 	SetSkillDefault(ctx context.Context, in *SkillDefaultInput, opts ...grpc.CallOption) (*SkillsReply, error)
 	SetProjectSkill(ctx context.Context, in *ProjectSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
 	ClearProjectSkill(ctx context.Context, in *ClearProjectSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
+	PutSkill(ctx context.Context, in *SkillPutInput, opts ...grpc.CallOption) (*SkillsReply, error)
+	GetSkill(ctx context.Context, in *SkillGetInput, opts ...grpc.CallOption) (*SkillFiles, error)
+	SetSessionSkill(ctx context.Context, in *SessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
+	ClearSessionSkill(ctx context.Context, in *ClearSessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error)
 	SyncSkills(ctx context.Context, in *SyncSkillsInput, opts ...grpc.CallOption) (*Receipt, error)
 	RenderDevcontainer(ctx context.Context, in *RenderDevcontainerInput, opts ...grpc.CallOption) (*RenderDevcontainerReply, error)
 	GetMcpServers(ctx context.Context, in *McpServersInput, opts ...grpc.CallOption) (*McpServersReply, error)
@@ -839,6 +847,46 @@ func (c *sessionsClient) ClearProjectSkill(ctx context.Context, in *ClearProject
 	return out, nil
 }
 
+func (c *sessionsClient) PutSkill(ctx context.Context, in *SkillPutInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillsReply)
+	err := c.cc.Invoke(ctx, Sessions_PutSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) GetSkill(ctx context.Context, in *SkillGetInput, opts ...grpc.CallOption) (*SkillFiles, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillFiles)
+	err := c.cc.Invoke(ctx, Sessions_GetSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) SetSessionSkill(ctx context.Context, in *SessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillsReply)
+	err := c.cc.Invoke(ctx, Sessions_SetSessionSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) ClearSessionSkill(ctx context.Context, in *ClearSessionSkillInput, opts ...grpc.CallOption) (*SkillsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillsReply)
+	err := c.cc.Invoke(ctx, Sessions_ClearSessionSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionsClient) SyncSkills(ctx context.Context, in *SyncSkillsInput, opts ...grpc.CallOption) (*Receipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Receipt)
@@ -1025,6 +1073,10 @@ type SessionsServer interface {
 	SetSkillDefault(context.Context, *SkillDefaultInput) (*SkillsReply, error)
 	SetProjectSkill(context.Context, *ProjectSkillInput) (*SkillsReply, error)
 	ClearProjectSkill(context.Context, *ClearProjectSkillInput) (*SkillsReply, error)
+	PutSkill(context.Context, *SkillPutInput) (*SkillsReply, error)
+	GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error)
+	SetSessionSkill(context.Context, *SessionSkillInput) (*SkillsReply, error)
+	ClearSessionSkill(context.Context, *ClearSessionSkillInput) (*SkillsReply, error)
 	SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error)
 	RenderDevcontainer(context.Context, *RenderDevcontainerInput) (*RenderDevcontainerReply, error)
 	GetMcpServers(context.Context, *McpServersInput) (*McpServersReply, error)
@@ -1232,6 +1284,18 @@ func (UnimplementedSessionsServer) SetProjectSkill(context.Context, *ProjectSkil
 }
 func (UnimplementedSessionsServer) ClearProjectSkill(context.Context, *ClearProjectSkillInput) (*SkillsReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ClearProjectSkill not implemented")
+}
+func (UnimplementedSessionsServer) PutSkill(context.Context, *SkillPutInput) (*SkillsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method PutSkill not implemented")
+}
+func (UnimplementedSessionsServer) GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSkill not implemented")
+}
+func (UnimplementedSessionsServer) SetSessionSkill(context.Context, *SessionSkillInput) (*SkillsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSessionSkill not implemented")
+}
+func (UnimplementedSessionsServer) ClearSessionSkill(context.Context, *ClearSessionSkillInput) (*SkillsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClearSessionSkill not implemented")
 }
 func (UnimplementedSessionsServer) SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SyncSkills not implemented")
@@ -2378,6 +2442,78 @@ func _Sessions_ClearProjectSkill_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Sessions_PutSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillPutInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).PutSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_PutSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).PutSkill(ctx, req.(*SkillPutInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_GetSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillGetInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).GetSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_GetSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).GetSkill(ctx, req.(*SkillGetInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_SetSessionSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SessionSkillInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).SetSessionSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_SetSessionSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).SetSessionSkill(ctx, req.(*SessionSkillInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_ClearSessionSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClearSessionSkillInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).ClearSessionSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_ClearSessionSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).ClearSessionSkill(ctx, req.(*ClearSessionSkillInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Sessions_SyncSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SyncSkillsInput)
 	if err := dec(in); err != nil {
@@ -2832,6 +2968,22 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ClearProjectSkill",
 			Handler:    _Sessions_ClearProjectSkill_Handler,
+		},
+		{
+			MethodName: "PutSkill",
+			Handler:    _Sessions_PutSkill_Handler,
+		},
+		{
+			MethodName: "GetSkill",
+			Handler:    _Sessions_GetSkill_Handler,
+		},
+		{
+			MethodName: "SetSessionSkill",
+			Handler:    _Sessions_SetSessionSkill_Handler,
+		},
+		{
+			MethodName: "ClearSessionSkill",
+			Handler:    _Sessions_ClearSessionSkill_Handler,
 		},
 		{
 			MethodName: "SyncSkills",

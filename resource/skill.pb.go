@@ -27,9 +27,12 @@ const (
 // and still do not write anything about it: it chooses the answer, not the
 // subject. That reading used to be impossible -- the field was `ref`, in the
 // position every other request uses for the row it acts on.
+// `session`, when set, is the session whose view comes back; its project is
+// the session's own, whatever `in` says.
 type SkillListRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_In          *string                `protobuf:"bytes,1,opt,name=in"`
+	xxx_hidden_Session     *string                `protobuf:"bytes,2,opt,name=session"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -71,9 +74,24 @@ func (x *SkillListRequest) GetIn() string {
 	return ""
 }
 
+func (x *SkillListRequest) GetSession() string {
+	if x != nil {
+		if x.xxx_hidden_Session != nil {
+			return *x.xxx_hidden_Session
+		}
+		return ""
+	}
+	return ""
+}
+
 func (x *SkillListRequest) SetIn(v string) {
 	x.xxx_hidden_In = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *SkillListRequest) SetSession(v string) {
+	x.xxx_hidden_Session = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
 }
 
 func (x *SkillListRequest) HasIn() bool {
@@ -83,15 +101,28 @@ func (x *SkillListRequest) HasIn() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
 }
 
+func (x *SkillListRequest) HasSession() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
 func (x *SkillListRequest) ClearIn() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_In = nil
 }
 
+func (x *SkillListRequest) ClearSession() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Session = nil
+}
+
 type SkillListRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	In *string
+	In      *string
+	Session *string
 }
 
 func (b0 SkillListRequest_builder) Build() *SkillListRequest {
@@ -99,8 +130,12 @@ func (b0 SkillListRequest_builder) Build() *SkillListRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.In != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
 		x.xxx_hidden_In = b.In
+	}
+	if b.Session != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Session = b.Session
 	}
 	return m0
 }
@@ -689,15 +724,17 @@ func (b0 SkillClearRequest_builder) Build() *SkillClearRequest {
 }
 
 type SkillEntry struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name        *string                `protobuf:"bytes,1,opt,name=name"`
-	xxx_hidden_Description *string                `protobuf:"bytes,2,opt,name=description"`
-	xxx_hidden_Override    bool                   `protobuf:"varint,3,opt,name=override"`
-	xxx_hidden_Effective   bool                   `protobuf:"varint,4,opt,name=effective"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name            *string                `protobuf:"bytes,1,opt,name=name"`
+	xxx_hidden_Description     *string                `protobuf:"bytes,2,opt,name=description"`
+	xxx_hidden_Override        bool                   `protobuf:"varint,3,opt,name=override"`
+	xxx_hidden_Effective       bool                   `protobuf:"varint,4,opt,name=effective"`
+	xxx_hidden_SessionOverride bool                   `protobuf:"varint,5,opt,name=session_override,json=sessionOverride"`
+	xxx_hidden_Digest          *string                `protobuf:"bytes,6,opt,name=digest"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *SkillEntry) Reset() {
@@ -759,24 +796,51 @@ func (x *SkillEntry) GetEffective() bool {
 	return false
 }
 
+func (x *SkillEntry) GetSessionOverride() bool {
+	if x != nil {
+		return x.xxx_hidden_SessionOverride
+	}
+	return false
+}
+
+func (x *SkillEntry) GetDigest() string {
+	if x != nil {
+		if x.xxx_hidden_Digest != nil {
+			return *x.xxx_hidden_Digest
+		}
+		return ""
+	}
+	return ""
+}
+
 func (x *SkillEntry) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
 }
 
 func (x *SkillEntry) SetDescription(v string) {
 	x.xxx_hidden_Description = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
 }
 
 func (x *SkillEntry) SetOverride(v bool) {
 	x.xxx_hidden_Override = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
 }
 
 func (x *SkillEntry) SetEffective(v bool) {
 	x.xxx_hidden_Effective = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+}
+
+func (x *SkillEntry) SetSessionOverride(v bool) {
+	x.xxx_hidden_SessionOverride = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 6)
+}
+
+func (x *SkillEntry) SetDigest(v string) {
+	x.xxx_hidden_Digest = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 6)
 }
 
 func (x *SkillEntry) HasName() bool {
@@ -807,6 +871,20 @@ func (x *SkillEntry) HasEffective() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
 }
 
+func (x *SkillEntry) HasSessionOverride() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *SkillEntry) HasDigest() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
 func (x *SkillEntry) ClearName() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Name = nil
@@ -827,6 +905,16 @@ func (x *SkillEntry) ClearEffective() {
 	x.xxx_hidden_Effective = false
 }
 
+func (x *SkillEntry) ClearSessionOverride() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_SessionOverride = false
+}
+
+func (x *SkillEntry) ClearDigest() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_Digest = nil
+}
+
 type SkillEntry_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -837,6 +925,10 @@ type SkillEntry_builder struct {
 	// it.
 	Override  *bool
 	Effective *bool
+	// Set only when the session in view decided for itself.
+	SessionOverride *bool
+	// The content's identity: equal digests are equal skills.
+	Digest *string
 }
 
 func (b0 SkillEntry_builder) Build() *SkillEntry {
@@ -844,20 +936,28 @@ func (b0 SkillEntry_builder) Build() *SkillEntry {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Description != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
 		x.xxx_hidden_Description = b.Description
 	}
 	if b.Override != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
 		x.xxx_hidden_Override = *b.Override
 	}
 	if b.Effective != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
 		x.xxx_hidden_Effective = *b.Effective
+	}
+	if b.SessionOverride != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 6)
+		x.xxx_hidden_SessionOverride = *b.SessionOverride
+	}
+	if b.Digest != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 6)
+		x.xxx_hidden_Digest = b.Digest
 	}
 	return m0
 }
@@ -956,13 +1056,741 @@ func (b0 SkillList_builder) Build() *SkillList {
 	return m0
 }
 
+// A file of a skill: path is relative to the skill's directory, slash-separated.
+type SkillFile struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Path        *string                `protobuf:"bytes,1,opt,name=path"`
+	xxx_hidden_Data        []byte                 `protobuf:"bytes,2,opt,name=data"`
+	xxx_hidden_Executable  bool                   `protobuf:"varint,3,opt,name=executable"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillFile) Reset() {
+	*x = SkillFile{}
+	mi := &file_cxz_skill_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillFile) ProtoMessage() {}
+
+func (x *SkillFile) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillFile) GetPath() string {
+	if x != nil {
+		if x.xxx_hidden_Path != nil {
+			return *x.xxx_hidden_Path
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillFile) GetData() []byte {
+	if x != nil {
+		return x.xxx_hidden_Data
+	}
+	return nil
+}
+
+func (x *SkillFile) GetExecutable() bool {
+	if x != nil {
+		return x.xxx_hidden_Executable
+	}
+	return false
+}
+
+func (x *SkillFile) SetPath(v string) {
+	x.xxx_hidden_Path = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *SkillFile) SetData(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Data = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *SkillFile) SetExecutable(v bool) {
+	x.xxx_hidden_Executable = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *SkillFile) HasPath() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillFile) HasData() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SkillFile) HasExecutable() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *SkillFile) ClearPath() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Path = nil
+}
+
+func (x *SkillFile) ClearData() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Data = nil
+}
+
+func (x *SkillFile) ClearExecutable() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Executable = false
+}
+
+type SkillFile_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Path       *string
+	Data       []byte
+	Executable *bool
+}
+
+func (b0 SkillFile_builder) Build() *SkillFile {
+	m0 := &SkillFile{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Path != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Path = b.Path
+	}
+	if b.Data != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Data = b.Data
+	}
+	if b.Executable != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Executable = *b.Executable
+	}
+	return m0
+}
+
+// Put replaces the skill whole; `in` only chooses whose view comes back.
+type SkillPutRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,1,opt,name=name"`
+	xxx_hidden_In          *string                `protobuf:"bytes,2,opt,name=in"`
+	xxx_hidden_Files       *[]*SkillFile          `protobuf:"bytes,3,rep,name=files"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillPutRequest) Reset() {
+	*x = SkillPutRequest{}
+	mi := &file_cxz_skill_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillPutRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillPutRequest) ProtoMessage() {}
+
+func (x *SkillPutRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillPutRequest) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillPutRequest) GetIn() string {
+	if x != nil {
+		if x.xxx_hidden_In != nil {
+			return *x.xxx_hidden_In
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillPutRequest) GetFiles() []*SkillFile {
+	if x != nil {
+		if x.xxx_hidden_Files != nil {
+			return *x.xxx_hidden_Files
+		}
+	}
+	return nil
+}
+
+func (x *SkillPutRequest) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *SkillPutRequest) SetIn(v string) {
+	x.xxx_hidden_In = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *SkillPutRequest) SetFiles(v []*SkillFile) {
+	x.xxx_hidden_Files = &v
+}
+
+func (x *SkillPutRequest) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillPutRequest) HasIn() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SkillPutRequest) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *SkillPutRequest) ClearIn() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_In = nil
+}
+
+type SkillPutRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Name  *string
+	In    *string
+	Files []*SkillFile
+}
+
+func (b0 SkillPutRequest_builder) Build() *SkillPutRequest {
+	m0 := &SkillPutRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.In != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_In = b.In
+	}
+	x.xxx_hidden_Files = &b.Files
+	return m0
+}
+
+type SkillGetRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,1,opt,name=name"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillGetRequest) Reset() {
+	*x = SkillGetRequest{}
+	mi := &file_cxz_skill_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillGetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillGetRequest) ProtoMessage() {}
+
+func (x *SkillGetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillGetRequest) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillGetRequest) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+}
+
+func (x *SkillGetRequest) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillGetRequest) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Name = nil
+}
+
+type SkillGetRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Name *string
+}
+
+func (b0 SkillGetRequest_builder) Build() *SkillGetRequest {
+	m0 := &SkillGetRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		x.xxx_hidden_Name = b.Name
+	}
+	return m0
+}
+
+type SkillContent struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,1,opt,name=name"`
+	xxx_hidden_Digest      *string                `protobuf:"bytes,2,opt,name=digest"`
+	xxx_hidden_Files       *[]*SkillFile          `protobuf:"bytes,3,rep,name=files"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillContent) Reset() {
+	*x = SkillContent{}
+	mi := &file_cxz_skill_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillContent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillContent) ProtoMessage() {}
+
+func (x *SkillContent) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillContent) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillContent) GetDigest() string {
+	if x != nil {
+		if x.xxx_hidden_Digest != nil {
+			return *x.xxx_hidden_Digest
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillContent) GetFiles() []*SkillFile {
+	if x != nil {
+		if x.xxx_hidden_Files != nil {
+			return *x.xxx_hidden_Files
+		}
+	}
+	return nil
+}
+
+func (x *SkillContent) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *SkillContent) SetDigest(v string) {
+	x.xxx_hidden_Digest = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *SkillContent) SetFiles(v []*SkillFile) {
+	x.xxx_hidden_Files = &v
+}
+
+func (x *SkillContent) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillContent) HasDigest() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SkillContent) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *SkillContent) ClearDigest() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Digest = nil
+}
+
+type SkillContent_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Name   *string
+	Digest *string
+	Files  []*SkillFile
+}
+
+func (b0 SkillContent_builder) Build() *SkillContent {
+	m0 := &SkillContent{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Digest != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Digest = b.Digest
+	}
+	x.xxx_hidden_Files = &b.Files
+	return m0
+}
+
+type SkillSessionEnableRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,1,opt,name=name"`
+	xxx_hidden_Session     *string                `protobuf:"bytes,2,opt,name=session"`
+	xxx_hidden_Enabled     bool                   `protobuf:"varint,3,opt,name=enabled"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillSessionEnableRequest) Reset() {
+	*x = SkillSessionEnableRequest{}
+	mi := &file_cxz_skill_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillSessionEnableRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillSessionEnableRequest) ProtoMessage() {}
+
+func (x *SkillSessionEnableRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillSessionEnableRequest) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillSessionEnableRequest) GetSession() string {
+	if x != nil {
+		if x.xxx_hidden_Session != nil {
+			return *x.xxx_hidden_Session
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillSessionEnableRequest) GetEnabled() bool {
+	if x != nil {
+		return x.xxx_hidden_Enabled
+	}
+	return false
+}
+
+func (x *SkillSessionEnableRequest) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *SkillSessionEnableRequest) SetSession(v string) {
+	x.xxx_hidden_Session = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *SkillSessionEnableRequest) SetEnabled(v bool) {
+	x.xxx_hidden_Enabled = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *SkillSessionEnableRequest) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillSessionEnableRequest) HasSession() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SkillSessionEnableRequest) HasEnabled() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *SkillSessionEnableRequest) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *SkillSessionEnableRequest) ClearSession() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Session = nil
+}
+
+func (x *SkillSessionEnableRequest) ClearEnabled() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Enabled = false
+}
+
+type SkillSessionEnableRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Name    *string
+	Session *string
+	Enabled *bool
+}
+
+func (b0 SkillSessionEnableRequest_builder) Build() *SkillSessionEnableRequest {
+	m0 := &SkillSessionEnableRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Session != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Session = b.Session
+	}
+	if b.Enabled != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Enabled = *b.Enabled
+	}
+	return m0
+}
+
+type SkillSessionClearRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,1,opt,name=name"`
+	xxx_hidden_Session     *string                `protobuf:"bytes,2,opt,name=session"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillSessionClearRequest) Reset() {
+	*x = SkillSessionClearRequest{}
+	mi := &file_cxz_skill_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillSessionClearRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillSessionClearRequest) ProtoMessage() {}
+
+func (x *SkillSessionClearRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillSessionClearRequest) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillSessionClearRequest) GetSession() string {
+	if x != nil {
+		if x.xxx_hidden_Session != nil {
+			return *x.xxx_hidden_Session
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SkillSessionClearRequest) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *SkillSessionClearRequest) SetSession(v string) {
+	x.xxx_hidden_Session = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *SkillSessionClearRequest) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillSessionClearRequest) HasSession() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SkillSessionClearRequest) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *SkillSessionClearRequest) ClearSession() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Session = nil
+}
+
+type SkillSessionClearRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Name    *string
+	Session *string
+}
+
+func (b0 SkillSessionClearRequest_builder) Build() *SkillSessionClearRequest {
+	m0 := &SkillSessionClearRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Session != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Session = b.Session
+	}
+	return m0
+}
+
 var File_cxz_skill_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_proto_rawDesc = "" +
 	"\n" +
-	"\x0fcxz/skill.proto\x12\x03cxz\"\"\n" +
+	"\x0fcxz/skill.proto\x12\x03cxz\"<\n" +
 	"\x10SkillListRequest\x12\x0e\n" +
-	"\x02in\x18\x01 \x01(\tR\x02in\"5\n" +
+	"\x02in\x18\x01 \x01(\tR\x02in\x12\x18\n" +
+	"\asession\x18\x02 \x01(\tR\asession\"5\n" +
 	"\x0fSkillAddRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02in\x18\x02 \x01(\tR\x02in\"8\n" +
@@ -978,16 +1806,41 @@ const file_cxz_skill_proto_rawDesc = "" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\"7\n" +
 	"\x11SkillClearRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
-	"\x02in\x18\x02 \x01(\tR\x02in\"|\n" +
+	"\x02in\x18\x02 \x01(\tR\x02in\"\xbf\x01\n" +
 	"\n" +
 	"SkillEntry\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1a\n" +
 	"\boverride\x18\x03 \x01(\bR\boverride\x12\x1c\n" +
-	"\teffective\x18\x04 \x01(\bR\teffective\"P\n" +
+	"\teffective\x18\x04 \x01(\bR\teffective\x12)\n" +
+	"\x10session_override\x18\x05 \x01(\bR\x0fsessionOverride\x12\x16\n" +
+	"\x06digest\x18\x06 \x01(\tR\x06digest\"P\n" +
 	"\tSkillList\x12)\n" +
 	"\aentries\x18\x01 \x03(\v2\x0f.cxz.SkillEntryR\aentries\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\xb9\x02\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"S\n" +
+	"\tSkillFile\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1e\n" +
+	"\n" +
+	"executable\x18\x03 \x01(\bR\n" +
+	"executable\"[\n" +
+	"\x0fSkillPutRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
+	"\x02in\x18\x02 \x01(\tR\x02in\x12$\n" +
+	"\x05files\x18\x03 \x03(\v2\x0e.cxz.SkillFileR\x05files\"%\n" +
+	"\x0fSkillGetRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"`\n" +
+	"\fSkillContent\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\x12$\n" +
+	"\x05files\x18\x03 \x03(\v2\x0e.cxz.SkillFileR\x05files\"c\n" +
+	"\x19SkillSessionEnableRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\asession\x18\x02 \x01(\tR\asession\x12\x18\n" +
+	"\aenabled\x18\x03 \x01(\bR\aenabled\"H\n" +
+	"\x18SkillSessionClearRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\asession\x18\x02 \x01(\tR\asession2\x96\x04\n" +
 	"\fSkillService\x12-\n" +
 	"\x04List\x12\x15.cxz.SkillListRequest\x1a\x0e.cxz.SkillList\x12+\n" +
 	"\x03Add\x12\x14.cxz.SkillAddRequest\x1a\x0e.cxz.SkillList\x121\n" +
@@ -995,38 +1848,58 @@ const file_cxz_skill_proto_rawDesc = "" +
 	"\n" +
 	"SetDefault\x12\x18.cxz.SkillDefaultRequest\x1a\x0e.cxz.SkillList\x121\n" +
 	"\x06Enable\x12\x17.cxz.SkillEnableRequest\x1a\x0e.cxz.SkillList\x12/\n" +
-	"\x05Clear\x12\x16.cxz.SkillClearRequest\x1a\x0e.cxz.SkillListB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
+	"\x05Clear\x12\x16.cxz.SkillClearRequest\x1a\x0e.cxz.SkillList\x12+\n" +
+	"\x03Put\x12\x14.cxz.SkillPutRequest\x1a\x0e.cxz.SkillList\x12.\n" +
+	"\x03Get\x12\x14.cxz.SkillGetRequest\x1a\x11.cxz.SkillContent\x12?\n" +
+	"\rEnableSession\x12\x1e.cxz.SkillSessionEnableRequest\x1a\x0e.cxz.SkillList\x12=\n" +
+	"\fClearSession\x12\x1d.cxz.SkillSessionClearRequest\x1a\x0e.cxz.SkillListB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_skill_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_cxz_skill_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_cxz_skill_proto_goTypes = []any{
-	(*SkillListRequest)(nil),    // 0: cxz.SkillListRequest
-	(*SkillAddRequest)(nil),     // 1: cxz.SkillAddRequest
-	(*SkillRemoveRequest)(nil),  // 2: cxz.SkillRemoveRequest
-	(*SkillDefaultRequest)(nil), // 3: cxz.SkillDefaultRequest
-	(*SkillEnableRequest)(nil),  // 4: cxz.SkillEnableRequest
-	(*SkillClearRequest)(nil),   // 5: cxz.SkillClearRequest
-	(*SkillEntry)(nil),          // 6: cxz.SkillEntry
-	(*SkillList)(nil),           // 7: cxz.SkillList
+	(*SkillListRequest)(nil),          // 0: cxz.SkillListRequest
+	(*SkillAddRequest)(nil),           // 1: cxz.SkillAddRequest
+	(*SkillRemoveRequest)(nil),        // 2: cxz.SkillRemoveRequest
+	(*SkillDefaultRequest)(nil),       // 3: cxz.SkillDefaultRequest
+	(*SkillEnableRequest)(nil),        // 4: cxz.SkillEnableRequest
+	(*SkillClearRequest)(nil),         // 5: cxz.SkillClearRequest
+	(*SkillEntry)(nil),                // 6: cxz.SkillEntry
+	(*SkillList)(nil),                 // 7: cxz.SkillList
+	(*SkillFile)(nil),                 // 8: cxz.SkillFile
+	(*SkillPutRequest)(nil),           // 9: cxz.SkillPutRequest
+	(*SkillGetRequest)(nil),           // 10: cxz.SkillGetRequest
+	(*SkillContent)(nil),              // 11: cxz.SkillContent
+	(*SkillSessionEnableRequest)(nil), // 12: cxz.SkillSessionEnableRequest
+	(*SkillSessionClearRequest)(nil),  // 13: cxz.SkillSessionClearRequest
 }
 var file_cxz_skill_proto_depIdxs = []int32{
-	6, // 0: cxz.SkillList.entries:type_name -> cxz.SkillEntry
-	0, // 1: cxz.SkillService.List:input_type -> cxz.SkillListRequest
-	1, // 2: cxz.SkillService.Add:input_type -> cxz.SkillAddRequest
-	2, // 3: cxz.SkillService.Remove:input_type -> cxz.SkillRemoveRequest
-	3, // 4: cxz.SkillService.SetDefault:input_type -> cxz.SkillDefaultRequest
-	4, // 5: cxz.SkillService.Enable:input_type -> cxz.SkillEnableRequest
-	5, // 6: cxz.SkillService.Clear:input_type -> cxz.SkillClearRequest
-	7, // 7: cxz.SkillService.List:output_type -> cxz.SkillList
-	7, // 8: cxz.SkillService.Add:output_type -> cxz.SkillList
-	7, // 9: cxz.SkillService.Remove:output_type -> cxz.SkillList
-	7, // 10: cxz.SkillService.SetDefault:output_type -> cxz.SkillList
-	7, // 11: cxz.SkillService.Enable:output_type -> cxz.SkillList
-	7, // 12: cxz.SkillService.Clear:output_type -> cxz.SkillList
-	7, // [7:13] is the sub-list for method output_type
-	1, // [1:7] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	6,  // 0: cxz.SkillList.entries:type_name -> cxz.SkillEntry
+	8,  // 1: cxz.SkillPutRequest.files:type_name -> cxz.SkillFile
+	8,  // 2: cxz.SkillContent.files:type_name -> cxz.SkillFile
+	0,  // 3: cxz.SkillService.List:input_type -> cxz.SkillListRequest
+	1,  // 4: cxz.SkillService.Add:input_type -> cxz.SkillAddRequest
+	2,  // 5: cxz.SkillService.Remove:input_type -> cxz.SkillRemoveRequest
+	3,  // 6: cxz.SkillService.SetDefault:input_type -> cxz.SkillDefaultRequest
+	4,  // 7: cxz.SkillService.Enable:input_type -> cxz.SkillEnableRequest
+	5,  // 8: cxz.SkillService.Clear:input_type -> cxz.SkillClearRequest
+	9,  // 9: cxz.SkillService.Put:input_type -> cxz.SkillPutRequest
+	10, // 10: cxz.SkillService.Get:input_type -> cxz.SkillGetRequest
+	12, // 11: cxz.SkillService.EnableSession:input_type -> cxz.SkillSessionEnableRequest
+	13, // 12: cxz.SkillService.ClearSession:input_type -> cxz.SkillSessionClearRequest
+	7,  // 13: cxz.SkillService.List:output_type -> cxz.SkillList
+	7,  // 14: cxz.SkillService.Add:output_type -> cxz.SkillList
+	7,  // 15: cxz.SkillService.Remove:output_type -> cxz.SkillList
+	7,  // 16: cxz.SkillService.SetDefault:output_type -> cxz.SkillList
+	7,  // 17: cxz.SkillService.Enable:output_type -> cxz.SkillList
+	7,  // 18: cxz.SkillService.Clear:output_type -> cxz.SkillList
+	7,  // 19: cxz.SkillService.Put:output_type -> cxz.SkillList
+	11, // 20: cxz.SkillService.Get:output_type -> cxz.SkillContent
+	7,  // 21: cxz.SkillService.EnableSession:output_type -> cxz.SkillList
+	7,  // 22: cxz.SkillService.ClearSession:output_type -> cxz.SkillList
+	13, // [13:23] is the sub-list for method output_type
+	3,  // [3:13] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_cxz_skill_proto_init() }
@@ -1040,7 +1913,7 @@ func file_cxz_skill_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_skill_proto_rawDesc), len(file_cxz_skill_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

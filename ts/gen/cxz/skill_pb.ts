@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/skill.proto.
  */
 export const file_cxz_skill: GenFile = /*@__PURE__*/
-  fileDesc("Cg9jeHovc2tpbGwucHJvdG8SA2N4eiIeChBTa2lsbExpc3RSZXF1ZXN0EgoKAmluGAEgASgJIisKD1NraWxsQWRkUmVxdWVzdBIMCgRuYW1lGAEgASgJEgoKAmluGAIgASgJIi4KElNraWxsUmVtb3ZlUmVxdWVzdBIMCgRuYW1lGAEgASgJEgoKAmluGAIgASgJIjQKE1NraWxsRGVmYXVsdFJlcXVlc3QSDAoEbmFtZRgBIAEoCRIPCgdlbmFibGVkGAIgASgIIj8KElNraWxsRW5hYmxlUmVxdWVzdBIMCgRuYW1lGAEgASgJEgoKAmluGAIgASgJEg8KB2VuYWJsZWQYAyABKAgiLQoRU2tpbGxDbGVhclJlcXVlc3QSDAoEbmFtZRgBIAEoCRIKCgJpbhgCIAEoCSJUCgpTa2lsbEVudHJ5EgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSEAoIb3ZlcnJpZGUYAyABKAgSEQoJZWZmZWN0aXZlGAQgASgIIj4KCVNraWxsTGlzdBIgCgdlbnRyaWVzGAEgAygLMg8uY3h6LlNraWxsRW50cnkSDwoHbWVzc2FnZRgCIAEoCTK5AgoMU2tpbGxTZXJ2aWNlEi0KBExpc3QSFS5jeHouU2tpbGxMaXN0UmVxdWVzdBoOLmN4ei5Ta2lsbExpc3QSKwoDQWRkEhQuY3h6LlNraWxsQWRkUmVxdWVzdBoOLmN4ei5Ta2lsbExpc3QSMQoGUmVtb3ZlEhcuY3h6LlNraWxsUmVtb3ZlUmVxdWVzdBoOLmN4ei5Ta2lsbExpc3QSNgoKU2V0RGVmYXVsdBIYLmN4ei5Ta2lsbERlZmF1bHRSZXF1ZXN0Gg4uY3h6LlNraWxsTGlzdBIxCgZFbmFibGUSFy5jeHouU2tpbGxFbmFibGVSZXF1ZXN0Gg4uY3h6LlNraWxsTGlzdBIvCgVDbGVhchIWLmN4ei5Ta2lsbENsZWFyUmVxdWVzdBoOLmN4ei5Ta2lsbExpc3RCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH");
+  fileDesc("Cg9jeHovc2tpbGwucHJvdG8SA2N4eiIvChBTa2lsbExpc3RSZXF1ZXN0EgoKAmluGAEgASgJEg8KB3Nlc3Npb24YAiABKAkiKwoPU2tpbGxBZGRSZXF1ZXN0EgwKBG5hbWUYASABKAkSCgoCaW4YAiABKAkiLgoSU2tpbGxSZW1vdmVSZXF1ZXN0EgwKBG5hbWUYASABKAkSCgoCaW4YAiABKAkiNAoTU2tpbGxEZWZhdWx0UmVxdWVzdBIMCgRuYW1lGAEgASgJEg8KB2VuYWJsZWQYAiABKAgiPwoSU2tpbGxFbmFibGVSZXF1ZXN0EgwKBG5hbWUYASABKAkSCgoCaW4YAiABKAkSDwoHZW5hYmxlZBgDIAEoCCItChFTa2lsbENsZWFyUmVxdWVzdBIMCgRuYW1lGAEgASgJEgoKAmluGAIgASgJIn4KClNraWxsRW50cnkSDAoEbmFtZRgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRIQCghvdmVycmlkZRgDIAEoCBIRCgllZmZlY3RpdmUYBCABKAgSGAoQc2Vzc2lvbl9vdmVycmlkZRgFIAEoCBIOCgZkaWdlc3QYBiABKAkiPgoJU2tpbGxMaXN0EiAKB2VudHJpZXMYASADKAsyDy5jeHouU2tpbGxFbnRyeRIPCgdtZXNzYWdlGAIgASgJIjsKCVNraWxsRmlsZRIMCgRwYXRoGAEgASgJEgwKBGRhdGEYAiABKAwSEgoKZXhlY3V0YWJsZRgDIAEoCCJKCg9Ta2lsbFB1dFJlcXVlc3QSDAoEbmFtZRgBIAEoCRIKCgJpbhgCIAEoCRIdCgVmaWxlcxgDIAMoCzIOLmN4ei5Ta2lsbEZpbGUiHwoPU2tpbGxHZXRSZXF1ZXN0EgwKBG5hbWUYASABKAkiSwoMU2tpbGxDb250ZW50EgwKBG5hbWUYASABKAkSDgoGZGlnZXN0GAIgASgJEh0KBWZpbGVzGAMgAygLMg4uY3h6LlNraWxsRmlsZSJLChlTa2lsbFNlc3Npb25FbmFibGVSZXF1ZXN0EgwKBG5hbWUYASABKAkSDwoHc2Vzc2lvbhgCIAEoCRIPCgdlbmFibGVkGAMgASgIIjkKGFNraWxsU2Vzc2lvbkNsZWFyUmVxdWVzdBIMCgRuYW1lGAEgASgJEg8KB3Nlc3Npb24YAiABKAkylgQKDFNraWxsU2VydmljZRItCgRMaXN0EhUuY3h6LlNraWxsTGlzdFJlcXVlc3QaDi5jeHouU2tpbGxMaXN0EisKA0FkZBIULmN4ei5Ta2lsbEFkZFJlcXVlc3QaDi5jeHouU2tpbGxMaXN0EjEKBlJlbW92ZRIXLmN4ei5Ta2lsbFJlbW92ZVJlcXVlc3QaDi5jeHouU2tpbGxMaXN0EjYKClNldERlZmF1bHQSGC5jeHouU2tpbGxEZWZhdWx0UmVxdWVzdBoOLmN4ei5Ta2lsbExpc3QSMQoGRW5hYmxlEhcuY3h6LlNraWxsRW5hYmxlUmVxdWVzdBoOLmN4ei5Ta2lsbExpc3QSLwoFQ2xlYXISFi5jeHouU2tpbGxDbGVhclJlcXVlc3QaDi5jeHouU2tpbGxMaXN0EisKA1B1dBIULmN4ei5Ta2lsbFB1dFJlcXVlc3QaDi5jeHouU2tpbGxMaXN0Ei4KA0dldBIULmN4ei5Ta2lsbEdldFJlcXVlc3QaES5jeHouU2tpbGxDb250ZW50Ej8KDUVuYWJsZVNlc3Npb24SHi5jeHouU2tpbGxTZXNzaW9uRW5hYmxlUmVxdWVzdBoOLmN4ei5Ta2lsbExpc3QSPQoMQ2xlYXJTZXNzaW9uEh0uY3h6LlNraWxsU2Vzc2lvbkNsZWFyUmVxdWVzdBoOLmN4ei5Ta2lsbExpc3RCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH");
 
 /**
  * `in` is the project whose view comes back -- "as seen in" and never "to".
@@ -20,6 +20,8 @@ export const file_cxz_skill: GenFile = /*@__PURE__*/
  * and still do not write anything about it: it chooses the answer, not the
  * subject. That reading used to be impossible -- the field was `ref`, in the
  * position every other request uses for the row it acts on.
+ * `session`, when set, is the session whose view comes back; its project is
+ * the session's own, whatever `in` says.
  *
  * @generated from message cxz.SkillListRequest
  */
@@ -28,6 +30,11 @@ export type SkillListRequest = Message<"cxz.SkillListRequest"> & {
    * @generated from field: string in = 1;
    */
   in: string;
+
+  /**
+   * @generated from field: string session = 2;
+   */
+  session: string;
 };
 
 /**
@@ -181,6 +188,20 @@ export type SkillEntry = Message<"cxz.SkillEntry"> & {
    * @generated from field: bool effective = 4;
    */
   effective: boolean;
+
+  /**
+   * Set only when the session in view decided for itself.
+   *
+   * @generated from field: bool session_override = 5;
+   */
+  sessionOverride: boolean;
+
+  /**
+   * The content's identity: equal digests are equal skills.
+   *
+   * @generated from field: string digest = 6;
+   */
+  digest: string;
 };
 
 /**
@@ -211,6 +232,157 @@ export type SkillList = Message<"cxz.SkillList"> & {
  */
 export const SkillListSchema: GenMessage<SkillList> = /*@__PURE__*/
   messageDesc(file_cxz_skill, 7);
+
+/**
+ * A file of a skill: path is relative to the skill's directory, slash-separated.
+ *
+ * @generated from message cxz.SkillFile
+ */
+export type SkillFile = Message<"cxz.SkillFile"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: bytes data = 2;
+   */
+  data: Uint8Array;
+
+  /**
+   * @generated from field: bool executable = 3;
+   */
+  executable: boolean;
+};
+
+/**
+ * Describes the message cxz.SkillFile.
+ * Use `create(SkillFileSchema)` to create a new message.
+ */
+export const SkillFileSchema: GenMessage<SkillFile> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 8);
+
+/**
+ * Put replaces the skill whole; `in` only chooses whose view comes back.
+ *
+ * @generated from message cxz.SkillPutRequest
+ */
+export type SkillPutRequest = Message<"cxz.SkillPutRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string in = 2;
+   */
+  in: string;
+
+  /**
+   * @generated from field: repeated cxz.SkillFile files = 3;
+   */
+  files: SkillFile[];
+};
+
+/**
+ * Describes the message cxz.SkillPutRequest.
+ * Use `create(SkillPutRequestSchema)` to create a new message.
+ */
+export const SkillPutRequestSchema: GenMessage<SkillPutRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 9);
+
+/**
+ * @generated from message cxz.SkillGetRequest
+ */
+export type SkillGetRequest = Message<"cxz.SkillGetRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message cxz.SkillGetRequest.
+ * Use `create(SkillGetRequestSchema)` to create a new message.
+ */
+export const SkillGetRequestSchema: GenMessage<SkillGetRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 10);
+
+/**
+ * @generated from message cxz.SkillContent
+ */
+export type SkillContent = Message<"cxz.SkillContent"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string digest = 2;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: repeated cxz.SkillFile files = 3;
+   */
+  files: SkillFile[];
+};
+
+/**
+ * Describes the message cxz.SkillContent.
+ * Use `create(SkillContentSchema)` to create a new message.
+ */
+export const SkillContentSchema: GenMessage<SkillContent> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 11);
+
+/**
+ * @generated from message cxz.SkillSessionEnableRequest
+ */
+export type SkillSessionEnableRequest = Message<"cxz.SkillSessionEnableRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string session = 2;
+   */
+  session: string;
+
+  /**
+   * @generated from field: bool enabled = 3;
+   */
+  enabled: boolean;
+};
+
+/**
+ * Describes the message cxz.SkillSessionEnableRequest.
+ * Use `create(SkillSessionEnableRequestSchema)` to create a new message.
+ */
+export const SkillSessionEnableRequestSchema: GenMessage<SkillSessionEnableRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 12);
+
+/**
+ * @generated from message cxz.SkillSessionClearRequest
+ */
+export type SkillSessionClearRequest = Message<"cxz.SkillSessionClearRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string session = 2;
+   */
+  session: string;
+};
+
+/**
+ * Describes the message cxz.SkillSessionClearRequest.
+ * Use `create(SkillSessionClearRequestSchema)` to create a new message.
+ */
+export const SkillSessionClearRequestSchema: GenMessage<SkillSessionClearRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 13);
 
 /**
  * The installation's Agent Skills library, and which projects see each skill.
@@ -273,6 +445,44 @@ export const SkillService: GenService<{
   clear: {
     methodKind: "unary";
     input: typeof SkillClearRequestSchema;
+    output: typeof SkillListSchema;
+  },
+  /**
+   * The library's contents. A skill is written whole and read back whole; the
+   * manager keeps it in its own state, so this works the same wherever the
+   * installation runs and whichever machine the client is on.
+   *
+   * @generated from rpc cxz.SkillService.Put
+   */
+  put: {
+    methodKind: "unary";
+    input: typeof SkillPutRequestSchema;
+    output: typeof SkillListSchema;
+  },
+  /**
+   * @generated from rpc cxz.SkillService.Get
+   */
+  get: {
+    methodKind: "unary";
+    input: typeof SkillGetRequestSchema;
+    output: typeof SkillContentSchema;
+  },
+  /**
+   * The session half: what one session decided, against its project's view.
+   *
+   * @generated from rpc cxz.SkillService.EnableSession
+   */
+  enableSession: {
+    methodKind: "unary";
+    input: typeof SkillSessionEnableRequestSchema;
+    output: typeof SkillListSchema;
+  },
+  /**
+   * @generated from rpc cxz.SkillService.ClearSession
+   */
+  clearSession: {
+    methodKind: "unary";
+    input: typeof SkillSessionClearRequestSchema;
     output: typeof SkillListSchema;
   },
 }> = /*@__PURE__*/

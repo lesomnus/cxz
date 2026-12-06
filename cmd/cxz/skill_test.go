@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -15,8 +18,10 @@ type skillSink struct {
 	api.SessionsClient
 	call    string
 	project string
+	session string
 	name    string
 	enabled bool
+	files   []string
 }
 
 func (s *skillSink) GetSkills(_ context.Context, r *api.SkillsInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
@@ -43,6 +48,21 @@ func (s *skillSink) ClearProjectSkill(_ context.Context, r *api.ClearProjectSkil
 	s.call, s.project, s.name = "ClearProjectSkill", r.Project, r.Name
 	return &api.SkillsReply{}, nil
 }
+func (s *skillSink) SetSessionSkill(_ context.Context, r *api.SessionSkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
+	s.call, s.session, s.name, s.enabled = "SetSessionSkill", r.Session, r.Name, r.Enabled
+	return &api.SkillsReply{}, nil
+}
+func (s *skillSink) ClearSessionSkill(_ context.Context, r *api.ClearSessionSkillInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
+	s.call, s.session, s.name = "ClearSessionSkill", r.Session, r.Name
+	return &api.SkillsReply{}, nil
+}
+func (s *skillSink) PutSkill(_ context.Context, r *api.SkillPutInput, _ ...grpc.CallOption) (*api.SkillsReply, error) {
+	s.call, s.project, s.name = "PutSkill", r.Project, r.Name
+	for _, f := range r.Files {
+		s.files = append(s.files, f.Path)
+	}
+	return &api.SkillsReply{}, nil
+}
 
 // The six commands stayed, and each one now names the call it makes. enable and
 // disable split by scope: with no project they set the installation's default,
@@ -50,8 +70,8 @@ func (s *skillSink) ClearProjectSkill(_ context.Context, r *api.ClearProjectSkil
 // by whether a field happened to be empty.
 func TestEachSkillCommandNamesItsCall(t *testing.T) {
 	for _, tc := range []struct {
-		op, project, want string
-		enabled           bool
+		op, project, session, want string
+		enabled                    bool
 	}{
 		{op: "list", want: "GetSkills"},
 		{op: "list", project: "P", want: "GetSkills"},
@@ -62,15 +82,22 @@ func TestEachSkillCommandNamesItsCall(t *testing.T) {
 		{op: "enable", project: "P", want: "SetProjectSkill", enabled: true},
 		{op: "disable", project: "P", want: "SetProjectSkill"},
 		{op: "inherit", project: "P", want: "ClearProjectSkill"},
+		{op: "enable", session: "S", want: "SetSessionSkill", enabled: true},
+		{op: "disable", project: "P", session: "S", want: "SetSessionSkill"},
+		{op: "inherit", session: "S", want: "ClearSessionSkill"},
 	} {
 		sink := &skillSink{}
-		if _, err := callSkill(t.Context(), sink, tc.op, tc.project, "review"); err != nil {
+		if _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review"); err != nil {
 			t.Fatal(tc.op, err)
 		}
 		if sink.call != tc.want {
 			t.Fatalf("%s with project %q called %s, want %s", tc.op, tc.project, sink.call, tc.want)
 		}
-		if sink.project != tc.project {
+		if tc.session != "" {
+			if sink.session != tc.session {
+				t.Fatalf("%s lost the session: %q", tc.op, sink.session)
+			}
+		} else if sink.project != tc.project {
 			t.Fatalf("%s lost the project: %q", tc.op, sink.project)
 		}
 		if sink.enabled != tc.enabled {
@@ -105,5 +132,31 @@ func TestPrintedStateSeparatesOwnFromInherited(t *testing.T) {
 		default:
 			t.Fatal("unexpected line:", line)
 		}
+	}
+}
+
+// add takes a local directory and stores it whole, named after the directory;
+// a bare name is still a skill in the manager's own share directory.
+func TestAddUploadsALocalDirectory(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "review")
+	if err := os.MkdirAll(filepath.Join(dir, "scripts"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for path, body := range map[string]string{"SKILL.md": "---\nname: review\ndescription: d\n---\n", "scripts/run.sh": "#!/bin/sh\n"} {
+		if err := os.WriteFile(filepath.Join(dir, path), []byte(body), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sink := &skillSink{}
+	if _, err := callSkill(t.Context(), sink, "add", "P", "", dir); err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(sink.files)
+	if sink.call != "PutSkill" || sink.name != "review" || sink.project != "P" || strings.Join(sink.files, ",") != "SKILL.md,scripts/run.sh" {
+		t.Fatalf("%+v", sink)
+	}
+	sink = &skillSink{}
+	if _, err := callSkill(t.Context(), sink, "add", "", "", "not-a-local-dir"); err != nil || sink.call != "AddSkill" {
+		t.Fatalf("a bare name was not brought in from the share directory: %+v %v", sink, err)
 	}
 }

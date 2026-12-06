@@ -7,8 +7,6 @@ import (
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (c *Client) GetSkills(ctx context.Context, r *api.SkillsInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
@@ -16,7 +14,68 @@ func (c *Client) GetSkills(ctx context.Context, r *api.SkillsInput, opts ...grpc
 	if err != nil {
 		return nil, err
 	}
-	return skillsReply(c.skills.List(ctx, resource.SkillListRequest_builder{In: &in}.Build(), opts...))
+	session, err := c.sessionHandle(ctx, r.Session, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return skillsReply(c.skills.List(ctx, resource.SkillListRequest_builder{In: &in, Session: &session}.Build(), opts...))
+}
+
+func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	in, err := c.projectHandle(ctx, r.Project, opts...)
+	if err != nil {
+		return nil, err
+	}
+	req := resource.SkillPutRequest_builder{Name: &r.Name, In: &in}
+	for _, f := range r.Files {
+		req.Files = append(req.Files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
+	}
+	return skillsReply(c.skills.Put(ctx, req.Build(), opts...))
+}
+
+func (c *Client) GetSkill(ctx context.Context, r *api.SkillGetInput, opts ...grpc.CallOption) (*api.SkillFiles, error) {
+	v, err := c.skills.Get(ctx, resource.SkillGetRequest_builder{Name: &r.Name}.Build(), opts...)
+	if err != nil {
+		return nil, err
+	}
+	out := &api.SkillFiles{Name: v.GetName(), Digest: v.GetDigest()}
+	for _, f := range v.GetFiles() {
+		out.Files = append(out.Files, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
+	}
+	return out, nil
+}
+
+func (c *Client) SetSessionSkill(ctx context.Context, r *api.SessionSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	session, err := c.sessionHandle(ctx, r.Session, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return skillsReply(c.skills.EnableSession(ctx, resource.SkillSessionEnableRequest_builder{
+		Name: &r.Name, Session: &session, Enabled: &r.Enabled,
+	}.Build(), opts...))
+}
+
+func (c *Client) ClearSessionSkill(ctx context.Context, r *api.ClearSessionSkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
+	session, err := c.sessionHandle(ctx, r.Session, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return skillsReply(c.skills.ClearSession(ctx, resource.SkillSessionClearRequest_builder{
+		Name: &r.Name, Session: &session,
+	}.Build(), opts...))
+}
+
+// sessionHandle resolves an alias or id to the session's runtime id, which is
+// what the skills service keys a session's decisions by. Empty stays empty.
+func (c *Client) sessionHandle(ctx context.Context, handle string, opts ...grpc.CallOption) (string, error) {
+	if handle == "" {
+		return "", nil
+	}
+	s, err := c.Get(ctx, &api.SessionRef{Id: handle}, opts...)
+	if err != nil {
+		return "", err
+	}
+	return s.Id, nil
 }
 
 func (c *Client) AddSkill(ctx context.Context, r *api.SkillInput, opts ...grpc.CallOption) (*api.SkillsReply, error) {
@@ -70,8 +129,14 @@ func (c *Client) ClearProjectSkill(ctx context.Context, r *api.ClearProjectSkill
 // deliver to itself -- so there is nothing here to deliver to, and the resource
 // API no longer carries the call at all.
 // See docs/plans/service-boundaries.md.
-func (c *Client) SyncSkills(context.Context, *api.SyncSkillsInput, ...grpc.CallOption) (*api.Receipt, error) {
-	return nil, status.Error(codes.Unimplemented, "skills are delivered by a manager to a project over the runtime API")
+// SyncSkills is a manager delivering to a project, whose runtime it reaches
+// through this client: the project's installation service takes it.
+func (c *Client) SyncSkills(ctx context.Context, r *api.SyncSkillsInput, opts ...grpc.CallOption) (*api.Receipt, error) {
+	out, err := c.installation.SaveSkills(ctx, resource.SaveSkillsRequest_builder{Bundle: r.Bundle, Plan: r.Plan}.Build(), opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &api.Receipt{Status: out.GetStatus()}, nil
 }
 
 func (c *Client) RenderDevcontainer(ctx context.Context, r *api.RenderDevcontainerInput, opts ...grpc.CallOption) (*api.RenderDevcontainerReply, error) {
@@ -133,11 +198,15 @@ func skillsReply(v *resource.SkillList, err error) (*api.SkillsReply, error) {
 	out := &api.SkillsReply{Message: v.GetMessage()}
 	for _, e := range v.GetEntries() {
 		entry := &api.SkillEntry{
-			Name: e.GetName(), Description: e.GetDescription(), Effective: e.GetEffective(),
+			Name: e.GetName(), Description: e.GetDescription(), Effective: e.GetEffective(), Digest: e.GetDigest(),
 		}
 		if e.HasOverride() {
 			override := e.GetOverride()
 			entry.Override = &override
+		}
+		if e.HasSessionOverride() {
+			override := e.GetSessionOverride()
+			entry.SessionOverride = &override
 		}
 		out.Entries = append(out.Entries, entry)
 	}

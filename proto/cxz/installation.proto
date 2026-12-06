@@ -50,6 +50,11 @@ service InstallationService {
   // installation applies, and the files it shares into each project.
   rpc SaveDevcontainer(SaveDevcontainerRequest) returns (InstallationReceipt);
   rpc SaveSharedFiles(SaveSharedFilesRequest) returns (InstallationReceipt);
+  // Manager to project: the skills and the MCP servers this project's
+  // sessions may see, already resolved. They land at the next agent start.
+  // A project's runtime answers these; a manager is the side that calls them.
+  rpc SaveSkills(SaveSkillsRequest) returns (InstallationReceipt);
+  rpc SaveMcpServers(SaveMcpServersRequest) returns (InstallationReceipt);
   // What a handle's devcontainer configuration renders to, merge order
   // included. Read only.
   rpc RenderDevcontainer(RenderDevcontainerRequest) returns (RenderDevcontainerReply);
@@ -76,6 +81,13 @@ message ForeignContainersReply { repeated ForeignContainer items = 1; }
 message ForeignContainer { string container_id = 1; string workspace = 2; string name = 3; }
 
 message SaveSharedFilesRequest { bytes bundle = 1; }
+// bundle and plan are the runtime's own encodings (filemap.Bundle and
+// skillconfig.Plan, JSON); nothing between the manager and the project reads
+// them.
+message SaveSkillsRequest { bytes bundle = 1; bytes plan = 2; }
+// servers is the runtime API's SyncMcpServersInput, marshalled: its message
+// types are the runtime's, not this API's.
+message SaveMcpServersRequest { bytes servers = 1; }
 
 
 

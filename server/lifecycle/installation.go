@@ -5,6 +5,9 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/resource"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 // The installation itself: its engine, its retention budgets, its agent
@@ -43,6 +46,34 @@ func (s InstallationServer) SaveSharedFiles(ctx context.Context, r *resource.Sav
 		return nil, err
 	}
 	out, err := s.shared.runtime.FileMappings(ctx, &api.FileMappingsInput{Bundle: r.GetBundle()})
+	if err != nil {
+		return nil, err
+	}
+	return resource.InstallationReceipt_builder{Status: &out.Status}.Build(), nil
+}
+
+// SaveSkills and SaveMcpServers are a manager telling a project: this layer
+// on the project's runtime hands them to it as they came.
+func (s InstallationServer) SaveSkills(ctx context.Context, r *resource.SaveSkillsRequest) (*resource.InstallationReceipt, error) {
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	out, err := s.shared.runtime.SyncSkills(ctx, &api.SyncSkillsInput{Bundle: r.GetBundle(), Plan: r.GetPlan()})
+	if err != nil {
+		return nil, err
+	}
+	return resource.InstallationReceipt_builder{Status: &out.Status}.Build(), nil
+}
+
+func (s InstallationServer) SaveMcpServers(ctx context.Context, r *resource.SaveMcpServersRequest) (*resource.InstallationReceipt, error) {
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	in := &api.SyncMcpServersInput{}
+	if err := proto.Unmarshal(r.GetServers(), in); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "MCP servers: %v", err)
+	}
+	out, err := s.shared.runtime.SyncMcpServers(ctx, in)
 	if err != nil {
 		return nil, err
 	}

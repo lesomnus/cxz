@@ -7,8 +7,7 @@ import (
 	"github.com/lesomnus/cxz/internal/mcpkind"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 func (c *Client) GetMcpServers(ctx context.Context, r *api.McpServersInput, opts ...grpc.CallOption) (*api.McpServersReply, error) {
@@ -76,8 +75,18 @@ func (c *Client) McpSessions(ctx context.Context, r *api.McpSessionsInput, opts 
 
 // SyncMcpServers is the manager's call to a project container, for the same
 // reason SyncSkills is. See that one.
-func (c *Client) SyncMcpServers(context.Context, *api.SyncMcpServersInput, ...grpc.CallOption) (*api.Receipt, error) {
-	return nil, status.Error(codes.Unimplemented, "MCP registrations are delivered by a manager to a project over the runtime API")
+// SyncMcpServers is a manager delivering to a project, whose runtime it
+// reaches through this client: the project's installation service takes it.
+func (c *Client) SyncMcpServers(ctx context.Context, r *api.SyncMcpServersInput, opts ...grpc.CallOption) (*api.Receipt, error) {
+	b, err := proto.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	out, err := c.installation.SaveMcpServers(ctx, resource.SaveMcpServersRequest_builder{Servers: b}.Build(), opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &api.Receipt{Status: out.GetStatus()}, nil
 }
 
 func (c *Client) McpLogs(ctx context.Context, r *api.McpLogsInput, opts ...grpc.CallOption) (*api.McpLogsReply, error) {

@@ -41,8 +41,9 @@ Two directories sit beside `settings.jsonc` rather than inside it: `share/`
 sessions. `cxz edit share PATH` opens one, creating parent directories as needed.
 Reference it as `${CXZ_SHARE_DIR}` in a mapping source.
 
-This is also where the [skills](skills.md) library lives, under
-`${CXZ_SHARE_DIR}/skills/`.
+The [skills](skills.md) library used to live here, under
+`${CXZ_SHARE_DIR}/skills/`; it is now the manager's own, written through the
+API, and `cxz skill add NAME` still brings a skill in from here.
 
 ## File mappings
 

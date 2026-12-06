@@ -19,6 +19,14 @@ service SkillService {
   rpc SetDefault(SkillDefaultRequest) returns (SkillList);
   rpc Enable(SkillEnableRequest) returns (SkillList);
   rpc Clear(SkillClearRequest) returns (SkillList);
+  // The library's contents. A skill is written whole and read back whole; the
+  // manager keeps it in its own state, so this works the same wherever the
+  // installation runs and whichever machine the client is on.
+  rpc Put(SkillPutRequest) returns (SkillList);
+  rpc Get(SkillGetRequest) returns (SkillContent);
+  // The session half: what one session decided, against its project's view.
+  rpc EnableSession(SkillSessionEnableRequest) returns (SkillList);
+  rpc ClearSession(SkillSessionClearRequest) returns (SkillList);
 }
 
 // `in` and `project` are a project's id or workspace path rather than a
@@ -38,7 +46,9 @@ service SkillService {
 // and still do not write anything about it: it chooses the answer, not the
 // subject. That reading used to be impossible -- the field was `ref`, in the
 // position every other request uses for the row it acts on.
-message SkillListRequest { string in = 1; }
+// `session`, when set, is the session whose view comes back; its project is
+// the session's own, whatever `in` says.
+message SkillListRequest { string in = 1; string session = 2; }
 message SkillAddRequest { string name = 1; string in = 2; }
 message SkillRemoveRequest { string name = 1; string in = 2; }
 message SkillDefaultRequest { string name = 1; bool enabled = 2; }
@@ -52,5 +62,17 @@ message SkillEntry {
   // it.
   bool override = 3;
   bool effective = 4;
+  // Set only when the session in view decided for itself.
+  bool session_override = 5;
+  // The content's identity: equal digests are equal skills.
+  string digest = 6;
 }
 message SkillList { repeated SkillEntry entries = 1; string message = 2; }
+// A file of a skill: path is relative to the skill's directory, slash-separated.
+message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
+// Put replaces the skill whole; `in` only chooses whose view comes back.
+message SkillPutRequest { string name = 1; string in = 2; repeated SkillFile files = 3; }
+message SkillGetRequest { string name = 1; }
+message SkillContent { string name = 1; string digest = 2; repeated SkillFile files = 3; }
+message SkillSessionEnableRequest { string name = 1; string session = 2; bool enabled = 3; }
+message SkillSessionClearRequest { string name = 1; string session = 2; }

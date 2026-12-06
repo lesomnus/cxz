@@ -19,12 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SkillService_List_FullMethodName       = "/cxz.SkillService/List"
-	SkillService_Add_FullMethodName        = "/cxz.SkillService/Add"
-	SkillService_Remove_FullMethodName     = "/cxz.SkillService/Remove"
-	SkillService_SetDefault_FullMethodName = "/cxz.SkillService/SetDefault"
-	SkillService_Enable_FullMethodName     = "/cxz.SkillService/Enable"
-	SkillService_Clear_FullMethodName      = "/cxz.SkillService/Clear"
+	SkillService_List_FullMethodName          = "/cxz.SkillService/List"
+	SkillService_Add_FullMethodName           = "/cxz.SkillService/Add"
+	SkillService_Remove_FullMethodName        = "/cxz.SkillService/Remove"
+	SkillService_SetDefault_FullMethodName    = "/cxz.SkillService/SetDefault"
+	SkillService_Enable_FullMethodName        = "/cxz.SkillService/Enable"
+	SkillService_Clear_FullMethodName         = "/cxz.SkillService/Clear"
+	SkillService_Put_FullMethodName           = "/cxz.SkillService/Put"
+	SkillService_Get_FullMethodName           = "/cxz.SkillService/Get"
+	SkillService_EnableSession_FullMethodName = "/cxz.SkillService/EnableSession"
+	SkillService_ClearSession_FullMethodName  = "/cxz.SkillService/ClearSession"
 )
 
 // SkillServiceClient is the client API for SkillService service.
@@ -48,6 +52,14 @@ type SkillServiceClient interface {
 	SetDefault(ctx context.Context, in *SkillDefaultRequest, opts ...grpc.CallOption) (*SkillList, error)
 	Enable(ctx context.Context, in *SkillEnableRequest, opts ...grpc.CallOption) (*SkillList, error)
 	Clear(ctx context.Context, in *SkillClearRequest, opts ...grpc.CallOption) (*SkillList, error)
+	// The library's contents. A skill is written whole and read back whole; the
+	// manager keeps it in its own state, so this works the same wherever the
+	// installation runs and whichever machine the client is on.
+	Put(ctx context.Context, in *SkillPutRequest, opts ...grpc.CallOption) (*SkillList, error)
+	Get(ctx context.Context, in *SkillGetRequest, opts ...grpc.CallOption) (*SkillContent, error)
+	// The session half: what one session decided, against its project's view.
+	EnableSession(ctx context.Context, in *SkillSessionEnableRequest, opts ...grpc.CallOption) (*SkillList, error)
+	ClearSession(ctx context.Context, in *SkillSessionClearRequest, opts ...grpc.CallOption) (*SkillList, error)
 }
 
 type skillServiceClient struct {
@@ -118,6 +130,46 @@ func (c *skillServiceClient) Clear(ctx context.Context, in *SkillClearRequest, o
 	return out, nil
 }
 
+func (c *skillServiceClient) Put(ctx context.Context, in *SkillPutRequest, opts ...grpc.CallOption) (*SkillList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillList)
+	err := c.cc.Invoke(ctx, SkillService_Put_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillServiceClient) Get(ctx context.Context, in *SkillGetRequest, opts ...grpc.CallOption) (*SkillContent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillContent)
+	err := c.cc.Invoke(ctx, SkillService_Get_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillServiceClient) EnableSession(ctx context.Context, in *SkillSessionEnableRequest, opts ...grpc.CallOption) (*SkillList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillList)
+	err := c.cc.Invoke(ctx, SkillService_EnableSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillServiceClient) ClearSession(ctx context.Context, in *SkillSessionClearRequest, opts ...grpc.CallOption) (*SkillList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillList)
+	err := c.cc.Invoke(ctx, SkillService_ClearSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SkillServiceServer is the server API for SkillService service.
 // All implementations must embed UnimplementedSkillServiceServer
 // for forward compatibility.
@@ -139,6 +191,14 @@ type SkillServiceServer interface {
 	SetDefault(context.Context, *SkillDefaultRequest) (*SkillList, error)
 	Enable(context.Context, *SkillEnableRequest) (*SkillList, error)
 	Clear(context.Context, *SkillClearRequest) (*SkillList, error)
+	// The library's contents. A skill is written whole and read back whole; the
+	// manager keeps it in its own state, so this works the same wherever the
+	// installation runs and whichever machine the client is on.
+	Put(context.Context, *SkillPutRequest) (*SkillList, error)
+	Get(context.Context, *SkillGetRequest) (*SkillContent, error)
+	// The session half: what one session decided, against its project's view.
+	EnableSession(context.Context, *SkillSessionEnableRequest) (*SkillList, error)
+	ClearSession(context.Context, *SkillSessionClearRequest) (*SkillList, error)
 	mustEmbedUnimplementedSkillServiceServer()
 }
 
@@ -166,6 +226,18 @@ func (UnimplementedSkillServiceServer) Enable(context.Context, *SkillEnableReque
 }
 func (UnimplementedSkillServiceServer) Clear(context.Context, *SkillClearRequest) (*SkillList, error) {
 	return nil, status.Error(codes.Unimplemented, "method Clear not implemented")
+}
+func (UnimplementedSkillServiceServer) Put(context.Context, *SkillPutRequest) (*SkillList, error) {
+	return nil, status.Error(codes.Unimplemented, "method Put not implemented")
+}
+func (UnimplementedSkillServiceServer) Get(context.Context, *SkillGetRequest) (*SkillContent, error) {
+	return nil, status.Error(codes.Unimplemented, "method Get not implemented")
+}
+func (UnimplementedSkillServiceServer) EnableSession(context.Context, *SkillSessionEnableRequest) (*SkillList, error) {
+	return nil, status.Error(codes.Unimplemented, "method EnableSession not implemented")
+}
+func (UnimplementedSkillServiceServer) ClearSession(context.Context, *SkillSessionClearRequest) (*SkillList, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClearSession not implemented")
 }
 func (UnimplementedSkillServiceServer) mustEmbedUnimplementedSkillServiceServer() {}
 func (UnimplementedSkillServiceServer) testEmbeddedByValue()                      {}
@@ -296,6 +368,78 @@ func _SkillService_Clear_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SkillService_Put_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillPutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillServiceServer).Put(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillService_Put_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillServiceServer).Put(ctx, req.(*SkillPutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillService_Get_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillGetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillServiceServer).Get(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillService_Get_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillServiceServer).Get(ctx, req.(*SkillGetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillService_EnableSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillSessionEnableRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillServiceServer).EnableSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillService_EnableSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillServiceServer).EnableSession(ctx, req.(*SkillSessionEnableRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillService_ClearSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillSessionClearRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillServiceServer).ClearSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillService_ClearSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillServiceServer).ClearSession(ctx, req.(*SkillSessionClearRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SkillService_ServiceDesc is the grpc.ServiceDesc for SkillService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -326,6 +470,22 @@ var SkillService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Clear",
 			Handler:    _SkillService_Clear_Handler,
+		},
+		{
+			MethodName: "Put",
+			Handler:    _SkillService_Put_Handler,
+		},
+		{
+			MethodName: "Get",
+			Handler:    _SkillService_Get_Handler,
+		},
+		{
+			MethodName: "EnableSession",
+			Handler:    _SkillService_EnableSession_Handler,
+		},
+		{
+			MethodName: "ClearSession",
+			Handler:    _SkillService_ClearSession_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

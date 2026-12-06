@@ -24,7 +24,48 @@ type SkillServer struct {
 func (s Layer) Skill() resource.SkillServiceServer { return SkillServer{Layer: s} }
 
 func (s SkillServer) List(ctx context.Context, r *resource.SkillListRequest) (*resource.SkillList, error) {
-	return skillsReply(s.shared.runtime.GetSkills(ctx, &api.SkillsInput{Project: r.GetIn()}))
+	return skillsReply(s.shared.runtime.GetSkills(ctx, &api.SkillsInput{Project: r.GetIn(), Session: r.GetSession()}))
+}
+
+func (s SkillServer) Put(ctx context.Context, r *resource.SkillPutRequest) (*resource.SkillList, error) {
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	in := &api.SkillPutInput{Project: r.GetIn(), Name: r.GetName()}
+	for _, f := range r.GetFiles() {
+		in.Files = append(in.Files, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
+	}
+	return skillsReply(s.shared.runtime.PutSkill(ctx, in))
+}
+
+func (s SkillServer) Get(ctx context.Context, r *resource.SkillGetRequest) (*resource.SkillContent, error) {
+	v, err := s.shared.runtime.GetSkill(ctx, &api.SkillGetInput{Name: r.GetName()})
+	if err != nil {
+		return nil, err
+	}
+	out := resource.SkillContent_builder{Name: &v.Name, Digest: &v.Digest}
+	for _, f := range v.Files {
+		out.Files = append(out.Files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
+	}
+	return out.Build(), nil
+}
+
+func (s SkillServer) EnableSession(ctx context.Context, r *resource.SkillSessionEnableRequest) (*resource.SkillList, error) {
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	return skillsReply(s.shared.runtime.SetSessionSkill(ctx, &api.SessionSkillInput{
+		Session: r.GetSession(), Name: r.GetName(), Enabled: r.GetEnabled(),
+	}))
+}
+
+func (s SkillServer) ClearSession(ctx context.Context, r *resource.SkillSessionClearRequest) (*resource.SkillList, error) {
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	return skillsReply(s.shared.runtime.ClearSessionSkill(ctx, &api.ClearSessionSkillInput{
+		Session: r.GetSession(), Name: r.GetName(),
+	}))
 }
 
 func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*resource.SkillList, error) {
@@ -75,8 +116,8 @@ func skillsReply(v *api.SkillsReply, err error) (*resource.SkillList, error) {
 	out := resource.SkillList_builder{Message: &v.Message}
 	for _, e := range v.Entries {
 		out.Entries = append(out.Entries, resource.SkillEntry_builder{
-			Name: &e.Name, Description: &e.Description,
-			Override: e.Override, Effective: &e.Effective,
+			Name: &e.Name, Description: &e.Description, Digest: &e.Digest,
+			Override: e.Override, SessionOverride: e.SessionOverride, Effective: &e.Effective,
 		}.Build())
 	}
 	return out.Build(), nil

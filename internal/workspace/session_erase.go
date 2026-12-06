@@ -7,6 +7,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionpurge"
+	"github.com/lesomnus/cxz/internal/skillconfig"
 )
 
 // EraseSession destroys a session everywhere cxz keeps it. The project runtime
@@ -57,6 +58,12 @@ func (m *Manager) EraseSession(ctx context.Context, in *api.SessionEraseInput) (
 		})
 	}
 	if !r.DryRun {
+		m.skillsMu.Lock()
+		err = skillconfig.ForgetSession(m.Root, r.Session)
+		m.skillsMu.Unlock()
+		if err != nil {
+			return nil, err
+		}
 		m.writeMu.Lock()
 		if m.removedSessions == nil {
 			m.removedSessions = map[string]bool{}
