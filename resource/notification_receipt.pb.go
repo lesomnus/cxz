@@ -25,12 +25,19 @@ const (
 
 // NotificationReceiptRecord is created only on the reader's first Mark. Its
 // reader identifier is polymorphic: it need not name a Holder.
+//
+// It is notify's own write and no server's (payday#197). It has no RPC, and
+// Mark writes it through the ent client in the transaction it reads its
+// notifications in. So no recorder sees it: not the trail's, which `trail:
+// off` says, nor the watch's or the outbox's. Mark notes the hint the
+// reader's other sessions are owed itself, and it is published once that
+// transaction commits.
 type NotificationReceiptRecord struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id             []byte                 `protobuf:"bytes,1,opt,name=id"`
 	xxx_hidden_NotificationId []byte                 `protobuf:"bytes,8,opt,name=notification_id,json=notificationId"`
 	xxx_hidden_ReaderId       []byte                 `protobuf:"bytes,9,opt,name=reader_id,json=readerId"`
-	xxx_hidden_DataRead       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=data_read,json=dataRead"`
+	xxx_hidden_DateRead       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=date_read,json=dateRead"`
 	xxx_hidden_DateUpdated    *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateCreated    *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	unknownFields             protoimpl.UnknownFields
@@ -83,9 +90,9 @@ func (x *NotificationReceiptRecord) GetReaderId() []byte {
 	return nil
 }
 
-func (x *NotificationReceiptRecord) GetDataRead() *timestamppb.Timestamp {
+func (x *NotificationReceiptRecord) GetDateRead() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DataRead
+		return x.xxx_hidden_DateRead
 	}
 	return nil
 }
@@ -125,8 +132,8 @@ func (x *NotificationReceiptRecord) SetReaderId(v []byte) {
 	x.xxx_hidden_ReaderId = v
 }
 
-func (x *NotificationReceiptRecord) SetDataRead(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DataRead = v
+func (x *NotificationReceiptRecord) SetDateRead(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRead = v
 }
 
 func (x *NotificationReceiptRecord) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -137,11 +144,11 @@ func (x *NotificationReceiptRecord) SetDateCreated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateCreated = v
 }
 
-func (x *NotificationReceiptRecord) HasDataRead() bool {
+func (x *NotificationReceiptRecord) HasDateRead() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DataRead != nil
+	return x.xxx_hidden_DateRead != nil
 }
 
 func (x *NotificationReceiptRecord) HasDateUpdated() bool {
@@ -158,8 +165,8 @@ func (x *NotificationReceiptRecord) HasDateCreated() bool {
 	return x.xxx_hidden_DateCreated != nil
 }
 
-func (x *NotificationReceiptRecord) ClearDataRead() {
-	x.xxx_hidden_DataRead = nil
+func (x *NotificationReceiptRecord) ClearDateRead() {
+	x.xxx_hidden_DateRead = nil
 }
 
 func (x *NotificationReceiptRecord) ClearDateUpdated() {
@@ -176,7 +183,7 @@ type NotificationReceiptRecord_builder struct {
 	Id             []byte
 	NotificationId []byte
 	ReaderId       []byte
-	DataRead       *timestamppb.Timestamp
+	DateRead       *timestamppb.Timestamp
 	DateUpdated    *timestamppb.Timestamp
 	DateCreated    *timestamppb.Timestamp
 }
@@ -188,7 +195,7 @@ func (b0 NotificationReceiptRecord_builder) Build() *NotificationReceiptRecord {
 	x.xxx_hidden_Id = b.Id
 	x.xxx_hidden_NotificationId = b.NotificationId
 	x.xxx_hidden_ReaderId = b.ReaderId
-	x.xxx_hidden_DataRead = b.DataRead
+	x.xxx_hidden_DateRead = b.DateRead
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateCreated = b.DateCreated
 	return m0
@@ -198,20 +205,21 @@ var File_cxz_payday_notification_receipt_proto protoreflect.FileDescriptor
 
 const file_cxz_payday_notification_receipt_proto_rawDesc = "" +
 	"\n" +
-	"%cxz/payday/notification_receipt.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xf4\x03\n" +
+	"%cxz/payday/notification_receipt.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xd5\x05\n" +
 	"\x19NotificationReceiptRecord\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12/\n" +
 	"\x0fnotification_id\x18\b \x01(\fB\x06\xea\x82\x16\x02\x10@R\x0enotificationId\x12#\n" +
 	"\treader_id\x18\t \x01(\fB\x06\xea\x82\x16\x02\x10@R\breaderId\x12@\n" +
-	"\tdata_read\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x82\x01\x00R\bdataRead\x12F\n" +
+	"\tdate_read\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x82\x01\x00R\bdateRead\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12H\n" +
-	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:\x8f\x01\xca\xfc\x15g\x12\x06\x82\x01\x00\x8a\x01\x00\x1a/\x12\areceipt\x1a\x13\n" +
+	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:\xf0\x02\xca\xfc\x15_\x1a/\x12\areceipt\x1a\x13\n" +
 	"\x0fnotification_id\x10\b\x1a\r\n" +
 	"\treader_id\x10\t0\x01\x1a,\x12\x06reader\x1a\r\n" +
 	"\treader_id\x10\t\x1a\x13\n" +
-	"\x0fnotification_id\x10\b\x8a\xbb\x16 \b\x0f\x12\x14notification-receiptB\x02\n" +
-	"\x00H\f*\x00B'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
+	"\x0fnotification_id\x10\b\x8a\xbb\x16\x88\x02\b\x0f\x12\x14notification-receiptB\x02\n" +
+	"\x00H\fR\xe5\x01\x12\xe2\x01\n" +
+	"\xdf\x01a reader's first read of a notification, written once by Mark and never changed: there are as many as there are reads, and a line of the trail for each would keep everybody's reading history for as long as the trail is kept*\x00B'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_cxz_payday_notification_receipt_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_cxz_payday_notification_receipt_proto_goTypes = []any{
@@ -219,7 +227,7 @@ var file_cxz_payday_notification_receipt_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),     // 1: google.protobuf.Timestamp
 }
 var file_cxz_payday_notification_receipt_proto_depIdxs = []int32{
-	1, // 0: cxz.NotificationReceiptRecord.data_read:type_name -> google.protobuf.Timestamp
+	1, // 0: cxz.NotificationReceiptRecord.date_read:type_name -> google.protobuf.Timestamp
 	1, // 1: cxz.NotificationReceiptRecord.date_updated:type_name -> google.protobuf.Timestamp
 	1, // 2: cxz.NotificationReceiptRecord.date_created:type_name -> google.protobuf.Timestamp
 	3, // [3:3] is the sub-list for method output_type

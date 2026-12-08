@@ -74,7 +74,7 @@ func (n *sandboxNotifications) mark(v *resource.Notification) *resource.Notifica
 	if old := n.receipts[k]; old != nil {
 		return old
 	}
-	r := resource.NotificationReceipt_builder{Id: pdid.New(15).Bytes(), NotificationId: v.GetId(), ReaderId: n.reader, DataRead: timestamppb.Now(), DateUpdated: timestamppb.Now(), DateCreated: timestamppb.Now()}.Build()
+	r := resource.NotificationReceipt_builder{Id: pdid.New(15).Bytes(), NotificationId: v.GetId(), ReaderId: n.reader, DateRead: timestamppb.Now(), DateUpdated: timestamppb.Now(), DateCreated: timestamppb.Now()}.Build()
 	n.receipts[k] = r
 	n.revision++
 	return r

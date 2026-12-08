@@ -8,10 +8,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/skill"
-	"github.com/lesomnus/cxz/internal/ent/skillactivation"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -60,7 +60,7 @@ func (e SkillActivationEdges) SkillOrErr() (*Skill, error) {
 	if e.Skill != nil {
 		return e.Skill, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: skill.Label}
+		return nil, &NotFoundError{label: entskill.Label}
 	}
 	return nil, &NotLoadedError{edge: "skill"}
 }
@@ -71,7 +71,7 @@ func (e SkillActivationEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: project.Label}
+		return nil, &NotFoundError{label: entproject.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
 }
@@ -82,7 +82,7 @@ func (e SkillActivationEdges) SessionOrErr() (*Session, error) {
 	if e.Session != nil {
 		return e.Session, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: session.Label}
+		return nil, &NotFoundError{label: entsession.Label}
 	}
 	return nil, &NotLoadedError{edge: "session"}
 }
@@ -92,13 +92,13 @@ func (*SkillActivation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case skillactivation.FieldEnabled:
+		case entskillactivation.FieldEnabled:
 			values[i] = new(sql.NullBool)
-		case skillactivation.FieldDateUpdated, skillactivation.FieldDateErased, skillactivation.FieldDateCreated:
+		case entskillactivation.FieldDateUpdated, entskillactivation.FieldDateErased, entskillactivation.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case skillactivation.FieldProjectId, skillactivation.FieldSessionId:
+		case entskillactivation.FieldProjectId, entskillactivation.FieldSessionId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case skillactivation.FieldId, skillactivation.FieldSkillId:
+		case entskillactivation.FieldId, entskillactivation.FieldSkillId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -115,50 +115,50 @@ func (_m *SkillActivation) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case skillactivation.FieldId:
+		case entskillactivation.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case skillactivation.FieldEnabled:
+		case entskillactivation.FieldEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field enabled", values[i])
 			} else if value.Valid {
 				_m.Enabled = value.Bool
 			}
-		case skillactivation.FieldDateUpdated:
+		case entskillactivation.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case skillactivation.FieldDateErased:
+		case entskillactivation.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case skillactivation.FieldDateCreated:
+		case entskillactivation.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case skillactivation.FieldSkillId:
+		case entskillactivation.FieldSkillId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field skill_id", values[i])
 			} else if value != nil {
 				_m.SkillId = *value
 			}
-		case skillactivation.FieldProjectId:
+		case entskillactivation.FieldProjectId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value.Valid {
 				_m.ProjectId = value.V
 			}
-		case skillactivation.FieldSessionId:
+		case entskillactivation.FieldSessionId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field session_id", values[i])
 			} else if value.Valid {

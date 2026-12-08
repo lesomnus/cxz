@@ -7,6 +7,7 @@
 package resource
 
 import (
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -20,19 +21,594 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ConnectionGetRequest struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref    *ConnectionRef         `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Select *ConnectionSelect      `protobuf:"bytes,2,opt,name=select"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ConnectionGetRequest) Reset() {
+	*x = ConnectionGetRequest{}
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectionGetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectionGetRequest) ProtoMessage() {}
+
+func (x *ConnectionGetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ConnectionGetRequest) GetRef() *ConnectionRef {
+	if x != nil {
+		return x.xxx_hidden_Ref
+	}
+	return nil
+}
+
+func (x *ConnectionGetRequest) GetSelect() *ConnectionSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
+func (x *ConnectionGetRequest) SetRef(v *ConnectionRef) {
+	x.xxx_hidden_Ref = v
+}
+
+func (x *ConnectionGetRequest) SetSelect(v *ConnectionSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *ConnectionGetRequest) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Ref != nil
+}
+
+func (x *ConnectionGetRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *ConnectionGetRequest) ClearRef() {
+	x.xxx_hidden_Ref = nil
+}
+
+func (x *ConnectionGetRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
+}
+
+type ConnectionGetRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Ref    *ConnectionRef
+	Select *ConnectionSelect
+}
+
+func (b0 ConnectionGetRequest_builder) Build() *ConnectionGetRequest {
+	m0 := &ConnectionGetRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Ref = b.Ref
+	x.xxx_hidden_Select = b.Select
+	return m0
+}
+
+type ConnectionRef struct {
+	state          protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Key isConnectionRef_Key    `protobuf_oneof:"key"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ConnectionRef) Reset() {
+	*x = ConnectionRef{}
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectionRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectionRef) ProtoMessage() {}
+
+func (x *ConnectionRef) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ConnectionRef) GetId() []byte {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Key.(*connectionRef_Id); ok {
+			return x.Id
+		}
+	}
+	return nil
+}
+
+func (x *ConnectionRef) GetName() string {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Key.(*connectionRef_Name); ok {
+			return x.Name
+		}
+	}
+	return ""
+}
+
+func (x *ConnectionRef) SetId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Key = &connectionRef_Id{v}
+}
+
+func (x *ConnectionRef) SetName(v string) {
+	x.xxx_hidden_Key = &connectionRef_Name{v}
+}
+
+func (x *ConnectionRef) HasKey() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Key != nil
+}
+
+func (x *ConnectionRef) HasId() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Key.(*connectionRef_Id)
+	return ok
+}
+
+func (x *ConnectionRef) HasName() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Key.(*connectionRef_Name)
+	return ok
+}
+
+func (x *ConnectionRef) ClearKey() {
+	x.xxx_hidden_Key = nil
+}
+
+func (x *ConnectionRef) ClearId() {
+	if _, ok := x.xxx_hidden_Key.(*connectionRef_Id); ok {
+		x.xxx_hidden_Key = nil
+	}
+}
+
+func (x *ConnectionRef) ClearName() {
+	if _, ok := x.xxx_hidden_Key.(*connectionRef_Name); ok {
+		x.xxx_hidden_Key = nil
+	}
+}
+
+const ConnectionRef_Key_not_set_case case_ConnectionRef_Key = 0
+const ConnectionRef_Id_case case_ConnectionRef_Key = 1
+const ConnectionRef_Name_case case_ConnectionRef_Key = 5
+
+func (x *ConnectionRef) WhichKey() case_ConnectionRef_Key {
+	if x == nil {
+		return ConnectionRef_Key_not_set_case
+	}
+	switch x.xxx_hidden_Key.(type) {
+	case *connectionRef_Id:
+		return ConnectionRef_Id_case
+	case *connectionRef_Name:
+		return ConnectionRef_Name_case
+	default:
+		return ConnectionRef_Key_not_set_case
+	}
+}
+
+type ConnectionRef_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Fields of oneof xxx_hidden_Key:
+	Id   []byte
+	Name *string
+	// -- end of xxx_hidden_Key
+}
+
+func (b0 ConnectionRef_builder) Build() *ConnectionRef {
+	m0 := &ConnectionRef{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Id != nil {
+		x.xxx_hidden_Key = &connectionRef_Id{b.Id}
+	}
+	if b.Name != nil {
+		x.xxx_hidden_Key = &connectionRef_Name{*b.Name}
+	}
+	return m0
+}
+
+type case_ConnectionRef_Key protoreflect.FieldNumber
+
+func (x case_ConnectionRef_Key) String() string {
+	md := file_cxz_connection_svc_g_proto_msgTypes[1].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isConnectionRef_Key interface {
+	isConnectionRef_Key()
+}
+
+type connectionRef_Id struct {
+	Id []byte `protobuf:"bytes,1,opt,name=id,oneof"`
+}
+
+type connectionRef_Name struct {
+	Name string `protobuf:"bytes,5,opt,name=name,oneof"`
+}
+
+func (*connectionRef_Id) isConnectionRef_Key() {}
+
+func (*connectionRef_Name) isConnectionRef_Key() {}
+
+type ConnectionSelect struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_All         bool                   `protobuf:"varint,1,opt,name=all"`
+	xxx_hidden_Name        bool                   `protobuf:"varint,5,opt,name=name"`
+	xxx_hidden_Target      bool                   `protobuf:"varint,8,opt,name=target"`
+	xxx_hidden_Transport   bool                   `protobuf:"varint,9,opt,name=transport"`
+	xxx_hidden_IsDefault   bool                   `protobuf:"varint,16,opt,name=is_default,json=isDefault"`
+	xxx_hidden_ReadOnly    bool                   `protobuf:"varint,17,opt,name=read_only,json=readOnly"`
+	xxx_hidden_DateUpdated bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
+	xxx_hidden_DateErased  bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
+	xxx_hidden_DateCreated bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ConnectionSelect) Reset() {
+	*x = ConnectionSelect{}
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectionSelect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectionSelect) ProtoMessage() {}
+
+func (x *ConnectionSelect) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ConnectionSelect) GetAll() bool {
+	if x != nil {
+		return x.xxx_hidden_All
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetName() bool {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetTarget() bool {
+	if x != nil {
+		return x.xxx_hidden_Target
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetTransport() bool {
+	if x != nil {
+		return x.xxx_hidden_Transport
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetIsDefault() bool {
+	if x != nil {
+		return x.xxx_hidden_IsDefault
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetReadOnly() bool {
+	if x != nil {
+		return x.xxx_hidden_ReadOnly
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetDateUpdated() bool {
+	if x != nil {
+		return x.xxx_hidden_DateUpdated
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetDateErased() bool {
+	if x != nil {
+		return x.xxx_hidden_DateErased
+	}
+	return false
+}
+
+func (x *ConnectionSelect) GetDateCreated() bool {
+	if x != nil {
+		return x.xxx_hidden_DateCreated
+	}
+	return false
+}
+
+func (x *ConnectionSelect) SetAll(v bool) {
+	x.xxx_hidden_All = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 9)
+}
+
+func (x *ConnectionSelect) SetName(v bool) {
+	x.xxx_hidden_Name = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 9)
+}
+
+func (x *ConnectionSelect) SetTarget(v bool) {
+	x.xxx_hidden_Target = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 9)
+}
+
+func (x *ConnectionSelect) SetTransport(v bool) {
+	x.xxx_hidden_Transport = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 9)
+}
+
+func (x *ConnectionSelect) SetIsDefault(v bool) {
+	x.xxx_hidden_IsDefault = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 9)
+}
+
+func (x *ConnectionSelect) SetReadOnly(v bool) {
+	x.xxx_hidden_ReadOnly = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 9)
+}
+
+func (x *ConnectionSelect) SetDateUpdated(v bool) {
+	x.xxx_hidden_DateUpdated = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 9)
+}
+
+func (x *ConnectionSelect) SetDateErased(v bool) {
+	x.xxx_hidden_DateErased = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 9)
+}
+
+func (x *ConnectionSelect) SetDateCreated(v bool) {
+	x.xxx_hidden_DateCreated = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 9)
+}
+
+func (x *ConnectionSelect) HasAll() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ConnectionSelect) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ConnectionSelect) HasTarget() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ConnectionSelect) HasTransport() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *ConnectionSelect) HasIsDefault() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *ConnectionSelect) HasReadOnly() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *ConnectionSelect) HasDateUpdated() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
+func (x *ConnectionSelect) HasDateErased() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
+}
+
+func (x *ConnectionSelect) HasDateCreated() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
+}
+
+func (x *ConnectionSelect) ClearAll() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_All = false
+}
+
+func (x *ConnectionSelect) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Name = false
+}
+
+func (x *ConnectionSelect) ClearTarget() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Target = false
+}
+
+func (x *ConnectionSelect) ClearTransport() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Transport = false
+}
+
+func (x *ConnectionSelect) ClearIsDefault() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_IsDefault = false
+}
+
+func (x *ConnectionSelect) ClearReadOnly() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_ReadOnly = false
+}
+
+func (x *ConnectionSelect) ClearDateUpdated() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_DateUpdated = false
+}
+
+func (x *ConnectionSelect) ClearDateErased() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	x.xxx_hidden_DateErased = false
+}
+
+func (x *ConnectionSelect) ClearDateCreated() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
+	x.xxx_hidden_DateCreated = false
+}
+
+type ConnectionSelect_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	All         *bool
+	Name        *bool
+	Target      *bool
+	Transport   *bool
+	IsDefault   *bool
+	ReadOnly    *bool
+	DateUpdated *bool
+	DateErased  *bool
+	DateCreated *bool
+}
+
+func (b0 ConnectionSelect_builder) Build() *ConnectionSelect {
+	m0 := &ConnectionSelect{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.All != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 9)
+		x.xxx_hidden_All = *b.All
+	}
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 9)
+		x.xxx_hidden_Name = *b.Name
+	}
+	if b.Target != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 9)
+		x.xxx_hidden_Target = *b.Target
+	}
+	if b.Transport != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 9)
+		x.xxx_hidden_Transport = *b.Transport
+	}
+	if b.IsDefault != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 9)
+		x.xxx_hidden_IsDefault = *b.IsDefault
+	}
+	if b.ReadOnly != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 9)
+		x.xxx_hidden_ReadOnly = *b.ReadOnly
+	}
+	if b.DateUpdated != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 9)
+		x.xxx_hidden_DateUpdated = *b.DateUpdated
+	}
+	if b.DateErased != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 9)
+		x.xxx_hidden_DateErased = *b.DateErased
+	}
+	if b.DateCreated != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 9)
+		x.xxx_hidden_DateCreated = *b.DateCreated
+	}
+	return m0
+}
+
 type ConnectionListRequest struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Filters *[]*ConnectionFilter   `protobuf:"bytes,1,rep,name=filters"`
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *ConnectionSelect      `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ConnectionListRequest) Reset() {
 	*x = ConnectionListRequest{}
-	mi := &file_cxz_connection_svc_g_proto_msgTypes[0]
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -44,7 +620,7 @@ func (x *ConnectionListRequest) String() string {
 func (*ConnectionListRequest) ProtoMessage() {}
 
 func (x *ConnectionListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_connection_svc_g_proto_msgTypes[0]
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -85,6 +661,13 @@ func (x *ConnectionListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *ConnectionListRequest) GetSelect() *ConnectionSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *ConnectionListRequest) SetFilters(v []*ConnectionFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -99,6 +682,21 @@ func (x *ConnectionListRequest) SetAfter(v string) {
 
 func (x *ConnectionListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *ConnectionListRequest) SetSelect(v *ConnectionSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *ConnectionListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *ConnectionListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type ConnectionListRequest_builder struct {
@@ -121,6 +719,15 @@ type ConnectionListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *ConnectionSelect
 }
 
 func (b0 ConnectionListRequest_builder) Build() *ConnectionListRequest {
@@ -131,6 +738,7 @@ func (b0 ConnectionListRequest_builder) Build() *ConnectionListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -144,7 +752,7 @@ type ConnectionListResponse struct {
 
 func (x *ConnectionListResponse) Reset() {
 	*x = ConnectionListResponse{}
-	mi := &file_cxz_connection_svc_g_proto_msgTypes[1]
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -156,7 +764,7 @@ func (x *ConnectionListResponse) String() string {
 func (*ConnectionListResponse) ProtoMessage() {}
 
 func (x *ConnectionListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_connection_svc_g_proto_msgTypes[1]
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -222,7 +830,7 @@ type ConnectionFilter struct {
 
 func (x *ConnectionFilter) Reset() {
 	*x = ConnectionFilter{}
-	mi := &file_cxz_connection_svc_g_proto_msgTypes[2]
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -234,7 +842,7 @@ func (x *ConnectionFilter) String() string {
 func (*ConnectionFilter) ProtoMessage() {}
 
 func (x *ConnectionFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_connection_svc_g_proto_msgTypes[2]
+	mi := &file_cxz_connection_svc_g_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -261,36 +869,65 @@ var File_cxz_connection_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_connection_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1acxz/connection_svc.g.proto\x12\x03cxz\x1a\x14cxz/connection.proto\"\xa1\x01\n" +
+	"\x1acxz/connection_svc.g.proto\x12\x03cxz\x1a\x14cxz/connection.proto\x1a\torm.proto\"k\n" +
+	"\x14ConnectionGetRequest\x12$\n" +
+	"\x03ref\x18\x01 \x01(\v2\x12.cxz.ConnectionRefR\x03ref\x12-\n" +
+	"\x06select\x18\x02 \x01(\v2\x15.cxz.ConnectionSelectR\x06select\"F\n" +
+	"\rConnectionRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x14\n" +
+	"\x04name\x18\x05 \x01(\tH\x00R\x04nameB\x05\n" +
+	"\x03key\"\x91\x02\n" +
+	"\x10ConnectionSelect\x12\x10\n" +
+	"\x03all\x18\x01 \x01(\bR\x03all\x12\x12\n" +
+	"\x04name\x18\x05 \x01(\bR\x04name\x12\x16\n" +
+	"\x06target\x18\b \x01(\bR\x06target\x12\x1c\n" +
+	"\ttransport\x18\t \x01(\bR\ttransport\x12\x1d\n" +
+	"\n" +
+	"is_default\x18\x10 \x01(\bR\tisDefault\x12\x1b\n" +
+	"\tread_only\x18\x11 \x01(\bR\breadOnly\x12!\n" +
+	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
+	"\vdate_erased\x18\x0e \x01(\bR\n" +
+	"dateErased\x12!\n" +
+	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xd0\x01\n" +
 	"\x15ConnectionListRequest\x12/\n" +
 	"\afilters\x18\x01 \x03(\v2\x15.cxz.ConnectionFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"Z\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12-\n" +
+	"\x06select\x18\x06 \x01(\v2\x15.cxz.ConnectionSelectR\x06select\"Z\n" +
 	"\x16ConnectionListResponse\x12%\n" +
 	"\x05items\x18\x01 \x03(\v2\x0f.cxz.ConnectionR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\x12\n" +
-	"\x10ConnectionFilter2T\n" +
-	"\x11ConnectionService\x12?\n" +
+	"\x10ConnectionFilter2\x87\x01\n" +
+	"\x11ConnectionService\x121\n" +
+	"\x03Get\x12\x19.cxz.ConnectionGetRequest\x1a\x0f.cxz.Connection\x12?\n" +
 	"\x04List\x12\x1a.cxz.ConnectionListRequest\x1a\x1b.cxz.ConnectionListResponseB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_connection_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_cxz_connection_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_cxz_connection_svc_g_proto_goTypes = []any{
-	(*ConnectionListRequest)(nil),  // 0: cxz.ConnectionListRequest
-	(*ConnectionListResponse)(nil), // 1: cxz.ConnectionListResponse
-	(*ConnectionFilter)(nil),       // 2: cxz.ConnectionFilter
-	(*Connection)(nil),             // 3: cxz.Connection
+	(*ConnectionGetRequest)(nil),   // 0: cxz.ConnectionGetRequest
+	(*ConnectionRef)(nil),          // 1: cxz.ConnectionRef
+	(*ConnectionSelect)(nil),       // 2: cxz.ConnectionSelect
+	(*ConnectionListRequest)(nil),  // 3: cxz.ConnectionListRequest
+	(*ConnectionListResponse)(nil), // 4: cxz.ConnectionListResponse
+	(*ConnectionFilter)(nil),       // 5: cxz.ConnectionFilter
+	(*Connection)(nil),             // 6: cxz.Connection
 }
 var file_cxz_connection_svc_g_proto_depIdxs = []int32{
-	2, // 0: cxz.ConnectionListRequest.filters:type_name -> cxz.ConnectionFilter
-	3, // 1: cxz.ConnectionListResponse.items:type_name -> cxz.Connection
-	0, // 2: cxz.ConnectionService.List:input_type -> cxz.ConnectionListRequest
-	1, // 3: cxz.ConnectionService.List:output_type -> cxz.ConnectionListResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	1, // 0: cxz.ConnectionGetRequest.ref:type_name -> cxz.ConnectionRef
+	2, // 1: cxz.ConnectionGetRequest.select:type_name -> cxz.ConnectionSelect
+	5, // 2: cxz.ConnectionListRequest.filters:type_name -> cxz.ConnectionFilter
+	2, // 3: cxz.ConnectionListRequest.select:type_name -> cxz.ConnectionSelect
+	6, // 4: cxz.ConnectionListResponse.items:type_name -> cxz.Connection
+	0, // 5: cxz.ConnectionService.Get:input_type -> cxz.ConnectionGetRequest
+	3, // 6: cxz.ConnectionService.List:input_type -> cxz.ConnectionListRequest
+	6, // 7: cxz.ConnectionService.Get:output_type -> cxz.Connection
+	4, // 8: cxz.ConnectionService.List:output_type -> cxz.ConnectionListResponse
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_cxz_connection_svc_g_proto_init() }
@@ -299,13 +936,17 @@ func file_cxz_connection_svc_g_proto_init() {
 		return
 	}
 	file_cxz_connection_proto_init()
+	file_cxz_connection_svc_g_proto_msgTypes[1].OneofWrappers = []any{
+		(*connectionRef_Id)(nil),
+		(*connectionRef_Name)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_connection_svc_g_proto_rawDesc), len(file_cxz_connection_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

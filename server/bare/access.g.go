@@ -6,12 +6,15 @@ package bare
 import (
 	context "context"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	access "github.com/lesomnus/cxz/internal/ent/access"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
 	resource "github.com/lesomnus/cxz/resource"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+)
+
+import (
+	entAccess "github.com/lesomnus/cxz/internal/ent/access"
 )
 
 type AccessServiceServer struct {
@@ -24,11 +27,14 @@ type AccessServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewAccessServiceServer(db *ent.Client, opts ...Option) resource.AccessServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return AccessServiceServer{Store: s.Store}
 }
@@ -60,7 +66,7 @@ func AccessNarrow(ctx context.Context, scope Scope, p predicate.Access) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return access.And(ps...), nil
+		return entAccess.And(ps...), nil
 	}
 }
 
@@ -80,7 +86,9 @@ func (s AccessServiceServer) Get(ctx context.Context, req *resource.AccessGetReq
 	}
 
 	q := s.Db.Access.Query().Where(p)
-	AccessSelectInit(q, req.GetSelect())
+	if err := AccessSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -93,69 +101,77 @@ func (s AccessServiceServer) Get(ctx context.Context, req *resource.AccessGetReq
 }
 
 func selectAccessKey(q *ent.AccessQuery) {
-	q.Select(access.FieldId)
+	q.Select(entAccess.FieldId)
 }
 
 func AccessSelectedFields(m *resource.AccessSelect) []string {
 	if m.GetAll() {
-		return access.Columns
+		return entAccess.Columns
 	}
 
-	vs := make([]string, 0, len(access.Columns))
+	vs := make([]string, 0, len(entAccess.Columns))
 	{
-		vs = append(vs, access.FieldId)
+		vs = append(vs, entAccess.FieldId)
 	}
 	if m.GetTenantId() {
-		vs = append(vs, access.FieldTenantId)
+		vs = append(vs, entAccess.FieldTenantId)
 	}
 	if m.GetActorId() {
-		vs = append(vs, access.FieldActorId)
+		vs = append(vs, entAccess.FieldActorId)
 	}
 	if m.GetTraceId() {
-		vs = append(vs, access.FieldTraceId)
+		vs = append(vs, entAccess.FieldTraceId)
 	}
 	if m.GetAction() {
-		vs = append(vs, access.FieldAction)
+		vs = append(vs, entAccess.FieldAction)
 	}
 	if m.GetKind() {
-		vs = append(vs, access.FieldKind)
+		vs = append(vs, entAccess.FieldKind)
 	}
 	if m.GetResult() {
-		vs = append(vs, access.FieldResult)
+		vs = append(vs, entAccess.FieldResult)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, access.FieldDateCreated)
+		vs = append(vs, entAccess.FieldDateCreated)
 	}
 	if m.GetActorTenantId() {
-		vs = append(vs, access.FieldActorTenantId)
+		vs = append(vs, entAccess.FieldActorTenantId)
 	}
 	if m.GetValue() {
-		vs = append(vs, access.FieldValue)
+		vs = append(vs, entAccess.FieldValue)
 	}
 	if m.GetDomain() {
-		vs = append(vs, access.FieldDomain)
+		vs = append(vs, entAccess.FieldDomain)
 	}
 	if m.GetSubjects() {
-		vs = append(vs, access.FieldSubjects)
+		vs = append(vs, entAccess.FieldSubjects)
 	}
 	if m.GetSubjectCount() {
-		vs = append(vs, access.FieldSubjectCount)
+		vs = append(vs, entAccess.FieldSubjectCount)
 	}
 
 	return vs
 }
 
-func AccessSelect(q *ent.AccessQuery, m *resource.AccessSelect) {
+// AccessSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func AccessSelect(ctx context.Context, scope Scope, q *ent.AccessQuery, m *resource.AccessSelect) error {
 	if !m.GetAll() {
 		fields := AccessSelectedFields(m)
 		q.Select(fields...)
 	}
+	return nil
 }
 
-func AccessSelectInit(q *ent.AccessQuery, m *resource.AccessSelect) {
+// AccessSelectInit is [AccessSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func AccessSelectInit(ctx context.Context, scope Scope, q *ent.AccessQuery, m *resource.AccessSelect) error {
 	if m != nil {
-		AccessSelect(q, m)
+		return AccessSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func AccessPick(req *resource.AccessRef) (predicate.Access, error) {
@@ -164,7 +180,7 @@ func AccessPick(req *resource.AccessRef) (predicate.Access, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return access.IdEQ(v), nil
+			return entAccess.IdEQ(v), nil
 		}
 	case resource.AccessRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Access")

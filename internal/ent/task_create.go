@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/task"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -259,11 +259,11 @@ func (_c *TaskCreate) sqlSave(ctx context.Context) (*Task, error) {
 func (_c *TaskCreate) createSpec() (*Task, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Task{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(task.Table, sqlgraph.NewFieldSpec(task.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(enttask.Table, sqlgraph.NewFieldSpec(enttask.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Task{config: _c.config}
-		_spec.Returning = task.Columns
+		_spec.Returning = enttask.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -278,74 +278,74 @@ func (_c *TaskCreate) createSpec() (*Task, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(task.FieldAlias, field.TypeString, value)
+		_spec.SetField(enttask.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(task.FieldName, field.TypeString, value)
+		_spec.SetField(enttask.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(task.FieldDesc, field.TypeString, value)
+		_spec.SetField(enttask.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(task.FieldLabels, field.TypeJson, value)
+		_spec.SetField(enttask.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(task.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(task.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(task.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(task.FieldStatus, field.TypeInt32, value)
+		_spec.SetField(enttask.FieldStatus, field.TypeInt32, value)
 		_node.Status = value
 	}
 	if value, ok := _c.mutation.Priority(); ok {
-		_spec.SetField(task.FieldPriority, field.TypeInt32, value)
+		_spec.SetField(enttask.FieldPriority, field.TypeInt32, value)
 		_node.Priority = value
 	}
 	if value, ok := _c.mutation.Assignee(); ok {
-		_spec.SetField(task.FieldAssignee, field.TypeString, value)
+		_spec.SetField(enttask.FieldAssignee, field.TypeString, value)
 		_node.Assignee = value
 	}
 	if value, ok := _c.mutation.AssigneeRun(); ok {
-		_spec.SetField(task.FieldAssigneeRun, field.TypeString, value)
+		_spec.SetField(enttask.FieldAssigneeRun, field.TypeString, value)
 		_node.AssigneeRun = value
 	}
 	if value, ok := _c.mutation.ClientId(); ok {
-		_spec.SetField(task.FieldClientId, field.TypeString, value)
+		_spec.SetField(enttask.FieldClientId, field.TypeString, value)
 		_node.ClientId = value
 	}
 	if value, ok := _c.mutation.SourceSession(); ok {
-		_spec.SetField(task.FieldSourceSession, field.TypeString, value)
+		_spec.SetField(enttask.FieldSourceSession, field.TypeString, value)
 		_node.SourceSession = value
 	}
 	if value, ok := _c.mutation.SourceRun(); ok {
-		_spec.SetField(task.FieldSourceRun, field.TypeString, value)
+		_spec.SetField(enttask.FieldSourceRun, field.TypeString, value)
 		_node.SourceRun = value
 	}
 	if value, ok := _c.mutation.SourceSeq(); ok {
-		_spec.SetField(task.FieldSourceSeq, field.TypeUint64, value)
+		_spec.SetField(enttask.FieldSourceSeq, field.TypeUint64, value)
 		_node.SourceSeq = value
 	}
 	if nodes := _c.mutation.ProjectIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   task.ProjectTable,
-			Columns: []string{task.ProjectColumn},
+			Table:   enttask.ProjectTable,
+			Columns: []string{enttask.ProjectColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/outbox"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entoutbox "github.com/lesomnus/cxz/internal/ent/outbox"
 )
 
 // OutboxDelete is the builder for deleting a Outbox entity.
@@ -40,7 +41,7 @@ func (_d *OutboxDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *OutboxDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(outbox.Table, sqlgraph.NewFieldSpec(outbox.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entoutbox.Table, sqlgraph.NewFieldSpec(entoutbox.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *OutboxDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{outbox.Label}
+		return &NotFoundError{entoutbox.Label}
 	default:
 		return nil
 	}

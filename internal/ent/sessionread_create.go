@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/sessionread"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entsessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -167,11 +167,11 @@ func (_c *SessionReadCreate) sqlSave(ctx context.Context) (*SessionRead, error) 
 func (_c *SessionReadCreate) createSpec() (*SessionRead, *sqlgraph.CreateSpec) {
 	var (
 		_node = &SessionRead{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(sessionread.Table, sqlgraph.NewFieldSpec(sessionread.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsessionread.Table, sqlgraph.NewFieldSpec(entsessionread.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &SessionRead{config: _c.config}
-		_spec.Returning = sessionread.Columns
+		_spec.Returning = entsessionread.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -186,34 +186,34 @@ func (_c *SessionReadCreate) createSpec() (*SessionRead, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.ReaderId(); ok {
-		_spec.SetField(sessionread.FieldReaderId, field.TypeUuid, value)
+		_spec.SetField(entsessionread.FieldReaderId, field.TypeUuid, value)
 		_node.ReaderId = value
 	}
 	if value, ok := _c.mutation.Generation(); ok {
-		_spec.SetField(sessionread.FieldGeneration, field.TypeString, value)
+		_spec.SetField(entsessionread.FieldGeneration, field.TypeString, value)
 		_node.Generation = value
 	}
 	if value, ok := _c.mutation.ThroughSeq(); ok {
-		_spec.SetField(sessionread.FieldThroughSeq, field.TypeUint64, value)
+		_spec.SetField(entsessionread.FieldThroughSeq, field.TypeUint64, value)
 		_node.ThroughSeq = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(sessionread.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsessionread.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(sessionread.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsessionread.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.SessionIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sessionread.SessionTable,
-			Columns: []string{sessionread.SessionColumn},
+			Table:   entsessionread.SessionTable,
+			Columns: []string{entsessionread.SessionColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(session.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsession.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

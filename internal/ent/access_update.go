@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/access"
+	entaccess "github.com/lesomnus/cxz/internal/ent/access"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -231,7 +231,7 @@ func (_u *AccessUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *AccessU
 }
 
 func (_u *AccessUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(access.Table, access.Columns, sqlgraph.NewFieldSpec(access.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaccess.Table, entaccess.Columns, sqlgraph.NewFieldSpec(entaccess.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -240,95 +240,95 @@ func (_u *AccessUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(access.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldTenantId); ok {
-		_spec.SetField(access.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldTenantId); ok {
+		_spec.SetField(entaccess.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ActorId(); ok {
-		_spec.SetField(access.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldActorId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldActorId); ok {
-		_spec.SetField(access.FieldActorId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldActorId); ok {
+		_spec.SetField(entaccess.FieldActorId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.TraceId(); ok {
-		_spec.SetField(access.FieldTraceId, field.TypeBytes, value)
+		_spec.SetField(entaccess.FieldTraceId, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldTraceId); ok {
-		_spec.SetField(access.FieldTraceId, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldTraceId); ok {
+		_spec.SetField(entaccess.FieldTraceId, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.Action(); ok {
-		_spec.SetField(access.FieldAction, field.TypeString, value)
+		_spec.SetField(entaccess.FieldAction, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldAction); ok {
-		_spec.SetField(access.FieldAction, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldAction); ok {
+		_spec.SetField(entaccess.FieldAction, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Kind(); ok {
-		_spec.SetField(access.FieldKind, field.TypeString, value)
+		_spec.SetField(entaccess.FieldKind, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldKind); ok {
-		_spec.SetField(access.FieldKind, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldKind); ok {
+		_spec.SetField(entaccess.FieldKind, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Result(); ok {
-		_spec.SetField(access.FieldResult, field.TypeString, value)
+		_spec.SetField(entaccess.FieldResult, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldResult); ok {
-		_spec.SetField(access.FieldResult, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldResult); ok {
+		_spec.SetField(entaccess.FieldResult, field.TypeString, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(access.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaccess.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ActorTenantId(); ok {
-		_spec.SetField(access.FieldActorTenantId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldActorTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldActorTenantId); ok {
-		_spec.SetField(access.FieldActorTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldActorTenantId); ok {
+		_spec.SetField(entaccess.FieldActorTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Value(); ok {
-		_spec.SetField(access.FieldValue, field.TypeBytes, value)
+		_spec.SetField(entaccess.FieldValue, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldValue); ok {
-		_spec.SetField(access.FieldValue, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldValue); ok {
+		_spec.SetField(entaccess.FieldValue, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.Domain(); ok {
-		_spec.SetField(access.FieldDomain, field.TypeUint32, value)
+		_spec.SetField(entaccess.FieldDomain, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldDomain); ok {
-		_spec.SetField(access.FieldDomain, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldDomain); ok {
+		_spec.SetField(entaccess.FieldDomain, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedDomain(); ok {
-		_spec.AddField(access.FieldDomain, field.TypeUint32, value)
+		_spec.AddField(entaccess.FieldDomain, field.TypeUint32, value)
 	}
 	if _u.mutation.DomainCleared() {
-		_spec.ClearField(access.FieldDomain, field.TypeUint32)
+		_spec.ClearField(entaccess.FieldDomain, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Subjects(); ok {
-		_spec.SetField(access.FieldSubjects, field.TypeJson, value)
+		_spec.SetField(entaccess.FieldSubjects, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldSubjects); ok {
-		_spec.SetField(access.FieldSubjects, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldSubjects); ok {
+		_spec.SetField(entaccess.FieldSubjects, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedSubjects(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, access.FieldSubjects, value)
+			sqljson.Append(u, entaccess.FieldSubjects, value)
 		})
 	}
 	if _u.mutation.SubjectsCleared() {
-		_spec.ClearField(access.FieldSubjects, field.TypeJson)
+		_spec.ClearField(entaccess.FieldSubjects, field.TypeJson)
 	}
 	if value, ok := _u.mutation.SubjectCount(); ok {
-		_spec.SetField(access.FieldSubjectCount, field.TypeUint32, value)
+		_spec.SetField(entaccess.FieldSubjectCount, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldSubjectCount); ok {
-		_spec.SetField(access.FieldSubjectCount, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldSubjectCount); ok {
+		_spec.SetField(entaccess.FieldSubjectCount, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedSubjectCount(); ok {
-		_spec.AddField(access.FieldSubjectCount, field.TypeUint32, value)
+		_spec.AddField(entaccess.FieldSubjectCount, field.TypeUint32, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{access.Label}
+			err = &NotFoundError{entaccess.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -561,7 +561,7 @@ func (_u *AccessUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Acce
 }
 
 func (_u *AccessUpdateOne) sqlSave(ctx context.Context) (_node *Access, err error) {
-	_spec := sqlgraph.NewUpdateSpec(access.Table, access.Columns, sqlgraph.NewFieldSpec(access.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaccess.Table, entaccess.Columns, sqlgraph.NewFieldSpec(entaccess.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Access.id" for update`)}
@@ -569,12 +569,12 @@ func (_u *AccessUpdateOne) sqlSave(ctx context.Context) (_node *Access, err erro
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, access.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entaccess.FieldId)
 		for _, f := range fields {
-			if !access.ValidColumn(f) {
+			if !entaccess.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != access.FieldId {
+			if f != entaccess.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -587,90 +587,90 @@ func (_u *AccessUpdateOne) sqlSave(ctx context.Context) (_node *Access, err erro
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(access.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldTenantId); ok {
-		_spec.SetField(access.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldTenantId); ok {
+		_spec.SetField(entaccess.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ActorId(); ok {
-		_spec.SetField(access.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldActorId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldActorId); ok {
-		_spec.SetField(access.FieldActorId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldActorId); ok {
+		_spec.SetField(entaccess.FieldActorId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.TraceId(); ok {
-		_spec.SetField(access.FieldTraceId, field.TypeBytes, value)
+		_spec.SetField(entaccess.FieldTraceId, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldTraceId); ok {
-		_spec.SetField(access.FieldTraceId, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldTraceId); ok {
+		_spec.SetField(entaccess.FieldTraceId, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.Action(); ok {
-		_spec.SetField(access.FieldAction, field.TypeString, value)
+		_spec.SetField(entaccess.FieldAction, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldAction); ok {
-		_spec.SetField(access.FieldAction, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldAction); ok {
+		_spec.SetField(entaccess.FieldAction, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Kind(); ok {
-		_spec.SetField(access.FieldKind, field.TypeString, value)
+		_spec.SetField(entaccess.FieldKind, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldKind); ok {
-		_spec.SetField(access.FieldKind, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldKind); ok {
+		_spec.SetField(entaccess.FieldKind, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Result(); ok {
-		_spec.SetField(access.FieldResult, field.TypeString, value)
+		_spec.SetField(entaccess.FieldResult, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldResult); ok {
-		_spec.SetField(access.FieldResult, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldResult); ok {
+		_spec.SetField(entaccess.FieldResult, field.TypeString, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(access.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaccess.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ActorTenantId(); ok {
-		_spec.SetField(access.FieldActorTenantId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldActorTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldActorTenantId); ok {
-		_spec.SetField(access.FieldActorTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldActorTenantId); ok {
+		_spec.SetField(entaccess.FieldActorTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Value(); ok {
-		_spec.SetField(access.FieldValue, field.TypeBytes, value)
+		_spec.SetField(entaccess.FieldValue, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldValue); ok {
-		_spec.SetField(access.FieldValue, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldValue); ok {
+		_spec.SetField(entaccess.FieldValue, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.Domain(); ok {
-		_spec.SetField(access.FieldDomain, field.TypeUint32, value)
+		_spec.SetField(entaccess.FieldDomain, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldDomain); ok {
-		_spec.SetField(access.FieldDomain, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldDomain); ok {
+		_spec.SetField(entaccess.FieldDomain, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedDomain(); ok {
-		_spec.AddField(access.FieldDomain, field.TypeUint32, value)
+		_spec.AddField(entaccess.FieldDomain, field.TypeUint32, value)
 	}
 	if _u.mutation.DomainCleared() {
-		_spec.ClearField(access.FieldDomain, field.TypeUint32)
+		_spec.ClearField(entaccess.FieldDomain, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Subjects(); ok {
-		_spec.SetField(access.FieldSubjects, field.TypeJson, value)
+		_spec.SetField(entaccess.FieldSubjects, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldSubjects); ok {
-		_spec.SetField(access.FieldSubjects, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldSubjects); ok {
+		_spec.SetField(entaccess.FieldSubjects, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedSubjects(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, access.FieldSubjects, value)
+			sqljson.Append(u, entaccess.FieldSubjects, value)
 		})
 	}
 	if _u.mutation.SubjectsCleared() {
-		_spec.ClearField(access.FieldSubjects, field.TypeJson)
+		_spec.ClearField(entaccess.FieldSubjects, field.TypeJson)
 	}
 	if value, ok := _u.mutation.SubjectCount(); ok {
-		_spec.SetField(access.FieldSubjectCount, field.TypeUint32, value)
+		_spec.SetField(entaccess.FieldSubjectCount, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(access.FieldSubjectCount); ok {
-		_spec.SetField(access.FieldSubjectCount, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entaccess.FieldSubjectCount); ok {
+		_spec.SetField(entaccess.FieldSubjectCount, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedSubjectCount(); ok {
-		_spec.AddField(access.FieldSubjectCount, field.TypeUint32, value)
+		_spec.AddField(entaccess.FieldSubjectCount, field.TypeUint32, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Access{config: _u.config}
@@ -678,7 +678,7 @@ func (_u *AccessUpdateOne) sqlSave(ctx context.Context) (_node *Access, err erro
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{access.Label}
+			err = &NotFoundError{entaccess.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

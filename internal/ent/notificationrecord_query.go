@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationrecord"
+	entnotificationrecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type NotificationRecordQuery struct {
 	config
 	ctx        *QueryContext
-	order      []notificationrecord.OrderOption
+	order      []entnotificationrecord.OrderOption
 	inters     []Interceptor
 	predicates []predicate.NotificationRecord
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *NotificationRecordQuery) Unique(unique bool) *NotificationRecordQuery 
 }
 
 // Order specifies how the records should be ordered.
-func (_q *NotificationRecordQuery) Order(o ...notificationrecord.OrderOption) *NotificationRecordQuery {
+func (_q *NotificationRecordQuery) Order(o ...entnotificationrecord.OrderOption) *NotificationRecordQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *NotificationRecordQuery) First(ctx context.Context) (*NotificationReco
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{notificationrecord.Label}
+		return nil, &NotFoundError{entnotificationrecord.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *NotificationRecordQuery) FirstId(ctx context.Context) (id uuid.UUID, e
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{notificationrecord.Label}
+		err = &NotFoundError{entnotificationrecord.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *NotificationRecordQuery) Only(ctx context.Context) (*NotificationRecor
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{notificationrecord.Label}
+		return nil, &NotFoundError{entnotificationrecord.Label}
 	default:
-		return nil, &NotSingularError{notificationrecord.Label}
+		return nil, &NotSingularError{entnotificationrecord.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *NotificationRecordQuery) OnlyId(ctx context.Context) (id uuid.UUID, er
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{notificationrecord.Label}
+		err = &NotFoundError{entnotificationrecord.Label}
 	default:
-		err = &NotSingularError{notificationrecord.Label}
+		err = &NotSingularError{entnotificationrecord.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *NotificationRecordQuery) Ids(ctx context.Context) (ids []uuid.UUID, er
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(notificationrecord.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entnotificationrecord.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *NotificationRecordQuery) Clone() *NotificationRecordQuery {
 	return &NotificationRecordQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]notificationrecord.OrderOption{}, _q.order...),
+		order:      append([]entnotificationrecord.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.NotificationRecord{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *NotificationRecordQuery) Clone() *NotificationRecordQuery {
 //	}
 //
 //	client.NotificationRecord.Query().
-//		GroupBy(notificationrecord.FieldKind).
+//		GroupBy(entnotificationrecord.FieldKind).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *NotificationRecordQuery) GroupBy(field string, fields ...string) *NotificationRecordGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &NotificationRecordGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = notificationrecord.Label
+	grbuild.label = entnotificationrecord.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *NotificationRecordQuery) GroupBy(field string, fields ...string) *Noti
 //	}
 //
 //	client.NotificationRecord.Query().
-//		Select(notificationrecord.FieldKind).
+//		Select(entnotificationrecord.FieldKind).
 //		Scan(ctx, &v)
 func (_q *NotificationRecordQuery) Select(fields ...string) *NotificationRecordSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &NotificationRecordSelect{NotificationRecordQuery: _q}
-	sbuild.label = notificationrecord.Label
+	sbuild.label = entnotificationrecord.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *NotificationRecordQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !notificationrecord.ValidColumn(f) {
+		if !entnotificationrecord.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *NotificationRecordQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *NotificationRecordQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(notificationrecord.Table, notificationrecord.Columns, sqlgraph.NewFieldSpec(notificationrecord.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entnotificationrecord.Table, entnotificationrecord.Columns, sqlgraph.NewFieldSpec(entnotificationrecord.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *NotificationRecordQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, notificationrecord.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entnotificationrecord.FieldId)
 		for i := range fields {
-			if fields[i] != notificationrecord.FieldId {
+			if fields[i] != entnotificationrecord.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *NotificationRecordQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *NotificationRecordQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(notificationrecord.Table)
+	t1 := builder.Table(entnotificationrecord.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = notificationrecord.Columns
+		columns = entnotificationrecord.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

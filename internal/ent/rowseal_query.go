@@ -9,7 +9,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/rowseal"
+	entrowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -20,7 +20,7 @@ import (
 type RowSealQuery struct {
 	config
 	ctx        *QueryContext
-	order      []rowseal.OrderOption
+	order      []entrowseal.OrderOption
 	inters     []Interceptor
 	predicates []predicate.RowSeal
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *RowSealQuery) Unique(unique bool) *RowSealQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *RowSealQuery) Order(o ...rowseal.OrderOption) *RowSealQuery {
+func (_q *RowSealQuery) Order(o ...entrowseal.OrderOption) *RowSealQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *RowSealQuery) First(ctx context.Context) (*RowSeal, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{rowseal.Label}
+		return nil, &NotFoundError{entrowseal.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *RowSealQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{rowseal.Label}
+		err = &NotFoundError{entrowseal.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *RowSealQuery) Only(ctx context.Context) (*RowSeal, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{rowseal.Label}
+		return nil, &NotFoundError{entrowseal.Label}
 	default:
-		return nil, &NotSingularError{rowseal.Label}
+		return nil, &NotSingularError{entrowseal.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *RowSealQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{rowseal.Label}
+		err = &NotFoundError{entrowseal.Label}
 	default:
-		err = &NotSingularError{rowseal.Label}
+		err = &NotSingularError{entrowseal.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *RowSealQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(rowseal.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entrowseal.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *RowSealQuery) Clone() *RowSealQuery {
 	return &RowSealQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]rowseal.OrderOption{}, _q.order...),
+		order:      append([]entrowseal.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.RowSeal{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *RowSealQuery) Clone() *RowSealQuery {
 //	}
 //
 //	client.RowSeal.Query().
-//		GroupBy(rowseal.FieldTenantId).
+//		GroupBy(entrowseal.FieldTenantId).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *RowSealQuery) GroupBy(field string, fields ...string) *RowSealGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &RowSealGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = rowseal.Label
+	grbuild.label = entrowseal.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *RowSealQuery) GroupBy(field string, fields ...string) *RowSealGroupBy 
 //	}
 //
 //	client.RowSeal.Query().
-//		Select(rowseal.FieldTenantId).
+//		Select(entrowseal.FieldTenantId).
 //		Scan(ctx, &v)
 func (_q *RowSealQuery) Select(fields ...string) *RowSealSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &RowSealSelect{RowSealQuery: _q}
-	sbuild.label = rowseal.Label
+	sbuild.label = entrowseal.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *RowSealQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !rowseal.ValidColumn(f) {
+		if !entrowseal.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *RowSealQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *RowSealQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(rowseal.Table, rowseal.Columns, sqlgraph.NewFieldSpec(rowseal.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entrowseal.Table, entrowseal.Columns, sqlgraph.NewFieldSpec(entrowseal.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *RowSealQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, rowseal.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entrowseal.FieldId)
 		for i := range fields {
-			if fields[i] != rowseal.FieldId {
+			if fields[i] != entrowseal.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *RowSealQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *RowSealQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(rowseal.Table)
+	t1 := builder.Table(entrowseal.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = rowseal.Columns
+		columns = entrowseal.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

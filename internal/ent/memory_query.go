@@ -8,9 +8,9 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/memory"
+	entmemory "github.com/lesomnus/cxz/internal/ent/memory"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +21,7 @@ import (
 type MemoryQuery struct {
 	config
 	ctx         *QueryContext
-	order       []memory.OrderOption
+	order       []entmemory.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.Memory
 	withProject *ProjectQuery
@@ -57,7 +57,7 @@ func (_q *MemoryQuery) Unique(unique bool) *MemoryQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *MemoryQuery) Order(o ...memory.OrderOption) *MemoryQuery {
+func (_q *MemoryQuery) Order(o ...entmemory.OrderOption) *MemoryQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -74,9 +74,9 @@ func (_q *MemoryQuery) QueryProject() *ProjectQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(memory.Table, memory.FieldId, selector),
-			sqlgraph.To(project.Table, project.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, memory.ProjectTable, memory.ProjectColumn),
+			sqlgraph.From(entmemory.Table, entmemory.FieldId, selector),
+			sqlgraph.To(entproject.Table, entproject.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entmemory.ProjectTable, entmemory.ProjectColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -92,7 +92,7 @@ func (_q *MemoryQuery) First(ctx context.Context) (*Memory, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{memory.Label}
+		return nil, &NotFoundError{entmemory.Label}
 	}
 	return nodes[0], nil
 }
@@ -114,7 +114,7 @@ func (_q *MemoryQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{memory.Label}
+		err = &NotFoundError{entmemory.Label}
 		return
 	}
 	return ids[0], nil
@@ -141,9 +141,9 @@ func (_q *MemoryQuery) Only(ctx context.Context) (*Memory, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{memory.Label}
+		return nil, &NotFoundError{entmemory.Label}
 	default:
-		return nil, &NotSingularError{memory.Label}
+		return nil, &NotSingularError{entmemory.Label}
 	}
 }
 
@@ -168,9 +168,9 @@ func (_q *MemoryQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{memory.Label}
+		err = &NotFoundError{entmemory.Label}
 	default:
-		err = &NotSingularError{memory.Label}
+		err = &NotSingularError{entmemory.Label}
 	}
 	return
 }
@@ -209,7 +209,7 @@ func (_q *MemoryQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(memory.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entmemory.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -273,7 +273,7 @@ func (_q *MemoryQuery) Clone() *MemoryQuery {
 	return &MemoryQuery{
 		config:      _q.config,
 		ctx:         _q.ctx.Clone(),
-		order:       append([]memory.OrderOption{}, _q.order...),
+		order:       append([]entmemory.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.Memory{}, _q.predicates...),
 		withProject: _q.withProject.Clone(),
@@ -306,14 +306,14 @@ func (_q *MemoryQuery) WithProject(opts ...func(*ProjectQuery)) *MemoryQuery {
 //	}
 //
 //	client.Memory.Query().
-//		GroupBy(memory.FieldAlias).
+//		GroupBy(entmemory.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *MemoryQuery) GroupBy(field string, fields ...string) *MemoryGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &MemoryGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = memory.Label
+	grbuild.label = entmemory.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -328,12 +328,12 @@ func (_q *MemoryQuery) GroupBy(field string, fields ...string) *MemoryGroupBy {
 //	}
 //
 //	client.Memory.Query().
-//		Select(memory.FieldAlias).
+//		Select(entmemory.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *MemoryQuery) Select(fields ...string) *MemorySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &MemorySelect{MemoryQuery: _q}
-	sbuild.label = memory.Label
+	sbuild.label = entmemory.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -355,7 +355,7 @@ func (_q *MemoryQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !memory.ValidColumn(f) {
+		if !entmemory.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -420,7 +420,7 @@ func (_q *MemoryQuery) loadProject(ctx context.Context, query *ProjectQuery, nod
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(project.IdIn(ids...))
+	query.Where(entproject.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -450,7 +450,7 @@ func (_q *MemoryQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *MemoryQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(memory.Table, memory.Columns, sqlgraph.NewFieldSpec(memory.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entmemory.Table, entmemory.Columns, sqlgraph.NewFieldSpec(entmemory.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -459,14 +459,14 @@ func (_q *MemoryQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, memory.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entmemory.FieldId)
 		for i := range fields {
-			if fields[i] != memory.FieldId {
+			if fields[i] != entmemory.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withProject != nil {
-			_spec.Node.AddColumnOnce(memory.FieldProjectId)
+			_spec.Node.AddColumnOnce(entmemory.FieldProjectId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -494,10 +494,10 @@ func (_q *MemoryQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *MemoryQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(memory.Table)
+	t1 := builder.Table(entmemory.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = memory.Columns
+		columns = entmemory.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

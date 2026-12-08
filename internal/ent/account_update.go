@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -164,7 +164,7 @@ func (_u *AccountUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Accoun
 }
 
 func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(account.Table, account.Columns, sqlgraph.NewFieldSpec(account.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaccount.Table, entaccount.Columns, sqlgraph.NewFieldSpec(entaccount.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -173,54 +173,54 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(account.FieldAlias, field.TypeString, value)
+		_spec.SetField(entaccount.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldAlias); ok {
-		_spec.SetField(account.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldAlias); ok {
+		_spec.SetField(entaccount.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(account.FieldName, field.TypeString, value)
+		_spec.SetField(entaccount.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldName); ok {
-		_spec.SetField(account.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldName); ok {
+		_spec.SetField(entaccount.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(account.FieldDesc, field.TypeString, value)
+		_spec.SetField(entaccount.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldDesc); ok {
-		_spec.SetField(account.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDesc); ok {
+		_spec.SetField(entaccount.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LoginIdentity(); ok {
-		_spec.SetField(account.FieldLoginIdentity, field.TypeString, value)
+		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldLoginIdentity); ok {
-		_spec.SetField(account.FieldLoginIdentity, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldLoginIdentity); ok {
+		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, e)
 	}
 	if _u.mutation.LoginIdentityCleared() {
-		_spec.ClearField(account.FieldLoginIdentity, field.TypeString)
+		_spec.ClearField(entaccount.FieldLoginIdentity, field.TypeString)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(account.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldDateUpdated); ok {
-		_spec.SetField(account.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDateUpdated); ok {
+		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(account.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldDateErased); ok {
-		_spec.SetField(account.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDateErased); ok {
+		_spec.SetField(entaccount.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(account.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entaccount.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(account.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaccount.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{account.Label}
+			err = &NotFoundError{entaccount.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -387,7 +387,7 @@ func (_u *AccountUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Acc
 }
 
 func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err error) {
-	_spec := sqlgraph.NewUpdateSpec(account.Table, account.Columns, sqlgraph.NewFieldSpec(account.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaccount.Table, entaccount.Columns, sqlgraph.NewFieldSpec(entaccount.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Account.id" for update`)}
@@ -395,12 +395,12 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, account.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entaccount.FieldId)
 		for _, f := range fields {
-			if !account.ValidColumn(f) {
+			if !entaccount.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != account.FieldId {
+			if f != entaccount.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -413,49 +413,49 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(account.FieldAlias, field.TypeString, value)
+		_spec.SetField(entaccount.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldAlias); ok {
-		_spec.SetField(account.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldAlias); ok {
+		_spec.SetField(entaccount.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(account.FieldName, field.TypeString, value)
+		_spec.SetField(entaccount.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldName); ok {
-		_spec.SetField(account.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldName); ok {
+		_spec.SetField(entaccount.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(account.FieldDesc, field.TypeString, value)
+		_spec.SetField(entaccount.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldDesc); ok {
-		_spec.SetField(account.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDesc); ok {
+		_spec.SetField(entaccount.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LoginIdentity(); ok {
-		_spec.SetField(account.FieldLoginIdentity, field.TypeString, value)
+		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldLoginIdentity); ok {
-		_spec.SetField(account.FieldLoginIdentity, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldLoginIdentity); ok {
+		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, e)
 	}
 	if _u.mutation.LoginIdentityCleared() {
-		_spec.ClearField(account.FieldLoginIdentity, field.TypeString)
+		_spec.ClearField(entaccount.FieldLoginIdentity, field.TypeString)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(account.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldDateUpdated); ok {
-		_spec.SetField(account.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDateUpdated); ok {
+		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(account.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(account.FieldDateErased); ok {
-		_spec.SetField(account.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDateErased); ok {
+		_spec.SetField(entaccount.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(account.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entaccount.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(account.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaccount.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Account{config: _u.config}
@@ -463,7 +463,7 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{account.Label}
+			err = &NotFoundError{entaccount.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

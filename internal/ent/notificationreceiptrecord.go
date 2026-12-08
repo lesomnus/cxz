@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
+	entnotificationreceiptrecord "github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -22,8 +22,8 @@ type NotificationReceiptRecord struct {
 	NotificationId uuid.UUID `json:"notification_id,omitempty"`
 	// ReaderId holds the value of the "reader_id" field.
 	ReaderId uuid.UUID `json:"reader_id,omitempty"`
-	// DataRead holds the value of the "data_read" field.
-	DataRead time.Time `json:"data_read,omitempty"`
+	// DateRead holds the value of the "date_read" field.
+	DateRead time.Time `json:"date_read,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateCreated holds the value of the "date_created" field.
@@ -36,9 +36,9 @@ func (*NotificationReceiptRecord) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case notificationreceiptrecord.FieldDataRead, notificationreceiptrecord.FieldDateUpdated, notificationreceiptrecord.FieldDateCreated:
+		case entnotificationreceiptrecord.FieldDateRead, entnotificationreceiptrecord.FieldDateUpdated, entnotificationreceiptrecord.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case notificationreceiptrecord.FieldId, notificationreceiptrecord.FieldNotificationId, notificationreceiptrecord.FieldReaderId:
+		case entnotificationreceiptrecord.FieldId, entnotificationreceiptrecord.FieldNotificationId, entnotificationreceiptrecord.FieldReaderId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -55,37 +55,37 @@ func (_m *NotificationReceiptRecord) assignValues(columns []string, values []any
 	}
 	for i := range columns {
 		switch columns[i] {
-		case notificationreceiptrecord.FieldId:
+		case entnotificationreceiptrecord.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case notificationreceiptrecord.FieldNotificationId:
+		case entnotificationreceiptrecord.FieldNotificationId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field notification_id", values[i])
 			} else if value != nil {
 				_m.NotificationId = *value
 			}
-		case notificationreceiptrecord.FieldReaderId:
+		case entnotificationreceiptrecord.FieldReaderId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field reader_id", values[i])
 			} else if value != nil {
 				_m.ReaderId = *value
 			}
-		case notificationreceiptrecord.FieldDataRead:
+		case entnotificationreceiptrecord.FieldDateRead:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field data_read", values[i])
+				return fmt.Errorf("unexpected type %T for field date_read", values[i])
 			} else if value.Valid {
-				_m.DataRead = value.Time
+				_m.DateRead = value.Time
 			}
-		case notificationreceiptrecord.FieldDateUpdated:
+		case entnotificationreceiptrecord.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case notificationreceiptrecord.FieldDateCreated:
+		case entnotificationreceiptrecord.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
@@ -133,8 +133,8 @@ func (_m *NotificationReceiptRecord) String() string {
 	builder.WriteString("reader_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ReaderId))
 	builder.WriteString(", ")
-	builder.WriteString("data_read=")
-	builder.WriteString(_m.DataRead.Format(time.ANSIC))
+	builder.WriteString("date_read=")
+	builder.WriteString(_m.DateRead.Format(time.ANSIC))
 	builder.WriteString(", ")
 	builder.WriteString("date_updated=")
 	builder.WriteString(_m.DateUpdated.Format(time.ANSIC))

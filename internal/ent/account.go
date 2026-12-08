@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -44,11 +44,11 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case account.FieldAlias, account.FieldName, account.FieldDesc, account.FieldAgent, account.FieldAuthBackend, account.FieldLoginIdentity:
+		case entaccount.FieldAlias, entaccount.FieldName, entaccount.FieldDesc, entaccount.FieldAgent, entaccount.FieldAuthBackend, entaccount.FieldLoginIdentity:
 			values[i] = new(sql.NullString)
-		case account.FieldDateUpdated, account.FieldDateErased, account.FieldDateCreated:
+		case entaccount.FieldDateUpdated, entaccount.FieldDateErased, entaccount.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case account.FieldId:
+		case entaccount.FieldId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -65,62 +65,62 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case account.FieldId:
+		case entaccount.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case account.FieldAlias:
+		case entaccount.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case account.FieldName:
+		case entaccount.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case account.FieldDesc:
+		case entaccount.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case account.FieldAgent:
+		case entaccount.FieldAgent:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field agent", values[i])
 			} else if value.Valid {
 				_m.Agent = value.String
 			}
-		case account.FieldAuthBackend:
+		case entaccount.FieldAuthBackend:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field auth_backend", values[i])
 			} else if value.Valid {
 				_m.AuthBackend = value.String
 			}
-		case account.FieldLoginIdentity:
+		case entaccount.FieldLoginIdentity:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field login_identity", values[i])
 			} else if value.Valid {
 				_m.LoginIdentity = value.String
 			}
-		case account.FieldDateUpdated:
+		case entaccount.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case account.FieldDateErased:
+		case entaccount.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case account.FieldDateCreated:
+		case entaccount.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {

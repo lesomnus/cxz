@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
+	entnotificationreceiptrecord "github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -58,23 +58,23 @@ func (_u *NotificationReceiptRecordUpdate) SetNillableReaderId(v *uuid.UUID) *No
 	return _u
 }
 
-// SetDataRead sets the "data_read" field.
-func (_u *NotificationReceiptRecordUpdate) SetDataRead(v time.Time) *NotificationReceiptRecordUpdate {
-	_u.mutation.SetDataRead(v)
+// SetDateRead sets the "date_read" field.
+func (_u *NotificationReceiptRecordUpdate) SetDateRead(v time.Time) *NotificationReceiptRecordUpdate {
+	_u.mutation.SetDateRead(v)
 	return _u
 }
 
-// SetNillableDataRead sets the "data_read" field if the given value is not nil.
-func (_u *NotificationReceiptRecordUpdate) SetNillableDataRead(v *time.Time) *NotificationReceiptRecordUpdate {
+// SetNillableDateRead sets the "date_read" field if the given value is not nil.
+func (_u *NotificationReceiptRecordUpdate) SetNillableDateRead(v *time.Time) *NotificationReceiptRecordUpdate {
 	if v != nil {
-		_u.SetDataRead(*v)
+		_u.SetDateRead(*v)
 	}
 	return _u
 }
 
-// ClearDataRead clears the value of the "data_read" field.
-func (_u *NotificationReceiptRecordUpdate) ClearDataRead() *NotificationReceiptRecordUpdate {
-	_u.mutation.ClearDataRead()
+// ClearDateRead clears the value of the "date_read" field.
+func (_u *NotificationReceiptRecordUpdate) ClearDateRead() *NotificationReceiptRecordUpdate {
+	_u.mutation.ClearDateRead()
 	return _u
 }
 
@@ -131,7 +131,7 @@ func (_u *NotificationReceiptRecordUpdate) Modify(modifiers ...func(u *sql.Updat
 }
 
 func (_u *NotificationReceiptRecordUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(notificationreceiptrecord.Table, notificationreceiptrecord.Columns, sqlgraph.NewFieldSpec(notificationreceiptrecord.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entnotificationreceiptrecord.Table, entnotificationreceiptrecord.Columns, sqlgraph.NewFieldSpec(entnotificationreceiptrecord.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -140,39 +140,39 @@ func (_u *NotificationReceiptRecordUpdate) sqlSave(ctx context.Context) (_node i
 		}
 	}
 	if value, ok := _u.mutation.NotificationId(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldNotificationId, field.TypeUuid, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldNotificationId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldNotificationId); ok {
-		_spec.SetField(notificationreceiptrecord.FieldNotificationId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldNotificationId); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldNotificationId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ReaderId(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldReaderId, field.TypeUuid, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldReaderId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldReaderId); ok {
-		_spec.SetField(notificationreceiptrecord.FieldReaderId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldReaderId); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldReaderId, field.TypeUuid, e)
 	}
-	if value, ok := _u.mutation.DataRead(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDataRead, field.TypeTime, value)
+	if value, ok := _u.mutation.DateRead(); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldDataRead); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDataRead, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldDateRead); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime, e)
 	}
-	if _u.mutation.DataReadCleared() {
-		_spec.ClearField(notificationreceiptrecord.FieldDataRead, field.TypeTime)
+	if _u.mutation.DateReadCleared() {
+		_spec.ClearField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldDateUpdated); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldDateUpdated); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(notificationreceiptrecord.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entnotificationreceiptrecord.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{notificationreceiptrecord.Label}
+			err = &NotFoundError{entnotificationreceiptrecord.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -219,23 +219,23 @@ func (_u *NotificationReceiptRecordUpdateOne) SetNillableReaderId(v *uuid.UUID) 
 	return _u
 }
 
-// SetDataRead sets the "data_read" field.
-func (_u *NotificationReceiptRecordUpdateOne) SetDataRead(v time.Time) *NotificationReceiptRecordUpdateOne {
-	_u.mutation.SetDataRead(v)
+// SetDateRead sets the "date_read" field.
+func (_u *NotificationReceiptRecordUpdateOne) SetDateRead(v time.Time) *NotificationReceiptRecordUpdateOne {
+	_u.mutation.SetDateRead(v)
 	return _u
 }
 
-// SetNillableDataRead sets the "data_read" field if the given value is not nil.
-func (_u *NotificationReceiptRecordUpdateOne) SetNillableDataRead(v *time.Time) *NotificationReceiptRecordUpdateOne {
+// SetNillableDateRead sets the "date_read" field if the given value is not nil.
+func (_u *NotificationReceiptRecordUpdateOne) SetNillableDateRead(v *time.Time) *NotificationReceiptRecordUpdateOne {
 	if v != nil {
-		_u.SetDataRead(*v)
+		_u.SetDateRead(*v)
 	}
 	return _u
 }
 
-// ClearDataRead clears the value of the "data_read" field.
-func (_u *NotificationReceiptRecordUpdateOne) ClearDataRead() *NotificationReceiptRecordUpdateOne {
-	_u.mutation.ClearDataRead()
+// ClearDateRead clears the value of the "date_read" field.
+func (_u *NotificationReceiptRecordUpdateOne) ClearDateRead() *NotificationReceiptRecordUpdateOne {
+	_u.mutation.ClearDateRead()
 	return _u
 }
 
@@ -305,7 +305,7 @@ func (_u *NotificationReceiptRecordUpdateOne) Modify(modifiers ...func(u *sql.Up
 }
 
 func (_u *NotificationReceiptRecordUpdateOne) sqlSave(ctx context.Context) (_node *NotificationReceiptRecord, err error) {
-	_spec := sqlgraph.NewUpdateSpec(notificationreceiptrecord.Table, notificationreceiptrecord.Columns, sqlgraph.NewFieldSpec(notificationreceiptrecord.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entnotificationreceiptrecord.Table, entnotificationreceiptrecord.Columns, sqlgraph.NewFieldSpec(entnotificationreceiptrecord.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "NotificationReceiptRecord.id" for update`)}
@@ -313,12 +313,12 @@ func (_u *NotificationReceiptRecordUpdateOne) sqlSave(ctx context.Context) (_nod
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, notificationreceiptrecord.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entnotificationreceiptrecord.FieldId)
 		for _, f := range fields {
-			if !notificationreceiptrecord.ValidColumn(f) {
+			if !entnotificationreceiptrecord.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != notificationreceiptrecord.FieldId {
+			if f != entnotificationreceiptrecord.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -331,34 +331,34 @@ func (_u *NotificationReceiptRecordUpdateOne) sqlSave(ctx context.Context) (_nod
 		}
 	}
 	if value, ok := _u.mutation.NotificationId(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldNotificationId, field.TypeUuid, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldNotificationId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldNotificationId); ok {
-		_spec.SetField(notificationreceiptrecord.FieldNotificationId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldNotificationId); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldNotificationId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ReaderId(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldReaderId, field.TypeUuid, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldReaderId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldReaderId); ok {
-		_spec.SetField(notificationreceiptrecord.FieldReaderId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldReaderId); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldReaderId, field.TypeUuid, e)
 	}
-	if value, ok := _u.mutation.DataRead(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDataRead, field.TypeTime, value)
+	if value, ok := _u.mutation.DateRead(); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldDataRead); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDataRead, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldDateRead); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime, e)
 	}
-	if _u.mutation.DataReadCleared() {
-		_spec.ClearField(notificationreceiptrecord.FieldDataRead, field.TypeTime)
+	if _u.mutation.DateReadCleared() {
+		_spec.ClearField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(notificationreceiptrecord.FieldDateUpdated); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entnotificationreceiptrecord.FieldDateUpdated); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(notificationreceiptrecord.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entnotificationreceiptrecord.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &NotificationReceiptRecord{config: _u.config}
@@ -366,7 +366,7 @@ func (_u *NotificationReceiptRecordUpdateOne) sqlSave(ctx context.Context) (_nod
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{notificationreceiptrecord.Label}
+			err = &NotFoundError{entnotificationreceiptrecord.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

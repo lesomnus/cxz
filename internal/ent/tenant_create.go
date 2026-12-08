@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/tenant"
+	enttenant "github.com/lesomnus/cxz/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -155,11 +155,11 @@ func (_c *TenantCreate) sqlSave(ctx context.Context) (*Tenant, error) {
 func (_c *TenantCreate) createSpec() (*Tenant, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Tenant{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(tenant.Table, sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(enttenant.Table, sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Tenant{config: _c.config}
-		_spec.Returning = tenant.Columns
+		_spec.Returning = enttenant.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -174,27 +174,27 @@ func (_c *TenantCreate) createSpec() (*Tenant, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(tenant.FieldAlias, field.TypeString, value)
+		_spec.SetField(enttenant.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(tenant.FieldName, field.TypeString, value)
+		_spec.SetField(enttenant.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(tenant.FieldDesc, field.TypeString, value)
+		_spec.SetField(enttenant.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(tenant.FieldLabels, field.TypeJson, value)
+		_spec.SetField(enttenant.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(tenant.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(enttenant.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(tenant.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(enttenant.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

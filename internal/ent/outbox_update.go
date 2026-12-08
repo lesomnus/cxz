@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/outbox"
+	entoutbox "github.com/lesomnus/cxz/internal/ent/outbox"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -117,6 +117,30 @@ func (_u *OutboxUpdate) ClearEvent() *OutboxUpdate {
 	return _u
 }
 
+// SetRoutes sets the "routes" field.
+func (_u *OutboxUpdate) SetRoutes(v []byte) *OutboxUpdate {
+	_u.mutation.SetRoutes(v)
+	return _u
+}
+
+// ClearRoutes clears the value of the "routes" field.
+func (_u *OutboxUpdate) ClearRoutes() *OutboxUpdate {
+	_u.mutation.ClearRoutes()
+	return _u
+}
+
+// SetSignal sets the "signal" field.
+func (_u *OutboxUpdate) SetSignal(v []byte) *OutboxUpdate {
+	_u.mutation.SetSignal(v)
+	return _u
+}
+
+// ClearSignal clears the value of the "signal" field.
+func (_u *OutboxUpdate) ClearSignal() *OutboxUpdate {
+	_u.mutation.ClearSignal()
+	return _u
+}
+
 // Mutation returns the OutboxMutation object of the builder.
 func (_u *OutboxUpdate) Mutation() *OutboxMutation {
 	return _u.mutation
@@ -156,7 +180,7 @@ func (_u *OutboxUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *OutboxU
 }
 
 func (_u *OutboxUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(outbox.Table, outbox.Columns, sqlgraph.NewFieldSpec(outbox.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entoutbox.Table, entoutbox.Columns, sqlgraph.NewFieldSpec(entoutbox.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -165,57 +189,75 @@ func (_u *OutboxUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(outbox.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldTenantId); ok {
-		_spec.SetField(outbox.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldTenantId); ok {
+		_spec.SetField(entoutbox.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ActorId(); ok {
-		_spec.SetField(outbox.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldActorId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldActorId); ok {
-		_spec.SetField(outbox.FieldActorId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldActorId); ok {
+		_spec.SetField(entoutbox.FieldActorId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Method(); ok {
-		_spec.SetField(outbox.FieldMethod, field.TypeString, value)
+		_spec.SetField(entoutbox.FieldMethod, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldMethod); ok {
-		_spec.SetField(outbox.FieldMethod, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldMethod); ok {
+		_spec.SetField(entoutbox.FieldMethod, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.By(); ok {
-		_spec.SetField(outbox.FieldBy, field.TypeString, value)
+		_spec.SetField(entoutbox.FieldBy, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldBy); ok {
-		_spec.SetField(outbox.FieldBy, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldBy); ok {
+		_spec.SetField(entoutbox.FieldBy, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.ObjectId(); ok {
-		_spec.SetField(outbox.FieldObjectId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldObjectId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldObjectId); ok {
-		_spec.SetField(outbox.FieldObjectId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldObjectId); ok {
+		_spec.SetField(entoutbox.FieldObjectId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Patch(); ok {
-		_spec.SetField(outbox.FieldPatch, field.TypeBytes, value)
+		_spec.SetField(entoutbox.FieldPatch, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldPatch); ok {
-		_spec.SetField(outbox.FieldPatch, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldPatch); ok {
+		_spec.SetField(entoutbox.FieldPatch, field.TypeBytes, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(outbox.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entoutbox.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Event(); ok {
-		_spec.SetField(outbox.FieldEvent, field.TypeBytes, value)
+		_spec.SetField(entoutbox.FieldEvent, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldEvent); ok {
-		_spec.SetField(outbox.FieldEvent, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldEvent); ok {
+		_spec.SetField(entoutbox.FieldEvent, field.TypeBytes, e)
 	}
 	if _u.mutation.EventCleared() {
-		_spec.ClearField(outbox.FieldEvent, field.TypeBytes)
+		_spec.ClearField(entoutbox.FieldEvent, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.Routes(); ok {
+		_spec.SetField(entoutbox.FieldRoutes, field.TypeBytes, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldRoutes); ok {
+		_spec.SetField(entoutbox.FieldRoutes, field.TypeBytes, e)
+	}
+	if _u.mutation.RoutesCleared() {
+		_spec.ClearField(entoutbox.FieldRoutes, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.Signal(); ok {
+		_spec.SetField(entoutbox.FieldSignal, field.TypeBytes, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldSignal); ok {
+		_spec.SetField(entoutbox.FieldSignal, field.TypeBytes, e)
+	}
+	if _u.mutation.SignalCleared() {
+		_spec.ClearField(entoutbox.FieldSignal, field.TypeBytes)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{outbox.Label}
+			err = &NotFoundError{entoutbox.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -322,6 +364,30 @@ func (_u *OutboxUpdateOne) ClearEvent() *OutboxUpdateOne {
 	return _u
 }
 
+// SetRoutes sets the "routes" field.
+func (_u *OutboxUpdateOne) SetRoutes(v []byte) *OutboxUpdateOne {
+	_u.mutation.SetRoutes(v)
+	return _u
+}
+
+// ClearRoutes clears the value of the "routes" field.
+func (_u *OutboxUpdateOne) ClearRoutes() *OutboxUpdateOne {
+	_u.mutation.ClearRoutes()
+	return _u
+}
+
+// SetSignal sets the "signal" field.
+func (_u *OutboxUpdateOne) SetSignal(v []byte) *OutboxUpdateOne {
+	_u.mutation.SetSignal(v)
+	return _u
+}
+
+// ClearSignal clears the value of the "signal" field.
+func (_u *OutboxUpdateOne) ClearSignal() *OutboxUpdateOne {
+	_u.mutation.ClearSignal()
+	return _u
+}
+
 // Mutation returns the OutboxMutation object of the builder.
 func (_u *OutboxUpdateOne) Mutation() *OutboxMutation {
 	return _u.mutation
@@ -374,7 +440,7 @@ func (_u *OutboxUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Outb
 }
 
 func (_u *OutboxUpdateOne) sqlSave(ctx context.Context) (_node *Outbox, err error) {
-	_spec := sqlgraph.NewUpdateSpec(outbox.Table, outbox.Columns, sqlgraph.NewFieldSpec(outbox.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entoutbox.Table, entoutbox.Columns, sqlgraph.NewFieldSpec(entoutbox.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Outbox.id" for update`)}
@@ -382,12 +448,12 @@ func (_u *OutboxUpdateOne) sqlSave(ctx context.Context) (_node *Outbox, err erro
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, outbox.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entoutbox.FieldId)
 		for _, f := range fields {
-			if !outbox.ValidColumn(f) {
+			if !entoutbox.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != outbox.FieldId {
+			if f != entoutbox.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -400,52 +466,70 @@ func (_u *OutboxUpdateOne) sqlSave(ctx context.Context) (_node *Outbox, err erro
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(outbox.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldTenantId); ok {
-		_spec.SetField(outbox.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldTenantId); ok {
+		_spec.SetField(entoutbox.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ActorId(); ok {
-		_spec.SetField(outbox.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldActorId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldActorId); ok {
-		_spec.SetField(outbox.FieldActorId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldActorId); ok {
+		_spec.SetField(entoutbox.FieldActorId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Method(); ok {
-		_spec.SetField(outbox.FieldMethod, field.TypeString, value)
+		_spec.SetField(entoutbox.FieldMethod, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldMethod); ok {
-		_spec.SetField(outbox.FieldMethod, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldMethod); ok {
+		_spec.SetField(entoutbox.FieldMethod, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.By(); ok {
-		_spec.SetField(outbox.FieldBy, field.TypeString, value)
+		_spec.SetField(entoutbox.FieldBy, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldBy); ok {
-		_spec.SetField(outbox.FieldBy, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldBy); ok {
+		_spec.SetField(entoutbox.FieldBy, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.ObjectId(); ok {
-		_spec.SetField(outbox.FieldObjectId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldObjectId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldObjectId); ok {
-		_spec.SetField(outbox.FieldObjectId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldObjectId); ok {
+		_spec.SetField(entoutbox.FieldObjectId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Patch(); ok {
-		_spec.SetField(outbox.FieldPatch, field.TypeBytes, value)
+		_spec.SetField(entoutbox.FieldPatch, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldPatch); ok {
-		_spec.SetField(outbox.FieldPatch, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldPatch); ok {
+		_spec.SetField(entoutbox.FieldPatch, field.TypeBytes, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(outbox.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entoutbox.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Event(); ok {
-		_spec.SetField(outbox.FieldEvent, field.TypeBytes, value)
+		_spec.SetField(entoutbox.FieldEvent, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(outbox.FieldEvent); ok {
-		_spec.SetField(outbox.FieldEvent, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldEvent); ok {
+		_spec.SetField(entoutbox.FieldEvent, field.TypeBytes, e)
 	}
 	if _u.mutation.EventCleared() {
-		_spec.ClearField(outbox.FieldEvent, field.TypeBytes)
+		_spec.ClearField(entoutbox.FieldEvent, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.Routes(); ok {
+		_spec.SetField(entoutbox.FieldRoutes, field.TypeBytes, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldRoutes); ok {
+		_spec.SetField(entoutbox.FieldRoutes, field.TypeBytes, e)
+	}
+	if _u.mutation.RoutesCleared() {
+		_spec.ClearField(entoutbox.FieldRoutes, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.Signal(); ok {
+		_spec.SetField(entoutbox.FieldSignal, field.TypeBytes, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entoutbox.FieldSignal); ok {
+		_spec.SetField(entoutbox.FieldSignal, field.TypeBytes, e)
+	}
+	if _u.mutation.SignalCleared() {
+		_spec.ClearField(entoutbox.FieldSignal, field.TypeBytes)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Outbox{config: _u.config}
@@ -453,7 +537,7 @@ func (_u *OutboxUpdateOne) sqlSave(ctx context.Context) (_node *Outbox, err erro
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{outbox.Label}
+			err = &NotFoundError{entoutbox.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

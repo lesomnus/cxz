@@ -8,7 +8,7 @@ import (
 	"strings"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/rowseal"
+	entrowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -32,9 +32,9 @@ func (*RowSeal) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case rowseal.FieldSum, rowseal.FieldFields:
+		case entrowseal.FieldSum, entrowseal.FieldFields:
 			values[i] = new([]byte)
-		case rowseal.FieldId, rowseal.FieldTenantId:
+		case entrowseal.FieldId, entrowseal.FieldTenantId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -51,19 +51,19 @@ func (_m *RowSeal) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case rowseal.FieldId:
+		case entrowseal.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case rowseal.FieldTenantId:
+		case entrowseal.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case rowseal.FieldSum:
+		case entrowseal.FieldSum:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field sum", values[i])
 			} else if value != nil {
@@ -72,7 +72,7 @@ func (_m *RowSeal) assignValues(columns []string, values []any) error {
 					_m.Sum = []byte{}
 				}
 			}
-		case rowseal.FieldFields:
+		case entrowseal.FieldFields:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field fields", values[i])
 			} else if value != nil && len(*value) > 0 {

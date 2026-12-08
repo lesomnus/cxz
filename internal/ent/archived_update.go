@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/ent/archived"
+	entarchived "github.com/lesomnus/cxz/internal/ent/archived"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -216,7 +216,7 @@ func (_u *ArchivedUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Archi
 }
 
 func (_u *ArchivedUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(archived.Table, archived.Columns, sqlgraph.NewFieldSpec(archived.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entarchived.Table, entarchived.Columns, sqlgraph.NewFieldSpec(entarchived.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -225,87 +225,87 @@ func (_u *ArchivedUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(archived.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entarchived.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldLabels); ok {
-		_spec.SetField(archived.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldLabels); ok {
+		_spec.SetField(entarchived.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(archived.FieldLabels, field.TypeJson)
+		_spec.ClearField(entarchived.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Namespace(); ok {
-		_spec.SetField(archived.FieldNamespace, field.TypeString, value)
+		_spec.SetField(entarchived.FieldNamespace, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldNamespace); ok {
-		_spec.SetField(archived.FieldNamespace, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldNamespace); ok {
+		_spec.SetField(entarchived.FieldNamespace, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(archived.FieldDigest, field.TypeString, value)
+		_spec.SetField(entarchived.FieldDigest, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldDigest); ok {
-		_spec.SetField(archived.FieldDigest, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldDigest); ok {
+		_spec.SetField(entarchived.FieldDigest, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Intent(); ok {
-		_spec.SetField(archived.FieldIntent, field.TypeString, value)
+		_spec.SetField(entarchived.FieldIntent, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldIntent); ok {
-		_spec.SetField(archived.FieldIntent, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldIntent); ok {
+		_spec.SetField(entarchived.FieldIntent, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(archived.FieldState, field.TypeString, value)
+		_spec.SetField(entarchived.FieldState, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldState); ok {
-		_spec.SetField(archived.FieldState, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldState); ok {
+		_spec.SetField(entarchived.FieldState, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Since(); ok {
-		_spec.SetField(archived.FieldSince, field.TypeUint32, value)
+		_spec.SetField(entarchived.FieldSince, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldSince); ok {
-		_spec.SetField(archived.FieldSince, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldSince); ok {
+		_spec.SetField(entarchived.FieldSince, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedSince(); ok {
-		_spec.AddField(archived.FieldSince, field.TypeUint32, value)
+		_spec.AddField(entarchived.FieldSince, field.TypeUint32, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(archived.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entarchived.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldDateUpdated); ok {
-		_spec.SetField(archived.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldDateUpdated); ok {
+		_spec.SetField(entarchived.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(archived.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entarchived.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Gone(); ok {
-		_spec.SetField(archived.FieldGone, field.TypeUint32, value)
+		_spec.SetField(entarchived.FieldGone, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldGone); ok {
-		_spec.SetField(archived.FieldGone, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldGone); ok {
+		_spec.SetField(entarchived.FieldGone, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedGone(); ok {
-		_spec.AddField(archived.FieldGone, field.TypeUint32, value)
+		_spec.AddField(entarchived.FieldGone, field.TypeUint32, value)
 	}
 	if value, ok := _u.mutation.Signature(); ok {
-		_spec.SetField(archived.FieldSignature, field.TypeBytes, value)
+		_spec.SetField(entarchived.FieldSignature, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldSignature); ok {
-		_spec.SetField(archived.FieldSignature, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldSignature); ok {
+		_spec.SetField(entarchived.FieldSignature, field.TypeBytes, e)
 	}
 	if _u.mutation.SignatureCleared() {
-		_spec.ClearField(archived.FieldSignature, field.TypeBytes)
+		_spec.ClearField(entarchived.FieldSignature, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.SignedBy(); ok {
-		_spec.SetField(archived.FieldSignedBy, field.TypeBytes, value)
+		_spec.SetField(entarchived.FieldSignedBy, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldSignedBy); ok {
-		_spec.SetField(archived.FieldSignedBy, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldSignedBy); ok {
+		_spec.SetField(entarchived.FieldSignedBy, field.TypeBytes, e)
 	}
 	if _u.mutation.SignedByCleared() {
-		_spec.ClearField(archived.FieldSignedBy, field.TypeBytes)
+		_spec.ClearField(entarchived.FieldSignedBy, field.TypeBytes)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{archived.Label}
+			err = &NotFoundError{entarchived.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -524,7 +524,7 @@ func (_u *ArchivedUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Ar
 }
 
 func (_u *ArchivedUpdateOne) sqlSave(ctx context.Context) (_node *Archived, err error) {
-	_spec := sqlgraph.NewUpdateSpec(archived.Table, archived.Columns, sqlgraph.NewFieldSpec(archived.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entarchived.Table, entarchived.Columns, sqlgraph.NewFieldSpec(entarchived.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Archived.id" for update`)}
@@ -532,12 +532,12 @@ func (_u *ArchivedUpdateOne) sqlSave(ctx context.Context) (_node *Archived, err 
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, archived.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entarchived.FieldId)
 		for _, f := range fields {
-			if !archived.ValidColumn(f) {
+			if !entarchived.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != archived.FieldId {
+			if f != entarchived.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -550,82 +550,82 @@ func (_u *ArchivedUpdateOne) sqlSave(ctx context.Context) (_node *Archived, err 
 		}
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(archived.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entarchived.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldLabels); ok {
-		_spec.SetField(archived.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldLabels); ok {
+		_spec.SetField(entarchived.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(archived.FieldLabels, field.TypeJson)
+		_spec.ClearField(entarchived.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Namespace(); ok {
-		_spec.SetField(archived.FieldNamespace, field.TypeString, value)
+		_spec.SetField(entarchived.FieldNamespace, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldNamespace); ok {
-		_spec.SetField(archived.FieldNamespace, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldNamespace); ok {
+		_spec.SetField(entarchived.FieldNamespace, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(archived.FieldDigest, field.TypeString, value)
+		_spec.SetField(entarchived.FieldDigest, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldDigest); ok {
-		_spec.SetField(archived.FieldDigest, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldDigest); ok {
+		_spec.SetField(entarchived.FieldDigest, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Intent(); ok {
-		_spec.SetField(archived.FieldIntent, field.TypeString, value)
+		_spec.SetField(entarchived.FieldIntent, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldIntent); ok {
-		_spec.SetField(archived.FieldIntent, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldIntent); ok {
+		_spec.SetField(entarchived.FieldIntent, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(archived.FieldState, field.TypeString, value)
+		_spec.SetField(entarchived.FieldState, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldState); ok {
-		_spec.SetField(archived.FieldState, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldState); ok {
+		_spec.SetField(entarchived.FieldState, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Since(); ok {
-		_spec.SetField(archived.FieldSince, field.TypeUint32, value)
+		_spec.SetField(entarchived.FieldSince, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldSince); ok {
-		_spec.SetField(archived.FieldSince, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldSince); ok {
+		_spec.SetField(entarchived.FieldSince, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedSince(); ok {
-		_spec.AddField(archived.FieldSince, field.TypeUint32, value)
+		_spec.AddField(entarchived.FieldSince, field.TypeUint32, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(archived.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entarchived.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldDateUpdated); ok {
-		_spec.SetField(archived.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldDateUpdated); ok {
+		_spec.SetField(entarchived.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(archived.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entarchived.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Gone(); ok {
-		_spec.SetField(archived.FieldGone, field.TypeUint32, value)
+		_spec.SetField(entarchived.FieldGone, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldGone); ok {
-		_spec.SetField(archived.FieldGone, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldGone); ok {
+		_spec.SetField(entarchived.FieldGone, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedGone(); ok {
-		_spec.AddField(archived.FieldGone, field.TypeUint32, value)
+		_spec.AddField(entarchived.FieldGone, field.TypeUint32, value)
 	}
 	if value, ok := _u.mutation.Signature(); ok {
-		_spec.SetField(archived.FieldSignature, field.TypeBytes, value)
+		_spec.SetField(entarchived.FieldSignature, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldSignature); ok {
-		_spec.SetField(archived.FieldSignature, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldSignature); ok {
+		_spec.SetField(entarchived.FieldSignature, field.TypeBytes, e)
 	}
 	if _u.mutation.SignatureCleared() {
-		_spec.ClearField(archived.FieldSignature, field.TypeBytes)
+		_spec.ClearField(entarchived.FieldSignature, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.SignedBy(); ok {
-		_spec.SetField(archived.FieldSignedBy, field.TypeBytes, value)
+		_spec.SetField(entarchived.FieldSignedBy, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(archived.FieldSignedBy); ok {
-		_spec.SetField(archived.FieldSignedBy, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entarchived.FieldSignedBy); ok {
+		_spec.SetField(entarchived.FieldSignedBy, field.TypeBytes, e)
 	}
 	if _u.mutation.SignedByCleared() {
-		_spec.ClearField(archived.FieldSignedBy, field.TypeBytes)
+		_spec.ClearField(entarchived.FieldSignedBy, field.TypeBytes)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Archived{config: _u.config}
@@ -633,7 +633,7 @@ func (_u *ArchivedUpdateOne) sqlSave(ctx context.Context) (_node *Archived, err 
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{archived.Label}
+			err = &NotFoundError{entarchived.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

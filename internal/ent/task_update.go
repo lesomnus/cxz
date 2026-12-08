@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/task"
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -237,7 +237,7 @@ func (_u *TaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(task.Table, task.Columns, sqlgraph.NewFieldSpec(task.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(enttask.Table, enttask.Columns, sqlgraph.NewFieldSpec(enttask.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -246,84 +246,84 @@ func (_u *TaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(task.FieldAlias, field.TypeString, value)
+		_spec.SetField(enttask.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldAlias); ok {
-		_spec.SetField(task.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldAlias); ok {
+		_spec.SetField(enttask.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(task.FieldName, field.TypeString, value)
+		_spec.SetField(enttask.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldName); ok {
-		_spec.SetField(task.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldName); ok {
+		_spec.SetField(enttask.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(task.FieldDesc, field.TypeString, value)
+		_spec.SetField(enttask.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldDesc); ok {
-		_spec.SetField(task.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldDesc); ok {
+		_spec.SetField(enttask.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(task.FieldLabels, field.TypeJson, value)
+		_spec.SetField(enttask.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldLabels); ok {
-		_spec.SetField(task.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldLabels); ok {
+		_spec.SetField(enttask.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(task.FieldLabels, field.TypeJson)
+		_spec.ClearField(enttask.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(task.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldDateUpdated); ok {
-		_spec.SetField(task.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldDateUpdated); ok {
+		_spec.SetField(enttask.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(task.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldDateErased); ok {
-		_spec.SetField(task.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldDateErased); ok {
+		_spec.SetField(enttask.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(task.FieldDateErased, field.TypeTime)
+		_spec.ClearField(enttask.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(task.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(enttask.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(task.FieldStatus, field.TypeInt32, value)
+		_spec.SetField(enttask.FieldStatus, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldStatus); ok {
-		_spec.SetField(task.FieldStatus, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldStatus); ok {
+		_spec.SetField(enttask.FieldStatus, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
-		_spec.AddField(task.FieldStatus, field.TypeInt32, value)
+		_spec.AddField(enttask.FieldStatus, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Priority(); ok {
-		_spec.SetField(task.FieldPriority, field.TypeInt32, value)
+		_spec.SetField(enttask.FieldPriority, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldPriority); ok {
-		_spec.SetField(task.FieldPriority, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldPriority); ok {
+		_spec.SetField(enttask.FieldPriority, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedPriority(); ok {
-		_spec.AddField(task.FieldPriority, field.TypeInt32, value)
+		_spec.AddField(enttask.FieldPriority, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Assignee(); ok {
-		_spec.SetField(task.FieldAssignee, field.TypeString, value)
+		_spec.SetField(enttask.FieldAssignee, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldAssignee); ok {
-		_spec.SetField(task.FieldAssignee, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldAssignee); ok {
+		_spec.SetField(enttask.FieldAssignee, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.AssigneeRun(); ok {
-		_spec.SetField(task.FieldAssigneeRun, field.TypeString, value)
+		_spec.SetField(enttask.FieldAssigneeRun, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldAssigneeRun); ok {
-		_spec.SetField(task.FieldAssigneeRun, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldAssigneeRun); ok {
+		_spec.SetField(enttask.FieldAssigneeRun, field.TypeString, e)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{task.Label}
+			err = &NotFoundError{enttask.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -563,7 +563,7 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(task.Table, task.Columns, sqlgraph.NewFieldSpec(task.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(enttask.Table, enttask.Columns, sqlgraph.NewFieldSpec(enttask.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Task.id" for update`)}
@@ -571,12 +571,12 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, task.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, enttask.FieldId)
 		for _, f := range fields {
-			if !task.ValidColumn(f) {
+			if !enttask.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != task.FieldId {
+			if f != enttask.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -589,79 +589,79 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(task.FieldAlias, field.TypeString, value)
+		_spec.SetField(enttask.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldAlias); ok {
-		_spec.SetField(task.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldAlias); ok {
+		_spec.SetField(enttask.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(task.FieldName, field.TypeString, value)
+		_spec.SetField(enttask.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldName); ok {
-		_spec.SetField(task.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldName); ok {
+		_spec.SetField(enttask.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(task.FieldDesc, field.TypeString, value)
+		_spec.SetField(enttask.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldDesc); ok {
-		_spec.SetField(task.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldDesc); ok {
+		_spec.SetField(enttask.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(task.FieldLabels, field.TypeJson, value)
+		_spec.SetField(enttask.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldLabels); ok {
-		_spec.SetField(task.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldLabels); ok {
+		_spec.SetField(enttask.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(task.FieldLabels, field.TypeJson)
+		_spec.ClearField(enttask.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(task.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldDateUpdated); ok {
-		_spec.SetField(task.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldDateUpdated); ok {
+		_spec.SetField(enttask.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(task.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(enttask.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldDateErased); ok {
-		_spec.SetField(task.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldDateErased); ok {
+		_spec.SetField(enttask.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(task.FieldDateErased, field.TypeTime)
+		_spec.ClearField(enttask.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(task.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(enttask.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(task.FieldStatus, field.TypeInt32, value)
+		_spec.SetField(enttask.FieldStatus, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldStatus); ok {
-		_spec.SetField(task.FieldStatus, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldStatus); ok {
+		_spec.SetField(enttask.FieldStatus, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
-		_spec.AddField(task.FieldStatus, field.TypeInt32, value)
+		_spec.AddField(enttask.FieldStatus, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Priority(); ok {
-		_spec.SetField(task.FieldPriority, field.TypeInt32, value)
+		_spec.SetField(enttask.FieldPriority, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldPriority); ok {
-		_spec.SetField(task.FieldPriority, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldPriority); ok {
+		_spec.SetField(enttask.FieldPriority, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedPriority(); ok {
-		_spec.AddField(task.FieldPriority, field.TypeInt32, value)
+		_spec.AddField(enttask.FieldPriority, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Assignee(); ok {
-		_spec.SetField(task.FieldAssignee, field.TypeString, value)
+		_spec.SetField(enttask.FieldAssignee, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldAssignee); ok {
-		_spec.SetField(task.FieldAssignee, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldAssignee); ok {
+		_spec.SetField(enttask.FieldAssignee, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.AssigneeRun(); ok {
-		_spec.SetField(task.FieldAssigneeRun, field.TypeString, value)
+		_spec.SetField(enttask.FieldAssigneeRun, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(task.FieldAssigneeRun); ok {
-		_spec.SetField(task.FieldAssigneeRun, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(enttask.FieldAssigneeRun); ok {
+		_spec.SetField(enttask.FieldAssigneeRun, field.TypeString, e)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Task{config: _u.config}
@@ -669,7 +669,7 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{task.Label}
+			err = &NotFoundError{enttask.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

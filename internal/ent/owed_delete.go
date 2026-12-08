@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/owed"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entowed "github.com/lesomnus/cxz/internal/ent/owed"
 )
 
 // OwedDelete is the builder for deleting a Owed entity.
@@ -40,7 +41,7 @@ func (_d *OwedDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *OwedDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(owed.Table, sqlgraph.NewFieldSpec(owed.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entowed.Table, sqlgraph.NewFieldSpec(entowed.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *OwedDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{owed.Label}
+		return &NotFoundError{entowed.Label}
 	default:
 		return nil
 	}

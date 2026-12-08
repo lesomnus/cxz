@@ -7,6 +7,7 @@ package cxz;
 
 import "cxz/operator.proto";
 import "google/protobuf/timestamp.proto";
+import "orm.proto";
 
 option go_package = "github.com/lesomnus/cxz/resource";
 
@@ -18,7 +19,9 @@ service OperatorService {
 }
 
 message OperatorAddRequest {
-	bytes id = 1;
+	bytes id = 1 [
+		(orm.field) = {type: TYPE_UUID}
+	];
 	string alias = 4 [
 		features.field_presence = IMPLICIT
 	];
@@ -27,7 +30,9 @@ message OperatorAddRequest {
 
 message OperatorRef {
 	oneof key {
-		bytes id = 1;
+		bytes id = 1 [
+			(orm.field) = {type: TYPE_UUID}
+		];
 		string alias = 4;
 	}
 }

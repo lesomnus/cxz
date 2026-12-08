@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/access"
+	entaccess "github.com/lesomnus/cxz/internal/ent/access"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -153,8 +153,8 @@ func (_c *AccessCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *AccessCreate) defaults() {
 	if _, ok := _c.mutation.Domain(); !ok {
-		if _, ok := _c.mutation.FieldExpr(access.FieldDomain); !ok {
-			v := access.DefaultDomain
+		if _, ok := _c.mutation.FieldExpr(entaccess.FieldDomain); !ok {
+			v := entaccess.DefaultDomain
 			_c.mutation.SetDomain(v)
 		}
 	}
@@ -225,11 +225,11 @@ func (_c *AccessCreate) sqlSave(ctx context.Context) (*Access, error) {
 func (_c *AccessCreate) createSpec() (*Access, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Access{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(access.Table, sqlgraph.NewFieldSpec(access.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entaccess.Table, sqlgraph.NewFieldSpec(entaccess.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Access{config: _c.config}
-		_spec.Returning = access.Columns
+		_spec.Returning = entaccess.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -244,51 +244,51 @@ func (_c *AccessCreate) createSpec() (*Access, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.TenantId(); ok {
-		_spec.SetField(access.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldTenantId, field.TypeUuid, value)
 		_node.TenantId = value
 	}
 	if value, ok := _c.mutation.ActorId(); ok {
-		_spec.SetField(access.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldActorId, field.TypeUuid, value)
 		_node.ActorId = value
 	}
 	if value, ok := _c.mutation.TraceId(); ok {
-		_spec.SetField(access.FieldTraceId, field.TypeBytes, value)
+		_spec.SetField(entaccess.FieldTraceId, field.TypeBytes, value)
 		_node.TraceId = value
 	}
 	if value, ok := _c.mutation.Action(); ok {
-		_spec.SetField(access.FieldAction, field.TypeString, value)
+		_spec.SetField(entaccess.FieldAction, field.TypeString, value)
 		_node.Action = value
 	}
 	if value, ok := _c.mutation.Kind(); ok {
-		_spec.SetField(access.FieldKind, field.TypeString, value)
+		_spec.SetField(entaccess.FieldKind, field.TypeString, value)
 		_node.Kind = value
 	}
 	if value, ok := _c.mutation.Result(); ok {
-		_spec.SetField(access.FieldResult, field.TypeString, value)
+		_spec.SetField(entaccess.FieldResult, field.TypeString, value)
 		_node.Result = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(access.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entaccess.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.ActorTenantId(); ok {
-		_spec.SetField(access.FieldActorTenantId, field.TypeUuid, value)
+		_spec.SetField(entaccess.FieldActorTenantId, field.TypeUuid, value)
 		_node.ActorTenantId = value
 	}
 	if value, ok := _c.mutation.Value(); ok {
-		_spec.SetField(access.FieldValue, field.TypeBytes, value)
+		_spec.SetField(entaccess.FieldValue, field.TypeBytes, value)
 		_node.Value = value
 	}
 	if value, ok := _c.mutation.Domain(); ok {
-		_spec.SetField(access.FieldDomain, field.TypeUint32, value)
+		_spec.SetField(entaccess.FieldDomain, field.TypeUint32, value)
 		_node.Domain = value
 	}
 	if value, ok := _c.mutation.Subjects(); ok {
-		_spec.SetField(access.FieldSubjects, field.TypeJson, value)
+		_spec.SetField(entaccess.FieldSubjects, field.TypeJson, value)
 		_node.Subjects = value
 	}
 	if value, ok := _c.mutation.SubjectCount(); ok {
-		_spec.SetField(access.FieldSubjectCount, field.TypeUint32, value)
+		_spec.SetField(entaccess.FieldSubjectCount, field.TypeUint32, value)
 		_node.SubjectCount = value
 	}
 	return _node, _spec

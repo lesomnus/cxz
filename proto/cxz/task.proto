@@ -29,7 +29,7 @@ message Task {
   string source_run = 18 [(orm.field) = {immutable: true}];
   uint64 source_seq = 19 [(orm.field) = {immutable: true}];
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
     indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]
   };
   option (payday.entity) = {

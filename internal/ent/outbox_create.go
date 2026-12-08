@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/outbox"
+	entoutbox "github.com/lesomnus/cxz/internal/ent/outbox"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -76,6 +76,18 @@ func (_c *OutboxCreate) SetNillableDateCreated(v *time.Time) *OutboxCreate {
 // SetEvent sets the "event" field.
 func (_c *OutboxCreate) SetEvent(v []byte) *OutboxCreate {
 	_c.mutation.SetEvent(v)
+	return _c
+}
+
+// SetRoutes sets the "routes" field.
+func (_c *OutboxCreate) SetRoutes(v []byte) *OutboxCreate {
+	_c.mutation.SetRoutes(v)
+	return _c
+}
+
+// SetSignal sets the "signal" field.
+func (_c *OutboxCreate) SetSignal(v []byte) *OutboxCreate {
+	_c.mutation.SetSignal(v)
 	return _c
 }
 
@@ -173,11 +185,11 @@ func (_c *OutboxCreate) sqlSave(ctx context.Context) (*Outbox, error) {
 func (_c *OutboxCreate) createSpec() (*Outbox, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Outbox{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(outbox.Table, sqlgraph.NewFieldSpec(outbox.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entoutbox.Table, sqlgraph.NewFieldSpec(entoutbox.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Outbox{config: _c.config}
-		_spec.Returning = outbox.Columns
+		_spec.Returning = entoutbox.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -192,36 +204,44 @@ func (_c *OutboxCreate) createSpec() (*Outbox, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.TenantId(); ok {
-		_spec.SetField(outbox.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldTenantId, field.TypeUuid, value)
 		_node.TenantId = value
 	}
 	if value, ok := _c.mutation.ActorId(); ok {
-		_spec.SetField(outbox.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldActorId, field.TypeUuid, value)
 		_node.ActorId = value
 	}
 	if value, ok := _c.mutation.Method(); ok {
-		_spec.SetField(outbox.FieldMethod, field.TypeString, value)
+		_spec.SetField(entoutbox.FieldMethod, field.TypeString, value)
 		_node.Method = value
 	}
 	if value, ok := _c.mutation.By(); ok {
-		_spec.SetField(outbox.FieldBy, field.TypeString, value)
+		_spec.SetField(entoutbox.FieldBy, field.TypeString, value)
 		_node.By = value
 	}
 	if value, ok := _c.mutation.ObjectId(); ok {
-		_spec.SetField(outbox.FieldObjectId, field.TypeUuid, value)
+		_spec.SetField(entoutbox.FieldObjectId, field.TypeUuid, value)
 		_node.ObjectId = value
 	}
 	if value, ok := _c.mutation.Patch(); ok {
-		_spec.SetField(outbox.FieldPatch, field.TypeBytes, value)
+		_spec.SetField(entoutbox.FieldPatch, field.TypeBytes, value)
 		_node.Patch = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(outbox.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entoutbox.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Event(); ok {
-		_spec.SetField(outbox.FieldEvent, field.TypeBytes, value)
+		_spec.SetField(entoutbox.FieldEvent, field.TypeBytes, value)
 		_node.Event = &value
+	}
+	if value, ok := _c.mutation.Routes(); ok {
+		_spec.SetField(entoutbox.FieldRoutes, field.TypeBytes, value)
+		_node.Routes = &value
+	}
+	if value, ok := _c.mutation.Signal(); ok {
+		_spec.SetField(entoutbox.FieldSignal, field.TypeBytes, value)
+		_node.Signal = &value
 	}
 	return _node, _spec
 }

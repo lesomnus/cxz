@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/ent/connection"
+	entconnection "github.com/lesomnus/cxz/internal/ent/connection"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -172,7 +172,7 @@ func (_u *ConnectionUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Con
 }
 
 func (_u *ConnectionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(connection.Table, connection.Columns, sqlgraph.NewFieldSpec(connection.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entconnection.Table, entconnection.Columns, sqlgraph.NewFieldSpec(entconnection.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -181,57 +181,57 @@ func (_u *ConnectionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(connection.FieldName, field.TypeString, value)
+		_spec.SetField(entconnection.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldName); ok {
-		_spec.SetField(connection.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldName); ok {
+		_spec.SetField(entconnection.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Target(); ok {
-		_spec.SetField(connection.FieldTarget, field.TypeString, value)
+		_spec.SetField(entconnection.FieldTarget, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldTarget); ok {
-		_spec.SetField(connection.FieldTarget, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldTarget); ok {
+		_spec.SetField(entconnection.FieldTarget, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Transport(); ok {
-		_spec.SetField(connection.FieldTransport, field.TypeString, value)
+		_spec.SetField(entconnection.FieldTransport, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldTransport); ok {
-		_spec.SetField(connection.FieldTransport, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldTransport); ok {
+		_spec.SetField(entconnection.FieldTransport, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.IsDefault(); ok {
-		_spec.SetField(connection.FieldIsDefault, field.TypeBool, value)
+		_spec.SetField(entconnection.FieldIsDefault, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldIsDefault); ok {
-		_spec.SetField(connection.FieldIsDefault, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldIsDefault); ok {
+		_spec.SetField(entconnection.FieldIsDefault, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.ReadOnly(); ok {
-		_spec.SetField(connection.FieldReadOnly, field.TypeBool, value)
+		_spec.SetField(entconnection.FieldReadOnly, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldReadOnly); ok {
-		_spec.SetField(connection.FieldReadOnly, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldReadOnly); ok {
+		_spec.SetField(entconnection.FieldReadOnly, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(connection.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldDateUpdated); ok {
-		_spec.SetField(connection.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldDateUpdated); ok {
+		_spec.SetField(entconnection.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(connection.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldDateErased); ok {
-		_spec.SetField(connection.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldDateErased); ok {
+		_spec.SetField(entconnection.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(connection.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entconnection.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(connection.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entconnection.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{connection.Label}
+			err = &NotFoundError{entconnection.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -406,7 +406,7 @@ func (_u *ConnectionUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *
 }
 
 func (_u *ConnectionUpdateOne) sqlSave(ctx context.Context) (_node *Connection, err error) {
-	_spec := sqlgraph.NewUpdateSpec(connection.Table, connection.Columns, sqlgraph.NewFieldSpec(connection.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entconnection.Table, entconnection.Columns, sqlgraph.NewFieldSpec(entconnection.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Connection.id" for update`)}
@@ -414,12 +414,12 @@ func (_u *ConnectionUpdateOne) sqlSave(ctx context.Context) (_node *Connection, 
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, connection.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entconnection.FieldId)
 		for _, f := range fields {
-			if !connection.ValidColumn(f) {
+			if !entconnection.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != connection.FieldId {
+			if f != entconnection.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -432,52 +432,52 @@ func (_u *ConnectionUpdateOne) sqlSave(ctx context.Context) (_node *Connection, 
 		}
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(connection.FieldName, field.TypeString, value)
+		_spec.SetField(entconnection.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldName); ok {
-		_spec.SetField(connection.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldName); ok {
+		_spec.SetField(entconnection.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Target(); ok {
-		_spec.SetField(connection.FieldTarget, field.TypeString, value)
+		_spec.SetField(entconnection.FieldTarget, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldTarget); ok {
-		_spec.SetField(connection.FieldTarget, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldTarget); ok {
+		_spec.SetField(entconnection.FieldTarget, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Transport(); ok {
-		_spec.SetField(connection.FieldTransport, field.TypeString, value)
+		_spec.SetField(entconnection.FieldTransport, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldTransport); ok {
-		_spec.SetField(connection.FieldTransport, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldTransport); ok {
+		_spec.SetField(entconnection.FieldTransport, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.IsDefault(); ok {
-		_spec.SetField(connection.FieldIsDefault, field.TypeBool, value)
+		_spec.SetField(entconnection.FieldIsDefault, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldIsDefault); ok {
-		_spec.SetField(connection.FieldIsDefault, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldIsDefault); ok {
+		_spec.SetField(entconnection.FieldIsDefault, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.ReadOnly(); ok {
-		_spec.SetField(connection.FieldReadOnly, field.TypeBool, value)
+		_spec.SetField(entconnection.FieldReadOnly, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldReadOnly); ok {
-		_spec.SetField(connection.FieldReadOnly, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldReadOnly); ok {
+		_spec.SetField(entconnection.FieldReadOnly, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(connection.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldDateUpdated); ok {
-		_spec.SetField(connection.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldDateUpdated); ok {
+		_spec.SetField(entconnection.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(connection.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(connection.FieldDateErased); ok {
-		_spec.SetField(connection.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entconnection.FieldDateErased); ok {
+		_spec.SetField(entconnection.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(connection.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entconnection.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(connection.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entconnection.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Connection{config: _u.config}
@@ -485,7 +485,7 @@ func (_u *ConnectionUpdateOne) sqlSave(ctx context.Context) (_node *Connection, 
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{connection.Label}
+			err = &NotFoundError{entconnection.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
