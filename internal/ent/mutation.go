@@ -33,6 +33,7 @@ import (
 	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	enttenant "github.com/lesomnus/cxz/internal/ent/tenant"
 	"github.com/lesomnus/cxz/resource"
+	"github.com/lesomnus/payday/pdpb"
 	"github.com/protobuf-orm/ent"
 )
 
@@ -5138,6 +5139,40 @@ func (m *SkillMutation) OldEnabled(ctx context.Context) (v bool, err error) {
 	return oldValue.Enabled, nil
 }
 
+// OldSource returns the old "source" field's value of the Skill entity.
+// If the Skill object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillMutation) OldSource(ctx context.Context) (v *pdpb.Asset, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldSource requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// OldSourcePath returns the old "source_path" field's value of the Skill entity.
+// If the Skill object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillMutation) OldSourcePath(ctx context.Context) (v string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldSourcePath is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldSourcePath requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourcePath: %w", err)
+	}
+	return oldValue.SourcePath, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the Skill entity.
 // If the Skill object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -5202,6 +5237,10 @@ func (m *SkillMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldDigest(ctx)
 	case entskill.FieldEnabled:
 		return m.OldEnabled(ctx)
+	case entskill.FieldSource:
+		return m.OldSource(ctx)
+	case entskill.FieldSourcePath:
+		return m.OldSourcePath(ctx)
 	case entskill.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entskill.FieldDateErased:

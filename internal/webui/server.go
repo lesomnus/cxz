@@ -153,6 +153,9 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 	mux.Handle("/terminal/", &terminalProxy{client: resource.NewProjectServiceClient(conn)})
 	mux.Handle("/login/", &loginProxy{client: resource.NewProjectServiceClient(conn)})
 	mux.Handle("/attachments/", &attachmentRoute{raw: rpc})
+	// A skill's archive, which its source refers to relative to the
+	// connection; the Manager serves it beside its RPCs.
+	mux.Handle("/skill-archives/", rpc)
 	mux.Handle("/rpc-stream/", &rpcStreamProxy{rpc: rpc})
 	configuration := c.ConfigurationEditor
 	if configuration == nil {
@@ -259,7 +262,7 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if pdweb.Rpc(r) || strings.HasPrefix(r.URL.Path, "/cxz.") || strings.HasPrefix(r.URL.Path, "/editor/") || strings.HasPrefix(r.URL.Path, "/terminal/") || strings.HasPrefix(r.URL.Path, "/login/") || strings.HasPrefix(r.URL.Path, "/attachments/") || strings.HasPrefix(r.URL.Path, "/rpc-stream/") || strings.HasPrefix(r.URL.Path, configeditor.Prefix) || r.URL.Path == "/auth/status" {
+		if pdweb.Rpc(r) || strings.HasPrefix(r.URL.Path, "/cxz.") || strings.HasPrefix(r.URL.Path, "/editor/") || strings.HasPrefix(r.URL.Path, "/terminal/") || strings.HasPrefix(r.URL.Path, "/login/") || strings.HasPrefix(r.URL.Path, "/attachments/") || strings.HasPrefix(r.URL.Path, "/skill-archives/") || strings.HasPrefix(r.URL.Path, "/rpc-stream/") || strings.HasPrefix(r.URL.Path, configeditor.Prefix) || r.URL.Path == "/auth/status" {
 			c, err := r.Cookie(cookieName)
 			if err != nil {
 				http.Error(w, "sign in required", http.StatusUnauthorized)

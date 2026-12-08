@@ -3,7 +3,9 @@
 package skill
 
 import (
+	"github.com/lesomnus/payday/pdpb"
 	"github.com/protobuf-orm/ent/dialect/sql"
+	"github.com/protobuf-orm/ent/schema/field"
 )
 
 const (
@@ -19,6 +21,10 @@ const (
 	FieldDigest = "digest"
 	// FieldEnabled holds the string denoting the enabled field in the database.
 	FieldEnabled = "enabled"
+	// FieldSource holds the string denoting the source field in the database.
+	FieldSource = "source"
+	// FieldSourcePath holds the string denoting the source_path field in the database.
+	FieldSourcePath = "source_path"
 	// FieldDateUpdated holds the string denoting the date_updated field in the database.
 	FieldDateUpdated = "date_updated"
 	// FieldDateErased holds the string denoting the date_erased field in the database.
@@ -36,6 +42,8 @@ var Columns = []string{
 	FieldDesc,
 	FieldDigest,
 	FieldEnabled,
+	FieldSource,
+	FieldSourcePath,
 	FieldDateUpdated,
 	FieldDateErased,
 	FieldDateCreated,
@@ -50,6 +58,13 @@ func ValidColumn(column string) bool {
 	}
 	return false
 }
+
+var (
+	// ValueScanner of all Skill fields.
+	ValueScanner struct {
+		Source field.TypeValueScanner[*pdpb.Asset]
+	}
+)
 
 // OrderOption defines the ordering options for the Skill queries.
 type OrderOption func(*sql.Selector)
@@ -77,6 +92,11 @@ func ByDigest(opts ...sql.OrderTermOption) OrderOption {
 // ByEnabled orders the results by the enabled field.
 func ByEnabled(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEnabled, opts...).ToFunc()
+}
+
+// BySourcePath orders the results by the source_path field.
+func BySourcePath(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSourcePath, opts...).ToFunc()
 }
 
 // ByDateUpdated orders the results by the date_updated field.

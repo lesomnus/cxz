@@ -3,6 +3,9 @@ modules:
   - path: proto
     excludes:
       - proto/ext
+  # payday.Asset until lesomnus/payday#409 is on buf.build/payday/payday:dev.
+  # Remove this module and the directory then: the two would define one file.
+  - path: proto-pending
 deps:
   - buf.build/payday/payday:dev
   - buf.build/orm/orm

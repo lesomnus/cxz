@@ -7,7 +7,7 @@
 package resource
 
 import (
-	_ "github.com/lesomnus/payday/pdpb"
+	pdpb "github.com/lesomnus/payday/pdpb"
 	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -38,6 +38,8 @@ type Skill struct {
 	xxx_hidden_Desc        string                 `protobuf:"bytes,6,opt,name=desc"`
 	xxx_hidden_Digest      string                 `protobuf:"bytes,8,opt,name=digest"`
 	xxx_hidden_Enabled     bool                   `protobuf:"varint,9,opt,name=enabled"`
+	xxx_hidden_Source      *pdpb.Asset            `protobuf:"bytes,10,opt,name=source"`
+	xxx_hidden_SourcePath  string                 `protobuf:"bytes,11,opt,name=source_path,json=sourcePath"`
 	xxx_hidden_DateUpdated *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
@@ -105,6 +107,20 @@ func (x *Skill) GetEnabled() bool {
 	return false
 }
 
+func (x *Skill) GetSource() *pdpb.Asset {
+	if x != nil {
+		return x.xxx_hidden_Source
+	}
+	return nil
+}
+
+func (x *Skill) GetSourcePath() string {
+	if x != nil {
+		return x.xxx_hidden_SourcePath
+	}
+	return ""
+}
+
 func (x *Skill) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -149,6 +165,14 @@ func (x *Skill) SetEnabled(v bool) {
 	x.xxx_hidden_Enabled = v
 }
 
+func (x *Skill) SetSource(v *pdpb.Asset) {
+	x.xxx_hidden_Source = v
+}
+
+func (x *Skill) SetSourcePath(v string) {
+	x.xxx_hidden_SourcePath = v
+}
+
 func (x *Skill) SetDateUpdated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateUpdated = v
 }
@@ -159,6 +183,13 @@ func (x *Skill) SetDateErased(v *timestamppb.Timestamp) {
 
 func (x *Skill) SetDateCreated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateCreated = v
+}
+
+func (x *Skill) HasSource() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Source != nil
 }
 
 func (x *Skill) HasDateUpdated() bool {
@@ -180,6 +211,10 @@ func (x *Skill) HasDateCreated() bool {
 		return false
 	}
 	return x.xxx_hidden_DateCreated != nil
+}
+
+func (x *Skill) ClearSource() {
+	x.xxx_hidden_Source = nil
 }
 
 func (x *Skill) ClearDateUpdated() {
@@ -209,7 +244,15 @@ type Skill_builder struct {
 	// The installation's default for every project that has not decided.
 	// A new skill starts off: its name and description reach every session's
 	// context whether it is used or not.
-	Enabled     bool
+	Enabled bool
+	// Where the contents came from, as this installation keeps them: given as
+	// the bytes or a URL to add or replace a skill, answered as a ref to the
+	// manager's own copy. See payday.Asset.
+	Source *pdpb.Asset
+	// The skill's directory inside the source archive, slash-separated; empty
+	// when the archive's root is the skill. One archive can hold many skills
+	// (skills/<name>/SKILL.md), each added by its own path.
+	SourcePath  string
 	DateUpdated *timestamppb.Timestamp
 	DateErased  *timestamppb.Timestamp
 	DateCreated *timestamppb.Timestamp
@@ -224,6 +267,8 @@ func (b0 Skill_builder) Build() *Skill {
 	x.xxx_hidden_Desc = b.Desc
 	x.xxx_hidden_Digest = b.Digest
 	x.xxx_hidden_Enabled = b.Enabled
+	x.xxx_hidden_Source = b.Source
+	x.xxx_hidden_SourcePath = b.SourcePath
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateErased = b.DateErased
 	x.xxx_hidden_DateCreated = b.DateCreated
@@ -462,13 +507,17 @@ var File_cxz_skill_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_proto_rawDesc = "" +
 	"\n" +
-	"\x0fcxz/skill.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x11cxz/project.proto\x1a\x11cxz/session.proto\"\xbb\x03\n" +
+	"\x0fcxz/skill.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12payday/asset.proto\x1a\x11cxz/project.proto\x1a\x11cxz/session.proto\"\x83\x04\n" +
 	"\x05Skill\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x04name\x18\x05 \x01(\tB\b\xea\x82\x16\x040\x01@\x01R\x04name\x12\x12\n" +
 	"\x04desc\x18\x06 \x01(\tR\x04desc\x12\x16\n" +
 	"\x06digest\x18\b \x01(\tR\x06digest\x12\x18\n" +
-	"\aenabled\x18\t \x01(\bR\aenabled\x12F\n" +
+	"\aenabled\x18\t \x01(\bR\aenabled\x12%\n" +
+	"\x06source\x18\n" +
+	" \x01(\v2\r.payday.AssetR\x06source\x12\x1f\n" +
+	"\vsource_path\x18\v \x01(\tR\n" +
+	"sourcePath\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +
@@ -508,25 +557,27 @@ var file_cxz_skill_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_cxz_skill_proto_goTypes = []any{
 	(*Skill)(nil),                 // 0: cxz.Skill
 	(*SkillActivation)(nil),       // 1: cxz.SkillActivation
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
-	(*Project)(nil),               // 3: cxz.Project
-	(*Session)(nil),               // 4: cxz.Session
+	(*pdpb.Asset)(nil),            // 2: payday.Asset
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(*Project)(nil),               // 4: cxz.Project
+	(*Session)(nil),               // 5: cxz.Session
 }
 var file_cxz_skill_proto_depIdxs = []int32{
-	2, // 0: cxz.Skill.date_updated:type_name -> google.protobuf.Timestamp
-	2, // 1: cxz.Skill.date_erased:type_name -> google.protobuf.Timestamp
-	2, // 2: cxz.Skill.date_created:type_name -> google.protobuf.Timestamp
-	0, // 3: cxz.SkillActivation.skill:type_name -> cxz.Skill
-	3, // 4: cxz.SkillActivation.project:type_name -> cxz.Project
-	4, // 5: cxz.SkillActivation.session:type_name -> cxz.Session
-	2, // 6: cxz.SkillActivation.date_updated:type_name -> google.protobuf.Timestamp
-	2, // 7: cxz.SkillActivation.date_erased:type_name -> google.protobuf.Timestamp
-	2, // 8: cxz.SkillActivation.date_created:type_name -> google.protobuf.Timestamp
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	2,  // 0: cxz.Skill.source:type_name -> payday.Asset
+	3,  // 1: cxz.Skill.date_updated:type_name -> google.protobuf.Timestamp
+	3,  // 2: cxz.Skill.date_erased:type_name -> google.protobuf.Timestamp
+	3,  // 3: cxz.Skill.date_created:type_name -> google.protobuf.Timestamp
+	0,  // 4: cxz.SkillActivation.skill:type_name -> cxz.Skill
+	4,  // 5: cxz.SkillActivation.project:type_name -> cxz.Project
+	5,  // 6: cxz.SkillActivation.session:type_name -> cxz.Session
+	3,  // 7: cxz.SkillActivation.date_updated:type_name -> google.protobuf.Timestamp
+	3,  // 8: cxz.SkillActivation.date_erased:type_name -> google.protobuf.Timestamp
+	3,  // 9: cxz.SkillActivation.date_created:type_name -> google.protobuf.Timestamp
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_cxz_skill_proto_init() }

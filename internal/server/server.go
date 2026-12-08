@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/cxz/internal/maintenance"
 	"github.com/lesomnus/cxz/internal/mcpruntime"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -405,8 +406,10 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 	registerInstallation(g, resources)
 	if os.Getenv("CXZ_PROJECT_ID") == "" {
 		layer, _ := resource.Find[lifecycle.Layer](resources)
-		uploads := attachmenthttp.Handler{Uploader: attachmenthttp.Guard(layer, versionpin.Stream(root), s.updateGate.Stream)}
-		closeWeb, err := transport.StartConnect(ctx, root, g, uploads)
+		raw := http.NewServeMux()
+		raw.Handle(attachmenthttp.Prefix, attachmenthttp.Handler{Uploader: attachmenthttp.Guard(layer, versionpin.Stream(root), s.updateGate.Stream)})
+		raw.Handle(lifecycle.SkillArchivePrefix, lifecycle.SkillArchives(resources.Skill()))
+		closeWeb, err := transport.StartConnect(ctx, root, g, raw)
 		if err != nil {
 			return fmt.Errorf("Manager Connect listener: %w", err)
 		}

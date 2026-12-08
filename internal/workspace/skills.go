@@ -55,7 +55,7 @@ func (m *Manager) skillScope(ctx context.Context, project, session string) (skil
 }
 
 func skillRecord(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated}
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated, ArchiveDigest: s.Archive, ArchiveSize: s.ArchiveSize}
 }
 
 func activationRecord(a skillconfig.Activation) *api.SkillActivationRecord {
@@ -80,6 +80,9 @@ func (m *Manager) ListSkills(ctx context.Context, _ *api.Empty) (*api.SkillRecor
 }
 
 func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
+	if len(r.Archive) > 0 || r.ArchiveUrl != "" {
+		return nil, fmt.Errorf("an archive is unpacked by the resource API; the manager stores files")
+	}
 	files := make([]skillconfig.File, 0, len(r.Files))
 	for _, f := range r.Files {
 		files = append(files, skillconfig.File{Path: f.Path, Data: f.Data, Executable: f.Executable})

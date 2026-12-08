@@ -7,6 +7,7 @@ import "cxz/skill.proto";
 import "google/protobuf/timestamp.proto";
 import "orm.proto";
 import "patch/patch.proto";
+import "payday/asset.proto";
 
 option go_package = "github.com/lesomnus/cxz/resource";
 
@@ -43,8 +44,10 @@ service SkillService {
   // once in that first message and once as a change that happened while it was
   // being read -- and that is harmless, since each is the whole row.
   rpc Watch(SkillWatchRequest) returns (stream SkillWatchResponse);
-  // The contents, read back whole.
-  rpc Download(SkillRef) returns (SkillContent);
+  // The contents, as the bytes of the archive the skill's source refers to:
+  // for a client that reaches the manager by RPC alone and so cannot follow
+  // the source's URL.
+  rpc Download(SkillRef) returns (payday.Asset);
   // Every skill, and whether the scope sees it, with whose decision that is.
   rpc Resolve(SkillResolveRequest) returns (SkillResolution);
 }
@@ -90,15 +93,9 @@ message SkillAddRequest {
   string desc = 6 [features.field_presence = IMPLICIT];
   string digest = 8 [features.field_presence = IMPLICIT];
   bool enabled = 9 [features.field_presence = IMPLICIT];
+  payday.Asset source = 10;
+  string source_path = 11 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp date_created = 15;
-  repeated SkillFile files = 100;
-}
-
-// A file of a skill: path is relative to the skill's directory, slash-separated.
-message SkillFile {
-  string path = 1;
-  bytes data = 2;
-  bool executable = 3;
 }
 
 message SkillGetRequest {
@@ -119,6 +116,8 @@ message SkillSelect {
   bool desc = 6;
   bool digest = 8;
   bool enabled = 9;
+  bool source = 10;
+  bool source_path = 11;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -129,6 +128,13 @@ message SkillPatchRequest {
   string desc = 12;
   string digest = 16;
   bool enabled = 18;
+  payday.Asset source = 20;
+  // Clear source instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and source clears.
+  bool source_null = 21;
+  string source_path = 22;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.
@@ -143,7 +149,6 @@ message SkillPatchRequest {
   // refused rather than assumed, because an unset field cannot be told
   // apart from a caller who never considered locking at all.
   bool date_updated_force = 27;
-  repeated SkillFile files = 100;
 }
 
 message SkillApplyRequest {
@@ -259,11 +264,6 @@ message SkillWatchItem {
   // Empty in the first message, which is not something anybody asked for -- it
   // is what is already there.
   string action = 3 [features.field_presence = IMPLICIT];
-}
-
-message SkillContent {
-  string digest = 1;
-  repeated SkillFile files = 2;
 }
 
 // What one scope sees: the installation's defaults (neither set), a project's,

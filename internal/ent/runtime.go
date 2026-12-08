@@ -9,7 +9,9 @@ import (
 	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/lesomnus/cxz/internal/ent/schema"
 	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/lesomnus/cxz/resource"
+	"github.com/lesomnus/payday/pdpb"
 
 	"github.com/protobuf-orm/ent/schema/field"
 )
@@ -46,4 +48,9 @@ func init() {
 	// sessionDescStatus is the schema descriptor for status field.
 	sessionDescStatus := sessionFields[11].Descriptor()
 	entsession.ValueScanner.Status = sessionDescStatus.ValueScanner.(field.TypeValueScanner[*resource.SessionStatus])
+	skillFields := schema.Skill{}.Fields()
+	_ = skillFields
+	// skillDescSource is the schema descriptor for source field.
+	skillDescSource := skillFields[5].Descriptor()
+	entskill.ValueScanner.Source = skillDescSource.ValueScanner.(field.TypeValueScanner[*pdpb.Asset])
 }

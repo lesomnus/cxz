@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/filemap"
 )
 
@@ -212,6 +213,10 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 	if err != nil {
 		return Skill{}, false, err
 	}
+	archive, err := Pack(files)
+	if err != nil {
+		return Skill{}, false, err
+	}
 	var out Skill
 	created := false
 	err = edit(root, func(c *Config) error {
@@ -229,6 +234,7 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 			created = true
 		}
 		out.Description, out.Digest, out.Updated = s.Description, Digest(files), t
+		out.Archive, out.ArchiveSize = ArchiveDigest(archive), int64(len(archive))
 		c.Skills[name] = out
 		return nil
 	})
@@ -254,6 +260,16 @@ func Get(root, name string) ([]File, string, error) {
 	return files, Digest(files), nil
 }
 
+// stamp sets what a record says of its contents.
+func stamp(s *Skill, files []File) error {
+	archive, err := Pack(files)
+	if err != nil {
+		return err
+	}
+	s.Digest, s.Archive, s.ArchiveSize = Digest(files), ArchiveDigest(archive), int64(len(archive))
+	return nil
+}
+
 // MigrateLegacy copies registered skills that are only in the share directory
 // into the library, once, so delivery reads one place. It reports the names it
 // could not bring in; they stay registered and are not delivered until they are
@@ -267,11 +283,12 @@ func MigrateLegacy(root string) ([]string, error) {
 	changed := false
 	for name, s := range c.Skills {
 		if _, err := os.Stat(filepath.Join(Library(root), name)); err == nil {
-			if s.Digest == "" {
+			if s.Digest == "" || s.Archive == "" {
 				if files, err := readDir(filepath.Join(Library(root), name)); err == nil {
-					s.Digest = Digest(files)
-					c.Skills[name] = s
-					changed = true
+					if err = stamp(&s, files); err == nil {
+						c.Skills[name] = s
+						changed = true
+					}
 				}
 			}
 			continue
@@ -282,11 +299,13 @@ func MigrateLegacy(root string) ([]string, error) {
 				err = writeSkill(root, name, files)
 			}
 		}
+		if err == nil {
+			err = stamp(&s, files)
+		}
 		if err != nil {
 			failed = append(failed, name)
 			continue
 		}
-		s.Digest = Digest(files)
 		c.Skills[name] = s
 		changed = true
 	}
@@ -297,4 +316,28 @@ func MigrateLegacy(root string) ([]string, error) {
 	}
 	sort.Strings(failed)
 	return failed, nil
+}
+
+// DeclaredName is the name a skill's SKILL.md gives itself, for a skill added
+// without one: the name has to match it anyway.
+func DeclaredName(files []File) (string, error) {
+	for _, f := range files {
+		if f.Path != "SKILL.md" {
+			continue
+		}
+		text := strings.ReplaceAll(string(f.Data), "\r\n", "\n")
+		end := strings.Index(strings.TrimPrefix(text, "---\n"), "\n---")
+		if !strings.HasPrefix(text, "---\n") || end < 0 {
+			return "", fmt.Errorf("SKILL.md must begin with YAML frontmatter")
+		}
+		var v frontmatter
+		if err := yaml.Unmarshal([]byte(text[4:4+end]), &v); err != nil {
+			return "", err
+		}
+		if v.Name == "" {
+			return "", fmt.Errorf("SKILL.md declares no name")
+		}
+		return v.Name, nil
+	}
+	return "", fmt.Errorf("the skill has no SKILL.md")
 }

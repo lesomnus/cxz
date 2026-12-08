@@ -20,8 +20,8 @@ import (
 
 // relayHandler puts a relay's calls and its file bodies on one listener.
 //
-// Both are HTTP/2, so there is nothing to add but a route: `/attachments/` is
-// forwarded to the Manager's own raw endpoint, and everything else is the same
+// Both are HTTP/2, so there is nothing to add but a route: the Manager's own
+// raw endpoints (RawPrefixes -- attachments, skill archives) are forwarded to it, and everything else is the same
 // transparent gRPC proxy as before -- a *grpc.Server is an http.Handler, so it
 // keeps forwarding methods it does not know, which is what lets a relay serve a
 // client newer than itself.
@@ -30,7 +30,10 @@ import (
 // is the cost this exists to remove.
 func relayHandler(g *grpc.Server, root string, authorize func(*http.Request) error) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle(attachmenthttp.Prefix, attachmentRelay(root, authorize))
+	raw := attachmentRelay(root, authorize)
+	for _, prefix := range RawPrefixes {
+		mux.Handle(prefix, raw)
+	}
 	mux.Handle("/", g)
 	return mux
 }

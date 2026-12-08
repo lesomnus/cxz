@@ -10,6 +10,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	"github.com/lesomnus/payday/pdpb"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -67,6 +68,32 @@ func (_u *SkillUpdate) SetEnabled(v bool) *SkillUpdate {
 func (_u *SkillUpdate) SetNillableEnabled(v *bool) *SkillUpdate {
 	if v != nil {
 		_u.SetEnabled(*v)
+	}
+	return _u
+}
+
+// SetSource sets the "source" field.
+func (_u *SkillUpdate) SetSource(v *pdpb.Asset) *SkillUpdate {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// ClearSource clears the value of the "source" field.
+func (_u *SkillUpdate) ClearSource() *SkillUpdate {
+	_u.mutation.ClearSource()
+	return _u
+}
+
+// SetSourcePath sets the "source_path" field.
+func (_u *SkillUpdate) SetSourcePath(v string) *SkillUpdate {
+	_u.mutation.SetSourcePath(v)
+	return _u
+}
+
+// SetNillableSourcePath sets the "source_path" field if the given value is not nil.
+func (_u *SkillUpdate) SetNillableSourcePath(v *string) *SkillUpdate {
+	if v != nil {
+		_u.SetSourcePath(*v)
 	}
 	return _u
 }
@@ -170,6 +197,28 @@ func (_u *SkillUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if e, ok := _u.mutation.FieldExpr(entskill.FieldEnabled); ok {
 		_spec.SetField(entskill.FieldEnabled, field.TypeBool, e)
 	}
+	if value, ok := _u.mutation.Source(); ok {
+		vv, err := entskill.ValueScanner.Source.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entskill.FieldSource, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSource); ok {
+		_spec.SetField(entskill.FieldSource, field.TypeJson, e)
+	}
+	if _u.mutation.SourceCleared() {
+		_spec.ClearField(entskill.FieldSource, field.TypeJson)
+	}
+	if value, ok := _u.mutation.SourcePath(); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSourcePath); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, e)
+	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 	}
@@ -248,6 +297,32 @@ func (_u *SkillUpdateOne) SetEnabled(v bool) *SkillUpdateOne {
 func (_u *SkillUpdateOne) SetNillableEnabled(v *bool) *SkillUpdateOne {
 	if v != nil {
 		_u.SetEnabled(*v)
+	}
+	return _u
+}
+
+// SetSource sets the "source" field.
+func (_u *SkillUpdateOne) SetSource(v *pdpb.Asset) *SkillUpdateOne {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// ClearSource clears the value of the "source" field.
+func (_u *SkillUpdateOne) ClearSource() *SkillUpdateOne {
+	_u.mutation.ClearSource()
+	return _u
+}
+
+// SetSourcePath sets the "source_path" field.
+func (_u *SkillUpdateOne) SetSourcePath(v string) *SkillUpdateOne {
+	_u.mutation.SetSourcePath(v)
+	return _u
+}
+
+// SetNillableSourcePath sets the "source_path" field if the given value is not nil.
+func (_u *SkillUpdateOne) SetNillableSourcePath(v *string) *SkillUpdateOne {
+	if v != nil {
+		_u.SetSourcePath(*v)
 	}
 	return _u
 }
@@ -380,6 +455,28 @@ func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error)
 	}
 	if e, ok := _u.mutation.FieldExpr(entskill.FieldEnabled); ok {
 		_spec.SetField(entskill.FieldEnabled, field.TypeBool, e)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		vv, err := entskill.ValueScanner.Source.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entskill.FieldSource, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSource); ok {
+		_spec.SetField(entskill.FieldSource, field.TypeJson, e)
+	}
+	if _u.mutation.SourceCleared() {
+		_spec.ClearField(entskill.FieldSource, field.TypeJson)
+	}
+	if value, ok := _u.mutation.SourcePath(); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSourcePath); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)

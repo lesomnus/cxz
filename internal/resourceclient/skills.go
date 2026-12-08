@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/projectref"
+	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
-	"github.com/google/uuid"
+	"github.com/lesomnus/payday/pdpb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -20,6 +22,7 @@ func skillRecordOf(v *resource.Skill) *api.SkillRecord {
 	return &api.SkillRecord{
 		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(),
 		CreatedMs: v.GetDateCreated().AsTime().UnixMilli(), UpdatedMs: v.GetDateUpdated().AsTime().UnixMilli(),
+		ArchiveDigest: v.GetSource().GetRef().GetDigest(), ArchiveSize: v.GetSource().GetRef().GetSize(),
 	}
 }
 
@@ -86,24 +89,53 @@ func (c *Client) listActivations(ctx context.Context, opts ...grpc.CallOption) (
 	}
 }
 
-// PutSkill adds a skill, or replaces the contents of the one of that name.
-func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillPutReply, error) {
-	files := make([]*resource.SkillFile, 0, len(r.Files))
-	for _, f := range r.Files {
-		files = append(files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
+// skillSource is what a put sends as the skill's source: files are packed and
+// sent as the archive's bytes, as an archive is, and a URL is passed on for the
+// manager to fetch.
+func skillSource(r *api.SkillPutInput) (*pdpb.Asset, error) {
+	switch {
+	case r.ArchiveUrl != "":
+		return pdpb.Asset_builder{Ref: pdpb.Asset_Ref_builder{Url: r.ArchiveUrl, Digest: r.ArchiveDigest}.Build()}.Build(), nil
+	case len(r.Archive) > 0:
+		return pdpb.Asset_builder{Embedded: r.Archive}.Build(), nil
 	}
-	_, err := c.skills.Get(ctx, resource.SkillGetRequest_builder{Ref: skillName(r.Name)}.Build(), opts...)
-	if status.Code(err) == codes.NotFound {
-		v, err := c.skills.Add(ctx, resource.SkillAddRequest_builder{Name: r.Name, Files: files}.Build(), opts...)
+	files := make([]skillconfig.File, 0, len(r.Files))
+	for _, f := range r.Files {
+		files = append(files, skillconfig.File{Path: f.Path, Data: f.Data, Executable: f.Executable})
+	}
+	b, err := skillconfig.Pack(files)
+	if err != nil {
+		return nil, err
+	}
+	return pdpb.Asset_builder{Embedded: b}.Build(), nil
+}
+
+// PutSkill adds a skill, or replaces the contents of the one of that name. A
+// put without a name is an Add, named by what the skill declares: which skill
+// it replaces is not known until the manager has read it.
+func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillPutReply, error) {
+	source, err := skillSource(r)
+	if err != nil {
+		return nil, err
+	}
+	add := func() (*api.SkillPutReply, error) {
+		v, err := c.skills.Add(ctx, resource.SkillAddRequest_builder{Name: r.Name, Source: source, SourcePath: r.ArchivePath}.Build(), opts...)
 		if err != nil {
 			return nil, err
 		}
 		return &api.SkillPutReply{Skill: skillRecordOf(v), Created: true}, nil
 	}
+	if r.Name == "" {
+		return add()
+	}
+	_, err = c.skills.Get(ctx, resource.SkillGetRequest_builder{Ref: skillName(r.Name)}.Build(), opts...)
+	if status.Code(err) == codes.NotFound {
+		return add()
+	}
 	if err != nil {
 		return nil, err
 	}
-	v, err := c.skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: skillName(r.Name), Files: files, DateUpdatedForce: ptr(true)}.Build(), opts...)
+	v, err := c.skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: skillName(r.Name), Source: source, SourcePath: &r.ArchivePath, DateUpdatedForce: ptr(true)}.Build(), opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -134,9 +166,13 @@ func (c *Client) GetSkill(ctx context.Context, r *api.SkillGetInput, opts ...grp
 	if err != nil {
 		return nil, err
 	}
-	out := &api.SkillFiles{Name: r.Name, Digest: v.GetDigest()}
-	for _, f := range v.GetFiles() {
-		out.Files = append(out.Files, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
+	files, err := skillconfig.Unpack(v.GetEmbedded(), skillconfig.MediaZip, "")
+	if err != nil {
+		return nil, err
+	}
+	out := &api.SkillFiles{Name: r.Name, Digest: skillconfig.Digest(files)}
+	for _, f := range files {
+		out.Files = append(out.Files, &api.SkillFile{Path: f.Path, Data: f.Data, Executable: f.Executable})
 	}
 	return out, nil
 }

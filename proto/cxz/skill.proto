@@ -3,6 +3,7 @@ package cxz;
 import "google/protobuf/timestamp.proto";
 import "orm.proto";
 import "payday.proto";
+import "payday/asset.proto";
 import "cxz/project.proto";
 import "cxz/session.proto";
 option features.field_presence = IMPLICIT;
@@ -30,6 +31,14 @@ message Skill {
   // A new skill starts off: its name and description reach every session's
   // context whether it is used or not.
   bool enabled = 9;
+  // Where the contents came from, as this installation keeps them: given as
+  // the bytes or a URL to add or replace a skill, answered as a ref to the
+  // manager's own copy. See payday.Asset.
+  payday.Asset source = 10;
+  // The skill's directory inside the source archive, slash-separated; empty
+  // when the archive's root is the skill. One archive can hold many skills
+  // (skills/<name>/SKILL.md), each added by its own path.
+  string source_path = 11;
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];

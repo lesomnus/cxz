@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"time"
@@ -18,7 +19,7 @@ func skillCommand() *xli.Command {
 	c := &xli.Command{Name: "skill", Brief: "Manage the installation's Agent Skills and who sees each one", Handler: xli.OnRun(func(_ context.Context, c *xli.Command, _ xli.Next) error { return c.PrintHelp(c.Writer) })}
 	brief := map[string]string{
 		"list":    "List the library and effective activation",
-		"add":     "Store a skill from a local directory with SKILL.md, replacing one of that name",
+		"add":     "Store a skill from a directory with SKILL.md, a zip or tar.gz, or an https URL to one, replacing one of that name",
 		"get":     "Download a stored skill into a directory",
 		"remove":  "Delete a skill from the library",
 		"enable":  "Enable by default, for one project, or for one session",
@@ -32,12 +33,18 @@ func skillCommand() *xli.Command {
 			flags = append(flags, mcpStringFlag("session", "Session alias or ID: decide for this session within its project", ""))
 		case "get":
 			flags = flg.Flags{mcpStringFlag("to", "Directory to write the skill into (default: ./NAME)", "")}
+		case "add":
+			flags = append(flags,
+				mcpStringFlag("name", "Skill name (default: the directory's, or what an archive's SKILL.md declares)", ""),
+				mcpStringFlag("path", "The skill's directory inside an archive, e.g. skills/review (default: its root)", ""),
+				mcpStringFlag("digest", "sha256:<hex> of the archive a URL answers with; required with a URL", ""),
+			)
 		}
 		command := &xli.Command{Name: op, Brief: brief[op], Flags: flags}
 		if op != "list" {
 			name := "NAME"
 			if op == "add" {
-				name = "PATH"
+				name = "SOURCE"
 			}
 			command.Args = arg.Args{mcpStringArg(name, false)}
 		}
@@ -58,7 +65,7 @@ func skillCommand() *xli.Command {
 			switch c.Name {
 			case "list":
 			case "add":
-				name = arg.MustGet[string](c, "PATH")
+				name = arg.MustGet[string](c, "SOURCE")
 			default:
 				name = arg.MustGet[string](c, "NAME")
 			}
@@ -73,7 +80,13 @@ func skillCommand() *xli.Command {
 			if c.Name == "get" {
 				return getSkill(ctx, c, client, name, to)
 			}
-			reply, message, err := callSkill(ctx, client, c.Name, project, session, name)
+			add := skillAdd{}
+			if c.Name == "add" {
+				add.Name, _ = flg.Get[string](c, "name")
+				add.Path, _ = flg.Get[string](c, "path")
+				add.Digest, _ = flg.Get[string](c, "digest")
+			}
+			reply, message, err := callSkill(ctx, client, c.Name, project, session, name, add)
 			if err != nil {
 				return err
 			}
@@ -84,20 +97,19 @@ func skillCommand() *xli.Command {
 	return c
 }
 
+// skillAdd is what `add` is told beyond its source.
+type skillAdd struct{ Name, Path, Digest string }
+
 // Each verb is its own call, and enable and disable split by scope rather than
 // by name: the installation's default, a project's decision and a session's are
 // different records. Every change answers with the scope's view after it, and
 // a line saying what happened.
-func callSkill(ctx context.Context, client api.SessionsClient, op, project, session, name string) (*api.SkillsReply, string, error) {
+func callSkill(ctx context.Context, client api.SessionsClient, op, project, session, name string, add skillAdd) (*api.SkillsReply, string, error) {
 	message := ""
 	switch op {
 	case "list":
 	case "add":
-		info, err := os.Stat(name)
-		if err != nil || !info.IsDir() {
-			return nil, "", fmt.Errorf("%s is not a directory with a SKILL.md", name)
-		}
-		in, err := readSkillDir(name)
+		in, err := skillPutInput(name, add)
 		if err != nil {
 			return nil, "", err
 		}
@@ -134,6 +146,43 @@ func callSkill(ctx context.Context, client api.SessionsClient, op, project, sess
 	}
 	view, err := client.ResolveSkills(ctx, &api.SkillsInput{Project: project, Session: session})
 	return view, message, err
+}
+
+// skillPutInput reads what `add` was pointed at. A directory is the skill, and
+// named after itself; an archive or a URL to one is sent as it is, for the
+// manager to read the skill out of, and named by what it declares unless told.
+func skillPutInput(source string, add skillAdd) (*api.SkillPutInput, error) {
+	if u, err := url.Parse(source); err == nil && u.Scheme != "" && u.Host != "" {
+		if add.Digest == "" {
+			return nil, fmt.Errorf("a URL needs --digest sha256:<hex> of the archive it answers with")
+		}
+		return &api.SkillPutInput{Name: add.Name, ArchiveUrl: source, ArchiveDigest: add.Digest, ArchivePath: add.Path}, nil
+	}
+	if add.Digest != "" {
+		return nil, fmt.Errorf("--digest is for a URL; a local source is sent as itself")
+	}
+	info, err := os.Stat(source)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a directory with a SKILL.md, an archive, or a URL", source)
+	}
+	if !info.IsDir() {
+		b, err := os.ReadFile(source)
+		if err != nil {
+			return nil, err
+		}
+		return &api.SkillPutInput{Name: add.Name, Archive: b, ArchivePath: add.Path}, nil
+	}
+	if add.Path != "" {
+		return nil, fmt.Errorf("--path is for an archive; point at the skill's directory instead")
+	}
+	in, err := readSkillDir(source)
+	if err != nil {
+		return nil, err
+	}
+	if add.Name != "" {
+		in.Name = add.Name
+	}
+	return in, nil
 }
 
 // readSkillDir reads a skill directory as the manager stores it. The skill's

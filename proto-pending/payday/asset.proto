@@ -1,0 +1,76 @@
+edition = "2023";
+
+package payday;
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/lesomnus/payday/pdpb";
+
+// Asset is a body of bytes an entity refers to -- an archive, an image, a
+// document -- given either where it can be fetched or as the bytes themselves.
+//
+//	message Manual {
+//	  ...
+//	  payday.Asset file = 9;
+//	}
+//
+// # A request says how to get it; a reply says where the server keeps it
+//
+// The two are not the same value, and the server is what turns one into the
+// other. Whoever handles the write resolves the asset it was given -- reads
+// `embedded`, or fetches `ref` and checks it against its digest -- and keeps
+// the bytes wherever it keeps such things. What it stores, and so what every
+// read answers with, is a `ref` to that place. A public URL a client gave is
+// not what comes back: the server may not be able to rely on it staying, and
+// the bytes it serves may be repacked from what it kept, so even the digest
+// can differ from the one it was given.
+//
+// That is why `embedded` is input only. A row that kept the bytes would carry
+// them on every Get, List and Watch of it, which is the cost an asset is kept
+// out of the row to avoid.
+//
+// # Why not a field of the entity's own
+//
+// The same few facts -- where, what digest, how large, of what type -- are
+// wanted by every entity that holds a file, and each would otherwise name them
+// its own way. A message is one column (canonical protobuf JSON), replaced
+// whole by a patch, which is how an asset changes: one source for another.
+message Asset {
+  // Where an asset can be fetched, and what it must be when it is.
+  message Ref {
+    // An absolute URL, or a path that is relative to the server that answered
+    // with it. A server answers with a relative one for the assets it keeps
+    // itself, so that a row stays right when the server is reached by another
+    // origin; a client resolves it against the origin it called. A relative
+    // URL is meaningless to any other server, so one passed on is passed on
+    // absolute, or as the bytes.
+    string url = 1;
+
+    // The digest of the bytes the URL answers with, as "<algorithm>:<hex>",
+    // "sha256:..." -- the form OCI and others use. It is what makes a URL safe
+    // to follow: what arrives is checked against it before anything reads it,
+    // so a URL that now answers with something else is refused rather than
+    // used.
+    //
+    // It is the digest of these bytes, not an identity of what they hold. Two
+    // archives of the same files differ by the order and the times they hold,
+    // so an entity whose contents matter says what they are in a field of its
+    // own.
+    string digest = 2;
+
+    // The length of the bytes. Known before they are fetched, so a body too
+    // large to accept is refused before it is downloaded, not part way through.
+    int64 size = 3;
+
+    // What the bytes are: "application/zip", "application/gzip". Named as OCI
+    // names it rather than for the HTTP header, since a URL need not be HTTP.
+    string media_type = 4;
+  }
+
+  oneof body {
+    // Where to fetch it.
+    Ref ref = 10;
+
+    // The bytes themselves. Input only: see above.
+    bytes embedded = 11;
+  }
+}

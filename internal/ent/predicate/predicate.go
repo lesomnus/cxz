@@ -82,6 +82,17 @@ type SessionRead func(*sql.Selector)
 // Skill is the predicate function for skill builders.
 type Skill func(*sql.Selector)
 
+// SkillOrErr calls the predicate only if the error is not nit.
+func SkillOrErr(p Skill, err error) Skill {
+	return func(s *sql.Selector) {
+		if err != nil {
+			s.AddError(err)
+			return
+		}
+		p(s)
+	}
+}
+
 // SkillActivation is the predicate function for skillactivation builders.
 type SkillActivation func(*sql.Selector)
 
