@@ -11,6 +11,13 @@ option go_package = "github.com/lesomnus/cxz/resource";
 
 // NotificationReceiptRecord is created only on the reader's first Mark. Its
 // reader identifier is polymorphic: it need not name a Holder.
+//
+// It is notify's own write and no server's (payday#197). It has no RPC, and
+// Mark writes it through the ent client in the transaction it reads its
+// notifications in. So no recorder sees it: not the trail's, which `trail:
+// off` says, nor the watch's or the outbox's. Mark notes the hint the
+// reader's other sessions are owed itself, and it is published once that
+// transaction commits.
 message NotificationReceiptRecord {
   bytes id = 1 [(orm.field) = {
     type: TYPE_UUID
@@ -19,7 +26,7 @@ message NotificationReceiptRecord {
   }];
   bytes notification_id = 8 [(orm.field) = {type: TYPE_UUID}];
   bytes reader_id = 9 [(orm.field) = {type: TYPE_UUID}];
-  google.protobuf.Timestamp data_read = 10 [(orm.field) = {default: ""}];
+  google.protobuf.Timestamp date_read = 10 [(orm.field) = {default: ""}];
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {
     version: {}
   }];
@@ -29,10 +36,6 @@ message NotificationReceiptRecord {
   }];
 
   option (orm.message) = {
-    rpc: {
-      add: {}
-      get: {}
-    }
     indexes: [
       {
         name: "receipt"
@@ -70,6 +73,9 @@ message NotificationReceiptRecord {
     global: {}
     erase: {
       hard: {}
+    }
+    trail: {
+      off: {why: "a reader's first read of a notification, written once by Mark and never changed: there are as many as there are reads, and a line of the trail for each would keep everybody's reading history for as long as the trail is kept"}
     }
   };
 }

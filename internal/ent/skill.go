@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/skill"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -40,13 +40,13 @@ func (*Skill) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case skill.FieldEnabled:
+		case entskill.FieldEnabled:
 			values[i] = new(sql.NullBool)
-		case skill.FieldName, skill.FieldDesc, skill.FieldDigest:
+		case entskill.FieldName, entskill.FieldDesc, entskill.FieldDigest:
 			values[i] = new(sql.NullString)
-		case skill.FieldDateUpdated, skill.FieldDateErased, skill.FieldDateCreated:
+		case entskill.FieldDateUpdated, entskill.FieldDateErased, entskill.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case skill.FieldId:
+		case entskill.FieldId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -63,50 +63,50 @@ func (_m *Skill) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case skill.FieldId:
+		case entskill.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case skill.FieldName:
+		case entskill.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case skill.FieldDesc:
+		case entskill.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case skill.FieldDigest:
+		case entskill.FieldDigest:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field digest", values[i])
 			} else if value.Valid {
 				_m.Digest = value.String
 			}
-		case skill.FieldEnabled:
+		case entskill.FieldEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field enabled", values[i])
 			} else if value.Valid {
 				_m.Enabled = value.Bool
 			}
-		case skill.FieldDateUpdated:
+		case entskill.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case skill.FieldDateErased:
+		case entskill.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case skill.FieldDateCreated:
+		case entskill.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {

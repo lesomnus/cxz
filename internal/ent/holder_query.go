@@ -8,9 +8,9 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/holder"
+	entholder "github.com/lesomnus/cxz/internal/ent/holder"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/tenant"
+	enttenant "github.com/lesomnus/cxz/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +21,7 @@ import (
 type HolderQuery struct {
 	config
 	ctx        *QueryContext
-	order      []holder.OrderOption
+	order      []entholder.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Holder
 	withTenant *TenantQuery
@@ -57,7 +57,7 @@ func (_q *HolderQuery) Unique(unique bool) *HolderQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *HolderQuery) Order(o ...holder.OrderOption) *HolderQuery {
+func (_q *HolderQuery) Order(o ...entholder.OrderOption) *HolderQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -74,9 +74,9 @@ func (_q *HolderQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(holder.Table, holder.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, holder.TenantTable, holder.TenantColumn),
+			sqlgraph.From(entholder.Table, entholder.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entholder.TenantTable, entholder.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -92,7 +92,7 @@ func (_q *HolderQuery) First(ctx context.Context) (*Holder, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{holder.Label}
+		return nil, &NotFoundError{entholder.Label}
 	}
 	return nodes[0], nil
 }
@@ -114,7 +114,7 @@ func (_q *HolderQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{holder.Label}
+		err = &NotFoundError{entholder.Label}
 		return
 	}
 	return ids[0], nil
@@ -141,9 +141,9 @@ func (_q *HolderQuery) Only(ctx context.Context) (*Holder, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{holder.Label}
+		return nil, &NotFoundError{entholder.Label}
 	default:
-		return nil, &NotSingularError{holder.Label}
+		return nil, &NotSingularError{entholder.Label}
 	}
 }
 
@@ -168,9 +168,9 @@ func (_q *HolderQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{holder.Label}
+		err = &NotFoundError{entholder.Label}
 	default:
-		err = &NotSingularError{holder.Label}
+		err = &NotSingularError{entholder.Label}
 	}
 	return
 }
@@ -209,7 +209,7 @@ func (_q *HolderQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(holder.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entholder.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -273,7 +273,7 @@ func (_q *HolderQuery) Clone() *HolderQuery {
 	return &HolderQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]holder.OrderOption{}, _q.order...),
+		order:      append([]entholder.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Holder{}, _q.predicates...),
 		withTenant: _q.withTenant.Clone(),
@@ -306,14 +306,14 @@ func (_q *HolderQuery) WithTenant(opts ...func(*TenantQuery)) *HolderQuery {
 //	}
 //
 //	client.Holder.Query().
-//		GroupBy(holder.FieldAlias).
+//		GroupBy(entholder.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *HolderQuery) GroupBy(field string, fields ...string) *HolderGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &HolderGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = holder.Label
+	grbuild.label = entholder.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -328,12 +328,12 @@ func (_q *HolderQuery) GroupBy(field string, fields ...string) *HolderGroupBy {
 //	}
 //
 //	client.Holder.Query().
-//		Select(holder.FieldAlias).
+//		Select(entholder.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *HolderQuery) Select(fields ...string) *HolderSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &HolderSelect{HolderQuery: _q}
-	sbuild.label = holder.Label
+	sbuild.label = entholder.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -355,7 +355,7 @@ func (_q *HolderQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !holder.ValidColumn(f) {
+		if !entholder.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -420,7 +420,7 @@ func (_q *HolderQuery) loadTenant(ctx context.Context, query *TenantQuery, nodes
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -450,7 +450,7 @@ func (_q *HolderQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *HolderQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(holder.Table, holder.Columns, sqlgraph.NewFieldSpec(holder.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entholder.Table, entholder.Columns, sqlgraph.NewFieldSpec(entholder.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -459,14 +459,14 @@ func (_q *HolderQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, holder.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entholder.FieldId)
 		for i := range fields {
-			if fields[i] != holder.FieldId {
+			if fields[i] != entholder.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(holder.FieldTenantId)
+			_spec.Node.AddColumnOnce(entholder.FieldTenantId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -494,10 +494,10 @@ func (_q *HolderQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *HolderQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(holder.Table)
+	t1 := builder.Table(entholder.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = holder.Columns
+		columns = entholder.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/access"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entaccess "github.com/lesomnus/cxz/internal/ent/access"
 )
 
 // AccessDelete is the builder for deleting a Access entity.
@@ -40,7 +41,7 @@ func (_d *AccessDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *AccessDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(access.Table, sqlgraph.NewFieldSpec(access.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entaccess.Table, sqlgraph.NewFieldSpec(entaccess.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *AccessDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{access.Label}
+		return &NotFoundError{entaccess.Label}
 	default:
 		return nil
 	}

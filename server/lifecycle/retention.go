@@ -49,10 +49,10 @@ func (s Layer) RetainNotifications(ctx context.Context, now time.Time, days int)
 	cutoff := now.Add(-time.Duration(days) * 24 * time.Hour)
 	rows, err := tx.QueryContext(ctx, `SELECT n.id,s.project_id FROM notificationrecord n JOIN session s ON s.id=n.source_id
 	 WHERE n.producer='cxz.manager' AND (
-	 EXISTS(SELECT 1 FROM notificationreceiptrecord r WHERE r.notification_id=n.id AND r.reader_id=? AND r.data_read IS NOT NULL AND r.data_read<?)
-	 OR (NOT EXISTS(SELECT 1 FROM notificationreceiptrecord r WHERE r.notification_id=n.id AND r.reader_id=? AND r.data_read IS NOT NULL)
+	 EXISTS(SELECT 1 FROM notificationreceiptrecord r WHERE r.notification_id=n.id AND r.reader_id=? AND r.date_read IS NOT NULL AND r.date_read<?)
+	 OR (NOT EXISTS(SELECT 1 FROM notificationreceiptrecord r WHERE r.notification_id=n.id AND r.reader_id=? AND r.date_read IS NOT NULL)
 	 AND EXISTS(SELECT 1 FROM notificationrecord newer WHERE newer.source_id=n.source_id AND newer.kind=n.kind AND newer.topic_key=n.topic_key AND newer.producer=n.producer AND (newer.date_created>n.date_created OR (newer.date_created=n.date_created AND newer.id>n.id))
-	 AND NOT EXISTS(SELECT 1 FROM notificationreceiptrecord r WHERE r.notification_id=newer.id AND r.reader_id=? AND r.data_read IS NOT NULL))))
+	 AND NOT EXISTS(SELECT 1 FROM notificationreceiptrecord r WHERE r.notification_id=newer.id AND r.reader_id=? AND r.date_read IS NOT NULL))))
 	 ORDER BY n.date_created,n.id LIMIT 128`, n.owner.Uuid(), cutoff, n.owner.Uuid(), n.owner.Uuid())
 	if err != nil {
 		return 0, err

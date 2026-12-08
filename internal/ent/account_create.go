@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -143,8 +143,8 @@ func (_c *AccountCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *AccountCreate) defaults() {
 	if _, ok := _c.mutation.LoginIdentity(); !ok {
-		if _, ok := _c.mutation.FieldExpr(account.FieldLoginIdentity); !ok {
-			v := account.DefaultLoginIdentity
+		if _, ok := _c.mutation.FieldExpr(entaccount.FieldLoginIdentity); !ok {
+			v := entaccount.DefaultLoginIdentity
 			_c.mutation.SetLoginIdentity(v)
 		}
 	}
@@ -206,11 +206,11 @@ func (_c *AccountCreate) sqlSave(ctx context.Context) (*Account, error) {
 func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Account{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(account.Table, sqlgraph.NewFieldSpec(account.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entaccount.Table, sqlgraph.NewFieldSpec(entaccount.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Account{config: _c.config}
-		_spec.Returning = account.Columns
+		_spec.Returning = entaccount.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -225,39 +225,39 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(account.FieldAlias, field.TypeString, value)
+		_spec.SetField(entaccount.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(account.FieldName, field.TypeString, value)
+		_spec.SetField(entaccount.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(account.FieldDesc, field.TypeString, value)
+		_spec.SetField(entaccount.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Agent(); ok {
-		_spec.SetField(account.FieldAgent, field.TypeString, value)
+		_spec.SetField(entaccount.FieldAgent, field.TypeString, value)
 		_node.Agent = value
 	}
 	if value, ok := _c.mutation.AuthBackend(); ok {
-		_spec.SetField(account.FieldAuthBackend, field.TypeString, value)
+		_spec.SetField(entaccount.FieldAuthBackend, field.TypeString, value)
 		_node.AuthBackend = value
 	}
 	if value, ok := _c.mutation.LoginIdentity(); ok {
-		_spec.SetField(account.FieldLoginIdentity, field.TypeString, value)
+		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, value)
 		_node.LoginIdentity = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(account.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(account.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(account.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entaccount.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

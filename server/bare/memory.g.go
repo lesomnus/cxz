@@ -7,12 +7,9 @@ import (
 	context "context"
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	memory "github.com/lesomnus/cxz/internal/ent/memory"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	project "github.com/lesomnus/cxz/internal/ent/project"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -26,6 +23,10 @@ import (
 	uuid "uuid"
 )
 
+import (
+	entMemory "github.com/lesomnus/cxz/internal/ent/memory"
+)
+
 type MemoryServiceServer struct {
 	Store
 
@@ -36,11 +37,14 @@ type MemoryServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewMemoryServiceServer(db *ent.Client, opts ...Option) resource.MemoryServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return MemoryServiceServer{Store: s.Store}
 }
@@ -72,7 +76,7 @@ func MemoryNarrow(ctx context.Context, scope Scope, p predicate.Memory) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return memory.And(ps...), nil
+		return entMemory.And(ps...), nil
 	}
 }
 
@@ -149,11 +153,11 @@ func (st MemoryServiceServer) create(ctx context.Context, req *resource.MemoryAd
 	q.SetOwnerSession(req.GetOwnerSession())
 	q.SetRevision(req.GetRevision())
 	if req.HasDateDeleted() {
-		q.SetDateDeleted(req.GetDateDeleted().AsTime())
+		q.SetDateDeleted(written(req.GetDateDeleted().AsTime()))
 	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -163,7 +167,10 @@ func (st MemoryServiceServer) create(ctx context.Context, req *resource.MemoryAd
 }
 
 func (s MemoryServiceServer) Add(ctx context.Context, req *resource.MemoryAddRequest) (*resource.Memory, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +185,7 @@ func (s MemoryServiceServer) Add(ctx context.Context, req *resource.MemoryAddReq
 	}
 
 	var stored *ent.Memory
-	if snapshotOptions(s.Rec, resource.MemoryService_Add_FullMethodName).Value {
+	if s.images(resource.MemoryService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -204,10 +211,11 @@ func (s MemoryServiceServer) Add(ctx context.Context, req *resource.MemoryAddReq
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.MemoryService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.Memory",
+		By:     resource.MemoryService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -261,7 +269,9 @@ func (s MemoryServiceServer) Get(ctx context.Context, req *resource.MemoryGetReq
 	}
 
 	q := s.Db.Memory.Query().Where(p)
-	MemorySelectInit(q, req.GetSelect())
+	if err := MemorySelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -274,75 +284,95 @@ func (s MemoryServiceServer) Get(ctx context.Context, req *resource.MemoryGetReq
 }
 
 func selectMemoryKey(q *ent.MemoryQuery) {
-	q.Select(memory.FieldId)
+	q.Select(entMemory.FieldId)
 }
 
 func MemorySelectedFields(m *resource.MemorySelect) []string {
 	if m.GetAll() {
-		return memory.Columns
+		return entMemory.Columns
 	}
 
-	vs := make([]string, 0, len(memory.Columns))
+	vs := make([]string, 0, len(entMemory.Columns))
 	{
-		vs = append(vs, memory.FieldId)
+		vs = append(vs, entMemory.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, memory.FieldAlias)
+		vs = append(vs, entMemory.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, memory.FieldName)
+		vs = append(vs, entMemory.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, memory.FieldDesc)
+		vs = append(vs, entMemory.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, memory.FieldLabels)
+		vs = append(vs, entMemory.FieldLabels)
 	}
 	if m.GetOwnerSession() {
-		vs = append(vs, memory.FieldOwnerSession)
+		vs = append(vs, entMemory.FieldOwnerSession)
 	}
 	if m.GetRevision() {
-		vs = append(vs, memory.FieldRevision)
+		vs = append(vs, entMemory.FieldRevision)
 	}
 	if m.GetDateDeleted() {
-		vs = append(vs, memory.FieldDateDeleted)
+		vs = append(vs, entMemory.FieldDateDeleted)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, memory.FieldDateUpdated)
+		vs = append(vs, entMemory.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, memory.FieldDateCreated)
+		vs = append(vs, entMemory.FieldDateCreated)
 	}
 	if m.GetContent() {
-		vs = append(vs, memory.FieldContent)
+		vs = append(vs, entMemory.FieldContent)
 	}
 	if m.GetClientId() {
-		vs = append(vs, memory.FieldClientId)
+		vs = append(vs, entMemory.FieldClientId)
 	}
 
 	return vs
 }
 
-func MemorySelect(q *ent.MemoryQuery, m *resource.MemorySelect) {
+// MemorySelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func MemorySelect(ctx context.Context, scope Scope, q *ent.MemoryQuery, m *resource.MemorySelect) error {
 	if !m.GetAll() {
 		fields := MemorySelectedFields(m)
 		q.Select(fields...)
 	}
 	if m.HasProject() {
+		p, err := ProjectNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithProject(func(q *ent.ProjectQuery) {
-			q.Where(project.DateErasedIsNil())
-			ProjectSelect(q, m.GetProject())
+			if p != nil {
+				q.Where(p)
+			}
+			err = ProjectSelect(ctx, scope, q, m.GetProject())
 		})
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
-func MemorySelectInit(q *ent.MemoryQuery, m *resource.MemorySelect) {
+// MemorySelectInit is [MemorySelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func MemorySelectInit(ctx context.Context, scope Scope, q *ent.MemoryQuery, m *resource.MemorySelect) error {
 	if m != nil {
-		MemorySelect(q, m)
+		return MemorySelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s MemoryServiceServer) Patch(ctx context.Context, req *resource.MemoryPatchRequest) (*resource.Memory, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(memoryOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -389,9 +419,12 @@ func MemoryGetKey(ctx context.Context, db *ent.Client, ref *resource.MemoryRef) 
 var memoryOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_memory_proto, "Memory")
 
 var memoryPatchColumns = entpatch.Columns{
-	1: memory.FieldId, 4: memory.FieldAlias, 5: memory.FieldName, 6: memory.FieldDesc, 7: memory.FieldLabels, 8: memory.ProjectColumn, 9: memory.FieldOwnerSession, 10: memory.FieldRevision, 11: memory.FieldDateDeleted, 13: memory.FieldDateUpdated, 15: memory.FieldDateCreated, 16: memory.FieldContent, 17: memory.FieldClientId}
+	1: entMemory.FieldId, 4: entMemory.FieldAlias, 5: entMemory.FieldName, 6: entMemory.FieldDesc, 7: entMemory.FieldLabels, 8: entMemory.ProjectColumn, 9: entMemory.FieldOwnerSession, 10: entMemory.FieldRevision, 11: entMemory.FieldDateDeleted, 13: entMemory.FieldDateUpdated, 15: entMemory.FieldDateCreated, 16: entMemory.FieldContent, 17: entMemory.FieldClientId}
 
 func (s MemoryServiceServer) Apply(ctx context.Context, req *resource.MemoryApplyRequest) (*resource.Memory, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
@@ -409,6 +442,14 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 11, 13, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, memoryPatchColumns, s.Db.Dialect())
@@ -419,7 +460,7 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -434,13 +475,13 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 	}
 	at := &resource.MemoryRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, memory.IdEQ(k))
+	p, err := s.narrow(ctx, entMemory.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.Memory
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -509,7 +550,8 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Memory",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -526,6 +568,9 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 }
 
 func (s MemoryServiceServer) Erase(ctx context.Context, req *resource.MemoryRef) (*resource.MemoryEraseResponse, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	p, err := MemoryPick(req)
 	if err != nil {
 		return nil, err
@@ -535,7 +580,7 @@ func (s MemoryServiceServer) Erase(ctx context.Context, req *resource.MemoryRef)
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -546,14 +591,14 @@ func (s MemoryServiceServer) Erase(ctx context.Context, req *resource.MemoryRef)
 
 	var k any
 	var previous *resource.Memory
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.MemoryService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.MemoryService_Erase_FullMethodName)
 		var v *ent.Memory
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Memory.Query().Where(p).Select(memory.FieldId).Only(ctx)
+			v, err = st.Db.Memory.Query().Where(p).Select(entMemory.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -566,16 +611,20 @@ func (s MemoryServiceServer) Erase(ctx context.Context, req *resource.MemoryRef)
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = memory.And(p, memory.IdEQ(v.Id))
+		p = entMemory.And(p, entMemory.IdEQ(v.Id))
 	}
 
 	tx.Writing()
 	n, err := st.Db.Memory.Delete().Where(p).Exec(ctx)
 	if err != nil {
+		if err, ok := err.(*ent.ConstraintError); ok && sqlgraph.IsForeignKeyConstraintError(err) {
+			return nil, status.Error(codes.FailedPrecondition, "Memory is still named by another row and cannot be erased")
+		}
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Memory",
 			By:       resource.MemoryService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -598,12 +647,12 @@ func MemoryPick(req *resource.MemoryRef) (predicate.Memory, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return memory.IdEQ(v), nil
+			return entMemory.IdEQ(v), nil
 		}
 	case resource.MemoryRef_Alias_case:
-		return memory.AliasEQ(req.GetAlias()), nil
+		return entMemory.AliasEQ(req.GetAlias()), nil
 	case resource.MemoryRef_ClientId_case:
-		return memory.ClientIdEQ(req.GetClientId()), nil
+		return entMemory.ClientIdEQ(req.GetClientId()), nil
 	case resource.MemoryRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Memory")
 	default:

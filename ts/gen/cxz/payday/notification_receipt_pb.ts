@@ -15,11 +15,18 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/payday/notification_receipt.proto.
  */
 export const file_cxz_payday_notification_receipt: GenFile = /*@__PURE__*/
-  fileDesc("CiVjeHovcGF5ZGF5L25vdGlmaWNhdGlvbl9yZWNlaXB0LnByb3RvEgNjeHoisgMKGU5vdGlmaWNhdGlvblJlY2VpcHRSZWNvcmQSFwoCaWQYASABKAxCC+qCFgcQQCgBggEAEh8KD25vdGlmaWNhdGlvbl9pZBgIIAEoDEIG6oIWAhBAEhkKCXJlYWRlcl9pZBgJIAEoDEIG6oIWAhBAEjYKCWRhdGFfcmVhZBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOCAQASOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQA6jwHK/BVnEgaCAQCKAQAaLxIHcmVjZWlwdBoTCg9ub3RpZmljYXRpb25faWQQCBoNCglyZWFkZXJfaWQQCTABGiwSBnJlYWRlchoNCglyZWFkZXJfaWQQCRoTCg9ub3RpZmljYXRpb25faWQQCIq7FiAIDxIUbm90aWZpY2F0aW9uLXJlY2VpcHRCAgoASAwqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("CiVjeHovcGF5ZGF5L25vdGlmaWNhdGlvbl9yZWNlaXB0LnByb3RvEgNjeHoikwUKGU5vdGlmaWNhdGlvblJlY2VpcHRSZWNvcmQSFwoCaWQYASABKAxCC+qCFgcQQCgBggEAEh8KD25vdGlmaWNhdGlvbl9pZBgIIAEoDEIG6oIWAhBAEhkKCXJlYWRlcl9pZBgJIAEoDEIG6oIWAhBAEjYKCWRhdGVfcmVhZBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOCAQASOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQA68ALK/BVfGi8SB3JlY2VpcHQaEwoPbm90aWZpY2F0aW9uX2lkEAgaDQoJcmVhZGVyX2lkEAkwARosEgZyZWFkZXIaDQoJcmVhZGVyX2lkEAkaEwoPbm90aWZpY2F0aW9uX2lkEAiKuxaIAggPEhRub3RpZmljYXRpb24tcmVjZWlwdEICCgBIDFLlARLiAQrfAWEgcmVhZGVyJ3MgZmlyc3QgcmVhZCBvZiBhIG5vdGlmaWNhdGlvbiwgd3JpdHRlbiBvbmNlIGJ5IE1hcmsgYW5kIG5ldmVyIGNoYW5nZWQ6IHRoZXJlIGFyZSBhcyBtYW55IGFzIHRoZXJlIGFyZSByZWFkcywgYW5kIGEgbGluZSBvZiB0aGUgdHJhaWwgZm9yIGVhY2ggd291bGQga2VlcCBldmVyeWJvZHkncyByZWFkaW5nIGhpc3RvcnkgZm9yIGFzIGxvbmcgYXMgdGhlIHRyYWlsIGlzIGtlcHQqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * NotificationReceiptRecord is created only on the reader's first Mark. Its
  * reader identifier is polymorphic: it need not name a Holder.
+ *
+ * It is notify's own write and no server's (payday#197). It has no RPC, and
+ * Mark writes it through the ent client in the transaction it reads its
+ * notifications in. So no recorder sees it: not the trail's, which `trail:
+ * off` says, nor the watch's or the outbox's. Mark notes the hint the
+ * reader's other sessions are owed itself, and it is published once that
+ * transaction commits.
  *
  * @generated from message cxz.NotificationReceiptRecord
  */
@@ -40,9 +47,9 @@ export type NotificationReceiptRecord = Message<"cxz.NotificationReceiptRecord">
   readerId: Uint8Array;
 
   /**
-   * @generated from field: google.protobuf.Timestamp data_read = 10;
+   * @generated from field: google.protobuf.Timestamp date_read = 10;
    */
-  dataRead?: Timestamp | undefined;
+  dateRead?: Timestamp | undefined;
 
   /**
    * @generated from field: google.protobuf.Timestamp date_updated = 13;

@@ -22,7 +22,6 @@ const (
 	SessionReadService_Add_FullMethodName   = "/cxz.SessionReadService/Add"
 	SessionReadService_Get_FullMethodName   = "/cxz.SessionReadService/Get"
 	SessionReadService_Patch_FullMethodName = "/cxz.SessionReadService/Patch"
-	SessionReadService_Apply_FullMethodName = "/cxz.SessionReadService/Apply"
 	SessionReadService_List_FullMethodName  = "/cxz.SessionReadService/List"
 )
 
@@ -36,8 +35,6 @@ type SessionReadServiceClient interface {
 	Get(ctx context.Context, in *SessionReadGetRequest, opts ...grpc.CallOption) (*SessionRead, error)
 	// Patch updates an existing SessionRead
 	Patch(ctx context.Context, in *SessionReadPatchRequest, opts ...grpc.CallOption) (*SessionRead, error)
-	// Apply applies a patch document to an existing SessionRead
-	Apply(ctx context.Context, in *SessionReadApplyRequest, opts ...grpc.CallOption) (*SessionRead, error)
 	// List reads SessionReads a page at a time.
 	List(ctx context.Context, in *SessionReadListRequest, opts ...grpc.CallOption) (*SessionReadListResponse, error)
 }
@@ -80,16 +77,6 @@ func (c *sessionReadServiceClient) Patch(ctx context.Context, in *SessionReadPat
 	return out, nil
 }
 
-func (c *sessionReadServiceClient) Apply(ctx context.Context, in *SessionReadApplyRequest, opts ...grpc.CallOption) (*SessionRead, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SessionRead)
-	err := c.cc.Invoke(ctx, SessionReadService_Apply_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *sessionReadServiceClient) List(ctx context.Context, in *SessionReadListRequest, opts ...grpc.CallOption) (*SessionReadListResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SessionReadListResponse)
@@ -110,8 +97,6 @@ type SessionReadServiceServer interface {
 	Get(context.Context, *SessionReadGetRequest) (*SessionRead, error)
 	// Patch updates an existing SessionRead
 	Patch(context.Context, *SessionReadPatchRequest) (*SessionRead, error)
-	// Apply applies a patch document to an existing SessionRead
-	Apply(context.Context, *SessionReadApplyRequest) (*SessionRead, error)
 	// List reads SessionReads a page at a time.
 	List(context.Context, *SessionReadListRequest) (*SessionReadListResponse, error)
 	mustEmbedUnimplementedSessionReadServiceServer()
@@ -132,9 +117,6 @@ func (UnimplementedSessionReadServiceServer) Get(context.Context, *SessionReadGe
 }
 func (UnimplementedSessionReadServiceServer) Patch(context.Context, *SessionReadPatchRequest) (*SessionRead, error) {
 	return nil, status.Error(codes.Unimplemented, "method Patch not implemented")
-}
-func (UnimplementedSessionReadServiceServer) Apply(context.Context, *SessionReadApplyRequest) (*SessionRead, error) {
-	return nil, status.Error(codes.Unimplemented, "method Apply not implemented")
 }
 func (UnimplementedSessionReadServiceServer) List(context.Context, *SessionReadListRequest) (*SessionReadListResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method List not implemented")
@@ -214,24 +196,6 @@ func _SessionReadService_Patch_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SessionReadService_Apply_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SessionReadApplyRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionReadServiceServer).Apply(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SessionReadService_Apply_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionReadServiceServer).Apply(ctx, req.(*SessionReadApplyRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _SessionReadService_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SessionReadListRequest)
 	if err := dec(in); err != nil {
@@ -268,10 +232,6 @@ var SessionReadService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Patch",
 			Handler:    _SessionReadService_Patch_Handler,
-		},
-		{
-			MethodName: "Apply",
-			Handler:    _SessionReadService_Apply_Handler,
 		},
 		{
 			MethodName: "List",

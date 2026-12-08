@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/owed"
+	entowed "github.com/lesomnus/cxz/internal/ent/owed"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -33,11 +33,11 @@ func (*Owed) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case owed.FieldHeldBy:
+		case entowed.FieldHeldBy:
 			values[i] = new([]byte)
-		case owed.FieldDateCreated:
+		case entowed.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case owed.FieldId, owed.FieldObject:
+		case entowed.FieldId, entowed.FieldObject:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -54,19 +54,19 @@ func (_m *Owed) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case owed.FieldId:
+		case entowed.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case owed.FieldObject:
+		case entowed.FieldObject:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field object", values[i])
 			} else if value != nil {
 				_m.Object = *value
 			}
-		case owed.FieldHeldBy:
+		case entowed.FieldHeldBy:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field held_by", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -74,7 +74,7 @@ func (_m *Owed) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field held_by: %w", err)
 				}
 			}
-		case owed.FieldDateCreated:
+		case entowed.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {

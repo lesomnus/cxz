@@ -5,6 +5,6 @@ package runtime
 // The schema-stitching logic is generated in github.com/lesomnus/cxz/internal/ent/runtime.go
 
 const (
-	Version = "v0.0.0-20261024205432-0dd7dadc81bc"              // Version of ent codegen.
-	Sum     = "h1:s7vAHYRJjACWjxMVsOEUqbRZybXwTvi7xbxWCBuEXSg=" // Sum of ent codegen.
+	Version = "v0.0.0-20261203085750-c79547f25d0a"              // Version of ent codegen.
+	Sum     = "h1:BUJtvx+2AJFsnpJFM/5Zev5FZtWmdXcYD+98S/gVaVE=" // Sum of ent codegen.
 )

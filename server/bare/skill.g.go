@@ -8,13 +8,8 @@ import (
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	project "github.com/lesomnus/cxz/internal/ent/project"
-	session "github.com/lesomnus/cxz/internal/ent/session"
-	skill "github.com/lesomnus/cxz/internal/ent/skill"
-	skillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -28,6 +23,11 @@ import (
 	uuid "uuid"
 )
 
+import (
+	entSkill "github.com/lesomnus/cxz/internal/ent/skill"
+	entSkillActivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
+)
+
 type SkillServiceServer struct {
 	Store
 
@@ -38,11 +38,14 @@ type SkillServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewSkillServiceServer(db *ent.Client, opts ...Option) resource.SkillServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return SkillServiceServer{Store: s.Store}
 }
@@ -58,7 +61,7 @@ func SkillNarrow(ctx context.Context, scope Scope, p predicate.Skill) (predicate
 	ps := make([]predicate.Skill, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, skill.DateErasedIsNil())
+	ps = append(ps, entSkill.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -78,7 +81,7 @@ func SkillNarrow(ctx context.Context, scope Scope, p predicate.Skill) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return skill.And(ps...), nil
+		return entSkill.And(ps...), nil
 	}
 }
 
@@ -129,7 +132,7 @@ func (st SkillServiceServer) create(ctx context.Context, req *resource.SkillAddR
 	q.SetEnabled(req.GetEnabled())
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -137,7 +140,10 @@ func (st SkillServiceServer) create(ctx context.Context, req *resource.SkillAddR
 }
 
 func (s SkillServiceServer) Add(ctx context.Context, req *resource.SkillAddRequest) (*resource.Skill, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +158,7 @@ func (s SkillServiceServer) Add(ctx context.Context, req *resource.SkillAddReque
 	}
 
 	var stored *ent.Skill
-	if snapshotOptions(s.Rec, resource.SkillService_Add_FullMethodName).Value {
+	if s.images(resource.SkillService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -178,10 +184,11 @@ func (s SkillServiceServer) Add(ctx context.Context, req *resource.SkillAddReque
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.SkillService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.Skill",
+		By:     resource.SkillService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -235,7 +242,9 @@ func (s SkillServiceServer) Get(ctx context.Context, req *resource.SkillGetReque
 	}
 
 	q := s.Db.Skill.Query().Where(p)
-	SkillSelectInit(q, req.GetSelect())
+	if err := SkillSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -248,57 +257,68 @@ func (s SkillServiceServer) Get(ctx context.Context, req *resource.SkillGetReque
 }
 
 func selectSkillKey(q *ent.SkillQuery) {
-	q.Select(skill.FieldId)
+	q.Select(entSkill.FieldId)
 }
 
 func SkillSelectedFields(m *resource.SkillSelect) []string {
 	if m.GetAll() {
-		return skill.Columns
+		return entSkill.Columns
 	}
 
-	vs := make([]string, 0, len(skill.Columns))
+	vs := make([]string, 0, len(entSkill.Columns))
 	{
-		vs = append(vs, skill.FieldId)
+		vs = append(vs, entSkill.FieldId)
 	}
 	if m.GetName() {
-		vs = append(vs, skill.FieldName)
+		vs = append(vs, entSkill.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, skill.FieldDesc)
+		vs = append(vs, entSkill.FieldDesc)
 	}
 	if m.GetDigest() {
-		vs = append(vs, skill.FieldDigest)
+		vs = append(vs, entSkill.FieldDigest)
 	}
 	if m.GetEnabled() {
-		vs = append(vs, skill.FieldEnabled)
+		vs = append(vs, entSkill.FieldEnabled)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, skill.FieldDateUpdated)
+		vs = append(vs, entSkill.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, skill.FieldDateErased)
+		vs = append(vs, entSkill.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, skill.FieldDateCreated)
+		vs = append(vs, entSkill.FieldDateCreated)
 	}
 
 	return vs
 }
 
-func SkillSelect(q *ent.SkillQuery, m *resource.SkillSelect) {
+// SkillSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func SkillSelect(ctx context.Context, scope Scope, q *ent.SkillQuery, m *resource.SkillSelect) error {
 	if !m.GetAll() {
 		fields := SkillSelectedFields(m)
 		q.Select(fields...)
 	}
+	return nil
 }
 
-func SkillSelectInit(q *ent.SkillQuery, m *resource.SkillSelect) {
+// SkillSelectInit is [SkillSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func SkillSelectInit(ctx context.Context, scope Scope, q *ent.SkillQuery, m *resource.SkillSelect) error {
 	if m != nil {
-		SkillSelect(q, m)
+		return SkillSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s SkillServiceServer) Patch(ctx context.Context, req *resource.SkillPatchRequest) (*resource.Skill, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(skillOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -345,9 +365,12 @@ func SkillGetKey(ctx context.Context, db *ent.Client, ref *resource.SkillRef) (u
 var skillOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_skill_proto, "Skill")
 
 var skillPatchColumns = entpatch.Columns{
-	1: skill.FieldId, 5: skill.FieldName, 6: skill.FieldDesc, 8: skill.FieldDigest, 9: skill.FieldEnabled, 13: skill.FieldDateUpdated, 14: skill.FieldDateErased, 15: skill.FieldDateCreated}
+	1: entSkill.FieldId, 5: entSkill.FieldName, 6: entSkill.FieldDesc, 8: entSkill.FieldDigest, 9: entSkill.FieldEnabled, 13: entSkill.FieldDateUpdated, 14: entSkill.FieldDateErased, 15: entSkill.FieldDateCreated}
 
 func (s SkillServiceServer) Apply(ctx context.Context, req *resource.SkillApplyRequest) (*resource.Skill, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
@@ -365,6 +388,14 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, skillPatchColumns, s.Db.Dialect())
@@ -375,7 +406,7 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -390,13 +421,13 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 	}
 	at := &resource.SkillRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, skill.IdEQ(k))
+	p, err := s.narrow(ctx, entSkill.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.Skill
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -465,7 +496,8 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Skill",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -482,6 +514,9 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 }
 
 func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (*resource.SkillEraseResponse, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	p, err := SkillPick(req)
 	if err != nil {
 		return nil, err
@@ -491,7 +526,7 @@ func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -502,14 +537,14 @@ func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (
 
 	var k any
 	var previous *resource.Skill
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.SkillService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.SkillService_Erase_FullMethodName)
 		var v *ent.Skill
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Skill.Query().Where(p).Select(skill.FieldId).Only(ctx)
+			v, err = st.Db.Skill.Query().Where(p).Select(entSkill.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -522,7 +557,7 @@ func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = skill.And(p, skill.IdEQ(v.Id))
+		p = entSkill.And(p, entSkill.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -534,7 +569,8 @@ func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Skill",
 			By:       resource.SkillService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -566,7 +602,7 @@ func SkillPick(req *resource.SkillRef) (predicate.Skill, error) {
 		return nil, err
 	}
 
-	return skill.And(skill.DateErasedIsNil(), p), nil
+	return entSkill.And(entSkill.DateErasedIsNil(), p), nil
 }
 
 func pickSkill(req *resource.SkillRef) (predicate.Skill, error) {
@@ -575,10 +611,10 @@ func pickSkill(req *resource.SkillRef) (predicate.Skill, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return skill.IdEQ(v), nil
+			return entSkill.IdEQ(v), nil
 		}
 	case resource.SkillRef_Name_case:
-		return skill.NameEQ(req.GetName()), nil
+		return entSkill.NameEQ(req.GetName()), nil
 	case resource.SkillRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Skill")
 	default:
@@ -596,11 +632,14 @@ type SkillActivationServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewSkillActivationServiceServer(db *ent.Client, opts ...Option) resource.SkillActivationServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return SkillActivationServiceServer{Store: s.Store}
 }
@@ -616,7 +655,7 @@ func SkillActivationNarrow(ctx context.Context, scope Scope, p predicate.SkillAc
 	ps := make([]predicate.SkillActivation, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, skillactivation.DateErasedIsNil())
+	ps = append(ps, entSkillActivation.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -636,7 +675,7 @@ func SkillActivationNarrow(ctx context.Context, scope Scope, p predicate.SkillAc
 	case 1:
 		return ps[0], nil
 	default:
-		return skillactivation.And(ps...), nil
+		return entSkillActivation.And(ps...), nil
 	}
 }
 
@@ -755,7 +794,7 @@ func (st SkillActivationServiceServer) create(ctx context.Context, req *resource
 	q.SetEnabled(req.GetEnabled())
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -763,7 +802,10 @@ func (st SkillActivationServiceServer) create(ctx context.Context, req *resource
 }
 
 func (s SkillActivationServiceServer) Add(ctx context.Context, req *resource.SkillActivationAddRequest) (*resource.SkillActivation, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -778,7 +820,7 @@ func (s SkillActivationServiceServer) Add(ctx context.Context, req *resource.Ski
 	}
 
 	var stored *ent.SkillActivation
-	if snapshotOptions(s.Rec, resource.SkillActivationService_Add_FullMethodName).Value {
+	if s.images(resource.SkillActivationService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -804,10 +846,11 @@ func (s SkillActivationServiceServer) Add(ctx context.Context, req *resource.Ski
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.SkillActivationService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.SkillActivation",
+		By:     resource.SkillActivationService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -861,7 +904,9 @@ func (s SkillActivationServiceServer) Get(ctx context.Context, req *resource.Ski
 	}
 
 	q := s.Db.SkillActivation.Query().Where(p)
-	SkillActivationSelectInit(q, req.GetSelect())
+	if err := SkillActivationSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -874,66 +919,104 @@ func (s SkillActivationServiceServer) Get(ctx context.Context, req *resource.Ski
 }
 
 func selectSkillActivationKey(q *ent.SkillActivationQuery) {
-	q.Select(skillactivation.FieldId)
+	q.Select(entSkillActivation.FieldId)
 }
 
 func SkillActivationSelectedFields(m *resource.SkillActivationSelect) []string {
 	if m.GetAll() {
-		return skillactivation.Columns
+		return entSkillActivation.Columns
 	}
 
-	vs := make([]string, 0, len(skillactivation.Columns))
+	vs := make([]string, 0, len(entSkillActivation.Columns))
 	{
-		vs = append(vs, skillactivation.FieldId)
+		vs = append(vs, entSkillActivation.FieldId)
 	}
 	if m.GetEnabled() {
-		vs = append(vs, skillactivation.FieldEnabled)
+		vs = append(vs, entSkillActivation.FieldEnabled)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, skillactivation.FieldDateUpdated)
+		vs = append(vs, entSkillActivation.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, skillactivation.FieldDateErased)
+		vs = append(vs, entSkillActivation.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, skillactivation.FieldDateCreated)
+		vs = append(vs, entSkillActivation.FieldDateCreated)
 	}
 
 	return vs
 }
 
-func SkillActivationSelect(q *ent.SkillActivationQuery, m *resource.SkillActivationSelect) {
+// SkillActivationSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func SkillActivationSelect(ctx context.Context, scope Scope, q *ent.SkillActivationQuery, m *resource.SkillActivationSelect) error {
 	if !m.GetAll() {
 		fields := SkillActivationSelectedFields(m)
 		q.Select(fields...)
 	}
 	if m.HasSkill() {
+		p, err := SkillNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithSkill(func(q *ent.SkillQuery) {
-			q.Where(skill.DateErasedIsNil())
-			SkillSelect(q, m.GetSkill())
+			if p != nil {
+				q.Where(p)
+			}
+			err = SkillSelect(ctx, scope, q, m.GetSkill())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasProject() {
+		p, err := ProjectNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithProject(func(q *ent.ProjectQuery) {
-			q.Where(project.DateErasedIsNil())
-			ProjectSelect(q, m.GetProject())
+			if p != nil {
+				q.Where(p)
+			}
+			err = ProjectSelect(ctx, scope, q, m.GetProject())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasSession() {
+		p, err := SessionNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithSession(func(q *ent.SessionQuery) {
-			q.Where(session.DateErasedIsNil())
-			SessionSelect(q, m.GetSession())
+			if p != nil {
+				q.Where(p)
+			}
+			err = SessionSelect(ctx, scope, q, m.GetSession())
 		})
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
-func SkillActivationSelectInit(q *ent.SkillActivationQuery, m *resource.SkillActivationSelect) {
+// SkillActivationSelectInit is [SkillActivationSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func SkillActivationSelectInit(ctx context.Context, scope Scope, q *ent.SkillActivationQuery, m *resource.SkillActivationSelect) error {
 	if m != nil {
-		SkillActivationSelect(q, m)
+		return SkillActivationSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s SkillActivationServiceServer) Patch(ctx context.Context, req *resource.SkillActivationPatchRequest) (*resource.SkillActivation, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(skillActivationOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -980,9 +1063,12 @@ func SkillActivationGetKey(ctx context.Context, db *ent.Client, ref *resource.Sk
 var skillActivationOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_skill_proto, "SkillActivation")
 
 var skillActivationPatchColumns = entpatch.Columns{
-	1: skillactivation.FieldId, 8: skillactivation.SkillColumn, 9: skillactivation.ProjectColumn, 10: skillactivation.SessionColumn, 11: skillactivation.FieldEnabled, 13: skillactivation.FieldDateUpdated, 14: skillactivation.FieldDateErased, 15: skillactivation.FieldDateCreated}
+	1: entSkillActivation.FieldId, 8: entSkillActivation.SkillColumn, 9: entSkillActivation.ProjectColumn, 10: entSkillActivation.SessionColumn, 11: entSkillActivation.FieldEnabled, 13: entSkillActivation.FieldDateUpdated, 14: entSkillActivation.FieldDateErased, 15: entSkillActivation.FieldDateCreated}
 
 func (s SkillActivationServiceServer) Apply(ctx context.Context, req *resource.SkillActivationApplyRequest) (*resource.SkillActivation, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
@@ -1000,6 +1086,14 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, skillActivationPatchColumns, s.Db.Dialect())
@@ -1010,7 +1104,7 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1025,13 +1119,13 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 	}
 	at := &resource.SkillActivationRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, skillactivation.IdEQ(k))
+	p, err := s.narrow(ctx, entSkillActivation.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.SkillActivation
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -1100,7 +1194,8 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.SkillActivation",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -1117,6 +1212,9 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 }
 
 func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.SkillActivationRef) (*resource.SkillActivationEraseResponse, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	p, err := SkillActivationPick(req)
 	if err != nil {
 		return nil, err
@@ -1126,7 +1224,7 @@ func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.S
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1137,14 +1235,14 @@ func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.S
 
 	var k any
 	var previous *resource.SkillActivation
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.SkillActivationService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.SkillActivationService_Erase_FullMethodName)
 		var v *ent.SkillActivation
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.SkillActivation.Query().Where(p).Select(skillactivation.FieldId).Only(ctx)
+			v, err = st.Db.SkillActivation.Query().Where(p).Select(entSkillActivation.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1157,7 +1255,7 @@ func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.S
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = skillactivation.And(p, skillactivation.IdEQ(v.Id))
+		p = entSkillActivation.And(p, entSkillActivation.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -1169,7 +1267,8 @@ func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.S
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.SkillActivation",
 			By:       resource.SkillActivationService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -1201,7 +1300,7 @@ func SkillActivationPick(req *resource.SkillActivationRef) (predicate.SkillActiv
 		return nil, err
 	}
 
-	return skillactivation.And(skillactivation.DateErasedIsNil(), p), nil
+	return entSkillActivation.And(entSkillActivation.DateErasedIsNil(), p), nil
 }
 
 func pickSkillActivation(req *resource.SkillActivationRef) (predicate.SkillActivation, error) {
@@ -1210,7 +1309,7 @@ func pickSkillActivation(req *resource.SkillActivationRef) (predicate.SkillActiv
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return skillactivation.IdEQ(v), nil
+			return entSkillActivation.IdEQ(v), nil
 		}
 	case resource.SkillActivationRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: SkillActivation")

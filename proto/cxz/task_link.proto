@@ -52,7 +52,7 @@ message TaskLink {
   // unlinked pair free to be linked again.
   string client_id = 16 [(orm.field) = {unique: true, immutable: true}];
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
     indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]
   };
   option (payday.entity) = {

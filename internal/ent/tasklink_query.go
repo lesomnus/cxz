@@ -9,9 +9,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/task"
-	"github.com/lesomnus/cxz/internal/ent/tasklink"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
+	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -22,7 +22,7 @@ import (
 type TaskLinkQuery struct {
 	config
 	ctx         *QueryContext
-	order       []tasklink.OrderOption
+	order       []enttasklink.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.TaskLink
 	withProject *ProjectQuery
@@ -60,7 +60,7 @@ func (_q *TaskLinkQuery) Unique(unique bool) *TaskLinkQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *TaskLinkQuery) Order(o ...tasklink.OrderOption) *TaskLinkQuery {
+func (_q *TaskLinkQuery) Order(o ...enttasklink.OrderOption) *TaskLinkQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -77,9 +77,9 @@ func (_q *TaskLinkQuery) QueryProject() *ProjectQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(tasklink.Table, tasklink.FieldId, selector),
-			sqlgraph.To(project.Table, project.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, tasklink.ProjectTable, tasklink.ProjectColumn),
+			sqlgraph.From(enttasklink.Table, enttasklink.FieldId, selector),
+			sqlgraph.To(entproject.Table, entproject.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, enttasklink.ProjectTable, enttasklink.ProjectColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -99,9 +99,9 @@ func (_q *TaskLinkQuery) QuerySource() *TaskQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(tasklink.Table, tasklink.FieldId, selector),
-			sqlgraph.To(task.Table, task.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, tasklink.SourceTable, tasklink.SourceColumn),
+			sqlgraph.From(enttasklink.Table, enttasklink.FieldId, selector),
+			sqlgraph.To(enttask.Table, enttask.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, enttasklink.SourceTable, enttasklink.SourceColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -121,9 +121,9 @@ func (_q *TaskLinkQuery) QueryTarget() *TaskQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(tasklink.Table, tasklink.FieldId, selector),
-			sqlgraph.To(task.Table, task.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, tasklink.TargetTable, tasklink.TargetColumn),
+			sqlgraph.From(enttasklink.Table, enttasklink.FieldId, selector),
+			sqlgraph.To(enttask.Table, enttask.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, enttasklink.TargetTable, enttasklink.TargetColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -139,7 +139,7 @@ func (_q *TaskLinkQuery) First(ctx context.Context) (*TaskLink, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{tasklink.Label}
+		return nil, &NotFoundError{enttasklink.Label}
 	}
 	return nodes[0], nil
 }
@@ -161,7 +161,7 @@ func (_q *TaskLinkQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) 
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{tasklink.Label}
+		err = &NotFoundError{enttasklink.Label}
 		return
 	}
 	return ids[0], nil
@@ -188,9 +188,9 @@ func (_q *TaskLinkQuery) Only(ctx context.Context) (*TaskLink, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{tasklink.Label}
+		return nil, &NotFoundError{enttasklink.Label}
 	default:
-		return nil, &NotSingularError{tasklink.Label}
+		return nil, &NotSingularError{enttasklink.Label}
 	}
 }
 
@@ -215,9 +215,9 @@ func (_q *TaskLinkQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{tasklink.Label}
+		err = &NotFoundError{enttasklink.Label}
 	default:
-		err = &NotSingularError{tasklink.Label}
+		err = &NotSingularError{enttasklink.Label}
 	}
 	return
 }
@@ -256,7 +256,7 @@ func (_q *TaskLinkQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(tasklink.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(enttasklink.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -320,7 +320,7 @@ func (_q *TaskLinkQuery) Clone() *TaskLinkQuery {
 	return &TaskLinkQuery{
 		config:      _q.config,
 		ctx:         _q.ctx.Clone(),
-		order:       append([]tasklink.OrderOption{}, _q.order...),
+		order:       append([]enttasklink.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.TaskLink{}, _q.predicates...),
 		withProject: _q.withProject.Clone(),
@@ -377,14 +377,14 @@ func (_q *TaskLinkQuery) WithTarget(opts ...func(*TaskQuery)) *TaskLinkQuery {
 //	}
 //
 //	client.TaskLink.Query().
-//		GroupBy(tasklink.FieldDateUpdated).
+//		GroupBy(enttasklink.FieldDateUpdated).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *TaskLinkQuery) GroupBy(field string, fields ...string) *TaskLinkGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &TaskLinkGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = tasklink.Label
+	grbuild.label = enttasklink.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -399,12 +399,12 @@ func (_q *TaskLinkQuery) GroupBy(field string, fields ...string) *TaskLinkGroupB
 //	}
 //
 //	client.TaskLink.Query().
-//		Select(tasklink.FieldDateUpdated).
+//		Select(enttasklink.FieldDateUpdated).
 //		Scan(ctx, &v)
 func (_q *TaskLinkQuery) Select(fields ...string) *TaskLinkSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &TaskLinkSelect{TaskLinkQuery: _q}
-	sbuild.label = tasklink.Label
+	sbuild.label = enttasklink.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -426,7 +426,7 @@ func (_q *TaskLinkQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !tasklink.ValidColumn(f) {
+		if !enttasklink.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -505,7 +505,7 @@ func (_q *TaskLinkQuery) loadProject(ctx context.Context, query *ProjectQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(project.IdIn(ids...))
+	query.Where(entproject.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -534,7 +534,7 @@ func (_q *TaskLinkQuery) loadSource(ctx context.Context, query *TaskQuery, nodes
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(task.IdIn(ids...))
+	query.Where(enttask.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -563,7 +563,7 @@ func (_q *TaskLinkQuery) loadTarget(ctx context.Context, query *TaskQuery, nodes
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(task.IdIn(ids...))
+	query.Where(enttask.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -593,7 +593,7 @@ func (_q *TaskLinkQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *TaskLinkQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(tasklink.Table, tasklink.Columns, sqlgraph.NewFieldSpec(tasklink.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(enttasklink.Table, enttasklink.Columns, sqlgraph.NewFieldSpec(enttasklink.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -602,20 +602,20 @@ func (_q *TaskLinkQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, tasklink.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, enttasklink.FieldId)
 		for i := range fields {
-			if fields[i] != tasklink.FieldId {
+			if fields[i] != enttasklink.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withProject != nil {
-			_spec.Node.AddColumnOnce(tasklink.FieldProjectId)
+			_spec.Node.AddColumnOnce(enttasklink.FieldProjectId)
 		}
 		if _q.withSource != nil {
-			_spec.Node.AddColumnOnce(tasklink.FieldSourceId)
+			_spec.Node.AddColumnOnce(enttasklink.FieldSourceId)
 		}
 		if _q.withTarget != nil {
-			_spec.Node.AddColumnOnce(tasklink.FieldTargetId)
+			_spec.Node.AddColumnOnce(enttasklink.FieldTargetId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -643,10 +643,10 @@ func (_q *TaskLinkQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *TaskLinkQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(tasklink.Table)
+	t1 := builder.Table(enttasklink.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = tasklink.Columns
+		columns = enttasklink.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

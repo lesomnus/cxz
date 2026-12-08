@@ -128,7 +128,7 @@ func agentFlag(value string) *flg.Base[string, agentParser] {
 
 func agentArg() *arg.Mono[string, agentParser] {
 	a := &arg.Mono[string, agentParser]{Name: "AGENT", Brief: "Required agent: claude or codex"}
-	a.Handler = arg.OnTab[string](func(_ context.Context, t tab.Tab) { t.Value("claude"); t.Value("codex") })
+	a.Handler = arg.OnTab[string](func(_ context.Context, t tab.Tab) error { t.Value("claude"); t.Value("codex"); return nil })
 	return a
 }
 
@@ -287,7 +287,7 @@ func newSessionCommand(name string) *xli.Command {
 		c.Args = append(c.Args, stringArg("TEXT", false))
 	case "reply":
 		decision := &arg.Mono[string, decisionParser]{Name: "DECISION"}
-		decision.Handler = arg.OnTab[string](func(_ context.Context, t tab.Tab) { t.Value("allow"); t.Value("deny") })
+		decision.Handler = arg.OnTab[string](func(_ context.Context, t tab.Tab) error { t.Value("allow"); t.Value("deny"); return nil })
 		c.Args = append(c.Args, stringArg("REQUEST", false), decision, stringArg("ANSWERS_JSON", true))
 	case "events":
 		c.Args = append(c.Args, &arg.Uint64{Name: "AFTER_SEQ", Optional: true, Default: ptr(uint64(0))})

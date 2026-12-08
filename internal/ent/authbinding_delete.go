@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
 )
 
 // AuthBindingDelete is the builder for deleting a AuthBinding entity.
@@ -40,7 +41,7 @@ func (_d *AuthBindingDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *AuthBindingDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(authbinding.Table, sqlgraph.NewFieldSpec(authbinding.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entauthbinding.Table, sqlgraph.NewFieldSpec(entauthbinding.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *AuthBindingDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{authbinding.Label}
+		return &NotFoundError{entauthbinding.Label}
 	default:
 		return nil
 	}

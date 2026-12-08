@@ -8,10 +8,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/session"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -75,7 +75,7 @@ func (e SessionEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: project.Label}
+		return nil, &NotFoundError{label: entproject.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
 }
@@ -86,7 +86,7 @@ func (e SessionEdges) AccountOrErr() (*Account, error) {
 	if e.Account != nil {
 		return e.Account, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: account.Label}
+		return nil, &NotFoundError{label: entaccount.Label}
 	}
 	return nil, &NotLoadedError{edge: "account"}
 }
@@ -97,7 +97,7 @@ func (e SessionEdges) AuthBindingOrErr() (*AuthBinding, error) {
 	if e.AuthBinding != nil {
 		return e.AuthBinding, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: authbinding.Label}
+		return nil, &NotFoundError{label: entauthbinding.Label}
 	}
 	return nil, &NotLoadedError{edge: "auth_binding"}
 }
@@ -107,14 +107,14 @@ func (*Session) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case session.FieldAlias, session.FieldName, session.FieldDesc, session.FieldAgent, session.FieldModel, session.FieldRuntimeId, session.FieldClientId:
+		case entsession.FieldAlias, entsession.FieldName, entsession.FieldDesc, entsession.FieldAgent, entsession.FieldModel, entsession.FieldRuntimeId, entsession.FieldClientId:
 			values[i] = new(sql.NullString)
-		case session.FieldDateUpdated, session.FieldDateErased, session.FieldDateCreated:
+		case entsession.FieldDateUpdated, entsession.FieldDateErased, entsession.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case session.FieldId, session.FieldProjectId, session.FieldAccountId, session.FieldAuthBindingId:
+		case entsession.FieldId, entsession.FieldProjectId, entsession.FieldAccountId, entsession.FieldAuthBindingId:
 			values[i] = new(uuid.UUID)
-		case session.FieldStatus:
-			values[i] = session.ValueScanner.Status.ScanValue()
+		case entsession.FieldStatus:
+			values[i] = entsession.ValueScanner.Status.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -130,93 +130,93 @@ func (_m *Session) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case session.FieldId:
+		case entsession.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case session.FieldAlias:
+		case entsession.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = new(string)
 				*_m.Alias = value.String
 			}
-		case session.FieldName:
+		case entsession.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case session.FieldDesc:
+		case entsession.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case session.FieldAgent:
+		case entsession.FieldAgent:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field agent", values[i])
 			} else if value.Valid {
 				_m.Agent = value.String
 			}
-		case session.FieldModel:
+		case entsession.FieldModel:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field model", values[i])
 			} else if value.Valid {
 				_m.Model = value.String
 			}
-		case session.FieldRuntimeId:
+		case entsession.FieldRuntimeId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field runtime_id", values[i])
 			} else if value.Valid {
 				_m.RuntimeId = value.String
 			}
-		case session.FieldClientId:
+		case entsession.FieldClientId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field client_id", values[i])
 			} else if value.Valid {
 				_m.ClientId = value.String
 			}
-		case session.FieldDateUpdated:
+		case entsession.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case session.FieldDateErased:
+		case entsession.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case session.FieldDateCreated:
+		case entsession.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case session.FieldStatus:
-			if value, err := session.ValueScanner.Status.FromValue(values[i]); err != nil {
+		case entsession.FieldStatus:
+			if value, err := entsession.ValueScanner.Status.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Status = value
 			}
-		case session.FieldProjectId:
+		case entsession.FieldProjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value != nil {
 				_m.ProjectId = *value
 			}
-		case session.FieldAccountId:
+		case entsession.FieldAccountId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field account_id", values[i])
 			} else if value != nil {
 				_m.AccountId = *value
 			}
-		case session.FieldAuthBindingId:
+		case entsession.FieldAuthBindingId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field auth_binding_id", values[i])
 			} else if value != nil {

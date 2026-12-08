@@ -4,7 +4,7 @@ package cxz;
 import "cxz/session_read.proto";
 import "cxz/session_svc.g.proto";
 import "google/protobuf/timestamp.proto";
-import "patch/patch.proto";
+import "orm.proto";
 
 option go_package = "github.com/lesomnus/cxz/resource";
 
@@ -15,16 +15,17 @@ service SessionReadService {
   rpc Get(SessionReadGetRequest) returns (SessionRead);
   // Patch updates an existing SessionRead
   rpc Patch(SessionReadPatchRequest) returns (SessionRead);
-  // Apply applies a patch document to an existing SessionRead
-  rpc Apply(SessionReadApplyRequest) returns (SessionRead);
   // List reads SessionReads a page at a time.
   rpc List(SessionReadListRequest) returns (SessionReadListResponse);
 }
 
 message SessionReadAddRequest {
-  bytes id = 1;
+  bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
   SessionRef session = 8;
-  bytes reader_id = 9 [features.field_presence = IMPLICIT];
+  bytes reader_id = 9 [
+    (orm.field) = {type: TYPE_UUID},
+    features.field_presence = IMPLICIT
+  ];
   string generation = 10 [features.field_presence = IMPLICIT];
   uint64 through_seq = 11 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp date_created = 15;
@@ -37,13 +38,13 @@ message SessionReadGetRequest {
 
 message SessionReadRef {
   oneof key {
-    bytes id = 1;
+    bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
     SessionReadRefByReaderSession reader_session = 9;
   }
 }
 
 message SessionReadRefByReaderSession {
-  bytes reader_id = 9;
+  bytes reader_id = 9 [(orm.field) = {type: TYPE_UUID}];
   SessionRef session = 8;
 }
 
@@ -77,11 +78,6 @@ message SessionReadPatchRequest {
   bool date_updated_force = 27;
 }
 
-message SessionReadApplyRequest {
-  SessionReadRef ref = 1;
-  patch.Patch patch = 2;
-}
-
 message SessionReadListRequest {
   // Bounded because the work is: each filter is a predicate in the same query,
   // so this is what says how much of the database one request may read.
@@ -103,6 +99,16 @@ message SessionReadListRequest {
   // from the other end. A cursor is of the way it was read, so the next page
   // carries on that way, and one of the other way is refused.
   bool reverse = 4 [features.field_presence = IMPLICIT];
+
+  // Which fields of each row to answer with, and which edges filled and how
+  // deep, as a Get's select says it. Unset is what a list answers without
+  // one. Each row is read as a Get of it with this select would read it, each
+  // edge through what the caller may see of its entity; a list costs one
+  // read for the rows and one for each edge selected, at any depth, however
+  // many rows the page holds.
+  //
+  // Field 6 in every entity: 5 is the order's, declared or not.
+  SessionReadSelect select = 6;
 }
 
 message SessionReadListResponse {
@@ -120,5 +126,5 @@ message SessionReadListResponse {
 
 message SessionReadFilter {
   SessionRef session = 1;
-  bytes reader_id = 2;
+  bytes reader_id = 2 [(orm.field) = {type: TYPE_UUID}];
 }

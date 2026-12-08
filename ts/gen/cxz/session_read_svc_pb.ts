@@ -10,15 +10,14 @@ import type { SessionRef, SessionSelect } from "./session_svc_pb.js";
 import { file_cxz_session_svc_g } from "./session_svc_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Patch } from "../patch/patch_pb.js";
-import { file_patch_patch } from "../patch/patch_pb.js";
+import { file_orm } from "../orm_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file cxz/session_read_svc.g.proto.
  */
 export const file_cxz_session_read_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChxjeHovc2Vzc2lvbl9yZWFkX3N2Yy5nLnByb3RvEgNjeHoiyAEKFVNlc3Npb25SZWFkQWRkUmVxdWVzdBIKCgJpZBgBIAEoDBIgCgdzZXNzaW9uGAggASgLMg8uY3h6LlNlc3Npb25SZWYSGAoJcmVhZGVyX2lkGAkgASgMQgWqAQIIAhIZCgpnZW5lcmF0aW9uGAogASgJQgWqAQIIAhIaCgt0aHJvdWdoX3NlcRgLIAEoBEIFqgECCAISMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJhChVTZXNzaW9uUmVhZEdldFJlcXVlc3QSIAoDcmVmGAEgASgLMhMuY3h6LlNlc3Npb25SZWFkUmVmEiYKBnNlbGVjdBgCIAEoCzIWLmN4ei5TZXNzaW9uUmVhZFNlbGVjdCJjCg5TZXNzaW9uUmVhZFJlZhIMCgJpZBgBIAEoDEgAEjwKDnJlYWRlcl9zZXNzaW9uGAkgASgLMiIuY3h6LlNlc3Npb25SZWFkUmVmQnlSZWFkZXJTZXNzaW9uSABCBQoDa2V5IlQKHVNlc3Npb25SZWFkUmVmQnlSZWFkZXJTZXNzaW9uEhEKCXJlYWRlcl9pZBgJIAEoDBIgCgdzZXNzaW9uGAggASgLMg8uY3h6LlNlc3Npb25SZWYirQEKEVNlc3Npb25SZWFkU2VsZWN0EgsKA2FsbBgBIAEoCBIjCgdzZXNzaW9uGAggASgLMhIuY3h6LlNlc3Npb25TZWxlY3QSEQoJcmVhZGVyX2lkGAkgASgIEhIKCmdlbmVyYXRpb24YCiABKAgSEwoLdGhyb3VnaF9zZXEYCyABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCKyAQoXU2Vzc2lvblJlYWRQYXRjaFJlcXVlc3QSIAoDcmVmGAEgASgLMhMuY3h6LlNlc3Npb25SZWFkUmVmEhIKCmdlbmVyYXRpb24YFCABKAkSEwoLdGhyb3VnaF9zZXEYFiABKAQSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgiWAoXU2Vzc2lvblJlYWRBcHBseVJlcXVlc3QSIAoDcmVmGAEgASgLMhMuY3h6LlNlc3Npb25SZWFkUmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2gihAEKFlNlc3Npb25SZWFkTGlzdFJlcXVlc3QSJwoHZmlsdGVycxgBIAMoCzIWLmN4ei5TZXNzaW9uUmVhZEZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAIiTwoXU2Vzc2lvblJlYWRMaXN0UmVzcG9uc2USHwoFaXRlbXMYASADKAsyEC5jeHouU2Vzc2lvblJlYWQSEwoEbmV4dBgCIAEoCUIFqgECCAIiSAoRU2Vzc2lvblJlYWRGaWx0ZXISIAoHc2Vzc2lvbhgBIAEoCzIPLmN4ei5TZXNzaW9uUmVmEhEKCXJlYWRlcl9pZBgCIAEoDDKzAgoSU2Vzc2lvblJlYWRTZXJ2aWNlEjMKA0FkZBIaLmN4ei5TZXNzaW9uUmVhZEFkZFJlcXVlc3QaEC5jeHouU2Vzc2lvblJlYWQSMwoDR2V0EhouY3h6LlNlc3Npb25SZWFkR2V0UmVxdWVzdBoQLmN4ei5TZXNzaW9uUmVhZBI3CgVQYXRjaBIcLmN4ei5TZXNzaW9uUmVhZFBhdGNoUmVxdWVzdBoQLmN4ei5TZXNzaW9uUmVhZBI3CgVBcHBseRIcLmN4ei5TZXNzaW9uUmVhZEFwcGx5UmVxdWVzdBoQLmN4ei5TZXNzaW9uUmVhZBJBCgRMaXN0EhsuY3h6LlNlc3Npb25SZWFkTGlzdFJlcXVlc3QaHC5jeHouU2Vzc2lvblJlYWRMaXN0UmVzcG9uc2VCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_session_read, file_cxz_session_svc_g, file_google_protobuf_timestamp, file_patch_patch]);
+  fileDesc("ChxjeHovc2Vzc2lvbl9yZWFkX3N2Yy5nLnByb3RvEgNjeHoi1gEKFVNlc3Npb25SZWFkQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEiAKB3Nlc3Npb24YCCABKAsyDy5jeHouU2Vzc2lvblJlZhIeCglyZWFkZXJfaWQYCSABKAxCC6oBAggC6oIWAhBAEhkKCmdlbmVyYXRpb24YCiABKAlCBaoBAggCEhoKC3Rocm91Z2hfc2VxGAsgASgEQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImEKFVNlc3Npb25SZWFkR2V0UmVxdWVzdBIgCgNyZWYYASABKAsyEy5jeHouU2Vzc2lvblJlYWRSZWYSJgoGc2VsZWN0GAIgASgLMhYuY3h6LlNlc3Npb25SZWFkU2VsZWN0ImsKDlNlc3Npb25SZWFkUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIABI8Cg5yZWFkZXJfc2Vzc2lvbhgJIAEoCzIiLmN4ei5TZXNzaW9uUmVhZFJlZkJ5UmVhZGVyU2Vzc2lvbkgAQgUKA2tleSJcCh1TZXNzaW9uUmVhZFJlZkJ5UmVhZGVyU2Vzc2lvbhIZCglyZWFkZXJfaWQYCSABKAxCBuqCFgIQQBIgCgdzZXNzaW9uGAggASgLMg8uY3h6LlNlc3Npb25SZWYirQEKEVNlc3Npb25SZWFkU2VsZWN0EgsKA2FsbBgBIAEoCBIjCgdzZXNzaW9uGAggASgLMhIuY3h6LlNlc3Npb25TZWxlY3QSEQoJcmVhZGVyX2lkGAkgASgIEhIKCmdlbmVyYXRpb24YCiABKAgSEwoLdGhyb3VnaF9zZXEYCyABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCKyAQoXU2Vzc2lvblJlYWRQYXRjaFJlcXVlc3QSIAoDcmVmGAEgASgLMhMuY3h6LlNlc3Npb25SZWFkUmVmEhIKCmdlbmVyYXRpb24YFCABKAkSEwoLdGhyb3VnaF9zZXEYFiABKAQSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgirAEKFlNlc3Npb25SZWFkTGlzdFJlcXVlc3QSJwoHZmlsdGVycxgBIAMoCzIWLmN4ei5TZXNzaW9uUmVhZEZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAISJgoGc2VsZWN0GAYgASgLMhYuY3h6LlNlc3Npb25SZWFkU2VsZWN0Ik8KF1Nlc3Npb25SZWFkTGlzdFJlc3BvbnNlEh8KBWl0ZW1zGAEgAygLMhAuY3h6LlNlc3Npb25SZWFkEhMKBG5leHQYAiABKAlCBaoBAggCIlAKEVNlc3Npb25SZWFkRmlsdGVyEiAKB3Nlc3Npb24YASABKAsyDy5jeHouU2Vzc2lvblJlZhIZCglyZWFkZXJfaWQYAiABKAxCBuqCFgIQQDL6AQoSU2Vzc2lvblJlYWRTZXJ2aWNlEjMKA0FkZBIaLmN4ei5TZXNzaW9uUmVhZEFkZFJlcXVlc3QaEC5jeHouU2Vzc2lvblJlYWQSMwoDR2V0EhouY3h6LlNlc3Npb25SZWFkR2V0UmVxdWVzdBoQLmN4ei5TZXNzaW9uUmVhZBI3CgVQYXRjaBIcLmN4ei5TZXNzaW9uUmVhZFBhdGNoUmVxdWVzdBoQLmN4ei5TZXNzaW9uUmVhZBJBCgRMaXN0EhsuY3h6LlNlc3Npb25SZWFkTGlzdFJlcXVlc3QaHC5jeHouU2Vzc2lvblJlYWRMaXN0UmVzcG9uc2VCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_session_read, file_cxz_session_svc_g, file_google_protobuf_timestamp, file_orm]);
 
 /**
  * @generated from message cxz.SessionReadAddRequest
@@ -234,28 +233,6 @@ export const SessionReadPatchRequestSchema: GenMessage<SessionReadPatchRequest> 
   messageDesc(file_cxz_session_read_svc_g, 5);
 
 /**
- * @generated from message cxz.SessionReadApplyRequest
- */
-export type SessionReadApplyRequest = Message<"cxz.SessionReadApplyRequest"> & {
-  /**
-   * @generated from field: cxz.SessionReadRef ref = 1;
-   */
-  ref?: SessionReadRef | undefined;
-
-  /**
-   * @generated from field: patch.Patch patch = 2;
-   */
-  patch?: Patch | undefined;
-};
-
-/**
- * Describes the message cxz.SessionReadApplyRequest.
- * Use `create(SessionReadApplyRequestSchema)` to create a new message.
- */
-export const SessionReadApplyRequestSchema: GenMessage<SessionReadApplyRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_session_read_svc_g, 6);
-
-/**
  * @generated from message cxz.SessionReadListRequest
  */
 export type SessionReadListRequest = Message<"cxz.SessionReadListRequest"> & {
@@ -295,6 +272,20 @@ export type SessionReadListRequest = Message<"cxz.SessionReadListRequest"> & {
    * @generated from field: bool reverse = 4 [features.field_presence = IMPLICIT];
    */
   reverse: boolean;
+
+  /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.SessionReadSelect select = 6;
+   */
+  select?: SessionReadSelect | undefined;
 };
 
 /**
@@ -302,7 +293,7 @@ export type SessionReadListRequest = Message<"cxz.SessionReadListRequest"> & {
  * Use `create(SessionReadListRequestSchema)` to create a new message.
  */
 export const SessionReadListRequestSchema: GenMessage<SessionReadListRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_session_read_svc_g, 7);
+  messageDesc(file_cxz_session_read_svc_g, 6);
 
 /**
  * @generated from message cxz.SessionReadListResponse
@@ -332,7 +323,7 @@ export type SessionReadListResponse = Message<"cxz.SessionReadListResponse"> & {
  * Use `create(SessionReadListResponseSchema)` to create a new message.
  */
 export const SessionReadListResponseSchema: GenMessage<SessionReadListResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_session_read_svc_g, 8);
+  messageDesc(file_cxz_session_read_svc_g, 7);
 
 /**
  * @generated from message cxz.SessionReadFilter
@@ -354,7 +345,7 @@ export type SessionReadFilter = Message<"cxz.SessionReadFilter"> & {
  * Use `create(SessionReadFilterSchema)` to create a new message.
  */
 export const SessionReadFilterSchema: GenMessage<SessionReadFilter> = /*@__PURE__*/
-  messageDesc(file_cxz_session_read_svc_g, 9);
+  messageDesc(file_cxz_session_read_svc_g, 8);
 
 /**
  * @generated from service cxz.SessionReadService
@@ -388,16 +379,6 @@ export const SessionReadService: GenService<{
   patch: {
     methodKind: "unary";
     input: typeof SessionReadPatchRequestSchema;
-    output: typeof SessionReadSchema;
-  },
-  /**
-   * Apply applies a patch document to an existing SessionRead
-   *
-   * @generated from rpc cxz.SessionReadService.Apply
-   */
-  apply: {
-    methodKind: "unary";
-    input: typeof SessionReadApplyRequestSchema;
     output: typeof SessionReadSchema;
   },
   /**

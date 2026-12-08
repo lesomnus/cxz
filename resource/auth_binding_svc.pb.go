@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1141,6 +1142,7 @@ type AuthBindingListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *AuthBindingSelect     `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1200,6 +1202,13 @@ func (x *AuthBindingListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *AuthBindingListRequest) GetSelect() *AuthBindingSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *AuthBindingListRequest) SetFilters(v []*AuthBindingFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1214,6 +1223,21 @@ func (x *AuthBindingListRequest) SetAfter(v string) {
 
 func (x *AuthBindingListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *AuthBindingListRequest) SetSelect(v *AuthBindingSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *AuthBindingListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *AuthBindingListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type AuthBindingListRequest_builder struct {
@@ -1236,6 +1260,15 @@ type AuthBindingListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *AuthBindingSelect
 }
 
 func (b0 AuthBindingListRequest_builder) Build() *AuthBindingListRequest {
@@ -1246,6 +1279,7 @@ func (b0 AuthBindingListRequest_builder) Build() *AuthBindingListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -1507,13 +1541,15 @@ func (x *AuthBindingWatchRequest) SetSkipSnapshot(v bool) {
 type AuthBindingWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*AuthBindingFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -1694,7 +1730,7 @@ type AuthBindingWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -1702,7 +1738,8 @@ type AuthBindingWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *AuthBinding
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -1730,9 +1767,9 @@ var File_cxz_auth_binding_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_auth_binding_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1ccxz/auth_binding_svc.g.proto\x12\x03cxz\x1a\x17cxz/account_svc.g.proto\x1a\x16cxz/auth_binding.proto\x1a\x17cxz/project_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xd7\x02\n" +
-	"\x15AuthBindingAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12$\n" +
+	"\x1ccxz/auth_binding_svc.g.proto\x12\x03cxz\x1a\x17cxz/account_svc.g.proto\x1a\x16cxz/auth_binding.proto\x1a\x17cxz/project_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xdf\x02\n" +
+	"\x15AuthBindingAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12$\n" +
 	"\n" +
 	"binding_id\x18\x10 \x01(\tB\x05\xaa\x01\x02\b\x02R\tbindingId\x12)\n" +
 	"\aaccount\x18\b \x01(\v2\x0f.cxz.AccountRefR\aaccount\x12)\n" +
@@ -1744,9 +1781,9 @@ const file_cxz_auth_binding_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"n\n" +
 	"\x15AuthBindingGetRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.cxz.AuthBindingRefR\x03ref\x12.\n" +
-	"\x06select\x18\x02 \x01(\v2\x16.cxz.AuthBindingSelectR\x06select\"J\n" +
-	"\x0eAuthBindingRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x1f\n" +
+	"\x06select\x18\x02 \x01(\v2\x16.cxz.AuthBindingSelectR\x06select\"R\n" +
+	"\x0eAuthBindingRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x1f\n" +
 	"\n" +
 	"binding_id\x18\x10 \x01(\tH\x00R\tbindingIdB\x05\n" +
 	"\x03key\"\xe7\x02\n" +
@@ -1772,12 +1809,13 @@ const file_cxz_auth_binding_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x13.cxz.AuthBindingRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"2\n" +
 	"\x18AuthBindingEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xa3\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xd3\x01\n" +
 	"\x16AuthBindingListRequest\x120\n" +
 	"\afilters\x18\x01 \x03(\v2\x16.cxz.AuthBindingFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"\\\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12.\n" +
+	"\x06select\x18\x06 \x01(\v2\x16.cxz.AuthBindingSelectR\x06select\"\\\n" +
 	"\x17AuthBindingListResponse\x12&\n" +
 	"\x05items\x18\x01 \x03(\v2\x10.cxz.AuthBindingR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\x90\x01\n" +
@@ -1839,32 +1877,33 @@ var file_cxz_auth_binding_svc_g_proto_depIdxs = []int32{
 	2,  // 9: cxz.AuthBindingApplyRequest.ref:type_name -> cxz.AuthBindingRef
 	18, // 10: cxz.AuthBindingApplyRequest.patch:type_name -> patch.Patch
 	9,  // 11: cxz.AuthBindingListRequest.filters:type_name -> cxz.AuthBindingFilter
-	19, // 12: cxz.AuthBindingListResponse.items:type_name -> cxz.AuthBinding
-	2,  // 13: cxz.AuthBindingFilter.ref:type_name -> cxz.AuthBindingRef
-	13, // 14: cxz.AuthBindingFilter.account:type_name -> cxz.AccountRef
-	14, // 15: cxz.AuthBindingFilter.project:type_name -> cxz.ProjectRef
-	9,  // 16: cxz.AuthBindingWatchRequest.filters:type_name -> cxz.AuthBindingFilter
-	12, // 17: cxz.AuthBindingWatchResponse.items:type_name -> cxz.AuthBindingWatchItem
-	19, // 18: cxz.AuthBindingWatchItem.value:type_name -> cxz.AuthBinding
-	0,  // 19: cxz.AuthBindingService.Add:input_type -> cxz.AuthBindingAddRequest
-	1,  // 20: cxz.AuthBindingService.Get:input_type -> cxz.AuthBindingGetRequest
-	4,  // 21: cxz.AuthBindingService.Patch:input_type -> cxz.AuthBindingPatchRequest
-	5,  // 22: cxz.AuthBindingService.Apply:input_type -> cxz.AuthBindingApplyRequest
-	2,  // 23: cxz.AuthBindingService.Erase:input_type -> cxz.AuthBindingRef
-	7,  // 24: cxz.AuthBindingService.List:input_type -> cxz.AuthBindingListRequest
-	10, // 25: cxz.AuthBindingService.Watch:input_type -> cxz.AuthBindingWatchRequest
-	19, // 26: cxz.AuthBindingService.Add:output_type -> cxz.AuthBinding
-	19, // 27: cxz.AuthBindingService.Get:output_type -> cxz.AuthBinding
-	19, // 28: cxz.AuthBindingService.Patch:output_type -> cxz.AuthBinding
-	19, // 29: cxz.AuthBindingService.Apply:output_type -> cxz.AuthBinding
-	6,  // 30: cxz.AuthBindingService.Erase:output_type -> cxz.AuthBindingEraseResponse
-	8,  // 31: cxz.AuthBindingService.List:output_type -> cxz.AuthBindingListResponse
-	11, // 32: cxz.AuthBindingService.Watch:output_type -> cxz.AuthBindingWatchResponse
-	26, // [26:33] is the sub-list for method output_type
-	19, // [19:26] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	3,  // 12: cxz.AuthBindingListRequest.select:type_name -> cxz.AuthBindingSelect
+	19, // 13: cxz.AuthBindingListResponse.items:type_name -> cxz.AuthBinding
+	2,  // 14: cxz.AuthBindingFilter.ref:type_name -> cxz.AuthBindingRef
+	13, // 15: cxz.AuthBindingFilter.account:type_name -> cxz.AccountRef
+	14, // 16: cxz.AuthBindingFilter.project:type_name -> cxz.ProjectRef
+	9,  // 17: cxz.AuthBindingWatchRequest.filters:type_name -> cxz.AuthBindingFilter
+	12, // 18: cxz.AuthBindingWatchResponse.items:type_name -> cxz.AuthBindingWatchItem
+	19, // 19: cxz.AuthBindingWatchItem.value:type_name -> cxz.AuthBinding
+	0,  // 20: cxz.AuthBindingService.Add:input_type -> cxz.AuthBindingAddRequest
+	1,  // 21: cxz.AuthBindingService.Get:input_type -> cxz.AuthBindingGetRequest
+	4,  // 22: cxz.AuthBindingService.Patch:input_type -> cxz.AuthBindingPatchRequest
+	5,  // 23: cxz.AuthBindingService.Apply:input_type -> cxz.AuthBindingApplyRequest
+	2,  // 24: cxz.AuthBindingService.Erase:input_type -> cxz.AuthBindingRef
+	7,  // 25: cxz.AuthBindingService.List:input_type -> cxz.AuthBindingListRequest
+	10, // 26: cxz.AuthBindingService.Watch:input_type -> cxz.AuthBindingWatchRequest
+	19, // 27: cxz.AuthBindingService.Add:output_type -> cxz.AuthBinding
+	19, // 28: cxz.AuthBindingService.Get:output_type -> cxz.AuthBinding
+	19, // 29: cxz.AuthBindingService.Patch:output_type -> cxz.AuthBinding
+	19, // 30: cxz.AuthBindingService.Apply:output_type -> cxz.AuthBinding
+	6,  // 31: cxz.AuthBindingService.Erase:output_type -> cxz.AuthBindingEraseResponse
+	8,  // 32: cxz.AuthBindingService.List:output_type -> cxz.AuthBindingListResponse
+	11, // 33: cxz.AuthBindingService.Watch:output_type -> cxz.AuthBindingWatchResponse
+	27, // [27:34] is the sub-list for method output_type
+	20, // [20:27] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_cxz_auth_binding_svc_g_proto_init() }

@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 )
 
 // SkillDelete is the builder for deleting a Skill entity.
@@ -40,7 +41,7 @@ func (_d *SkillDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *SkillDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(skill.Table, sqlgraph.NewFieldSpec(skill.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entskill.Table, sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *SkillDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{skill.Label}
+		return &NotFoundError{entskill.Label}
 	default:
 		return nil
 	}

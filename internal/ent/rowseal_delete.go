@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entrowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 )
 
 // RowSealDelete is the builder for deleting a RowSeal entity.
@@ -40,7 +41,7 @@ func (_d *RowSealDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *RowSealDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(rowseal.Table, sqlgraph.NewFieldSpec(rowseal.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entrowseal.Table, sqlgraph.NewFieldSpec(entrowseal.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *RowSealDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{rowseal.Label}
+		return &NotFoundError{entrowseal.Label}
 	default:
 		return nil
 	}

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/sessionread"
+	entsessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -128,7 +128,7 @@ func (_u *SessionReadUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(sessionread.Table, sessionread.Columns, sqlgraph.NewFieldSpec(sessionread.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsessionread.Table, entsessionread.Columns, sqlgraph.NewFieldSpec(entsessionread.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -137,33 +137,33 @@ func (_u *SessionReadUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		}
 	}
 	if value, ok := _u.mutation.Generation(); ok {
-		_spec.SetField(sessionread.FieldGeneration, field.TypeString, value)
+		_spec.SetField(entsessionread.FieldGeneration, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sessionread.FieldGeneration); ok {
-		_spec.SetField(sessionread.FieldGeneration, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsessionread.FieldGeneration); ok {
+		_spec.SetField(entsessionread.FieldGeneration, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.ThroughSeq(); ok {
-		_spec.SetField(sessionread.FieldThroughSeq, field.TypeUint64, value)
+		_spec.SetField(entsessionread.FieldThroughSeq, field.TypeUint64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sessionread.FieldThroughSeq); ok {
-		_spec.SetField(sessionread.FieldThroughSeq, field.TypeUint64, e)
+	if e, ok := _u.mutation.FieldExpr(entsessionread.FieldThroughSeq); ok {
+		_spec.SetField(entsessionread.FieldThroughSeq, field.TypeUint64, e)
 	}
 	if value, ok := _u.mutation.AddedThroughSeq(); ok {
-		_spec.AddField(sessionread.FieldThroughSeq, field.TypeUint64, value)
+		_spec.AddField(entsessionread.FieldThroughSeq, field.TypeUint64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(sessionread.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsessionread.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sessionread.FieldDateUpdated); ok {
-		_spec.SetField(sessionread.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsessionread.FieldDateUpdated); ok {
+		_spec.SetField(entsessionread.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(sessionread.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsessionread.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{sessionread.Label}
+			err = &NotFoundError{entsessionread.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -294,7 +294,7 @@ func (_u *SessionReadUpdateOne) sqlSave(ctx context.Context) (_node *SessionRead
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(sessionread.Table, sessionread.Columns, sqlgraph.NewFieldSpec(sessionread.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsessionread.Table, entsessionread.Columns, sqlgraph.NewFieldSpec(entsessionread.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "SessionRead.id" for update`)}
@@ -302,12 +302,12 @@ func (_u *SessionReadUpdateOne) sqlSave(ctx context.Context) (_node *SessionRead
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, sessionread.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsessionread.FieldId)
 		for _, f := range fields {
-			if !sessionread.ValidColumn(f) {
+			if !entsessionread.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != sessionread.FieldId {
+			if f != entsessionread.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -320,28 +320,28 @@ func (_u *SessionReadUpdateOne) sqlSave(ctx context.Context) (_node *SessionRead
 		}
 	}
 	if value, ok := _u.mutation.Generation(); ok {
-		_spec.SetField(sessionread.FieldGeneration, field.TypeString, value)
+		_spec.SetField(entsessionread.FieldGeneration, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sessionread.FieldGeneration); ok {
-		_spec.SetField(sessionread.FieldGeneration, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsessionread.FieldGeneration); ok {
+		_spec.SetField(entsessionread.FieldGeneration, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.ThroughSeq(); ok {
-		_spec.SetField(sessionread.FieldThroughSeq, field.TypeUint64, value)
+		_spec.SetField(entsessionread.FieldThroughSeq, field.TypeUint64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sessionread.FieldThroughSeq); ok {
-		_spec.SetField(sessionread.FieldThroughSeq, field.TypeUint64, e)
+	if e, ok := _u.mutation.FieldExpr(entsessionread.FieldThroughSeq); ok {
+		_spec.SetField(entsessionread.FieldThroughSeq, field.TypeUint64, e)
 	}
 	if value, ok := _u.mutation.AddedThroughSeq(); ok {
-		_spec.AddField(sessionread.FieldThroughSeq, field.TypeUint64, value)
+		_spec.AddField(entsessionread.FieldThroughSeq, field.TypeUint64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(sessionread.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsessionread.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sessionread.FieldDateUpdated); ok {
-		_spec.SetField(sessionread.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsessionread.FieldDateUpdated); ok {
+		_spec.SetField(entsessionread.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(sessionread.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsessionread.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &SessionRead{config: _u.config}
@@ -349,7 +349,7 @@ func (_u *SessionReadUpdateOne) sqlSave(ctx context.Context) (_node *SessionRead
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{sessionread.Label}
+			err = &NotFoundError{entsessionread.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

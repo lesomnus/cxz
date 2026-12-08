@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/memory"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entmemory "github.com/lesomnus/cxz/internal/ent/memory"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -223,11 +223,11 @@ func (_c *MemoryCreate) sqlSave(ctx context.Context) (*Memory, error) {
 func (_c *MemoryCreate) createSpec() (*Memory, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Memory{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(memory.Table, sqlgraph.NewFieldSpec(memory.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entmemory.Table, sqlgraph.NewFieldSpec(entmemory.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Memory{config: _c.config}
-		_spec.Returning = memory.Columns
+		_spec.Returning = entmemory.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -242,58 +242,58 @@ func (_c *MemoryCreate) createSpec() (*Memory, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(memory.FieldAlias, field.TypeString, value)
+		_spec.SetField(entmemory.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(memory.FieldName, field.TypeString, value)
+		_spec.SetField(entmemory.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(memory.FieldDesc, field.TypeString, value)
+		_spec.SetField(entmemory.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(memory.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entmemory.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.OwnerSession(); ok {
-		_spec.SetField(memory.FieldOwnerSession, field.TypeString, value)
+		_spec.SetField(entmemory.FieldOwnerSession, field.TypeString, value)
 		_node.OwnerSession = value
 	}
 	if value, ok := _c.mutation.Revision(); ok {
-		_spec.SetField(memory.FieldRevision, field.TypeUint64, value)
+		_spec.SetField(entmemory.FieldRevision, field.TypeUint64, value)
 		_node.Revision = value
 	}
 	if value, ok := _c.mutation.DateDeleted(); ok {
-		_spec.SetField(memory.FieldDateDeleted, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateDeleted, field.TypeTime, value)
 		_node.DateDeleted = &value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(memory.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(memory.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Content(); ok {
-		_spec.SetField(memory.FieldContent, field.TypeString, value)
+		_spec.SetField(entmemory.FieldContent, field.TypeString, value)
 		_node.Content = value
 	}
 	if value, ok := _c.mutation.ClientId(); ok {
-		_spec.SetField(memory.FieldClientId, field.TypeString, value)
+		_spec.SetField(entmemory.FieldClientId, field.TypeString, value)
 		_node.ClientId = value
 	}
 	if nodes := _c.mutation.ProjectIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   memory.ProjectTable,
-			Columns: []string{memory.ProjectColumn},
+			Table:   entmemory.ProjectTable,
+			Columns: []string{entmemory.ProjectColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

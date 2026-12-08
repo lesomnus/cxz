@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/operator"
+	entoperator "github.com/lesomnus/cxz/internal/ent/operator"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type OperatorQuery struct {
 	config
 	ctx        *QueryContext
-	order      []operator.OrderOption
+	order      []entoperator.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Operator
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *OperatorQuery) Unique(unique bool) *OperatorQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *OperatorQuery) Order(o ...operator.OrderOption) *OperatorQuery {
+func (_q *OperatorQuery) Order(o ...entoperator.OrderOption) *OperatorQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *OperatorQuery) First(ctx context.Context) (*Operator, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{operator.Label}
+		return nil, &NotFoundError{entoperator.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *OperatorQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) 
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{operator.Label}
+		err = &NotFoundError{entoperator.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *OperatorQuery) Only(ctx context.Context) (*Operator, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{operator.Label}
+		return nil, &NotFoundError{entoperator.Label}
 	default:
-		return nil, &NotSingularError{operator.Label}
+		return nil, &NotSingularError{entoperator.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *OperatorQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{operator.Label}
+		err = &NotFoundError{entoperator.Label}
 	default:
-		err = &NotSingularError{operator.Label}
+		err = &NotSingularError{entoperator.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *OperatorQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(operator.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entoperator.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *OperatorQuery) Clone() *OperatorQuery {
 	return &OperatorQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]operator.OrderOption{}, _q.order...),
+		order:      append([]entoperator.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Operator{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *OperatorQuery) Clone() *OperatorQuery {
 //	}
 //
 //	client.Operator.Query().
-//		GroupBy(operator.FieldAlias).
+//		GroupBy(entoperator.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *OperatorQuery) GroupBy(field string, fields ...string) *OperatorGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &OperatorGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = operator.Label
+	grbuild.label = entoperator.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *OperatorQuery) GroupBy(field string, fields ...string) *OperatorGroupB
 //	}
 //
 //	client.Operator.Query().
-//		Select(operator.FieldAlias).
+//		Select(entoperator.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *OperatorQuery) Select(fields ...string) *OperatorSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &OperatorSelect{OperatorQuery: _q}
-	sbuild.label = operator.Label
+	sbuild.label = entoperator.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *OperatorQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !operator.ValidColumn(f) {
+		if !entoperator.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *OperatorQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *OperatorQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(operator.Table, operator.Columns, sqlgraph.NewFieldSpec(operator.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entoperator.Table, entoperator.Columns, sqlgraph.NewFieldSpec(entoperator.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *OperatorQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, operator.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entoperator.FieldId)
 		for i := range fields {
-			if fields[i] != operator.FieldId {
+			if fields[i] != entoperator.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *OperatorQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *OperatorQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(operator.Table)
+	t1 := builder.Table(entoperator.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = operator.Columns
+		columns = entoperator.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

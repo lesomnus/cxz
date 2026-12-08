@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/payday/owed.proto.
  */
 export const file_cxz_payday_owed: GenFile = /*@__PURE__*/
-  fileDesc("ChVjeHovcGF5ZGF5L293ZWQucHJvdG8SA2N4eiK8AQoET3dlZBIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASFgoGb2JqZWN0GAggASgMQgbqghYCEEASDwoHaGVsZF9ieRgJIAMoDBI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQA6Ncr8FSIaIBIEb3dlZBoQCgxkYXRlX2NyZWF0ZWQQDxoGCgJpZBABirsWCwj+AUICCgBICCoAQidaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlkgMCCAJiCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("ChVjeHovcGF5ZGF5L293ZWQucHJvdG8SA2N4eiLEAQoET3dlZBIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASFgoGb2JqZWN0GAggASgMQgbqghYCEEASFwoHaGVsZF9ieRgJIAMoDEIG6oIWAhBAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADo1yvwVIhogEgRvd2VkGhAKDGRhdGVfY3JlYXRlZBAPGgYKAmlkEAGKuxYLCP4BQgIKAEgIKgBCJ1ogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2WSAwIIAmIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * Owed is an erasure owed: the archive's half of forgetting one object, which

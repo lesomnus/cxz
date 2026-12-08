@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/audit"
+	entaudit "github.com/lesomnus/cxz/internal/ent/audit"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -23,6 +23,12 @@ type Audit struct {
 	TenantId uuid.UUID `json:"tenant_id,omitempty"`
 	// ActorId holds the value of the "actor_id" field.
 	ActorId uuid.UUID `json:"actor_id,omitempty"`
+	// CallerId holds the value of the "caller_id" field.
+	CallerId *uuid.UUID `json:"caller_id,omitempty"`
+	// CallerTenantId holds the value of the "caller_tenant_id" field.
+	CallerTenantId *uuid.UUID `json:"caller_tenant_id,omitempty"`
+	// Presence holds the value of the "presence" field.
+	Presence *string `json:"presence,omitempty"`
 	// TraceId holds the value of the "trace_id" field.
 	TraceId []byte `json:"trace_id,omitempty"`
 	// Action holds the value of the "action" field.
@@ -55,17 +61,17 @@ func (*Audit) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case audit.FieldTraceId, audit.FieldPatch, audit.FieldValue, audit.FieldFields, audit.FieldDigest, audit.FieldDigestFields:
+		case entaudit.FieldTraceId, entaudit.FieldPatch, entaudit.FieldValue, entaudit.FieldFields, entaudit.FieldDigest, entaudit.FieldDigestFields:
 			values[i] = new([]byte)
-		case audit.FieldDomain:
+		case entaudit.FieldDomain:
 			values[i] = new(sql.NullInt64)
-		case audit.FieldAction:
+		case entaudit.FieldPresence, entaudit.FieldAction:
 			values[i] = new(sql.NullString)
-		case audit.FieldDateCreated:
+		case entaudit.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case audit.FieldCounterpartTenantId:
+		case entaudit.FieldCallerId, entaudit.FieldCallerTenantId, entaudit.FieldCounterpartTenantId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case audit.FieldId, audit.FieldTenantId, audit.FieldActorId, audit.FieldObjectId, audit.FieldActorTenantId:
+		case entaudit.FieldId, entaudit.FieldTenantId, entaudit.FieldActorId, entaudit.FieldObjectId, entaudit.FieldActorTenantId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -82,25 +88,46 @@ func (_m *Audit) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case audit.FieldId:
+		case entaudit.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case audit.FieldTenantId:
+		case entaudit.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case audit.FieldActorId:
+		case entaudit.FieldActorId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field actor_id", values[i])
 			} else if value != nil {
 				_m.ActorId = *value
 			}
-		case audit.FieldTraceId:
+		case entaudit.FieldCallerId:
+			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
+				return fmt.Errorf("unexpected type %T for field caller_id", values[i])
+			} else if value.Valid {
+				_m.CallerId = new(uuid.UUID)
+				*_m.CallerId = value.V
+			}
+		case entaudit.FieldCallerTenantId:
+			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
+				return fmt.Errorf("unexpected type %T for field caller_tenant_id", values[i])
+			} else if value.Valid {
+				_m.CallerTenantId = new(uuid.UUID)
+				*_m.CallerTenantId = value.V
+			}
+		case entaudit.FieldPresence:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field presence", values[i])
+			} else if value.Valid {
+				_m.Presence = new(string)
+				*_m.Presence = value.String
+			}
+		case entaudit.FieldTraceId:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field trace_id", values[i])
 			} else if value != nil {
@@ -109,19 +136,19 @@ func (_m *Audit) assignValues(columns []string, values []any) error {
 					_m.TraceId = []byte{}
 				}
 			}
-		case audit.FieldAction:
+		case entaudit.FieldAction:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field action", values[i])
 			} else if value.Valid {
 				_m.Action = value.String
 			}
-		case audit.FieldObjectId:
+		case entaudit.FieldObjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field object_id", values[i])
 			} else if value != nil {
 				_m.ObjectId = *value
 			}
-		case audit.FieldPatch:
+		case entaudit.FieldPatch:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field patch", values[i])
 			} else if value != nil {
@@ -130,19 +157,19 @@ func (_m *Audit) assignValues(columns []string, values []any) error {
 					_m.Patch = []byte{}
 				}
 			}
-		case audit.FieldDateCreated:
+		case entaudit.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case audit.FieldActorTenantId:
+		case entaudit.FieldActorTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field actor_tenant_id", values[i])
 			} else if value != nil {
 				_m.ActorTenantId = *value
 			}
-		case audit.FieldValue:
+		case entaudit.FieldValue:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field value", values[i])
 			} else if value != nil {
@@ -151,20 +178,20 @@ func (_m *Audit) assignValues(columns []string, values []any) error {
 					_m.Value = []byte{}
 				}
 			}
-		case audit.FieldCounterpartTenantId:
+		case entaudit.FieldCounterpartTenantId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field counterpart_tenant_id", values[i])
 			} else if value.Valid {
 				_m.CounterpartTenantId = new(uuid.UUID)
 				*_m.CounterpartTenantId = value.V
 			}
-		case audit.FieldDomain:
+		case entaudit.FieldDomain:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field domain", values[i])
 			} else if value.Valid {
 				_m.Domain = uint32(value.Int64)
 			}
-		case audit.FieldFields:
+		case entaudit.FieldFields:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field fields", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -172,13 +199,13 @@ func (_m *Audit) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field fields: %w", err)
 				}
 			}
-		case audit.FieldDigest:
+		case entaudit.FieldDigest:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field digest", values[i])
 			} else if value != nil {
 				_m.Digest = *value
 			}
-		case audit.FieldDigestFields:
+		case entaudit.FieldDigestFields:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field digest_fields", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -227,6 +254,21 @@ func (_m *Audit) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("actor_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ActorId))
+	builder.WriteString(", ")
+	if v := _m.CallerId; v != nil {
+		builder.WriteString("caller_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CallerTenantId; v != nil {
+		builder.WriteString("caller_tenant_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Presence; v != nil {
+		builder.WriteString("presence=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("trace_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TraceId))

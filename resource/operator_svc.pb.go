@@ -10,6 +10,7 @@
 package resource
 
 import (
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -569,13 +570,13 @@ var File_cxz_operator_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_operator_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x18cxz/operator_svc.g.proto\x12\x03cxz\x1a\x12cxz/operator.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x80\x01\n" +
-	"\x12OperatorAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1b\n" +
+	"\x18cxz/operator_svc.g.proto\x12\x03cxz\x1a\x12cxz/operator.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\"\x88\x01\n" +
+	"\x12OperatorAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12=\n" +
-	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\">\n" +
-	"\vOperatorRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"F\n" +
+	"\vOperatorRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05aliasB\x05\n" +
 	"\x03key\"~\n" +
 	"\x0eOperatorSelect\x12\x10\n" +

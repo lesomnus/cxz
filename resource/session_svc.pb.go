@@ -7,7 +7,9 @@
 package resource
 
 import (
+	_ "github.com/lesomnus/payday/pdpb"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1669,6 +1671,7 @@ type SessionListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *SessionSelect         `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1728,6 +1731,13 @@ func (x *SessionListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *SessionListRequest) GetSelect() *SessionSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *SessionListRequest) SetFilters(v []*SessionFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1742,6 +1752,21 @@ func (x *SessionListRequest) SetAfter(v string) {
 
 func (x *SessionListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *SessionListRequest) SetSelect(v *SessionSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *SessionListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *SessionListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type SessionListRequest_builder struct {
@@ -1764,6 +1789,15 @@ type SessionListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *SessionSelect
 }
 
 func (b0 SessionListRequest_builder) Build() *SessionListRequest {
@@ -1774,6 +1808,7 @@ func (b0 SessionListRequest_builder) Build() *SessionListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -2035,13 +2070,15 @@ func (x *SessionWatchRequest) SetSkipSnapshot(v bool) {
 type SessionWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*SessionFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -2255,7 +2292,7 @@ type SessionWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -2263,7 +2300,8 @@ type SessionWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Session
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -13327,9 +13365,9 @@ var File_cxz_session_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x17cxz/session_svc.g.proto\x12\x03cxz\x1a\x17cxz/account_svc.g.proto\x1a\x1ccxz/auth_binding_svc.g.proto\x1a\x16cxz/installation.proto\x1a\x17cxz/project_svc.g.proto\x1a\x11cxz/session.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xec\x03\n" +
-	"\x11SessionAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x14\n" +
+	"\x17cxz/session_svc.g.proto\x12\x03cxz\x1a\x17cxz/account_svc.g.proto\x1a\x1ccxz/auth_binding_svc.g.proto\x1a\x16cxz/installation.proto\x1a\x17cxz/project_svc.g.proto\x1a\x11cxz/session.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\x1a\fpayday.proto\"\xf4\x03\n" +
+	"\x11SessionAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\tR\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x12)\n" +
@@ -13346,10 +13384,10 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\fauth_binding\x18\x13 \x01(\v2\x13.cxz.AuthBindingRefR\vauthBinding\"b\n" +
 	"\x11SessionGetRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12*\n" +
-	"\x06select\x18\x02 \x01(\v2\x12.cxz.SessionSelectR\x06select\"}\n" +
+	"\x06select\x18\x02 \x01(\v2\x12.cxz.SessionSelectR\x06select\"\x85\x01\n" +
 	"\n" +
-	"SessionRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"SessionRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05alias\x12\x1f\n" +
 	"\n" +
 	"runtime_id\x18\v \x01(\tH\x00R\truntimeId\x12\x1d\n" +
@@ -13391,12 +13429,13 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\".\n" +
 	"\x14SessionEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x9b\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc7\x01\n" +
 	"\x12SessionListRequest\x12,\n" +
 	"\afilters\x18\x01 \x03(\v2\x12.cxz.SessionFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"T\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12*\n" +
+	"\x06select\x18\x06 \x01(\v2\x12.cxz.SessionSelectR\x06select\"T\n" +
 	"\x13SessionListResponse\x12\"\n" +
 	"\x05items\x18\x01 \x03(\v2\f.cxz.SessionR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\x88\x01\n" +
@@ -13779,7 +13818,7 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"C\n" +
 	"\x13SessionMcpLogsReply\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\xa1\x01\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\xa7\x01\n" +
 	"\x13SessionNotification\x12$\n" +
 	"\n" +
 	"runtime_id\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\truntimeId\x12%\n" +
@@ -13788,7 +13827,7 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"generation\x12\x17\n" +
 	"\x03seq\x18\x03 \x01(\x04B\x05\xaa\x01\x02\b\x02R\x03seq\x12$\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\trequestId2\x92\x14\n" +
+	"request_id\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\trequestId:\x04\x9a\xbb\x16\x002\x92\x14\n" +
 	"\x0eSessionService\x12+\n" +
 	"\x03Add\x12\x16.cxz.SessionAddRequest\x1a\f.cxz.Session\x12+\n" +
 	"\x03Get\x12\x16.cxz.SessionGetRequest\x1a\f.cxz.Session\x12/\n" +
@@ -13949,177 +13988,178 @@ var file_cxz_session_svc_g_proto_depIdxs = []int32{
 	2,   // 13: cxz.SessionApplyRequest.ref:type_name -> cxz.SessionRef
 	86,  // 14: cxz.SessionApplyRequest.patch:type_name -> patch.Patch
 	9,   // 15: cxz.SessionListRequest.filters:type_name -> cxz.SessionFilter
-	87,  // 16: cxz.SessionListResponse.items:type_name -> cxz.Session
-	2,   // 17: cxz.SessionFilter.ref:type_name -> cxz.SessionRef
-	78,  // 18: cxz.SessionFilter.project:type_name -> cxz.ProjectRef
-	81,  // 19: cxz.SessionFilter.account:type_name -> cxz.AccountRef
-	9,   // 20: cxz.SessionWatchRequest.filters:type_name -> cxz.SessionFilter
-	12,  // 21: cxz.SessionWatchResponse.items:type_name -> cxz.SessionWatchItem
-	87,  // 22: cxz.SessionWatchItem.value:type_name -> cxz.Session
-	2,   // 23: cxz.SessionMarkReadRequest.ref:type_name -> cxz.SessionRef
-	2,   // 24: cxz.SessionReadStateRequest.ref:type_name -> cxz.SessionRef
-	78,  // 25: cxz.ConversationStatsRequest.project:type_name -> cxz.ProjectRef
-	2,   // 26: cxz.ConversationStatsRequest.session:type_name -> cxz.SessionRef
-	81,  // 27: cxz.ConversationStatsRequest.account:type_name -> cxz.AccountRef
-	18,  // 28: cxz.ConversationStatsReply.total:type_name -> cxz.ConversationStatsValues
-	19,  // 29: cxz.ConversationStatsReply.days:type_name -> cxz.ConversationStatsDay
-	20,  // 30: cxz.ConversationStatsReply.sessions:type_name -> cxz.ConversationStatsCoverage
-	18,  // 31: cxz.ConversationStatsDay.values:type_name -> cxz.ConversationStatsValues
-	2,   // 32: cxz.SessionControl.ref:type_name -> cxz.SessionRef
-	2,   // 33: cxz.SessionForkRequest.ref:type_name -> cxz.SessionRef
-	78,  // 34: cxz.SessionForkRequest.project:type_name -> cxz.ProjectRef
-	81,  // 35: cxz.SessionForkRequest.account:type_name -> cxz.AccountRef
-	2,   // 36: cxz.SessionSwitchAccountRequest.ref:type_name -> cxz.SessionRef
-	81,  // 37: cxz.SessionSwitchAccountRequest.account:type_name -> cxz.AccountRef
-	2,   // 38: cxz.SessionCopyAgentDataRequest.ref:type_name -> cxz.SessionRef
-	2,   // 39: cxz.SessionCopyAgentDataRequest.target:type_name -> cxz.SessionRef
-	2,   // 40: cxz.SessionReadAgentDataRequest.ref:type_name -> cxz.SessionRef
-	2,   // 41: cxz.SessionLogsRequest.ref:type_name -> cxz.SessionRef
-	32,  // 42: cxz.Archive.target:type_name -> cxz.ArchiveTarget
-	33,  // 43: cxz.Archive.header:type_name -> cxz.ArchiveHeader
-	34,  // 44: cxz.Archive.account:type_name -> cxz.ArchiveAccount
-	35,  // 45: cxz.Archive.events:type_name -> cxz.ArchiveEvents
-	36,  // 46: cxz.Archive.file:type_name -> cxz.ArchiveFile
-	37,  // 47: cxz.Archive.trailer:type_name -> cxz.ArchiveTrailer
-	78,  // 48: cxz.ArchiveTarget.project:type_name -> cxz.ProjectRef
-	81,  // 49: cxz.ArchiveTarget.account:type_name -> cxz.AccountRef
-	2,   // 50: cxz.SessionPermissionRequest.ref:type_name -> cxz.SessionRef
-	2,   // 51: cxz.SessionSendRequest.ref:type_name -> cxz.SessionRef
-	2,   // 52: cxz.SessionAttachRequest.ref:type_name -> cxz.SessionRef
-	2,   // 53: cxz.SessionActivityRequest.ref:type_name -> cxz.SessionRef
-	2,   // 54: cxz.SessionUpdateRequest.ref:type_name -> cxz.SessionRef
-	2,   // 55: cxz.SessionReplyRequest.ref:type_name -> cxz.SessionRef
-	2,   // 56: cxz.SessionEventsRequest.ref:type_name -> cxz.SessionRef
-	88,  // 57: cxz.SessionEventBatch.events:type_name -> cxz.SessionEvent
-	2,   // 58: cxz.SessionTranscriptRequest.ref:type_name -> cxz.SessionRef
-	88,  // 59: cxz.SessionTranscriptReply.events:type_name -> cxz.SessionEvent
-	88,  // 60: cxz.SessionTranscriptReply.preceding_input:type_name -> cxz.SessionEvent
-	88,  // 61: cxz.SessionTranscriptReply.metadata:type_name -> cxz.SessionEvent
-	2,   // 62: cxz.SessionRowsRequest.ref:type_name -> cxz.SessionRef
-	88,  // 63: cxz.SessionRow.event:type_name -> cxz.SessionEvent
-	2,   // 64: cxz.SessionEventDetailsRequest.ref:type_name -> cxz.SessionRef
-	2,   // 65: cxz.SessionBackgroundRequest.ref:type_name -> cxz.SessionRef
-	2,   // 66: cxz.SessionModelsRequest.ref:type_name -> cxz.SessionRef
-	79,  // 67: cxz.SessionSearchRequest.since:type_name -> google.protobuf.Timestamp
-	79,  // 68: cxz.SessionSearchRequest.until:type_name -> google.protobuf.Timestamp
-	59,  // 69: cxz.SessionSearchReply.visit:type_name -> cxz.SessionSearchVisit
-	61,  // 70: cxz.SessionSearchReply.progress:type_name -> cxz.SessionSearchProgress
-	62,  // 71: cxz.SessionSearchReply.summary:type_name -> cxz.SessionSearchSummary
-	60,  // 72: cxz.SessionSearchVisit.hits:type_name -> cxz.SessionSearchHit
-	79,  // 73: cxz.SessionSearchSummary.since:type_name -> google.protobuf.Timestamp
-	79,  // 74: cxz.SessionSearchSummary.until:type_name -> google.protobuf.Timestamp
-	2,   // 75: cxz.AuxRunRequest.ref:type_name -> cxz.SessionRef
-	89,  // 76: cxz.AuxRunRequest.kinds:type_name -> cxz.AuxKind
-	65,  // 77: cxz.AuxState.summaries:type_name -> cxz.AuxSummary
-	66,  // 78: cxz.AuxState.current:type_name -> cxz.Aux
-	66,  // 79: cxz.AuxState.recent:type_name -> cxz.Aux
-	69,  // 80: cxz.AuxState.preferences:type_name -> cxz.AuxPreference
-	89,  // 81: cxz.Aux.kinds:type_name -> cxz.AuxKind
-	67,  // 82: cxz.Aux.results:type_name -> cxz.AuxResult
-	68,  // 83: cxz.Aux.usage:type_name -> cxz.AuxUsage
-	89,  // 84: cxz.AuxResult.kind:type_name -> cxz.AuxKind
-	89,  // 85: cxz.AuxUsage.kind:type_name -> cxz.AuxKind
-	89,  // 86: cxz.AuxPreference.kind:type_name -> cxz.AuxKind
-	79,  // 87: cxz.AuxPreference.since:type_name -> google.protobuf.Timestamp
-	2,   // 88: cxz.AuxStatusRequest.ref:type_name -> cxz.SessionRef
-	2,   // 89: cxz.AuxPreferRequest.ref:type_name -> cxz.SessionRef
-	69,  // 90: cxz.AuxPreferRequest.preferences:type_name -> cxz.AuxPreference
-	2,   // 91: cxz.AuxCancelRequest.ref:type_name -> cxz.SessionRef
-	2,   // 92: cxz.SessionHistoryFloorRequest.ref:type_name -> cxz.SessionRef
-	2,   // 93: cxz.SessionMcpRequest.ref:type_name -> cxz.SessionRef
-	0,   // 94: cxz.SessionService.Add:input_type -> cxz.SessionAddRequest
-	1,   // 95: cxz.SessionService.Get:input_type -> cxz.SessionGetRequest
-	4,   // 96: cxz.SessionService.Patch:input_type -> cxz.SessionPatchRequest
-	5,   // 97: cxz.SessionService.Apply:input_type -> cxz.SessionApplyRequest
-	2,   // 98: cxz.SessionService.Erase:input_type -> cxz.SessionRef
-	7,   // 99: cxz.SessionService.List:input_type -> cxz.SessionListRequest
-	10,  // 100: cxz.SessionService.Watch:input_type -> cxz.SessionWatchRequest
-	13,  // 101: cxz.SessionService.MarkRead:input_type -> cxz.SessionMarkReadRequest
-	15,  // 102: cxz.SessionService.ReadState:input_type -> cxz.SessionReadStateRequest
-	16,  // 103: cxz.SessionService.ConversationStats:input_type -> cxz.ConversationStatsRequest
-	21,  // 104: cxz.SessionService.Start:input_type -> cxz.SessionControl
-	21,  // 105: cxz.SessionService.Resume:input_type -> cxz.SessionControl
-	22,  // 106: cxz.SessionService.Fork:input_type -> cxz.SessionForkRequest
-	23,  // 107: cxz.SessionService.SwitchAccount:input_type -> cxz.SessionSwitchAccountRequest
-	21,  // 108: cxz.SessionService.Stop:input_type -> cxz.SessionControl
-	21,  // 109: cxz.SessionService.Interrupt:input_type -> cxz.SessionControl
-	25,  // 110: cxz.SessionService.CopyAgentData:input_type -> cxz.SessionCopyAgentDataRequest
-	26,  // 111: cxz.SessionService.ReadAgentData:input_type -> cxz.SessionReadAgentDataRequest
-	28,  // 112: cxz.SessionService.Logs:input_type -> cxz.SessionLogsRequest
-	2,   // 113: cxz.SessionService.Storage:input_type -> cxz.SessionRef
-	2,   // 114: cxz.SessionService.Export:input_type -> cxz.SessionRef
-	31,  // 115: cxz.SessionService.Import:input_type -> cxz.Archive
-	38,  // 116: cxz.SessionService.Permission:input_type -> cxz.SessionPermissionRequest
-	39,  // 117: cxz.SessionService.Send:input_type -> cxz.SessionSendRequest
-	40,  // 118: cxz.SessionService.Attach:input_type -> cxz.SessionAttachRequest
-	42,  // 119: cxz.SessionService.Activity:input_type -> cxz.SessionActivityRequest
-	43,  // 120: cxz.SessionService.UpdateAgent:input_type -> cxz.SessionUpdateRequest
-	45,  // 121: cxz.SessionService.Reply:input_type -> cxz.SessionReplyRequest
-	46,  // 122: cxz.SessionService.History:input_type -> cxz.SessionEventsRequest
-	48,  // 123: cxz.SessionService.Transcript:input_type -> cxz.SessionTranscriptRequest
-	50,  // 124: cxz.SessionService.Rows:input_type -> cxz.SessionRowsRequest
-	52,  // 125: cxz.SessionService.EventDetails:input_type -> cxz.SessionEventDetailsRequest
-	53,  // 126: cxz.SessionService.Background:input_type -> cxz.SessionBackgroundRequest
-	55,  // 127: cxz.SessionService.Models:input_type -> cxz.SessionModelsRequest
-	46,  // 128: cxz.SessionService.Events:input_type -> cxz.SessionEventsRequest
-	57,  // 129: cxz.SessionService.Search:input_type -> cxz.SessionSearchRequest
-	63,  // 130: cxz.SessionService.AuxRun:input_type -> cxz.AuxRunRequest
-	70,  // 131: cxz.SessionService.AuxStatus:input_type -> cxz.AuxStatusRequest
-	70,  // 132: cxz.SessionService.AuxEvents:input_type -> cxz.AuxStatusRequest
-	71,  // 133: cxz.SessionService.AuxPrefer:input_type -> cxz.AuxPreferRequest
-	72,  // 134: cxz.SessionService.AuxCancel:input_type -> cxz.AuxCancelRequest
-	73,  // 135: cxz.SessionService.GetHistoryFloor:input_type -> cxz.SessionHistoryFloorRequest
-	75,  // 136: cxz.SessionService.McpLogs:input_type -> cxz.SessionMcpRequest
-	75,  // 137: cxz.SessionService.RestartMcp:input_type -> cxz.SessionMcpRequest
-	87,  // 138: cxz.SessionService.Add:output_type -> cxz.Session
-	87,  // 139: cxz.SessionService.Get:output_type -> cxz.Session
-	87,  // 140: cxz.SessionService.Patch:output_type -> cxz.Session
-	87,  // 141: cxz.SessionService.Apply:output_type -> cxz.Session
-	6,   // 142: cxz.SessionService.Erase:output_type -> cxz.SessionEraseResponse
-	8,   // 143: cxz.SessionService.List:output_type -> cxz.SessionListResponse
-	11,  // 144: cxz.SessionService.Watch:output_type -> cxz.SessionWatchResponse
-	14,  // 145: cxz.SessionService.MarkRead:output_type -> cxz.SessionReadState
-	14,  // 146: cxz.SessionService.ReadState:output_type -> cxz.SessionReadState
-	17,  // 147: cxz.SessionService.ConversationStats:output_type -> cxz.ConversationStatsReply
-	87,  // 148: cxz.SessionService.Start:output_type -> cxz.Session
-	87,  // 149: cxz.SessionService.Resume:output_type -> cxz.Session
-	87,  // 150: cxz.SessionService.Fork:output_type -> cxz.Session
-	87,  // 151: cxz.SessionService.SwitchAccount:output_type -> cxz.Session
-	87,  // 152: cxz.SessionService.Stop:output_type -> cxz.Session
-	24,  // 153: cxz.SessionService.Interrupt:output_type -> cxz.SessionReceipt
-	24,  // 154: cxz.SessionService.CopyAgentData:output_type -> cxz.SessionReceipt
-	27,  // 155: cxz.SessionService.ReadAgentData:output_type -> cxz.SessionReadAgentDataReply
-	29,  // 156: cxz.SessionService.Logs:output_type -> cxz.SessionLogsReply
-	30,  // 157: cxz.SessionService.Storage:output_type -> cxz.SessionStorageReply
-	31,  // 158: cxz.SessionService.Export:output_type -> cxz.Archive
-	87,  // 159: cxz.SessionService.Import:output_type -> cxz.Session
-	24,  // 160: cxz.SessionService.Permission:output_type -> cxz.SessionReceipt
-	24,  // 161: cxz.SessionService.Send:output_type -> cxz.SessionReceipt
-	41,  // 162: cxz.SessionService.Attach:output_type -> cxz.SessionAttachment
-	24,  // 163: cxz.SessionService.Activity:output_type -> cxz.SessionReceipt
-	44,  // 164: cxz.SessionService.UpdateAgent:output_type -> cxz.SessionUpdateStatus
-	24,  // 165: cxz.SessionService.Reply:output_type -> cxz.SessionReceipt
-	47,  // 166: cxz.SessionService.History:output_type -> cxz.SessionEventBatch
-	49,  // 167: cxz.SessionService.Transcript:output_type -> cxz.SessionTranscriptReply
-	51,  // 168: cxz.SessionService.Rows:output_type -> cxz.SessionRow
-	47,  // 169: cxz.SessionService.EventDetails:output_type -> cxz.SessionEventBatch
-	54,  // 170: cxz.SessionService.Background:output_type -> cxz.SessionBackgroundReply
-	56,  // 171: cxz.SessionService.Models:output_type -> cxz.SessionModelsReply
-	88,  // 172: cxz.SessionService.Events:output_type -> cxz.SessionEvent
-	58,  // 173: cxz.SessionService.Search:output_type -> cxz.SessionSearchReply
-	64,  // 174: cxz.SessionService.AuxRun:output_type -> cxz.AuxState
-	64,  // 175: cxz.SessionService.AuxStatus:output_type -> cxz.AuxState
-	64,  // 176: cxz.SessionService.AuxEvents:output_type -> cxz.AuxState
-	64,  // 177: cxz.SessionService.AuxPrefer:output_type -> cxz.AuxState
-	64,  // 178: cxz.SessionService.AuxCancel:output_type -> cxz.AuxState
-	74,  // 179: cxz.SessionService.GetHistoryFloor:output_type -> cxz.SessionHistoryFloorReply
-	76,  // 180: cxz.SessionService.McpLogs:output_type -> cxz.SessionMcpLogsReply
-	24,  // 181: cxz.SessionService.RestartMcp:output_type -> cxz.SessionReceipt
-	138, // [138:182] is the sub-list for method output_type
-	94,  // [94:138] is the sub-list for method input_type
-	94,  // [94:94] is the sub-list for extension type_name
-	94,  // [94:94] is the sub-list for extension extendee
-	0,   // [0:94] is the sub-list for field type_name
+	3,   // 16: cxz.SessionListRequest.select:type_name -> cxz.SessionSelect
+	87,  // 17: cxz.SessionListResponse.items:type_name -> cxz.Session
+	2,   // 18: cxz.SessionFilter.ref:type_name -> cxz.SessionRef
+	78,  // 19: cxz.SessionFilter.project:type_name -> cxz.ProjectRef
+	81,  // 20: cxz.SessionFilter.account:type_name -> cxz.AccountRef
+	9,   // 21: cxz.SessionWatchRequest.filters:type_name -> cxz.SessionFilter
+	12,  // 22: cxz.SessionWatchResponse.items:type_name -> cxz.SessionWatchItem
+	87,  // 23: cxz.SessionWatchItem.value:type_name -> cxz.Session
+	2,   // 24: cxz.SessionMarkReadRequest.ref:type_name -> cxz.SessionRef
+	2,   // 25: cxz.SessionReadStateRequest.ref:type_name -> cxz.SessionRef
+	78,  // 26: cxz.ConversationStatsRequest.project:type_name -> cxz.ProjectRef
+	2,   // 27: cxz.ConversationStatsRequest.session:type_name -> cxz.SessionRef
+	81,  // 28: cxz.ConversationStatsRequest.account:type_name -> cxz.AccountRef
+	18,  // 29: cxz.ConversationStatsReply.total:type_name -> cxz.ConversationStatsValues
+	19,  // 30: cxz.ConversationStatsReply.days:type_name -> cxz.ConversationStatsDay
+	20,  // 31: cxz.ConversationStatsReply.sessions:type_name -> cxz.ConversationStatsCoverage
+	18,  // 32: cxz.ConversationStatsDay.values:type_name -> cxz.ConversationStatsValues
+	2,   // 33: cxz.SessionControl.ref:type_name -> cxz.SessionRef
+	2,   // 34: cxz.SessionForkRequest.ref:type_name -> cxz.SessionRef
+	78,  // 35: cxz.SessionForkRequest.project:type_name -> cxz.ProjectRef
+	81,  // 36: cxz.SessionForkRequest.account:type_name -> cxz.AccountRef
+	2,   // 37: cxz.SessionSwitchAccountRequest.ref:type_name -> cxz.SessionRef
+	81,  // 38: cxz.SessionSwitchAccountRequest.account:type_name -> cxz.AccountRef
+	2,   // 39: cxz.SessionCopyAgentDataRequest.ref:type_name -> cxz.SessionRef
+	2,   // 40: cxz.SessionCopyAgentDataRequest.target:type_name -> cxz.SessionRef
+	2,   // 41: cxz.SessionReadAgentDataRequest.ref:type_name -> cxz.SessionRef
+	2,   // 42: cxz.SessionLogsRequest.ref:type_name -> cxz.SessionRef
+	32,  // 43: cxz.Archive.target:type_name -> cxz.ArchiveTarget
+	33,  // 44: cxz.Archive.header:type_name -> cxz.ArchiveHeader
+	34,  // 45: cxz.Archive.account:type_name -> cxz.ArchiveAccount
+	35,  // 46: cxz.Archive.events:type_name -> cxz.ArchiveEvents
+	36,  // 47: cxz.Archive.file:type_name -> cxz.ArchiveFile
+	37,  // 48: cxz.Archive.trailer:type_name -> cxz.ArchiveTrailer
+	78,  // 49: cxz.ArchiveTarget.project:type_name -> cxz.ProjectRef
+	81,  // 50: cxz.ArchiveTarget.account:type_name -> cxz.AccountRef
+	2,   // 51: cxz.SessionPermissionRequest.ref:type_name -> cxz.SessionRef
+	2,   // 52: cxz.SessionSendRequest.ref:type_name -> cxz.SessionRef
+	2,   // 53: cxz.SessionAttachRequest.ref:type_name -> cxz.SessionRef
+	2,   // 54: cxz.SessionActivityRequest.ref:type_name -> cxz.SessionRef
+	2,   // 55: cxz.SessionUpdateRequest.ref:type_name -> cxz.SessionRef
+	2,   // 56: cxz.SessionReplyRequest.ref:type_name -> cxz.SessionRef
+	2,   // 57: cxz.SessionEventsRequest.ref:type_name -> cxz.SessionRef
+	88,  // 58: cxz.SessionEventBatch.events:type_name -> cxz.SessionEvent
+	2,   // 59: cxz.SessionTranscriptRequest.ref:type_name -> cxz.SessionRef
+	88,  // 60: cxz.SessionTranscriptReply.events:type_name -> cxz.SessionEvent
+	88,  // 61: cxz.SessionTranscriptReply.preceding_input:type_name -> cxz.SessionEvent
+	88,  // 62: cxz.SessionTranscriptReply.metadata:type_name -> cxz.SessionEvent
+	2,   // 63: cxz.SessionRowsRequest.ref:type_name -> cxz.SessionRef
+	88,  // 64: cxz.SessionRow.event:type_name -> cxz.SessionEvent
+	2,   // 65: cxz.SessionEventDetailsRequest.ref:type_name -> cxz.SessionRef
+	2,   // 66: cxz.SessionBackgroundRequest.ref:type_name -> cxz.SessionRef
+	2,   // 67: cxz.SessionModelsRequest.ref:type_name -> cxz.SessionRef
+	79,  // 68: cxz.SessionSearchRequest.since:type_name -> google.protobuf.Timestamp
+	79,  // 69: cxz.SessionSearchRequest.until:type_name -> google.protobuf.Timestamp
+	59,  // 70: cxz.SessionSearchReply.visit:type_name -> cxz.SessionSearchVisit
+	61,  // 71: cxz.SessionSearchReply.progress:type_name -> cxz.SessionSearchProgress
+	62,  // 72: cxz.SessionSearchReply.summary:type_name -> cxz.SessionSearchSummary
+	60,  // 73: cxz.SessionSearchVisit.hits:type_name -> cxz.SessionSearchHit
+	79,  // 74: cxz.SessionSearchSummary.since:type_name -> google.protobuf.Timestamp
+	79,  // 75: cxz.SessionSearchSummary.until:type_name -> google.protobuf.Timestamp
+	2,   // 76: cxz.AuxRunRequest.ref:type_name -> cxz.SessionRef
+	89,  // 77: cxz.AuxRunRequest.kinds:type_name -> cxz.AuxKind
+	65,  // 78: cxz.AuxState.summaries:type_name -> cxz.AuxSummary
+	66,  // 79: cxz.AuxState.current:type_name -> cxz.Aux
+	66,  // 80: cxz.AuxState.recent:type_name -> cxz.Aux
+	69,  // 81: cxz.AuxState.preferences:type_name -> cxz.AuxPreference
+	89,  // 82: cxz.Aux.kinds:type_name -> cxz.AuxKind
+	67,  // 83: cxz.Aux.results:type_name -> cxz.AuxResult
+	68,  // 84: cxz.Aux.usage:type_name -> cxz.AuxUsage
+	89,  // 85: cxz.AuxResult.kind:type_name -> cxz.AuxKind
+	89,  // 86: cxz.AuxUsage.kind:type_name -> cxz.AuxKind
+	89,  // 87: cxz.AuxPreference.kind:type_name -> cxz.AuxKind
+	79,  // 88: cxz.AuxPreference.since:type_name -> google.protobuf.Timestamp
+	2,   // 89: cxz.AuxStatusRequest.ref:type_name -> cxz.SessionRef
+	2,   // 90: cxz.AuxPreferRequest.ref:type_name -> cxz.SessionRef
+	69,  // 91: cxz.AuxPreferRequest.preferences:type_name -> cxz.AuxPreference
+	2,   // 92: cxz.AuxCancelRequest.ref:type_name -> cxz.SessionRef
+	2,   // 93: cxz.SessionHistoryFloorRequest.ref:type_name -> cxz.SessionRef
+	2,   // 94: cxz.SessionMcpRequest.ref:type_name -> cxz.SessionRef
+	0,   // 95: cxz.SessionService.Add:input_type -> cxz.SessionAddRequest
+	1,   // 96: cxz.SessionService.Get:input_type -> cxz.SessionGetRequest
+	4,   // 97: cxz.SessionService.Patch:input_type -> cxz.SessionPatchRequest
+	5,   // 98: cxz.SessionService.Apply:input_type -> cxz.SessionApplyRequest
+	2,   // 99: cxz.SessionService.Erase:input_type -> cxz.SessionRef
+	7,   // 100: cxz.SessionService.List:input_type -> cxz.SessionListRequest
+	10,  // 101: cxz.SessionService.Watch:input_type -> cxz.SessionWatchRequest
+	13,  // 102: cxz.SessionService.MarkRead:input_type -> cxz.SessionMarkReadRequest
+	15,  // 103: cxz.SessionService.ReadState:input_type -> cxz.SessionReadStateRequest
+	16,  // 104: cxz.SessionService.ConversationStats:input_type -> cxz.ConversationStatsRequest
+	21,  // 105: cxz.SessionService.Start:input_type -> cxz.SessionControl
+	21,  // 106: cxz.SessionService.Resume:input_type -> cxz.SessionControl
+	22,  // 107: cxz.SessionService.Fork:input_type -> cxz.SessionForkRequest
+	23,  // 108: cxz.SessionService.SwitchAccount:input_type -> cxz.SessionSwitchAccountRequest
+	21,  // 109: cxz.SessionService.Stop:input_type -> cxz.SessionControl
+	21,  // 110: cxz.SessionService.Interrupt:input_type -> cxz.SessionControl
+	25,  // 111: cxz.SessionService.CopyAgentData:input_type -> cxz.SessionCopyAgentDataRequest
+	26,  // 112: cxz.SessionService.ReadAgentData:input_type -> cxz.SessionReadAgentDataRequest
+	28,  // 113: cxz.SessionService.Logs:input_type -> cxz.SessionLogsRequest
+	2,   // 114: cxz.SessionService.Storage:input_type -> cxz.SessionRef
+	2,   // 115: cxz.SessionService.Export:input_type -> cxz.SessionRef
+	31,  // 116: cxz.SessionService.Import:input_type -> cxz.Archive
+	38,  // 117: cxz.SessionService.Permission:input_type -> cxz.SessionPermissionRequest
+	39,  // 118: cxz.SessionService.Send:input_type -> cxz.SessionSendRequest
+	40,  // 119: cxz.SessionService.Attach:input_type -> cxz.SessionAttachRequest
+	42,  // 120: cxz.SessionService.Activity:input_type -> cxz.SessionActivityRequest
+	43,  // 121: cxz.SessionService.UpdateAgent:input_type -> cxz.SessionUpdateRequest
+	45,  // 122: cxz.SessionService.Reply:input_type -> cxz.SessionReplyRequest
+	46,  // 123: cxz.SessionService.History:input_type -> cxz.SessionEventsRequest
+	48,  // 124: cxz.SessionService.Transcript:input_type -> cxz.SessionTranscriptRequest
+	50,  // 125: cxz.SessionService.Rows:input_type -> cxz.SessionRowsRequest
+	52,  // 126: cxz.SessionService.EventDetails:input_type -> cxz.SessionEventDetailsRequest
+	53,  // 127: cxz.SessionService.Background:input_type -> cxz.SessionBackgroundRequest
+	55,  // 128: cxz.SessionService.Models:input_type -> cxz.SessionModelsRequest
+	46,  // 129: cxz.SessionService.Events:input_type -> cxz.SessionEventsRequest
+	57,  // 130: cxz.SessionService.Search:input_type -> cxz.SessionSearchRequest
+	63,  // 131: cxz.SessionService.AuxRun:input_type -> cxz.AuxRunRequest
+	70,  // 132: cxz.SessionService.AuxStatus:input_type -> cxz.AuxStatusRequest
+	70,  // 133: cxz.SessionService.AuxEvents:input_type -> cxz.AuxStatusRequest
+	71,  // 134: cxz.SessionService.AuxPrefer:input_type -> cxz.AuxPreferRequest
+	72,  // 135: cxz.SessionService.AuxCancel:input_type -> cxz.AuxCancelRequest
+	73,  // 136: cxz.SessionService.GetHistoryFloor:input_type -> cxz.SessionHistoryFloorRequest
+	75,  // 137: cxz.SessionService.McpLogs:input_type -> cxz.SessionMcpRequest
+	75,  // 138: cxz.SessionService.RestartMcp:input_type -> cxz.SessionMcpRequest
+	87,  // 139: cxz.SessionService.Add:output_type -> cxz.Session
+	87,  // 140: cxz.SessionService.Get:output_type -> cxz.Session
+	87,  // 141: cxz.SessionService.Patch:output_type -> cxz.Session
+	87,  // 142: cxz.SessionService.Apply:output_type -> cxz.Session
+	6,   // 143: cxz.SessionService.Erase:output_type -> cxz.SessionEraseResponse
+	8,   // 144: cxz.SessionService.List:output_type -> cxz.SessionListResponse
+	11,  // 145: cxz.SessionService.Watch:output_type -> cxz.SessionWatchResponse
+	14,  // 146: cxz.SessionService.MarkRead:output_type -> cxz.SessionReadState
+	14,  // 147: cxz.SessionService.ReadState:output_type -> cxz.SessionReadState
+	17,  // 148: cxz.SessionService.ConversationStats:output_type -> cxz.ConversationStatsReply
+	87,  // 149: cxz.SessionService.Start:output_type -> cxz.Session
+	87,  // 150: cxz.SessionService.Resume:output_type -> cxz.Session
+	87,  // 151: cxz.SessionService.Fork:output_type -> cxz.Session
+	87,  // 152: cxz.SessionService.SwitchAccount:output_type -> cxz.Session
+	87,  // 153: cxz.SessionService.Stop:output_type -> cxz.Session
+	24,  // 154: cxz.SessionService.Interrupt:output_type -> cxz.SessionReceipt
+	24,  // 155: cxz.SessionService.CopyAgentData:output_type -> cxz.SessionReceipt
+	27,  // 156: cxz.SessionService.ReadAgentData:output_type -> cxz.SessionReadAgentDataReply
+	29,  // 157: cxz.SessionService.Logs:output_type -> cxz.SessionLogsReply
+	30,  // 158: cxz.SessionService.Storage:output_type -> cxz.SessionStorageReply
+	31,  // 159: cxz.SessionService.Export:output_type -> cxz.Archive
+	87,  // 160: cxz.SessionService.Import:output_type -> cxz.Session
+	24,  // 161: cxz.SessionService.Permission:output_type -> cxz.SessionReceipt
+	24,  // 162: cxz.SessionService.Send:output_type -> cxz.SessionReceipt
+	41,  // 163: cxz.SessionService.Attach:output_type -> cxz.SessionAttachment
+	24,  // 164: cxz.SessionService.Activity:output_type -> cxz.SessionReceipt
+	44,  // 165: cxz.SessionService.UpdateAgent:output_type -> cxz.SessionUpdateStatus
+	24,  // 166: cxz.SessionService.Reply:output_type -> cxz.SessionReceipt
+	47,  // 167: cxz.SessionService.History:output_type -> cxz.SessionEventBatch
+	49,  // 168: cxz.SessionService.Transcript:output_type -> cxz.SessionTranscriptReply
+	51,  // 169: cxz.SessionService.Rows:output_type -> cxz.SessionRow
+	47,  // 170: cxz.SessionService.EventDetails:output_type -> cxz.SessionEventBatch
+	54,  // 171: cxz.SessionService.Background:output_type -> cxz.SessionBackgroundReply
+	56,  // 172: cxz.SessionService.Models:output_type -> cxz.SessionModelsReply
+	88,  // 173: cxz.SessionService.Events:output_type -> cxz.SessionEvent
+	58,  // 174: cxz.SessionService.Search:output_type -> cxz.SessionSearchReply
+	64,  // 175: cxz.SessionService.AuxRun:output_type -> cxz.AuxState
+	64,  // 176: cxz.SessionService.AuxStatus:output_type -> cxz.AuxState
+	64,  // 177: cxz.SessionService.AuxEvents:output_type -> cxz.AuxState
+	64,  // 178: cxz.SessionService.AuxPrefer:output_type -> cxz.AuxState
+	64,  // 179: cxz.SessionService.AuxCancel:output_type -> cxz.AuxState
+	74,  // 180: cxz.SessionService.GetHistoryFloor:output_type -> cxz.SessionHistoryFloorReply
+	76,  // 181: cxz.SessionService.McpLogs:output_type -> cxz.SessionMcpLogsReply
+	24,  // 182: cxz.SessionService.RestartMcp:output_type -> cxz.SessionReceipt
+	139, // [139:183] is the sub-list for method output_type
+	95,  // [95:139] is the sub-list for method input_type
+	95,  // [95:95] is the sub-list for extension type_name
+	95,  // [95:95] is the sub-list for extension extendee
+	0,   // [0:95] is the sub-list for field type_name
 }
 
 func init() { file_cxz_session_svc_g_proto_init() }

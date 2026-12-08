@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
 )
 
 // AccountDelete is the builder for deleting a Account entity.
@@ -40,7 +41,7 @@ func (_d *AccountDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *AccountDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(account.Table, sqlgraph.NewFieldSpec(account.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entaccount.Table, sqlgraph.NewFieldSpec(entaccount.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *AccountDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{account.Label}
+		return &NotFoundError{entaccount.Label}
 	default:
 		return nil
 	}

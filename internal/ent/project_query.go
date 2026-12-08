@@ -9,7 +9,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -20,7 +20,7 @@ import (
 type ProjectQuery struct {
 	config
 	ctx        *QueryContext
-	order      []project.OrderOption
+	order      []entproject.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Project
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *ProjectQuery) Unique(unique bool) *ProjectQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *ProjectQuery) Order(o ...project.OrderOption) *ProjectQuery {
+func (_q *ProjectQuery) Order(o ...entproject.OrderOption) *ProjectQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *ProjectQuery) First(ctx context.Context) (*Project, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{project.Label}
+		return nil, &NotFoundError{entproject.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *ProjectQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{project.Label}
+		err = &NotFoundError{entproject.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *ProjectQuery) Only(ctx context.Context) (*Project, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{project.Label}
+		return nil, &NotFoundError{entproject.Label}
 	default:
-		return nil, &NotSingularError{project.Label}
+		return nil, &NotSingularError{entproject.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *ProjectQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{project.Label}
+		err = &NotFoundError{entproject.Label}
 	default:
-		err = &NotSingularError{project.Label}
+		err = &NotSingularError{entproject.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *ProjectQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(project.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entproject.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *ProjectQuery) Clone() *ProjectQuery {
 	return &ProjectQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]project.OrderOption{}, _q.order...),
+		order:      append([]entproject.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Project{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *ProjectQuery) Clone() *ProjectQuery {
 //	}
 //
 //	client.Project.Query().
-//		GroupBy(project.FieldAlias).
+//		GroupBy(entproject.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *ProjectQuery) GroupBy(field string, fields ...string) *ProjectGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &ProjectGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = project.Label
+	grbuild.label = entproject.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *ProjectQuery) GroupBy(field string, fields ...string) *ProjectGroupBy 
 //	}
 //
 //	client.Project.Query().
-//		Select(project.FieldAlias).
+//		Select(entproject.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *ProjectQuery) Select(fields ...string) *ProjectSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &ProjectSelect{ProjectQuery: _q}
-	sbuild.label = project.Label
+	sbuild.label = entproject.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *ProjectQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !project.ValidColumn(f) {
+		if !entproject.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *ProjectQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *ProjectQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(project.Table, project.Columns, sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entproject.Table, entproject.Columns, sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *ProjectQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, project.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entproject.FieldId)
 		for i := range fields {
-			if fields[i] != project.FieldId {
+			if fields[i] != entproject.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *ProjectQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *ProjectQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(project.Table)
+	t1 := builder.Table(entproject.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = project.Columns
+		columns = entproject.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

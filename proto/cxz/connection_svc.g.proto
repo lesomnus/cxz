@@ -2,12 +2,39 @@ edition = "2023";
 package cxz;
 
 import "cxz/connection.proto";
+import "orm.proto";
 
 option go_package = "github.com/lesomnus/cxz/resource";
 
 service ConnectionService {
+  // Get retrieves a Connection
+  rpc Get(ConnectionGetRequest) returns (Connection);
   // List reads Connections a page at a time.
   rpc List(ConnectionListRequest) returns (ConnectionListResponse);
+}
+
+message ConnectionGetRequest {
+  ConnectionRef ref = 1;
+  ConnectionSelect select = 2;
+}
+
+message ConnectionRef {
+  oneof key {
+    bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
+    string name = 5;
+  }
+}
+
+message ConnectionSelect {
+  bool all = 1;
+  bool name = 5;
+  bool target = 8;
+  bool transport = 9;
+  bool is_default = 16;
+  bool read_only = 17;
+  bool date_updated = 13;
+  bool date_erased = 14;
+  bool date_created = 15;
 }
 
 message ConnectionListRequest {
@@ -31,6 +58,16 @@ message ConnectionListRequest {
   // from the other end. A cursor is of the way it was read, so the next page
   // carries on that way, and one of the other way is refused.
   bool reverse = 4 [features.field_presence = IMPLICIT];
+
+  // Which fields of each row to answer with, and which edges filled and how
+  // deep, as a Get's select says it. Unset is what a list answers without
+  // one. Each row is read as a Get of it with this select would read it, each
+  // edge through what the caller may see of its entity; a list costs one
+  // read for the rows and one for each edge selected, at any depth, however
+  // many rows the page holds.
+  //
+  // Field 6 in every entity: 5 is the order's, declared or not.
+  ConnectionSelect select = 6;
 }
 
 message ConnectionListResponse {

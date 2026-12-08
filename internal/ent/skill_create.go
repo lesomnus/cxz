@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/skill"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -172,11 +172,11 @@ func (_c *SkillCreate) sqlSave(ctx context.Context) (*Skill, error) {
 func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Skill{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(skill.Table, sqlgraph.NewFieldSpec(skill.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entskill.Table, sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Skill{config: _c.config}
-		_spec.Returning = skill.Columns
+		_spec.Returning = entskill.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -191,31 +191,31 @@ func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(skill.FieldName, field.TypeString, value)
+		_spec.SetField(entskill.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(skill.FieldDesc, field.TypeString, value)
+		_spec.SetField(entskill.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Digest(); ok {
-		_spec.SetField(skill.FieldDigest, field.TypeString, value)
+		_spec.SetField(entskill.FieldDigest, field.TypeString, value)
 		_node.Digest = value
 	}
 	if value, ok := _c.mutation.Enabled(); ok {
-		_spec.SetField(skill.FieldEnabled, field.TypeBool, value)
+		_spec.SetField(entskill.FieldEnabled, field.TypeBool, value)
 		_node.Enabled = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(skill.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(skill.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(skill.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

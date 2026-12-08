@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationrecord"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entnotificationrecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
 )
 
 // NotificationRecordDelete is the builder for deleting a NotificationRecord entity.
@@ -40,7 +41,7 @@ func (_d *NotificationRecordDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *NotificationRecordDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(notificationrecord.Table, sqlgraph.NewFieldSpec(notificationrecord.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entnotificationrecord.Table, sqlgraph.NewFieldSpec(entnotificationrecord.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *NotificationRecordDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{notificationrecord.Label}
+		return &NotFoundError{entnotificationrecord.Label}
 	default:
 		return nil
 	}

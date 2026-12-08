@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/memory"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entmemory "github.com/lesomnus/cxz/internal/ent/memory"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -65,7 +65,7 @@ func (e MemoryEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: project.Label}
+		return nil, &NotFoundError{label: entproject.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
 }
@@ -75,15 +75,15 @@ func (*Memory) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case memory.FieldLabels:
+		case entmemory.FieldLabels:
 			values[i] = new([]byte)
-		case memory.FieldRevision:
+		case entmemory.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case memory.FieldAlias, memory.FieldName, memory.FieldDesc, memory.FieldOwnerSession, memory.FieldContent, memory.FieldClientId:
+		case entmemory.FieldAlias, entmemory.FieldName, entmemory.FieldDesc, entmemory.FieldOwnerSession, entmemory.FieldContent, entmemory.FieldClientId:
 			values[i] = new(sql.NullString)
-		case memory.FieldDateDeleted, memory.FieldDateUpdated, memory.FieldDateCreated:
+		case entmemory.FieldDateDeleted, entmemory.FieldDateUpdated, entmemory.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case memory.FieldId, memory.FieldProjectId:
+		case entmemory.FieldId, entmemory.FieldProjectId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -100,31 +100,31 @@ func (_m *Memory) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case memory.FieldId:
+		case entmemory.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case memory.FieldAlias:
+		case entmemory.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case memory.FieldName:
+		case entmemory.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case memory.FieldDesc:
+		case entmemory.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case memory.FieldLabels:
+		case entmemory.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -132,50 +132,50 @@ func (_m *Memory) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case memory.FieldOwnerSession:
+		case entmemory.FieldOwnerSession:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field owner_session", values[i])
 			} else if value.Valid {
 				_m.OwnerSession = value.String
 			}
-		case memory.FieldRevision:
+		case entmemory.FieldRevision:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field revision", values[i])
 			} else if value.Valid {
 				_m.Revision = uint64(value.Int64)
 			}
-		case memory.FieldDateDeleted:
+		case entmemory.FieldDateDeleted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_deleted", values[i])
 			} else if value.Valid {
 				_m.DateDeleted = new(time.Time)
 				*_m.DateDeleted = value.Time
 			}
-		case memory.FieldDateUpdated:
+		case entmemory.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case memory.FieldDateCreated:
+		case entmemory.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case memory.FieldContent:
+		case entmemory.FieldContent:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field content", values[i])
 			} else if value.Valid {
 				_m.Content = value.String
 			}
-		case memory.FieldClientId:
+		case entmemory.FieldClientId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field client_id", values[i])
 			} else if value.Valid {
 				_m.ClientId = value.String
 			}
-		case memory.FieldProjectId:
+		case entmemory.FieldProjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value != nil {

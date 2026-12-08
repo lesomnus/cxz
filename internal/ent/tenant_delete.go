@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	enttenant "github.com/lesomnus/cxz/internal/ent/tenant"
 )
 
 // TenantDelete is the builder for deleting a Tenant entity.
@@ -40,7 +41,7 @@ func (_d *TenantDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *TenantDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(tenant.Table, sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(enttenant.Table, sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *TenantDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{tenant.Label}
+		return &NotFoundError{enttenant.Label}
 	default:
 		return nil
 	}

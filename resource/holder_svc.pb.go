@@ -7,7 +7,7 @@
 package resource
 
 import (
-	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1132,99 +1132,6 @@ func (b0 HolderPatchRequest_builder) Build() *HolderPatchRequest {
 	return m0
 }
 
-type HolderApplyRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *HolderRef             `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Patch *patchpb.Patch         `protobuf:"bytes,2,opt,name=patch"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *HolderApplyRequest) Reset() {
-	*x = HolderApplyRequest{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HolderApplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HolderApplyRequest) ProtoMessage() {}
-
-func (x *HolderApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *HolderApplyRequest) GetRef() *HolderRef {
-	if x != nil {
-		return x.xxx_hidden_Ref
-	}
-	return nil
-}
-
-func (x *HolderApplyRequest) GetPatch() *patchpb.Patch {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return nil
-}
-
-func (x *HolderApplyRequest) SetRef(v *HolderRef) {
-	x.xxx_hidden_Ref = v
-}
-
-func (x *HolderApplyRequest) SetPatch(v *patchpb.Patch) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *HolderApplyRequest) HasRef() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Ref != nil
-}
-
-func (x *HolderApplyRequest) HasPatch() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Patch != nil
-}
-
-func (x *HolderApplyRequest) ClearRef() {
-	x.xxx_hidden_Ref = nil
-}
-
-func (x *HolderApplyRequest) ClearPatch() {
-	x.xxx_hidden_Patch = nil
-}
-
-type HolderApplyRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Ref   *HolderRef
-	Patch *patchpb.Patch
-}
-
-func (b0 HolderApplyRequest_builder) Build() *HolderApplyRequest {
-	m0 := &HolderApplyRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Ref = b.Ref
-	x.xxx_hidden_Patch = b.Patch
-	return m0
-}
-
 type HolderEraseResponse struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Erased      bool                   `protobuf:"varint,1,opt,name=erased"`
@@ -1236,7 +1143,7 @@ type HolderEraseResponse struct {
 
 func (x *HolderEraseResponse) Reset() {
 	*x = HolderEraseResponse{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[7]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1248,7 +1155,7 @@ func (x *HolderEraseResponse) String() string {
 func (*HolderEraseResponse) ProtoMessage() {}
 
 func (x *HolderEraseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[7]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1311,13 +1218,14 @@ type HolderListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *HolderSelect          `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *HolderListRequest) Reset() {
 	*x = HolderListRequest{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[8]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1329,7 +1237,7 @@ func (x *HolderListRequest) String() string {
 func (*HolderListRequest) ProtoMessage() {}
 
 func (x *HolderListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[8]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,6 +1278,13 @@ func (x *HolderListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *HolderListRequest) GetSelect() *HolderSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *HolderListRequest) SetFilters(v []*HolderFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1384,6 +1299,21 @@ func (x *HolderListRequest) SetAfter(v string) {
 
 func (x *HolderListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *HolderListRequest) SetSelect(v *HolderSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *HolderListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *HolderListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type HolderListRequest_builder struct {
@@ -1406,6 +1336,15 @@ type HolderListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *HolderSelect
 }
 
 func (b0 HolderListRequest_builder) Build() *HolderListRequest {
@@ -1416,6 +1355,7 @@ func (b0 HolderListRequest_builder) Build() *HolderListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -1429,7 +1369,7 @@ type HolderListResponse struct {
 
 func (x *HolderListResponse) Reset() {
 	*x = HolderListResponse{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[9]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1441,7 +1381,7 @@ func (x *HolderListResponse) String() string {
 func (*HolderListResponse) ProtoMessage() {}
 
 func (x *HolderListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[9]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1510,7 +1450,7 @@ type HolderFilter struct {
 
 func (x *HolderFilter) Reset() {
 	*x = HolderFilter{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[10]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1522,7 +1462,7 @@ func (x *HolderFilter) String() string {
 func (*HolderFilter) ProtoMessage() {}
 
 func (x *HolderFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[10]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1616,7 +1556,7 @@ type HolderWatchRequest struct {
 
 func (x *HolderWatchRequest) Reset() {
 	*x = HolderWatchRequest{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[11]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1628,7 +1568,7 @@ func (x *HolderWatchRequest) String() string {
 func (*HolderWatchRequest) ProtoMessage() {}
 
 func (x *HolderWatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[11]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1666,13 +1606,15 @@ func (x *HolderWatchRequest) SetSkipSnapshot(v bool) {
 type HolderWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*HolderFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -1700,7 +1642,7 @@ type HolderWatchResponse struct {
 
 func (x *HolderWatchResponse) Reset() {
 	*x = HolderWatchResponse{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[12]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1712,7 +1654,7 @@ func (x *HolderWatchResponse) String() string {
 func (*HolderWatchResponse) ProtoMessage() {}
 
 func (x *HolderWatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[12]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1764,7 +1706,7 @@ type HolderWatchItem struct {
 
 func (x *HolderWatchItem) Reset() {
 	*x = HolderWatchItem{}
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[13]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1776,7 +1718,7 @@ func (x *HolderWatchItem) String() string {
 func (*HolderWatchItem) ProtoMessage() {}
 
 func (x *HolderWatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[13]
+	mi := &file_cxz_payday_holder_svc_g_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1853,7 +1795,7 @@ type HolderWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -1861,7 +1803,8 @@ type HolderWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Holder
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -1889,9 +1832,9 @@ var File_cxz_payday_holder_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_payday_holder_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1dcxz/payday/holder_svc.g.proto\x12\x03cxz\x1a\x17cxz/payday/holder.proto\x1a\x1dcxz/payday/tenant_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xd2\x02\n" +
-	"\x10HolderAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12&\n" +
+	"\x1dcxz/payday/holder_svc.g.proto\x12\x03cxz\x1a\x17cxz/payday/holder.proto\x1a\x1dcxz/payday/tenant_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\"\xda\x02\n" +
+	"\x10HolderAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12&\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x0e.cxz.TenantRefR\x06tenant\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
@@ -1903,9 +1846,9 @@ const file_cxz_payday_holder_svc_g_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"_\n" +
 	"\x10HolderGetRequest\x12 \n" +
 	"\x03ref\x18\x01 \x01(\v2\x0e.cxz.HolderRefR\x03ref\x12)\n" +
-	"\x06select\x18\x02 \x01(\v2\x11.cxz.HolderSelectR\x06select\"P\n" +
-	"\tHolderRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12*\n" +
+	"\x06select\x18\x02 \x01(\v2\x11.cxz.HolderSelectR\x06select\"X\n" +
+	"\tHolderRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12*\n" +
 	"\x04slug\x18\x04 \x01(\v2\x14.cxz.HolderRefBySlugH\x00R\x04slugB\x05\n" +
 	"\x03key\"O\n" +
 	"\x0fHolderRefBySlug\x12\x14\n" +
@@ -1933,17 +1876,15 @@ const file_cxz_payday_holder_svc_g_proto_rawDesc = "" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"Z\n" +
-	"\x12HolderApplyRequest\x12 \n" +
-	"\x03ref\x18\x01 \x01(\v2\x0e.cxz.HolderRefR\x03ref\x12\"\n" +
-	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"-\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"-\n" +
 	"\x13HolderEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x99\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc4\x01\n" +
 	"\x11HolderListRequest\x12+\n" +
 	"\afilters\x18\x01 \x03(\v2\x11.cxz.HolderFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"R\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12)\n" +
+	"\x06select\x18\x06 \x01(\v2\x11.cxz.HolderSelectR\x06select\"R\n" +
 	"\x12HolderListResponse\x12!\n" +
 	"\x05items\x18\x01 \x03(\v2\v.cxz.HolderR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\xca\x01\n" +
@@ -1962,17 +1903,16 @@ const file_cxz_payday_holder_svc_g_proto_rawDesc = "" +
 	"\x0fHolderWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12!\n" +
 	"\x05value\x18\x02 \x01(\v2\v.cxz.HolderR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action2\xed\x02\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action2\xbe\x02\n" +
 	"\rHolderService\x12)\n" +
 	"\x03Add\x12\x15.cxz.HolderAddRequest\x1a\v.cxz.Holder\x12)\n" +
 	"\x03Get\x12\x15.cxz.HolderGetRequest\x1a\v.cxz.Holder\x12-\n" +
-	"\x05Patch\x12\x17.cxz.HolderPatchRequest\x1a\v.cxz.Holder\x12-\n" +
-	"\x05Apply\x12\x17.cxz.HolderApplyRequest\x1a\v.cxz.Holder\x121\n" +
+	"\x05Patch\x12\x17.cxz.HolderPatchRequest\x1a\v.cxz.Holder\x121\n" +
 	"\x05Erase\x12\x0e.cxz.HolderRef\x1a\x18.cxz.HolderEraseResponse\x127\n" +
 	"\x04List\x12\x16.cxz.HolderListRequest\x1a\x17.cxz.HolderListResponse\x12<\n" +
 	"\x05Watch\x12\x17.cxz.HolderWatchRequest\x1a\x18.cxz.HolderWatchResponse0\x01B\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_payday_holder_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_cxz_payday_holder_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_cxz_payday_holder_svc_g_proto_goTypes = []any{
 	(*HolderAddRequest)(nil),      // 0: cxz.HolderAddRequest
 	(*HolderGetRequest)(nil),      // 1: cxz.HolderGetRequest
@@ -1980,64 +1920,59 @@ var file_cxz_payday_holder_svc_g_proto_goTypes = []any{
 	(*HolderRefBySlug)(nil),       // 3: cxz.HolderRefBySlug
 	(*HolderSelect)(nil),          // 4: cxz.HolderSelect
 	(*HolderPatchRequest)(nil),    // 5: cxz.HolderPatchRequest
-	(*HolderApplyRequest)(nil),    // 6: cxz.HolderApplyRequest
-	(*HolderEraseResponse)(nil),   // 7: cxz.HolderEraseResponse
-	(*HolderListRequest)(nil),     // 8: cxz.HolderListRequest
-	(*HolderListResponse)(nil),    // 9: cxz.HolderListResponse
-	(*HolderFilter)(nil),          // 10: cxz.HolderFilter
-	(*HolderWatchRequest)(nil),    // 11: cxz.HolderWatchRequest
-	(*HolderWatchResponse)(nil),   // 12: cxz.HolderWatchResponse
-	(*HolderWatchItem)(nil),       // 13: cxz.HolderWatchItem
-	nil,                           // 14: cxz.HolderAddRequest.LabelsEntry
-	nil,                           // 15: cxz.HolderPatchRequest.LabelsEntry
-	nil,                           // 16: cxz.HolderFilter.LabelsEntry
-	(*TenantRef)(nil),             // 17: cxz.TenantRef
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
-	(*TenantSelect)(nil),          // 19: cxz.TenantSelect
-	(*patchpb.Patch)(nil),         // 20: patch.Patch
-	(*Holder)(nil),                // 21: cxz.Holder
+	(*HolderEraseResponse)(nil),   // 6: cxz.HolderEraseResponse
+	(*HolderListRequest)(nil),     // 7: cxz.HolderListRequest
+	(*HolderListResponse)(nil),    // 8: cxz.HolderListResponse
+	(*HolderFilter)(nil),          // 9: cxz.HolderFilter
+	(*HolderWatchRequest)(nil),    // 10: cxz.HolderWatchRequest
+	(*HolderWatchResponse)(nil),   // 11: cxz.HolderWatchResponse
+	(*HolderWatchItem)(nil),       // 12: cxz.HolderWatchItem
+	nil,                           // 13: cxz.HolderAddRequest.LabelsEntry
+	nil,                           // 14: cxz.HolderPatchRequest.LabelsEntry
+	nil,                           // 15: cxz.HolderFilter.LabelsEntry
+	(*TenantRef)(nil),             // 16: cxz.TenantRef
+	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(*TenantSelect)(nil),          // 18: cxz.TenantSelect
+	(*Holder)(nil),                // 19: cxz.Holder
 }
 var file_cxz_payday_holder_svc_g_proto_depIdxs = []int32{
-	17, // 0: cxz.HolderAddRequest.tenant:type_name -> cxz.TenantRef
-	14, // 1: cxz.HolderAddRequest.labels:type_name -> cxz.HolderAddRequest.LabelsEntry
-	18, // 2: cxz.HolderAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	16, // 0: cxz.HolderAddRequest.tenant:type_name -> cxz.TenantRef
+	13, // 1: cxz.HolderAddRequest.labels:type_name -> cxz.HolderAddRequest.LabelsEntry
+	17, // 2: cxz.HolderAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	2,  // 3: cxz.HolderGetRequest.ref:type_name -> cxz.HolderRef
 	4,  // 4: cxz.HolderGetRequest.select:type_name -> cxz.HolderSelect
 	3,  // 5: cxz.HolderRef.slug:type_name -> cxz.HolderRefBySlug
-	17, // 6: cxz.HolderRefBySlug.tenant:type_name -> cxz.TenantRef
-	19, // 7: cxz.HolderSelect.tenant:type_name -> cxz.TenantSelect
+	16, // 6: cxz.HolderRefBySlug.tenant:type_name -> cxz.TenantRef
+	18, // 7: cxz.HolderSelect.tenant:type_name -> cxz.TenantSelect
 	2,  // 8: cxz.HolderPatchRequest.ref:type_name -> cxz.HolderRef
-	15, // 9: cxz.HolderPatchRequest.labels:type_name -> cxz.HolderPatchRequest.LabelsEntry
-	18, // 10: cxz.HolderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	2,  // 11: cxz.HolderApplyRequest.ref:type_name -> cxz.HolderRef
-	20, // 12: cxz.HolderApplyRequest.patch:type_name -> patch.Patch
-	10, // 13: cxz.HolderListRequest.filters:type_name -> cxz.HolderFilter
-	21, // 14: cxz.HolderListResponse.items:type_name -> cxz.Holder
-	2,  // 15: cxz.HolderFilter.ref:type_name -> cxz.HolderRef
-	17, // 16: cxz.HolderFilter.tenant:type_name -> cxz.TenantRef
-	16, // 17: cxz.HolderFilter.labels:type_name -> cxz.HolderFilter.LabelsEntry
-	10, // 18: cxz.HolderWatchRequest.filters:type_name -> cxz.HolderFilter
-	13, // 19: cxz.HolderWatchResponse.items:type_name -> cxz.HolderWatchItem
-	21, // 20: cxz.HolderWatchItem.value:type_name -> cxz.Holder
-	0,  // 21: cxz.HolderService.Add:input_type -> cxz.HolderAddRequest
-	1,  // 22: cxz.HolderService.Get:input_type -> cxz.HolderGetRequest
-	5,  // 23: cxz.HolderService.Patch:input_type -> cxz.HolderPatchRequest
-	6,  // 24: cxz.HolderService.Apply:input_type -> cxz.HolderApplyRequest
-	2,  // 25: cxz.HolderService.Erase:input_type -> cxz.HolderRef
-	8,  // 26: cxz.HolderService.List:input_type -> cxz.HolderListRequest
-	11, // 27: cxz.HolderService.Watch:input_type -> cxz.HolderWatchRequest
-	21, // 28: cxz.HolderService.Add:output_type -> cxz.Holder
-	21, // 29: cxz.HolderService.Get:output_type -> cxz.Holder
-	21, // 30: cxz.HolderService.Patch:output_type -> cxz.Holder
-	21, // 31: cxz.HolderService.Apply:output_type -> cxz.Holder
-	7,  // 32: cxz.HolderService.Erase:output_type -> cxz.HolderEraseResponse
-	9,  // 33: cxz.HolderService.List:output_type -> cxz.HolderListResponse
-	12, // 34: cxz.HolderService.Watch:output_type -> cxz.HolderWatchResponse
-	28, // [28:35] is the sub-list for method output_type
-	21, // [21:28] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	14, // 9: cxz.HolderPatchRequest.labels:type_name -> cxz.HolderPatchRequest.LabelsEntry
+	17, // 10: cxz.HolderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	9,  // 11: cxz.HolderListRequest.filters:type_name -> cxz.HolderFilter
+	4,  // 12: cxz.HolderListRequest.select:type_name -> cxz.HolderSelect
+	19, // 13: cxz.HolderListResponse.items:type_name -> cxz.Holder
+	2,  // 14: cxz.HolderFilter.ref:type_name -> cxz.HolderRef
+	16, // 15: cxz.HolderFilter.tenant:type_name -> cxz.TenantRef
+	15, // 16: cxz.HolderFilter.labels:type_name -> cxz.HolderFilter.LabelsEntry
+	9,  // 17: cxz.HolderWatchRequest.filters:type_name -> cxz.HolderFilter
+	12, // 18: cxz.HolderWatchResponse.items:type_name -> cxz.HolderWatchItem
+	19, // 19: cxz.HolderWatchItem.value:type_name -> cxz.Holder
+	0,  // 20: cxz.HolderService.Add:input_type -> cxz.HolderAddRequest
+	1,  // 21: cxz.HolderService.Get:input_type -> cxz.HolderGetRequest
+	5,  // 22: cxz.HolderService.Patch:input_type -> cxz.HolderPatchRequest
+	2,  // 23: cxz.HolderService.Erase:input_type -> cxz.HolderRef
+	7,  // 24: cxz.HolderService.List:input_type -> cxz.HolderListRequest
+	10, // 25: cxz.HolderService.Watch:input_type -> cxz.HolderWatchRequest
+	19, // 26: cxz.HolderService.Add:output_type -> cxz.Holder
+	19, // 27: cxz.HolderService.Get:output_type -> cxz.Holder
+	19, // 28: cxz.HolderService.Patch:output_type -> cxz.Holder
+	6,  // 29: cxz.HolderService.Erase:output_type -> cxz.HolderEraseResponse
+	8,  // 30: cxz.HolderService.List:output_type -> cxz.HolderListResponse
+	11, // 31: cxz.HolderService.Watch:output_type -> cxz.HolderWatchResponse
+	26, // [26:32] is the sub-list for method output_type
+	20, // [20:26] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_cxz_payday_holder_svc_g_proto_init() }
@@ -2057,7 +1992,7 @@ func file_cxz_payday_holder_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_payday_holder_svc_g_proto_rawDesc), len(file_cxz_payday_holder_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

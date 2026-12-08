@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1128,6 +1129,7 @@ type TaskLinkListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *TaskLinkSelect        `protobuf:"bytes,6,opt,name=select"`
 	xxx_hidden_Project *ProjectRef            `protobuf:"bytes,1000,opt,name=project"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -1188,6 +1190,13 @@ func (x *TaskLinkListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *TaskLinkListRequest) GetSelect() *TaskLinkSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *TaskLinkListRequest) GetProject() *ProjectRef {
 	if x != nil {
 		return x.xxx_hidden_Project
@@ -1211,8 +1220,19 @@ func (x *TaskLinkListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
 }
 
+func (x *TaskLinkListRequest) SetSelect(v *TaskLinkSelect) {
+	x.xxx_hidden_Select = v
+}
+
 func (x *TaskLinkListRequest) SetProject(v *ProjectRef) {
 	x.xxx_hidden_Project = v
+}
+
+func (x *TaskLinkListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
 }
 
 func (x *TaskLinkListRequest) HasProject() bool {
@@ -1220,6 +1240,10 @@ func (x *TaskLinkListRequest) HasProject() bool {
 		return false
 	}
 	return x.xxx_hidden_Project != nil
+}
+
+func (x *TaskLinkListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 func (x *TaskLinkListRequest) ClearProject() {
@@ -1246,6 +1270,15 @@ type TaskLinkListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select  *TaskLinkSelect
 	Project *ProjectRef
 }
 
@@ -1257,6 +1290,7 @@ func (b0 TaskLinkListRequest_builder) Build() *TaskLinkListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	x.xxx_hidden_Project = b.Project
 	return m0
 }
@@ -1567,13 +1601,15 @@ func (x *TaskLinkWatchRequest) ClearProject() {
 type TaskLinkWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*TaskLinkFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -1756,7 +1792,7 @@ type TaskLinkWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -1764,7 +1800,8 @@ type TaskLinkWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *TaskLink
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -1792,9 +1829,9 @@ var File_cxz_task_link_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_task_link_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x19cxz/task_link_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x13cxz/task_link.proto\x1a\x14cxz/task_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xac\x02\n" +
-	"\x12TaskLinkAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12=\n" +
+	"\x19cxz/task_link_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x13cxz/task_link.proto\x1a\x14cxz/task_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xb4\x02\n" +
+	"\x12TaskLinkAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12)\n" +
 	"\aproject\x18\b \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12$\n" +
 	"\x06source\x18\t \x01(\v2\f.cxz.TaskRefR\x06source\x12$\n" +
@@ -1804,9 +1841,9 @@ const file_cxz_task_link_svc_g_proto_rawDesc = "" +
 	"\tclient_id\x18\x10 \x01(\tB\x05\xaa\x01\x02\b\x02R\bclientId\"e\n" +
 	"\x12TaskLinkGetRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.cxz.TaskLinkRefR\x03ref\x12+\n" +
-	"\x06select\x18\x02 \x01(\v2\x13.cxz.TaskLinkSelectR\x06select\"q\n" +
-	"\vTaskLinkRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x1d\n" +
+	"\x06select\x18\x02 \x01(\v2\x13.cxz.TaskLinkSelectR\x06select\"y\n" +
+	"\vTaskLinkRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x1d\n" +
 	"\tclient_id\x18\x10 \x01(\tH\x00R\bclientId\x12*\n" +
 	"\aproject\x18\xe8\a \x01(\v2\x0f.cxz.ProjectRefR\aprojectB\x05\n" +
 	"\x03key\"\xba\x02\n" +
@@ -1830,12 +1867,13 @@ const file_cxz_task_link_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x10.cxz.TaskLinkRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"/\n" +
 	"\x15TaskLinkEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc9\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xf6\x01\n" +
 	"\x13TaskLinkListRequest\x12-\n" +
 	"\afilters\x18\x01 \x03(\v2\x13.cxz.TaskLinkFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12*\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12+\n" +
+	"\x06select\x18\x06 \x01(\v2\x13.cxz.TaskLinkSelectR\x06select\x12*\n" +
 	"\aproject\x18\xe8\a \x01(\v2\x0f.cxz.ProjectRefR\aproject\"V\n" +
 	"\x14TaskLinkListResponse\x12#\n" +
 	"\x05items\x18\x01 \x03(\v2\r.cxz.TaskLinkR\x05items\x12\x19\n" +
@@ -1905,35 +1943,36 @@ var file_cxz_task_link_svc_g_proto_depIdxs = []int32{
 	2,  // 13: cxz.TaskLinkApplyRequest.ref:type_name -> cxz.TaskLinkRef
 	19, // 14: cxz.TaskLinkApplyRequest.patch:type_name -> patch.Patch
 	9,  // 15: cxz.TaskLinkListRequest.filters:type_name -> cxz.TaskLinkFilter
-	14, // 16: cxz.TaskLinkListRequest.project:type_name -> cxz.ProjectRef
-	20, // 17: cxz.TaskLinkListResponse.items:type_name -> cxz.TaskLink
-	2,  // 18: cxz.TaskLinkFilter.ref:type_name -> cxz.TaskLinkRef
-	14, // 19: cxz.TaskLinkFilter.project:type_name -> cxz.ProjectRef
-	15, // 20: cxz.TaskLinkFilter.source:type_name -> cxz.TaskRef
-	15, // 21: cxz.TaskLinkFilter.target:type_name -> cxz.TaskRef
-	9,  // 22: cxz.TaskLinkWatchRequest.filters:type_name -> cxz.TaskLinkFilter
-	14, // 23: cxz.TaskLinkWatchRequest.project:type_name -> cxz.ProjectRef
-	12, // 24: cxz.TaskLinkWatchResponse.items:type_name -> cxz.TaskLinkWatchItem
-	20, // 25: cxz.TaskLinkWatchItem.value:type_name -> cxz.TaskLink
-	0,  // 26: cxz.TaskLinkService.Add:input_type -> cxz.TaskLinkAddRequest
-	1,  // 27: cxz.TaskLinkService.Get:input_type -> cxz.TaskLinkGetRequest
-	4,  // 28: cxz.TaskLinkService.Patch:input_type -> cxz.TaskLinkPatchRequest
-	5,  // 29: cxz.TaskLinkService.Apply:input_type -> cxz.TaskLinkApplyRequest
-	2,  // 30: cxz.TaskLinkService.Erase:input_type -> cxz.TaskLinkRef
-	7,  // 31: cxz.TaskLinkService.List:input_type -> cxz.TaskLinkListRequest
-	10, // 32: cxz.TaskLinkService.Watch:input_type -> cxz.TaskLinkWatchRequest
-	20, // 33: cxz.TaskLinkService.Add:output_type -> cxz.TaskLink
-	20, // 34: cxz.TaskLinkService.Get:output_type -> cxz.TaskLink
-	20, // 35: cxz.TaskLinkService.Patch:output_type -> cxz.TaskLink
-	20, // 36: cxz.TaskLinkService.Apply:output_type -> cxz.TaskLink
-	6,  // 37: cxz.TaskLinkService.Erase:output_type -> cxz.TaskLinkEraseResponse
-	8,  // 38: cxz.TaskLinkService.List:output_type -> cxz.TaskLinkListResponse
-	11, // 39: cxz.TaskLinkService.Watch:output_type -> cxz.TaskLinkWatchResponse
-	33, // [33:40] is the sub-list for method output_type
-	26, // [26:33] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	3,  // 16: cxz.TaskLinkListRequest.select:type_name -> cxz.TaskLinkSelect
+	14, // 17: cxz.TaskLinkListRequest.project:type_name -> cxz.ProjectRef
+	20, // 18: cxz.TaskLinkListResponse.items:type_name -> cxz.TaskLink
+	2,  // 19: cxz.TaskLinkFilter.ref:type_name -> cxz.TaskLinkRef
+	14, // 20: cxz.TaskLinkFilter.project:type_name -> cxz.ProjectRef
+	15, // 21: cxz.TaskLinkFilter.source:type_name -> cxz.TaskRef
+	15, // 22: cxz.TaskLinkFilter.target:type_name -> cxz.TaskRef
+	9,  // 23: cxz.TaskLinkWatchRequest.filters:type_name -> cxz.TaskLinkFilter
+	14, // 24: cxz.TaskLinkWatchRequest.project:type_name -> cxz.ProjectRef
+	12, // 25: cxz.TaskLinkWatchResponse.items:type_name -> cxz.TaskLinkWatchItem
+	20, // 26: cxz.TaskLinkWatchItem.value:type_name -> cxz.TaskLink
+	0,  // 27: cxz.TaskLinkService.Add:input_type -> cxz.TaskLinkAddRequest
+	1,  // 28: cxz.TaskLinkService.Get:input_type -> cxz.TaskLinkGetRequest
+	4,  // 29: cxz.TaskLinkService.Patch:input_type -> cxz.TaskLinkPatchRequest
+	5,  // 30: cxz.TaskLinkService.Apply:input_type -> cxz.TaskLinkApplyRequest
+	2,  // 31: cxz.TaskLinkService.Erase:input_type -> cxz.TaskLinkRef
+	7,  // 32: cxz.TaskLinkService.List:input_type -> cxz.TaskLinkListRequest
+	10, // 33: cxz.TaskLinkService.Watch:input_type -> cxz.TaskLinkWatchRequest
+	20, // 34: cxz.TaskLinkService.Add:output_type -> cxz.TaskLink
+	20, // 35: cxz.TaskLinkService.Get:output_type -> cxz.TaskLink
+	20, // 36: cxz.TaskLinkService.Patch:output_type -> cxz.TaskLink
+	20, // 37: cxz.TaskLinkService.Apply:output_type -> cxz.TaskLink
+	6,  // 38: cxz.TaskLinkService.Erase:output_type -> cxz.TaskLinkEraseResponse
+	8,  // 39: cxz.TaskLinkService.List:output_type -> cxz.TaskLinkListResponse
+	11, // 40: cxz.TaskLinkService.Watch:output_type -> cxz.TaskLinkWatchResponse
+	34, // [34:41] is the sub-list for method output_type
+	27, // [27:34] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_cxz_task_link_svc_g_proto_init() }
