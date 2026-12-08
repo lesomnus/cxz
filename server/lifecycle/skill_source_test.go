@@ -11,6 +11,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
+	"github.com/lesomnus/payday/asset"
 	"github.com/lesomnus/payday/pdpb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -65,7 +66,7 @@ func TestSkillFromURL(t *testing.T) {
 	}))
 	defer srv.Close()
 	prev := skillFetch
-	skillFetch = srv.Client()
+	skillFetch = asset.HTTPS{Client: srv.Client()}
 	defer func() { skillFetch = prev }()
 
 	f, layer := skillStack(t)
@@ -79,7 +80,8 @@ func TestSkillFromURL(t *testing.T) {
 	}{
 		{"no digest", urlSource(srv.URL+"/r.tar.gz", ""), codes.InvalidArgument},
 		{"not https", urlSource("http://example.com/r.tar.gz", digest), codes.InvalidArgument},
-		{"relative", urlSource("skill-archives/alpha.zip", digest), codes.InvalidArgument},
+		{"relative, and not this manager's", urlSource("files/alpha.zip", digest), codes.InvalidArgument},
+		{"this manager's, of a skill it does not have", urlSource("skill-archives/alpha.zip", digest), codes.FailedPrecondition},
 		{"another archive's digest", urlSource(srv.URL+"/r.tar.gz", skillconfig.ArchiveDigest([]byte("x"))), codes.FailedPrecondition},
 		{"no source", nil, codes.InvalidArgument},
 	}
@@ -104,6 +106,15 @@ func TestSkillFromURL(t *testing.T) {
 	ref := alpha.GetSource().GetRef()
 	if ref.GetUrl() != "skill-archives/alpha.zip" || ref.GetDigest() == digest {
 		t.Fatal("answered with the URL it was given, not its own copy:", ref)
+	}
+
+	// The manager's own ref, handed back, is opened here and not fetched.
+	if _, err := skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: byName("alpha"), Source: alpha.GetSource(), DateUpdatedForce: proto.Bool(true)}.Build()); err != nil {
+		t.Fatal("the skill's own source was not taken back:", err)
+	}
+	stale := urlSource(ref.GetUrl(), skillconfig.ArchiveDigest([]byte("an older alpha")))
+	if _, err := skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: byName("alpha"), Source: stale, DateUpdatedForce: proto.Bool(true)}.Build()); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal("a ref to another version of the skill was taken:", err)
 	}
 
 	// A patch's source replaces the contents; its path means nothing alone,

@@ -47,8 +47,12 @@ directory and nothing else -- a skill zipped as its folder, a tarball's
 `<repo>-<sha>/` -- is read from inside it. Inside the skill only regular files
 are taken: a link there is refused. An archive is at most 32 MiB.
 
-A URL has to be `https` and come with the `sha256:` digest of what it answers:
-the manager fetches it, and refuses anything else.
+A URL has to be `https` and come with the `sha256:` digest of what it answers.
+The manager fetches it (payday's `asset` package) only from a public address --
+not loopback, a private network or link-local, where a cluster's or a cloud's
+own services answer -- and refuses anything that is not what the digest says. A
+skill's own source (`skill-archives/NAME.zip`) handed back is read from the
+manager itself, not fetched.
 
 What the manager keeps is the skill's directory, not the archive. It hands the
 skill back packed again -- the same zip for the same skill, whatever it arrived

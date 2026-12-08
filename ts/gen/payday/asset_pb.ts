@@ -37,6 +37,10 @@ export const file_payday_asset: GenFile = /*@__PURE__*/
  * them on every Get, List and Watch of it, which is the cost an asset is kept
  * out of the row to avoid.
  *
+ * The resolving is the handler's, and the checks that make it safe -- the digest
+ * held to, the size bounded, which URLs are followed at all -- are the Go
+ * package `github.com/lesomnus/payday/asset`.
+ *
  * # Why not a field of the entity's own
  *
  * The same few facts -- where, what digest, how large, of what type -- are

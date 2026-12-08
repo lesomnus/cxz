@@ -1,18 +1,18 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
-	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
+	"github.com/lesomnus/payday/asset"
+	"github.com/lesomnus/payday/pderr"
 	"github.com/lesomnus/payday/pdpb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -32,85 +32,51 @@ func SkillArchivePath(name string) string { return "skill-archives/" + name + ".
 // SkillArchivePrefix is the absolute path SkillArchivePath is under.
 const SkillArchivePrefix = "/skill-archives/"
 
-// skillFetch is what fetches a source's URL. Swapped by tests, whose servers
-// present certificates nothing else trusts.
-var skillFetch = &http.Client{Timeout: 2 * time.Minute}
+// skillFetch is what follows a source's absolute URL: https, to public
+// addresses only (payday's asset.HTTPS). Swapped by tests, whose servers are
+// on loopback and present certificates nothing else trusts.
+var skillFetch asset.Opener = asset.HTTPS{}
+
+// skillResolver reads a source. A relative ref is one this manager answered
+// with -- a skill's own archive, handed back to add it again or under another
+// name -- and is opened here rather than fetched; an absolute one is fetched.
+// Either is held to its digest by the resolver.
+func (s Layer) skillResolver() asset.Resolver {
+	return asset.Resolver{Limit: skillconfig.MaxArchive, Own: asset.OpenerFunc(s.ownSkillArchive), Fetch: skillFetch}
+}
+
+func (s Layer) ownSkillArchive(ctx context.Context, ref *pdpb.Asset_Ref) (io.ReadCloser, error) {
+	name, ok := strings.CutSuffix(strings.TrimPrefix(ref.GetUrl(), strings.TrimPrefix(SkillArchivePrefix, "/")), ".zip")
+	if !ok || name == ref.GetUrl() || skillconfig.ValidateName(name) != nil {
+		return nil, pderr.Invalidf("url", "%q is not one of this manager's skill archives", ref.GetUrl())
+	}
+	b, err := skillArchive(ctx, s.shared.runtime, name)
+	if err != nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "this manager has no skill %s", name)
+	}
+	return io.NopCloser(bytes.NewReader(b)), nil
+}
 
 // skillFiles resolves a source to the skill's files, and the name its SKILL.md
 // gives it when the request did not.
-func skillFiles(ctx context.Context, source *pdpb.Asset, dir string) ([]*api.SkillFile, string, error) {
-	var data []byte
-	mediaType := ""
-	switch source.WhichBody() {
-	case pdpb.Asset_Embedded_case:
-		data = source.GetEmbedded()
-	case pdpb.Asset_Ref_case:
-		var err error
-		if data, mediaType, err = fetchSkill(ctx, source.GetRef()); err != nil {
-			return nil, "", err
-		}
-	default:
-		return nil, "", status.Error(codes.InvalidArgument, "a skill's source is its archive: give the bytes or a URL")
-	}
-	files, err := skillconfig.Unpack(data, mediaType, dir)
+func (s Layer) skillFiles(ctx context.Context, source *pdpb.Asset, dir string) ([]*api.SkillFile, string, error) {
+	data, err := s.skillResolver().Bytes(ctx, source)
 	if err != nil {
-		return nil, "", status.Error(codes.InvalidArgument, err.Error())
+		return nil, "", pderr.At("source", err)
+	}
+	files, err := skillconfig.Unpack(data, source.GetRef().GetMediaType(), dir)
+	if err != nil {
+		return nil, "", pderr.Invalidf("source", "%s", err)
 	}
 	name, err := skillconfig.DeclaredName(files)
 	if err != nil {
-		return nil, "", status.Error(codes.InvalidArgument, err.Error())
+		return nil, "", pderr.Invalidf("source", "%s", err)
 	}
 	out := make([]*api.SkillFile, 0, len(files))
 	for _, f := range files {
 		out = append(out, &api.SkillFile{Path: f.Path, Data: f.Data, Executable: f.Executable})
 	}
 	return out, name, nil
-}
-
-// fetchSkill reads a source's URL. Only https, and only with a digest: the
-// manager follows a URL a client gave it, so it follows one that says what it
-// has to answer with, and over a connection nothing between can change. A
-// relative URL is some other server's, and refused.
-func fetchSkill(ctx context.Context, ref *pdpb.Asset_Ref) ([]byte, string, error) {
-	u, err := url.Parse(ref.GetUrl())
-	if err != nil || u.Scheme != "https" || u.Host == "" {
-		return nil, "", status.Errorf(codes.InvalidArgument, "a skill's source URL must be an absolute https URL, not %q", ref.GetUrl())
-	}
-	if !strings.HasPrefix(ref.GetDigest(), "sha256:") {
-		return nil, "", status.Error(codes.InvalidArgument, "a skill's source URL needs its sha256 digest, as \"sha256:<hex>\"")
-	}
-	if ref.GetSize() > skillconfig.MaxArchive {
-		return nil, "", status.Errorf(codes.InvalidArgument, "the archive is %d bytes; at most %d are taken", ref.GetSize(), skillconfig.MaxArchive)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return nil, "", status.Error(codes.InvalidArgument, err.Error())
-	}
-	res, err := skillFetch.Do(req)
-	if err != nil {
-		return nil, "", status.Errorf(codes.Unavailable, "fetching the skill: %v", err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, "", status.Errorf(codes.FailedPrecondition, "fetching the skill: %s answered %s", u.Host, res.Status)
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, skillconfig.MaxArchive+1))
-	if err != nil {
-		return nil, "", status.Errorf(codes.Unavailable, "fetching the skill: %v", err)
-	}
-	switch {
-	case len(data) > skillconfig.MaxArchive:
-		return nil, "", status.Errorf(codes.InvalidArgument, "the archive exceeds %d MiB", skillconfig.MaxArchive>>20)
-	case ref.GetSize() != 0 && int64(len(data)) != ref.GetSize():
-		return nil, "", status.Errorf(codes.FailedPrecondition, "the archive is %d bytes, not the %d its source says", len(data), ref.GetSize())
-	case skillconfig.ArchiveDigest(data) != ref.GetDigest():
-		return nil, "", status.Error(codes.FailedPrecondition, fmt.Sprintf("the archive's digest is %s, not the %s its source says", skillconfig.ArchiveDigest(data), ref.GetDigest()))
-	}
-	mediaType := ref.GetMediaType()
-	if mediaType == "" {
-		mediaType = res.Header.Get("Content-Type")
-	}
-	return data, mediaType, nil
 }
 
 // skillSource is what a skill answers as its source: a ref to the archive this

@@ -168,7 +168,7 @@ func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 	if r.GetDesc() != "" || r.GetDigest() != "" {
 		return nil, status.Error(codes.InvalidArgument, "desc and digest are read from the contents")
 	}
-	files, declared, err := skillFiles(ctx, r.GetSource(), r.GetSourcePath())
+	files, declared, err := s.skillFiles(ctx, r.GetSource(), r.GetSourcePath())
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +225,7 @@ func (s SkillServer) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 		return nil, status.Error(codes.InvalidArgument, "source_path names a directory of the source it comes with")
 	}
 	if r.HasSource() {
-		files, _, err := skillFiles(ctx, r.GetSource(), r.GetSourcePath())
+		files, _, err := s.skillFiles(ctx, r.GetSource(), r.GetSourcePath())
 		if err != nil {
 			return nil, err
 		}

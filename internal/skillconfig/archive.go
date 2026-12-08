@@ -5,8 +5,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/lesomnus/payday/asset"
 )
 
 // A skill travels as an archive: zip, which is what Claude.ai takes and what
@@ -71,10 +71,7 @@ func Pack(files []File) ([]byte, error) {
 
 // ArchiveDigest is the digest of an archive's bytes, as payday.Asset carries
 // it. It is not the skill's identity -- that is Digest, over the files.
-func ArchiveDigest(b []byte) string {
-	sum := sha256.Sum256(b)
-	return "sha256:" + hex.EncodeToString(sum[:])
-}
+func ArchiveDigest(b []byte) string { return asset.Sum(b) }
 
 // Unpack reads the skill at dir inside an archive: its files, with paths
 // relative to it. dir is slash-separated and empty for the archive's root.
