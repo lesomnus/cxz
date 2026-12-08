@@ -15,13 +15,15 @@ import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import { file_orm } from "../orm_pb.js";
 import type { Patch } from "../patch/patch_pb.js";
 import { file_patch_patch } from "../patch/patch_pb.js";
+import type { Asset, AssetSchema } from "../payday/asset_pb.js";
+import { file_payday_asset } from "../payday/asset_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file cxz/skill_svc.g.proto.
  */
 export const file_cxz_skill_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChVjeHovc2tpbGxfc3ZjLmcucHJvdG8SA2N4eiLPAQoPU2tpbGxBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASEwoEbmFtZRgFIAEoCUIFqgECCAISEwoEZGVzYxgGIAEoCUIFqgECCAISFQoGZGlnZXN0GAggASgJQgWqAQIIAhIWCgdlbmFibGVkGAkgASgIQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEh0KBWZpbGVzGGQgAygLMg4uY3h6LlNraWxsRmlsZSI7CglTa2lsbEZpbGUSDAoEcGF0aBgBIAEoCRIMCgRkYXRhGAIgASgMEhIKCmV4ZWN1dGFibGUYAyABKAgiTwoPU2tpbGxHZXRSZXF1ZXN0EhoKA3JlZhgBIAEoCzINLmN4ei5Ta2lsbFJlZhIgCgZzZWxlY3QYAiABKAsyEC5jeHouU2tpbGxTZWxlY3QiNwoIU2tpbGxSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEg4KBG5hbWUYBSABKAlIAEIFCgNrZXkimAEKC1NraWxsU2VsZWN0EgsKA2FsbBgBIAEoCBIMCgRuYW1lGAUgASgIEgwKBGRlc2MYBiABKAgSDgoGZGlnZXN0GAggASgIEg8KB2VuYWJsZWQYCSABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCLLAQoRU2tpbGxQYXRjaFJlcXVlc3QSGgoDcmVmGAEgASgLMg0uY3h6LlNraWxsUmVmEgwKBGRlc2MYDCABKAkSDgoGZGlnZXN0GBAgASgJEg8KB2VuYWJsZWQYEiABKAgSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgSHQoFZmlsZXMYZCADKAsyDi5jeHouU2tpbGxGaWxlIkwKEVNraWxsQXBwbHlSZXF1ZXN0EhoKA3JlZhgBIAEoCzINLmN4ei5Ta2lsbFJlZhIbCgVwYXRjaBgCIAEoCzIMLnBhdGNoLlBhdGNoIiQKElNraWxsRXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAgimgEKEFNraWxsTGlzdFJlcXVlc3QSIQoHZmlsdGVycxgBIAMoCzIQLmN4ei5Ta2lsbEZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAISIAoGc2VsZWN0GAYgASgLMhAuY3h6LlNraWxsU2VsZWN0IkMKEVNraWxsTGlzdFJlc3BvbnNlEhkKBWl0ZW1zGAEgAygLMgouY3h6LlNraWxsEhMKBG5leHQYAiABKAlCBaoBAggCIikKC1NraWxsRmlsdGVyEhoKA3JlZhgBIAEoCzINLmN4ei5Ta2lsbFJlZiJUChFTa2lsbFdhdGNoUmVxdWVzdBIhCgdmaWx0ZXJzGAEgAygLMhAuY3h6LlNraWxsRmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIjgKElNraWxsV2F0Y2hSZXNwb25zZRIiCgVpdGVtcxgBIAMoCzITLmN4ei5Ta2lsbFdhdGNoSXRlbSJOCg5Ta2lsbFdhdGNoSXRlbRIKCgJpZBgBIAEoDBIZCgV2YWx1ZRgCIAEoCzIKLmN4ei5Ta2lsbBIVCgZhY3Rpb24YAyABKAlCBaoBAggCIj0KDFNraWxsQ29udGVudBIOCgZkaWdlc3QYASABKAkSHQoFZmlsZXMYAiADKAsyDi5jeHouU2tpbGxGaWxlIlkKE1NraWxsUmVzb2x2ZVJlcXVlc3QSIAoHcHJvamVjdBgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEiAKB3Nlc3Npb24YAiABKAsyDy5jeHouU2Vzc2lvblJlZiKFAQoPU2tpbGxSZXNvbHV0aW9uEisKB2VudHJpZXMYASADKAsyGi5jeHouU2tpbGxSZXNvbHV0aW9uLkVudHJ5GkUKBUVudHJ5EhkKBXNraWxsGAEgASgLMgouY3h6LlNraWxsEhEKCWVmZmVjdGl2ZRgCIAEoCBIOCgZzb3VyY2UYAyABKAki2wEKGVNraWxsQWN0aXZhdGlvbkFkZFJlcXVlc3QSEgoCaWQYASABKAxCBuqCFgIQQBIcCgVza2lsbBgIIAEoCzINLmN4ei5Ta2lsbFJlZhIgCgdwcm9qZWN0GAkgASgLMg8uY3h6LlByb2plY3RSZWYSIAoHc2Vzc2lvbhgKIAEoCzIPLmN4ei5TZXNzaW9uUmVmEhYKB2VuYWJsZWQYCyABKAhCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAibQoZU2tpbGxBY3RpdmF0aW9uR2V0UmVxdWVzdBIkCgNyZWYYASABKAsyFy5jeHouU2tpbGxBY3RpdmF0aW9uUmVmEioKBnNlbGVjdBgCIAEoCzIaLmN4ei5Ta2lsbEFjdGl2YXRpb25TZWxlY3QiMQoSU2tpbGxBY3RpdmF0aW9uUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIAEIFCgNrZXki4QEKFVNraWxsQWN0aXZhdGlvblNlbGVjdBILCgNhbGwYASABKAgSHwoFc2tpbGwYCCABKAsyEC5jeHouU2tpbGxTZWxlY3QSIwoHcHJvamVjdBgJIAEoCzISLmN4ei5Qcm9qZWN0U2VsZWN0EiMKB3Nlc3Npb24YCiABKAsyEi5jeHouU2Vzc2lvblNlbGVjdBIPCgdlbmFibGVkGAsgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgiogEKG1NraWxsQWN0aXZhdGlvblBhdGNoUmVxdWVzdBIkCgNyZWYYASABKAsyFy5jeHouU2tpbGxBY3RpdmF0aW9uUmVmEg8KB2VuYWJsZWQYFiABKAgSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgiYAobU2tpbGxBY3RpdmF0aW9uQXBwbHlSZXF1ZXN0EiQKA3JlZhgBIAEoCzIXLmN4ei5Ta2lsbEFjdGl2YXRpb25SZWYSGwoFcGF0Y2gYAiABKAsyDC5wYXRjaC5QYXRjaCIuChxTa2lsbEFjdGl2YXRpb25FcmFzZVJlc3BvbnNlEg4KBmVyYXNlZBgBIAEoCCK4AQoaU2tpbGxBY3RpdmF0aW9uTGlzdFJlcXVlc3QSKwoHZmlsdGVycxgBIAMoCzIaLmN4ei5Ta2lsbEFjdGl2YXRpb25GaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEioKBnNlbGVjdBgGIAEoCzIaLmN4ei5Ta2lsbEFjdGl2YXRpb25TZWxlY3QiVwobU2tpbGxBY3RpdmF0aW9uTGlzdFJlc3BvbnNlEiMKBWl0ZW1zGAEgAygLMhQuY3h6LlNraWxsQWN0aXZhdGlvbhITCgRuZXh0GAIgASgJQgWqAQIIAiI9ChVTa2lsbEFjdGl2YXRpb25GaWx0ZXISJAoDcmVmGAEgASgLMhcuY3h6LlNraWxsQWN0aXZhdGlvblJlZiJoChtTa2lsbEFjdGl2YXRpb25XYXRjaFJlcXVlc3QSKwoHZmlsdGVycxgBIAMoCzIaLmN4ei5Ta2lsbEFjdGl2YXRpb25GaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiTAocU2tpbGxBY3RpdmF0aW9uV2F0Y2hSZXNwb25zZRIsCgVpdGVtcxgBIAMoCzIdLmN4ei5Ta2lsbEFjdGl2YXRpb25XYXRjaEl0ZW0iYgoYU2tpbGxBY3RpdmF0aW9uV2F0Y2hJdGVtEgoKAmlkGAEgASgMEiMKBXZhbHVlGAIgASgLMhQuY3h6LlNraWxsQWN0aXZhdGlvbhIVCgZhY3Rpb24YAyABKAlCBaoBAggCMscDCgxTa2lsbFNlcnZpY2USJwoDQWRkEhQuY3h6LlNraWxsQWRkUmVxdWVzdBoKLmN4ei5Ta2lsbBInCgNHZXQSFC5jeHouU2tpbGxHZXRSZXF1ZXN0GgouY3h6LlNraWxsEisKBVBhdGNoEhYuY3h6LlNraWxsUGF0Y2hSZXF1ZXN0GgouY3h6LlNraWxsEisKBUFwcGx5EhYuY3h6LlNraWxsQXBwbHlSZXF1ZXN0GgouY3h6LlNraWxsEi8KBUVyYXNlEg0uY3h6LlNraWxsUmVmGhcuY3h6LlNraWxsRXJhc2VSZXNwb25zZRI1CgRMaXN0EhUuY3h6LlNraWxsTGlzdFJlcXVlc3QaFi5jeHouU2tpbGxMaXN0UmVzcG9uc2USOgoFV2F0Y2gSFi5jeHouU2tpbGxXYXRjaFJlcXVlc3QaFy5jeHouU2tpbGxXYXRjaFJlc3BvbnNlMAESLAoIRG93bmxvYWQSDS5jeHouU2tpbGxSZWYaES5jeHouU2tpbGxDb250ZW50EjkKB1Jlc29sdmUSGC5jeHouU2tpbGxSZXNvbHZlUmVxdWVzdBoULmN4ei5Ta2lsbFJlc29sdXRpb24y9AMKFlNraWxsQWN0aXZhdGlvblNlcnZpY2USOwoDQWRkEh4uY3h6LlNraWxsQWN0aXZhdGlvbkFkZFJlcXVlc3QaFC5jeHouU2tpbGxBY3RpdmF0aW9uEjsKA0dldBIeLmN4ei5Ta2lsbEFjdGl2YXRpb25HZXRSZXF1ZXN0GhQuY3h6LlNraWxsQWN0aXZhdGlvbhI/CgVQYXRjaBIgLmN4ei5Ta2lsbEFjdGl2YXRpb25QYXRjaFJlcXVlc3QaFC5jeHouU2tpbGxBY3RpdmF0aW9uEj8KBUFwcGx5EiAuY3h6LlNraWxsQWN0aXZhdGlvbkFwcGx5UmVxdWVzdBoULmN4ei5Ta2lsbEFjdGl2YXRpb24SQwoFRXJhc2USFy5jeHouU2tpbGxBY3RpdmF0aW9uUmVmGiEuY3h6LlNraWxsQWN0aXZhdGlvbkVyYXNlUmVzcG9uc2USSQoETGlzdBIfLmN4ei5Ta2lsbEFjdGl2YXRpb25MaXN0UmVxdWVzdBogLmN4ei5Ta2lsbEFjdGl2YXRpb25MaXN0UmVzcG9uc2USTgoFV2F0Y2gSIC5jeHouU2tpbGxBY3RpdmF0aW9uV2F0Y2hSZXF1ZXN0GiEuY3h6LlNraWxsQWN0aXZhdGlvbldhdGNoUmVzcG9uc2UwAUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_project_svc_g, file_cxz_session_svc_g, file_cxz_skill, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
+  fileDesc("ChVjeHovc2tpbGxfc3ZjLmcucHJvdG8SA2N4eiLrAQoPU2tpbGxBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASEwoEbmFtZRgFIAEoCUIFqgECCAISEwoEZGVzYxgGIAEoCUIFqgECCAISFQoGZGlnZXN0GAggASgJQgWqAQIIAhIWCgdlbmFibGVkGAkgASgIQgWqAQIIAhIdCgZzb3VyY2UYCiABKAsyDS5wYXlkYXkuQXNzZXQSGgoLc291cmNlX3BhdGgYCyABKAlCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiTwoPU2tpbGxHZXRSZXF1ZXN0EhoKA3JlZhgBIAEoCzINLmN4ei5Ta2lsbFJlZhIgCgZzZWxlY3QYAiABKAsyEC5jeHouU2tpbGxTZWxlY3QiNwoIU2tpbGxSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEg4KBG5hbWUYBSABKAlIAEIFCgNrZXkivQEKC1NraWxsU2VsZWN0EgsKA2FsbBgBIAEoCBIMCgRuYW1lGAUgASgIEgwKBGRlc2MYBiABKAgSDgoGZGlnZXN0GAggASgIEg8KB2VuYWJsZWQYCSABKAgSDgoGc291cmNlGAogASgIEhMKC3NvdXJjZV9wYXRoGAsgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgi9QEKEVNraWxsUGF0Y2hSZXF1ZXN0EhoKA3JlZhgBIAEoCzINLmN4ei5Ta2lsbFJlZhIMCgRkZXNjGAwgASgJEg4KBmRpZ2VzdBgQIAEoCRIPCgdlbmFibGVkGBIgASgIEh0KBnNvdXJjZRgUIAEoCzINLnBheWRheS5Bc3NldBITCgtzb3VyY2VfbnVsbBgVIAEoCBITCgtzb3VyY2VfcGF0aBgWIAEoCRIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCCJMChFTa2lsbEFwcGx5UmVxdWVzdBIaCgNyZWYYASABKAsyDS5jeHouU2tpbGxSZWYSGwoFcGF0Y2gYAiABKAsyDC5wYXRjaC5QYXRjaCIkChJTa2lsbEVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIpoBChBTa2lsbExpc3RSZXF1ZXN0EiEKB2ZpbHRlcnMYASADKAsyEC5jeHouU2tpbGxGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiAKBnNlbGVjdBgGIAEoCzIQLmN4ei5Ta2lsbFNlbGVjdCJDChFTa2lsbExpc3RSZXNwb25zZRIZCgVpdGVtcxgBIAMoCzIKLmN4ei5Ta2lsbBITCgRuZXh0GAIgASgJQgWqAQIIAiIpCgtTa2lsbEZpbHRlchIaCgNyZWYYASABKAsyDS5jeHouU2tpbGxSZWYiVAoRU2tpbGxXYXRjaFJlcXVlc3QSIQoHZmlsdGVycxgBIAMoCzIQLmN4ei5Ta2lsbEZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAiI4ChJTa2lsbFdhdGNoUmVzcG9uc2USIgoFaXRlbXMYASADKAsyEy5jeHouU2tpbGxXYXRjaEl0ZW0iTgoOU2tpbGxXYXRjaEl0ZW0SCgoCaWQYASABKAwSGQoFdmFsdWUYAiABKAsyCi5jeHouU2tpbGwSFQoGYWN0aW9uGAMgASgJQgWqAQIIAiJZChNTa2lsbFJlc29sdmVSZXF1ZXN0EiAKB3Byb2plY3QYASABKAsyDy5jeHouUHJvamVjdFJlZhIgCgdzZXNzaW9uGAIgASgLMg8uY3h6LlNlc3Npb25SZWYihQEKD1NraWxsUmVzb2x1dGlvbhIrCgdlbnRyaWVzGAEgAygLMhouY3h6LlNraWxsUmVzb2x1dGlvbi5FbnRyeRpFCgVFbnRyeRIZCgVza2lsbBgBIAEoCzIKLmN4ei5Ta2lsbBIRCgllZmZlY3RpdmUYAiABKAgSDgoGc291cmNlGAMgASgJItsBChlTa2lsbEFjdGl2YXRpb25BZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASHAoFc2tpbGwYCCABKAsyDS5jeHouU2tpbGxSZWYSIAoHcHJvamVjdBgJIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEiAKB3Nlc3Npb24YCiABKAsyDy5jeHouU2Vzc2lvblJlZhIWCgdlbmFibGVkGAsgASgIQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIm0KGVNraWxsQWN0aXZhdGlvbkdldFJlcXVlc3QSJAoDcmVmGAEgASgLMhcuY3h6LlNraWxsQWN0aXZhdGlvblJlZhIqCgZzZWxlY3QYAiABKAsyGi5jeHouU2tpbGxBY3RpdmF0aW9uU2VsZWN0IjEKElNraWxsQWN0aXZhdGlvblJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASABCBQoDa2V5IuEBChVTa2lsbEFjdGl2YXRpb25TZWxlY3QSCwoDYWxsGAEgASgIEh8KBXNraWxsGAggASgLMhAuY3h6LlNraWxsU2VsZWN0EiMKB3Byb2plY3QYCSABKAsyEi5jeHouUHJvamVjdFNlbGVjdBIjCgdzZXNzaW9uGAogASgLMhIuY3h6LlNlc3Npb25TZWxlY3QSDwoHZW5hYmxlZBgLIAEoCBIUCgxkYXRlX3VwZGF0ZWQYDSABKAgSEwoLZGF0ZV9lcmFzZWQYDiABKAgSFAoMZGF0ZV9jcmVhdGVkGA8gASgIIqIBChtTa2lsbEFjdGl2YXRpb25QYXRjaFJlcXVlc3QSJAoDcmVmGAEgASgLMhcuY3h6LlNraWxsQWN0aXZhdGlvblJlZhIPCgdlbmFibGVkGBYgASgIEjAKDGRhdGVfdXBkYXRlZBgaIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSZGF0ZV91cGRhdGVkX2ZvcmNlGBsgASgIImAKG1NraWxsQWN0aXZhdGlvbkFwcGx5UmVxdWVzdBIkCgNyZWYYASABKAsyFy5jeHouU2tpbGxBY3RpdmF0aW9uUmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2giLgocU2tpbGxBY3RpdmF0aW9uRXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAgiuAEKGlNraWxsQWN0aXZhdGlvbkxpc3RSZXF1ZXN0EisKB2ZpbHRlcnMYASADKAsyGi5jeHouU2tpbGxBY3RpdmF0aW9uRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIqCgZzZWxlY3QYBiABKAsyGi5jeHouU2tpbGxBY3RpdmF0aW9uU2VsZWN0IlcKG1NraWxsQWN0aXZhdGlvbkxpc3RSZXNwb25zZRIjCgVpdGVtcxgBIAMoCzIULmN4ei5Ta2lsbEFjdGl2YXRpb24SEwoEbmV4dBgCIAEoCUIFqgECCAIiPQoVU2tpbGxBY3RpdmF0aW9uRmlsdGVyEiQKA3JlZhgBIAEoCzIXLmN4ei5Ta2lsbEFjdGl2YXRpb25SZWYiaAobU2tpbGxBY3RpdmF0aW9uV2F0Y2hSZXF1ZXN0EisKB2ZpbHRlcnMYASADKAsyGi5jeHouU2tpbGxBY3RpdmF0aW9uRmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIkwKHFNraWxsQWN0aXZhdGlvbldhdGNoUmVzcG9uc2USLAoFaXRlbXMYASADKAsyHS5jeHouU2tpbGxBY3RpdmF0aW9uV2F0Y2hJdGVtImIKGFNraWxsQWN0aXZhdGlvbldhdGNoSXRlbRIKCgJpZBgBIAEoDBIjCgV2YWx1ZRgCIAEoCzIULmN4ei5Ta2lsbEFjdGl2YXRpb24SFQoGYWN0aW9uGAMgASgJQgWqAQIIAjLDAwoMU2tpbGxTZXJ2aWNlEicKA0FkZBIULmN4ei5Ta2lsbEFkZFJlcXVlc3QaCi5jeHouU2tpbGwSJwoDR2V0EhQuY3h6LlNraWxsR2V0UmVxdWVzdBoKLmN4ei5Ta2lsbBIrCgVQYXRjaBIWLmN4ei5Ta2lsbFBhdGNoUmVxdWVzdBoKLmN4ei5Ta2lsbBIrCgVBcHBseRIWLmN4ei5Ta2lsbEFwcGx5UmVxdWVzdBoKLmN4ei5Ta2lsbBIvCgVFcmFzZRINLmN4ei5Ta2lsbFJlZhoXLmN4ei5Ta2lsbEVyYXNlUmVzcG9uc2USNQoETGlzdBIVLmN4ei5Ta2lsbExpc3RSZXF1ZXN0GhYuY3h6LlNraWxsTGlzdFJlc3BvbnNlEjoKBVdhdGNoEhYuY3h6LlNraWxsV2F0Y2hSZXF1ZXN0GhcuY3h6LlNraWxsV2F0Y2hSZXNwb25zZTABEigKCERvd25sb2FkEg0uY3h6LlNraWxsUmVmGg0ucGF5ZGF5LkFzc2V0EjkKB1Jlc29sdmUSGC5jeHouU2tpbGxSZXNvbHZlUmVxdWVzdBoULmN4ei5Ta2lsbFJlc29sdXRpb24y9AMKFlNraWxsQWN0aXZhdGlvblNlcnZpY2USOwoDQWRkEh4uY3h6LlNraWxsQWN0aXZhdGlvbkFkZFJlcXVlc3QaFC5jeHouU2tpbGxBY3RpdmF0aW9uEjsKA0dldBIeLmN4ei5Ta2lsbEFjdGl2YXRpb25HZXRSZXF1ZXN0GhQuY3h6LlNraWxsQWN0aXZhdGlvbhI/CgVQYXRjaBIgLmN4ei5Ta2lsbEFjdGl2YXRpb25QYXRjaFJlcXVlc3QaFC5jeHouU2tpbGxBY3RpdmF0aW9uEj8KBUFwcGx5EiAuY3h6LlNraWxsQWN0aXZhdGlvbkFwcGx5UmVxdWVzdBoULmN4ei5Ta2lsbEFjdGl2YXRpb24SQwoFRXJhc2USFy5jeHouU2tpbGxBY3RpdmF0aW9uUmVmGiEuY3h6LlNraWxsQWN0aXZhdGlvbkVyYXNlUmVzcG9uc2USSQoETGlzdBIfLmN4ei5Ta2lsbEFjdGl2YXRpb25MaXN0UmVxdWVzdBogLmN4ei5Ta2lsbEFjdGl2YXRpb25MaXN0UmVzcG9uc2USTgoFV2F0Y2gSIC5jeHouU2tpbGxBY3RpdmF0aW9uV2F0Y2hSZXF1ZXN0GiEuY3h6LlNraWxsQWN0aXZhdGlvbldhdGNoUmVzcG9uc2UwAUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_project_svc_g, file_cxz_session_svc_g, file_cxz_skill, file_google_protobuf_timestamp, file_orm, file_patch_patch, file_payday_asset]);
 
 /**
  * @generated from message cxz.SkillAddRequest
@@ -53,14 +55,19 @@ export type SkillAddRequest = Message<"cxz.SkillAddRequest"> & {
   enabled: boolean;
 
   /**
+   * @generated from field: payday.Asset source = 10;
+   */
+  source?: Asset | undefined;
+
+  /**
+   * @generated from field: string source_path = 11 [features.field_presence = IMPLICIT];
+   */
+  sourcePath: string;
+
+  /**
    * @generated from field: google.protobuf.Timestamp date_created = 15;
    */
   dateCreated?: Timestamp | undefined;
-
-  /**
-   * @generated from field: repeated cxz.SkillFile files = 100;
-   */
-  files: SkillFile[];
 };
 
 /**
@@ -69,35 +76,6 @@ export type SkillAddRequest = Message<"cxz.SkillAddRequest"> & {
  */
 export const SkillAddRequestSchema: GenMessage<SkillAddRequest> = /*@__PURE__*/
   messageDesc(file_cxz_skill_svc_g, 0);
-
-/**
- * A file of a skill: path is relative to the skill's directory, slash-separated.
- *
- * @generated from message cxz.SkillFile
- */
-export type SkillFile = Message<"cxz.SkillFile"> & {
-  /**
-   * @generated from field: string path = 1;
-   */
-  path: string;
-
-  /**
-   * @generated from field: bytes data = 2;
-   */
-  data: Uint8Array;
-
-  /**
-   * @generated from field: bool executable = 3;
-   */
-  executable: boolean;
-};
-
-/**
- * Describes the message cxz.SkillFile.
- * Use `create(SkillFileSchema)` to create a new message.
- */
-export const SkillFileSchema: GenMessage<SkillFile> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 1);
 
 /**
  * @generated from message cxz.SkillGetRequest
@@ -119,7 +97,7 @@ export type SkillGetRequest = Message<"cxz.SkillGetRequest"> & {
  * Use `create(SkillGetRequestSchema)` to create a new message.
  */
 export const SkillGetRequestSchema: GenMessage<SkillGetRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 2);
+  messageDesc(file_cxz_skill_svc_g, 1);
 
 /**
  * @generated from message cxz.SkillRef
@@ -148,7 +126,7 @@ export type SkillRef = Message<"cxz.SkillRef"> & {
  * Use `create(SkillRefSchema)` to create a new message.
  */
 export const SkillRefSchema: GenMessage<SkillRef> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 3);
+  messageDesc(file_cxz_skill_svc_g, 2);
 
 /**
  * @generated from message cxz.SkillSelect
@@ -180,6 +158,16 @@ export type SkillSelect = Message<"cxz.SkillSelect"> & {
   enabled: boolean;
 
   /**
+   * @generated from field: bool source = 10;
+   */
+  source: boolean;
+
+  /**
+   * @generated from field: bool source_path = 11;
+   */
+  sourcePath: boolean;
+
+  /**
    * @generated from field: bool date_updated = 13;
    */
   dateUpdated: boolean;
@@ -200,7 +188,7 @@ export type SkillSelect = Message<"cxz.SkillSelect"> & {
  * Use `create(SkillSelectSchema)` to create a new message.
  */
 export const SkillSelectSchema: GenMessage<SkillSelect> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 4);
+  messageDesc(file_cxz_skill_svc_g, 3);
 
 /**
  * @generated from message cxz.SkillPatchRequest
@@ -227,6 +215,26 @@ export type SkillPatchRequest = Message<"cxz.SkillPatchRequest"> & {
   enabled: boolean;
 
   /**
+   * @generated from field: payday.Asset source = 20;
+   */
+  source?: Asset | undefined;
+
+  /**
+   * Clear source instead of writing it.
+   * It takes a field of its own because an unset value already means
+   * "leave it alone", so no value could have meant NULL. It wins
+   * outright: setting both this and source clears.
+   *
+   * @generated from field: bool source_null = 21;
+   */
+  sourceNull: boolean;
+
+  /**
+   * @generated from field: string source_path = 22;
+   */
+  sourcePath: string;
+
+  /**
    * The version this update requires the stored date_updated to be.
    * It is a precondition, not a write: the update applies only if the row
    * still holds this value, and the server stamps the new version itself.
@@ -249,11 +257,6 @@ export type SkillPatchRequest = Message<"cxz.SkillPatchRequest"> & {
    * @generated from field: bool date_updated_force = 27;
    */
   dateUpdatedForce: boolean;
-
-  /**
-   * @generated from field: repeated cxz.SkillFile files = 100;
-   */
-  files: SkillFile[];
 };
 
 /**
@@ -261,7 +264,7 @@ export type SkillPatchRequest = Message<"cxz.SkillPatchRequest"> & {
  * Use `create(SkillPatchRequestSchema)` to create a new message.
  */
 export const SkillPatchRequestSchema: GenMessage<SkillPatchRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 5);
+  messageDesc(file_cxz_skill_svc_g, 4);
 
 /**
  * @generated from message cxz.SkillApplyRequest
@@ -283,7 +286,7 @@ export type SkillApplyRequest = Message<"cxz.SkillApplyRequest"> & {
  * Use `create(SkillApplyRequestSchema)` to create a new message.
  */
 export const SkillApplyRequestSchema: GenMessage<SkillApplyRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 6);
+  messageDesc(file_cxz_skill_svc_g, 5);
 
 /**
  * @generated from message cxz.SkillEraseResponse
@@ -306,7 +309,7 @@ export type SkillEraseResponse = Message<"cxz.SkillEraseResponse"> & {
  * Use `create(SkillEraseResponseSchema)` to create a new message.
  */
 export const SkillEraseResponseSchema: GenMessage<SkillEraseResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 7);
+  messageDesc(file_cxz_skill_svc_g, 6);
 
 /**
  * @generated from message cxz.SkillListRequest
@@ -369,7 +372,7 @@ export type SkillListRequest = Message<"cxz.SkillListRequest"> & {
  * Use `create(SkillListRequestSchema)` to create a new message.
  */
 export const SkillListRequestSchema: GenMessage<SkillListRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 8);
+  messageDesc(file_cxz_skill_svc_g, 7);
 
 /**
  * @generated from message cxz.SkillListResponse
@@ -399,7 +402,7 @@ export type SkillListResponse = Message<"cxz.SkillListResponse"> & {
  * Use `create(SkillListResponseSchema)` to create a new message.
  */
 export const SkillListResponseSchema: GenMessage<SkillListResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 9);
+  messageDesc(file_cxz_skill_svc_g, 8);
 
 /**
  * @generated from message cxz.SkillFilter
@@ -416,7 +419,7 @@ export type SkillFilter = Message<"cxz.SkillFilter"> & {
  * Use `create(SkillFilterSchema)` to create a new message.
  */
 export const SkillFilterSchema: GenMessage<SkillFilter> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 10);
+  messageDesc(file_cxz_skill_svc_g, 9);
 
 /**
  * @generated from message cxz.SkillWatchRequest
@@ -454,7 +457,7 @@ export type SkillWatchRequest = Message<"cxz.SkillWatchRequest"> & {
  * Use `create(SkillWatchRequestSchema)` to create a new message.
  */
 export const SkillWatchRequestSchema: GenMessage<SkillWatchRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 11);
+  messageDesc(file_cxz_skill_svc_g, 10);
 
 /**
  * @generated from message cxz.SkillWatchResponse
@@ -473,7 +476,7 @@ export type SkillWatchResponse = Message<"cxz.SkillWatchResponse"> & {
  * Use `create(SkillWatchResponseSchema)` to create a new message.
  */
 export const SkillWatchResponseSchema: GenMessage<SkillWatchResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 12);
+  messageDesc(file_cxz_skill_svc_g, 11);
 
 /**
  * @generated from message cxz.SkillWatchItem
@@ -521,29 +524,7 @@ export type SkillWatchItem = Message<"cxz.SkillWatchItem"> & {
  * Use `create(SkillWatchItemSchema)` to create a new message.
  */
 export const SkillWatchItemSchema: GenMessage<SkillWatchItem> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 13);
-
-/**
- * @generated from message cxz.SkillContent
- */
-export type SkillContent = Message<"cxz.SkillContent"> & {
-  /**
-   * @generated from field: string digest = 1;
-   */
-  digest: string;
-
-  /**
-   * @generated from field: repeated cxz.SkillFile files = 2;
-   */
-  files: SkillFile[];
-};
-
-/**
- * Describes the message cxz.SkillContent.
- * Use `create(SkillContentSchema)` to create a new message.
- */
-export const SkillContentSchema: GenMessage<SkillContent> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 14);
+  messageDesc(file_cxz_skill_svc_g, 12);
 
 /**
  * What one scope sees: the installation's defaults (neither set), a project's,
@@ -568,7 +549,7 @@ export type SkillResolveRequest = Message<"cxz.SkillResolveRequest"> & {
  * Use `create(SkillResolveRequestSchema)` to create a new message.
  */
 export const SkillResolveRequestSchema: GenMessage<SkillResolveRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 15);
+  messageDesc(file_cxz_skill_svc_g, 13);
 
 /**
  * @generated from message cxz.SkillResolution
@@ -585,7 +566,7 @@ export type SkillResolution = Message<"cxz.SkillResolution"> & {
  * Use `create(SkillResolutionSchema)` to create a new message.
  */
 export const SkillResolutionSchema: GenMessage<SkillResolution> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 16);
+  messageDesc(file_cxz_skill_svc_g, 14);
 
 /**
  * @generated from message cxz.SkillResolution.Entry
@@ -614,7 +595,7 @@ export type SkillResolution_Entry = Message<"cxz.SkillResolution.Entry"> & {
  * Use `create(SkillResolution_EntrySchema)` to create a new message.
  */
 export const SkillResolution_EntrySchema: GenMessage<SkillResolution_Entry> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 16, 0);
+  messageDesc(file_cxz_skill_svc_g, 14, 0);
 
 /**
  * @generated from message cxz.SkillActivationAddRequest
@@ -656,7 +637,7 @@ export type SkillActivationAddRequest = Message<"cxz.SkillActivationAddRequest">
  * Use `create(SkillActivationAddRequestSchema)` to create a new message.
  */
 export const SkillActivationAddRequestSchema: GenMessage<SkillActivationAddRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 17);
+  messageDesc(file_cxz_skill_svc_g, 15);
 
 /**
  * @generated from message cxz.SkillActivationGetRequest
@@ -678,7 +659,7 @@ export type SkillActivationGetRequest = Message<"cxz.SkillActivationGetRequest">
  * Use `create(SkillActivationGetRequestSchema)` to create a new message.
  */
 export const SkillActivationGetRequestSchema: GenMessage<SkillActivationGetRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 18);
+  messageDesc(file_cxz_skill_svc_g, 16);
 
 /**
  * @generated from message cxz.SkillActivationRef
@@ -701,7 +682,7 @@ export type SkillActivationRef = Message<"cxz.SkillActivationRef"> & {
  * Use `create(SkillActivationRefSchema)` to create a new message.
  */
 export const SkillActivationRefSchema: GenMessage<SkillActivationRef> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 19);
+  messageDesc(file_cxz_skill_svc_g, 17);
 
 /**
  * @generated from message cxz.SkillActivationSelect
@@ -753,7 +734,7 @@ export type SkillActivationSelect = Message<"cxz.SkillActivationSelect"> & {
  * Use `create(SkillActivationSelectSchema)` to create a new message.
  */
 export const SkillActivationSelectSchema: GenMessage<SkillActivationSelect> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 20);
+  messageDesc(file_cxz_skill_svc_g, 18);
 
 /**
  * @generated from message cxz.SkillActivationPatchRequest
@@ -799,7 +780,7 @@ export type SkillActivationPatchRequest = Message<"cxz.SkillActivationPatchReque
  * Use `create(SkillActivationPatchRequestSchema)` to create a new message.
  */
 export const SkillActivationPatchRequestSchema: GenMessage<SkillActivationPatchRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 21);
+  messageDesc(file_cxz_skill_svc_g, 19);
 
 /**
  * @generated from message cxz.SkillActivationApplyRequest
@@ -821,7 +802,7 @@ export type SkillActivationApplyRequest = Message<"cxz.SkillActivationApplyReque
  * Use `create(SkillActivationApplyRequestSchema)` to create a new message.
  */
 export const SkillActivationApplyRequestSchema: GenMessage<SkillActivationApplyRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 22);
+  messageDesc(file_cxz_skill_svc_g, 20);
 
 /**
  * @generated from message cxz.SkillActivationEraseResponse
@@ -844,7 +825,7 @@ export type SkillActivationEraseResponse = Message<"cxz.SkillActivationEraseResp
  * Use `create(SkillActivationEraseResponseSchema)` to create a new message.
  */
 export const SkillActivationEraseResponseSchema: GenMessage<SkillActivationEraseResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 23);
+  messageDesc(file_cxz_skill_svc_g, 21);
 
 /**
  * @generated from message cxz.SkillActivationListRequest
@@ -907,7 +888,7 @@ export type SkillActivationListRequest = Message<"cxz.SkillActivationListRequest
  * Use `create(SkillActivationListRequestSchema)` to create a new message.
  */
 export const SkillActivationListRequestSchema: GenMessage<SkillActivationListRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 24);
+  messageDesc(file_cxz_skill_svc_g, 22);
 
 /**
  * @generated from message cxz.SkillActivationListResponse
@@ -937,7 +918,7 @@ export type SkillActivationListResponse = Message<"cxz.SkillActivationListRespon
  * Use `create(SkillActivationListResponseSchema)` to create a new message.
  */
 export const SkillActivationListResponseSchema: GenMessage<SkillActivationListResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 25);
+  messageDesc(file_cxz_skill_svc_g, 23);
 
 /**
  * @generated from message cxz.SkillActivationFilter
@@ -954,7 +935,7 @@ export type SkillActivationFilter = Message<"cxz.SkillActivationFilter"> & {
  * Use `create(SkillActivationFilterSchema)` to create a new message.
  */
 export const SkillActivationFilterSchema: GenMessage<SkillActivationFilter> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 26);
+  messageDesc(file_cxz_skill_svc_g, 24);
 
 /**
  * @generated from message cxz.SkillActivationWatchRequest
@@ -992,7 +973,7 @@ export type SkillActivationWatchRequest = Message<"cxz.SkillActivationWatchReque
  * Use `create(SkillActivationWatchRequestSchema)` to create a new message.
  */
 export const SkillActivationWatchRequestSchema: GenMessage<SkillActivationWatchRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 27);
+  messageDesc(file_cxz_skill_svc_g, 25);
 
 /**
  * @generated from message cxz.SkillActivationWatchResponse
@@ -1011,7 +992,7 @@ export type SkillActivationWatchResponse = Message<"cxz.SkillActivationWatchResp
  * Use `create(SkillActivationWatchResponseSchema)` to create a new message.
  */
 export const SkillActivationWatchResponseSchema: GenMessage<SkillActivationWatchResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 28);
+  messageDesc(file_cxz_skill_svc_g, 26);
 
 /**
  * @generated from message cxz.SkillActivationWatchItem
@@ -1059,7 +1040,7 @@ export type SkillActivationWatchItem = Message<"cxz.SkillActivationWatchItem"> &
  * Use `create(SkillActivationWatchItemSchema)` to create a new message.
  */
 export const SkillActivationWatchItemSchema: GenMessage<SkillActivationWatchItem> = /*@__PURE__*/
-  messageDesc(file_cxz_skill_svc_g, 29);
+  messageDesc(file_cxz_skill_svc_g, 27);
 
 /**
  * @generated from service cxz.SkillService
@@ -1154,14 +1135,16 @@ export const SkillService: GenService<{
     output: typeof SkillWatchResponseSchema;
   },
   /**
-   * The contents, read back whole.
+   * The contents, as the bytes of the archive the skill's source refers to:
+   * for a client that reaches the manager by RPC alone and so cannot follow
+   * the source's URL.
    *
    * @generated from rpc cxz.SkillService.Download
    */
   download: {
     methodKind: "unary";
     input: typeof SkillRefSchema;
-    output: typeof SkillContentSchema;
+    output: typeof AssetSchema;
   },
   /**
    * Every skill, and whether the scope sees it, with whose decision that is.

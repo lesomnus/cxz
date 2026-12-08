@@ -78,7 +78,7 @@ func TestEachSkillCommandNamesItsCall(t *testing.T) {
 		{op: "inherit", session: "S", want: "EraseSkillActivation"},
 	} {
 		sink := &skillSink{}
-		if _, _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review"); err != nil {
+		if _, _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review", skillAdd{}); err != nil {
 			t.Fatal(tc.op, err)
 		}
 		if sink.call != tc.want {
@@ -108,7 +108,7 @@ func TestAddUploadsALocalDirectory(t *testing.T) {
 		}
 	}
 	sink := &skillSink{}
-	_, message, err := callSkill(t.Context(), sink, "add", "", "", dir)
+	_, message, err := callSkill(t.Context(), sink, "add", "", "", dir, skillAdd{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestAddUploadsALocalDirectory(t *testing.T) {
 	if sink.call != "PutSkill" || sink.name != "review" || strings.Join(sink.files, ",") != "SKILL.md,scripts/run.sh" || !strings.Contains(message, "stored") {
 		t.Fatalf("%+v %q", sink, message)
 	}
-	if _, _, err := callSkill(t.Context(), &skillSink{}, "add", "", "", "not-a-local-dir"); err == nil {
+	if _, _, err := callSkill(t.Context(), &skillSink{}, "add", "", "", "not-a-local-dir", skillAdd{}); err == nil {
 		t.Fatal("a name that is not a directory was accepted")
 	}
 }
@@ -139,6 +139,47 @@ func TestPrintedStateSaysWhoseDecisionItIs(t *testing.T) {
 			if strings.HasPrefix(line, prefix) && !strings.Contains(line, want) {
 				t.Fatalf("%s should read %q: %s", prefix, want, line)
 			}
+		}
+	}
+}
+
+// `add` takes a directory, an archive or a URL, and says what each one needs.
+func TestSkillAddSources(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "review")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: review\ndescription: x\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(t.TempDir(), "skills.zip")
+	if err := os.WriteFile(archive, []byte("PK\x03\x04"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	in, err := skillPutInput(dir, skillAdd{})
+	if err != nil || in.Name != "review" || len(in.Files) != 1 || in.Archive != nil {
+		t.Fatal(in, err)
+	}
+	in, err = skillPutInput(archive, skillAdd{Path: "skills/review"})
+	if err != nil || in.Name != "" || string(in.Archive) != "PK\x03\x04" || in.ArchivePath != "skills/review" {
+		t.Fatal(in, err)
+	}
+	in, err = skillPutInput("https://example.com/r.tar.gz", skillAdd{Digest: "sha256:ab", Path: "skills/review", Name: "review"})
+	if err != nil || in.ArchiveUrl != "https://example.com/r.tar.gz" || in.ArchiveDigest != "sha256:ab" || in.Name != "review" {
+		t.Fatal(in, err)
+	}
+	for why, tc := range map[string]struct {
+		source string
+		add    skillAdd
+	}{
+		"a URL with no digest":  {"https://example.com/r.tar.gz", skillAdd{}},
+		"a digest for a file":   {archive, skillAdd{Digest: "sha256:ab"}},
+		"a path in a directory": {dir, skillAdd{Path: "x"}},
+		"nothing there":         {filepath.Join(dir, "missing"), skillAdd{}},
+	} {
+		if _, err := skillPutInput(tc.source, tc.add); err == nil {
+			t.Errorf("%s was taken", why)
 		}
 	}
 }

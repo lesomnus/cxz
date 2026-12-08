@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
+	"github.com/lesomnus/payday/pdpb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -39,7 +40,7 @@ func (f *skillFixture) ListSkills(context.Context, *api.Empty) (*api.SkillRecord
 	}
 	out := &api.SkillRecords{}
 	for name, s := range skills {
-		out.Skills = append(out.Skills, &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated})
+		out.Skills = append(out.Skills, skillRec(name, s))
 	}
 	for _, a := range activations {
 		out.Activations = append(out.Activations, &api.SkillActivationRecord{Id: a.ID, Skill: a.Skill, Project: a.Project, Session: a.Session, Enabled: a.Enabled, CreatedMs: a.Created, UpdatedMs: a.Updated})
@@ -48,7 +49,7 @@ func (f *skillFixture) ListSkills(context.Context, *api.Empty) (*api.SkillRecord
 }
 
 func skillRec(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated}
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated, ArchiveDigest: s.Archive, ArchiveSize: s.ArchiveSize}
 }
 
 func activationRec(a skillconfig.Activation) *api.SkillActivationRecord {
@@ -139,11 +140,21 @@ func skillStack(t *testing.T) (*skillFixture, Layer) {
 	return f, layerOf(t, stack)
 }
 
-func testSkillFiles(name string) []*resource.SkillFile {
-	return []*resource.SkillFile{
-		resource.SkillFile_builder{Path: proto.String("SKILL.md"), Data: []byte("---\nname: " + name + "\ndescription: Test " + name + ".\n---\n")}.Build(),
-		resource.SkillFile_builder{Path: proto.String("scripts/run.sh"), Data: []byte("#!/bin/sh\n"), Executable: proto.Bool(true)}.Build(),
+func testSkillFiles(name string) []skillconfig.File {
+	return []skillconfig.File{
+		{Path: "SKILL.md", Data: []byte("---\nname: " + name + "\ndescription: Test " + name + ".\n---\n")},
+		{Path: "scripts/run.sh", Data: []byte("#!/bin/sh\n"), Executable: true},
 	}
+}
+
+// testSkill is a skill's source as a client sends one: the archive's bytes.
+func testSkill(t *testing.T, files []skillconfig.File) *pdpb.Asset {
+	t.Helper()
+	b, err := skillconfig.Pack(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pdpb.Asset_builder{Embedded: b}.Build()
 }
 
 func byName(name string) *resource.SkillRef {
@@ -158,20 +169,20 @@ func TestSkillIsAnEntity(t *testing.T) {
 	_, layer := skillStack(t)
 	skills := layer.Skill()
 
-	added, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "review", Files: testSkillFiles("review")}.Build())
+	added, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "review", Source: testSkill(t, testSkillFiles("review"))}.Build())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(added.GetId()) != 16 || added.GetDesc() != "Test review." || !strings.HasPrefix(added.GetDigest(), "sha256:") || added.GetEnabled() || added.GetDateCreated() == nil {
 		t.Fatalf("added as %v", added)
 	}
-	if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "review", Files: testSkillFiles("review")}.Build()); status.Code(err) != codes.AlreadyExists {
+	if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "review", Source: testSkill(t, testSkillFiles("review"))}.Build()); status.Code(err) != codes.AlreadyExists {
 		t.Fatal("added a skill that is already there:", err)
 	}
 	if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "bad", Desc: "mine"}.Build()); status.Code(err) != codes.InvalidArgument {
 		t.Fatal("a description was taken from the caller:", err)
 	}
-	if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "other", Files: testSkillFiles("review")}.Build()); status.Code(err) != codes.InvalidArgument {
+	if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: "other", Source: testSkill(t, testSkillFiles("review"))}.Build()); status.Code(err) != codes.InvalidArgument {
 		t.Fatal("contents naming another skill were accepted:", err)
 	}
 	byID, err := skills.Get(ctx, resource.SkillGetRequest_builder{Ref: resource.SkillRef_builder{Id: added.GetId()}.Build()}.Build())
@@ -192,18 +203,28 @@ func TestSkillIsAnEntity(t *testing.T) {
 		t.Fatal(on, err)
 	}
 	// Files in a patch replace the contents whole.
-	replaced, err := skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: byName("review"), Files: testSkillFiles("review")[:1], DateUpdatedForce: proto.Bool(true)}.Build())
+	replaced, err := skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: byName("review"), Source: testSkill(t, testSkillFiles("review")[:1]), DateUpdatedForce: proto.Bool(true)}.Build())
 	if err != nil || replaced.GetDigest() == added.GetDigest() || !replaced.GetEnabled() {
 		t.Fatal("replacing the contents lost the activation or kept the digest:", replaced, err)
 	}
+	// The source a skill answers with is the manager's own copy, packed
+	// again, which Download hands back.
 	content, err := skills.Download(ctx, byName("review"))
-	if err != nil || len(content.GetFiles()) != 1 || content.GetDigest() != replaced.GetDigest() {
-		t.Fatal(content, err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := skillconfig.Unpack(content.GetEmbedded(), skillconfig.MediaZip, "")
+	if err != nil || len(back) != 1 || skillconfig.Digest(back) != replaced.GetDigest() {
+		t.Fatal(back, err)
+	}
+	ref := replaced.GetSource().GetRef()
+	if ref.GetUrl() != "skill-archives/review.zip" || ref.GetDigest() != skillconfig.ArchiveDigest(content.GetEmbedded()) || ref.GetSize() != int64(len(content.GetEmbedded())) || ref.GetMediaType() != skillconfig.MediaZip {
+		t.Fatal("the source is not the manager's copy:", ref)
 	}
 
 	// A page at a time, by name.
 	for _, n := range []string{"alpha", "zulu"} {
-		if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: n, Files: testSkillFiles(n)}.Build()); err != nil {
+		if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: n, Source: testSkill(t, testSkillFiles(n))}.Build()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -232,7 +253,7 @@ func TestSkillActivationIsAnEntity(t *testing.T) {
 	f, layer := skillStack(t)
 	skills, activations := layer.Skill(), layer.SkillActivation()
 	for _, n := range []string{"review", "deploy"} {
-		if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: n, Files: testSkillFiles(n)}.Build()); err != nil {
+		if _, err := skills.Add(ctx, resource.SkillAddRequest_builder{Name: n, Source: testSkill(t, testSkillFiles(n))}.Build()); err != nil {
 			t.Fatal(err)
 		}
 	}

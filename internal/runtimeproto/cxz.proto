@@ -507,9 +507,12 @@ message SkillEntry {
   string digest = 6;
 }
 message SkillsReply { repeated SkillEntry entries = 1; }
+// archive_digest and archive_size are of the skill as the manager packs it to
+// hand it back (a zip; see skillconfig.Pack).
 message SkillRecord {
   string id = 1; string name = 2; string description = 3; string digest = 4;
   bool enabled = 5; int64 created_ms = 6; int64 updated_ms = 7;
+  string archive_digest = 8; int64 archive_size = 9;
 }
 // project is set on a session's decision too: the session's own project.
 message SkillActivationRecord {
@@ -532,8 +535,14 @@ message SkillActivationEraseInput { string id = 1; string skill = 2; string proj
 message SyncSkillsInput { bytes bundle = 1; bytes plan = 2; }
 // A file of a skill: path is relative to the skill's directory, slash-separated.
 message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
-// Replaces the skill whole.
-message SkillPutInput { string name = 1; repeated SkillFile files = 2; }
+// Replaces the skill whole. The contents are files, or an archive -- its bytes,
+// or a URL with the digest it must have -- with the skill's directory inside it.
+// Only the resource API resolves an archive; the manager itself takes files.
+// name may be empty with an archive: it is then what the SKILL.md declares.
+message SkillPutInput {
+  string name = 1; repeated SkillFile files = 2;
+  bytes archive = 3; string archive_url = 4; string archive_digest = 5; string archive_path = 6;
+}
 message SkillGetInput { string name = 1; }
 message SkillFiles { string name = 1; string digest = 2; repeated SkillFile files = 3; }
 

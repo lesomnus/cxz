@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
+	"github.com/lesomnus/payday/pdpb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -100,15 +101,8 @@ func skillOf(r *api.SkillRecord) *resource.Skill {
 	return resource.Skill_builder{
 		Id: uuidBytes(r.Id), Name: r.Name, Desc: r.Description, Digest: r.Digest, Enabled: r.Enabled,
 		DateCreated: millis(r.CreatedMs), DateUpdated: millis(r.UpdatedMs),
+		Source: skillSource(r),
 	}.Build()
-}
-
-func skillFiles(in []*resource.SkillFile) []*api.SkillFile {
-	out := make([]*api.SkillFile, 0, len(in))
-	for _, f := range in {
-		out = append(out, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
-	}
-	return out
 }
 
 // skills reads every skill record, by id.
@@ -162,8 +156,11 @@ func checkVersion(version *timestamppb.Timestamp, force bool, updatedMs int64) e
 	return nil
 }
 
-// Add stores a new skill with its contents. A skill that is already there is
-// replaced with Patch, not added again.
+// Add stores a new skill from its source: the archive's bytes, or a URL to
+// fetch it from, and the skill's directory inside it. The name may be left out;
+// it is then the one the skill's SKILL.md declares, which a name given has to
+// match anyway. A skill that is already there is replaced with Patch, not added
+// again.
 func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*resource.Skill, error) {
 	if err := s.effect(); err != nil {
 		return nil, err
@@ -171,10 +168,18 @@ func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 	if r.GetDesc() != "" || r.GetDigest() != "" {
 		return nil, status.Error(codes.InvalidArgument, "desc and digest are read from the contents")
 	}
-	if _, err := s.skill(ctx, resource.SkillRef_builder{Name: proto.String(r.GetName())}.Build()); err == nil {
-		return nil, status.Errorf(codes.AlreadyExists, "%s is already in the library; replace it with Patch", r.GetName())
+	files, declared, err := s.skillFiles(ctx, r.GetSource(), r.GetSourcePath())
+	if err != nil {
+		return nil, err
 	}
-	out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: r.GetName(), Files: skillFiles(r.GetFiles())})
+	name := r.GetName()
+	if name == "" {
+		name = declared
+	}
+	if _, err := s.skill(ctx, resource.SkillRef_builder{Name: proto.String(name)}.Build()); err == nil {
+		return nil, status.Errorf(codes.AlreadyExists, "%s is already in the library; replace it with Patch", name)
+	}
+	out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: name, Files: files})
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -197,7 +202,8 @@ func (s SkillServer) Get(ctx context.Context, r *resource.SkillGetRequest) (*res
 }
 
 // Patch switches the installation's default, or replaces the contents whole
-// when it carries files.
+// when it carries a source. A skill always has contents, so a source cannot be
+// cleared, and a path means nothing without the archive it is in.
 func (s SkillServer) Patch(ctx context.Context, r *resource.SkillPatchRequest) (*resource.Skill, error) {
 	if err := s.effect(); err != nil {
 		return nil, err
@@ -212,8 +218,18 @@ func (s SkillServer) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 	if err := checkVersion(r.GetDateUpdated(), r.GetDateUpdatedForce(), rec.UpdatedMs); err != nil {
 		return nil, err
 	}
-	if len(r.GetFiles()) > 0 {
-		out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: rec.Name, Files: skillFiles(r.GetFiles())})
+	switch {
+	case r.GetSourceNull():
+		return nil, status.Error(codes.InvalidArgument, "a skill's source cannot be cleared; erase the skill instead")
+	case r.HasSourcePath() && !r.HasSource():
+		return nil, status.Error(codes.InvalidArgument, "source_path names a directory of the source it comes with")
+	}
+	if r.HasSource() {
+		files, _, err := s.skillFiles(ctx, r.GetSource(), r.GetSourcePath())
+		if err != nil {
+			return nil, err
+		}
+		out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: rec.Name, Files: files})
 		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
@@ -309,21 +325,17 @@ func (s SkillServer) Watch(r *resource.SkillWatchRequest, stream grpc.ServerStre
 	})
 }
 
-// Download reads the contents back whole.
-func (s SkillServer) Download(ctx context.Context, ref *resource.SkillRef) (*resource.SkillContent, error) {
+// Download answers the archive the skill's source refers to, as its bytes.
+func (s SkillServer) Download(ctx context.Context, ref *resource.SkillRef) (*pdpb.Asset, error) {
 	rec, err := s.skill(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
-	v, err := s.shared.runtime.GetSkill(ctx, &api.SkillGetInput{Name: rec.Name})
+	b, err := skillArchive(ctx, s.shared.runtime, rec.Name)
 	if err != nil {
 		return nil, err
 	}
-	out := resource.SkillContent_builder{Digest: &v.Digest}
-	for _, f := range v.Files {
-		out.Files = append(out.Files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
-	}
-	return out.Build(), nil
+	return pdpb.Asset_builder{Embedded: b}.Build(), nil
 }
 
 // Resolve answers what one scope sees, and whose decision each answer is.

@@ -631,6 +631,8 @@ var (
 		{Name: "desc", Type: field.TypeString},
 		{Name: "digest", Type: field.TypeString},
 		{Name: "enabled", Type: field.TypeBool},
+		{Name: "source", Type: field.TypeJson, Nullable: true},
+		{Name: "source_path", Type: field.TypeString},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},

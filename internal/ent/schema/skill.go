@@ -4,12 +4,14 @@
 package schema
 
 import (
+	pdpb "github.com/lesomnus/payday/pdpb"
 	ent "github.com/protobuf-orm/ent"
 	entsql "github.com/protobuf-orm/ent/dialect/entsql"
 	schema "github.com/protobuf-orm/ent/schema"
 	edge "github.com/protobuf-orm/ent/schema/edge"
 	field "github.com/protobuf-orm/ent/schema/field"
 	index "github.com/protobuf-orm/ent/schema/index"
+	entpb "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpb"
 )
 
 type Skill struct {
@@ -26,6 +28,9 @@ func (Skill) Fields() []ent.Field {
 		field.String("desc"),
 		field.String("digest"),
 		field.Bool("enabled"),
+		field.Json("source", &pdpb.Asset{}).ValueScanner(entpb.ValueScanner[*pdpb.Asset]{}).
+			Optional(),
+		field.String("source_path"),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().

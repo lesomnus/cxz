@@ -8,6 +8,7 @@ package resource
 
 import (
 	context "context"
+	pdpb "github.com/lesomnus/payday/pdpb"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -66,8 +67,10 @@ type SkillServiceClient interface {
 	// once in that first message and once as a change that happened while it was
 	// being read -- and that is harmless, since each is the whole row.
 	Watch(ctx context.Context, in *SkillWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SkillWatchResponse], error)
-	// The contents, read back whole.
-	Download(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*SkillContent, error)
+	// The contents, as the bytes of the archive the skill's source refers to:
+	// for a client that reaches the manager by RPC alone and so cannot follow
+	// the source's URL.
+	Download(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*pdpb.Asset, error)
 	// Every skill, and whether the scope sees it, with whose decision that is.
 	Resolve(ctx context.Context, in *SkillResolveRequest, opts ...grpc.CallOption) (*SkillResolution, error)
 }
@@ -159,9 +162,9 @@ func (c *skillServiceClient) Watch(ctx context.Context, in *SkillWatchRequest, o
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SkillService_WatchClient = grpc.ServerStreamingClient[SkillWatchResponse]
 
-func (c *skillServiceClient) Download(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*SkillContent, error) {
+func (c *skillServiceClient) Download(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*pdpb.Asset, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SkillContent)
+	out := new(pdpb.Asset)
 	err := c.cc.Invoke(ctx, SkillService_Download_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -215,8 +218,10 @@ type SkillServiceServer interface {
 	// once in that first message and once as a change that happened while it was
 	// being read -- and that is harmless, since each is the whole row.
 	Watch(*SkillWatchRequest, grpc.ServerStreamingServer[SkillWatchResponse]) error
-	// The contents, read back whole.
-	Download(context.Context, *SkillRef) (*SkillContent, error)
+	// The contents, as the bytes of the archive the skill's source refers to:
+	// for a client that reaches the manager by RPC alone and so cannot follow
+	// the source's URL.
+	Download(context.Context, *SkillRef) (*pdpb.Asset, error)
 	// Every skill, and whether the scope sees it, with whose decision that is.
 	Resolve(context.Context, *SkillResolveRequest) (*SkillResolution, error)
 	mustEmbedUnimplementedSkillServiceServer()
@@ -250,7 +255,7 @@ func (UnimplementedSkillServiceServer) List(context.Context, *SkillListRequest) 
 func (UnimplementedSkillServiceServer) Watch(*SkillWatchRequest, grpc.ServerStreamingServer[SkillWatchResponse]) error {
 	return status.Error(codes.Unimplemented, "method Watch not implemented")
 }
-func (UnimplementedSkillServiceServer) Download(context.Context, *SkillRef) (*SkillContent, error) {
+func (UnimplementedSkillServiceServer) Download(context.Context, *SkillRef) (*pdpb.Asset, error) {
 	return nil, status.Error(codes.Unimplemented, "method Download not implemented")
 }
 func (UnimplementedSkillServiceServer) Resolve(context.Context, *SkillResolveRequest) (*SkillResolution, error) {

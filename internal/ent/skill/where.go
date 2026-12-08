@@ -75,6 +75,11 @@ func Enabled(v bool) predicate.Skill {
 	return predicate.Skill(sql.FieldEQ(FieldEnabled, v))
 }
 
+// SourcePath applies equality check predicate on the "source_path" field. It's identical to SourcePathEQ.
+func SourcePath(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldEQ(FieldSourcePath, v))
+}
+
 // DateUpdated applies equality check predicate on the "date_updated" field. It's identical to DateUpdatedEQ.
 func DateUpdated(v time.Time) predicate.Skill {
 	return predicate.Skill(sql.FieldEQ(FieldDateUpdated, v))
@@ -293,6 +298,81 @@ func EnabledEQ(v bool) predicate.Skill {
 // EnabledNEQ applies the NEQ predicate on the "enabled" field.
 func EnabledNEQ(v bool) predicate.Skill {
 	return predicate.Skill(sql.FieldNEQ(FieldEnabled, v))
+}
+
+// SourceIsNil applies the IsNil predicate on the "source" field.
+func SourceIsNil() predicate.Skill {
+	return predicate.Skill(sql.FieldIsNull(FieldSource))
+}
+
+// SourceNotNil applies the NotNil predicate on the "source" field.
+func SourceNotNil() predicate.Skill {
+	return predicate.Skill(sql.FieldNotNull(FieldSource))
+}
+
+// SourcePathEQ applies the EQ predicate on the "source_path" field.
+func SourcePathEQ(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldEQ(FieldSourcePath, v))
+}
+
+// SourcePathNEQ applies the NEQ predicate on the "source_path" field.
+func SourcePathNEQ(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldNEQ(FieldSourcePath, v))
+}
+
+// SourcePathIn applies the In predicate on the "source_path" field.
+func SourcePathIn(vs ...string) predicate.Skill {
+	return predicate.Skill(sql.FieldIn(FieldSourcePath, vs...))
+}
+
+// SourcePathNotIn applies the NotIn predicate on the "source_path" field.
+func SourcePathNotIn(vs ...string) predicate.Skill {
+	return predicate.Skill(sql.FieldNotIn(FieldSourcePath, vs...))
+}
+
+// SourcePathGT applies the GT predicate on the "source_path" field.
+func SourcePathGT(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldGT(FieldSourcePath, v))
+}
+
+// SourcePathGTE applies the GTE predicate on the "source_path" field.
+func SourcePathGTE(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldGTE(FieldSourcePath, v))
+}
+
+// SourcePathLT applies the LT predicate on the "source_path" field.
+func SourcePathLT(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldLT(FieldSourcePath, v))
+}
+
+// SourcePathLTE applies the LTE predicate on the "source_path" field.
+func SourcePathLTE(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldLTE(FieldSourcePath, v))
+}
+
+// SourcePathContains applies the Contains predicate on the "source_path" field.
+func SourcePathContains(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldContains(FieldSourcePath, v))
+}
+
+// SourcePathHasPrefix applies the HasPrefix predicate on the "source_path" field.
+func SourcePathHasPrefix(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldHasPrefix(FieldSourcePath, v))
+}
+
+// SourcePathHasSuffix applies the HasSuffix predicate on the "source_path" field.
+func SourcePathHasSuffix(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldHasSuffix(FieldSourcePath, v))
+}
+
+// SourcePathEqualFold applies the EqualFold predicate on the "source_path" field.
+func SourcePathEqualFold(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldEqualFold(FieldSourcePath, v))
+}
+
+// SourcePathContainsFold applies the ContainsFold predicate on the "source_path" field.
+func SourcePathContainsFold(v string) predicate.Skill {
+	return predicate.Skill(sql.FieldContainsFold(FieldSourcePath, v))
 }
 
 // DateUpdatedEQ applies the EQ predicate on the "date_updated" field.

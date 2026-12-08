@@ -51,6 +51,11 @@ type Skill struct {
 	Description string `json:"description,omitempty"`
 	// Digest identifies the stored contents (see Digest).
 	Digest string `json:"digest,omitempty"`
+	// Archive and ArchiveSize are the digest and length of the skill as Pack
+	// writes it, which is how it is handed back: kept here so a listing need
+	// not pack every skill to say so.
+	Archive     string `json:"archive,omitempty"`
+	ArchiveSize int64  `json:"archive_size,omitempty"`
 	// The default for projects that have not decided for themselves. New
 	// skills start off: a name and description are loaded into every session's
 	// context whether or not the skill is used.

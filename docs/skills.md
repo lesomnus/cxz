@@ -18,20 +18,46 @@ and from any client, on the manager's host or not:
 
 ```sh
 cxz skill add ./code-review        # store a local directory, replacing any skill of that name
+cxz skill add ./skills.zip --path skills/review          # or one skill out of a zip or tar.gz
+cxz skill add https://example.com/r.tar.gz --digest sha256:… --path skills/review
 cxz skill get code-review --to ./x # download it
 cxz skill list                     # the installation's defaults
 cxz skill remove code-review       # delete it and every decision about it
 ```
 
 A skill is stored whole: `add` replaces what was under the name, and a file
-the new version does not have is gone. The name is the directory's, which the
-`name` in its frontmatter has to match: lowercase letters, digits and single
+the new version does not have is gone. The name is the directory's, or for an
+archive what its frontmatter declares unless `--name` says; the `name` in the
+frontmatter has to match it either way: lowercase letters, digits and single
 hyphens. `.system` is refused because Codex installs its own skills under that
 name. A skill holds at most 512 files and 2 MiB, which is also what one delivery
 may carry.
 
 Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
 tell whether it holds the same skill as an installation without reading it.
+
+### Archives
+
+Agent Skills names no package format, so cxz takes the two a skill is usually
+found in: a **zip** (what Claude.ai takes and APM's registry publishes) and a
+**gzipped tar** (a repository's release). One archive may hold many skills;
+`--path` (`source_path`) names the directory of the one to add, and is empty
+when the archive's root is the skill. An archive whose root is a single
+directory and nothing else -- a skill zipped as its folder, a tarball's
+`<repo>-<sha>/` -- is read from inside it. Inside the skill only regular files
+are taken: a link there is refused. An archive is at most 32 MiB.
+
+A URL has to be `https` and come with the `sha256:` digest of what it answers.
+The manager fetches it (payday's `asset` package) only from a public address --
+not loopback, a private network or link-local, where a cluster's or a cloud's
+own services answer -- and refuses anything that is not what the digest says. A
+skill's own source (`skill-archives/NAME.zip`) handed back is read from the
+manager itself, not fetched.
+
+What the manager keeps is the skill's directory, not the archive. It hands the
+skill back packed again -- the same zip for the same skill, whatever it arrived
+in -- at `skill-archives/NAME.zip` beside its RPCs, and through `Download` for a
+client that reaches it by RPC alone.
 
 Skills registered before the library was the manager's own -- directories
 under `${CXZ_SHARE_DIR}/skills/` -- are copied in the first time the manager
@@ -44,11 +70,18 @@ Both are payday entities, served from the manager's files rather than a table
 
 | | |
 |---|---|
-| `SkillService` | `Add` (name and files), `Get`, `List`, `Patch` (`enabled` is the installation's default; `files` replace the contents whole), `Erase`, `Watch`, and `Download` (the contents) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
+| `SkillService` | `Add` (`source`, `source_path`, and optionally `name`), `Get`, `List`, `Patch` (`enabled` is the installation's default; a `source` replaces the contents whole), `Erase`, `Watch`, and `Download` (the archive's bytes) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
 | `SkillActivationService` | `Add` (a skill, and a project **or** a session), `Get`, `List`, `Patch` (`enabled`), `Erase` (inherit again), `Watch` |
 
 A skill is named by `id` or `name`. `desc` and `digest` are read from the
-contents and cannot be written. A patch carries the `date_updated` it was read
+contents and cannot be written.
+
+`source` is a [`payday.Asset`](https://github.com/lesomnus/payday/blob/main/proto/payday/asset.proto):
+a request gives the archive's bytes (`embedded`) or a `ref` to fetch, and every
+answer carries a `ref` to the manager's own copy -- `skill-archives/NAME.zip`,
+relative to the connection, with its digest and size. That is not the URL a
+skill was added from: the manager does not keep where it came from, only what
+it is. A patch carries the `date_updated` it was read
 at, or `date_updated_force`. A scope that already decided about a skill changes
 its decision with `Patch`; adding a second one is refused.
 

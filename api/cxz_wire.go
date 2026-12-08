@@ -5830,6 +5830,8 @@ type SkillRecord struct {
 	Enabled       bool                   `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	CreatedMs     int64                  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
+	ArchiveDigest string                 `protobuf:"bytes,8,opt,name=archive_digest,json=archiveDigest,proto3" json:"archive_digest,omitempty"`
+	ArchiveSize   int64                  `protobuf:"varint,9,opt,name=archive_size,json=archiveSize,proto3" json:"archive_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5909,6 +5911,20 @@ func (x *SkillRecord) GetCreatedMs() int64 {
 func (x *SkillRecord) GetUpdatedMs() int64 {
 	if x != nil {
 		return x.UpdatedMs
+	}
+	return 0
+}
+
+func (x *SkillRecord) GetArchiveDigest() string {
+	if x != nil {
+		return x.ArchiveDigest
+	}
+	return ""
+}
+
+func (x *SkillRecord) GetArchiveSize() int64 {
+	if x != nil {
+		return x.ArchiveSize
 	}
 	return 0
 }
@@ -6509,6 +6525,10 @@ type SkillPutInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Files         []*SkillFile           `protobuf:"bytes,2,rep,name=files,proto3" json:"files,omitempty"`
+	Archive       []byte                 `protobuf:"bytes,3,opt,name=archive,proto3" json:"archive,omitempty"`
+	ArchiveUrl    string                 `protobuf:"bytes,4,opt,name=archive_url,json=archiveUrl,proto3" json:"archive_url,omitempty"`
+	ArchiveDigest string                 `protobuf:"bytes,5,opt,name=archive_digest,json=archiveDigest,proto3" json:"archive_digest,omitempty"`
+	ArchivePath   string                 `protobuf:"bytes,6,opt,name=archive_path,json=archivePath,proto3" json:"archive_path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6555,6 +6575,34 @@ func (x *SkillPutInput) GetFiles() []*SkillFile {
 		return x.Files
 	}
 	return nil
+}
+
+func (x *SkillPutInput) GetArchive() []byte {
+	if x != nil {
+		return x.Archive
+	}
+	return nil
+}
+
+func (x *SkillPutInput) GetArchiveUrl() string {
+	if x != nil {
+		return x.ArchiveUrl
+	}
+	return ""
+}
+
+func (x *SkillPutInput) GetArchiveDigest() string {
+	if x != nil {
+		return x.ArchiveDigest
+	}
+	return ""
+}
+
+func (x *SkillPutInput) GetArchivePath() string {
+	if x != nil {
+		return x.ArchivePath
+	}
+	return ""
 }
 
 type SkillGetInput struct {
@@ -8651,7 +8699,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\t_overrideB\x13\n" +
 	"\x11_session_override\"@\n" +
 	"\vSkillsReply\x121\n" +
-	"\aentries\x18\x01 \x03(\v2\x17.cxz.runtime.SkillEntryR\aentries\"\xc3\x01\n" +
+	"\aentries\x18\x01 \x03(\v2\x17.cxz.runtime.SkillEntryR\aentries\"\x8d\x02\n" +
 	"\vSkillRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -8661,7 +8709,9 @@ const file_cxz_proto_rawDesc = "" +
 	"\n" +
 	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\x12\x1d\n" +
 	"\n" +
-	"updated_ms\x18\a \x01(\x03R\tupdatedMs\"\xc9\x01\n" +
+	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x12%\n" +
+	"\x0earchive_digest\x18\b \x01(\tR\rarchiveDigest\x12!\n" +
+	"\farchive_size\x18\t \x01(\x03R\varchiveSize\"\xc9\x01\n" +
 	"\x15SkillActivationRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05skill\x18\x02 \x01(\tR\x05skill\x12\x18\n" +
@@ -8704,10 +8754,15 @@ const file_cxz_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1e\n" +
 	"\n" +
 	"executable\x18\x03 \x01(\bR\n" +
-	"executable\"Q\n" +
+	"executable\"\xd6\x01\n" +
 	"\rSkillPutInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12,\n" +
-	"\x05files\x18\x02 \x03(\v2\x16.cxz.runtime.SkillFileR\x05files\"#\n" +
+	"\x05files\x18\x02 \x03(\v2\x16.cxz.runtime.SkillFileR\x05files\x12\x18\n" +
+	"\aarchive\x18\x03 \x01(\fR\aarchive\x12\x1f\n" +
+	"\varchive_url\x18\x04 \x01(\tR\n" +
+	"archiveUrl\x12%\n" +
+	"\x0earchive_digest\x18\x05 \x01(\tR\rarchiveDigest\x12!\n" +
+	"\farchive_path\x18\x06 \x01(\tR\varchivePath\"#\n" +
 	"\rSkillGetInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"f\n" +
 	"\n" +

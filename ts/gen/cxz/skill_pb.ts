@@ -9,6 +9,8 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import { file_orm } from "../orm_pb.js";
 import { file_payday } from "../payday_pb.js";
+import type { Asset } from "../payday/asset_pb.js";
+import { file_payday_asset } from "../payday/asset_pb.js";
 import type { Project } from "./project_pb.js";
 import { file_cxz_project } from "./project_pb.js";
 import type { Session } from "./session_pb.js";
@@ -19,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/skill.proto.
  */
 export const file_cxz_skill: GenFile = /*@__PURE__*/
-  fileDesc("Cg9jeHovc2tpbGwucHJvdG8SA2N4eiL0AgoFU2tpbGwSFwoCaWQYASABKAxCC+qCFgcQQCgBggEAEhYKBG5hbWUYBSABKAlCCOqCFgQwAUABEgwKBGRlc2MYBiABKAkSDgoGZGlnZXN0GAggASgJEg8KB2VuYWJsZWQYCSABKAgSOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOlnK/BUrEg+CAQCKAQCSAQCaAQCiAQAaGBIEcGFnZRoICgRuYW1lEAUaBgoCaWQQAYq7FiYIEzIeCggKBgoEbmFtZQoGCgQKAmlkGgUKA3JlZiBkKPQDOgAqACLOAwoPU2tpbGxBY3RpdmF0aW9uEhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIhCgVza2lsbBgIIAEoCzIKLmN4ei5Ta2lsbEIG8oIWAkABEicKB3Byb2plY3QYCSABKAsyDC5jeHouUHJvamVjdEII8oIWBDgBQAESJwoHc2Vzc2lvbhgKIAEoCzIMLmN4ei5TZXNzaW9uQgjyghYEOAFAARIPCgdlbmFibGVkGAsgASgIEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADpqyvwVMxIPggEAigEAkgEAmgEAogEAGiASBHBhZ2UaEAoMZGF0ZV9jcmVhdGVkEA8aBgoCaWQQAYq7Fi8IFDInChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmIMgBKOgHOgAqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday, file_cxz_project, file_cxz_session]);
+  fileDesc("Cg9jeHovc2tpbGwucHJvdG8SA2N4eiKoAwoFU2tpbGwSFwoCaWQYASABKAxCC+qCFgcQQCgBggEAEhYKBG5hbWUYBSABKAlCCOqCFgQwAUABEgwKBGRlc2MYBiABKAkSDgoGZGlnZXN0GAggASgJEg8KB2VuYWJsZWQYCSABKAgSHQoGc291cmNlGAogASgLMg0ucGF5ZGF5LkFzc2V0EhMKC3NvdXJjZV9wYXRoGAsgASgJEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADpZyvwVKxIPggEAigEAkgEAmgEAogEAGhgSBHBhZ2UaCAoEbmFtZRAFGgYKAmlkEAGKuxYmCBMyHgoICgYKBG5hbWUKBgoECgJpZBoFCgNyZWYgZCj0AzoAKgAizgMKD1NraWxsQWN0aXZhdGlvbhIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASIQoFc2tpbGwYCCABKAsyCi5jeHouU2tpbGxCBvKCFgJAARInCgdwcm9qZWN0GAkgASgLMgwuY3h6LlByb2plY3RCCPKCFgQ4AUABEicKB3Nlc3Npb24YCiABKAsyDC5jeHouU2Vzc2lvbkII8oIWBDgBQAESDwoHZW5hYmxlZBgLIAEoCBI5CgxkYXRlX3VwZGF0ZWQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDigEAEjgKC2RhdGVfZXJhc2VkGA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA5IBABI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQA6asr8FTMSD4IBAIoBAJIBAJoBAKIBABogEgRwYWdlGhAKDGRhdGVfY3JlYXRlZBAPGgYKAmlkEAGKuxYvCBQyJwoQCg4KDGRhdGVfY3JlYXRlZAoGCgQKAmlkGgUKA3JlZiDIASjoBzoAKgBCJ1ogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2WSAwIIAmIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_payday, file_payday_asset, file_cxz_project, file_cxz_session]);
 
 /**
  * An Agent Skill in the installation's library: a directory with a SKILL.md,
@@ -70,6 +72,24 @@ export type Skill = Message<"cxz.Skill"> & {
    * @generated from field: bool enabled = 9;
    */
   enabled: boolean;
+
+  /**
+   * Where the contents came from, as this installation keeps them: given as
+   * the bytes or a URL to add or replace a skill, answered as a ref to the
+   * manager's own copy. See payday.Asset.
+   *
+   * @generated from field: payday.Asset source = 10;
+   */
+  source?: Asset | undefined;
+
+  /**
+   * The skill's directory inside the source archive, slash-separated; empty
+   * when the archive's root is the skill. One archive can hold many skills
+   * (skills/<name>/SKILL.md), each added by its own path.
+   *
+   * @generated from field: string source_path = 11;
+   */
+  sourcePath: string;
 
   /**
    * @generated from field: google.protobuf.Timestamp date_updated = 13;

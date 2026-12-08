@@ -21,10 +21,15 @@ import (
 // gRPC socket. The web container already mounts this run directory read-only.
 func ConnectSocket(root string) string { return filepath.Join(root, "run", "web.sock") }
 
+// RawPrefixes are the manager's own HTTP routes beside its RPCs: attachment
+// bodies, and the archives skills' sources refer to. StartConnect sends each
+// to the raw handler it is given.
+var RawPrefixes = []string{"/attachments/", "/skill-archives/"}
+
 // StartConnect exposes the actual registered server, including its interceptors,
 // through payday. No service implementation or method forwarding is repeated.
 // Native gRPC continues to use its existing listener and transport.
-func StartConnect(ctx context.Context, root string, g *grpc.Server, attachments ...http.Handler) (func(), error) {
+func StartConnect(ctx context.Context, root string, g *grpc.Server, raw ...http.Handler) (func(), error) {
 	handler, err := pdweb.New(config.HttpConfig{AllowWeb: true}, g)
 	if err != nil {
 		return nil, err
@@ -49,9 +54,11 @@ func StartConnect(ctx context.Context, root string, g *grpc.Server, attachments 
 		return nil, err
 	}
 	var httpHandler http.Handler = handler
-	if len(attachments) > 0 {
+	if len(raw) > 0 {
 		mux := http.NewServeMux()
-		mux.Handle("/attachments/", attachments[0])
+		for _, prefix := range RawPrefixes {
+			mux.Handle(prefix, raw[0])
+		}
 		mux.Handle("/", handler)
 		httpHandler = mux
 	}

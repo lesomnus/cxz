@@ -16,6 +16,10 @@ func (e *Skill) Proto() *resource.Skill {
 	x.SetDesc(e.Desc)
 	x.SetDigest(e.Digest)
 	x.SetEnabled(e.Enabled)
+	if e.Source != nil {
+		x.SetSource(e.Source)
+	}
+	x.SetSourcePath(e.SourcePath)
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	if e.DateErased != nil {
 		x.SetDateErased(timestamppb.New(*e.DateErased))

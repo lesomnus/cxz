@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
+	"github.com/lesomnus/payday/pdpb"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -20,6 +21,8 @@ type Mutation struct {
 	desc          *string
 	digest        *string
 	enabled       *bool
+	source        **pdpb.Asset
+	source_path   *string
 	date_updated  *time.Time
 	date_erased   *time.Time
 	date_created  *time.Time
@@ -122,6 +125,63 @@ func (m *Mutation) Enabled() (r bool, exists bool) {
 func (m *Mutation) ResetEnabled() {
 	m.enabled = nil
 	delete(m.exprs, FieldEnabled)
+}
+
+// SetSource sets the "source" field.
+func (m *Mutation) SetSource(p *pdpb.Asset) {
+	m.source = &p
+	delete(m.clearedFields, FieldSource)
+	delete(m.exprs, FieldSource)
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *Mutation) Source() (r *pdpb.Asset, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSource clears the value of the "source" field.
+func (m *Mutation) ClearSource() {
+	m.source = nil
+	delete(m.exprs, FieldSource)
+	m.clearedFields[FieldSource] = struct{}{}
+}
+
+// SourceCleared returns if the "source" field was cleared in this mutation.
+func (m *Mutation) SourceCleared() bool {
+	_, ok := m.clearedFields[FieldSource]
+	return ok
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *Mutation) ResetSource() {
+	m.source = nil
+	delete(m.clearedFields, FieldSource)
+	delete(m.exprs, FieldSource)
+}
+
+// SetSourcePath sets the "source_path" field.
+func (m *Mutation) SetSourcePath(s string) {
+	m.source_path = &s
+	delete(m.exprs, FieldSourcePath)
+}
+
+// SourcePath returns the value of the "source_path" field in the mutation.
+func (m *Mutation) SourcePath() (r string, exists bool) {
+	v := m.source_path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSourcePath resets all changes to the "source_path" field.
+func (m *Mutation) ResetSourcePath() {
+	m.source_path = nil
+	delete(m.exprs, FieldSourcePath)
 }
 
 // SetDateUpdated sets the "date_updated" field.
@@ -248,7 +308,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.name != nil {
 		fields = append(fields, FieldName)
 	}
@@ -260,6 +320,12 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.enabled != nil || m.exprs[FieldEnabled] != nil {
 		fields = append(fields, FieldEnabled)
+	}
+	if m.source != nil || m.exprs[FieldSource] != nil {
+		fields = append(fields, FieldSource)
+	}
+	if m.source_path != nil || m.exprs[FieldSourcePath] != nil {
+		fields = append(fields, FieldSourcePath)
 	}
 	if m.date_updated != nil || m.exprs[FieldDateUpdated] != nil {
 		fields = append(fields, FieldDateUpdated)
@@ -292,6 +358,10 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.Digest()
 	case FieldEnabled:
 		return m.Enabled()
+	case FieldSource:
+		return m.Source()
+	case FieldSourcePath:
+		return m.SourcePath()
 	case FieldDateUpdated:
 		return m.DateUpdated()
 	case FieldDateErased:
@@ -357,6 +427,26 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetEnabled(v)
 		return nil
+	case FieldSource:
+		v, ok := value.(*pdpb.Asset)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case FieldSourcePath:
+		v, ok := value.(string)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourcePath(v)
+		return nil
 	case FieldDateUpdated:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -417,6 +507,10 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetDigest()
 	case FieldEnabled:
 		m.ResetEnabled()
+	case FieldSource:
+		m.ResetSource()
+	case FieldSourcePath:
+		m.ResetSourcePath()
 	case FieldDateUpdated:
 		m.ResetDateUpdated()
 	case FieldDateErased:
@@ -453,6 +547,12 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldEnabled]; ok {
 		fields = append(fields, FieldEnabled)
 	}
+	if _, ok := m.exprs[FieldSource]; ok {
+		fields = append(fields, FieldSource)
+	}
+	if _, ok := m.exprs[FieldSourcePath]; ok {
+		fields = append(fields, FieldSourcePath)
+	}
 	if _, ok := m.exprs[FieldDateUpdated]; ok {
 		fields = append(fields, FieldDateUpdated)
 	}
@@ -488,6 +588,9 @@ func (m *Mutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *Mutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(FieldSource) {
+		fields = append(fields, FieldSource)
+	}
 	if m.FieldCleared(FieldDateErased) {
 		fields = append(fields, FieldDateErased)
 	}
@@ -508,6 +611,9 @@ func (m *Mutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *Mutation) ClearField(name string) error {
 	switch name {
+	case FieldSource:
+		m.ClearSource()
+		return nil
 	case FieldDateErased:
 		m.ClearDateErased()
 		return nil
@@ -533,6 +639,12 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldEnabled:
 		m.ResetEnabled()
+		return nil
+	case FieldSource:
+		m.ResetSource()
+		return nil
+	case FieldSourcePath:
+		m.ResetSourcePath()
 		return nil
 	case FieldDateUpdated:
 		m.ResetDateUpdated()
