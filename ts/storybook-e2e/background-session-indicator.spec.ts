@@ -97,7 +97,8 @@ test("working sessions retain distinct seeded phases and colors after remount an
       );
   }
   await page.locator(".tree-project").click();
-  await expect(rows).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveAttribute("aria-current", "true");
   await page.locator(".tree-project").click();
   await expect(rows).toHaveCount(8);
   expect(await appearance()).toEqual(initial);
