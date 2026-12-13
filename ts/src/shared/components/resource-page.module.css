@@ -98,3 +98,9 @@
     padding-block: var(--ui-space);
   }
 }
+
+.connectionHeading {
+  padding: calc(2 * var(--ui-space));
+  color: var(--ui-muted);
+  font: 0.85em var(--ui-font-mono);
+}

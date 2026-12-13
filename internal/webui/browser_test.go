@@ -101,6 +101,10 @@ type fixtureInstallation struct {
 	resource.UnimplementedInstallationServiceServer
 }
 
+func (fixtureInstallation) Version(context.Context, *resource.EngineRequest) (*resource.InstallationVersion, error) {
+	return resource.InstallationVersion_builder{ProjectBackend: proto.String("docker")}.Build(), nil
+}
+
 func (fixtureInstallation) Agents(context.Context, *resource.AgentsRequest) (*resource.AgentProfiles, error) {
 	return &resource.AgentProfiles{}, nil
 }

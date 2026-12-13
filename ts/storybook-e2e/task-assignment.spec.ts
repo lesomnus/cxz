@@ -29,10 +29,7 @@ test("random assignment uses a live project session and preserves edits and the 
     name: "Assigned session controls",
     exact: true,
   });
-  await expect(group.getByRole("link")).toHaveAttribute(
-    "href",
-    "/c/@local/session/oak",
-  );
+  await expect(group.getByRole("link")).toHaveAttribute("href", "/session/oak");
   const inactive = group.getByRole("button", {
     name: "No assignment action",
     exact: true,

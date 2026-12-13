@@ -1,72 +1,56 @@
 # Web addresses
 
-Connection-owned pages live under `/c/@alias/` or `/c/<connection UUID>/`.
-Generated links use the connection alias. The UUID survives an alias rename.
-Opening `/` selects the current default connection, then redirects to its
-explicit address. Unavailable aliases and UUIDs show an unavailable page,
-including the retired `/c/_/` form.
+Project and session lists combine all connections served by the Web gateway.
+Opening `/` redirects to the session list. Resource URLs use a singular path
+and prefer a resource's alias, with its UUID as a fallback.
 
-A directly served installation defaults to `@local`. Set `connection_alias`
-and `connection_id` in the Web gateway configuration to assign an explicit
-identity. The development hub lists its configured connections and accepts both
-forms on its scoped API paths.
+| Page                  | Address                                                |
+| --------------------- | ------------------------------------------------------ |
+| Session library       | `/session`                                             |
+| Session               | `/session/oak`                                         |
+| Session by UUID       | `/session/00000000-0000-8000-8007-000000000001`           |
+| Conversation position | `/session/oak?seq=120`                                 |
+| Session on West when aliases overlap | `/session/oak?conn=%40west`            |
+| Project catalog       | `/project`                                             |
+| Project dashboard     | `/project/cxz`                                         |
+| Account               | `/account/work1`                                       |
+| Project task table    | `/project/cxz/task`                                    |
+| Project task          | `/project/cxz/task/fix-login`                          |
+| Project memories      | `/project/cxz/memory`                                 |
+| Memory document       | `/project/cxz/memory/{memory ID}`                     |
+| Search                | `/search`                                              |
+| Auxiliary AI          | `/setting/auxiliary`                                   |
 
-Resource path segments use singular names. Generated links prefer a resource's
-alias and fall back to its UUID. The same segment accepts either form; a UUID is
-always interpreted as an ID. Resolving an address does not change the stable IDs
-used for conversation state, drafts, subscriptions or mutations.
+Generated links add `conn` when the same reference appears in more than one
+connection. The value accepts a connection's `@alias` or UUID. Browsers encode
+the `@` as `%40`. A UUID in the path is always interpreted as an ID. On opening
+an unscoped address directly, the browser uses the first matching connection
+in the gateway's catalog order. An explicit unavailable connection shows an
+error. Within the tab, history also retains the connection for collection pages
+and freshly created resources whose inventory has yet to update. Mutations
+use the resolved connection and stable resource IDs.
 
-| Page                  | Address                                                 |
-| --------------------- | ------------------------------------------------------- |
-| Session library       | `/c/@local/session`                                          |
-| Session               | `/c/@local/session/oak`                                      |
-| Session by UUID       | `/c/@local/session/00000000-0000-8000-8007-000000000001`     |
-| Conversation position | `/c/@local/session/oak?seq=120`                              |
-| Project dashboard     | `/c/@local/project/cxz`                                      |
-| Account               | `/c/@local/account/work1`                                    |
-| Project task table    | `/c/@local/project/cxz/task`                                 |
-| Project task          | `/c/@local/project/cxz/task/fix-login`                       |
-| Project memories      | `/c/@local/project/{project alias or ID}/memory`             |
-| Memory document       | `/c/@local/project/{project alias or ID}/memory/{memory ID}` |
-| Search                | `/c/@local/search`                                           |
-| Auxiliary AI          | `/c/@local/auxiliary`                                        |
+The tab keeps a separate inventory per authenticated connection. Project and
+session Watch streams update those inventories. The tab refreshes them once a
+minute while visible and retains existing rows during refresh. Project pickers
+in Projects, Tasks and Memory use the combined inventory to select the correct
+connection. Tasks and Memory queries remain scoped to the chosen project.
+The last selected project and session filter are kept per connection.
 
-Memory paths accept project aliases or UUIDs. Generated links prefer the project
-alias and fall back to its UUID; the document segment always uses its UUID.
-The project collection shows its document list without automatically selecting a document. Selecting a document
-updates the address; deep links, reload and browser Back/Forward restore that
-document. Unsaved edits require confirmation before leaving. Unknown projects or
-documents show an unavailable state instead of opening another document. The old
-`/memory` and `/c/@local/memory` addresses have been removed.
+The memory document segment uses its UUID. Its collection shows the list with
+no document selected. Back/Forward and reload restore the selected document.
+Unsaved edits require confirmation before leaving. Task collection addresses
+omit the task reference. The task session and run filters use the `assignee`
+and `run` query parameters. An unscoped task detail can ask for a project.
 
-Conversation usage reports are available on the project and account pages.
+Browser settings live at `/setting/general`, `/setting/editor` and
+`/setting/connection`. Older `/c/@alias/…`, `/c/<connection UUID>/…` and
+plural browser paths redirect to the corresponding current addresses.
+Existing `?connection=…` links are accepted as `?conn=…`. Legacy runtime
+session handles remain readable. The retired `/c/_/` address identifies no
+connection.
 
-Project, account and task references accept UUIDs as well. Task storage is
-project-scoped, so both the project and task references live in the path; each
-accepts an alias or UUID and generated links prefer aliases. Session and run
-filters remain query parameters. With several projects,
-a task address lacking that scope asks the user to choose a project. Collection
-addresses omit the resource reference.
-
-The workspace sidebar carries the currently viewed project into Projects, Tasks
-and Shared memory links. A session's project becomes current when its
-conversation is opened; choosing a project on another page updates that scope.
-The workspace remembers its stable ID while visiting Accounts or Settings, and
-generates links using its latest alias. Explicit addresses and browser history
-still determine the displayed selection. An unscoped task detail still requires
-a project choice when several projects exist.
-
-Browser-wide settings live at `/setting/general`, `/setting/editor` and
-`/setting/connection`, outside the connection namespace.
-
-Old plural paths and project/account/task query selections redirect to the new
-addresses. Existing runtime session handles remain readable for old bookmarks.
-A UUID link continues to identify its resource after an alias is renamed; an old
-alias bookmark is not a permanent identifier and may stop resolving after a
-rename or alias reuse. Renaming the currently open project or session updates its
-alias address without changing the selected resource.
-
-The HTTP server serves the SPA shell for HTML navigation under `/c/` and
-`/setting/`; API, authentication, attachment and static asset endpoints retain
-their existing paths and error behavior. URL scoping does not add cross-origin
-proxying or change authentication.
+A directly served installation defaults to `@local`. Configure
+`connection_alias` and `connection_id` on the Web gateway to assign an explicit
+identity. Gateway transport still uses `/c/<connection>/` for scoped RPC,
+attachment and terminal requests.

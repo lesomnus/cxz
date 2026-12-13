@@ -196,9 +196,7 @@ function Preview({
     const projects = empty ? [] : fixture.projects;
     const sessions = empty ? [] : fixture.sessions;
     const history = createMemoryHistory({
-      initialEntries: [
-        list || empty ? "/c/@local/project" : "/c/@local/project/web",
-      ],
+      initialEntries: [list || empty ? "/project" : "/project/web"],
     });
     return createWorkspaceRouter(
       {

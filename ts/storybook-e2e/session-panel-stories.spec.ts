@@ -66,7 +66,7 @@ for (const [story, rows] of [
   ["default", 3],
   ["long-list", 24],
   ["working-phases", 8],
-  ["collapsed", 0],
+  ["collapsed", 1],
   ["empty", 0],
   ["loading", 0],
   ["unread-completed", 3],
@@ -82,9 +82,15 @@ for (const [story, rows] of [
     await page.goto(`/iframe.html?id=sessions-panel--${story}&viewMode=story`);
     await expect(page.locator(".tree-project")).toBeVisible();
     await expect(page.locator(".tree-session")).toHaveCount(rows);
-    if (rows) {
+    const current = page.locator('.tree-session[aria-current="true"]');
+    if (rows) await expect(current).toBeVisible();
+    if (story === "collapsed") {
       await page.locator(".tree-project").click();
-      await expect(page.locator(".tree-session")).toHaveCount(0);
+      await expect(page.locator(".tree-session")).toHaveCount(3);
+    } else if (rows) {
+      await page.locator(".tree-project").click();
+      await expect(page.locator(".tree-session")).toHaveCount(1);
+      await expect(current).toBeVisible();
       await page.locator(".tree-project").click();
       await expect(page.locator(".tree-session")).toHaveCount(rows);
     }

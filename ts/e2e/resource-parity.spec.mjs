@@ -837,9 +837,7 @@ test("conversation search uses loaded messages immediately without a Search requ
   page,
 }) => {
   const requests = await fixture(page);
-  await page
-    .locator('[data-session-navigation][href="/c/@local/session/oak"]')
-    .click();
+  await page.locator('[data-session-navigation][href="/session/oak"]').click();
   await expect(page.locator(".transcript")).toContainText("Current response");
   await page.getByRole("textbox", { name: "Message", exact: true }).focus();
   await page.keyboard.press("Control+Shift+F");
@@ -960,9 +958,7 @@ test("local session search Enter visits loaded responses before wrapping without
   page,
 }) => {
   const requests = await fixture(page);
-  await page
-    .locator('[data-session-navigation][href="/c/@local/session/oak"]')
-    .click();
+  await page.locator('[data-session-navigation][href="/session/oak"]').click();
   await expect(page.locator(".transcript")).toContainText("Current response");
   await page.getByRole("textbox", { name: "Message", exact: true }).focus();
   await page.keyboard.press("Control+Shift+F");
@@ -1110,7 +1106,8 @@ test("project picker supports fuzzy search, keyboard selection and dark form bac
   await expect(create).toBeVisible();
 });
 
-const memoryProjectPath = "/c/@local/project/project/memory";
+const memoryProjectPath = "/project/project/memory";
+const memoryURL = (suffix = "") => `${memoryProjectPath}${suffix}`;
 function memoryFixtureUUID(name) {
   const hex = Buffer.from(name.padEnd(16, "0")).toString("hex");
   return [
@@ -1121,14 +1118,14 @@ function memoryFixtureUUID(name) {
     hex.slice(20),
   ].join("-");
 }
-const researchPath = `${memoryProjectPath}/${memoryFixtureUUID("memory")}`;
-const handoffPath = `${memoryProjectPath}/${memoryFixtureUUID("handoff")}`;
+const researchPath = memoryURL(`/${memoryFixtureUUID("memory")}`);
+const handoffPath = memoryURL(`/${memoryFixtureUUID("handoff")}`);
 const memoryDocument = (page) =>
   page.getByRole("region", { name: "Memory document", exact: true });
 test("Memory session filtering reuses cached project metadata from the first selection", async ({
   page,
 }) => {
-  const requests = await fixture(page, false, false, memoryProjectPath);
+  const requests = await fixture(page, false, false, memoryURL());
   await expect(
     page
       .getByRole("region", { name: "Project memories", exact: true })
@@ -1201,7 +1198,7 @@ test("Memory cache expiry refreshes in the background without hiding filtered ca
 }) => {
   const start = new Date("2026-11-05T13:00:00Z");
   await page.clock.setFixedTime(start);
-  const requests = await fixture(page, false, false, memoryProjectPath);
+  const requests = await fixture(page, false, false, memoryURL());
   const memories = page.getByRole("region", {
     name: "Project memories",
     exact: true,
@@ -1259,7 +1256,7 @@ test("Memory refresh failures retain cached cards and allow a retry", async ({
 }) => {
   const start = new Date("2026-11-05T13:00:00Z");
   await page.clock.setFixedTime(start);
-  await fixture(page, false, false, memoryProjectPath);
+  await fixture(page, false, false, memoryURL());
   const memories = page.getByRole("region", {
     name: "Project memories",
     exact: true,
@@ -1297,7 +1294,7 @@ test("Memory refresh failures retain cached cards and allow a retry", async ({
 test("Memory collection, document links, reload and browser history agree", async ({
   page,
 }) => {
-  const requests = await fixture(page, false, false, memoryProjectPath);
+  const requests = await fixture(page, false, false, memoryURL());
   const research = page.getByRole("link", { name: /Research notes/ });
   const handoff = page.getByRole("link", { name: /Handoff notes/ });
   await expect(research).toHaveAttribute("href", researchPath);
@@ -1307,7 +1304,9 @@ test("Memory collection, document links, reload and browser history agree", asyn
     requests.filter((r) => r.path === "/cxz.MemoryService/Read"),
   ).toHaveLength(0);
   await research.click();
-  await expect(page).toHaveURL(new RegExp(`${researchPath}$`));
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === researchPath,
+  );
   await expect(
     page.getByRole("heading", { name: "Shared notes", exact: true }),
   ).toBeVisible();
@@ -1320,26 +1319,34 @@ test("Memory collection, document links, reload and browser history agree", asyn
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Memory", exact: true }).click();
   await handoff.click();
-  await expect(page).toHaveURL(new RegExp(`${handoffPath}$`));
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === handoffPath,
+  );
   await expect(
     page.getByRole("heading", { name: "Handoff", exact: true }),
   ).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`${memoryProjectPath}$`));
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === memoryURL(),
+  );
   await expect(memoryDocument(page)).toHaveCount(0);
   await page.goBack();
   await expect(
     page.getByRole("heading", { name: "Shared notes", exact: true }),
   ).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`${memoryProjectPath}$`));
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === memoryURL(),
+  );
   await expect(memoryDocument(page)).toHaveCount(0);
   await page.goForward();
   await expect(
     page.getByRole("heading", { name: "Shared notes", exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Memory", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${memoryProjectPath}$`));
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === memoryURL(),
+  );
   await expect(memoryDocument(page)).toHaveCount(0);
 });
 test("Memory browser navigation cancels unconfirmed inline renames without changing documents", async ({
@@ -1364,7 +1371,9 @@ test("Memory browser navigation cancels unconfirmed inline renames without chang
   });
   await input.fill("Uncommitted name");
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`${memoryProjectPath}$`));
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === memoryURL(),
+  );
   await expect(editor).toHaveCount(0);
   await page.getByRole("link", { name: /Handoff notes/ }).click();
   await page
@@ -1380,15 +1389,15 @@ test("Memory browser navigation cancels unconfirmed inline renames without chang
 });
 
 for (const [name, path, message] of [
-  ["invalid ID", `${memoryProjectPath}/bad-id`, "Invalid memory ID."],
+  ["invalid ID", memoryURL("/bad-id"), "Invalid memory ID."],
   [
     "missing document",
-    `${memoryProjectPath}/${memoryFixtureUUID("missing")}`,
+    memoryURL(`/${memoryFixtureUUID("missing")}`),
     "Memory not found",
   ],
   [
     "wrong project",
-    `/c/@local/project/${projectFixture(2).uuid}/memory/${memoryFixtureUUID("memory")}`,
+    `/project/${projectFixture(2).uuid}/memory/${memoryFixtureUUID("memory")}`,
     "Memory not found",
   ],
 ])
@@ -1404,20 +1413,20 @@ for (const [name, path, message] of [
     await expect(
       page.getByRole("heading", { name: "Shared notes", exact: true }),
     ).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL((url) => url.pathname + url.search === path);
   });
 
 for (const document of [false, true])
   test(`Memory UUID ${document ? "document" : "collection"} bookmarks stay valid while links prefer aliases`, async ({
     page,
   }) => {
-    const path = `/c/@local/project/${projectFixture().uuid}/memory${document ? `/${memoryFixtureUUID("memory")}` : ""}`;
+    const path = `/project/${projectFixture().uuid}/memory${document ? `/${memoryFixtureUUID("memory")}` : ""}`;
     const requests = await fixture(page, false, false, path);
     const research = page.getByRole("link", { name: /Research notes/ });
     await expect(
       page.getByRole("link", { name: "Memory", exact: true }),
-    ).toHaveAttribute("href", memoryProjectPath);
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    ).toHaveAttribute("href", memoryURL());
+    await expect(page).toHaveURL((url) => url.pathname + url.search === path);
     if (document) {
       await expect(
         page.getByRole("heading", { name: "Shared notes", exact: true }),
@@ -1430,7 +1439,7 @@ for (const document of [false, true])
         name: "Memory",
         exact: true,
       });
-      await expect(back).toHaveAttribute("href", memoryProjectPath);
+      await expect(back).toHaveAttribute("href", memoryURL());
       await back.click();
     } else await expect(memoryDocument(page)).toHaveCount(0);
     await expect(research).toHaveAttribute("href", researchPath);
@@ -1438,7 +1447,9 @@ for (const document of [false, true])
       requests.find((r) => r.path === "/cxz.MemoryService/List").q.project.id,
     ).toBe(projectFixture().id);
     await page.getByRole("link", { name: /Handoff notes/ }).click();
-    await expect(page).toHaveURL(new RegExp(`${handoffPath}$`));
+    await expect(page).toHaveURL(
+      (url) => url.pathname + url.search === handoffPath,
+    );
     await expect(
       page.getByRole("heading", { name: "Handoff", exact: true }),
     ).toBeVisible();
@@ -1450,7 +1461,7 @@ for (const document of [false, true])
 test("Memory links fall back to project UUIDs without an alias", async ({
   page,
 }) => {
-  const path = `/c/@local/project/${projectFixture().uuid}/memory`;
+  const path = `/project/${projectFixture().uuid}/memory`;
   await fixture(page, false, false, path, "");
   await expect(
     page.getByRole("link", { name: "Memory", exact: true }),
@@ -1466,7 +1477,7 @@ test("Memory links fall back to project UUIDs without an alias", async ({
 test("Memory project picker navigates using the chosen project's alias", async ({
   page,
 }) => {
-  const requests = await fixture(page, false, true, memoryProjectPath);
+  const requests = await fixture(page, false, true, memoryURL());
   await expect(
     page.getByRole("link", { name: /Research notes/ }),
   ).toBeVisible();
@@ -1476,12 +1487,10 @@ test("Memory project picker navigates using the chosen project's alias", async (
   await page
     .getByRole("option", { name: "Docs playground", exact: true })
     .click();
-  await expect(page).toHaveURL(
-    /\/c\/@local\/project\/docs-playground\/memory$/,
-  );
+  await expect(page).toHaveURL(/\/project\/docs-playground\/memory$/);
   await expect(
     page.getByRole("link", { name: "Memory", exact: true }),
-  ).toHaveAttribute("href", "/c/@local/project/docs-playground/memory");
+  ).toHaveAttribute("href", "/project/docs-playground/memory");
   await expect
     .poll(
       () =>
@@ -1528,7 +1537,7 @@ test("conversation menu Erase confirms, cancels and removes the session by stabl
   ).toBeVisible();
   await openErase();
   await dialog.getByRole("button", { name: "Erase", exact: true }).click();
-  await expect(page).toHaveURL(/\/c\/@local\/session$/);
+  await expect(page).toHaveURL(/\/session$/);
   await expect(
     page
       .getByRole("table", { name: "Sessions", exact: true })
@@ -1567,13 +1576,13 @@ test("failed conversation menu Erase preserves the session and draft for retry",
   await dialog.getByRole("button", { name: "Erase", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Action failed");
   await expect(input).toHaveValue("Keep this draft");
-  await expect(page).toHaveURL(/\/c\/@local\/session\/oak$/);
+  await expect(page).toHaveURL(/\/session\/oak$/);
   expect(
     requests.filter((r) => r.path === "/cxz.SessionService/Erase"),
   ).toHaveLength(0);
   await page.unroute(eraseEndpoint);
   await dialog.getByRole("button", { name: "Erase", exact: true }).click();
-  await expect(page).toHaveURL(/\/c\/@local\/session$/);
+  await expect(page).toHaveURL(/\/session$/);
   expect(
     requests.filter((r) => r.path === "/cxz.SessionService/Erase"),
   ).toHaveLength(1);
@@ -1582,7 +1591,7 @@ test("failed conversation menu Erase preserves the session and draft for retry",
 test("Errors page loads directly and shows all statuses after a dialog handoff and reload", async ({
   page,
 }) => {
-  await fixture(page, false, false, "/c/@local/errors");
+  await fixture(page, false, false, "/errors");
   const main = page.getByRole("main", { name: "Errors", exact: true });
   await expect(
     main.getByRole("table", { name: "Errors", exact: true }),
@@ -1594,10 +1603,10 @@ test("Errors page loads directly and shows all statuses after a dialog handoff a
     name: "Open errors page",
     exact: true,
   });
-  await expect(link).toHaveAttribute("href", "/c/@local/errors");
+  await expect(link).toHaveAttribute("href", "/errors");
   await link.click();
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/\/c\/@local\/errors$/);
+  await expect(page).toHaveURL(/\/errors$/);
   await expect(
     main.getByRole("table", { name: "Errors", exact: true }),
   ).toBeVisible();

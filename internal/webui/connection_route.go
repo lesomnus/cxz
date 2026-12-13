@@ -33,7 +33,8 @@ const connectionPrefix = "/c/"
 func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handle, rest, ok := splitConnection(r.URL.Path)
-		if !ok {
+		if !ok || ((r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			strings.Contains(r.Header.Get("Accept"), "text/html") && legacyBrowserRoute(rest)) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -59,6 +60,20 @@ func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.
 		scoped.URL.RawPath = ""
 		next.ServeHTTP(w, scoped)
 	})
+}
+
+// Bookmarks are interpreted by this gateway's router, even if their former
+// connection is offline. The connection prefix still selects the RPC target.
+func legacyBrowserRoute(path string) bool {
+	if path == "/" {
+		return true
+	}
+	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	switch first {
+	case "session", "project", "task", "account", "search", "errors", "auxiliary":
+		return true
+	}
+	return false
 }
 
 type scopedKey struct{}

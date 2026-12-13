@@ -520,13 +520,13 @@ test("account sessions use overview read-only identities and keep selection scop
     rows
       .first()
       .getByRole("link", { name: "Web account layout oak", exact: true }),
-  ).toHaveAttribute("href", "/c/@local/session/oak");
+  ).toHaveAttribute("href", "/session/oak");
   await expect(
     rows.first().getByRole("link", { name: "Web workspace web", exact: true }),
-  ).toHaveAttribute("href", "/c/@local/project/web");
+  ).toHaveAttribute("href", "/project/web");
   await expect(
     rows.nth(1).getByRole("link", { name: "API workspace api", exact: true }),
-  ).toHaveAttribute("href", "/c/@local/project/api");
+  ).toHaveAttribute("href", "/project/api");
   const projectTitle = rows.first().getByText("Web workspace", { exact: true });
   const projectAlias = rows.first().getByText("web", { exact: true });
   const projectTitleBounds = (await projectTitle.boundingBox())!;
@@ -769,6 +769,9 @@ for (const theme of ["dark", "light"]) {
       const surface = node.querySelector<HTMLElement>("[data-anchored]")!;
       const style = getComputedStyle(surface);
       const heading = getComputedStyle(node.querySelector(".card-heading")!);
+      const title = getComputedStyle(
+        node.querySelector(".card-heading > :is(strong, [data-dialog-title])")!,
+      );
       const body = getComputedStyle(node.querySelector(".card-body")!);
       const footer = getComputedStyle(node.querySelector(".card-footer")!);
       return {
@@ -776,7 +779,12 @@ for (const theme of ["dark", "light"]) {
         blur: style.backdropFilter,
         radius: style.borderRadius,
         backdrop: getComputedStyle(node, "::backdrop").backgroundColor,
-        headerPadding: heading.padding,
+        headerInset:
+          parseFloat(heading.marginTop) + parseFloat(heading.paddingTop),
+        titleInset:
+          parseFloat(heading.marginLeft) +
+          parseFloat(heading.paddingLeft) +
+          parseFloat(title.marginLeft),
         bodyPadding: body.padding,
         bodyBackground: body.backgroundColor,
         bodyRadius: body.borderRadius,
@@ -806,12 +814,9 @@ for (const theme of ["dark", "light"]) {
       name: "Log out · Work",
       exact: true,
     });
-    const { headerPadding: addHeaderPadding, ...addSurface } = initial;
-    const { headerPadding: confirmHeaderPadding, ...confirmSurface } =
-      await confirmation.evaluate(appearance);
-    expect(confirmSurface).toEqual(addSurface);
-    expect(parseFloat(addHeaderPadding)).toBe(4);
-    expect(parseFloat(confirmHeaderPadding)).toBe(12);
+    expect(await confirmation.evaluate(appearance)).toEqual(initial);
+    expect(initial.headerInset).toBe(4);
+    expect(initial.titleInset).toBe(12);
   });
 }
 

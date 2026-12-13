@@ -326,8 +326,8 @@ test("unavailable runtime keeps cached session and account navigation available"
     name: "Work account work",
     exact: true,
   });
-  await expect(session).toHaveAttribute("href", "/c/@local/session/oak");
-  await expect(account).toHaveAttribute("href", "/c/@local/account/work");
+  await expect(session).toHaveAttribute("href", "/session/oak");
+  await expect(account).toHaveAttribute("href", "/account/work");
   await row.getByRole("checkbox").check();
   const before = await table(page).boundingBox();
   await session.focus();
@@ -373,6 +373,9 @@ test("Add session inside the header menu opens the create form for the current p
   await add.click();
   await expect(page.getByRole("menu")).toHaveCount(0);
   const dialog = page.getByRole("dialog", { name: "Add session", exact: true });
+  await expect(
+    dialog.getByRole("combobox", { name: "Connection", exact: true }),
+  ).toHaveCount(0);
   await expect(
     dialog.getByRole("combobox", { name: "Project", exact: true }),
   ).toHaveCount(0);

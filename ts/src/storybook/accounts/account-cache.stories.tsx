@@ -47,7 +47,7 @@ function CachePreview({ usageDelayMs = 0 }: { usageDelayMs?: number }) {
           />
         ),
       },
-      createMemoryHistory({ initialEntries: ["/c/@local/account"] }),
+      createMemoryHistory({ initialEntries: ["/account"] }),
     ),
   );
   return (

@@ -51,11 +51,10 @@ export function SessionsPage({
   useEffect(() => {
     if (resolved.session?.alias && resolved.session.alias !== id && !uuid(id))
       void navigate({
-        ...sessionLocation(resolved.session),
-        search: { seq },
+        ...sessionLocation(resolved.session, seq),
         replace: true,
       });
-  }, [navigate, resolved.session?.alias, id, seq]);
+  }, [navigate, sessionLocation, resolved.session?.alias, id, seq]);
   return (
     <ListDetailPages
       scope={c}

@@ -45,6 +45,9 @@ export function SessionTreeGroup({
   useLocale();
   const navigate = useNavigate();
   const expanded = !collapsible || open;
+  const visible = expanded
+    ? items
+    : items.filter((session) => matchesResource(session, selected));
   const pendingToggle = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(pendingToggle.current), []);
   const openProject = () =>
@@ -86,9 +89,9 @@ export function SessionTreeGroup({
         />
         <span>{project.name || project.alias}</span>
       </PanelItem>
-      {expanded && (
+      {(expanded || visible.length > 0) && (
         <div className="tree-sessions">
-          {items.map((s) => (
+          {visible.map((s) => (
             <PanelLink
               {...sessionLocation(s)}
               key={s.runtimeId}

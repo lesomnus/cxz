@@ -13,7 +13,7 @@ test("the panel hides inactive sessions persistently and follows stop/resume upd
     if (!localStorage.getItem("settings"))
       localStorage.setItem("settings", JSON.stringify({ "editor.tabSize": 3 }));
   });
-  await page.goto("/sandbox.html#/c/@local/session/session-1");
+  await page.goto("/sandbox.html#/session/session-1");
   const panel = page.getByRole("complementary", { name: "Session list" });
   const stopped = panel.locator('.tree-session[href$="/session-7"]');
   await expect(stopped).toBeVisible({ timeout: 45000 });
@@ -49,29 +49,32 @@ test("the panel hides inactive sessions persistently and follows stop/resume upd
   await expect(show).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // A direct link remains usable even when its row is hidden. Resume and Stop
-  // must update the filtered panel through the ordinary session subscription.
-  await page.goto("/sandbox.html#/c/@local/session/session-7");
+  // A direct link keeps the current session visible even under the filter.
+  await page.goto("/sandbox.html#/session/session-7");
   const editor = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(editor).toBeVisible();
-  await expect(stopped).toHaveCount(0);
+  await expect(stopped).toBeVisible();
+  await expect(stopped).toHaveAttribute("data-inactive", "true");
   const sessionMenu = page.getByRole("button", {
     name: "Session menu",
     exact: true,
   });
   await sessionMenu.click();
   await page.getByRole("menuitem", { name: "Resume", exact: true }).click();
-  await expect(stopped).toBeVisible();
+  await expect(stopped).toHaveAttribute("data-inactive", "false");
   await sessionMenu.click();
   await page.getByRole("menuitem", { name: "Stop", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Stop session", exact: true })
     .getByRole("button", { name: "Stop", exact: true })
     .click();
-  await expect(stopped).toHaveCount(0);
+  await expect(stopped).toHaveAttribute("data-inactive", "true");
+  await expect(stopped).toBeVisible();
   await expect(editor).toBeVisible();
-  await expect(page).toHaveURL(/#\/c\/@local\/session\/session-7$/);
+  await expect(page).toHaveURL(/#\/session\/session-7$/);
 
+  await panel.locator('.tree-session[href$="/session-1"]').click();
+  await expect(stopped).toHaveCount(0);
   await menu.click();
   await show.click();
   await expect(stopped).toBeVisible();
@@ -88,16 +91,17 @@ test("project collapse can be disabled persistently without losing the current c
     if (!localStorage.getItem("settings"))
       localStorage.setItem("settings", JSON.stringify({ "editor.tabSize": 3 }));
   });
-  await page.goto("/sandbox.html#/c/@local/session/session-1");
+  await page.goto("/sandbox.html#/session/session-1");
   const panel = page.getByRole("complementary", { name: "Session list" });
   await expect(panel.locator(".tree-session")).toHaveCount(SANDBOX_SESSIONS, {
     timeout: 45000,
   });
-  const group = panel.locator(".session-tree-group").first();
+  const current = page.locator('.tree-session[href$="/session-1"]');
+  const group = panel.locator(".session-tree-group").filter({ has: current });
   const heading = group.locator(".tree-project");
   const rows = group.locator(".tree-session");
   const count = await rows.count();
-  expect(count).toBeGreaterThan(0);
+  expect(count).toBeGreaterThan(1);
   const menu = page.getByRole("button", { name: "Session panel options" });
   const disable = page.getByRole("menuitem", {
     name: "Disable project collapse",
@@ -110,7 +114,8 @@ test("project collapse can be disabled persistently without losing the current c
 
   await heading.click();
   await expect(heading).toHaveAttribute("aria-expanded", "false");
-  await expect(rows).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+  await expect(current).toBeVisible();
   await menu.click();
   await expect(disable).toBeVisible();
   await expect(enable).toHaveCount(0);
@@ -131,7 +136,7 @@ test("project collapse can be disabled persistently without losing the current c
   await expect(disable).toHaveCount(0);
   await enable.click();
   await expect(heading).toBeEnabled();
-  await expect(rows).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
   await menu.click();
   await disable.click();
   await expect(rows).toHaveCount(count);
@@ -173,7 +178,7 @@ test("project collapse can be disabled persistently without losing the current c
   await expect(heading).toBeEnabled();
   await heading.focus();
   await page.keyboard.press("Enter");
-  await expect(rows).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
   await page.keyboard.press("Space");
   await expect(rows).toHaveCount(count);
 });

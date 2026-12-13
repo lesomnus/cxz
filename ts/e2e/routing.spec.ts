@@ -21,13 +21,13 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page);
-  const response = await page.goto("/c/@local/session/demo-chat");
+  const response = await page.goto("/session/demo-chat");
   expect(response!.status()).toBe(200);
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeVisible();
   await input.fill("Draft across routes");
   const session = page.getByRole("link", { name: /demo-chat/ });
-  await expect(session).toHaveAttribute("href", "/c/@local/session/demo-chat");
+  await expect(session).toHaveAttribute("href", "/session/demo-chat");
   await expect(session).toHaveClass(/active/);
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
@@ -42,13 +42,13 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
   await page.getByRole("link", { name: "Sessions view", exact: true }).click();
   await expect(input).toHaveValue("Draft across routes");
   await page.reload();
-  await expect(page).toHaveURL(/\/c\/@local\/session\/demo-chat$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await expect(input).toBeVisible();
   const popupPromise = context.waitForEvent("page");
   await session.click({ modifiers: ["Control"] });
   const popup = await popupPromise;
   await popup.waitForLoadState();
-  await expect(popup).toHaveURL(/\/c\/@local\/session\/demo-chat$/);
+  await expect(popup).toHaveURL(/\/session\/demo-chat$/);
   await expect(
     popup.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
@@ -58,9 +58,10 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     .getByRole("button", { name: "Demo project", exact: true });
   await projectHeading.click();
   await expect(projectHeading).toHaveAttribute("aria-expanded", "false");
-  await expect(page).toHaveURL(/\/c\/@local\/session\/demo-chat$/);
+  await expect(session).toBeVisible();
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await projectHeading.dblclick();
-  await expect(page).toHaveURL(/\/c\/@local\/project\/demo$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   // Row selection keeps the project dashboard open.
   const workspace = page.getByRole("main", { name: "Project workspace" });
   await expect(workspace).toBeVisible();
@@ -73,7 +74,7 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     .first()
     .getByRole("checkbox")
     .click();
-  await expect(page).toHaveURL(/\/c\/@local\/project\/demo$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   await expect(
     workspace.getByRole("checkbox", {
       name: "Select all sessions",
@@ -81,14 +82,14 @@ test("direct routes, reload, browser history and new tabs preserve workspace nav
     }),
   ).toBeChecked();
   await page.getByRole("link", { name: "Sessions view", exact: true }).click();
-  await expect(page).toHaveURL(/\/c\/@local\/session\/demo-chat$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
   await page.getByRole("button", { name: "Session panel options" }).click();
   await page
     .getByRole("menuitem", { name: "Disable project collapse" })
     .click();
   await expect(session).toBeVisible();
   await projectHeading.dblclick();
-  await expect(page).toHaveURL(/\/c\/@local\/project\/demo$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   expect(errors).toEqual([]);
 });
 
@@ -109,31 +110,94 @@ test("a deep link survives sign-in, redirects and unknown routes stay navigable"
   await page.goto("/setting");
   await expect(page).toHaveURL(/\/setting\/general$/);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/c\/@local\/session$/);
+  await expect(page).toHaveURL(/\/session$/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/unknown/page");
   await expect(
     page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to sessions" }).click();
-  await expect(page).toHaveURL(/\/c\/@local\/session$/);
+  await expect(page).toHaveURL(/\/session$/);
   expect((await page.request.get("/assets/missing.js")).status()).toBe(404);
   expect((await page.request.get("/auth/missing")).status()).toBe(404);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/c/@local/session/demo-chat");
+  await page.goto("/session/demo-chat");
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Connect", exact: true }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/c\/@local\/session\/demo-chat$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat$/);
+});
+
+test("the session panel keeps the open stopped session and its project visible", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "settings",
+      JSON.stringify({ "session.panel.hideStopped": true }),
+    ),
+  );
+  const id = (byte: number) => Buffer.alloc(16, byte).toString("base64");
+  const projects = [
+    {
+      id: id(1),
+      alias: "paused-project",
+      name: "Paused project",
+      status: { containerState: "CONTAINER_STATE_STOPPED" },
+    },
+    {
+      id: id(2),
+      alias: "running-project",
+      name: "Running project",
+      status: { containerState: "CONTAINER_STATE_RUNNING" },
+    },
+  ];
+  const sessions = [
+    { alias: "open-stopped", state: "stopped", project: projects[0] },
+    { alias: "other-paused", state: "idle", project: projects[0] },
+    { alias: "other-stopped", state: "stopped", project: projects[1] },
+    { alias: "open-running", state: "idle", project: projects[1] },
+  ].map(({ alias, state, project }, index) => ({
+    id: id(index + 3),
+    alias,
+    runtimeId: alias,
+    agent: "codex",
+    project,
+    status: { state },
+  }));
+  await page.route("**/cxz.ProjectService/List", (route) =>
+    route.fulfill({ json: { items: projects } }),
+  );
+  await page.route("**/cxz.SessionService/List", (route) =>
+    route.fulfill({ json: { items: sessions } }),
+  );
+  await page.route("**/cxz.ProjectService/Watch", () => {});
+  await page.route("**/cxz.SessionService/Watch", () => {});
+  await page.goto("/session/open-stopped");
+  const panel = page.getByRole("complementary", { name: "Session list" });
+  const paused = panel.getByRole("region", { name: "Paused project" });
+  const running = panel.getByRole("region", { name: "Running project" });
+  await expect(
+    paused.getByRole("link", { name: /open-stopped/ }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(paused.getByRole("link")).toHaveCount(1);
+  const next = running.getByRole("link", { name: /open-running/ });
+  await expect(next).toBeVisible();
+  await expect(running.getByRole("link")).toHaveCount(1);
+  await next.click();
+  await expect(page).toHaveURL(/\/session\/open-running$/);
+  await expect(paused).toHaveCount(0);
+  await expect(running.getByRole("link")).toHaveCount(1);
 });
 
 test("profile sign out failures stay visible and can be retried", async ({
   page,
 }) => {
   await signIn(page);
-  await page.goto("/c/@local/account");
+  await page.goto("/account");
   await page.route("**/auth/logout", (route) => route.fulfill({ status: 500 }));
   const profile = page.getByRole("button", { name: "Profile", exact: true });
   await profile.click();
@@ -196,7 +260,7 @@ test("alias and UUID URLs open the same session and preserve its draft", async (
   page,
 }) => {
   await signIn(page);
-  await page.goto("/c/@local/session/demo-chat");
+  await page.goto("/session/demo-chat");
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await input.fill("Same session, two readable locators");
   const response = await page.request.post("/cxz.SessionService/Get", {
@@ -220,10 +284,12 @@ test("alias and UUID URLs open the same session and preserve its draft", async (
   const connection = fromWire((await catalog.json()).items[0].id);
   await page.goto(`/c/${connection}/session/${id}`);
   await expect(input).toHaveValue("Same session, two readable locators");
-  await expect(page).toHaveURL(new RegExp(`/c/${connection}/session/${id}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/session/${id}\\?conn=${connection}$`),
+  );
   const link = page.getByRole("link", { name: /demo-chat/ });
   await expect(link).toHaveClass(/active/);
-  await expect(link).toHaveAttribute("href", "/c/@local/session/demo-chat");
+  await expect(link).toHaveAttribute("href", "/session/demo-chat");
   await link.click();
   await expect(input).toHaveValue("Same session, two readable locators");
 });
@@ -233,14 +299,14 @@ test("legacy bookmarks redirect to singular scoped routes without losing convers
 }) => {
   await signIn(page);
   await page.goto("/sessions/session?seq=2");
-  await expect(page).toHaveURL(/\/c\/@local\/session\/demo-chat\?seq=2$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat\?seq=2$/);
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
   await page.goto("/sessions/session?seq=%222%22");
-  await expect(page).toHaveURL(/\/c\/@local\/session\/demo-chat\?seq=2$/);
+  await expect(page).toHaveURL(/\/session\/demo-chat\?seq=2$/);
   await page.goto("/projects?project=demo");
-  await expect(page).toHaveURL(/\/c\/@local\/project\/demo$/);
+  await expect(page).toHaveURL(/\/project\/demo$/);
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Demo project");
@@ -305,4 +371,306 @@ test("client logs are reachable from Profile and without an authenticated or rea
   ).toContainText("Cannot reach cxz");
   await page.goto("/settings/logs");
   await expect(page).toHaveURL(/\/log$/);
+});
+
+test("project and session catalogs share the tab across connections", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.clock.install();
+  const remote = "/c/@west";
+  const ids = Buffer.alloc(16, 7).toString("base64");
+  let projectReads = 0;
+  let westVersionReads = 0;
+  let pendingWestVersion: Promise<void> | undefined;
+  let projectName = "West project";
+  let alias = "demo";
+  const project = () => ({
+    id: ids,
+    alias,
+    name: projectName,
+    workspace: "/workspace",
+    status: { containerState: "CONTAINER_STATE_RUNNING" },
+  });
+  const createdSession = () => ({
+    id: Buffer.alloc(16, 11).toString("base64"),
+    alias: "west-created",
+    runtimeId: "west-created",
+    name: "Created on West",
+    agent: "codex",
+    project: project(),
+  });
+  await page.route("**/cxz.ConnectionService/List", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            name: "local",
+            target: new URL(route.request().url()).origin,
+            transport: "origin",
+            isDefault: true,
+          },
+          {
+            name: "west",
+            target: "https://west.example",
+            transport: "gateway",
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(`**${remote}/auth/status`, (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.route(`**${remote}/cxz.*/**`, (route) => {
+    const path = new URL(route.request().url()).pathname.slice(remote.length);
+    if (path === "/cxz.ProjectService/List") {
+      projectReads++;
+      return route.fulfill({ json: { items: [project()] } });
+    }
+    if (path === "/cxz.ProjectService/Get")
+      return route.fulfill({ json: project() });
+    if (path === "/cxz.AuthBindingService/Add") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        project: { id: ids },
+        account: { alias: "west-account" },
+      });
+      return route.fulfill({ json: { bindingId: "west-binding" } });
+    }
+    if (path === "/cxz.SessionService/Add") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        name: "Created on West",
+        project: { id: ids },
+        account: { alias: "west-account" },
+        authBinding: { bindingId: "west-binding" },
+      });
+      return route.fulfill({ json: createdSession() });
+    }
+    if (path === "/cxz.SessionService/Get")
+      return route.fulfill({ json: createdSession() });
+    if (path === "/cxz.AccountService/List")
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: Buffer.alloc(16, 10).toString("base64"),
+              alias: "west-account",
+              name: "West account",
+              agent: "codex",
+            },
+          ],
+        },
+      });
+    if (path === "/cxz.SessionService/List")
+      return route.fulfill({
+        json: {
+          items: ["west-chat", "demo-chat"].map((alias, index) => ({
+            id: Buffer.alloc(16, 8 + index).toString("base64"),
+            alias,
+            name: index === 0 ? "West chat" : "West duplicate",
+            runtimeId: alias,
+            agent: "codex",
+            project: project(),
+          })),
+        },
+      });
+    // A settled inventory can stay silent until its next update.
+    if (path.endsWith("/Watch") || path.endsWith("/Listen")) return;
+    return route.fulfill({ json: {} });
+  });
+  await page.route("**/cxz.InstallationService/Version", async (route) => {
+    const west = new URL(route.request().url()).pathname.startsWith(
+      `${remote}/`,
+    );
+    if (west) {
+      westVersionReads++;
+      await pendingWestVersion;
+    }
+    return route.fulfill({
+      json: { projectBackend: west ? "kubernetes" : "docker" },
+    });
+  });
+
+  await page.goto("/session");
+  await expect(page.getByRole("link", { name: /West chat/ })).toHaveAttribute(
+    "href",
+    "/session/west-chat",
+  );
+  await expect(
+    page.getByRole("link", { name: /West duplicate/ }),
+  ).toHaveAttribute("href", "/session/demo-chat?conn=%40west");
+  await expect(
+    page
+      .getByRole("link", { name: /demo-chat/ })
+      .filter({ hasNotText: "West duplicate" }),
+  ).toHaveAttribute("href", "/session/demo-chat?conn=%40local");
+  await page.getByRole("link", { name: "Projects view", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: /West project/ }),
+  ).toHaveAttribute("href", "/project/demo?conn=%40west");
+  await expect(
+    page.getByRole("link", { name: /Demo project/ }),
+  ).toHaveAttribute("href", "/project/demo?conn=%40local");
+  await page.getByRole("link", { name: /West project/ }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("West project");
+  await page.getByRole("link", { name: "Projects view", exact: true }).click();
+  await expect(page.getByRole("link", { name: /Demo project/ })).toBeVisible();
+  expect(projectReads).toBe(1);
+  expect(westVersionReads).toBe(1);
+
+  projectName = "West updated";
+  await page.clock.fastForward(6 * 60_000);
+  await expect(page.getByRole("link", { name: /West updated/ })).toBeVisible();
+  expect(projectReads).toBe(2);
+  expect(westVersionReads).toBe(1);
+
+  await page.goto("/project/demo");
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("Demo project");
+  await page.goto("/project/demo?conn=%40west");
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("West updated");
+  await page.goto("/project/demo?connection=%40west");
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("West updated");
+  alias = "west-demo";
+  await page.goto("/project/west-demo");
+  await expect(
+    page.getByRole("combobox", { name: "Select project" }),
+  ).toHaveText("West updated");
+  await page.goto("/account/west-account");
+  await expect(
+    page.getByRole("article", { name: "West account" }),
+  ).toBeVisible();
+
+  const previousVersionReads = westVersionReads;
+  let releaseVersion!: () => void;
+  pendingWestVersion = new Promise<void>((resolve) => {
+    releaseVersion = resolve;
+  });
+  await page.goto("/session/demo-chat?conn=%40local");
+  const panel = page.getByRole("complementary", { name: "Session list" });
+  const filter = panel.getByRole("combobox", { name: "Connection" });
+  const localChat = panel.getByRole("link", {
+    name: "demo-chat",
+    exact: false,
+  });
+  const westChat = panel.getByRole("link", { name: /West chat/ });
+  await expect(filter).toHaveText("All");
+  await expect(filter.getByText("All", { exact: true })).toHaveCSS(
+    "font-family",
+    /monospace/,
+  );
+  await expect(panel.getByText("west", { exact: true })).toBeVisible();
+  const plugIcon = filter.locator('[data-icon="plug"]');
+  await expect(plugIcon).toBeVisible();
+  await expect(
+    localChat.filter({ hasNotText: "West duplicate" }),
+  ).toBeVisible();
+  await expect(westChat).toBeVisible();
+  const localOption = page.getByRole("option", { name: "local", exact: true });
+  const westOption = page.getByRole("option", { name: "west", exact: true });
+  try {
+    await expect.poll(() => westVersionReads).toBe(previousVersionReads + 1);
+    await filter.click();
+    await expect(
+      westOption.locator("[data-connection-icon-pending]"),
+    ).toBeVisible();
+    await expect(
+      westOption.locator('[data-icon="connection-gateway"]'),
+    ).toHaveCount(0);
+  } finally {
+    releaseVersion();
+  }
+  await expect(westOption.getByText("west", { exact: true })).toHaveCSS(
+    "font-family",
+    /monospace/,
+  );
+  await expect(
+    localOption.locator('[data-icon="connection-docker"]'),
+  ).toBeVisible();
+  await expect(
+    westOption.locator('[data-icon="connection-kubernetes"]'),
+  ).toBeVisible();
+  await westOption.click();
+  await expect(filter).toHaveText("west");
+  await expect(plugIcon).toBeVisible();
+  await expect(
+    localChat.filter({ hasNotText: "West duplicate" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(westChat).toBeVisible();
+  await expect(page).toHaveURL(/\/session\/demo-chat\?conn=%40local$/);
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toBeVisible();
+  await filter.click();
+  await expect(
+    westOption.locator('[data-icon="connection-kubernetes"]'),
+  ).toBeVisible();
+  expect(westVersionReads).toBe(previousVersionReads + 1);
+  await page.getByRole("option", { name: "All", exact: true }).click();
+  await expect(
+    localChat.filter({ hasNotText: "West duplicate" }),
+  ).toBeVisible();
+
+  await filter.click();
+  await westOption.click();
+  await panel.getByRole("button", { name: "Session panel options" }).click();
+  await page
+    .getByRole("menuitem", { name: "Add session", exact: true })
+    .click();
+  const create = page.getByRole("dialog", { name: "Add session", exact: true });
+  const connectionSelect = create.getByRole("combobox", { name: "Connection" });
+  const projectSelect = create.getByRole("combobox", { name: "Project" });
+  const accountSelect = create.getByRole("combobox", { name: "Account" });
+  const title = create.getByRole("textbox", { name: "Title" });
+  const confirm = create.getByRole("button", { name: "Confirm", exact: true });
+  await expect(connectionSelect).toHaveText("west");
+  await expect(
+    connectionSelect.locator('[data-icon="connection-kubernetes"]'),
+  ).toBeVisible();
+  await expect(projectSelect).toHaveText("West updated");
+  const marks = create.locator("[data-form-required]");
+  await expect(marks).toHaveCount(3);
+  await expect(marks.first()).toHaveCSS("color", "rgb(153, 52, 62)");
+  await expect(
+    create
+      .getByText("Connection", { exact: true })
+      .filter({ has: page.locator("[data-form-required]") }),
+  ).toBeVisible();
+  await expect(create.locator(".card-heading")).toHaveCSS("height", "24px");
+  await expect(
+    create.getByRole("button", { name: "Close", exact: true }),
+  ).toHaveCSS("width", "40px");
+  await title.fill("Created on West");
+  await accountSelect.click();
+  await page.getByRole("option", { name: "West account west-account" }).click();
+  await expect(confirm).toBeEnabled();
+  await connectionSelect.click();
+  await localOption.click();
+  await expect(projectSelect).toHaveText("Demo project");
+  await expect(accountSelect).toContainText("Choose an account");
+  await expect(confirm).toBeDisabled();
+  await expect(title).toHaveValue("Created on West");
+  await connectionSelect.click();
+  await westOption.click();
+  await accountSelect.click();
+  await page.getByRole("option", { name: "West account west-account" }).click();
+  const created = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `${remote}/cxz.SessionService/Add` &&
+      response.ok(),
+  );
+  await confirm.click();
+  await created;
+  await expect(page).toHaveURL(/\/session\/west-created$/);
+  await expect(localChat.filter({ hasNotText: "West duplicate" })).toHaveCount(
+    0,
+  );
+  expect(westVersionReads).toBe(previousVersionReads + 1);
 });

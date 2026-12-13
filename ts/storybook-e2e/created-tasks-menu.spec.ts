@@ -127,10 +127,7 @@ test("WorkSummary opens created Tasks above the trigger without shifting the con
     .getByRole("menu", menuName)
     .locator('a[role="menuitem"]')
     .first();
-  await expect(link).toHaveAttribute(
-    "href",
-    "/c/@local/project/workspace/task/task-4",
-  );
+  await expect(link).toHaveAttribute("href", "/project/workspace/task/task-4");
   await link.click();
   await expect(page.getByRole("menu", menuName)).toHaveCount(0);
   await expect(

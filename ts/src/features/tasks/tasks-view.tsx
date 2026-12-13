@@ -10,7 +10,7 @@ import type { Project } from "#gen/cxz/project_pb";
 import type { Session } from "#gen/cxz/session_pb";
 import type { Task } from "#gen/cxz/task_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
-import { ProjectPicker } from "#src/shared/components/project-picker.tsx";
+import { WorkspaceProjectPicker } from "#src/shared/components/project-picker.tsx";
 import { SessionPicker } from "#src/shared/components/session-picker.tsx";
 import { useProjectTasks } from "./task-catalog";
 import { TaskTable } from "./task-table";
@@ -58,7 +58,10 @@ export function TasksView({
   projectsLoading?: boolean;
   sessionsLoading?: boolean;
   selection: TaskSelection;
-  select: (value: TaskSelection, options?: { replace?: boolean }) => void;
+  select: (
+    value: TaskSelection,
+    options?: { replace?: boolean; connection?: string },
+  ) => void;
 }) {
   const resolved = useProject(c, projects, selection.project);
   const needsProject =
@@ -185,18 +188,19 @@ export function TasksView({
             </>
           }
         >
-          <ProjectPicker
+          <WorkspaceProjectPicker
             projects={projects}
             value={projectId}
             loading={projectsLoading}
-            choose={(project) => {
+            choose={(project, connection) => {
               setAdding(false);
-              select({
-                project: resourceHandle(
-                  projects.find((p) => projectUUID(p) === project)!,
-                ),
-                ...(needsProject ? { task: selection.task } : {}),
-              });
+              select(
+                {
+                  project: resourceHandle(project),
+                  ...(needsProject ? { task: selection.task } : {}),
+                },
+                { connection },
+              );
             }}
           />
           <SessionPicker
