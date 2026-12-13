@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/session"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -180,7 +180,7 @@ func (_u *SessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(session.Table, session.Columns, sqlgraph.NewFieldSpec(session.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsession.Table, entsession.Columns, sqlgraph.NewFieldSpec(entsession.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -189,64 +189,64 @@ func (_u *SessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(session.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsession.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldAlias); ok {
-		_spec.SetField(session.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldAlias); ok {
+		_spec.SetField(entsession.FieldAlias, field.TypeString, e)
 	}
 	if _u.mutation.AliasCleared() {
-		_spec.ClearField(session.FieldAlias, field.TypeString)
+		_spec.ClearField(entsession.FieldAlias, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(session.FieldName, field.TypeString, value)
+		_spec.SetField(entsession.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldName); ok {
-		_spec.SetField(session.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldName); ok {
+		_spec.SetField(entsession.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(session.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsession.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldDesc); ok {
-		_spec.SetField(session.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDesc); ok {
+		_spec.SetField(entsession.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(session.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldDateUpdated); ok {
-		_spec.SetField(session.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDateUpdated); ok {
+		_spec.SetField(entsession.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(session.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldDateErased); ok {
-		_spec.SetField(session.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDateErased); ok {
+		_spec.SetField(entsession.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(session.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsession.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(session.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsession.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := session.ValueScanner.Status.Value(value)
+		vv, err := entsession.ValueScanner.Status.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(session.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entsession.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldStatus); ok {
-		_spec.SetField(session.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldStatus); ok {
+		_spec.SetField(entsession.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(session.FieldStatus, field.TypeJson)
+		_spec.ClearField(entsession.FieldStatus, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{session.Label}
+			err = &NotFoundError{entsession.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -428,7 +428,7 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(session.Table, session.Columns, sqlgraph.NewFieldSpec(session.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsession.Table, entsession.Columns, sqlgraph.NewFieldSpec(entsession.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Session.id" for update`)}
@@ -436,12 +436,12 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, session.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsession.FieldId)
 		for _, f := range fields {
-			if !session.ValidColumn(f) {
+			if !entsession.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != session.FieldId {
+			if f != entsession.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -454,59 +454,59 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(session.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsession.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldAlias); ok {
-		_spec.SetField(session.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldAlias); ok {
+		_spec.SetField(entsession.FieldAlias, field.TypeString, e)
 	}
 	if _u.mutation.AliasCleared() {
-		_spec.ClearField(session.FieldAlias, field.TypeString)
+		_spec.ClearField(entsession.FieldAlias, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(session.FieldName, field.TypeString, value)
+		_spec.SetField(entsession.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldName); ok {
-		_spec.SetField(session.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldName); ok {
+		_spec.SetField(entsession.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(session.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsession.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldDesc); ok {
-		_spec.SetField(session.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDesc); ok {
+		_spec.SetField(entsession.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(session.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldDateUpdated); ok {
-		_spec.SetField(session.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDateUpdated); ok {
+		_spec.SetField(entsession.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(session.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldDateErased); ok {
-		_spec.SetField(session.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDateErased); ok {
+		_spec.SetField(entsession.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(session.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsession.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(session.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsession.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := session.ValueScanner.Status.Value(value)
+		vv, err := entsession.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(session.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entsession.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(session.FieldStatus); ok {
-		_spec.SetField(session.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldStatus); ok {
+		_spec.SetField(entsession.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(session.FieldStatus, field.TypeJson)
+		_spec.ClearField(entsession.FieldStatus, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Session{config: _u.config}
@@ -514,7 +514,7 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{session.Label}
+			err = &NotFoundError{entsession.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

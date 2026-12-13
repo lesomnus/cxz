@@ -8,10 +8,8 @@ import (
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	project "github.com/lesomnus/cxz/internal/ent/project"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -24,6 +22,10 @@ import (
 	uuid "uuid"
 )
 
+import (
+	entProject "github.com/lesomnus/cxz/internal/ent/project"
+)
+
 type ProjectServiceServer struct {
 	Store
 
@@ -34,11 +36,14 @@ type ProjectServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewProjectServiceServer(db *ent.Client, opts ...Option) resource.ProjectServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return ProjectServiceServer{Store: s.Store}
 }
@@ -54,7 +59,7 @@ func ProjectNarrow(ctx context.Context, scope Scope, p predicate.Project) (predi
 	ps := make([]predicate.Project, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, project.DateErasedIsNil())
+	ps = append(ps, entProject.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -74,7 +79,7 @@ func ProjectNarrow(ctx context.Context, scope Scope, p predicate.Project) (predi
 	case 1:
 		return ps[0], nil
 	default:
-		return project.And(ps...), nil
+		return entProject.And(ps...), nil
 	}
 }
 
@@ -129,7 +134,7 @@ func (st ProjectServiceServer) create(ctx context.Context, req *resource.Project
 	q.SetConfig(req.GetConfig())
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -140,7 +145,10 @@ func (st ProjectServiceServer) create(ctx context.Context, req *resource.Project
 }
 
 func (s ProjectServiceServer) Add(ctx context.Context, req *resource.ProjectAddRequest) (*resource.Project, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +163,7 @@ func (s ProjectServiceServer) Add(ctx context.Context, req *resource.ProjectAddR
 	}
 
 	var stored *ent.Project
-	if snapshotOptions(s.Rec, resource.ProjectService_Add_FullMethodName).Value {
+	if s.images(resource.ProjectService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -181,10 +189,11 @@ func (s ProjectServiceServer) Add(ctx context.Context, req *resource.ProjectAddR
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.ProjectService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.Project",
+		By:     resource.ProjectService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -238,7 +247,9 @@ func (s ProjectServiceServer) Get(ctx context.Context, req *resource.ProjectGetR
 	}
 
 	q := s.Db.Project.Query().Where(p)
-	ProjectSelectInit(q, req.GetSelect())
+	if err := ProjectSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -251,66 +262,77 @@ func (s ProjectServiceServer) Get(ctx context.Context, req *resource.ProjectGetR
 }
 
 func selectProjectKey(q *ent.ProjectQuery) {
-	q.Select(project.FieldId)
+	q.Select(entProject.FieldId)
 }
 
 func ProjectSelectedFields(m *resource.ProjectSelect) []string {
 	if m.GetAll() {
-		return project.Columns
+		return entProject.Columns
 	}
 
-	vs := make([]string, 0, len(project.Columns))
+	vs := make([]string, 0, len(entProject.Columns))
 	{
-		vs = append(vs, project.FieldId)
+		vs = append(vs, entProject.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, project.FieldAlias)
+		vs = append(vs, entProject.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, project.FieldName)
+		vs = append(vs, entProject.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, project.FieldDesc)
+		vs = append(vs, entProject.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, project.FieldLabels)
+		vs = append(vs, entProject.FieldLabels)
 	}
 	if m.GetWorkspace() {
-		vs = append(vs, project.FieldWorkspace)
+		vs = append(vs, entProject.FieldWorkspace)
 	}
 	if m.GetConfig() {
-		vs = append(vs, project.FieldConfig)
+		vs = append(vs, entProject.FieldConfig)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, project.FieldDateUpdated)
+		vs = append(vs, entProject.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, project.FieldDateErased)
+		vs = append(vs, entProject.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, project.FieldDateCreated)
+		vs = append(vs, entProject.FieldDateCreated)
 	}
 	if m.GetStatus() {
-		vs = append(vs, project.FieldStatus)
+		vs = append(vs, entProject.FieldStatus)
 	}
 
 	return vs
 }
 
-func ProjectSelect(q *ent.ProjectQuery, m *resource.ProjectSelect) {
+// ProjectSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func ProjectSelect(ctx context.Context, scope Scope, q *ent.ProjectQuery, m *resource.ProjectSelect) error {
 	if !m.GetAll() {
 		fields := ProjectSelectedFields(m)
 		q.Select(fields...)
 	}
+	return nil
 }
 
-func ProjectSelectInit(q *ent.ProjectQuery, m *resource.ProjectSelect) {
+// ProjectSelectInit is [ProjectSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func ProjectSelectInit(ctx context.Context, scope Scope, q *ent.ProjectQuery, m *resource.ProjectSelect) error {
 	if m != nil {
-		ProjectSelect(q, m)
+		return ProjectSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s ProjectServiceServer) Patch(ctx context.Context, req *resource.ProjectPatchRequest) (*resource.Project, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(projectOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -357,9 +379,12 @@ func ProjectGetKey(ctx context.Context, db *ent.Client, ref *resource.ProjectRef
 var projectOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_project_proto, "Project")
 
 var projectPatchColumns = entpatch.Columns{
-	1: project.FieldId, 4: project.FieldAlias, 5: project.FieldName, 6: project.FieldDesc, 7: project.FieldLabels, 8: project.FieldWorkspace, 9: project.FieldConfig, 13: project.FieldDateUpdated, 14: project.FieldDateErased, 15: project.FieldDateCreated, 16: project.FieldStatus}
+	1: entProject.FieldId, 4: entProject.FieldAlias, 5: entProject.FieldName, 6: entProject.FieldDesc, 7: entProject.FieldLabels, 8: entProject.FieldWorkspace, 9: entProject.FieldConfig, 13: entProject.FieldDateUpdated, 14: entProject.FieldDateErased, 15: entProject.FieldDateCreated, 16: entProject.FieldStatus}
 
 func (s ProjectServiceServer) Apply(ctx context.Context, req *resource.ProjectApplyRequest) (*resource.Project, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
@@ -377,6 +402,14 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, projectPatchColumns, s.Db.Dialect())
@@ -387,7 +420,7 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -402,13 +435,13 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 	}
 	at := &resource.ProjectRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, project.IdEQ(k))
+	p, err := s.narrow(ctx, entProject.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.Project
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -477,7 +510,8 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Project",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -494,6 +528,9 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 }
 
 func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRef) (*resource.ProjectEraseResponse, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	p, err := ProjectPick(req)
 	if err != nil {
 		return nil, err
@@ -503,7 +540,7 @@ func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRe
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -514,14 +551,14 @@ func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRe
 
 	var k any
 	var previous *resource.Project
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.ProjectService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.ProjectService_Erase_FullMethodName)
 		var v *ent.Project
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Project.Query().Where(p).Select(project.FieldId).Only(ctx)
+			v, err = st.Db.Project.Query().Where(p).Select(entProject.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -534,7 +571,7 @@ func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRe
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = project.And(p, project.IdEQ(v.Id))
+		p = entProject.And(p, entProject.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -546,7 +583,8 @@ func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRe
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Project",
 			By:       resource.ProjectService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -578,7 +616,7 @@ func ProjectPick(req *resource.ProjectRef) (predicate.Project, error) {
 		return nil, err
 	}
 
-	return project.And(project.DateErasedIsNil(), p), nil
+	return entProject.And(entProject.DateErasedIsNil(), p), nil
 }
 
 func pickProject(req *resource.ProjectRef) (predicate.Project, error) {
@@ -587,12 +625,12 @@ func pickProject(req *resource.ProjectRef) (predicate.Project, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return project.IdEQ(v), nil
+			return entProject.IdEQ(v), nil
 		}
 	case resource.ProjectRef_Alias_case:
-		return project.AliasEQ(req.GetAlias()), nil
+		return entProject.AliasEQ(req.GetAlias()), nil
 	case resource.ProjectRef_Workspace_case:
-		return project.WorkspaceEQ(req.GetWorkspace()), nil
+		return entProject.WorkspaceEQ(req.GetWorkspace()), nil
 	case resource.ProjectRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Project")
 	default:

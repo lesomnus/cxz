@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -210,11 +210,11 @@ func (_c *AuthBindingCreate) sqlSave(ctx context.Context) (*AuthBinding, error) 
 func (_c *AuthBindingCreate) createSpec() (*AuthBinding, *sqlgraph.CreateSpec) {
 	var (
 		_node = &AuthBinding{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(authbinding.Table, sqlgraph.NewFieldSpec(authbinding.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entauthbinding.Table, sqlgraph.NewFieldSpec(entauthbinding.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &AuthBinding{config: _c.config}
-		_spec.Returning = authbinding.Columns
+		_spec.Returning = entauthbinding.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -229,42 +229,42 @@ func (_c *AuthBindingCreate) createSpec() (*AuthBinding, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.BindingId(); ok {
-		_spec.SetField(authbinding.FieldBindingId, field.TypeString, value)
+		_spec.SetField(entauthbinding.FieldBindingId, field.TypeString, value)
 		_node.BindingId = value
 	}
 	if value, ok := _c.mutation.AuthBackend(); ok {
-		_spec.SetField(authbinding.FieldAuthBackend, field.TypeString, value)
+		_spec.SetField(entauthbinding.FieldAuthBackend, field.TypeString, value)
 		_node.AuthBackend = value
 	}
 	if value, ok := _c.mutation.Scope(); ok {
-		_spec.SetField(authbinding.FieldScope, field.TypeString, value)
+		_spec.SetField(entauthbinding.FieldScope, field.TypeString, value)
 		_node.Scope = value
 	}
 	if value, ok := _c.mutation.CredentialRef(); ok {
-		_spec.SetField(authbinding.FieldCredentialRef, field.TypeString, value)
+		_spec.SetField(entauthbinding.FieldCredentialRef, field.TypeString, value)
 		_node.CredentialRef = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(authbinding.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(authbinding.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(authbinding.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.AccountIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   authbinding.AccountTable,
-			Columns: []string{authbinding.AccountColumn},
+			Table:   entauthbinding.AccountTable,
+			Columns: []string{entauthbinding.AccountColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(account.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entaccount.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -277,11 +277,11 @@ func (_c *AuthBindingCreate) createSpec() (*AuthBinding, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   authbinding.ProjectTable,
-			Columns: []string{authbinding.ProjectColumn},
+			Table:   entauthbinding.ProjectTable,
+			Columns: []string{entauthbinding.ProjectColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

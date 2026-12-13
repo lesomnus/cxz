@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 )
 
 // ProjectDelete is the builder for deleting a Project entity.
@@ -40,7 +41,7 @@ func (_d *ProjectDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *ProjectDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(project.Table, sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entproject.Table, sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *ProjectDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{project.Label}
+		return &NotFoundError{entproject.Label}
 	default:
 		return nil
 	}

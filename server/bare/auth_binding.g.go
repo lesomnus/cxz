@@ -7,13 +7,9 @@ import (
 	context "context"
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	account "github.com/lesomnus/cxz/internal/ent/account"
-	authbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	project "github.com/lesomnus/cxz/internal/ent/project"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -27,6 +23,10 @@ import (
 	uuid "uuid"
 )
 
+import (
+	entAuthBinding "github.com/lesomnus/cxz/internal/ent/authbinding"
+)
+
 type AuthBindingServiceServer struct {
 	Store
 
@@ -37,11 +37,14 @@ type AuthBindingServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewAuthBindingServiceServer(db *ent.Client, opts ...Option) resource.AuthBindingServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return AuthBindingServiceServer{Store: s.Store}
 }
@@ -57,7 +60,7 @@ func AuthBindingNarrow(ctx context.Context, scope Scope, p predicate.AuthBinding
 	ps := make([]predicate.AuthBinding, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, authbinding.DateErasedIsNil())
+	ps = append(ps, entAuthBinding.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -77,7 +80,7 @@ func AuthBindingNarrow(ctx context.Context, scope Scope, p predicate.AuthBinding
 	case 1:
 		return ps[0], nil
 	default:
-		return authbinding.And(ps...), nil
+		return entAuthBinding.And(ps...), nil
 	}
 }
 
@@ -175,7 +178,7 @@ func (st AuthBindingServiceServer) create(ctx context.Context, req *resource.Aut
 	q.SetCredentialRef(req.GetCredentialRef())
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -183,7 +186,10 @@ func (st AuthBindingServiceServer) create(ctx context.Context, req *resource.Aut
 }
 
 func (s AuthBindingServiceServer) Add(ctx context.Context, req *resource.AuthBindingAddRequest) (*resource.AuthBinding, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +204,7 @@ func (s AuthBindingServiceServer) Add(ctx context.Context, req *resource.AuthBin
 	}
 
 	var stored *ent.AuthBinding
-	if snapshotOptions(s.Rec, resource.AuthBindingService_Add_FullMethodName).Value {
+	if s.images(resource.AuthBindingService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -224,10 +230,11 @@ func (s AuthBindingServiceServer) Add(ctx context.Context, req *resource.AuthBin
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.AuthBindingService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.AuthBinding",
+		By:     resource.AuthBindingService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -281,7 +288,9 @@ func (s AuthBindingServiceServer) Get(ctx context.Context, req *resource.AuthBin
 	}
 
 	q := s.Db.AuthBinding.Query().Where(p)
-	AuthBindingSelectInit(q, req.GetSelect())
+	if err := AuthBindingSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -294,69 +303,98 @@ func (s AuthBindingServiceServer) Get(ctx context.Context, req *resource.AuthBin
 }
 
 func selectAuthBindingKey(q *ent.AuthBindingQuery) {
-	q.Select(authbinding.FieldId)
+	q.Select(entAuthBinding.FieldId)
 }
 
 func AuthBindingSelectedFields(m *resource.AuthBindingSelect) []string {
 	if m.GetAll() {
-		return authbinding.Columns
+		return entAuthBinding.Columns
 	}
 
-	vs := make([]string, 0, len(authbinding.Columns))
+	vs := make([]string, 0, len(entAuthBinding.Columns))
 	{
-		vs = append(vs, authbinding.FieldId)
+		vs = append(vs, entAuthBinding.FieldId)
 	}
 	if m.GetBindingId() {
-		vs = append(vs, authbinding.FieldBindingId)
+		vs = append(vs, entAuthBinding.FieldBindingId)
 	}
 	if m.GetAuthBackend() {
-		vs = append(vs, authbinding.FieldAuthBackend)
+		vs = append(vs, entAuthBinding.FieldAuthBackend)
 	}
 	if m.GetScope() {
-		vs = append(vs, authbinding.FieldScope)
+		vs = append(vs, entAuthBinding.FieldScope)
 	}
 	if m.GetCredentialRef() {
-		vs = append(vs, authbinding.FieldCredentialRef)
+		vs = append(vs, entAuthBinding.FieldCredentialRef)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, authbinding.FieldDateUpdated)
+		vs = append(vs, entAuthBinding.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, authbinding.FieldDateErased)
+		vs = append(vs, entAuthBinding.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, authbinding.FieldDateCreated)
+		vs = append(vs, entAuthBinding.FieldDateCreated)
 	}
 
 	return vs
 }
 
-func AuthBindingSelect(q *ent.AuthBindingQuery, m *resource.AuthBindingSelect) {
+// AuthBindingSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func AuthBindingSelect(ctx context.Context, scope Scope, q *ent.AuthBindingQuery, m *resource.AuthBindingSelect) error {
 	if !m.GetAll() {
 		fields := AuthBindingSelectedFields(m)
 		q.Select(fields...)
 	}
 	if m.HasAccount() {
+		p, err := AccountNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithAccount(func(q *ent.AccountQuery) {
-			q.Where(account.DateErasedIsNil())
-			AccountSelect(q, m.GetAccount())
+			if p != nil {
+				q.Where(p)
+			}
+			err = AccountSelect(ctx, scope, q, m.GetAccount())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasProject() {
+		p, err := ProjectNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithProject(func(q *ent.ProjectQuery) {
-			q.Where(project.DateErasedIsNil())
-			ProjectSelect(q, m.GetProject())
+			if p != nil {
+				q.Where(p)
+			}
+			err = ProjectSelect(ctx, scope, q, m.GetProject())
 		})
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
-func AuthBindingSelectInit(q *ent.AuthBindingQuery, m *resource.AuthBindingSelect) {
+// AuthBindingSelectInit is [AuthBindingSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func AuthBindingSelectInit(ctx context.Context, scope Scope, q *ent.AuthBindingQuery, m *resource.AuthBindingSelect) error {
 	if m != nil {
-		AuthBindingSelect(q, m)
+		return AuthBindingSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s AuthBindingServiceServer) Patch(ctx context.Context, req *resource.AuthBindingPatchRequest) (*resource.AuthBinding, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(authBindingOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -403,9 +441,12 @@ func AuthBindingGetKey(ctx context.Context, db *ent.Client, ref *resource.AuthBi
 var authBindingOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_auth_binding_proto, "AuthBinding")
 
 var authBindingPatchColumns = entpatch.Columns{
-	1: authbinding.FieldId, 16: authbinding.FieldBindingId, 8: authbinding.AccountColumn, 9: authbinding.ProjectColumn, 10: authbinding.FieldAuthBackend, 11: authbinding.FieldScope, 12: authbinding.FieldCredentialRef, 13: authbinding.FieldDateUpdated, 14: authbinding.FieldDateErased, 15: authbinding.FieldDateCreated}
+	1: entAuthBinding.FieldId, 16: entAuthBinding.FieldBindingId, 8: entAuthBinding.AccountColumn, 9: entAuthBinding.ProjectColumn, 10: entAuthBinding.FieldAuthBackend, 11: entAuthBinding.FieldScope, 12: entAuthBinding.FieldCredentialRef, 13: entAuthBinding.FieldDateUpdated, 14: entAuthBinding.FieldDateErased, 15: entAuthBinding.FieldDateCreated}
 
 func (s AuthBindingServiceServer) Apply(ctx context.Context, req *resource.AuthBindingApplyRequest) (*resource.AuthBinding, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
@@ -423,6 +464,14 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, authBindingPatchColumns, s.Db.Dialect())
@@ -433,7 +482,7 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -448,13 +497,13 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 	}
 	at := &resource.AuthBindingRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, authbinding.IdEQ(k))
+	p, err := s.narrow(ctx, entAuthBinding.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.AuthBinding
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -523,7 +572,8 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.AuthBinding",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -540,6 +590,9 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 }
 
 func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthBindingRef) (*resource.AuthBindingEraseResponse, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	p, err := AuthBindingPick(req)
 	if err != nil {
 		return nil, err
@@ -549,7 +602,7 @@ func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthB
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -560,14 +613,14 @@ func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthB
 
 	var k any
 	var previous *resource.AuthBinding
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.AuthBindingService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.AuthBindingService_Erase_FullMethodName)
 		var v *ent.AuthBinding
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.AuthBinding.Query().Where(p).Select(authbinding.FieldId).Only(ctx)
+			v, err = st.Db.AuthBinding.Query().Where(p).Select(entAuthBinding.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -580,7 +633,7 @@ func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthB
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = authbinding.And(p, authbinding.IdEQ(v.Id))
+		p = entAuthBinding.And(p, entAuthBinding.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -592,7 +645,8 @@ func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthB
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.AuthBinding",
 			By:       resource.AuthBindingService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -624,7 +678,7 @@ func AuthBindingPick(req *resource.AuthBindingRef) (predicate.AuthBinding, error
 		return nil, err
 	}
 
-	return authbinding.And(authbinding.DateErasedIsNil(), p), nil
+	return entAuthBinding.And(entAuthBinding.DateErasedIsNil(), p), nil
 }
 
 func pickAuthBinding(req *resource.AuthBindingRef) (predicate.AuthBinding, error) {
@@ -633,10 +687,10 @@ func pickAuthBinding(req *resource.AuthBindingRef) (predicate.AuthBinding, error
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return authbinding.IdEQ(v), nil
+			return entAuthBinding.IdEQ(v), nil
 		}
 	case resource.AuthBindingRef_BindingId_case:
-		return authbinding.BindingIdEQ(req.GetBindingId()), nil
+		return entAuthBinding.BindingIdEQ(req.GetBindingId()), nil
 	case resource.AuthBindingRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: AuthBinding")
 	default:

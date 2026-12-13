@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/skill"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -144,7 +144,7 @@ func (_u *SkillUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *SkillUpd
 }
 
 func (_u *SkillUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(skill.Table, skill.Columns, sqlgraph.NewFieldSpec(skill.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entskill.Table, entskill.Columns, sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -153,45 +153,45 @@ func (_u *SkillUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(skill.FieldDesc, field.TypeString, value)
+		_spec.SetField(entskill.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDesc); ok {
-		_spec.SetField(skill.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDesc); ok {
+		_spec.SetField(entskill.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(skill.FieldDigest, field.TypeString, value)
+		_spec.SetField(entskill.FieldDigest, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDigest); ok {
-		_spec.SetField(skill.FieldDigest, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDigest); ok {
+		_spec.SetField(entskill.FieldDigest, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
-		_spec.SetField(skill.FieldEnabled, field.TypeBool, value)
+		_spec.SetField(entskill.FieldEnabled, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldEnabled); ok {
-		_spec.SetField(skill.FieldEnabled, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldEnabled); ok {
+		_spec.SetField(entskill.FieldEnabled, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(skill.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDateUpdated); ok {
-		_spec.SetField(skill.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDateUpdated); ok {
+		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(skill.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDateErased); ok {
-		_spec.SetField(skill.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDateErased); ok {
+		_spec.SetField(entskill.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(skill.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entskill.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(skill.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entskill.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{skill.Label}
+			err = &NotFoundError{entskill.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -338,7 +338,7 @@ func (_u *SkillUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Skill
 }
 
 func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error) {
-	_spec := sqlgraph.NewUpdateSpec(skill.Table, skill.Columns, sqlgraph.NewFieldSpec(skill.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entskill.Table, entskill.Columns, sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Skill.id" for update`)}
@@ -346,12 +346,12 @@ func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error)
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, skill.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entskill.FieldId)
 		for _, f := range fields {
-			if !skill.ValidColumn(f) {
+			if !entskill.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != skill.FieldId {
+			if f != entskill.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -364,40 +364,40 @@ func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error)
 		}
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(skill.FieldDesc, field.TypeString, value)
+		_spec.SetField(entskill.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDesc); ok {
-		_spec.SetField(skill.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDesc); ok {
+		_spec.SetField(entskill.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(skill.FieldDigest, field.TypeString, value)
+		_spec.SetField(entskill.FieldDigest, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDigest); ok {
-		_spec.SetField(skill.FieldDigest, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDigest); ok {
+		_spec.SetField(entskill.FieldDigest, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
-		_spec.SetField(skill.FieldEnabled, field.TypeBool, value)
+		_spec.SetField(entskill.FieldEnabled, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldEnabled); ok {
-		_spec.SetField(skill.FieldEnabled, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldEnabled); ok {
+		_spec.SetField(entskill.FieldEnabled, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(skill.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDateUpdated); ok {
-		_spec.SetField(skill.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDateUpdated); ok {
+		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(skill.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entskill.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skill.FieldDateErased); ok {
-		_spec.SetField(skill.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDateErased); ok {
+		_spec.SetField(entskill.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(skill.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entskill.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(skill.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entskill.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Skill{config: _u.config}
@@ -405,7 +405,7 @@ func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error)
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{skill.Label}
+			err = &NotFoundError{entskill.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

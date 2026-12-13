@@ -9,10 +9,10 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/skill"
-	"github.com/lesomnus/cxz/internal/ent/skillactivation"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -23,7 +23,7 @@ import (
 type SkillActivationQuery struct {
 	config
 	ctx         *QueryContext
-	order       []skillactivation.OrderOption
+	order       []entskillactivation.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.SkillActivation
 	withSkill   *SkillQuery
@@ -61,7 +61,7 @@ func (_q *SkillActivationQuery) Unique(unique bool) *SkillActivationQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SkillActivationQuery) Order(o ...skillactivation.OrderOption) *SkillActivationQuery {
+func (_q *SkillActivationQuery) Order(o ...entskillactivation.OrderOption) *SkillActivationQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -78,9 +78,9 @@ func (_q *SkillActivationQuery) QuerySkill() *SkillQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(skillactivation.Table, skillactivation.FieldId, selector),
-			sqlgraph.To(skill.Table, skill.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, skillactivation.SkillTable, skillactivation.SkillColumn),
+			sqlgraph.From(entskillactivation.Table, entskillactivation.FieldId, selector),
+			sqlgraph.To(entskill.Table, entskill.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entskillactivation.SkillTable, entskillactivation.SkillColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -100,9 +100,9 @@ func (_q *SkillActivationQuery) QueryProject() *ProjectQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(skillactivation.Table, skillactivation.FieldId, selector),
-			sqlgraph.To(project.Table, project.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, skillactivation.ProjectTable, skillactivation.ProjectColumn),
+			sqlgraph.From(entskillactivation.Table, entskillactivation.FieldId, selector),
+			sqlgraph.To(entproject.Table, entproject.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entskillactivation.ProjectTable, entskillactivation.ProjectColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -122,9 +122,9 @@ func (_q *SkillActivationQuery) QuerySession() *SessionQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(skillactivation.Table, skillactivation.FieldId, selector),
-			sqlgraph.To(session.Table, session.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, skillactivation.SessionTable, skillactivation.SessionColumn),
+			sqlgraph.From(entskillactivation.Table, entskillactivation.FieldId, selector),
+			sqlgraph.To(entsession.Table, entsession.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entskillactivation.SessionTable, entskillactivation.SessionColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -140,7 +140,7 @@ func (_q *SkillActivationQuery) First(ctx context.Context) (*SkillActivation, er
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{skillactivation.Label}
+		return nil, &NotFoundError{entskillactivation.Label}
 	}
 	return nodes[0], nil
 }
@@ -162,7 +162,7 @@ func (_q *SkillActivationQuery) FirstId(ctx context.Context) (id uuid.UUID, err 
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{skillactivation.Label}
+		err = &NotFoundError{entskillactivation.Label}
 		return
 	}
 	return ids[0], nil
@@ -189,9 +189,9 @@ func (_q *SkillActivationQuery) Only(ctx context.Context) (*SkillActivation, err
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{skillactivation.Label}
+		return nil, &NotFoundError{entskillactivation.Label}
 	default:
-		return nil, &NotSingularError{skillactivation.Label}
+		return nil, &NotSingularError{entskillactivation.Label}
 	}
 }
 
@@ -216,9 +216,9 @@ func (_q *SkillActivationQuery) OnlyId(ctx context.Context) (id uuid.UUID, err e
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{skillactivation.Label}
+		err = &NotFoundError{entskillactivation.Label}
 	default:
-		err = &NotSingularError{skillactivation.Label}
+		err = &NotSingularError{entskillactivation.Label}
 	}
 	return
 }
@@ -257,7 +257,7 @@ func (_q *SkillActivationQuery) Ids(ctx context.Context) (ids []uuid.UUID, err e
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(skillactivation.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entskillactivation.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -321,7 +321,7 @@ func (_q *SkillActivationQuery) Clone() *SkillActivationQuery {
 	return &SkillActivationQuery{
 		config:      _q.config,
 		ctx:         _q.ctx.Clone(),
-		order:       append([]skillactivation.OrderOption{}, _q.order...),
+		order:       append([]entskillactivation.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.SkillActivation{}, _q.predicates...),
 		withSkill:   _q.withSkill.Clone(),
@@ -378,14 +378,14 @@ func (_q *SkillActivationQuery) WithSession(opts ...func(*SessionQuery)) *SkillA
 //	}
 //
 //	client.SkillActivation.Query().
-//		GroupBy(skillactivation.FieldEnabled).
+//		GroupBy(entskillactivation.FieldEnabled).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SkillActivationQuery) GroupBy(field string, fields ...string) *SkillActivationGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SkillActivationGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = skillactivation.Label
+	grbuild.label = entskillactivation.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -400,12 +400,12 @@ func (_q *SkillActivationQuery) GroupBy(field string, fields ...string) *SkillAc
 //	}
 //
 //	client.SkillActivation.Query().
-//		Select(skillactivation.FieldEnabled).
+//		Select(entskillactivation.FieldEnabled).
 //		Scan(ctx, &v)
 func (_q *SkillActivationQuery) Select(fields ...string) *SkillActivationSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SkillActivationSelect{SkillActivationQuery: _q}
-	sbuild.label = skillactivation.Label
+	sbuild.label = entskillactivation.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -427,7 +427,7 @@ func (_q *SkillActivationQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !skillactivation.ValidColumn(f) {
+		if !entskillactivation.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -506,7 +506,7 @@ func (_q *SkillActivationQuery) loadSkill(ctx context.Context, query *SkillQuery
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(skill.IdIn(ids...))
+	query.Where(entskill.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -535,7 +535,7 @@ func (_q *SkillActivationQuery) loadProject(ctx context.Context, query *ProjectQ
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(project.IdIn(ids...))
+	query.Where(entproject.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -564,7 +564,7 @@ func (_q *SkillActivationQuery) loadSession(ctx context.Context, query *SessionQ
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(session.IdIn(ids...))
+	query.Where(entsession.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -594,7 +594,7 @@ func (_q *SkillActivationQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SkillActivationQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(skillactivation.Table, skillactivation.Columns, sqlgraph.NewFieldSpec(skillactivation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entskillactivation.Table, entskillactivation.Columns, sqlgraph.NewFieldSpec(entskillactivation.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -603,20 +603,20 @@ func (_q *SkillActivationQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, skillactivation.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entskillactivation.FieldId)
 		for i := range fields {
-			if fields[i] != skillactivation.FieldId {
+			if fields[i] != entskillactivation.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withSkill != nil {
-			_spec.Node.AddColumnOnce(skillactivation.FieldSkillId)
+			_spec.Node.AddColumnOnce(entskillactivation.FieldSkillId)
 		}
 		if _q.withProject != nil {
-			_spec.Node.AddColumnOnce(skillactivation.FieldProjectId)
+			_spec.Node.AddColumnOnce(entskillactivation.FieldProjectId)
 		}
 		if _q.withSession != nil {
-			_spec.Node.AddColumnOnce(skillactivation.FieldSessionId)
+			_spec.Node.AddColumnOnce(entskillactivation.FieldSessionId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -644,10 +644,10 @@ func (_q *SkillActivationQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SkillActivationQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(skillactivation.Table)
+	t1 := builder.Table(entskillactivation.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = skillactivation.Columns
+		columns = entskillactivation.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

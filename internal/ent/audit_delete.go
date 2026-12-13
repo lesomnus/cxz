@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/audit"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entaudit "github.com/lesomnus/cxz/internal/ent/audit"
 )
 
 // AuditDelete is the builder for deleting a Audit entity.
@@ -40,7 +41,7 @@ func (_d *AuditDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *AuditDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(audit.Table, sqlgraph.NewFieldSpec(audit.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entaudit.Table, sqlgraph.NewFieldSpec(entaudit.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *AuditDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{audit.Label}
+		return &NotFoundError{entaudit.Label}
 	default:
 		return nil
 	}

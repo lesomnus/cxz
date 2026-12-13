@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
+	entnotificationreceiptrecord "github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type NotificationReceiptRecordQuery struct {
 	config
 	ctx        *QueryContext
-	order      []notificationreceiptrecord.OrderOption
+	order      []entnotificationreceiptrecord.OrderOption
 	inters     []Interceptor
 	predicates []predicate.NotificationReceiptRecord
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *NotificationReceiptRecordQuery) Unique(unique bool) *NotificationRecei
 }
 
 // Order specifies how the records should be ordered.
-func (_q *NotificationReceiptRecordQuery) Order(o ...notificationreceiptrecord.OrderOption) *NotificationReceiptRecordQuery {
+func (_q *NotificationReceiptRecordQuery) Order(o ...entnotificationreceiptrecord.OrderOption) *NotificationReceiptRecordQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *NotificationReceiptRecordQuery) First(ctx context.Context) (*Notificat
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{notificationreceiptrecord.Label}
+		return nil, &NotFoundError{entnotificationreceiptrecord.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *NotificationReceiptRecordQuery) FirstId(ctx context.Context) (id uuid.
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{notificationreceiptrecord.Label}
+		err = &NotFoundError{entnotificationreceiptrecord.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *NotificationReceiptRecordQuery) Only(ctx context.Context) (*Notificati
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{notificationreceiptrecord.Label}
+		return nil, &NotFoundError{entnotificationreceiptrecord.Label}
 	default:
-		return nil, &NotSingularError{notificationreceiptrecord.Label}
+		return nil, &NotSingularError{entnotificationreceiptrecord.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *NotificationReceiptRecordQuery) OnlyId(ctx context.Context) (id uuid.U
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{notificationreceiptrecord.Label}
+		err = &NotFoundError{entnotificationreceiptrecord.Label}
 	default:
-		err = &NotSingularError{notificationreceiptrecord.Label}
+		err = &NotSingularError{entnotificationreceiptrecord.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *NotificationReceiptRecordQuery) Ids(ctx context.Context) (ids []uuid.U
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(notificationreceiptrecord.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entnotificationreceiptrecord.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *NotificationReceiptRecordQuery) Clone() *NotificationReceiptRecordQuer
 	return &NotificationReceiptRecordQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]notificationreceiptrecord.OrderOption{}, _q.order...),
+		order:      append([]entnotificationreceiptrecord.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.NotificationReceiptRecord{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *NotificationReceiptRecordQuery) Clone() *NotificationReceiptRecordQuer
 //	}
 //
 //	client.NotificationReceiptRecord.Query().
-//		GroupBy(notificationreceiptrecord.FieldNotificationId).
+//		GroupBy(entnotificationreceiptrecord.FieldNotificationId).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *NotificationReceiptRecordQuery) GroupBy(field string, fields ...string) *NotificationReceiptRecordGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &NotificationReceiptRecordGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = notificationreceiptrecord.Label
+	grbuild.label = entnotificationreceiptrecord.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *NotificationReceiptRecordQuery) GroupBy(field string, fields ...string
 //	}
 //
 //	client.NotificationReceiptRecord.Query().
-//		Select(notificationreceiptrecord.FieldNotificationId).
+//		Select(entnotificationreceiptrecord.FieldNotificationId).
 //		Scan(ctx, &v)
 func (_q *NotificationReceiptRecordQuery) Select(fields ...string) *NotificationReceiptRecordSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &NotificationReceiptRecordSelect{NotificationReceiptRecordQuery: _q}
-	sbuild.label = notificationreceiptrecord.Label
+	sbuild.label = entnotificationreceiptrecord.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *NotificationReceiptRecordQuery) prepareQuery(ctx context.Context) erro
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !notificationreceiptrecord.ValidColumn(f) {
+		if !entnotificationreceiptrecord.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *NotificationReceiptRecordQuery) sqlCount(ctx context.Context) (int, er
 }
 
 func (_q *NotificationReceiptRecordQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(notificationreceiptrecord.Table, notificationreceiptrecord.Columns, sqlgraph.NewFieldSpec(notificationreceiptrecord.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entnotificationreceiptrecord.Table, entnotificationreceiptrecord.Columns, sqlgraph.NewFieldSpec(entnotificationreceiptrecord.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *NotificationReceiptRecordQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, notificationreceiptrecord.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entnotificationreceiptrecord.FieldId)
 		for i := range fields {
-			if fields[i] != notificationreceiptrecord.FieldId {
+			if fields[i] != entnotificationreceiptrecord.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *NotificationReceiptRecordQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *NotificationReceiptRecordQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(notificationreceiptrecord.Table)
+	t1 := builder.Table(entnotificationreceiptrecord.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = notificationreceiptrecord.Columns
+		columns = entnotificationreceiptrecord.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

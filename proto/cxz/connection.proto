@@ -43,6 +43,9 @@ message Connection {
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];
   option (orm.message) = {
+    // Get only because a List's select is a Get's: payday writes the select
+    // message with the Get, and a List without one does not compile.
+    rpc: {get: {}}
     indexes: [{name: "page", refs: [{name: "name", number: 5}, {name: "id", number: 1}]}]
   };
   option (payday.entity) = {

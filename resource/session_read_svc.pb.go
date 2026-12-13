@@ -7,7 +7,7 @@
 package resource
 
 import (
-	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1011,112 +1011,20 @@ func (b0 SessionReadPatchRequest_builder) Build() *SessionReadPatchRequest {
 	return m0
 }
 
-type SessionReadApplyRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *SessionReadRef        `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Patch *patchpb.Patch         `protobuf:"bytes,2,opt,name=patch"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *SessionReadApplyRequest) Reset() {
-	*x = SessionReadApplyRequest{}
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SessionReadApplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SessionReadApplyRequest) ProtoMessage() {}
-
-func (x *SessionReadApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *SessionReadApplyRequest) GetRef() *SessionReadRef {
-	if x != nil {
-		return x.xxx_hidden_Ref
-	}
-	return nil
-}
-
-func (x *SessionReadApplyRequest) GetPatch() *patchpb.Patch {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return nil
-}
-
-func (x *SessionReadApplyRequest) SetRef(v *SessionReadRef) {
-	x.xxx_hidden_Ref = v
-}
-
-func (x *SessionReadApplyRequest) SetPatch(v *patchpb.Patch) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *SessionReadApplyRequest) HasRef() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Ref != nil
-}
-
-func (x *SessionReadApplyRequest) HasPatch() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Patch != nil
-}
-
-func (x *SessionReadApplyRequest) ClearRef() {
-	x.xxx_hidden_Ref = nil
-}
-
-func (x *SessionReadApplyRequest) ClearPatch() {
-	x.xxx_hidden_Patch = nil
-}
-
-type SessionReadApplyRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Ref   *SessionReadRef
-	Patch *patchpb.Patch
-}
-
-func (b0 SessionReadApplyRequest_builder) Build() *SessionReadApplyRequest {
-	m0 := &SessionReadApplyRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Ref = b.Ref
-	x.xxx_hidden_Patch = b.Patch
-	return m0
-}
-
 type SessionReadListRequest struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Filters *[]*SessionReadFilter  `protobuf:"bytes,1,rep,name=filters"`
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *SessionReadSelect     `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SessionReadListRequest) Reset() {
 	*x = SessionReadListRequest{}
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[7]
+	mi := &file_cxz_session_read_svc_g_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1128,7 +1036,7 @@ func (x *SessionReadListRequest) String() string {
 func (*SessionReadListRequest) ProtoMessage() {}
 
 func (x *SessionReadListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[7]
+	mi := &file_cxz_session_read_svc_g_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1169,6 +1077,13 @@ func (x *SessionReadListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *SessionReadListRequest) GetSelect() *SessionReadSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *SessionReadListRequest) SetFilters(v []*SessionReadFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1183,6 +1098,21 @@ func (x *SessionReadListRequest) SetAfter(v string) {
 
 func (x *SessionReadListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *SessionReadListRequest) SetSelect(v *SessionReadSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *SessionReadListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *SessionReadListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type SessionReadListRequest_builder struct {
@@ -1205,6 +1135,15 @@ type SessionReadListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *SessionReadSelect
 }
 
 func (b0 SessionReadListRequest_builder) Build() *SessionReadListRequest {
@@ -1215,6 +1154,7 @@ func (b0 SessionReadListRequest_builder) Build() *SessionReadListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -1228,7 +1168,7 @@ type SessionReadListResponse struct {
 
 func (x *SessionReadListResponse) Reset() {
 	*x = SessionReadListResponse{}
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[8]
+	mi := &file_cxz_session_read_svc_g_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1240,7 +1180,7 @@ func (x *SessionReadListResponse) String() string {
 func (*SessionReadListResponse) ProtoMessage() {}
 
 func (x *SessionReadListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[8]
+	mi := &file_cxz_session_read_svc_g_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1310,7 +1250,7 @@ type SessionReadFilter struct {
 
 func (x *SessionReadFilter) Reset() {
 	*x = SessionReadFilter{}
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[9]
+	mi := &file_cxz_session_read_svc_g_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1322,7 +1262,7 @@ func (x *SessionReadFilter) String() string {
 func (*SessionReadFilter) ProtoMessage() {}
 
 func (x *SessionReadFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_read_svc_g_proto_msgTypes[9]
+	mi := &file_cxz_session_read_svc_g_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1405,11 +1345,11 @@ var File_cxz_session_read_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_session_read_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1ccxz/session_read_svc.g.proto\x12\x03cxz\x1a\x16cxz/session_read.proto\x1a\x17cxz/session_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\x84\x02\n" +
-	"\x15SessionReadAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12)\n" +
-	"\asession\x18\b \x01(\v2\x0f.cxz.SessionRefR\asession\x12\"\n" +
-	"\treader_id\x18\t \x01(\fB\x05\xaa\x01\x02\b\x02R\breaderId\x12%\n" +
+	"\x1ccxz/session_read_svc.g.proto\x12\x03cxz\x1a\x16cxz/session_read.proto\x1a\x17cxz/session_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\"\x92\x02\n" +
+	"\x15SessionReadAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12)\n" +
+	"\asession\x18\b \x01(\v2\x0f.cxz.SessionRefR\asession\x12(\n" +
+	"\treader_id\x18\t \x01(\fB\v\xea\x82\x16\x02\x10@\xaa\x01\x02\b\x02R\breaderId\x12%\n" +
 	"\n" +
 	"generation\x18\n" +
 	" \x01(\tB\x05\xaa\x01\x02\b\x02R\n" +
@@ -1419,13 +1359,13 @@ const file_cxz_session_read_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"n\n" +
 	"\x15SessionReadGetRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.cxz.SessionReadRefR\x03ref\x12.\n" +
-	"\x06select\x18\x02 \x01(\v2\x16.cxz.SessionReadSelectR\x06select\"v\n" +
-	"\x0eSessionReadRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12K\n" +
+	"\x06select\x18\x02 \x01(\v2\x16.cxz.SessionReadSelectR\x06select\"~\n" +
+	"\x0eSessionReadRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12K\n" +
 	"\x0ereader_session\x18\t \x01(\v2\".cxz.SessionReadRefByReaderSessionH\x00R\rreaderSessionB\x05\n" +
-	"\x03key\"g\n" +
-	"\x1dSessionReadRefByReaderSession\x12\x1b\n" +
-	"\treader_id\x18\t \x01(\fR\breaderId\x12)\n" +
+	"\x03key\"o\n" +
+	"\x1dSessionReadRefByReaderSession\x12#\n" +
+	"\treader_id\x18\t \x01(\fB\x06\xea\x82\x16\x02\x10@R\breaderId\x12)\n" +
 	"\asession\x18\b \x01(\v2\x0f.cxz.SessionRefR\asession\"\xf7\x01\n" +
 	"\x11SessionReadSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12,\n" +
@@ -1447,29 +1387,26 @@ const file_cxz_session_read_svc_g_proto_rawDesc = "" +
 	"\vthrough_seq\x18\x16 \x01(\x04R\n" +
 	"throughSeq\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
-	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"d\n" +
-	"\x17SessionReadApplyRequest\x12%\n" +
-	"\x03ref\x18\x01 \x01(\v2\x13.cxz.SessionReadRefR\x03ref\x12\"\n" +
-	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"\xa3\x01\n" +
+	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"\xd3\x01\n" +
 	"\x16SessionReadListRequest\x120\n" +
 	"\afilters\x18\x01 \x03(\v2\x16.cxz.SessionReadFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"\\\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12.\n" +
+	"\x06select\x18\x06 \x01(\v2\x16.cxz.SessionReadSelectR\x06select\"\\\n" +
 	"\x17SessionReadListResponse\x12&\n" +
 	"\x05items\x18\x01 \x03(\v2\x10.cxz.SessionReadR\x05items\x12\x19\n" +
-	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"[\n" +
+	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"c\n" +
 	"\x11SessionReadFilter\x12)\n" +
-	"\asession\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\asession\x12\x1b\n" +
-	"\treader_id\x18\x02 \x01(\fR\breaderId2\xb3\x02\n" +
+	"\asession\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\asession\x12#\n" +
+	"\treader_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\breaderId2\xfa\x01\n" +
 	"\x12SessionReadService\x123\n" +
 	"\x03Add\x12\x1a.cxz.SessionReadAddRequest\x1a\x10.cxz.SessionRead\x123\n" +
 	"\x03Get\x12\x1a.cxz.SessionReadGetRequest\x1a\x10.cxz.SessionRead\x127\n" +
-	"\x05Patch\x12\x1c.cxz.SessionReadPatchRequest\x1a\x10.cxz.SessionRead\x127\n" +
-	"\x05Apply\x12\x1c.cxz.SessionReadApplyRequest\x1a\x10.cxz.SessionRead\x12A\n" +
+	"\x05Patch\x12\x1c.cxz.SessionReadPatchRequest\x1a\x10.cxz.SessionRead\x12A\n" +
 	"\x04List\x12\x1b.cxz.SessionReadListRequest\x1a\x1c.cxz.SessionReadListResponseB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_session_read_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_cxz_session_read_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_cxz_session_read_svc_g_proto_goTypes = []any{
 	(*SessionReadAddRequest)(nil),         // 0: cxz.SessionReadAddRequest
 	(*SessionReadGetRequest)(nil),         // 1: cxz.SessionReadGetRequest
@@ -1477,46 +1414,41 @@ var file_cxz_session_read_svc_g_proto_goTypes = []any{
 	(*SessionReadRefByReaderSession)(nil), // 3: cxz.SessionReadRefByReaderSession
 	(*SessionReadSelect)(nil),             // 4: cxz.SessionReadSelect
 	(*SessionReadPatchRequest)(nil),       // 5: cxz.SessionReadPatchRequest
-	(*SessionReadApplyRequest)(nil),       // 6: cxz.SessionReadApplyRequest
-	(*SessionReadListRequest)(nil),        // 7: cxz.SessionReadListRequest
-	(*SessionReadListResponse)(nil),       // 8: cxz.SessionReadListResponse
-	(*SessionReadFilter)(nil),             // 9: cxz.SessionReadFilter
-	(*SessionRef)(nil),                    // 10: cxz.SessionRef
-	(*timestamppb.Timestamp)(nil),         // 11: google.protobuf.Timestamp
-	(*SessionSelect)(nil),                 // 12: cxz.SessionSelect
-	(*patchpb.Patch)(nil),                 // 13: patch.Patch
-	(*SessionRead)(nil),                   // 14: cxz.SessionRead
+	(*SessionReadListRequest)(nil),        // 6: cxz.SessionReadListRequest
+	(*SessionReadListResponse)(nil),       // 7: cxz.SessionReadListResponse
+	(*SessionReadFilter)(nil),             // 8: cxz.SessionReadFilter
+	(*SessionRef)(nil),                    // 9: cxz.SessionRef
+	(*timestamppb.Timestamp)(nil),         // 10: google.protobuf.Timestamp
+	(*SessionSelect)(nil),                 // 11: cxz.SessionSelect
+	(*SessionRead)(nil),                   // 12: cxz.SessionRead
 }
 var file_cxz_session_read_svc_g_proto_depIdxs = []int32{
-	10, // 0: cxz.SessionReadAddRequest.session:type_name -> cxz.SessionRef
-	11, // 1: cxz.SessionReadAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	9,  // 0: cxz.SessionReadAddRequest.session:type_name -> cxz.SessionRef
+	10, // 1: cxz.SessionReadAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	2,  // 2: cxz.SessionReadGetRequest.ref:type_name -> cxz.SessionReadRef
 	4,  // 3: cxz.SessionReadGetRequest.select:type_name -> cxz.SessionReadSelect
 	3,  // 4: cxz.SessionReadRef.reader_session:type_name -> cxz.SessionReadRefByReaderSession
-	10, // 5: cxz.SessionReadRefByReaderSession.session:type_name -> cxz.SessionRef
-	12, // 6: cxz.SessionReadSelect.session:type_name -> cxz.SessionSelect
+	9,  // 5: cxz.SessionReadRefByReaderSession.session:type_name -> cxz.SessionRef
+	11, // 6: cxz.SessionReadSelect.session:type_name -> cxz.SessionSelect
 	2,  // 7: cxz.SessionReadPatchRequest.ref:type_name -> cxz.SessionReadRef
-	11, // 8: cxz.SessionReadPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	2,  // 9: cxz.SessionReadApplyRequest.ref:type_name -> cxz.SessionReadRef
-	13, // 10: cxz.SessionReadApplyRequest.patch:type_name -> patch.Patch
-	9,  // 11: cxz.SessionReadListRequest.filters:type_name -> cxz.SessionReadFilter
-	14, // 12: cxz.SessionReadListResponse.items:type_name -> cxz.SessionRead
-	10, // 13: cxz.SessionReadFilter.session:type_name -> cxz.SessionRef
-	0,  // 14: cxz.SessionReadService.Add:input_type -> cxz.SessionReadAddRequest
-	1,  // 15: cxz.SessionReadService.Get:input_type -> cxz.SessionReadGetRequest
-	5,  // 16: cxz.SessionReadService.Patch:input_type -> cxz.SessionReadPatchRequest
-	6,  // 17: cxz.SessionReadService.Apply:input_type -> cxz.SessionReadApplyRequest
-	7,  // 18: cxz.SessionReadService.List:input_type -> cxz.SessionReadListRequest
-	14, // 19: cxz.SessionReadService.Add:output_type -> cxz.SessionRead
-	14, // 20: cxz.SessionReadService.Get:output_type -> cxz.SessionRead
-	14, // 21: cxz.SessionReadService.Patch:output_type -> cxz.SessionRead
-	14, // 22: cxz.SessionReadService.Apply:output_type -> cxz.SessionRead
-	8,  // 23: cxz.SessionReadService.List:output_type -> cxz.SessionReadListResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	10, // 8: cxz.SessionReadPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	8,  // 9: cxz.SessionReadListRequest.filters:type_name -> cxz.SessionReadFilter
+	4,  // 10: cxz.SessionReadListRequest.select:type_name -> cxz.SessionReadSelect
+	12, // 11: cxz.SessionReadListResponse.items:type_name -> cxz.SessionRead
+	9,  // 12: cxz.SessionReadFilter.session:type_name -> cxz.SessionRef
+	0,  // 13: cxz.SessionReadService.Add:input_type -> cxz.SessionReadAddRequest
+	1,  // 14: cxz.SessionReadService.Get:input_type -> cxz.SessionReadGetRequest
+	5,  // 15: cxz.SessionReadService.Patch:input_type -> cxz.SessionReadPatchRequest
+	6,  // 16: cxz.SessionReadService.List:input_type -> cxz.SessionReadListRequest
+	12, // 17: cxz.SessionReadService.Add:output_type -> cxz.SessionRead
+	12, // 18: cxz.SessionReadService.Get:output_type -> cxz.SessionRead
+	12, // 19: cxz.SessionReadService.Patch:output_type -> cxz.SessionRead
+	7,  // 20: cxz.SessionReadService.List:output_type -> cxz.SessionReadListResponse
+	17, // [17:21] is the sub-list for method output_type
+	13, // [13:17] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_cxz_session_read_svc_g_proto_init() }
@@ -1536,7 +1468,7 @@ func file_cxz_session_read_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_session_read_svc_g_proto_rawDesc), len(file_cxz_session_read_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

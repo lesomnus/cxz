@@ -6,10 +6,8 @@ package bare
 import (
 	context "context"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	notificationrecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
 	resource "github.com/lesomnus/cxz/resource"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -18,6 +16,10 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	uuid "uuid"
+)
+
+import (
+	entNotificationRecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
 )
 
 type NotificationRecordServiceServer struct {
@@ -30,11 +32,14 @@ type NotificationRecordServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewNotificationRecordServiceServer(db *ent.Client, opts ...Option) resource.NotificationRecordServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return NotificationRecordServiceServer{Store: s.Store}
 }
@@ -66,7 +71,7 @@ func NotificationRecordNarrow(ctx context.Context, scope Scope, p predicate.Noti
 	case 1:
 		return ps[0], nil
 	default:
-		return notificationrecord.And(ps...), nil
+		return entNotificationRecord.And(ps...), nil
 	}
 }
 
@@ -128,7 +133,7 @@ func (st NotificationRecordServiceServer) create(ctx context.Context, req *resou
 	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -139,7 +144,10 @@ func (st NotificationRecordServiceServer) create(ctx context.Context, req *resou
 }
 
 func (s NotificationRecordServiceServer) Add(ctx context.Context, req *resource.NotificationRecordAddRequest) (*resource.NotificationRecord, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +162,7 @@ func (s NotificationRecordServiceServer) Add(ctx context.Context, req *resource.
 	}
 
 	var stored *ent.NotificationRecord
-	if snapshotOptions(s.Rec, resource.NotificationRecordService_Add_FullMethodName).Value {
+	if s.images(resource.NotificationRecordService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -180,10 +188,11 @@ func (s NotificationRecordServiceServer) Add(ctx context.Context, req *resource.
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.NotificationRecordService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.NotificationRecord",
+		By:     resource.NotificationRecordService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -237,7 +246,9 @@ func (s NotificationRecordServiceServer) Get(ctx context.Context, req *resource.
 	}
 
 	q := s.Db.NotificationRecord.Query().Where(p)
-	NotificationRecordSelectInit(q, req.GetSelect())
+	if err := NotificationRecordSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -250,63 +261,71 @@ func (s NotificationRecordServiceServer) Get(ctx context.Context, req *resource.
 }
 
 func selectNotificationRecordKey(q *ent.NotificationRecordQuery) {
-	q.Select(notificationrecord.FieldId)
+	q.Select(entNotificationRecord.FieldId)
 }
 
 func NotificationRecordSelectedFields(m *resource.NotificationRecordSelect) []string {
 	if m.GetAll() {
-		return notificationrecord.Columns
+		return entNotificationRecord.Columns
 	}
 
-	vs := make([]string, 0, len(notificationrecord.Columns))
+	vs := make([]string, 0, len(entNotificationRecord.Columns))
 	{
-		vs = append(vs, notificationrecord.FieldId)
+		vs = append(vs, entNotificationRecord.FieldId)
 	}
 	if m.GetKind() {
-		vs = append(vs, notificationrecord.FieldKind)
+		vs = append(vs, entNotificationRecord.FieldKind)
 	}
 	if m.GetTopicKey() {
-		vs = append(vs, notificationrecord.FieldTopicKey)
+		vs = append(vs, entNotificationRecord.FieldTopicKey)
 	}
 	if m.GetSourceId() {
-		vs = append(vs, notificationrecord.FieldSourceId)
+		vs = append(vs, entNotificationRecord.FieldSourceId)
 	}
 	if m.GetPayloadType() {
-		vs = append(vs, notificationrecord.FieldPayloadType)
+		vs = append(vs, entNotificationRecord.FieldPayloadType)
 	}
 	if m.GetPayloadValue() {
-		vs = append(vs, notificationrecord.FieldPayloadValue)
+		vs = append(vs, entNotificationRecord.FieldPayloadValue)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, notificationrecord.FieldDateUpdated)
+		vs = append(vs, entNotificationRecord.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, notificationrecord.FieldDateCreated)
+		vs = append(vs, entNotificationRecord.FieldDateCreated)
 	}
 	if m.GetProducer() {
-		vs = append(vs, notificationrecord.FieldProducer)
+		vs = append(vs, entNotificationRecord.FieldProducer)
 	}
 	if m.GetIdempotencyKey() {
-		vs = append(vs, notificationrecord.FieldIdempotencyKey)
+		vs = append(vs, entNotificationRecord.FieldIdempotencyKey)
 	}
 	if m.GetPayloadPresent() {
-		vs = append(vs, notificationrecord.FieldPayloadPresent)
+		vs = append(vs, entNotificationRecord.FieldPayloadPresent)
 	}
 
 	return vs
 }
 
-func NotificationRecordSelect(q *ent.NotificationRecordQuery, m *resource.NotificationRecordSelect) {
+// NotificationRecordSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func NotificationRecordSelect(ctx context.Context, scope Scope, q *ent.NotificationRecordQuery, m *resource.NotificationRecordSelect) error {
 	if !m.GetAll() {
 		fields := NotificationRecordSelectedFields(m)
 		q.Select(fields...)
 	}
+	return nil
 }
 
-func NotificationRecordSelectInit(q *ent.NotificationRecordQuery, m *resource.NotificationRecordSelect) {
+// NotificationRecordSelectInit is [NotificationRecordSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func NotificationRecordSelectInit(ctx context.Context, scope Scope, q *ent.NotificationRecordQuery, m *resource.NotificationRecordSelect) error {
 	if m != nil {
-		NotificationRecordSelect(q, m)
+		return NotificationRecordSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func NotificationRecordPick(req *resource.NotificationRecordRef) (predicate.NotificationRecord, error) {
@@ -315,14 +334,14 @@ func NotificationRecordPick(req *resource.NotificationRecordRef) (predicate.Noti
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return notificationrecord.IdEQ(v), nil
+			return entNotificationRecord.IdEQ(v), nil
 		}
 	case resource.NotificationRecordRef_Publication_case:
 		k := req.GetPublication()
 		ps := make([]predicate.NotificationRecord, 0, 2)
-		ps = append(ps, notificationrecord.ProducerEQ(k.GetProducer()))
-		ps = append(ps, notificationrecord.IdempotencyKeyEQ(k.GetIdempotencyKey()))
-		return notificationrecord.And(ps...), nil
+		ps = append(ps, entNotificationRecord.ProducerEQ(k.GetProducer()))
+		ps = append(ps, entNotificationRecord.IdempotencyKeyEQ(k.GetIdempotencyKey()))
+		return entNotificationRecord.And(ps...), nil
 	case resource.NotificationRecordRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: NotificationRecord")
 	default:

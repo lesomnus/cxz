@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/task"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -73,7 +73,7 @@ func (e TaskEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: project.Label}
+		return nil, &NotFoundError{label: entproject.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
 }
@@ -83,15 +83,15 @@ func (*Task) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case task.FieldLabels:
+		case enttask.FieldLabels:
 			values[i] = new([]byte)
-		case task.FieldStatus, task.FieldPriority, task.FieldSourceSeq:
+		case enttask.FieldStatus, enttask.FieldPriority, enttask.FieldSourceSeq:
 			values[i] = new(sql.NullInt64)
-		case task.FieldAlias, task.FieldName, task.FieldDesc, task.FieldAssignee, task.FieldAssigneeRun, task.FieldClientId, task.FieldSourceSession, task.FieldSourceRun:
+		case enttask.FieldAlias, enttask.FieldName, enttask.FieldDesc, enttask.FieldAssignee, enttask.FieldAssigneeRun, enttask.FieldClientId, enttask.FieldSourceSession, enttask.FieldSourceRun:
 			values[i] = new(sql.NullString)
-		case task.FieldDateUpdated, task.FieldDateErased, task.FieldDateCreated:
+		case enttask.FieldDateUpdated, enttask.FieldDateErased, enttask.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case task.FieldId, task.FieldProjectId:
+		case enttask.FieldId, enttask.FieldProjectId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -108,31 +108,31 @@ func (_m *Task) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case task.FieldId:
+		case enttask.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case task.FieldAlias:
+		case enttask.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case task.FieldName:
+		case enttask.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case task.FieldDesc:
+		case enttask.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case task.FieldLabels:
+		case enttask.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -140,74 +140,74 @@ func (_m *Task) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case task.FieldDateUpdated:
+		case enttask.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case task.FieldDateErased:
+		case enttask.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case task.FieldDateCreated:
+		case enttask.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case task.FieldStatus:
+		case enttask.FieldStatus:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = int32(value.Int64)
 			}
-		case task.FieldPriority:
+		case enttask.FieldPriority:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field priority", values[i])
 			} else if value.Valid {
 				_m.Priority = int32(value.Int64)
 			}
-		case task.FieldAssignee:
+		case enttask.FieldAssignee:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field assignee", values[i])
 			} else if value.Valid {
 				_m.Assignee = value.String
 			}
-		case task.FieldAssigneeRun:
+		case enttask.FieldAssigneeRun:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field assignee_run", values[i])
 			} else if value.Valid {
 				_m.AssigneeRun = value.String
 			}
-		case task.FieldClientId:
+		case enttask.FieldClientId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field client_id", values[i])
 			} else if value.Valid {
 				_m.ClientId = value.String
 			}
-		case task.FieldSourceSession:
+		case enttask.FieldSourceSession:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field source_session", values[i])
 			} else if value.Valid {
 				_m.SourceSession = value.String
 			}
-		case task.FieldSourceRun:
+		case enttask.FieldSourceRun:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field source_run", values[i])
 			} else if value.Valid {
 				_m.SourceRun = value.String
 			}
-		case task.FieldSourceSeq:
+		case enttask.FieldSourceSeq:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field source_seq", values[i])
 			} else if value.Valid {
 				_m.SourceSeq = uint64(value.Int64)
 			}
-		case task.FieldProjectId:
+		case enttask.FieldProjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value != nil {

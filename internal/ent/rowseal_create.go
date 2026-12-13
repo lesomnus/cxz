@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/rowseal"
+	entrowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -122,11 +122,11 @@ func (_c *RowSealCreate) sqlSave(ctx context.Context) (*RowSeal, error) {
 func (_c *RowSealCreate) createSpec() (*RowSeal, *sqlgraph.CreateSpec) {
 	var (
 		_node = &RowSeal{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(rowseal.Table, sqlgraph.NewFieldSpec(rowseal.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entrowseal.Table, sqlgraph.NewFieldSpec(entrowseal.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &RowSeal{config: _c.config}
-		_spec.Returning = rowseal.Columns
+		_spec.Returning = entrowseal.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -141,15 +141,15 @@ func (_c *RowSealCreate) createSpec() (*RowSeal, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.TenantId(); ok {
-		_spec.SetField(rowseal.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entrowseal.FieldTenantId, field.TypeUuid, value)
 		_node.TenantId = value
 	}
 	if value, ok := _c.mutation.Sum(); ok {
-		_spec.SetField(rowseal.FieldSum, field.TypeBytes, value)
+		_spec.SetField(entrowseal.FieldSum, field.TypeBytes, value)
 		_node.Sum = value
 	}
 	if value, ok := _c.mutation.GetFields(); ok {
-		_spec.SetField(rowseal.FieldFields, field.TypeJson, value)
+		_spec.SetField(entrowseal.FieldFields, field.TypeJson, value)
 		_node.Fields = value
 	}
 	return _node, _spec

@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/archived"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entarchived "github.com/lesomnus/cxz/internal/ent/archived"
 )
 
 // ArchivedDelete is the builder for deleting a Archived entity.
@@ -40,7 +41,7 @@ func (_d *ArchivedDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *ArchivedDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(archived.Table, sqlgraph.NewFieldSpec(archived.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entarchived.Table, sqlgraph.NewFieldSpec(entarchived.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *ArchivedDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{archived.Label}
+		return &NotFoundError{entarchived.Label}
 	default:
 		return nil
 	}

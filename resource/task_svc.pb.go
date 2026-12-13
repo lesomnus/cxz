@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1908,6 +1909,7 @@ type TaskListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *TaskSelect            `protobuf:"bytes,6,opt,name=select"`
 	xxx_hidden_Project *ProjectRef            `protobuf:"bytes,1000,opt,name=project"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -1968,6 +1970,13 @@ func (x *TaskListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *TaskListRequest) GetSelect() *TaskSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *TaskListRequest) GetProject() *ProjectRef {
 	if x != nil {
 		return x.xxx_hidden_Project
@@ -1991,8 +2000,19 @@ func (x *TaskListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
 }
 
+func (x *TaskListRequest) SetSelect(v *TaskSelect) {
+	x.xxx_hidden_Select = v
+}
+
 func (x *TaskListRequest) SetProject(v *ProjectRef) {
 	x.xxx_hidden_Project = v
+}
+
+func (x *TaskListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
 }
 
 func (x *TaskListRequest) HasProject() bool {
@@ -2000,6 +2020,10 @@ func (x *TaskListRequest) HasProject() bool {
 		return false
 	}
 	return x.xxx_hidden_Project != nil
+}
+
+func (x *TaskListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 func (x *TaskListRequest) ClearProject() {
@@ -2026,6 +2050,15 @@ type TaskListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select  *TaskSelect
 	Project *ProjectRef
 }
 
@@ -2037,6 +2070,7 @@ func (b0 TaskListRequest_builder) Build() *TaskListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	x.xxx_hidden_Project = b.Project
 	return m0
 }
@@ -2332,13 +2366,15 @@ func (x *TaskWatchRequest) ClearProject() {
 type TaskWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*TaskFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -2521,7 +2557,7 @@ type TaskWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -2529,7 +2565,8 @@ type TaskWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Task
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -2808,9 +2845,9 @@ var File_cxz_task_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_task_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x14cxz/task_svc.g.proto\x12\x03cxz\x1a\x1ccxz/payday/audit_svc.g.proto\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0ecxz/task.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\x8f\x05\n" +
-	"\x0eTaskAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1b\n" +
+	"\x14cxz/task_svc.g.proto\x12\x03cxz\x1a\x1ccxz/payday/audit_svc.g.proto\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0ecxz/task.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\x97\x05\n" +
+	"\x0eTaskAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x127\n" +
@@ -2833,9 +2870,9 @@ const file_cxz_task_svc_g_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"Y\n" +
 	"\x0eTaskGetRequest\x12\x1e\n" +
 	"\x03ref\x18\x01 \x01(\v2\f.cxz.TaskRefR\x03ref\x12'\n" +
-	"\x06select\x18\x02 \x01(\v2\x0f.cxz.TaskSelectR\x06select\"\x85\x01\n" +
-	"\aTaskRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"\x06select\x18\x02 \x01(\v2\x0f.cxz.TaskSelectR\x06select\"\x8d\x01\n" +
+	"\aTaskRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05alias\x12\x1d\n" +
 	"\tclient_id\x18\x10 \x01(\tH\x00R\bclientId\x12*\n" +
 	"\aproject\x18\xe8\a \x01(\v2\x0f.cxz.ProjectRefR\aprojectB\x05\n" +
@@ -2888,12 +2925,13 @@ const file_cxz_task_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\f.cxz.TaskRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"+\n" +
 	"\x11TaskEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc1\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xea\x01\n" +
 	"\x0fTaskListRequest\x12)\n" +
 	"\afilters\x18\x01 \x03(\v2\x0f.cxz.TaskFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12*\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12'\n" +
+	"\x06select\x18\x06 \x01(\v2\x0f.cxz.TaskSelectR\x06select\x12*\n" +
 	"\aproject\x18\xe8\a \x01(\v2\x0f.cxz.ProjectRefR\aproject\"N\n" +
 	"\x10TaskListResponse\x12\x1f\n" +
 	"\x05items\x18\x01 \x03(\v2\t.cxz.TaskR\x05items\x12\x19\n" +
@@ -2980,43 +3018,44 @@ var file_cxz_task_svc_g_proto_depIdxs = []int32{
 	2,  // 14: cxz.TaskApplyRequest.ref:type_name -> cxz.TaskRef
 	23, // 15: cxz.TaskApplyRequest.patch:type_name -> patch.Patch
 	10, // 16: cxz.TaskListRequest.filters:type_name -> cxz.TaskFilter
-	19, // 17: cxz.TaskListRequest.project:type_name -> cxz.ProjectRef
-	24, // 18: cxz.TaskListResponse.items:type_name -> cxz.Task
-	2,  // 19: cxz.TaskFilter.ref:type_name -> cxz.TaskRef
-	19, // 20: cxz.TaskFilter.project:type_name -> cxz.ProjectRef
-	10, // 21: cxz.TaskWatchRequest.filters:type_name -> cxz.TaskFilter
-	19, // 22: cxz.TaskWatchRequest.project:type_name -> cxz.ProjectRef
-	13, // 23: cxz.TaskWatchResponse.items:type_name -> cxz.TaskWatchItem
-	24, // 24: cxz.TaskWatchItem.value:type_name -> cxz.Task
-	2,  // 25: cxz.TaskClaimRequest.ref:type_name -> cxz.TaskRef
-	5,  // 26: cxz.TaskClaimRequest.actor:type_name -> cxz.TaskActor
-	18, // 27: cxz.TaskClaimRequest.date_updated:type_name -> google.protobuf.Timestamp
-	2,  // 28: cxz.TaskHistoryRequest.ref:type_name -> cxz.TaskRef
-	0,  // 29: cxz.TaskService.Add:input_type -> cxz.TaskAddRequest
-	1,  // 30: cxz.TaskService.Get:input_type -> cxz.TaskGetRequest
-	4,  // 31: cxz.TaskService.Patch:input_type -> cxz.TaskPatchRequest
-	6,  // 32: cxz.TaskService.Apply:input_type -> cxz.TaskApplyRequest
-	2,  // 33: cxz.TaskService.Erase:input_type -> cxz.TaskRef
-	8,  // 34: cxz.TaskService.List:input_type -> cxz.TaskListRequest
-	11, // 35: cxz.TaskService.Watch:input_type -> cxz.TaskWatchRequest
-	14, // 36: cxz.TaskService.Claim:input_type -> cxz.TaskClaimRequest
-	14, // 37: cxz.TaskService.Release:input_type -> cxz.TaskClaimRequest
-	15, // 38: cxz.TaskService.History:input_type -> cxz.TaskHistoryRequest
-	24, // 39: cxz.TaskService.Add:output_type -> cxz.Task
-	24, // 40: cxz.TaskService.Get:output_type -> cxz.Task
-	24, // 41: cxz.TaskService.Patch:output_type -> cxz.Task
-	24, // 42: cxz.TaskService.Apply:output_type -> cxz.Task
-	7,  // 43: cxz.TaskService.Erase:output_type -> cxz.TaskEraseResponse
-	9,  // 44: cxz.TaskService.List:output_type -> cxz.TaskListResponse
-	12, // 45: cxz.TaskService.Watch:output_type -> cxz.TaskWatchResponse
-	24, // 46: cxz.TaskService.Claim:output_type -> cxz.Task
-	24, // 47: cxz.TaskService.Release:output_type -> cxz.Task
-	25, // 48: cxz.TaskService.History:output_type -> cxz.AuditListResponse
-	39, // [39:49] is the sub-list for method output_type
-	29, // [29:39] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	3,  // 17: cxz.TaskListRequest.select:type_name -> cxz.TaskSelect
+	19, // 18: cxz.TaskListRequest.project:type_name -> cxz.ProjectRef
+	24, // 19: cxz.TaskListResponse.items:type_name -> cxz.Task
+	2,  // 20: cxz.TaskFilter.ref:type_name -> cxz.TaskRef
+	19, // 21: cxz.TaskFilter.project:type_name -> cxz.ProjectRef
+	10, // 22: cxz.TaskWatchRequest.filters:type_name -> cxz.TaskFilter
+	19, // 23: cxz.TaskWatchRequest.project:type_name -> cxz.ProjectRef
+	13, // 24: cxz.TaskWatchResponse.items:type_name -> cxz.TaskWatchItem
+	24, // 25: cxz.TaskWatchItem.value:type_name -> cxz.Task
+	2,  // 26: cxz.TaskClaimRequest.ref:type_name -> cxz.TaskRef
+	5,  // 27: cxz.TaskClaimRequest.actor:type_name -> cxz.TaskActor
+	18, // 28: cxz.TaskClaimRequest.date_updated:type_name -> google.protobuf.Timestamp
+	2,  // 29: cxz.TaskHistoryRequest.ref:type_name -> cxz.TaskRef
+	0,  // 30: cxz.TaskService.Add:input_type -> cxz.TaskAddRequest
+	1,  // 31: cxz.TaskService.Get:input_type -> cxz.TaskGetRequest
+	4,  // 32: cxz.TaskService.Patch:input_type -> cxz.TaskPatchRequest
+	6,  // 33: cxz.TaskService.Apply:input_type -> cxz.TaskApplyRequest
+	2,  // 34: cxz.TaskService.Erase:input_type -> cxz.TaskRef
+	8,  // 35: cxz.TaskService.List:input_type -> cxz.TaskListRequest
+	11, // 36: cxz.TaskService.Watch:input_type -> cxz.TaskWatchRequest
+	14, // 37: cxz.TaskService.Claim:input_type -> cxz.TaskClaimRequest
+	14, // 38: cxz.TaskService.Release:input_type -> cxz.TaskClaimRequest
+	15, // 39: cxz.TaskService.History:input_type -> cxz.TaskHistoryRequest
+	24, // 40: cxz.TaskService.Add:output_type -> cxz.Task
+	24, // 41: cxz.TaskService.Get:output_type -> cxz.Task
+	24, // 42: cxz.TaskService.Patch:output_type -> cxz.Task
+	24, // 43: cxz.TaskService.Apply:output_type -> cxz.Task
+	7,  // 44: cxz.TaskService.Erase:output_type -> cxz.TaskEraseResponse
+	9,  // 45: cxz.TaskService.List:output_type -> cxz.TaskListResponse
+	12, // 46: cxz.TaskService.Watch:output_type -> cxz.TaskWatchResponse
+	24, // 47: cxz.TaskService.Claim:output_type -> cxz.Task
+	24, // 48: cxz.TaskService.Release:output_type -> cxz.Task
+	25, // 49: cxz.TaskService.History:output_type -> cxz.AuditListResponse
+	40, // [40:50] is the sub-list for method output_type
+	30, // [30:40] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_cxz_task_svc_g_proto_init() }

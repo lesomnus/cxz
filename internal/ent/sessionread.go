@@ -8,8 +8,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/sessionread"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entsessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -52,7 +52,7 @@ func (e SessionReadEdges) SessionOrErr() (*Session, error) {
 	if e.Session != nil {
 		return e.Session, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: session.Label}
+		return nil, &NotFoundError{label: entsession.Label}
 	}
 	return nil, &NotLoadedError{edge: "session"}
 }
@@ -62,13 +62,13 @@ func (*SessionRead) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case sessionread.FieldThroughSeq:
+		case entsessionread.FieldThroughSeq:
 			values[i] = new(sql.NullInt64)
-		case sessionread.FieldGeneration:
+		case entsessionread.FieldGeneration:
 			values[i] = new(sql.NullString)
-		case sessionread.FieldDateUpdated, sessionread.FieldDateCreated:
+		case entsessionread.FieldDateUpdated, entsessionread.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case sessionread.FieldId, sessionread.FieldReaderId, sessionread.FieldSessionId:
+		case entsessionread.FieldId, entsessionread.FieldReaderId, entsessionread.FieldSessionId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -85,43 +85,43 @@ func (_m *SessionRead) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case sessionread.FieldId:
+		case entsessionread.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case sessionread.FieldReaderId:
+		case entsessionread.FieldReaderId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field reader_id", values[i])
 			} else if value != nil {
 				_m.ReaderId = *value
 			}
-		case sessionread.FieldGeneration:
+		case entsessionread.FieldGeneration:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field generation", values[i])
 			} else if value.Valid {
 				_m.Generation = value.String
 			}
-		case sessionread.FieldThroughSeq:
+		case entsessionread.FieldThroughSeq:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field through_seq", values[i])
 			} else if value.Valid {
 				_m.ThroughSeq = uint64(value.Int64)
 			}
-		case sessionread.FieldDateUpdated:
+		case entsessionread.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case sessionread.FieldDateCreated:
+		case entsessionread.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case sessionread.FieldSessionId:
+		case entsessionread.FieldSessionId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field session_id", values[i])
 			} else if value != nil {

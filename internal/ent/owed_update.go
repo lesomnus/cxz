@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/owed"
+	entowed "github.com/lesomnus/cxz/internal/ent/owed"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -101,7 +101,7 @@ func (_u *OwedUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *OwedUpdat
 }
 
 func (_u *OwedUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(owed.Table, owed.Columns, sqlgraph.NewFieldSpec(owed.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entowed.Table, entowed.Columns, sqlgraph.NewFieldSpec(entowed.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -110,32 +110,32 @@ func (_u *OwedUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Object(); ok {
-		_spec.SetField(owed.FieldObject, field.TypeUuid, value)
+		_spec.SetField(entowed.FieldObject, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(owed.FieldObject); ok {
-		_spec.SetField(owed.FieldObject, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entowed.FieldObject); ok {
+		_spec.SetField(entowed.FieldObject, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.HeldBy(); ok {
-		_spec.SetField(owed.FieldHeldBy, field.TypeJson, value)
+		_spec.SetField(entowed.FieldHeldBy, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(owed.FieldHeldBy); ok {
-		_spec.SetField(owed.FieldHeldBy, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entowed.FieldHeldBy); ok {
+		_spec.SetField(entowed.FieldHeldBy, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedHeldBy(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, owed.FieldHeldBy, value)
+			sqljson.Append(u, entowed.FieldHeldBy, value)
 		})
 	}
 	if _u.mutation.HeldByCleared() {
-		_spec.ClearField(owed.FieldHeldBy, field.TypeJson)
+		_spec.ClearField(entowed.FieldHeldBy, field.TypeJson)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(owed.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entowed.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{owed.Label}
+			err = &NotFoundError{entowed.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -238,7 +238,7 @@ func (_u *OwedUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *OwedUp
 }
 
 func (_u *OwedUpdateOne) sqlSave(ctx context.Context) (_node *Owed, err error) {
-	_spec := sqlgraph.NewUpdateSpec(owed.Table, owed.Columns, sqlgraph.NewFieldSpec(owed.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entowed.Table, entowed.Columns, sqlgraph.NewFieldSpec(entowed.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Owed.id" for update`)}
@@ -246,12 +246,12 @@ func (_u *OwedUpdateOne) sqlSave(ctx context.Context) (_node *Owed, err error) {
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, owed.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entowed.FieldId)
 		for _, f := range fields {
-			if !owed.ValidColumn(f) {
+			if !entowed.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != owed.FieldId {
+			if f != entowed.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -264,27 +264,27 @@ func (_u *OwedUpdateOne) sqlSave(ctx context.Context) (_node *Owed, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Object(); ok {
-		_spec.SetField(owed.FieldObject, field.TypeUuid, value)
+		_spec.SetField(entowed.FieldObject, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(owed.FieldObject); ok {
-		_spec.SetField(owed.FieldObject, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entowed.FieldObject); ok {
+		_spec.SetField(entowed.FieldObject, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.HeldBy(); ok {
-		_spec.SetField(owed.FieldHeldBy, field.TypeJson, value)
+		_spec.SetField(entowed.FieldHeldBy, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(owed.FieldHeldBy); ok {
-		_spec.SetField(owed.FieldHeldBy, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entowed.FieldHeldBy); ok {
+		_spec.SetField(entowed.FieldHeldBy, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedHeldBy(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, owed.FieldHeldBy, value)
+			sqljson.Append(u, entowed.FieldHeldBy, value)
 		})
 	}
 	if _u.mutation.HeldByCleared() {
-		_spec.ClearField(owed.FieldHeldBy, field.TypeJson)
+		_spec.ClearField(entowed.FieldHeldBy, field.TypeJson)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(owed.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entowed.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Owed{config: _u.config}
@@ -292,7 +292,7 @@ func (_u *OwedUpdateOne) sqlSave(ctx context.Context) (_node *Owed, err error) {
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{owed.Label}
+			err = &NotFoundError{entowed.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

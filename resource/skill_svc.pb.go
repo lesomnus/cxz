@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1311,6 +1312,7 @@ type SkillListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *SkillSelect           `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1370,6 +1372,13 @@ func (x *SkillListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *SkillListRequest) GetSelect() *SkillSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *SkillListRequest) SetFilters(v []*SkillFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1384,6 +1393,21 @@ func (x *SkillListRequest) SetAfter(v string) {
 
 func (x *SkillListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *SkillListRequest) SetSelect(v *SkillSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *SkillListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *SkillListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type SkillListRequest_builder struct {
@@ -1406,6 +1430,15 @@ type SkillListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *SkillSelect
 }
 
 func (b0 SkillListRequest_builder) Build() *SkillListRequest {
@@ -1416,6 +1449,7 @@ func (b0 SkillListRequest_builder) Build() *SkillListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -1627,13 +1661,15 @@ func (x *SkillWatchRequest) SetSkipSnapshot(v bool) {
 type SkillWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*SkillFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -1814,7 +1850,7 @@ type SkillWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -1822,7 +1858,8 @@ type SkillWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Skill
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -3121,6 +3158,7 @@ type SkillActivationListRequest struct {
 	xxx_hidden_Size    int32                     `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                    `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                      `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *SkillActivationSelect    `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -3180,6 +3218,13 @@ func (x *SkillActivationListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *SkillActivationListRequest) GetSelect() *SkillActivationSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *SkillActivationListRequest) SetFilters(v []*SkillActivationFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -3194,6 +3239,21 @@ func (x *SkillActivationListRequest) SetAfter(v string) {
 
 func (x *SkillActivationListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *SkillActivationListRequest) SetSelect(v *SkillActivationSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *SkillActivationListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *SkillActivationListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type SkillActivationListRequest_builder struct {
@@ -3216,6 +3276,15 @@ type SkillActivationListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *SkillActivationSelect
 }
 
 func (b0 SkillActivationListRequest_builder) Build() *SkillActivationListRequest {
@@ -3226,6 +3295,7 @@ func (b0 SkillActivationListRequest_builder) Build() *SkillActivationListRequest
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -3437,13 +3507,15 @@ func (x *SkillActivationWatchRequest) SetSkipSnapshot(v bool) {
 type SkillActivationWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*SkillActivationFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -3624,7 +3696,7 @@ type SkillActivationWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -3632,7 +3704,8 @@ type SkillActivationWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *SkillActivation
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -3794,9 +3867,9 @@ var File_cxz_skill_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x15cxz/skill_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0fcxz/skill.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xfc\x01\n" +
-	"\x0fSkillAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x19\n" +
+	"\x15cxz/skill_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0fcxz/skill.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\x84\x02\n" +
+	"\x0fSkillAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x12\x1d\n" +
 	"\x06digest\x18\b \x01(\tB\x05\xaa\x01\x02\b\x02R\x06digest\x12\x1f\n" +
@@ -3811,9 +3884,9 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"executable\"\\\n" +
 	"\x0fSkillGetRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.cxz.SkillRefR\x03ref\x12(\n" +
-	"\x06select\x18\x02 \x01(\v2\x10.cxz.SkillSelectR\x06select\"9\n" +
-	"\bSkillRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x14\n" +
+	"\x06select\x18\x02 \x01(\v2\x10.cxz.SkillSelectR\x06select\"A\n" +
+	"\bSkillRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x14\n" +
 	"\x04name\x18\x05 \x01(\tH\x00R\x04nameB\x05\n" +
 	"\x03key\"\xe0\x01\n" +
 	"\vSkillSelect\x12\x10\n" +
@@ -3838,12 +3911,13 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\r.cxz.SkillRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\",\n" +
 	"\x12SkillEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x97\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc1\x01\n" +
 	"\x10SkillListRequest\x12*\n" +
 	"\afilters\x18\x01 \x03(\v2\x10.cxz.SkillFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"P\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12(\n" +
+	"\x06select\x18\x06 \x01(\v2\x10.cxz.SkillSelectR\x06select\"P\n" +
 	"\x11SkillListResponse\x12 \n" +
 	"\x05items\x18\x01 \x03(\v2\n" +
 	".cxz.SkillR\x05items\x12\x19\n" +
@@ -3872,9 +3946,9 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x05skill\x18\x01 \x01(\v2\n" +
 	".cxz.SkillR\x05skill\x12\x1c\n" +
 	"\teffective\x18\x02 \x01(\bR\teffective\x12\x16\n" +
-	"\x06source\x18\x03 \x01(\tR\x06source\"\x86\x02\n" +
-	"\x19SkillActivationAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12#\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\"\x8e\x02\n" +
+	"\x19SkillActivationAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12#\n" +
 	"\x05skill\x18\b \x01(\v2\r.cxz.SkillRefR\x05skill\x12)\n" +
 	"\aproject\x18\t \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12)\n" +
 	"\asession\x18\n" +
@@ -3883,9 +3957,9 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"z\n" +
 	"\x19SkillActivationGetRequest\x12)\n" +
 	"\x03ref\x18\x01 \x01(\v2\x17.cxz.SkillActivationRefR\x03ref\x122\n" +
-	"\x06select\x18\x02 \x01(\v2\x1a.cxz.SkillActivationSelectR\x06select\"-\n" +
-	"\x12SkillActivationRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02idB\x05\n" +
+	"\x06select\x18\x02 \x01(\v2\x1a.cxz.SkillActivationSelectR\x06select\"5\n" +
+	"\x12SkillActivationRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02idB\x05\n" +
 	"\x03key\"\xae\x02\n" +
 	"\x15SkillActivationSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12&\n" +
@@ -3907,12 +3981,13 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x17.cxz.SkillActivationRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"6\n" +
 	"\x1cSkillActivationEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xab\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xdf\x01\n" +
 	"\x1aSkillActivationListRequest\x124\n" +
 	"\afilters\x18\x01 \x03(\v2\x1a.cxz.SkillActivationFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"d\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x122\n" +
+	"\x06select\x18\x06 \x01(\v2\x1a.cxz.SkillActivationSelectR\x06select\"d\n" +
 	"\x1bSkillActivationListResponse\x12*\n" +
 	"\x05items\x18\x01 \x03(\v2\x14.cxz.SkillActivationR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"B\n" +
@@ -4003,72 +4078,74 @@ var file_cxz_skill_svc_g_proto_depIdxs = []int32{
 	3,  // 7: cxz.SkillApplyRequest.ref:type_name -> cxz.SkillRef
 	32, // 8: cxz.SkillApplyRequest.patch:type_name -> patch.Patch
 	10, // 9: cxz.SkillListRequest.filters:type_name -> cxz.SkillFilter
-	33, // 10: cxz.SkillListResponse.items:type_name -> cxz.Skill
-	3,  // 11: cxz.SkillFilter.ref:type_name -> cxz.SkillRef
-	10, // 12: cxz.SkillWatchRequest.filters:type_name -> cxz.SkillFilter
-	13, // 13: cxz.SkillWatchResponse.items:type_name -> cxz.SkillWatchItem
-	33, // 14: cxz.SkillWatchItem.value:type_name -> cxz.Skill
-	1,  // 15: cxz.SkillContent.files:type_name -> cxz.SkillFile
-	34, // 16: cxz.SkillResolveRequest.project:type_name -> cxz.ProjectRef
-	35, // 17: cxz.SkillResolveRequest.session:type_name -> cxz.SessionRef
-	30, // 18: cxz.SkillResolution.entries:type_name -> cxz.SkillResolution.Entry
-	3,  // 19: cxz.SkillActivationAddRequest.skill:type_name -> cxz.SkillRef
-	34, // 20: cxz.SkillActivationAddRequest.project:type_name -> cxz.ProjectRef
-	35, // 21: cxz.SkillActivationAddRequest.session:type_name -> cxz.SessionRef
-	31, // 22: cxz.SkillActivationAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	19, // 23: cxz.SkillActivationGetRequest.ref:type_name -> cxz.SkillActivationRef
-	20, // 24: cxz.SkillActivationGetRequest.select:type_name -> cxz.SkillActivationSelect
-	4,  // 25: cxz.SkillActivationSelect.skill:type_name -> cxz.SkillSelect
-	36, // 26: cxz.SkillActivationSelect.project:type_name -> cxz.ProjectSelect
-	37, // 27: cxz.SkillActivationSelect.session:type_name -> cxz.SessionSelect
-	19, // 28: cxz.SkillActivationPatchRequest.ref:type_name -> cxz.SkillActivationRef
-	31, // 29: cxz.SkillActivationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	19, // 30: cxz.SkillActivationApplyRequest.ref:type_name -> cxz.SkillActivationRef
-	32, // 31: cxz.SkillActivationApplyRequest.patch:type_name -> patch.Patch
-	26, // 32: cxz.SkillActivationListRequest.filters:type_name -> cxz.SkillActivationFilter
-	38, // 33: cxz.SkillActivationListResponse.items:type_name -> cxz.SkillActivation
-	19, // 34: cxz.SkillActivationFilter.ref:type_name -> cxz.SkillActivationRef
-	26, // 35: cxz.SkillActivationWatchRequest.filters:type_name -> cxz.SkillActivationFilter
-	29, // 36: cxz.SkillActivationWatchResponse.items:type_name -> cxz.SkillActivationWatchItem
-	38, // 37: cxz.SkillActivationWatchItem.value:type_name -> cxz.SkillActivation
-	33, // 38: cxz.SkillResolution.Entry.skill:type_name -> cxz.Skill
-	0,  // 39: cxz.SkillService.Add:input_type -> cxz.SkillAddRequest
-	2,  // 40: cxz.SkillService.Get:input_type -> cxz.SkillGetRequest
-	5,  // 41: cxz.SkillService.Patch:input_type -> cxz.SkillPatchRequest
-	6,  // 42: cxz.SkillService.Apply:input_type -> cxz.SkillApplyRequest
-	3,  // 43: cxz.SkillService.Erase:input_type -> cxz.SkillRef
-	8,  // 44: cxz.SkillService.List:input_type -> cxz.SkillListRequest
-	11, // 45: cxz.SkillService.Watch:input_type -> cxz.SkillWatchRequest
-	3,  // 46: cxz.SkillService.Download:input_type -> cxz.SkillRef
-	15, // 47: cxz.SkillService.Resolve:input_type -> cxz.SkillResolveRequest
-	17, // 48: cxz.SkillActivationService.Add:input_type -> cxz.SkillActivationAddRequest
-	18, // 49: cxz.SkillActivationService.Get:input_type -> cxz.SkillActivationGetRequest
-	21, // 50: cxz.SkillActivationService.Patch:input_type -> cxz.SkillActivationPatchRequest
-	22, // 51: cxz.SkillActivationService.Apply:input_type -> cxz.SkillActivationApplyRequest
-	19, // 52: cxz.SkillActivationService.Erase:input_type -> cxz.SkillActivationRef
-	24, // 53: cxz.SkillActivationService.List:input_type -> cxz.SkillActivationListRequest
-	27, // 54: cxz.SkillActivationService.Watch:input_type -> cxz.SkillActivationWatchRequest
-	33, // 55: cxz.SkillService.Add:output_type -> cxz.Skill
-	33, // 56: cxz.SkillService.Get:output_type -> cxz.Skill
-	33, // 57: cxz.SkillService.Patch:output_type -> cxz.Skill
-	33, // 58: cxz.SkillService.Apply:output_type -> cxz.Skill
-	7,  // 59: cxz.SkillService.Erase:output_type -> cxz.SkillEraseResponse
-	9,  // 60: cxz.SkillService.List:output_type -> cxz.SkillListResponse
-	12, // 61: cxz.SkillService.Watch:output_type -> cxz.SkillWatchResponse
-	14, // 62: cxz.SkillService.Download:output_type -> cxz.SkillContent
-	16, // 63: cxz.SkillService.Resolve:output_type -> cxz.SkillResolution
-	38, // 64: cxz.SkillActivationService.Add:output_type -> cxz.SkillActivation
-	38, // 65: cxz.SkillActivationService.Get:output_type -> cxz.SkillActivation
-	38, // 66: cxz.SkillActivationService.Patch:output_type -> cxz.SkillActivation
-	38, // 67: cxz.SkillActivationService.Apply:output_type -> cxz.SkillActivation
-	23, // 68: cxz.SkillActivationService.Erase:output_type -> cxz.SkillActivationEraseResponse
-	25, // 69: cxz.SkillActivationService.List:output_type -> cxz.SkillActivationListResponse
-	28, // 70: cxz.SkillActivationService.Watch:output_type -> cxz.SkillActivationWatchResponse
-	55, // [55:71] is the sub-list for method output_type
-	39, // [39:55] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	4,  // 10: cxz.SkillListRequest.select:type_name -> cxz.SkillSelect
+	33, // 11: cxz.SkillListResponse.items:type_name -> cxz.Skill
+	3,  // 12: cxz.SkillFilter.ref:type_name -> cxz.SkillRef
+	10, // 13: cxz.SkillWatchRequest.filters:type_name -> cxz.SkillFilter
+	13, // 14: cxz.SkillWatchResponse.items:type_name -> cxz.SkillWatchItem
+	33, // 15: cxz.SkillWatchItem.value:type_name -> cxz.Skill
+	1,  // 16: cxz.SkillContent.files:type_name -> cxz.SkillFile
+	34, // 17: cxz.SkillResolveRequest.project:type_name -> cxz.ProjectRef
+	35, // 18: cxz.SkillResolveRequest.session:type_name -> cxz.SessionRef
+	30, // 19: cxz.SkillResolution.entries:type_name -> cxz.SkillResolution.Entry
+	3,  // 20: cxz.SkillActivationAddRequest.skill:type_name -> cxz.SkillRef
+	34, // 21: cxz.SkillActivationAddRequest.project:type_name -> cxz.ProjectRef
+	35, // 22: cxz.SkillActivationAddRequest.session:type_name -> cxz.SessionRef
+	31, // 23: cxz.SkillActivationAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	19, // 24: cxz.SkillActivationGetRequest.ref:type_name -> cxz.SkillActivationRef
+	20, // 25: cxz.SkillActivationGetRequest.select:type_name -> cxz.SkillActivationSelect
+	4,  // 26: cxz.SkillActivationSelect.skill:type_name -> cxz.SkillSelect
+	36, // 27: cxz.SkillActivationSelect.project:type_name -> cxz.ProjectSelect
+	37, // 28: cxz.SkillActivationSelect.session:type_name -> cxz.SessionSelect
+	19, // 29: cxz.SkillActivationPatchRequest.ref:type_name -> cxz.SkillActivationRef
+	31, // 30: cxz.SkillActivationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	19, // 31: cxz.SkillActivationApplyRequest.ref:type_name -> cxz.SkillActivationRef
+	32, // 32: cxz.SkillActivationApplyRequest.patch:type_name -> patch.Patch
+	26, // 33: cxz.SkillActivationListRequest.filters:type_name -> cxz.SkillActivationFilter
+	20, // 34: cxz.SkillActivationListRequest.select:type_name -> cxz.SkillActivationSelect
+	38, // 35: cxz.SkillActivationListResponse.items:type_name -> cxz.SkillActivation
+	19, // 36: cxz.SkillActivationFilter.ref:type_name -> cxz.SkillActivationRef
+	26, // 37: cxz.SkillActivationWatchRequest.filters:type_name -> cxz.SkillActivationFilter
+	29, // 38: cxz.SkillActivationWatchResponse.items:type_name -> cxz.SkillActivationWatchItem
+	38, // 39: cxz.SkillActivationWatchItem.value:type_name -> cxz.SkillActivation
+	33, // 40: cxz.SkillResolution.Entry.skill:type_name -> cxz.Skill
+	0,  // 41: cxz.SkillService.Add:input_type -> cxz.SkillAddRequest
+	2,  // 42: cxz.SkillService.Get:input_type -> cxz.SkillGetRequest
+	5,  // 43: cxz.SkillService.Patch:input_type -> cxz.SkillPatchRequest
+	6,  // 44: cxz.SkillService.Apply:input_type -> cxz.SkillApplyRequest
+	3,  // 45: cxz.SkillService.Erase:input_type -> cxz.SkillRef
+	8,  // 46: cxz.SkillService.List:input_type -> cxz.SkillListRequest
+	11, // 47: cxz.SkillService.Watch:input_type -> cxz.SkillWatchRequest
+	3,  // 48: cxz.SkillService.Download:input_type -> cxz.SkillRef
+	15, // 49: cxz.SkillService.Resolve:input_type -> cxz.SkillResolveRequest
+	17, // 50: cxz.SkillActivationService.Add:input_type -> cxz.SkillActivationAddRequest
+	18, // 51: cxz.SkillActivationService.Get:input_type -> cxz.SkillActivationGetRequest
+	21, // 52: cxz.SkillActivationService.Patch:input_type -> cxz.SkillActivationPatchRequest
+	22, // 53: cxz.SkillActivationService.Apply:input_type -> cxz.SkillActivationApplyRequest
+	19, // 54: cxz.SkillActivationService.Erase:input_type -> cxz.SkillActivationRef
+	24, // 55: cxz.SkillActivationService.List:input_type -> cxz.SkillActivationListRequest
+	27, // 56: cxz.SkillActivationService.Watch:input_type -> cxz.SkillActivationWatchRequest
+	33, // 57: cxz.SkillService.Add:output_type -> cxz.Skill
+	33, // 58: cxz.SkillService.Get:output_type -> cxz.Skill
+	33, // 59: cxz.SkillService.Patch:output_type -> cxz.Skill
+	33, // 60: cxz.SkillService.Apply:output_type -> cxz.Skill
+	7,  // 61: cxz.SkillService.Erase:output_type -> cxz.SkillEraseResponse
+	9,  // 62: cxz.SkillService.List:output_type -> cxz.SkillListResponse
+	12, // 63: cxz.SkillService.Watch:output_type -> cxz.SkillWatchResponse
+	14, // 64: cxz.SkillService.Download:output_type -> cxz.SkillContent
+	16, // 65: cxz.SkillService.Resolve:output_type -> cxz.SkillResolution
+	38, // 66: cxz.SkillActivationService.Add:output_type -> cxz.SkillActivation
+	38, // 67: cxz.SkillActivationService.Get:output_type -> cxz.SkillActivation
+	38, // 68: cxz.SkillActivationService.Patch:output_type -> cxz.SkillActivation
+	38, // 69: cxz.SkillActivationService.Apply:output_type -> cxz.SkillActivation
+	23, // 70: cxz.SkillActivationService.Erase:output_type -> cxz.SkillActivationEraseResponse
+	25, // 71: cxz.SkillActivationService.List:output_type -> cxz.SkillActivationListResponse
+	28, // 72: cxz.SkillActivationService.Watch:output_type -> cxz.SkillActivationWatchResponse
+	57, // [57:73] is the sub-list for method output_type
+	41, // [41:57] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_cxz_skill_svc_g_proto_init() }

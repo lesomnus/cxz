@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/memory"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entmemory "github.com/lesomnus/cxz/internal/ent/memory"
 )
 
 // MemoryDelete is the builder for deleting a Memory entity.
@@ -40,7 +41,7 @@ func (_d *MemoryDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *MemoryDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(memory.Table, sqlgraph.NewFieldSpec(memory.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entmemory.Table, sqlgraph.NewFieldSpec(entmemory.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *MemoryDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{memory.Label}
+		return &NotFoundError{entmemory.Label}
 	default:
 		return nil
 	}

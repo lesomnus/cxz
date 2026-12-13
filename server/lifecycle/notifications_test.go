@@ -118,7 +118,7 @@ func TestNotificationsPersistAndShareReadState(t *testing.T) {
 		}
 	}
 	all := notificationPage(t, ctx, stack, layer, false)
-	readAt := all.GetItems()[0].GetReceipt().GetDataRead().AsTime()
+	readAt := all.GetItems()[0].GetReceipt().GetDateRead().AsTime()
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestNotificationsPersistAndShareReadState(t *testing.T) {
 	if len(notificationPage(t, ctx, stack, layer, true).GetItems()) != 0 {
 		t.Fatal("read notification became unread after restart")
 	}
-	if !notificationPage(t, ctx, stack, layer, false).GetItems()[0].GetReceipt().GetDataRead().AsTime().Equal(readAt) {
+	if !notificationPage(t, ctx, stack, layer, false).GetItems()[0].GetReceipt().GetDateRead().AsTime().Equal(readAt) {
 		t.Fatal("first read time changed")
 	}
 	f.append("turn_end", "failed")

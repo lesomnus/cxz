@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -197,11 +197,11 @@ func (_c *ProjectCreate) sqlSave(ctx context.Context) (*Project, error) {
 func (_c *ProjectCreate) createSpec() (*Project, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Project{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(project.Table, sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entproject.Table, sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Project{config: _c.config}
-		_spec.Returning = project.Columns
+		_spec.Returning = entproject.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -216,50 +216,50 @@ func (_c *ProjectCreate) createSpec() (*Project, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(project.FieldAlias, field.TypeString, value)
+		_spec.SetField(entproject.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(project.FieldName, field.TypeString, value)
+		_spec.SetField(entproject.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(project.FieldDesc, field.TypeString, value)
+		_spec.SetField(entproject.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(project.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entproject.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Workspace(); ok {
-		_spec.SetField(project.FieldWorkspace, field.TypeString, value)
+		_spec.SetField(entproject.FieldWorkspace, field.TypeString, value)
 		_node.Workspace = value
 	}
 	if value, ok := _c.mutation.Config(); ok {
-		_spec.SetField(project.FieldConfig, field.TypeString, value)
+		_spec.SetField(entproject.FieldConfig, field.TypeString, value)
 		_node.Config = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(project.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entproject.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(project.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entproject.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(project.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entproject.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		vv, err := project.ValueScanner.Status.Value(value)
+		vv, err := entproject.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(project.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entproject.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
 	}
 	return _node, _spec, nil

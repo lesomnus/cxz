@@ -429,7 +429,7 @@ type NotificationReceipt struct {
 	xxx_hidden_TenantId       []byte                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId"`
 	xxx_hidden_NotificationId []byte                 `protobuf:"bytes,8,opt,name=notification_id,json=notificationId"`
 	xxx_hidden_ReaderId       []byte                 `protobuf:"bytes,9,opt,name=reader_id,json=readerId"`
-	xxx_hidden_DataRead       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=data_read,json=dataRead"`
+	xxx_hidden_DateRead       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=date_read,json=dateRead"`
 	xxx_hidden_DateUpdated    *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateCreated    *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	unknownFields             protoimpl.UnknownFields
@@ -489,9 +489,9 @@ func (x *NotificationReceipt) GetReaderId() []byte {
 	return nil
 }
 
-func (x *NotificationReceipt) GetDataRead() *timestamppb.Timestamp {
+func (x *NotificationReceipt) GetDateRead() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DataRead
+		return x.xxx_hidden_DateRead
 	}
 	return nil
 }
@@ -538,8 +538,8 @@ func (x *NotificationReceipt) SetReaderId(v []byte) {
 	x.xxx_hidden_ReaderId = v
 }
 
-func (x *NotificationReceipt) SetDataRead(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DataRead = v
+func (x *NotificationReceipt) SetDateRead(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRead = v
 }
 
 func (x *NotificationReceipt) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -550,11 +550,11 @@ func (x *NotificationReceipt) SetDateCreated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateCreated = v
 }
 
-func (x *NotificationReceipt) HasDataRead() bool {
+func (x *NotificationReceipt) HasDateRead() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DataRead != nil
+	return x.xxx_hidden_DateRead != nil
 }
 
 func (x *NotificationReceipt) HasDateUpdated() bool {
@@ -571,8 +571,8 @@ func (x *NotificationReceipt) HasDateCreated() bool {
 	return x.xxx_hidden_DateCreated != nil
 }
 
-func (x *NotificationReceipt) ClearDataRead() {
-	x.xxx_hidden_DataRead = nil
+func (x *NotificationReceipt) ClearDateRead() {
+	x.xxx_hidden_DateRead = nil
 }
 
 func (x *NotificationReceipt) ClearDateUpdated() {
@@ -590,7 +590,7 @@ type NotificationReceipt_builder struct {
 	TenantId       []byte
 	NotificationId []byte
 	ReaderId       []byte
-	DataRead       *timestamppb.Timestamp
+	DateRead       *timestamppb.Timestamp
 	DateUpdated    *timestamppb.Timestamp
 	DateCreated    *timestamppb.Timestamp
 }
@@ -603,7 +603,7 @@ func (b0 NotificationReceipt_builder) Build() *NotificationReceipt {
 	x.xxx_hidden_TenantId = b.TenantId
 	x.xxx_hidden_NotificationId = b.NotificationId
 	x.xxx_hidden_ReaderId = b.ReaderId
-	x.xxx_hidden_DataRead = b.DataRead
+	x.xxx_hidden_DateRead = b.DateRead
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateCreated = b.DateCreated
 	return m0
@@ -2333,6 +2333,10 @@ func (b0 NotificationInvalidation_builder) Build() *NotificationInvalidation {
 // NotificationRecord is the internal indexed representation of the public
 // Notification. Opaque payload bytes stay off ordinary CRUD and resource
 // streams; the notification service applies the app's policy before unpacking.
+//
+// It is kept for as long as the app's `notify.keep` says, from date_created,
+// and then erased with its receipts by `pd.NotificationExpirer`, which puts
+// each erasure on the trail (payday#194).
 type NotificationRecord struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id             []byte                 `protobuf:"bytes,1,opt,name=id"`
@@ -2586,8 +2590,8 @@ const file_cxz_payday_notification_proto_rawDesc = "" +
 	"\ttenant_id\x18\x02 \x01(\fR\btenantId\x12'\n" +
 	"\x0fnotification_id\x18\b \x01(\fR\x0enotificationId\x12\x1b\n" +
 	"\treader_id\x18\t \x01(\fR\breaderId\x127\n" +
-	"\tdata_read\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\bdataRead\x12=\n" +
+	"\tdate_read\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\bdateRead\x12=\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"\x81\x01\n" +
 	"\x14NotificationReadItem\x125\n" +
@@ -2658,7 +2662,7 @@ const file_cxz_payday_notification_proto_rawDesc = "" +
 	"\x17NotificationListenReady\x12\x1b\n" +
 	"\treader_id\x18\x01 \x01(\fR\breaderId\"J\n" +
 	"\x18NotificationInvalidation\x12.\n" +
-	"\x06topics\x18\x01 \x03(\v2\x16.cxz.NotificationTopicR\x06topics\"\xf0\x04\n" +
+	"\x06topics\x18\x01 \x03(\v2\x16.cxz.NotificationTopicR\x06topics\"\x92\x05\n" +
 	"\x12NotificationRecord\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x12\n" +
 	"\x04kind\x18\b \x01(\tR\x04kind\x12\x1b\n" +
@@ -2671,10 +2675,12 @@ const file_cxz_payday_notification_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated\x12\x1a\n" +
 	"\bproducer\x18\x10 \x01(\tR\bproducer\x12'\n" +
 	"\x0fidempotency_key\x18\x11 \x01(\tR\x0eidempotencyKey\x12'\n" +
-	"\x0fpayload_present\x18\x12 \x01(\bR\x0epayloadPresent:\x8d\x01\xca\xfc\x15m\x12\x06\x82\x01\x00\x8a\x01\x00\x1a2\x12\vpublication\x1a\f\n" +
+	"\x0fpayload_present\x18\x12 \x01(\bR\x0epayloadPresent:\xaf\x01\xca\xfc\x15\x8e\x01\x12\x06\x82\x01\x00\x8a\x01\x00\x1a2\x12\vpublication\x1a\f\n" +
 	"\bproducer\x10\x10\x1a\x13\n" +
 	"\x0fidempotency_key\x10\x110\x01\x1a/\x12\x04page\x1a\r\n" +
 	"\ttopic_key\x10\t\x1a\x10\n" +
+	"\fdate_created\x10\x0f\x1a\x06\n" +
+	"\x02id\x10\x01\x1a\x1f\x12\x03age\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x8a\xbb\x16\x18\b\x0e\x12\fnotificationB\x02\n" +
 	"\x00H\v*\x002\xe7\x03\n" +
@@ -2719,7 +2725,7 @@ var file_cxz_payday_notification_proto_depIdxs = []int32{
 	22, // 1: cxz.Notification.payload:type_name -> google.protobuf.Any
 	23, // 2: cxz.Notification.date_updated:type_name -> google.protobuf.Timestamp
 	23, // 3: cxz.Notification.date_created:type_name -> google.protobuf.Timestamp
-	23, // 4: cxz.NotificationReceipt.data_read:type_name -> google.protobuf.Timestamp
+	23, // 4: cxz.NotificationReceipt.date_read:type_name -> google.protobuf.Timestamp
 	23, // 5: cxz.NotificationReceipt.date_updated:type_name -> google.protobuf.Timestamp
 	23, // 6: cxz.NotificationReceipt.date_created:type_name -> google.protobuf.Timestamp
 	1,  // 7: cxz.NotificationReadItem.notification:type_name -> cxz.Notification

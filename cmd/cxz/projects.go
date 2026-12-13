@@ -55,25 +55,25 @@ func projectArg(name string, optional bool) *arg.String {
 	return stringArg(name, optional)
 }
 func bindProjectCompletions(root *xli.Command) {
-	handler := arg.OnTab[string](func(ctx context.Context, t tab.Tab) {
+	handler := arg.OnTab[string](func(ctx context.Context, t tab.Tab) error {
 		t.Dirs()
 		if root.Flags.Get("state") == nil {
-			return
+			return nil
 		}
 		state := flg.MustGet[string](root, "state")
 		if state == "" {
-			return
+			return nil
 		}
 		ctx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
 		defer cancel()
 		conn, err := transport.Dial(state)
 		if err != nil {
-			return
+			return nil
 		}
 		defer conn.Close()
 		projects, err := resourceclient.New(conn).Projects(ctx, &api.Empty{})
 		if err != nil {
-			return
+			return nil
 		}
 		for _, p := range projects.Projects {
 			if p.State == "foreign" {
@@ -85,6 +85,7 @@ func bindProjectCompletions(root *xli.Command) {
 			t.ValueD(p.Name, p.Workspace)
 			t.ValueD(p.Id, p.Name)
 		}
+		return nil
 	})
 	var walk func(*xli.Command)
 	walk = func(c *xli.Command) {

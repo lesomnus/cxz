@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	ConnectionService_Get_FullMethodName  = "/cxz.ConnectionService/Get"
 	ConnectionService_List_FullMethodName = "/cxz.ConnectionService/List"
 )
 
@@ -26,6 +27,8 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ConnectionServiceClient interface {
+	// Get retrieves a Connection
+	Get(ctx context.Context, in *ConnectionGetRequest, opts ...grpc.CallOption) (*Connection, error)
 	// List reads Connections a page at a time.
 	List(ctx context.Context, in *ConnectionListRequest, opts ...grpc.CallOption) (*ConnectionListResponse, error)
 }
@@ -36,6 +39,16 @@ type connectionServiceClient struct {
 
 func NewConnectionServiceClient(cc grpc.ClientConnInterface) ConnectionServiceClient {
 	return &connectionServiceClient{cc}
+}
+
+func (c *connectionServiceClient) Get(ctx context.Context, in *ConnectionGetRequest, opts ...grpc.CallOption) (*Connection, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Connection)
+	err := c.cc.Invoke(ctx, ConnectionService_Get_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *connectionServiceClient) List(ctx context.Context, in *ConnectionListRequest, opts ...grpc.CallOption) (*ConnectionListResponse, error) {
@@ -52,6 +65,8 @@ func (c *connectionServiceClient) List(ctx context.Context, in *ConnectionListRe
 // All implementations must embed UnimplementedConnectionServiceServer
 // for forward compatibility.
 type ConnectionServiceServer interface {
+	// Get retrieves a Connection
+	Get(context.Context, *ConnectionGetRequest) (*Connection, error)
 	// List reads Connections a page at a time.
 	List(context.Context, *ConnectionListRequest) (*ConnectionListResponse, error)
 	mustEmbedUnimplementedConnectionServiceServer()
@@ -64,6 +79,9 @@ type ConnectionServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedConnectionServiceServer struct{}
 
+func (UnimplementedConnectionServiceServer) Get(context.Context, *ConnectionGetRequest) (*Connection, error) {
+	return nil, status.Error(codes.Unimplemented, "method Get not implemented")
+}
 func (UnimplementedConnectionServiceServer) List(context.Context, *ConnectionListRequest) (*ConnectionListResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method List not implemented")
 }
@@ -86,6 +104,24 @@ func RegisterConnectionServiceServer(s grpc.ServiceRegistrar, srv ConnectionServ
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&ConnectionService_ServiceDesc, srv)
+}
+
+func _ConnectionService_Get_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConnectionGetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConnectionServiceServer).Get(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ConnectionService_Get_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConnectionServiceServer).Get(ctx, req.(*ConnectionGetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _ConnectionService_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -113,6 +149,10 @@ var ConnectionService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "cxz.ConnectionService",
 	HandlerType: (*ConnectionServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Get",
+			Handler:    _ConnectionService_Get_Handler,
+		},
 		{
 			MethodName: "List",
 			Handler:    _ConnectionService_List_Handler,

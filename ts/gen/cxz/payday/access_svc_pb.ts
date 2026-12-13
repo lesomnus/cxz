@@ -6,13 +6,14 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Access, AccessSchema } from "./access_pb.js";
 import { file_cxz_payday_access } from "./access_pb.js";
+import { file_orm } from "../../orm_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file cxz/payday/access_svc.g.proto.
  */
 export const file_cxz_payday_access_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("Ch1jeHovcGF5ZGF5L2FjY2Vzc19zdmMuZy5wcm90bxIDY3h6IlIKEEFjY2Vzc0dldFJlcXVlc3QSGwoDcmVmGAEgASgLMg4uY3h6LkFjY2Vzc1JlZhIhCgZzZWxlY3QYAiABKAsyES5jeHouQWNjZXNzU2VsZWN0IiAKCUFjY2Vzc1JlZhIMCgJpZBgBIAEoDEgAQgUKA2tleSL3AQoMQWNjZXNzU2VsZWN0EgsKA2FsbBgBIAEoCBIRCgl0ZW5hbnRfaWQYAiABKAgSEAoIYWN0b3JfaWQYCCABKAgSEAoIdHJhY2VfaWQYCSABKAgSDgoGYWN0aW9uGAogASgIEgwKBGtpbmQYCyABKAgSDgoGcmVzdWx0GAwgASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBIXCg9hY3Rvcl90ZW5hbnRfaWQYECABKAgSDQoFdmFsdWUYESABKAgSDgoGZG9tYWluGBMgASgIEhAKCHN1YmplY3RzGBQgASgIEhUKDXN1YmplY3RfY291bnQYFSABKAgiegoRQWNjZXNzTGlzdFJlcXVlc3QSIgoHZmlsdGVycxgBIAMoCzIRLmN4ei5BY2Nlc3NGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCIkUKEkFjY2Vzc0xpc3RSZXNwb25zZRIaCgVpdGVtcxgBIAMoCzILLmN4ei5BY2Nlc3MSEwoEbmV4dBgCIAEoCUIFqgECCAIiWgoMQWNjZXNzRmlsdGVyEhAKCGFjdG9yX2lkGAEgASgMEhEKCXRlbmFudF9pZBgCIAEoDBIXCg9hY3Rvcl90ZW5hbnRfaWQYAyABKAwSDAoEa2luZBgEIAEoCTJzCg1BY2Nlc3NTZXJ2aWNlEikKA0dldBIVLmN4ei5BY2Nlc3NHZXRSZXF1ZXN0GgsuY3h6LkFjY2VzcxI3CgRMaXN0EhYuY3h6LkFjY2Vzc0xpc3RSZXF1ZXN0GhcuY3h6LkFjY2Vzc0xpc3RSZXNwb25zZUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_payday_access]);
+  fileDesc("Ch1jeHovcGF5ZGF5L2FjY2Vzc19zdmMuZy5wcm90bxIDY3h6IlIKEEFjY2Vzc0dldFJlcXVlc3QSGwoDcmVmGAEgASgLMg4uY3h6LkFjY2Vzc1JlZhIhCgZzZWxlY3QYAiABKAsyES5jeHouQWNjZXNzU2VsZWN0IigKCUFjY2Vzc1JlZhIUCgJpZBgBIAEoDEIG6oIWAhBASABCBQoDa2V5IvcBCgxBY2Nlc3NTZWxlY3QSCwoDYWxsGAEgASgIEhEKCXRlbmFudF9pZBgCIAEoCBIQCghhY3Rvcl9pZBgIIAEoCBIQCgh0cmFjZV9pZBgJIAEoCBIOCgZhY3Rpb24YCiABKAgSDAoEa2luZBgLIAEoCBIOCgZyZXN1bHQYDCABKAgSFAoMZGF0ZV9jcmVhdGVkGA8gASgIEhcKD2FjdG9yX3RlbmFudF9pZBgQIAEoCBINCgV2YWx1ZRgRIAEoCBIOCgZkb21haW4YEyABKAgSEAoIc3ViamVjdHMYFCABKAgSFQoNc3ViamVjdF9jb3VudBgVIAEoCCKdAQoRQWNjZXNzTGlzdFJlcXVlc3QSIgoHZmlsdGVycxgBIAMoCzIRLmN4ei5BY2Nlc3NGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiEKBnNlbGVjdBgGIAEoCzIRLmN4ei5BY2Nlc3NTZWxlY3QiRQoSQWNjZXNzTGlzdFJlc3BvbnNlEhoKBWl0ZW1zGAEgAygLMgsuY3h6LkFjY2VzcxITCgRuZXh0GAIgASgJQgWqAQIIAiJyCgxBY2Nlc3NGaWx0ZXISGAoIYWN0b3JfaWQYASABKAxCBuqCFgIQQBIZCgl0ZW5hbnRfaWQYAiABKAxCBuqCFgIQQBIfCg9hY3Rvcl90ZW5hbnRfaWQYAyABKAxCBuqCFgIQQBIMCgRraW5kGAQgASgJMnMKDUFjY2Vzc1NlcnZpY2USKQoDR2V0EhUuY3h6LkFjY2Vzc0dldFJlcXVlc3QaCy5jeHouQWNjZXNzEjcKBExpc3QSFi5jeHouQWNjZXNzTGlzdFJlcXVlc3QaFy5jeHouQWNjZXNzTGlzdFJlc3BvbnNlQiJaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlYghlZGl0aW9uc3DoBw", [file_cxz_payday_access, file_orm]);
 
 /**
  * @generated from message cxz.AccessGetRequest
@@ -176,6 +177,20 @@ export type AccessListRequest = Message<"cxz.AccessListRequest"> & {
    * @generated from field: bool reverse = 4 [features.field_presence = IMPLICIT];
    */
   reverse: boolean;
+
+  /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.AccessSelect select = 6;
+   */
+  select?: AccessSelect | undefined;
 };
 
 /**

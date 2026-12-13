@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/operator"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entoperator "github.com/lesomnus/cxz/internal/ent/operator"
 )
 
 // OperatorDelete is the builder for deleting a Operator entity.
@@ -40,7 +41,7 @@ func (_d *OperatorDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *OperatorDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(operator.Table, sqlgraph.NewFieldSpec(operator.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entoperator.Table, sqlgraph.NewFieldSpec(entoperator.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *OperatorDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{operator.Label}
+		return &NotFoundError{entoperator.Label}
 	default:
 		return nil
 	}

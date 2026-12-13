@@ -9,31 +9,53 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/lesomnus/cxz/internal/ent/access"
-	"github.com/lesomnus/cxz/internal/ent/account"
-	"github.com/lesomnus/cxz/internal/ent/archived"
-	"github.com/lesomnus/cxz/internal/ent/audit"
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
-	"github.com/lesomnus/cxz/internal/ent/connection"
-	"github.com/lesomnus/cxz/internal/ent/holder"
-	"github.com/lesomnus/cxz/internal/ent/memory"
-	"github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
-	"github.com/lesomnus/cxz/internal/ent/notificationrecord"
-	"github.com/lesomnus/cxz/internal/ent/operator"
-	"github.com/lesomnus/cxz/internal/ent/outbox"
-	"github.com/lesomnus/cxz/internal/ent/owed"
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/rowseal"
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/sessionread"
-	"github.com/lesomnus/cxz/internal/ent/skill"
-	"github.com/lesomnus/cxz/internal/ent/skillactivation"
-	"github.com/lesomnus/cxz/internal/ent/task"
-	"github.com/lesomnus/cxz/internal/ent/tasklink"
-	"github.com/lesomnus/cxz/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
+
+	entaccess "github.com/lesomnus/cxz/internal/ent/access"
+
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
+
+	entarchived "github.com/lesomnus/cxz/internal/ent/archived"
+
+	entaudit "github.com/lesomnus/cxz/internal/ent/audit"
+
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
+
+	entconnection "github.com/lesomnus/cxz/internal/ent/connection"
+
+	entholder "github.com/lesomnus/cxz/internal/ent/holder"
+
+	entmemory "github.com/lesomnus/cxz/internal/ent/memory"
+
+	entnotificationreceiptrecord "github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
+
+	entnotificationrecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
+
+	entoperator "github.com/lesomnus/cxz/internal/ent/operator"
+
+	entoutbox "github.com/lesomnus/cxz/internal/ent/outbox"
+
+	entowed "github.com/lesomnus/cxz/internal/ent/owed"
+
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+
+	entrowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
+
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+
+	entsessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
+
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+
+	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
+
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
+
+	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
+
+	enttenant "github.com/lesomnus/cxz/internal/ent/tenant"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -94,28 +116,28 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			access.Table:                    access.ValidColumn,
-			account.Table:                   account.ValidColumn,
-			archived.Table:                  archived.ValidColumn,
-			audit.Table:                     audit.ValidColumn,
-			authbinding.Table:               authbinding.ValidColumn,
-			connection.Table:                connection.ValidColumn,
-			holder.Table:                    holder.ValidColumn,
-			memory.Table:                    memory.ValidColumn,
-			notificationreceiptrecord.Table: notificationreceiptrecord.ValidColumn,
-			notificationrecord.Table:        notificationrecord.ValidColumn,
-			operator.Table:                  operator.ValidColumn,
-			outbox.Table:                    outbox.ValidColumn,
-			owed.Table:                      owed.ValidColumn,
-			project.Table:                   project.ValidColumn,
-			rowseal.Table:                   rowseal.ValidColumn,
-			session.Table:                   session.ValidColumn,
-			sessionread.Table:               sessionread.ValidColumn,
-			skill.Table:                     skill.ValidColumn,
-			skillactivation.Table:           skillactivation.ValidColumn,
-			task.Table:                      task.ValidColumn,
-			tasklink.Table:                  tasklink.ValidColumn,
-			tenant.Table:                    tenant.ValidColumn,
+			entaccess.Table:                    entaccess.ValidColumn,
+			entaccount.Table:                   entaccount.ValidColumn,
+			entarchived.Table:                  entarchived.ValidColumn,
+			entaudit.Table:                     entaudit.ValidColumn,
+			entauthbinding.Table:               entauthbinding.ValidColumn,
+			entconnection.Table:                entconnection.ValidColumn,
+			entholder.Table:                    entholder.ValidColumn,
+			entmemory.Table:                    entmemory.ValidColumn,
+			entnotificationreceiptrecord.Table: entnotificationreceiptrecord.ValidColumn,
+			entnotificationrecord.Table:        entnotificationrecord.ValidColumn,
+			entoperator.Table:                  entoperator.ValidColumn,
+			entoutbox.Table:                    entoutbox.ValidColumn,
+			entowed.Table:                      entowed.ValidColumn,
+			entproject.Table:                   entproject.ValidColumn,
+			entrowseal.Table:                   entrowseal.ValidColumn,
+			entsession.Table:                   entsession.ValidColumn,
+			entsessionread.Table:               entsessionread.ValidColumn,
+			entskill.Table:                     entskill.ValidColumn,
+			entskillactivation.Table:           entskillactivation.ValidColumn,
+			enttask.Table:                      enttask.ValidColumn,
+			enttasklink.Table:                  enttasklink.ValidColumn,
+			enttenant.Table:                    enttenant.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

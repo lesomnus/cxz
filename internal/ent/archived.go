@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/archived"
+	entarchived "github.com/lesomnus/cxz/internal/ent/archived"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -49,15 +49,15 @@ func (*Archived) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case archived.FieldLabels, archived.FieldSignature, archived.FieldSignedBy:
+		case entarchived.FieldLabels, entarchived.FieldSignature, entarchived.FieldSignedBy:
 			values[i] = new([]byte)
-		case archived.FieldSince, archived.FieldGone:
+		case entarchived.FieldSince, entarchived.FieldGone:
 			values[i] = new(sql.NullInt64)
-		case archived.FieldNamespace, archived.FieldDigest, archived.FieldIntent, archived.FieldState:
+		case entarchived.FieldNamespace, entarchived.FieldDigest, entarchived.FieldIntent, entarchived.FieldState:
 			values[i] = new(sql.NullString)
-		case archived.FieldDateUpdated, archived.FieldDateCreated:
+		case entarchived.FieldDateUpdated, entarchived.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case archived.FieldId:
+		case entarchived.FieldId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -74,13 +74,13 @@ func (_m *Archived) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case archived.FieldId:
+		case entarchived.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case archived.FieldLabels:
+		case entarchived.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -88,61 +88,61 @@ func (_m *Archived) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case archived.FieldNamespace:
+		case entarchived.FieldNamespace:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field namespace", values[i])
 			} else if value.Valid {
 				_m.Namespace = value.String
 			}
-		case archived.FieldDigest:
+		case entarchived.FieldDigest:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field digest", values[i])
 			} else if value.Valid {
 				_m.Digest = value.String
 			}
-		case archived.FieldIntent:
+		case entarchived.FieldIntent:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field intent", values[i])
 			} else if value.Valid {
 				_m.Intent = value.String
 			}
-		case archived.FieldState:
+		case entarchived.FieldState:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = value.String
 			}
-		case archived.FieldSince:
+		case entarchived.FieldSince:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field since", values[i])
 			} else if value.Valid {
 				_m.Since = uint32(value.Int64)
 			}
-		case archived.FieldDateUpdated:
+		case entarchived.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case archived.FieldDateCreated:
+		case entarchived.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case archived.FieldGone:
+		case entarchived.FieldGone:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field gone", values[i])
 			} else if value.Valid {
 				_m.Gone = uint32(value.Int64)
 			}
-		case archived.FieldSignature:
+		case entarchived.FieldSignature:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field signature", values[i])
 			} else if value != nil {
 				_m.Signature = *value
 			}
-		case archived.FieldSignedBy:
+		case entarchived.FieldSignedBy:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field signed_by", values[i])
 			} else if value != nil {

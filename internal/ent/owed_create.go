@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/owed"
+	entowed "github.com/lesomnus/cxz/internal/ent/owed"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -128,11 +128,11 @@ func (_c *OwedCreate) sqlSave(ctx context.Context) (*Owed, error) {
 func (_c *OwedCreate) createSpec() (*Owed, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Owed{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(owed.Table, sqlgraph.NewFieldSpec(owed.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entowed.Table, sqlgraph.NewFieldSpec(entowed.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Owed{config: _c.config}
-		_spec.Returning = owed.Columns
+		_spec.Returning = entowed.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -147,15 +147,15 @@ func (_c *OwedCreate) createSpec() (*Owed, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Object(); ok {
-		_spec.SetField(owed.FieldObject, field.TypeUuid, value)
+		_spec.SetField(entowed.FieldObject, field.TypeUuid, value)
 		_node.Object = value
 	}
 	if value, ok := _c.mutation.HeldBy(); ok {
-		_spec.SetField(owed.FieldHeldBy, field.TypeJson, value)
+		_spec.SetField(entowed.FieldHeldBy, field.TypeJson, value)
 		_node.HeldBy = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(owed.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entowed.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

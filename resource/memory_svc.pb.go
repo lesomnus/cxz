@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1727,6 +1728,7 @@ type MemoryListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *MemorySelect          `protobuf:"bytes,6,opt,name=select"`
 	xxx_hidden_Project *ProjectRef            `protobuf:"bytes,1000,opt,name=project"`
 	xxx_hidden_Session *SessionRef            `protobuf:"bytes,1001,opt,name=session"`
 	xxx_hidden_Scope   MemoryScope            `protobuf:"varint,1002,opt,name=scope,enum=cxz.MemoryScope"`
@@ -1790,6 +1792,13 @@ func (x *MemoryListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *MemoryListRequest) GetSelect() *MemorySelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *MemoryListRequest) GetProject() *ProjectRef {
 	if x != nil {
 		return x.xxx_hidden_Project
@@ -1834,6 +1843,10 @@ func (x *MemoryListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
 }
 
+func (x *MemoryListRequest) SetSelect(v *MemorySelect) {
+	x.xxx_hidden_Select = v
+}
+
 func (x *MemoryListRequest) SetProject(v *ProjectRef) {
 	x.xxx_hidden_Project = v
 }
@@ -1850,6 +1863,13 @@ func (x *MemoryListRequest) SetQuery(v string) {
 	x.xxx_hidden_Query = v
 }
 
+func (x *MemoryListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
 func (x *MemoryListRequest) HasProject() bool {
 	if x == nil {
 		return false
@@ -1862,6 +1882,10 @@ func (x *MemoryListRequest) HasSession() bool {
 		return false
 	}
 	return x.xxx_hidden_Session != nil
+}
+
+func (x *MemoryListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 func (x *MemoryListRequest) ClearProject() {
@@ -1892,6 +1916,15 @@ type MemoryListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select  *MemorySelect
 	Project *ProjectRef
 	Session *SessionRef
 	Scope   MemoryScope
@@ -1906,6 +1939,7 @@ func (b0 MemoryListRequest_builder) Build() *MemoryListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	x.xxx_hidden_Project = b.Project
 	x.xxx_hidden_Session = b.Session
 	x.xxx_hidden_Scope = b.Scope
@@ -2253,13 +2287,15 @@ func (x *MemoryWatchRequest) ClearSession() {
 type MemoryWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*MemoryFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -2446,7 +2482,7 @@ type MemoryWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -2454,7 +2490,8 @@ type MemoryWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Memory
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -3718,9 +3755,9 @@ var File_cxz_memory_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_memory_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x16cxz/memory_svc.g.proto\x12\x03cxz\x1a\x10cxz/memory.proto\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xa8\x04\n" +
-	"\x10MemoryAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1b\n" +
+	"\x16cxz/memory_svc.g.proto\x12\x03cxz\x1a\x10cxz/memory.proto\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xb0\x04\n" +
+	"\x10MemoryAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x129\n" +
@@ -3738,9 +3775,9 @@ const file_cxz_memory_svc_g_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"_\n" +
 	"\x10MemoryGetRequest\x12 \n" +
 	"\x03ref\x18\x01 \x01(\v2\x0e.cxz.MemoryRefR\x03ref\x12)\n" +
-	"\x06select\x18\x02 \x01(\v2\x11.cxz.MemorySelectR\x06select\"\x87\x01\n" +
-	"\tMemoryRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"\x06select\x18\x02 \x01(\v2\x11.cxz.MemorySelectR\x06select\"\x8f\x01\n" +
+	"\tMemoryRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05alias\x12\x1d\n" +
 	"\tclient_id\x18\x11 \x01(\tH\x00R\bclientId\x12*\n" +
 	"\aproject\x18\xe8\a \x01(\v2\x0f.cxz.ProjectRefR\aprojectB\x05\n" +
@@ -3782,12 +3819,13 @@ const file_cxz_memory_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x0e.cxz.MemoryRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"-\n" +
 	"\x13MemoryEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xbf\x02\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xea\x02\n" +
 	"\x11MemoryListRequest\x12+\n" +
 	"\afilters\x18\x01 \x03(\v2\x11.cxz.MemoryFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12*\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12)\n" +
+	"\x06select\x18\x06 \x01(\v2\x11.cxz.MemorySelectR\x06select\x12*\n" +
 	"\aproject\x18\xe8\a \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12*\n" +
 	"\asession\x18\xe9\a \x01(\v2\x0f.cxz.SessionRefR\asession\x12.\n" +
 	"\x05scope\x18\xea\a \x01(\x0e2\x10.cxz.MemoryScopeB\x05\xaa\x01\x02\b\x02R\x05scope\x12\x1c\n" +
@@ -3946,61 +3984,62 @@ var file_cxz_memory_svc_g_proto_depIdxs = []int32{
 	4,  // 12: cxz.MemoryApplyRequest.ref:type_name -> cxz.MemoryRef
 	31, // 13: cxz.MemoryApplyRequest.patch:type_name -> patch.Patch
 	11, // 14: cxz.MemoryListRequest.filters:type_name -> cxz.MemoryFilter
-	28, // 15: cxz.MemoryListRequest.project:type_name -> cxz.ProjectRef
-	32, // 16: cxz.MemoryListRequest.session:type_name -> cxz.SessionRef
-	0,  // 17: cxz.MemoryListRequest.scope:type_name -> cxz.MemoryScope
-	33, // 18: cxz.MemoryListResponse.items:type_name -> cxz.Memory
-	4,  // 19: cxz.MemoryFilter.ref:type_name -> cxz.MemoryRef
-	28, // 20: cxz.MemoryFilter.project:type_name -> cxz.ProjectRef
-	27, // 21: cxz.MemoryFilter.labels:type_name -> cxz.MemoryFilter.LabelsEntry
-	11, // 22: cxz.MemoryWatchRequest.filters:type_name -> cxz.MemoryFilter
-	28, // 23: cxz.MemoryWatchRequest.project:type_name -> cxz.ProjectRef
-	32, // 24: cxz.MemoryWatchRequest.session:type_name -> cxz.SessionRef
-	0,  // 25: cxz.MemoryWatchRequest.scope:type_name -> cxz.MemoryScope
-	14, // 26: cxz.MemoryWatchResponse.items:type_name -> cxz.MemoryWatchItem
-	33, // 27: cxz.MemoryWatchItem.value:type_name -> cxz.Memory
-	4,  // 28: cxz.MemoryReadRequest.ref:type_name -> cxz.MemoryRef
-	1,  // 29: cxz.MemoryReadRequest.format:type_name -> cxz.MemoryReadFormat
-	33, // 30: cxz.MemoryReadReply.memory:type_name -> cxz.Memory
-	1,  // 31: cxz.MemoryReadReply.format:type_name -> cxz.MemoryReadFormat
-	4,  // 32: cxz.MemoryVersionsRequest.ref:type_name -> cxz.MemoryRef
-	19, // 33: cxz.MemoryVersionsReply.versions:type_name -> cxz.MemoryVersion
-	29, // 34: cxz.MemoryVersion.date_created:type_name -> google.protobuf.Timestamp
-	28, // 35: cxz.MemoryChangesRequest.project:type_name -> cxz.ProjectRef
-	22, // 36: cxz.MemoryChangesReply.changes:type_name -> cxz.MemoryChange
-	4,  // 37: cxz.MemoryRestoreRequest.ref:type_name -> cxz.MemoryRef
-	29, // 38: cxz.MemoryRestoreRequest.date_updated:type_name -> google.protobuf.Timestamp
-	4,  // 39: cxz.MemoryPurgeRequest.ref:type_name -> cxz.MemoryRef
-	29, // 40: cxz.MemoryPurgeRequest.date_updated:type_name -> google.protobuf.Timestamp
-	2,  // 41: cxz.MemoryService.Add:input_type -> cxz.MemoryAddRequest
-	3,  // 42: cxz.MemoryService.Get:input_type -> cxz.MemoryGetRequest
-	6,  // 43: cxz.MemoryService.Patch:input_type -> cxz.MemoryPatchRequest
-	7,  // 44: cxz.MemoryService.Apply:input_type -> cxz.MemoryApplyRequest
-	4,  // 45: cxz.MemoryService.Erase:input_type -> cxz.MemoryRef
-	9,  // 46: cxz.MemoryService.List:input_type -> cxz.MemoryListRequest
-	12, // 47: cxz.MemoryService.Watch:input_type -> cxz.MemoryWatchRequest
-	15, // 48: cxz.MemoryService.Read:input_type -> cxz.MemoryReadRequest
-	17, // 49: cxz.MemoryService.Versions:input_type -> cxz.MemoryVersionsRequest
-	20, // 50: cxz.MemoryService.Changes:input_type -> cxz.MemoryChangesRequest
-	23, // 51: cxz.MemoryService.Restore:input_type -> cxz.MemoryRestoreRequest
-	24, // 52: cxz.MemoryService.Purge:input_type -> cxz.MemoryPurgeRequest
-	33, // 53: cxz.MemoryService.Add:output_type -> cxz.Memory
-	33, // 54: cxz.MemoryService.Get:output_type -> cxz.Memory
-	33, // 55: cxz.MemoryService.Patch:output_type -> cxz.Memory
-	33, // 56: cxz.MemoryService.Apply:output_type -> cxz.Memory
-	8,  // 57: cxz.MemoryService.Erase:output_type -> cxz.MemoryEraseResponse
-	10, // 58: cxz.MemoryService.List:output_type -> cxz.MemoryListResponse
-	13, // 59: cxz.MemoryService.Watch:output_type -> cxz.MemoryWatchResponse
-	16, // 60: cxz.MemoryService.Read:output_type -> cxz.MemoryReadReply
-	18, // 61: cxz.MemoryService.Versions:output_type -> cxz.MemoryVersionsReply
-	21, // 62: cxz.MemoryService.Changes:output_type -> cxz.MemoryChangesReply
-	33, // 63: cxz.MemoryService.Restore:output_type -> cxz.Memory
-	8,  // 64: cxz.MemoryService.Purge:output_type -> cxz.MemoryEraseResponse
-	53, // [53:65] is the sub-list for method output_type
-	41, // [41:53] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	5,  // 15: cxz.MemoryListRequest.select:type_name -> cxz.MemorySelect
+	28, // 16: cxz.MemoryListRequest.project:type_name -> cxz.ProjectRef
+	32, // 17: cxz.MemoryListRequest.session:type_name -> cxz.SessionRef
+	0,  // 18: cxz.MemoryListRequest.scope:type_name -> cxz.MemoryScope
+	33, // 19: cxz.MemoryListResponse.items:type_name -> cxz.Memory
+	4,  // 20: cxz.MemoryFilter.ref:type_name -> cxz.MemoryRef
+	28, // 21: cxz.MemoryFilter.project:type_name -> cxz.ProjectRef
+	27, // 22: cxz.MemoryFilter.labels:type_name -> cxz.MemoryFilter.LabelsEntry
+	11, // 23: cxz.MemoryWatchRequest.filters:type_name -> cxz.MemoryFilter
+	28, // 24: cxz.MemoryWatchRequest.project:type_name -> cxz.ProjectRef
+	32, // 25: cxz.MemoryWatchRequest.session:type_name -> cxz.SessionRef
+	0,  // 26: cxz.MemoryWatchRequest.scope:type_name -> cxz.MemoryScope
+	14, // 27: cxz.MemoryWatchResponse.items:type_name -> cxz.MemoryWatchItem
+	33, // 28: cxz.MemoryWatchItem.value:type_name -> cxz.Memory
+	4,  // 29: cxz.MemoryReadRequest.ref:type_name -> cxz.MemoryRef
+	1,  // 30: cxz.MemoryReadRequest.format:type_name -> cxz.MemoryReadFormat
+	33, // 31: cxz.MemoryReadReply.memory:type_name -> cxz.Memory
+	1,  // 32: cxz.MemoryReadReply.format:type_name -> cxz.MemoryReadFormat
+	4,  // 33: cxz.MemoryVersionsRequest.ref:type_name -> cxz.MemoryRef
+	19, // 34: cxz.MemoryVersionsReply.versions:type_name -> cxz.MemoryVersion
+	29, // 35: cxz.MemoryVersion.date_created:type_name -> google.protobuf.Timestamp
+	28, // 36: cxz.MemoryChangesRequest.project:type_name -> cxz.ProjectRef
+	22, // 37: cxz.MemoryChangesReply.changes:type_name -> cxz.MemoryChange
+	4,  // 38: cxz.MemoryRestoreRequest.ref:type_name -> cxz.MemoryRef
+	29, // 39: cxz.MemoryRestoreRequest.date_updated:type_name -> google.protobuf.Timestamp
+	4,  // 40: cxz.MemoryPurgeRequest.ref:type_name -> cxz.MemoryRef
+	29, // 41: cxz.MemoryPurgeRequest.date_updated:type_name -> google.protobuf.Timestamp
+	2,  // 42: cxz.MemoryService.Add:input_type -> cxz.MemoryAddRequest
+	3,  // 43: cxz.MemoryService.Get:input_type -> cxz.MemoryGetRequest
+	6,  // 44: cxz.MemoryService.Patch:input_type -> cxz.MemoryPatchRequest
+	7,  // 45: cxz.MemoryService.Apply:input_type -> cxz.MemoryApplyRequest
+	4,  // 46: cxz.MemoryService.Erase:input_type -> cxz.MemoryRef
+	9,  // 47: cxz.MemoryService.List:input_type -> cxz.MemoryListRequest
+	12, // 48: cxz.MemoryService.Watch:input_type -> cxz.MemoryWatchRequest
+	15, // 49: cxz.MemoryService.Read:input_type -> cxz.MemoryReadRequest
+	17, // 50: cxz.MemoryService.Versions:input_type -> cxz.MemoryVersionsRequest
+	20, // 51: cxz.MemoryService.Changes:input_type -> cxz.MemoryChangesRequest
+	23, // 52: cxz.MemoryService.Restore:input_type -> cxz.MemoryRestoreRequest
+	24, // 53: cxz.MemoryService.Purge:input_type -> cxz.MemoryPurgeRequest
+	33, // 54: cxz.MemoryService.Add:output_type -> cxz.Memory
+	33, // 55: cxz.MemoryService.Get:output_type -> cxz.Memory
+	33, // 56: cxz.MemoryService.Patch:output_type -> cxz.Memory
+	33, // 57: cxz.MemoryService.Apply:output_type -> cxz.Memory
+	8,  // 58: cxz.MemoryService.Erase:output_type -> cxz.MemoryEraseResponse
+	10, // 59: cxz.MemoryService.List:output_type -> cxz.MemoryListResponse
+	13, // 60: cxz.MemoryService.Watch:output_type -> cxz.MemoryWatchResponse
+	16, // 61: cxz.MemoryService.Read:output_type -> cxz.MemoryReadReply
+	18, // 62: cxz.MemoryService.Versions:output_type -> cxz.MemoryVersionsReply
+	21, // 63: cxz.MemoryService.Changes:output_type -> cxz.MemoryChangesReply
+	33, // 64: cxz.MemoryService.Restore:output_type -> cxz.Memory
+	8,  // 65: cxz.MemoryService.Purge:output_type -> cxz.MemoryEraseResponse
+	54, // [54:66] is the sub-list for method output_type
+	42, // [42:54] is the sub-list for method input_type
+	42, // [42:42] is the sub-list for extension type_name
+	42, // [42:42] is the sub-list for extension extendee
+	0,  // [0:42] is the sub-list for field type_name
 }
 
 func init() { file_cxz_memory_svc_g_proto_init() }

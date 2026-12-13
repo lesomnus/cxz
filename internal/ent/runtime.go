@@ -3,12 +3,12 @@
 package ent
 
 import (
-	"github.com/lesomnus/cxz/internal/ent/access"
-	"github.com/lesomnus/cxz/internal/ent/account"
-	"github.com/lesomnus/cxz/internal/ent/audit"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entaccess "github.com/lesomnus/cxz/internal/ent/access"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
+	entaudit "github.com/lesomnus/cxz/internal/ent/audit"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/lesomnus/cxz/internal/ent/schema"
-	"github.com/lesomnus/cxz/internal/ent/session"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
 	"github.com/lesomnus/cxz/resource"
 
 	"github.com/protobuf-orm/ent/schema/field"
@@ -22,28 +22,28 @@ func init() {
 	_ = accessFields
 	// accessDescDomain is the schema descriptor for domain field.
 	accessDescDomain := accessFields[10].Descriptor()
-	// access.DefaultDomain holds the default value on creation for the domain field.
-	access.DefaultDomain = accessDescDomain.Default.(uint32)
+	// entaccess.DefaultDomain holds the default value on creation for the domain field.
+	entaccess.DefaultDomain = accessDescDomain.Default.(uint32)
 	accountFields := schema.Account{}.Fields()
 	_ = accountFields
 	// accountDescLoginIdentity is the schema descriptor for login_identity field.
 	accountDescLoginIdentity := accountFields[6].Descriptor()
-	// account.DefaultLoginIdentity holds the default value on creation for the login_identity field.
-	account.DefaultLoginIdentity = accountDescLoginIdentity.Default.(string)
+	// entaccount.DefaultLoginIdentity holds the default value on creation for the login_identity field.
+	entaccount.DefaultLoginIdentity = accountDescLoginIdentity.Default.(string)
 	auditFields := schema.Audit{}.Fields()
 	_ = auditFields
 	// auditDescDomain is the schema descriptor for domain field.
-	auditDescDomain := auditFields[11].Descriptor()
-	// audit.DefaultDomain holds the default value on creation for the domain field.
-	audit.DefaultDomain = auditDescDomain.Default.(uint32)
+	auditDescDomain := auditFields[14].Descriptor()
+	// entaudit.DefaultDomain holds the default value on creation for the domain field.
+	entaudit.DefaultDomain = auditDescDomain.Default.(uint32)
 	projectFields := schema.Project{}.Fields()
 	_ = projectFields
 	// projectDescStatus is the schema descriptor for status field.
 	projectDescStatus := projectFields[10].Descriptor()
-	project.ValueScanner.Status = projectDescStatus.ValueScanner.(field.TypeValueScanner[*resource.ProjectStatus])
+	entproject.ValueScanner.Status = projectDescStatus.ValueScanner.(field.TypeValueScanner[*resource.ProjectStatus])
 	sessionFields := schema.Session{}.Fields()
 	_ = sessionFields
 	// sessionDescStatus is the schema descriptor for status field.
 	sessionDescStatus := sessionFields[11].Descriptor()
-	session.ValueScanner.Status = sessionDescStatus.ValueScanner.(field.TypeValueScanner[*resource.SessionStatus])
+	entsession.ValueScanner.Status = sessionDescStatus.ValueScanner.(field.TypeValueScanner[*resource.SessionStatus])
 }

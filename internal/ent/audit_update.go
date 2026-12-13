@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/audit"
+	entaudit "github.com/lesomnus/cxz/internal/ent/audit"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -55,6 +55,66 @@ func (_u *AuditUpdate) SetNillableActorId(v *uuid.UUID) *AuditUpdate {
 	if v != nil {
 		_u.SetActorId(*v)
 	}
+	return _u
+}
+
+// SetCallerId sets the "caller_id" field.
+func (_u *AuditUpdate) SetCallerId(v uuid.UUID) *AuditUpdate {
+	_u.mutation.SetCallerId(v)
+	return _u
+}
+
+// SetNillableCallerId sets the "caller_id" field if the given value is not nil.
+func (_u *AuditUpdate) SetNillableCallerId(v *uuid.UUID) *AuditUpdate {
+	if v != nil {
+		_u.SetCallerId(*v)
+	}
+	return _u
+}
+
+// ClearCallerId clears the value of the "caller_id" field.
+func (_u *AuditUpdate) ClearCallerId() *AuditUpdate {
+	_u.mutation.ClearCallerId()
+	return _u
+}
+
+// SetCallerTenantId sets the "caller_tenant_id" field.
+func (_u *AuditUpdate) SetCallerTenantId(v uuid.UUID) *AuditUpdate {
+	_u.mutation.SetCallerTenantId(v)
+	return _u
+}
+
+// SetNillableCallerTenantId sets the "caller_tenant_id" field if the given value is not nil.
+func (_u *AuditUpdate) SetNillableCallerTenantId(v *uuid.UUID) *AuditUpdate {
+	if v != nil {
+		_u.SetCallerTenantId(*v)
+	}
+	return _u
+}
+
+// ClearCallerTenantId clears the value of the "caller_tenant_id" field.
+func (_u *AuditUpdate) ClearCallerTenantId() *AuditUpdate {
+	_u.mutation.ClearCallerTenantId()
+	return _u
+}
+
+// SetPresence sets the "presence" field.
+func (_u *AuditUpdate) SetPresence(v string) *AuditUpdate {
+	_u.mutation.SetPresence(v)
+	return _u
+}
+
+// SetNillablePresence sets the "presence" field if the given value is not nil.
+func (_u *AuditUpdate) SetNillablePresence(v *string) *AuditUpdate {
+	if v != nil {
+		_u.SetPresence(*v)
+	}
+	return _u
+}
+
+// ClearPresence clears the value of the "presence" field.
+func (_u *AuditUpdate) ClearPresence() *AuditUpdate {
+	_u.mutation.ClearPresence()
 	return _u
 }
 
@@ -252,7 +312,7 @@ func (_u *AuditUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *AuditUpd
 }
 
 func (_u *AuditUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(audit.Table, audit.Columns, sqlgraph.NewFieldSpec(audit.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaudit.Table, entaudit.Columns, sqlgraph.NewFieldSpec(entaudit.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -261,118 +321,145 @@ func (_u *AuditUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(audit.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldTenantId); ok {
-		_spec.SetField(audit.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldTenantId); ok {
+		_spec.SetField(entaudit.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ActorId(); ok {
-		_spec.SetField(audit.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldActorId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldActorId); ok {
-		_spec.SetField(audit.FieldActorId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldActorId); ok {
+		_spec.SetField(entaudit.FieldActorId, field.TypeUuid, e)
+	}
+	if value, ok := _u.mutation.CallerId(); ok {
+		_spec.SetField(entaudit.FieldCallerId, field.TypeUuid, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldCallerId); ok {
+		_spec.SetField(entaudit.FieldCallerId, field.TypeUuid, e)
+	}
+	if _u.mutation.CallerIdCleared() {
+		_spec.ClearField(entaudit.FieldCallerId, field.TypeUuid)
+	}
+	if value, ok := _u.mutation.CallerTenantId(); ok {
+		_spec.SetField(entaudit.FieldCallerTenantId, field.TypeUuid, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldCallerTenantId); ok {
+		_spec.SetField(entaudit.FieldCallerTenantId, field.TypeUuid, e)
+	}
+	if _u.mutation.CallerTenantIdCleared() {
+		_spec.ClearField(entaudit.FieldCallerTenantId, field.TypeUuid)
+	}
+	if value, ok := _u.mutation.Presence(); ok {
+		_spec.SetField(entaudit.FieldPresence, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldPresence); ok {
+		_spec.SetField(entaudit.FieldPresence, field.TypeString, e)
+	}
+	if _u.mutation.PresenceCleared() {
+		_spec.ClearField(entaudit.FieldPresence, field.TypeString)
 	}
 	if value, ok := _u.mutation.TraceId(); ok {
-		_spec.SetField(audit.FieldTraceId, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldTraceId); ok {
-		_spec.SetField(audit.FieldTraceId, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldTraceId); ok {
+		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.Action(); ok {
-		_spec.SetField(audit.FieldAction, field.TypeString, value)
+		_spec.SetField(entaudit.FieldAction, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldAction); ok {
-		_spec.SetField(audit.FieldAction, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldAction); ok {
+		_spec.SetField(entaudit.FieldAction, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.ObjectId(); ok {
-		_spec.SetField(audit.FieldObjectId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldObjectId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldObjectId); ok {
-		_spec.SetField(audit.FieldObjectId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldObjectId); ok {
+		_spec.SetField(entaudit.FieldObjectId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Patch(); ok {
-		_spec.SetField(audit.FieldPatch, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldPatch, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldPatch); ok {
-		_spec.SetField(audit.FieldPatch, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldPatch); ok {
+		_spec.SetField(entaudit.FieldPatch, field.TypeBytes, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(audit.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaudit.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ActorTenantId(); ok {
-		_spec.SetField(audit.FieldActorTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldActorTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldActorTenantId); ok {
-		_spec.SetField(audit.FieldActorTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldActorTenantId); ok {
+		_spec.SetField(entaudit.FieldActorTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Value(); ok {
-		_spec.SetField(audit.FieldValue, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldValue, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldValue); ok {
-		_spec.SetField(audit.FieldValue, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldValue); ok {
+		_spec.SetField(entaudit.FieldValue, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.CounterpartTenantId(); ok {
-		_spec.SetField(audit.FieldCounterpartTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldCounterpartTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldCounterpartTenantId); ok {
-		_spec.SetField(audit.FieldCounterpartTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldCounterpartTenantId); ok {
+		_spec.SetField(entaudit.FieldCounterpartTenantId, field.TypeUuid, e)
 	}
 	if _u.mutation.CounterpartTenantIdCleared() {
-		_spec.ClearField(audit.FieldCounterpartTenantId, field.TypeUuid)
+		_spec.ClearField(entaudit.FieldCounterpartTenantId, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.Domain(); ok {
-		_spec.SetField(audit.FieldDomain, field.TypeUint32, value)
+		_spec.SetField(entaudit.FieldDomain, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldDomain); ok {
-		_spec.SetField(audit.FieldDomain, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldDomain); ok {
+		_spec.SetField(entaudit.FieldDomain, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedDomain(); ok {
-		_spec.AddField(audit.FieldDomain, field.TypeUint32, value)
+		_spec.AddField(entaudit.FieldDomain, field.TypeUint32, value)
 	}
 	if _u.mutation.DomainCleared() {
-		_spec.ClearField(audit.FieldDomain, field.TypeUint32)
+		_spec.ClearField(entaudit.FieldDomain, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.GetFields(); ok {
-		_spec.SetField(audit.FieldFields, field.TypeJson, value)
+		_spec.SetField(entaudit.FieldFields, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldFields); ok {
-		_spec.SetField(audit.FieldFields, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldFields); ok {
+		_spec.SetField(entaudit.FieldFields, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedFields(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, audit.FieldFields, value)
+			sqljson.Append(u, entaudit.FieldFields, value)
 		})
 	}
 	if _u.mutation.FieldsCleared() {
-		_spec.ClearField(audit.FieldFields, field.TypeJson)
+		_spec.ClearField(entaudit.FieldFields, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(audit.FieldDigest, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldDigest, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldDigest); ok {
-		_spec.SetField(audit.FieldDigest, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldDigest); ok {
+		_spec.SetField(entaudit.FieldDigest, field.TypeBytes, e)
 	}
 	if _u.mutation.DigestCleared() {
-		_spec.ClearField(audit.FieldDigest, field.TypeBytes)
+		_spec.ClearField(entaudit.FieldDigest, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.DigestFields(); ok {
-		_spec.SetField(audit.FieldDigestFields, field.TypeJson, value)
+		_spec.SetField(entaudit.FieldDigestFields, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldDigestFields); ok {
-		_spec.SetField(audit.FieldDigestFields, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldDigestFields); ok {
+		_spec.SetField(entaudit.FieldDigestFields, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedDigestFields(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, audit.FieldDigestFields, value)
+			sqljson.Append(u, entaudit.FieldDigestFields, value)
 		})
 	}
 	if _u.mutation.DigestFieldsCleared() {
-		_spec.ClearField(audit.FieldDigestFields, field.TypeJson)
+		_spec.ClearField(entaudit.FieldDigestFields, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{audit.Label}
+			err = &NotFoundError{entaudit.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -416,6 +503,66 @@ func (_u *AuditUpdateOne) SetNillableActorId(v *uuid.UUID) *AuditUpdateOne {
 	if v != nil {
 		_u.SetActorId(*v)
 	}
+	return _u
+}
+
+// SetCallerId sets the "caller_id" field.
+func (_u *AuditUpdateOne) SetCallerId(v uuid.UUID) *AuditUpdateOne {
+	_u.mutation.SetCallerId(v)
+	return _u
+}
+
+// SetNillableCallerId sets the "caller_id" field if the given value is not nil.
+func (_u *AuditUpdateOne) SetNillableCallerId(v *uuid.UUID) *AuditUpdateOne {
+	if v != nil {
+		_u.SetCallerId(*v)
+	}
+	return _u
+}
+
+// ClearCallerId clears the value of the "caller_id" field.
+func (_u *AuditUpdateOne) ClearCallerId() *AuditUpdateOne {
+	_u.mutation.ClearCallerId()
+	return _u
+}
+
+// SetCallerTenantId sets the "caller_tenant_id" field.
+func (_u *AuditUpdateOne) SetCallerTenantId(v uuid.UUID) *AuditUpdateOne {
+	_u.mutation.SetCallerTenantId(v)
+	return _u
+}
+
+// SetNillableCallerTenantId sets the "caller_tenant_id" field if the given value is not nil.
+func (_u *AuditUpdateOne) SetNillableCallerTenantId(v *uuid.UUID) *AuditUpdateOne {
+	if v != nil {
+		_u.SetCallerTenantId(*v)
+	}
+	return _u
+}
+
+// ClearCallerTenantId clears the value of the "caller_tenant_id" field.
+func (_u *AuditUpdateOne) ClearCallerTenantId() *AuditUpdateOne {
+	_u.mutation.ClearCallerTenantId()
+	return _u
+}
+
+// SetPresence sets the "presence" field.
+func (_u *AuditUpdateOne) SetPresence(v string) *AuditUpdateOne {
+	_u.mutation.SetPresence(v)
+	return _u
+}
+
+// SetNillablePresence sets the "presence" field if the given value is not nil.
+func (_u *AuditUpdateOne) SetNillablePresence(v *string) *AuditUpdateOne {
+	if v != nil {
+		_u.SetPresence(*v)
+	}
+	return _u
+}
+
+// ClearPresence clears the value of the "presence" field.
+func (_u *AuditUpdateOne) ClearPresence() *AuditUpdateOne {
+	_u.mutation.ClearPresence()
 	return _u
 }
 
@@ -626,7 +773,7 @@ func (_u *AuditUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Audit
 }
 
 func (_u *AuditUpdateOne) sqlSave(ctx context.Context) (_node *Audit, err error) {
-	_spec := sqlgraph.NewUpdateSpec(audit.Table, audit.Columns, sqlgraph.NewFieldSpec(audit.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaudit.Table, entaudit.Columns, sqlgraph.NewFieldSpec(entaudit.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Audit.id" for update`)}
@@ -634,12 +781,12 @@ func (_u *AuditUpdateOne) sqlSave(ctx context.Context) (_node *Audit, err error)
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, audit.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entaudit.FieldId)
 		for _, f := range fields {
-			if !audit.ValidColumn(f) {
+			if !entaudit.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != audit.FieldId {
+			if f != entaudit.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -652,113 +799,140 @@ func (_u *AuditUpdateOne) sqlSave(ctx context.Context) (_node *Audit, err error)
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(audit.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldTenantId); ok {
-		_spec.SetField(audit.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldTenantId); ok {
+		_spec.SetField(entaudit.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.ActorId(); ok {
-		_spec.SetField(audit.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldActorId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldActorId); ok {
-		_spec.SetField(audit.FieldActorId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldActorId); ok {
+		_spec.SetField(entaudit.FieldActorId, field.TypeUuid, e)
+	}
+	if value, ok := _u.mutation.CallerId(); ok {
+		_spec.SetField(entaudit.FieldCallerId, field.TypeUuid, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldCallerId); ok {
+		_spec.SetField(entaudit.FieldCallerId, field.TypeUuid, e)
+	}
+	if _u.mutation.CallerIdCleared() {
+		_spec.ClearField(entaudit.FieldCallerId, field.TypeUuid)
+	}
+	if value, ok := _u.mutation.CallerTenantId(); ok {
+		_spec.SetField(entaudit.FieldCallerTenantId, field.TypeUuid, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldCallerTenantId); ok {
+		_spec.SetField(entaudit.FieldCallerTenantId, field.TypeUuid, e)
+	}
+	if _u.mutation.CallerTenantIdCleared() {
+		_spec.ClearField(entaudit.FieldCallerTenantId, field.TypeUuid)
+	}
+	if value, ok := _u.mutation.Presence(); ok {
+		_spec.SetField(entaudit.FieldPresence, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldPresence); ok {
+		_spec.SetField(entaudit.FieldPresence, field.TypeString, e)
+	}
+	if _u.mutation.PresenceCleared() {
+		_spec.ClearField(entaudit.FieldPresence, field.TypeString)
 	}
 	if value, ok := _u.mutation.TraceId(); ok {
-		_spec.SetField(audit.FieldTraceId, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldTraceId); ok {
-		_spec.SetField(audit.FieldTraceId, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldTraceId); ok {
+		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.Action(); ok {
-		_spec.SetField(audit.FieldAction, field.TypeString, value)
+		_spec.SetField(entaudit.FieldAction, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldAction); ok {
-		_spec.SetField(audit.FieldAction, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldAction); ok {
+		_spec.SetField(entaudit.FieldAction, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.ObjectId(); ok {
-		_spec.SetField(audit.FieldObjectId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldObjectId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldObjectId); ok {
-		_spec.SetField(audit.FieldObjectId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldObjectId); ok {
+		_spec.SetField(entaudit.FieldObjectId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Patch(); ok {
-		_spec.SetField(audit.FieldPatch, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldPatch, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldPatch); ok {
-		_spec.SetField(audit.FieldPatch, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldPatch); ok {
+		_spec.SetField(entaudit.FieldPatch, field.TypeBytes, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(audit.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaudit.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ActorTenantId(); ok {
-		_spec.SetField(audit.FieldActorTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldActorTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldActorTenantId); ok {
-		_spec.SetField(audit.FieldActorTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldActorTenantId); ok {
+		_spec.SetField(entaudit.FieldActorTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Value(); ok {
-		_spec.SetField(audit.FieldValue, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldValue, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldValue); ok {
-		_spec.SetField(audit.FieldValue, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldValue); ok {
+		_spec.SetField(entaudit.FieldValue, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.CounterpartTenantId(); ok {
-		_spec.SetField(audit.FieldCounterpartTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldCounterpartTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldCounterpartTenantId); ok {
-		_spec.SetField(audit.FieldCounterpartTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldCounterpartTenantId); ok {
+		_spec.SetField(entaudit.FieldCounterpartTenantId, field.TypeUuid, e)
 	}
 	if _u.mutation.CounterpartTenantIdCleared() {
-		_spec.ClearField(audit.FieldCounterpartTenantId, field.TypeUuid)
+		_spec.ClearField(entaudit.FieldCounterpartTenantId, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.Domain(); ok {
-		_spec.SetField(audit.FieldDomain, field.TypeUint32, value)
+		_spec.SetField(entaudit.FieldDomain, field.TypeUint32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldDomain); ok {
-		_spec.SetField(audit.FieldDomain, field.TypeUint32, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldDomain); ok {
+		_spec.SetField(entaudit.FieldDomain, field.TypeUint32, e)
 	}
 	if value, ok := _u.mutation.AddedDomain(); ok {
-		_spec.AddField(audit.FieldDomain, field.TypeUint32, value)
+		_spec.AddField(entaudit.FieldDomain, field.TypeUint32, value)
 	}
 	if _u.mutation.DomainCleared() {
-		_spec.ClearField(audit.FieldDomain, field.TypeUint32)
+		_spec.ClearField(entaudit.FieldDomain, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.GetFields(); ok {
-		_spec.SetField(audit.FieldFields, field.TypeJson, value)
+		_spec.SetField(entaudit.FieldFields, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldFields); ok {
-		_spec.SetField(audit.FieldFields, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldFields); ok {
+		_spec.SetField(entaudit.FieldFields, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedFields(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, audit.FieldFields, value)
+			sqljson.Append(u, entaudit.FieldFields, value)
 		})
 	}
 	if _u.mutation.FieldsCleared() {
-		_spec.ClearField(audit.FieldFields, field.TypeJson)
+		_spec.ClearField(entaudit.FieldFields, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Digest(); ok {
-		_spec.SetField(audit.FieldDigest, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldDigest, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldDigest); ok {
-		_spec.SetField(audit.FieldDigest, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldDigest); ok {
+		_spec.SetField(entaudit.FieldDigest, field.TypeBytes, e)
 	}
 	if _u.mutation.DigestCleared() {
-		_spec.ClearField(audit.FieldDigest, field.TypeBytes)
+		_spec.ClearField(entaudit.FieldDigest, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.DigestFields(); ok {
-		_spec.SetField(audit.FieldDigestFields, field.TypeJson, value)
+		_spec.SetField(entaudit.FieldDigestFields, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(audit.FieldDigestFields); ok {
-		_spec.SetField(audit.FieldDigestFields, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldDigestFields); ok {
+		_spec.SetField(entaudit.FieldDigestFields, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedDigestFields(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, audit.FieldDigestFields, value)
+			sqljson.Append(u, entaudit.FieldDigestFields, value)
 		})
 	}
 	if _u.mutation.DigestFieldsCleared() {
-		_spec.ClearField(audit.FieldDigestFields, field.TypeJson)
+		_spec.ClearField(entaudit.FieldDigestFields, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Audit{config: _u.config}
@@ -766,7 +940,7 @@ func (_u *AuditUpdateOne) sqlSave(ctx context.Context) (_node *Audit, err error)
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{audit.Label}
+			err = &NotFoundError{entaudit.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

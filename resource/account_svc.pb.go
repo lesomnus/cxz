@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1330,6 +1331,7 @@ type AccountListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *AccountSelect         `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1389,6 +1391,13 @@ func (x *AccountListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *AccountListRequest) GetSelect() *AccountSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *AccountListRequest) SetFilters(v []*AccountFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1403,6 +1412,21 @@ func (x *AccountListRequest) SetAfter(v string) {
 
 func (x *AccountListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *AccountListRequest) SetSelect(v *AccountSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *AccountListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *AccountListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type AccountListRequest_builder struct {
@@ -1425,6 +1449,15 @@ type AccountListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *AccountSelect
 }
 
 func (b0 AccountListRequest_builder) Build() *AccountListRequest {
@@ -1435,6 +1468,7 @@ func (b0 AccountListRequest_builder) Build() *AccountListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -1646,13 +1680,15 @@ func (x *AccountWatchRequest) SetSkipSnapshot(v bool) {
 type AccountWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*AccountFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -1833,7 +1869,7 @@ type AccountWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -1841,7 +1877,8 @@ type AccountWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Account
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -2621,9 +2658,9 @@ var File_cxz_account_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x17cxz/account_svc.g.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\xa3\x02\n" +
-	"\x11AccountAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1b\n" +
+	"\x17cxz/account_svc.g.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xab\x02\n" +
+	"\x11AccountAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x12\x1b\n" +
@@ -2634,10 +2671,10 @@ const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"b\n" +
 	"\x11AccountGetRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.AccountRefR\x03ref\x12*\n" +
-	"\x06select\x18\x02 \x01(\v2\x12.cxz.AccountSelectR\x06select\"=\n" +
+	"\x06select\x18\x02 \x01(\v2\x12.cxz.AccountSelectR\x06select\"E\n" +
 	"\n" +
-	"AccountRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"AccountRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05aliasB\x05\n" +
 	"\x03key\"\xa6\x02\n" +
 	"\rAccountSelect\x12\x10\n" +
@@ -2666,12 +2703,13 @@ const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.AccountRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\".\n" +
 	"\x14AccountEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x9b\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc7\x01\n" +
 	"\x12AccountListRequest\x12,\n" +
 	"\afilters\x18\x01 \x03(\v2\x12.cxz.AccountFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"T\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12*\n" +
+	"\x06select\x18\x06 \x01(\v2\x12.cxz.AccountSelectR\x06select\"T\n" +
 	"\x13AccountListResponse\x12\"\n" +
 	"\x05items\x18\x01 \x03(\v2\f.cxz.AccountR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"2\n" +
@@ -2766,40 +2804,41 @@ var file_cxz_account_svc_g_proto_depIdxs = []int32{
 	3,  // 5: cxz.AccountApplyRequest.ref:type_name -> cxz.AccountRef
 	19, // 6: cxz.AccountApplyRequest.patch:type_name -> patch.Patch
 	10, // 7: cxz.AccountListRequest.filters:type_name -> cxz.AccountFilter
-	20, // 8: cxz.AccountListResponse.items:type_name -> cxz.Account
-	3,  // 9: cxz.AccountFilter.ref:type_name -> cxz.AccountRef
-	10, // 10: cxz.AccountWatchRequest.filters:type_name -> cxz.AccountFilter
-	13, // 11: cxz.AccountWatchResponse.items:type_name -> cxz.AccountWatchItem
-	20, // 12: cxz.AccountWatchItem.value:type_name -> cxz.Account
-	0,  // 13: cxz.AccountAuthStatus.state:type_name -> cxz.AccountAuthStatus.State
-	16, // 14: cxz.AccountModels.models:type_name -> cxz.AccountModel
-	1,  // 15: cxz.AccountService.Add:input_type -> cxz.AccountAddRequest
-	2,  // 16: cxz.AccountService.Get:input_type -> cxz.AccountGetRequest
-	5,  // 17: cxz.AccountService.Patch:input_type -> cxz.AccountPatchRequest
-	6,  // 18: cxz.AccountService.Apply:input_type -> cxz.AccountApplyRequest
-	3,  // 19: cxz.AccountService.Erase:input_type -> cxz.AccountRef
-	8,  // 20: cxz.AccountService.List:input_type -> cxz.AccountListRequest
-	11, // 21: cxz.AccountService.Watch:input_type -> cxz.AccountWatchRequest
-	3,  // 22: cxz.AccountService.Status:input_type -> cxz.AccountRef
-	3,  // 23: cxz.AccountService.Logout:input_type -> cxz.AccountRef
-	3,  // 24: cxz.AccountService.Models:input_type -> cxz.AccountRef
-	3,  // 25: cxz.AccountService.LoginInfo:input_type -> cxz.AccountRef
-	20, // 26: cxz.AccountService.Add:output_type -> cxz.Account
-	20, // 27: cxz.AccountService.Get:output_type -> cxz.Account
-	20, // 28: cxz.AccountService.Patch:output_type -> cxz.Account
-	20, // 29: cxz.AccountService.Apply:output_type -> cxz.Account
-	7,  // 30: cxz.AccountService.Erase:output_type -> cxz.AccountEraseResponse
-	9,  // 31: cxz.AccountService.List:output_type -> cxz.AccountListResponse
-	12, // 32: cxz.AccountService.Watch:output_type -> cxz.AccountWatchResponse
-	14, // 33: cxz.AccountService.Status:output_type -> cxz.AccountAuthStatus
-	14, // 34: cxz.AccountService.Logout:output_type -> cxz.AccountAuthStatus
-	15, // 35: cxz.AccountService.Models:output_type -> cxz.AccountModels
-	17, // 36: cxz.AccountService.LoginInfo:output_type -> cxz.AccountLoginInfo
-	26, // [26:37] is the sub-list for method output_type
-	15, // [15:26] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	4,  // 8: cxz.AccountListRequest.select:type_name -> cxz.AccountSelect
+	20, // 9: cxz.AccountListResponse.items:type_name -> cxz.Account
+	3,  // 10: cxz.AccountFilter.ref:type_name -> cxz.AccountRef
+	10, // 11: cxz.AccountWatchRequest.filters:type_name -> cxz.AccountFilter
+	13, // 12: cxz.AccountWatchResponse.items:type_name -> cxz.AccountWatchItem
+	20, // 13: cxz.AccountWatchItem.value:type_name -> cxz.Account
+	0,  // 14: cxz.AccountAuthStatus.state:type_name -> cxz.AccountAuthStatus.State
+	16, // 15: cxz.AccountModels.models:type_name -> cxz.AccountModel
+	1,  // 16: cxz.AccountService.Add:input_type -> cxz.AccountAddRequest
+	2,  // 17: cxz.AccountService.Get:input_type -> cxz.AccountGetRequest
+	5,  // 18: cxz.AccountService.Patch:input_type -> cxz.AccountPatchRequest
+	6,  // 19: cxz.AccountService.Apply:input_type -> cxz.AccountApplyRequest
+	3,  // 20: cxz.AccountService.Erase:input_type -> cxz.AccountRef
+	8,  // 21: cxz.AccountService.List:input_type -> cxz.AccountListRequest
+	11, // 22: cxz.AccountService.Watch:input_type -> cxz.AccountWatchRequest
+	3,  // 23: cxz.AccountService.Status:input_type -> cxz.AccountRef
+	3,  // 24: cxz.AccountService.Logout:input_type -> cxz.AccountRef
+	3,  // 25: cxz.AccountService.Models:input_type -> cxz.AccountRef
+	3,  // 26: cxz.AccountService.LoginInfo:input_type -> cxz.AccountRef
+	20, // 27: cxz.AccountService.Add:output_type -> cxz.Account
+	20, // 28: cxz.AccountService.Get:output_type -> cxz.Account
+	20, // 29: cxz.AccountService.Patch:output_type -> cxz.Account
+	20, // 30: cxz.AccountService.Apply:output_type -> cxz.Account
+	7,  // 31: cxz.AccountService.Erase:output_type -> cxz.AccountEraseResponse
+	9,  // 32: cxz.AccountService.List:output_type -> cxz.AccountListResponse
+	12, // 33: cxz.AccountService.Watch:output_type -> cxz.AccountWatchResponse
+	14, // 34: cxz.AccountService.Status:output_type -> cxz.AccountAuthStatus
+	14, // 35: cxz.AccountService.Logout:output_type -> cxz.AccountAuthStatus
+	15, // 36: cxz.AccountService.Models:output_type -> cxz.AccountModels
+	17, // 37: cxz.AccountService.LoginInfo:output_type -> cxz.AccountLoginInfo
+	27, // [27:38] is the sub-list for method output_type
+	16, // [16:27] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_cxz_account_svc_g_proto_init() }

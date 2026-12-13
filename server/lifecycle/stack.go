@@ -17,6 +17,7 @@ import (
 	"github.com/lesomnus/cxz/server/pd"
 	"github.com/lesomnus/payday/audit"
 	"github.com/lesomnus/payday/config"
+	"github.com/lesomnus/payday/rename"
 	"github.com/lesomnus/payday/watch"
 	"github.com/protobuf-orm/ent/dialect"
 	entsql "github.com/protobuf-orm/ent/dialect/sql"
@@ -98,6 +99,13 @@ func Build(ctx context.Context, db *sql.DB, r Runtime, o *observe.Log, options .
 		return nil, err
 	}
 	if err := migrateProjectSchema(ctx, db); err != nil {
+		return nil, err
+	}
+	// payday renamed a receipt's `data_read` to `date_read` and no longer
+	// moves it itself (it keeps nothing for an earlier payday until its first
+	// app launches), so a store made before that is moved here, before the
+	// migration adds the new column empty beside the old one.
+	if err := rename.Columns(ctx, db, dialect.SQLite, []rename.Column{{Table: "notificationreceiptrecord", From: "data_read", To: "date_read"}}); err != nil {
 		return nil, err
 	}
 	driver := entsql.OpenDB(dialect.SQLite, db)

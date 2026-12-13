@@ -75,6 +75,12 @@ message Audit {
   // anything.
   bytes actor_id = 8 [(orm.field) = {type: TYPE_UUID}];
 
+  // The credential holder on a represented call. NULL for a direct call.
+  // These facts do not widen who may read the trail.
+  bytes caller_id = 23 [(orm.field) = {type: TYPE_UUID nullable: true}];
+  bytes caller_tenant_id = 24 [(orm.field) = {type: TYPE_UUID nullable: true}];
+  string presence = 25 [(orm.field) = {nullable: true}];
+
   // The trace the request belonged to, empty if it was not traced. Sixteen
   // bytes as OpenTelemetry spells one, which is not a UUID however alike they
   // look, so it is stored as what it is.
@@ -259,11 +265,10 @@ message Audit {
   //
   // # Zero is a real value, and is defaulted for that reason
   //
-  // A write with no object -- and any row written before this column existed --
-  // reads as `pdid.Unknown`, which no entity may be registered as. It is not a
-  // gap to be filled in: a policy names domains, an unnamed one falls to the
-  // deployment's default, and a row that says nothing about its kind is
-  // correctly one the default decides.
+  // A write with no object reads as `pdid.Unknown`, which no entity may be
+  // registered as. It is not a gap to be filled in: a policy names domains, an
+  // unnamed one falls to the deployment's default, and a row that says nothing
+  // about its kind is correctly one the default decides.
   //
   // So it carries a default, for the reason `counterpart_tenant_id` below gives
   // about itself: the recorder is not the only writer here. An app that records
@@ -311,12 +316,10 @@ message Audit {
   // microsecond, its `action` and the thing it is about, and of the second,
   // so that a digest copied onto another line is not that line's. The second
   // is the row's. The flags say whether the write sealed the row, so a row
-  // whose seal was taken off is told from a row from before seals. An erase
-  // that took its row keeps the first alone, which says the row went; one that
-  // left it, the row as it stamped it. Version 2 is the same with no flags,
-  // and version 1 the row's half alone, bound to no line; both are still
-  // checked. Empty for a deployment with no key, and for a row written before
-  // this.
+  // whose seal was taken off is told from a row written before its kind was
+  // sealed. An erase that took its row keeps the first alone, which says the
+  // row went; one that left it, the row as it stamped it. Empty for a
+  // deployment with no key.
   //
   // Defaulted, for the reason `domain` gives: the recorder is not the only
   // writer of this table, and a column another writer must fill in is one it
@@ -327,12 +330,21 @@ message Audit {
   // that wrote it knew them, less what it cleared. So a column a later
   // migration adds is outside every digest made before it, and an old row
   // still matches; a column it covers that a migration rewrote does not,
-  // which is the point. A digest from before payday#115 left a `secret` out,
-  // and says so here.
+  // which is the point.
   repeated uint32 digest_fields = 22;
 
   option (orm.message) = {
-    rpc: {crud: true}
+    // What payday calls and what an app serves, and no more (lesomnus/roster#531).
+    // The recorder adds a row in process, through the server it was handed, and
+    // a caller reads the trail. Nothing of payday's patches, applies to or erases
+    // a row of it -- an archive pass and a purge write the database, for the
+    // reason `trail` gives -- so those are no RPCs: a trail somebody can edit is
+    // evidence of nothing, and a verb the layer in front refuses to everybody is
+    // one more in every client and on every port for nothing.
+    rpc: {
+      add: {}
+      get: {}
+    }
     indexes: [
       {
         name: "object"
@@ -478,8 +490,8 @@ message Audit {
 
     domain: 3
 
-    // Nothing erases a trail row -- the layer in front does not serve the RPC
-    // -- so what this says is that there is no column here pretending it might.
+    // Nothing erases a trail row -- there is no RPC for it -- so what this
+    // says is that there is no column here pretending it might.
     erase: {hard: {}}
 
     // The OR of the three: readable by the tenant whose row changed, by the

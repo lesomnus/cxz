@@ -12,6 +12,7 @@ import type { TaskRef, TaskSelect } from "./task_svc_pb.js";
 import { file_cxz_task_svc_g } from "./task_svc_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import { file_orm } from "../orm_pb.js";
 import type { Patch } from "../patch/patch_pb.js";
 import { file_patch_patch } from "../patch/patch_pb.js";
 import type { Message } from "@bufbuild/protobuf";
@@ -20,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/task_link_svc.g.proto.
  */
 export const file_cxz_task_link_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChljeHovdGFza19saW5rX3N2Yy5nLnByb3RvEgNjeHoi8gEKElRhc2tMaW5rQWRkUmVxdWVzdBIKCgJpZBgBIAEoDBIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiAKB3Byb2plY3QYCCABKAsyDy5jeHouUHJvamVjdFJlZhIcCgZzb3VyY2UYCSABKAsyDC5jeHouVGFza1JlZhIcCgZ0YXJnZXQYCiABKAsyDC5jeHouVGFza1JlZhImCgRraW5kGAsgASgOMhEuY3h6LlRhc2tMaW5rS2luZEIFqgECCAISGAoJY2xpZW50X2lkGBAgASgJQgWqAQIIAiJYChJUYXNrTGlua0dldFJlcXVlc3QSHQoDcmVmGAEgASgLMhAuY3h6LlRhc2tMaW5rUmVmEiMKBnNlbGVjdBgCIAEoCzITLmN4ei5UYXNrTGlua1NlbGVjdCJaCgtUYXNrTGlua1JlZhIMCgJpZBgBIAEoDEgAEhMKCWNsaWVudF9pZBgQIAEoCUgAEiEKB3Byb2plY3QY6AcgASgLMg8uY3h6LlByb2plY3RSZWZCBQoDa2V5IuYBCg5UYXNrTGlua1NlbGVjdBILCgNhbGwYASABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBIjCgdwcm9qZWN0GAggASgLMhIuY3h6LlByb2plY3RTZWxlY3QSHwoGc291cmNlGAkgASgLMg8uY3h6LlRhc2tTZWxlY3QSHwoGdGFyZ2V0GAogASgLMg8uY3h6LlRhc2tTZWxlY3QSDAoEa2luZBgLIAEoCBIRCgljbGllbnRfaWQYECABKAgigwEKFFRhc2tMaW5rUGF0Y2hSZXF1ZXN0Eh0KA3JlZhgBIAEoCzIQLmN4ei5UYXNrTGlua1JlZhIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCCJSChRUYXNrTGlua0FwcGx5UmVxdWVzdBIdCgNyZWYYASABKAsyEC5jeHouVGFza0xpbmtSZWYSGwoFcGF0Y2gYAiABKAsyDC5wYXRjaC5QYXRjaCInChVUYXNrTGlua0VyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqEBChNUYXNrTGlua0xpc3RSZXF1ZXN0EiQKB2ZpbHRlcnMYASADKAsyEy5jeHouVGFza0xpbmtGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiEKB3Byb2plY3QY6AcgASgLMg8uY3h6LlByb2plY3RSZWYiSQoUVGFza0xpbmtMaXN0UmVzcG9uc2USHAoFaXRlbXMYASADKAsyDS5jeHouVGFza0xpbmsSEwoEbmV4dBgCIAEoCUIFqgECCAIijQEKDlRhc2tMaW5rRmlsdGVyEh0KA3JlZhgBIAEoCzIQLmN4ei5UYXNrTGlua1JlZhIgCgdwcm9qZWN0GAIgASgLMg8uY3h6LlByb2plY3RSZWYSHAoGc291cmNlGAMgASgLMgwuY3h6LlRhc2tSZWYSHAoGdGFyZ2V0GAQgASgLMgwuY3h6LlRhc2tSZWYifQoUVGFza0xpbmtXYXRjaFJlcXVlc3QSJAoHZmlsdGVycxgBIAMoCzITLmN4ei5UYXNrTGlua0ZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAhIhCgdwcm9qZWN0GOgHIAEoCzIPLmN4ei5Qcm9qZWN0UmVmIj4KFVRhc2tMaW5rV2F0Y2hSZXNwb25zZRIlCgVpdGVtcxgBIAMoCzIWLmN4ei5UYXNrTGlua1dhdGNoSXRlbSJUChFUYXNrTGlua1dhdGNoSXRlbRIKCgJpZBgBIAEoDBIcCgV2YWx1ZRgCIAEoCzINLmN4ei5UYXNrTGluaxIVCgZhY3Rpb24YAyABKAlCBaoBAggCMosDCg9UYXNrTGlua1NlcnZpY2USLQoDQWRkEhcuY3h6LlRhc2tMaW5rQWRkUmVxdWVzdBoNLmN4ei5UYXNrTGluaxItCgNHZXQSFy5jeHouVGFza0xpbmtHZXRSZXF1ZXN0Gg0uY3h6LlRhc2tMaW5rEjEKBVBhdGNoEhkuY3h6LlRhc2tMaW5rUGF0Y2hSZXF1ZXN0Gg0uY3h6LlRhc2tMaW5rEjEKBUFwcGx5EhkuY3h6LlRhc2tMaW5rQXBwbHlSZXF1ZXN0Gg0uY3h6LlRhc2tMaW5rEjUKBUVyYXNlEhAuY3h6LlRhc2tMaW5rUmVmGhouY3h6LlRhc2tMaW5rRXJhc2VSZXNwb25zZRI7CgRMaXN0EhguY3h6LlRhc2tMaW5rTGlzdFJlcXVlc3QaGS5jeHouVGFza0xpbmtMaXN0UmVzcG9uc2USQAoFV2F0Y2gSGS5jeHouVGFza0xpbmtXYXRjaFJlcXVlc3QaGi5jeHouVGFza0xpbmtXYXRjaFJlc3BvbnNlMAFCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_project_svc_g, file_cxz_task_link, file_cxz_task_svc_g, file_google_protobuf_timestamp, file_patch_patch]);
+  fileDesc("ChljeHovdGFza19saW5rX3N2Yy5nLnByb3RvEgNjeHoi+gEKElRhc2tMaW5rQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIAoHcHJvamVjdBgIIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhwKBnNvdXJjZRgJIAEoCzIMLmN4ei5UYXNrUmVmEhwKBnRhcmdldBgKIAEoCzIMLmN4ei5UYXNrUmVmEiYKBGtpbmQYCyABKA4yES5jeHouVGFza0xpbmtLaW5kQgWqAQIIAhIYCgljbGllbnRfaWQYECABKAlCBaoBAggCIlgKElRhc2tMaW5rR2V0UmVxdWVzdBIdCgNyZWYYASABKAsyEC5jeHouVGFza0xpbmtSZWYSIwoGc2VsZWN0GAIgASgLMhMuY3h6LlRhc2tMaW5rU2VsZWN0ImIKC1Rhc2tMaW5rUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIABITCgljbGllbnRfaWQYECABKAlIABIhCgdwcm9qZWN0GOgHIAEoCzIPLmN4ei5Qcm9qZWN0UmVmQgUKA2tleSLmAQoOVGFza0xpbmtTZWxlY3QSCwoDYWxsGAEgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSIwoHcHJvamVjdBgIIAEoCzISLmN4ei5Qcm9qZWN0U2VsZWN0Eh8KBnNvdXJjZRgJIAEoCzIPLmN4ei5UYXNrU2VsZWN0Eh8KBnRhcmdldBgKIAEoCzIPLmN4ei5UYXNrU2VsZWN0EgwKBGtpbmQYCyABKAgSEQoJY2xpZW50X2lkGBAgASgIIoMBChRUYXNrTGlua1BhdGNoUmVxdWVzdBIdCgNyZWYYASABKAsyEC5jeHouVGFza0xpbmtSZWYSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgiUgoUVGFza0xpbmtBcHBseVJlcXVlc3QSHQoDcmVmGAEgASgLMhAuY3h6LlRhc2tMaW5rUmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2giJwoVVGFza0xpbmtFcmFzZVJlc3BvbnNlEg4KBmVyYXNlZBgBIAEoCCLGAQoTVGFza0xpbmtMaXN0UmVxdWVzdBIkCgdmaWx0ZXJzGAEgAygLMhMuY3h6LlRhc2tMaW5rRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIjCgZzZWxlY3QYBiABKAsyEy5jeHouVGFza0xpbmtTZWxlY3QSIQoHcHJvamVjdBjoByABKAsyDy5jeHouUHJvamVjdFJlZiJJChRUYXNrTGlua0xpc3RSZXNwb25zZRIcCgVpdGVtcxgBIAMoCzINLmN4ei5UYXNrTGluaxITCgRuZXh0GAIgASgJQgWqAQIIAiKNAQoOVGFza0xpbmtGaWx0ZXISHQoDcmVmGAEgASgLMhAuY3h6LlRhc2tMaW5rUmVmEiAKB3Byb2plY3QYAiABKAsyDy5jeHouUHJvamVjdFJlZhIcCgZzb3VyY2UYAyABKAsyDC5jeHouVGFza1JlZhIcCgZ0YXJnZXQYBCABKAsyDC5jeHouVGFza1JlZiJ9ChRUYXNrTGlua1dhdGNoUmVxdWVzdBIkCgdmaWx0ZXJzGAEgAygLMhMuY3h6LlRhc2tMaW5rRmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCEiEKB3Byb2plY3QY6AcgASgLMg8uY3h6LlByb2plY3RSZWYiPgoVVGFza0xpbmtXYXRjaFJlc3BvbnNlEiUKBWl0ZW1zGAEgAygLMhYuY3h6LlRhc2tMaW5rV2F0Y2hJdGVtIlQKEVRhc2tMaW5rV2F0Y2hJdGVtEgoKAmlkGAEgASgMEhwKBXZhbHVlGAIgASgLMg0uY3h6LlRhc2tMaW5rEhUKBmFjdGlvbhgDIAEoCUIFqgECCAIyiwMKD1Rhc2tMaW5rU2VydmljZRItCgNBZGQSFy5jeHouVGFza0xpbmtBZGRSZXF1ZXN0Gg0uY3h6LlRhc2tMaW5rEi0KA0dldBIXLmN4ei5UYXNrTGlua0dldFJlcXVlc3QaDS5jeHouVGFza0xpbmsSMQoFUGF0Y2gSGS5jeHouVGFza0xpbmtQYXRjaFJlcXVlc3QaDS5jeHouVGFza0xpbmsSMQoFQXBwbHkSGS5jeHouVGFza0xpbmtBcHBseVJlcXVlc3QaDS5jeHouVGFza0xpbmsSNQoFRXJhc2USEC5jeHouVGFza0xpbmtSZWYaGi5jeHouVGFza0xpbmtFcmFzZVJlc3BvbnNlEjsKBExpc3QSGC5jeHouVGFza0xpbmtMaXN0UmVxdWVzdBoZLmN4ei5UYXNrTGlua0xpc3RSZXNwb25zZRJACgVXYXRjaBIZLmN4ei5UYXNrTGlua1dhdGNoUmVxdWVzdBoaLmN4ei5UYXNrTGlua1dhdGNoUmVzcG9uc2UwAUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_project_svc_g, file_cxz_task_link, file_cxz_task_svc_g, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
 
 /**
  * @generated from message cxz.TaskLinkAddRequest
@@ -310,6 +311,20 @@ export type TaskLinkListRequest = Message<"cxz.TaskLinkListRequest"> & {
   reverse: boolean;
 
   /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.TaskLinkSelect select = 6;
+   */
+  select?: TaskLinkSelect | undefined;
+
+  /**
    * @generated from field: cxz.ProjectRef project = 1000;
    */
   project?: ProjectRef | undefined;
@@ -389,13 +404,15 @@ export const TaskLinkFilterSchema: GenMessage<TaskLinkFilter> = /*@__PURE__*/
  */
 export type TaskLinkWatchRequest = Message<"cxz.TaskLinkWatchRequest"> & {
   /**
-   * Which rows to watch, in the same words List takes them: what is watched is
-   * what that list would answer with, now and afterwards.
+   * Which rows to watch, each named by its filter's ref. A filter that names
+   * no row is refused, though List takes it: what a stream is about is the
+   * rows its filters name, resolved once when it opens, and not what a List
+   * of the same filters would answer later. The first message is that List's
+   * answer now.
    *
-   * Required, and bounded the way a List is -- for a heavier reason. A list
-   * runs its filters once; a watch runs them again for every write that touches
-   * the entity, for as long as the stream is open. A watch with no filters is
-   * the whole table, forever, which is the one shape that has no cap at all.
+   * Required, and bounded as a List's filters are. A watch with no filters
+   * would be the whole table, forever, which is the one shape that has no cap
+   * at all.
    *
    * @generated from field: repeated cxz.TaskLinkFilter filters = 1;
    */
@@ -457,7 +474,7 @@ export type TaskLinkWatchItem = Message<"cxz.TaskLinkWatchItem"> & {
 
   /**
    * The row as it is now, and **absent when it is no longer one this caller may
-   * see**: erased, or moved out of the filters this stream named.
+   * see** as a write to it left it: erased, or out of this caller's sight.
    *
    * Absence is the whole of how a removal is said. There is no flag for it, and
    * there is deliberately no way to tell those two apart -- a stream that
@@ -465,7 +482,8 @@ export type TaskLinkWatchItem = Message<"cxz.TaskLinkWatchItem"> & {
    * about rows that stopped being theirs, which is the thing the wall is for.
    *
    * It is only ever said about a row this stream has already carried. One that
-   * never matched is not news.
+   * never matched is not news. And only of a row a write touched: a row that
+   * left this caller's sight because what they may see changed is not said.
    *
    * @generated from field: cxz.TaskLink value = 2;
    */
@@ -558,15 +576,23 @@ export const TaskLinkService: GenService<{
   /**
    * Watch the TaskLinks this caller may see, as they are now and as they change.
    *
-   * What arrives is **state and never a delta**, so a client converges rather
-   * than replays: it keeps what it was last told about a row and replaces it.
-   * An event it did not receive is one it does not need, since the next one
-   * about that row carries the whole of it.
+   * What arrives is **state and never a delta**: an item is the whole of a row
+   * as this caller's Get reads it when the item is sent, and a client replaces
+   * what it held of that row. An item is sent when a write touches a row the
+   * stream is about, so a row erased, or taken out of this caller's sight by a
+   * write, arrives with no value. A row that leaves this caller's sight with no
+   * write to it -- what they may see changed, not the row -- is not said, and a
+   * client goes on holding it for as long as the stream is open.
+   *
+   * A stream that cannot keep up is ended, and is not let skip: an open stream
+   * has missed nothing. One that ended has, and asking again is how it is put
+   * right, since the first message of the new one is everything that matches
+   * then; a row that stopped matching in between is in no message of either.
    *
    * The first message is everything that matches right now, so a client does
    * not have to List first and race the subscription. A row may arrive twice --
    * once in that first message and once as a change that happened while it was
-   * being read -- and that is harmless for the same reason.
+   * being read -- and that is harmless, since each is the whole row.
    *
    * @generated from rpc cxz.TaskLinkService.Watch
    */

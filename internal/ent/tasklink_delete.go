@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/tasklink"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 )
 
 // TaskLinkDelete is the builder for deleting a TaskLink entity.
@@ -40,7 +41,7 @@ func (_d *TaskLinkDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *TaskLinkDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(tasklink.Table, sqlgraph.NewFieldSpec(tasklink.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(enttasklink.Table, sqlgraph.NewFieldSpec(enttasklink.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *TaskLinkDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{tasklink.Label}
+		return &NotFoundError{enttasklink.Label}
 	default:
 		return nil
 	}

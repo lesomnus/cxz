@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/operator"
+	entoperator "github.com/lesomnus/cxz/internal/ent/operator"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -131,11 +131,11 @@ func (_c *OperatorCreate) sqlSave(ctx context.Context) (*Operator, error) {
 func (_c *OperatorCreate) createSpec() (*Operator, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Operator{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(operator.Table, sqlgraph.NewFieldSpec(operator.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entoperator.Table, sqlgraph.NewFieldSpec(entoperator.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Operator{config: _c.config}
-		_spec.Returning = operator.Columns
+		_spec.Returning = entoperator.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -150,15 +150,15 @@ func (_c *OperatorCreate) createSpec() (*Operator, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(operator.FieldAlias, field.TypeString, value)
+		_spec.SetField(entoperator.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(operator.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entoperator.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(operator.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entoperator.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

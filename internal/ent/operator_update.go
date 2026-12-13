@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/ent/operator"
+	entoperator "github.com/lesomnus/cxz/internal/ent/operator"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -96,7 +96,7 @@ func (_u *OperatorUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Opera
 }
 
 func (_u *OperatorUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(operator.Table, operator.Columns, sqlgraph.NewFieldSpec(operator.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entoperator.Table, entoperator.Columns, sqlgraph.NewFieldSpec(entoperator.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -105,24 +105,24 @@ func (_u *OperatorUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(operator.FieldAlias, field.TypeString, value)
+		_spec.SetField(entoperator.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(operator.FieldAlias); ok {
-		_spec.SetField(operator.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entoperator.FieldAlias); ok {
+		_spec.SetField(entoperator.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(operator.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entoperator.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(operator.FieldDateUpdated); ok {
-		_spec.SetField(operator.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entoperator.FieldDateUpdated); ok {
+		_spec.SetField(entoperator.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(operator.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entoperator.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{operator.Label}
+			err = &NotFoundError{entoperator.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -221,7 +221,7 @@ func (_u *OperatorUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Op
 }
 
 func (_u *OperatorUpdateOne) sqlSave(ctx context.Context) (_node *Operator, err error) {
-	_spec := sqlgraph.NewUpdateSpec(operator.Table, operator.Columns, sqlgraph.NewFieldSpec(operator.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entoperator.Table, entoperator.Columns, sqlgraph.NewFieldSpec(entoperator.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Operator.id" for update`)}
@@ -229,12 +229,12 @@ func (_u *OperatorUpdateOne) sqlSave(ctx context.Context) (_node *Operator, err 
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, operator.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entoperator.FieldId)
 		for _, f := range fields {
-			if !operator.ValidColumn(f) {
+			if !entoperator.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != operator.FieldId {
+			if f != entoperator.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -247,19 +247,19 @@ func (_u *OperatorUpdateOne) sqlSave(ctx context.Context) (_node *Operator, err 
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(operator.FieldAlias, field.TypeString, value)
+		_spec.SetField(entoperator.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(operator.FieldAlias); ok {
-		_spec.SetField(operator.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entoperator.FieldAlias); ok {
+		_spec.SetField(entoperator.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(operator.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entoperator.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(operator.FieldDateUpdated); ok {
-		_spec.SetField(operator.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entoperator.FieldDateUpdated); ok {
+		_spec.SetField(entoperator.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(operator.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entoperator.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Operator{config: _u.config}
@@ -267,7 +267,7 @@ func (_u *OperatorUpdateOne) sqlSave(ctx context.Context) (_node *Operator, err 
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{operator.Label}
+			err = &NotFoundError{entoperator.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

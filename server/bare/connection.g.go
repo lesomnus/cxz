@@ -6,9 +6,15 @@ package bare
 import (
 	context "context"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	connection "github.com/lesomnus/cxz/internal/ent/connection"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
 	resource "github.com/lesomnus/cxz/resource"
+	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
+	codes "google.golang.org/grpc/codes"
+	status "google.golang.org/grpc/status"
+)
+
+import (
+	entConnection "github.com/lesomnus/cxz/internal/ent/connection"
 )
 
 type ConnectionServiceServer struct {
@@ -21,11 +27,14 @@ type ConnectionServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewConnectionServiceServer(db *ent.Client, opts ...Option) resource.ConnectionServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return ConnectionServiceServer{Store: s.Store}
 }
@@ -41,7 +50,7 @@ func ConnectionNarrow(ctx context.Context, scope Scope, p predicate.Connection) 
 	ps := make([]predicate.Connection, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, connection.DateErasedIsNil())
+	ps = append(ps, entConnection.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -61,11 +70,133 @@ func ConnectionNarrow(ctx context.Context, scope Scope, p predicate.Connection) 
 	case 1:
 		return ps[0], nil
 	default:
-		return connection.And(ps...), nil
+		return entConnection.And(ps...), nil
 	}
 }
 
 // narrow is [ConnectionNarrow] with this server's own scope.
 func (s ConnectionServiceServer) narrow(ctx context.Context, p predicate.Connection) (predicate.Connection, error) {
 	return ConnectionNarrow(ctx, s.Scope, p)
+}
+
+func (s ConnectionServiceServer) Get(ctx context.Context, req *resource.ConnectionGetRequest) (*resource.Connection, error) {
+	p, err := ConnectionPick(req.GetRef())
+	if err != nil {
+		return nil, err
+	}
+	p, err = s.narrow(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	q := s.Db.Connection.Query().Where(p)
+	if err := ConnectionSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
+
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, status.Error(codes.NotFound, "Connection not found")
+		}
+		return nil, err
+	}
+	return v.Proto(), nil
+}
+
+func selectConnectionKey(q *ent.ConnectionQuery) {
+	q.Select(entConnection.FieldId)
+}
+
+func ConnectionSelectedFields(m *resource.ConnectionSelect) []string {
+	if m.GetAll() {
+		return entConnection.Columns
+	}
+
+	vs := make([]string, 0, len(entConnection.Columns))
+	{
+		vs = append(vs, entConnection.FieldId)
+	}
+	if m.GetName() {
+		vs = append(vs, entConnection.FieldName)
+	}
+	if m.GetTarget() {
+		vs = append(vs, entConnection.FieldTarget)
+	}
+	if m.GetTransport() {
+		vs = append(vs, entConnection.FieldTransport)
+	}
+	if m.GetIsDefault() {
+		vs = append(vs, entConnection.FieldIsDefault)
+	}
+	if m.GetReadOnly() {
+		vs = append(vs, entConnection.FieldReadOnly)
+	}
+	if m.GetDateUpdated() {
+		vs = append(vs, entConnection.FieldDateUpdated)
+	}
+	if m.GetDateErased() {
+		vs = append(vs, entConnection.FieldDateErased)
+	}
+	if m.GetDateCreated() {
+		vs = append(vs, entConnection.FieldDateCreated)
+	}
+
+	return vs
+}
+
+// ConnectionSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func ConnectionSelect(ctx context.Context, scope Scope, q *ent.ConnectionQuery, m *resource.ConnectionSelect) error {
+	if !m.GetAll() {
+		fields := ConnectionSelectedFields(m)
+		q.Select(fields...)
+	}
+	return nil
+}
+
+// ConnectionSelectInit is [ConnectionSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func ConnectionSelectInit(ctx context.Context, scope Scope, q *ent.ConnectionQuery, m *resource.ConnectionSelect) error {
+	if m != nil {
+		return ConnectionSelect(ctx, scope, q, m)
+	}
+	return nil
+}
+
+// ConnectionPick answers with the predicate this reference selects on,
+// among the rows that are still here.
+//
+// Erasure is part of the reference and not only part of a read's scope,
+// because a reference to a Connection is composed into the reference of
+// whatever names one: an index over an edge asks this for a predicate and
+// puts it inside `HasConnectionWith`, where no narrowing of a Connection
+// is ever applied. A child of an erased row would otherwise be readable by
+// naming its parent.
+func ConnectionPick(req *resource.ConnectionRef) (predicate.Connection, error) {
+	p, err := pickConnection(req)
+	if err != nil {
+		return nil, err
+	}
+
+	return entConnection.And(entConnection.DateErasedIsNil(), p), nil
+}
+
+func pickConnection(req *resource.ConnectionRef) (predicate.Connection, error) {
+	switch req.WhichKey() {
+	case resource.ConnectionRef_Id_case:
+		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
+		} else {
+			return entConnection.IdEQ(v), nil
+		}
+	case resource.ConnectionRef_Name_case:
+		return entConnection.NameEQ(req.GetName()), nil
+	case resource.ConnectionRef_Key_not_set_case:
+		return nil, status.Errorf(codes.InvalidArgument, "key not set: Connection")
+	default:
+		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
+	}
 }

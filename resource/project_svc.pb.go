@@ -8,6 +8,7 @@ package resource
 
 import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1479,6 +1480,7 @@ type ProjectListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *ProjectSelect         `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1538,6 +1540,13 @@ func (x *ProjectListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *ProjectListRequest) GetSelect() *ProjectSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *ProjectListRequest) SetFilters(v []*ProjectFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1552,6 +1561,21 @@ func (x *ProjectListRequest) SetAfter(v string) {
 
 func (x *ProjectListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *ProjectListRequest) SetSelect(v *ProjectSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *ProjectListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *ProjectListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type ProjectListRequest_builder struct {
@@ -1574,6 +1598,15 @@ type ProjectListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *ProjectSelect
 }
 
 func (b0 ProjectListRequest_builder) Build() *ProjectListRequest {
@@ -1584,6 +1617,7 @@ func (b0 ProjectListRequest_builder) Build() *ProjectListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -1795,13 +1829,15 @@ func (x *ProjectWatchRequest) SetSkipSnapshot(v bool) {
 type ProjectWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*ProjectFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -2015,7 +2051,7 @@ type ProjectWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -2023,7 +2059,8 @@ type ProjectWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Project
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -4558,9 +4595,9 @@ var File_cxz_project_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x17cxz/project_svc.g.proto\x12\x03cxz\x1a\x17cxz/account_svc.g.proto\x1a\x11cxz/project.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\"\x9c\x03\n" +
-	"\x11ProjectAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1b\n" +
+	"\x17cxz/project_svc.g.proto\x12\x03cxz\x1a\x17cxz/account_svc.g.proto\x1a\x11cxz/project.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xb6\x03\n" +
+	"\x11ProjectAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x12:\n" +
@@ -4571,19 +4608,21 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\x06status\x18\x10 \x01(\v2\x12.cxz.ProjectStatusR\x06status\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"b\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\n" +
+	"\x10\vR\n" +
+	"runtime_id\"b\n" +
 	"\x11ProjectGetRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\x12*\n" +
-	"\x06select\x18\x02 \x01(\v2\x12.cxz.ProjectSelectR\x06select\"\x82\x01\n" +
+	"\x06select\x18\x02 \x01(\v2\x12.cxz.ProjectSelectR\x06select\"\x8a\x01\n" +
 	"\n" +
-	"ProjectRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"ProjectRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05alias\x12\x1e\n" +
 	"\tworkspace\x18\b \x01(\tH\x00R\tworkspace\x12#\n" +
 	"\n" +
 	"runtime_id\x18\n" +
 	" \x01(\tB\x02\x18\x01H\x00R\truntimeIdB\x05\n" +
-	"\x03key\"\xac\x02\n" +
+	"\x03key\"\xbe\x02\n" +
 	"\rProjectSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\bR\x05alias\x12\x12\n" +
@@ -4596,7 +4635,9 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12\x16\n" +
-	"\x06status\x18\x10 \x01(\bR\x06status\"\xc1\x03\n" +
+	"\x06status\x18\x10 \x01(\bR\x06statusJ\x04\b\n" +
+	"\x10\vR\n" +
+	"runtime_id\"\xc1\x03\n" +
 	"\x13ProjectPatchRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\x12\x14\n" +
 	"\x05alias\x18\b \x01(\tR\x05alias\x12\x12\n" +
@@ -4617,12 +4658,13 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\".\n" +
 	"\x14ProjectEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x9b\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc7\x01\n" +
 	"\x12ProjectListRequest\x12,\n" +
 	"\afilters\x18\x01 \x03(\v2\x12.cxz.ProjectFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"T\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12*\n" +
+	"\x06select\x18\x06 \x01(\v2\x12.cxz.ProjectSelectR\x06select\"T\n" +
 	"\x13ProjectListResponse\x12\"\n" +
 	"\x05items\x18\x01 \x03(\v2\f.cxz.ProjectR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"2\n" +
@@ -4795,69 +4837,70 @@ var file_cxz_project_svc_g_proto_depIdxs = []int32{
 	2,  // 9: cxz.ProjectApplyRequest.ref:type_name -> cxz.ProjectRef
 	36, // 10: cxz.ProjectApplyRequest.patch:type_name -> patch.Patch
 	9,  // 11: cxz.ProjectListRequest.filters:type_name -> cxz.ProjectFilter
-	37, // 12: cxz.ProjectListResponse.items:type_name -> cxz.Project
-	2,  // 13: cxz.ProjectFilter.ref:type_name -> cxz.ProjectRef
-	9,  // 14: cxz.ProjectWatchRequest.filters:type_name -> cxz.ProjectFilter
-	12, // 15: cxz.ProjectWatchResponse.items:type_name -> cxz.ProjectWatchItem
-	37, // 16: cxz.ProjectWatchItem.value:type_name -> cxz.Project
-	2,  // 17: cxz.ProjectTerminalRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 18: cxz.ProjectLoginRequest.ref:type_name -> cxz.ProjectRef
-	38, // 19: cxz.ProjectLoginRequest.account:type_name -> cxz.AccountRef
-	2,  // 20: cxz.ProjectPathsRequest.ref:type_name -> cxz.ProjectRef
-	19, // 21: cxz.ProjectPathsReply.entries:type_name -> cxz.ProjectPathEntry
-	2,  // 22: cxz.ProjectDownloadRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 23: cxz.ProjectEditorRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 24: cxz.ProjectEditorTunnelRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 25: cxz.PutSecretFileRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 26: cxz.DeleteSecretFileRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 27: cxz.ProjectStartRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 28: cxz.ProjectControl.ref:type_name -> cxz.ProjectRef
-	2,  // 29: cxz.ProjectBuildRequest.ref:type_name -> cxz.ProjectRef
-	0,  // 30: cxz.ProjectService.Add:input_type -> cxz.ProjectAddRequest
-	1,  // 31: cxz.ProjectService.Get:input_type -> cxz.ProjectGetRequest
-	4,  // 32: cxz.ProjectService.Patch:input_type -> cxz.ProjectPatchRequest
-	5,  // 33: cxz.ProjectService.Apply:input_type -> cxz.ProjectApplyRequest
-	2,  // 34: cxz.ProjectService.Erase:input_type -> cxz.ProjectRef
-	7,  // 35: cxz.ProjectService.List:input_type -> cxz.ProjectListRequest
-	10, // 36: cxz.ProjectService.Watch:input_type -> cxz.ProjectWatchRequest
-	13, // 37: cxz.ProjectService.Terminal:input_type -> cxz.ProjectTerminalRequest
-	15, // 38: cxz.ProjectService.AuxiliaryLogin:input_type -> cxz.ProjectLoginRequest
-	15, // 39: cxz.ProjectService.SessionLogin:input_type -> cxz.ProjectLoginRequest
-	17, // 40: cxz.ProjectService.Paths:input_type -> cxz.ProjectPathsRequest
-	20, // 41: cxz.ProjectService.Download:input_type -> cxz.ProjectDownloadRequest
-	22, // 42: cxz.ProjectService.Editor:input_type -> cxz.ProjectEditorRequest
-	24, // 43: cxz.ProjectService.EditorTunnel:input_type -> cxz.ProjectEditorTunnelRequest
-	26, // 44: cxz.ProjectService.PutSecretFile:input_type -> cxz.PutSecretFileRequest
-	28, // 45: cxz.ProjectService.DeleteSecretFile:input_type -> cxz.DeleteSecretFileRequest
-	29, // 46: cxz.ProjectService.Start:input_type -> cxz.ProjectStartRequest
-	30, // 47: cxz.ProjectService.Stop:input_type -> cxz.ProjectControl
-	30, // 48: cxz.ProjectService.Remove:input_type -> cxz.ProjectControl
-	31, // 49: cxz.ProjectService.Build:input_type -> cxz.ProjectBuildRequest
-	37, // 50: cxz.ProjectService.Add:output_type -> cxz.Project
-	37, // 51: cxz.ProjectService.Get:output_type -> cxz.Project
-	37, // 52: cxz.ProjectService.Patch:output_type -> cxz.Project
-	37, // 53: cxz.ProjectService.Apply:output_type -> cxz.Project
-	6,  // 54: cxz.ProjectService.Erase:output_type -> cxz.ProjectEraseResponse
-	8,  // 55: cxz.ProjectService.List:output_type -> cxz.ProjectListResponse
-	11, // 56: cxz.ProjectService.Watch:output_type -> cxz.ProjectWatchResponse
-	14, // 57: cxz.ProjectService.Terminal:output_type -> cxz.ProjectTerminalReply
-	16, // 58: cxz.ProjectService.AuxiliaryLogin:output_type -> cxz.ProjectLoginOutput
-	16, // 59: cxz.ProjectService.SessionLogin:output_type -> cxz.ProjectLoginOutput
-	18, // 60: cxz.ProjectService.Paths:output_type -> cxz.ProjectPathsReply
-	21, // 61: cxz.ProjectService.Download:output_type -> cxz.ProjectDownloadReply
-	23, // 62: cxz.ProjectService.Editor:output_type -> cxz.ProjectEditorReply
-	25, // 63: cxz.ProjectService.EditorTunnel:output_type -> cxz.ProjectEditorTunnelReply
-	27, // 64: cxz.ProjectService.PutSecretFile:output_type -> cxz.SecretFileReply
-	27, // 65: cxz.ProjectService.DeleteSecretFile:output_type -> cxz.SecretFileReply
-	37, // 66: cxz.ProjectService.Start:output_type -> cxz.Project
-	37, // 67: cxz.ProjectService.Stop:output_type -> cxz.Project
-	37, // 68: cxz.ProjectService.Remove:output_type -> cxz.Project
-	37, // 69: cxz.ProjectService.Build:output_type -> cxz.Project
-	50, // [50:70] is the sub-list for method output_type
-	30, // [30:50] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	3,  // 12: cxz.ProjectListRequest.select:type_name -> cxz.ProjectSelect
+	37, // 13: cxz.ProjectListResponse.items:type_name -> cxz.Project
+	2,  // 14: cxz.ProjectFilter.ref:type_name -> cxz.ProjectRef
+	9,  // 15: cxz.ProjectWatchRequest.filters:type_name -> cxz.ProjectFilter
+	12, // 16: cxz.ProjectWatchResponse.items:type_name -> cxz.ProjectWatchItem
+	37, // 17: cxz.ProjectWatchItem.value:type_name -> cxz.Project
+	2,  // 18: cxz.ProjectTerminalRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 19: cxz.ProjectLoginRequest.ref:type_name -> cxz.ProjectRef
+	38, // 20: cxz.ProjectLoginRequest.account:type_name -> cxz.AccountRef
+	2,  // 21: cxz.ProjectPathsRequest.ref:type_name -> cxz.ProjectRef
+	19, // 22: cxz.ProjectPathsReply.entries:type_name -> cxz.ProjectPathEntry
+	2,  // 23: cxz.ProjectDownloadRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 24: cxz.ProjectEditorRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 25: cxz.ProjectEditorTunnelRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 26: cxz.PutSecretFileRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 27: cxz.DeleteSecretFileRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 28: cxz.ProjectStartRequest.ref:type_name -> cxz.ProjectRef
+	2,  // 29: cxz.ProjectControl.ref:type_name -> cxz.ProjectRef
+	2,  // 30: cxz.ProjectBuildRequest.ref:type_name -> cxz.ProjectRef
+	0,  // 31: cxz.ProjectService.Add:input_type -> cxz.ProjectAddRequest
+	1,  // 32: cxz.ProjectService.Get:input_type -> cxz.ProjectGetRequest
+	4,  // 33: cxz.ProjectService.Patch:input_type -> cxz.ProjectPatchRequest
+	5,  // 34: cxz.ProjectService.Apply:input_type -> cxz.ProjectApplyRequest
+	2,  // 35: cxz.ProjectService.Erase:input_type -> cxz.ProjectRef
+	7,  // 36: cxz.ProjectService.List:input_type -> cxz.ProjectListRequest
+	10, // 37: cxz.ProjectService.Watch:input_type -> cxz.ProjectWatchRequest
+	13, // 38: cxz.ProjectService.Terminal:input_type -> cxz.ProjectTerminalRequest
+	15, // 39: cxz.ProjectService.AuxiliaryLogin:input_type -> cxz.ProjectLoginRequest
+	15, // 40: cxz.ProjectService.SessionLogin:input_type -> cxz.ProjectLoginRequest
+	17, // 41: cxz.ProjectService.Paths:input_type -> cxz.ProjectPathsRequest
+	20, // 42: cxz.ProjectService.Download:input_type -> cxz.ProjectDownloadRequest
+	22, // 43: cxz.ProjectService.Editor:input_type -> cxz.ProjectEditorRequest
+	24, // 44: cxz.ProjectService.EditorTunnel:input_type -> cxz.ProjectEditorTunnelRequest
+	26, // 45: cxz.ProjectService.PutSecretFile:input_type -> cxz.PutSecretFileRequest
+	28, // 46: cxz.ProjectService.DeleteSecretFile:input_type -> cxz.DeleteSecretFileRequest
+	29, // 47: cxz.ProjectService.Start:input_type -> cxz.ProjectStartRequest
+	30, // 48: cxz.ProjectService.Stop:input_type -> cxz.ProjectControl
+	30, // 49: cxz.ProjectService.Remove:input_type -> cxz.ProjectControl
+	31, // 50: cxz.ProjectService.Build:input_type -> cxz.ProjectBuildRequest
+	37, // 51: cxz.ProjectService.Add:output_type -> cxz.Project
+	37, // 52: cxz.ProjectService.Get:output_type -> cxz.Project
+	37, // 53: cxz.ProjectService.Patch:output_type -> cxz.Project
+	37, // 54: cxz.ProjectService.Apply:output_type -> cxz.Project
+	6,  // 55: cxz.ProjectService.Erase:output_type -> cxz.ProjectEraseResponse
+	8,  // 56: cxz.ProjectService.List:output_type -> cxz.ProjectListResponse
+	11, // 57: cxz.ProjectService.Watch:output_type -> cxz.ProjectWatchResponse
+	14, // 58: cxz.ProjectService.Terminal:output_type -> cxz.ProjectTerminalReply
+	16, // 59: cxz.ProjectService.AuxiliaryLogin:output_type -> cxz.ProjectLoginOutput
+	16, // 60: cxz.ProjectService.SessionLogin:output_type -> cxz.ProjectLoginOutput
+	18, // 61: cxz.ProjectService.Paths:output_type -> cxz.ProjectPathsReply
+	21, // 62: cxz.ProjectService.Download:output_type -> cxz.ProjectDownloadReply
+	23, // 63: cxz.ProjectService.Editor:output_type -> cxz.ProjectEditorReply
+	25, // 64: cxz.ProjectService.EditorTunnel:output_type -> cxz.ProjectEditorTunnelReply
+	27, // 65: cxz.ProjectService.PutSecretFile:output_type -> cxz.SecretFileReply
+	27, // 66: cxz.ProjectService.DeleteSecretFile:output_type -> cxz.SecretFileReply
+	37, // 67: cxz.ProjectService.Start:output_type -> cxz.Project
+	37, // 68: cxz.ProjectService.Stop:output_type -> cxz.Project
+	37, // 69: cxz.ProjectService.Remove:output_type -> cxz.Project
+	37, // 70: cxz.ProjectService.Build:output_type -> cxz.Project
+	51, // [51:71] is the sub-list for method output_type
+	31, // [31:51] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_cxz_project_svc_g_proto_init() }
