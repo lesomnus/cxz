@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationrecord"
+	entnotificationrecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -46,17 +46,17 @@ func (*NotificationRecord) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case notificationrecord.FieldPayloadValue:
+		case entnotificationrecord.FieldPayloadValue:
 			values[i] = new([]byte)
-		case notificationrecord.FieldPayloadPresent:
+		case entnotificationrecord.FieldPayloadPresent:
 			values[i] = new(sql.NullBool)
-		case notificationrecord.FieldKind, notificationrecord.FieldTopicKey, notificationrecord.FieldPayloadType, notificationrecord.FieldProducer, notificationrecord.FieldIdempotencyKey:
+		case entnotificationrecord.FieldKind, entnotificationrecord.FieldTopicKey, entnotificationrecord.FieldPayloadType, entnotificationrecord.FieldProducer, entnotificationrecord.FieldIdempotencyKey:
 			values[i] = new(sql.NullString)
-		case notificationrecord.FieldDateUpdated, notificationrecord.FieldDateCreated:
+		case entnotificationrecord.FieldDateUpdated, entnotificationrecord.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case notificationrecord.FieldSourceId:
+		case entnotificationrecord.FieldSourceId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case notificationrecord.FieldId:
+		case entnotificationrecord.FieldId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -73,68 +73,68 @@ func (_m *NotificationRecord) assignValues(columns []string, values []any) error
 	}
 	for i := range columns {
 		switch columns[i] {
-		case notificationrecord.FieldId:
+		case entnotificationrecord.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case notificationrecord.FieldKind:
+		case entnotificationrecord.FieldKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field kind", values[i])
 			} else if value.Valid {
 				_m.Kind = value.String
 			}
-		case notificationrecord.FieldTopicKey:
+		case entnotificationrecord.FieldTopicKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field topic_key", values[i])
 			} else if value.Valid {
 				_m.TopicKey = value.String
 			}
-		case notificationrecord.FieldSourceId:
+		case entnotificationrecord.FieldSourceId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field source_id", values[i])
 			} else if value.Valid {
 				_m.SourceId = new(uuid.UUID)
 				*_m.SourceId = value.V
 			}
-		case notificationrecord.FieldPayloadType:
+		case entnotificationrecord.FieldPayloadType:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field payload_type", values[i])
 			} else if value.Valid {
 				_m.PayloadType = value.String
 			}
-		case notificationrecord.FieldPayloadValue:
+		case entnotificationrecord.FieldPayloadValue:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field payload_value", values[i])
 			} else if value != nil {
 				_m.PayloadValue = *value
 			}
-		case notificationrecord.FieldDateUpdated:
+		case entnotificationrecord.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case notificationrecord.FieldDateCreated:
+		case entnotificationrecord.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case notificationrecord.FieldProducer:
+		case entnotificationrecord.FieldProducer:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field producer", values[i])
 			} else if value.Valid {
 				_m.Producer = value.String
 			}
-		case notificationrecord.FieldIdempotencyKey:
+		case entnotificationrecord.FieldIdempotencyKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field idempotency_key", values[i])
 			} else if value.Valid {
 				_m.IdempotencyKey = value.String
 			}
-		case notificationrecord.FieldPayloadPresent:
+		case entnotificationrecord.FieldPayloadPresent:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field payload_present", values[i])
 			} else if value.Valid {

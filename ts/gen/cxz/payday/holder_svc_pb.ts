@@ -10,15 +10,14 @@ import type { TenantRef, TenantSelect } from "./tenant_svc_pb.js";
 import { file_cxz_payday_tenant_svc_g } from "./tenant_svc_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Patch } from "../../patch/patch_pb.js";
-import { file_patch_patch } from "../../patch/patch_pb.js";
+import { file_orm } from "../../orm_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file cxz/payday/holder_svc.g.proto.
  */
 export const file_cxz_payday_holder_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("Ch1jeHovcGF5ZGF5L2hvbGRlcl9zdmMuZy5wcm90bxIDY3h6IpICChBIb2xkZXJBZGRSZXF1ZXN0EgoKAmlkGAEgASgMEh4KBnRlbmFudBgCIAEoCzIOLmN4ei5UZW5hbnRSZWYSFAoFYWxpYXMYBCABKAlCBaoBAggCEhMKBG5hbWUYBSABKAlCBaoBAggCEhMKBGRlc2MYBiABKAlCBaoBAggCEjEKBmxhYmVscxgHIAMoCzIhLmN4ei5Ib2xkZXJBZGRSZXF1ZXN0LkxhYmVsc0VudHJ5EjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJSChBIb2xkZXJHZXRSZXF1ZXN0EhsKA3JlZhgBIAEoCzIOLmN4ei5Ib2xkZXJSZWYSIQoGc2VsZWN0GAIgASgLMhEuY3h6LkhvbGRlclNlbGVjdCJGCglIb2xkZXJSZWYSDAoCaWQYASABKAxIABIkCgRzbHVnGAQgASgLMhQuY3h6LkhvbGRlclJlZkJ5U2x1Z0gAQgUKA2tleSJACg9Ib2xkZXJSZWZCeVNsdWcSDQoFYWxpYXMYBCABKAkSHgoGdGVuYW50GAIgASgLMg4uY3h6LlRlbmFudFJlZiK6AQoMSG9sZGVyU2VsZWN0EgsKA2FsbBgBIAEoCBIhCgZ0ZW5hbnQYAiABKAsyES5jeHouVGVuYW50U2VsZWN0Eg0KBWFsaWFzGAQgASgIEgwKBG5hbWUYBSABKAgSDAoEZGVzYxgGIAEoCBIOCgZsYWJlbHMYByABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCKOAgoSSG9sZGVyUGF0Y2hSZXF1ZXN0EhsKA3JlZhgBIAEoCzIOLmN4ei5Ib2xkZXJSZWYSDQoFYWxpYXMYCCABKAkSDAoEbmFtZRgKIAEoCRIMCgRkZXNjGAwgASgJEjMKBmxhYmVscxgOIAMoCzIjLmN4ei5Ib2xkZXJQYXRjaFJlcXVlc3QuTGFiZWxzRW50cnkSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJOChJIb2xkZXJBcHBseVJlcXVlc3QSGwoDcmVmGAEgASgLMg4uY3h6LkhvbGRlclJlZhIbCgVwYXRjaBgCIAEoCzIMLnBhdGNoLlBhdGNoIiUKE0hvbGRlckVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIInoKEUhvbGRlckxpc3RSZXF1ZXN0EiIKB2ZpbHRlcnMYASADKAsyES5jeHouSG9sZGVyRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAiJFChJIb2xkZXJMaXN0UmVzcG9uc2USGgoFaXRlbXMYASADKAsyCy5jeHouSG9sZGVyEhMKBG5leHQYAiABKAlCBaoBAggCIqkBCgxIb2xkZXJGaWx0ZXISGwoDcmVmGAEgASgLMg4uY3h6LkhvbGRlclJlZhIeCgZ0ZW5hbnQYAiABKAsyDi5jeHouVGVuYW50UmVmEi0KBmxhYmVscxgDIAMoCzIdLmN4ei5Ib2xkZXJGaWx0ZXIuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJWChJIb2xkZXJXYXRjaFJlcXVlc3QSIgoHZmlsdGVycxgBIAMoCzIRLmN4ei5Ib2xkZXJGaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiOgoTSG9sZGVyV2F0Y2hSZXNwb25zZRIjCgVpdGVtcxgBIAMoCzIULmN4ei5Ib2xkZXJXYXRjaEl0ZW0iUAoPSG9sZGVyV2F0Y2hJdGVtEgoKAmlkGAEgASgMEhoKBXZhbHVlGAIgASgLMgsuY3h6LkhvbGRlchIVCgZhY3Rpb24YAyABKAlCBaoBAggCMu0CCg1Ib2xkZXJTZXJ2aWNlEikKA0FkZBIVLmN4ei5Ib2xkZXJBZGRSZXF1ZXN0GgsuY3h6LkhvbGRlchIpCgNHZXQSFS5jeHouSG9sZGVyR2V0UmVxdWVzdBoLLmN4ei5Ib2xkZXISLQoFUGF0Y2gSFy5jeHouSG9sZGVyUGF0Y2hSZXF1ZXN0GgsuY3h6LkhvbGRlchItCgVBcHBseRIXLmN4ei5Ib2xkZXJBcHBseVJlcXVlc3QaCy5jeHouSG9sZGVyEjEKBUVyYXNlEg4uY3h6LkhvbGRlclJlZhoYLmN4ei5Ib2xkZXJFcmFzZVJlc3BvbnNlEjcKBExpc3QSFi5jeHouSG9sZGVyTGlzdFJlcXVlc3QaFy5jeHouSG9sZGVyTGlzdFJlc3BvbnNlEjwKBVdhdGNoEhcuY3h6LkhvbGRlcldhdGNoUmVxdWVzdBoYLmN4ei5Ib2xkZXJXYXRjaFJlc3BvbnNlMAFCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_payday_holder, file_cxz_payday_tenant_svc_g, file_google_protobuf_timestamp, file_patch_patch]);
+  fileDesc("Ch1jeHovcGF5ZGF5L2hvbGRlcl9zdmMuZy5wcm90bxIDY3h6IpoCChBIb2xkZXJBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASHgoGdGVuYW50GAIgASgLMg4uY3h6LlRlbmFudFJlZhIUCgVhbGlhcxgEIAEoCUIFqgECCAISEwoEbmFtZRgFIAEoCUIFqgECCAISEwoEZGVzYxgGIAEoCUIFqgECCAISMQoGbGFiZWxzGAcgAygLMiEuY3h6LkhvbGRlckFkZFJlcXVlc3QuTGFiZWxzRW50cnkSMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlIKEEhvbGRlckdldFJlcXVlc3QSGwoDcmVmGAEgASgLMg4uY3h6LkhvbGRlclJlZhIhCgZzZWxlY3QYAiABKAsyES5jeHouSG9sZGVyU2VsZWN0Ik4KCUhvbGRlclJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASAASJAoEc2x1ZxgEIAEoCzIULmN4ei5Ib2xkZXJSZWZCeVNsdWdIAEIFCgNrZXkiQAoPSG9sZGVyUmVmQnlTbHVnEg0KBWFsaWFzGAQgASgJEh4KBnRlbmFudBgCIAEoCzIOLmN4ei5UZW5hbnRSZWYiugEKDEhvbGRlclNlbGVjdBILCgNhbGwYASABKAgSIQoGdGVuYW50GAIgASgLMhEuY3h6LlRlbmFudFNlbGVjdBINCgVhbGlhcxgEIAEoCBIMCgRuYW1lGAUgASgIEgwKBGRlc2MYBiABKAgSDgoGbGFiZWxzGAcgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgijgIKEkhvbGRlclBhdGNoUmVxdWVzdBIbCgNyZWYYASABKAsyDi5jeHouSG9sZGVyUmVmEg0KBWFsaWFzGAggASgJEgwKBG5hbWUYCiABKAkSDAoEZGVzYxgMIAEoCRIzCgZsYWJlbHMYDiADKAsyIy5jeHouSG9sZGVyUGF0Y2hSZXF1ZXN0LkxhYmVsc0VudHJ5EjAKDGRhdGVfdXBkYXRlZBgaIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSZGF0ZV91cGRhdGVkX2ZvcmNlGBsgASgIGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiJQoTSG9sZGVyRXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAginQEKEUhvbGRlckxpc3RSZXF1ZXN0EiIKB2ZpbHRlcnMYASADKAsyES5jeHouSG9sZGVyRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIhCgZzZWxlY3QYBiABKAsyES5jeHouSG9sZGVyU2VsZWN0IkUKEkhvbGRlckxpc3RSZXNwb25zZRIaCgVpdGVtcxgBIAMoCzILLmN4ei5Ib2xkZXISEwoEbmV4dBgCIAEoCUIFqgECCAIiqQEKDEhvbGRlckZpbHRlchIbCgNyZWYYASABKAsyDi5jeHouSG9sZGVyUmVmEh4KBnRlbmFudBgCIAEoCzIOLmN4ei5UZW5hbnRSZWYSLQoGbGFiZWxzGAMgAygLMh0uY3h6LkhvbGRlckZpbHRlci5MYWJlbHNFbnRyeRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlYKEkhvbGRlcldhdGNoUmVxdWVzdBIiCgdmaWx0ZXJzGAEgAygLMhEuY3h6LkhvbGRlckZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAiI6ChNIb2xkZXJXYXRjaFJlc3BvbnNlEiMKBWl0ZW1zGAEgAygLMhQuY3h6LkhvbGRlcldhdGNoSXRlbSJQCg9Ib2xkZXJXYXRjaEl0ZW0SCgoCaWQYASABKAwSGgoFdmFsdWUYAiABKAsyCy5jeHouSG9sZGVyEhUKBmFjdGlvbhgDIAEoCUIFqgECCAIyvgIKDUhvbGRlclNlcnZpY2USKQoDQWRkEhUuY3h6LkhvbGRlckFkZFJlcXVlc3QaCy5jeHouSG9sZGVyEikKA0dldBIVLmN4ei5Ib2xkZXJHZXRSZXF1ZXN0GgsuY3h6LkhvbGRlchItCgVQYXRjaBIXLmN4ei5Ib2xkZXJQYXRjaFJlcXVlc3QaCy5jeHouSG9sZGVyEjEKBUVyYXNlEg4uY3h6LkhvbGRlclJlZhoYLmN4ei5Ib2xkZXJFcmFzZVJlc3BvbnNlEjcKBExpc3QSFi5jeHouSG9sZGVyTGlzdFJlcXVlc3QaFy5jeHouSG9sZGVyTGlzdFJlc3BvbnNlEjwKBVdhdGNoEhcuY3h6LkhvbGRlcldhdGNoUmVxdWVzdBoYLmN4ei5Ib2xkZXJXYXRjaFJlc3BvbnNlMAFCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_payday_holder, file_cxz_payday_tenant_svc_g, file_google_protobuf_timestamp, file_orm]);
 
 /**
  * @generated from message cxz.HolderAddRequest
@@ -259,28 +258,6 @@ export const HolderPatchRequestSchema: GenMessage<HolderPatchRequest> = /*@__PUR
   messageDesc(file_cxz_payday_holder_svc_g, 5);
 
 /**
- * @generated from message cxz.HolderApplyRequest
- */
-export type HolderApplyRequest = Message<"cxz.HolderApplyRequest"> & {
-  /**
-   * @generated from field: cxz.HolderRef ref = 1;
-   */
-  ref?: HolderRef | undefined;
-
-  /**
-   * @generated from field: patch.Patch patch = 2;
-   */
-  patch?: Patch | undefined;
-};
-
-/**
- * Describes the message cxz.HolderApplyRequest.
- * Use `create(HolderApplyRequestSchema)` to create a new message.
- */
-export const HolderApplyRequestSchema: GenMessage<HolderApplyRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 6);
-
-/**
  * @generated from message cxz.HolderEraseResponse
  */
 export type HolderEraseResponse = Message<"cxz.HolderEraseResponse"> & {
@@ -301,7 +278,7 @@ export type HolderEraseResponse = Message<"cxz.HolderEraseResponse"> & {
  * Use `create(HolderEraseResponseSchema)` to create a new message.
  */
 export const HolderEraseResponseSchema: GenMessage<HolderEraseResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 7);
+  messageDesc(file_cxz_payday_holder_svc_g, 6);
 
 /**
  * @generated from message cxz.HolderListRequest
@@ -343,6 +320,20 @@ export type HolderListRequest = Message<"cxz.HolderListRequest"> & {
    * @generated from field: bool reverse = 4 [features.field_presence = IMPLICIT];
    */
   reverse: boolean;
+
+  /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.HolderSelect select = 6;
+   */
+  select?: HolderSelect | undefined;
 };
 
 /**
@@ -350,7 +341,7 @@ export type HolderListRequest = Message<"cxz.HolderListRequest"> & {
  * Use `create(HolderListRequestSchema)` to create a new message.
  */
 export const HolderListRequestSchema: GenMessage<HolderListRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 8);
+  messageDesc(file_cxz_payday_holder_svc_g, 7);
 
 /**
  * @generated from message cxz.HolderListResponse
@@ -380,7 +371,7 @@ export type HolderListResponse = Message<"cxz.HolderListResponse"> & {
  * Use `create(HolderListResponseSchema)` to create a new message.
  */
 export const HolderListResponseSchema: GenMessage<HolderListResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 9);
+  messageDesc(file_cxz_payday_holder_svc_g, 8);
 
 /**
  * @generated from message cxz.HolderFilter
@@ -407,20 +398,22 @@ export type HolderFilter = Message<"cxz.HolderFilter"> & {
  * Use `create(HolderFilterSchema)` to create a new message.
  */
 export const HolderFilterSchema: GenMessage<HolderFilter> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 10);
+  messageDesc(file_cxz_payday_holder_svc_g, 9);
 
 /**
  * @generated from message cxz.HolderWatchRequest
  */
 export type HolderWatchRequest = Message<"cxz.HolderWatchRequest"> & {
   /**
-   * Which rows to watch, in the same words List takes them: what is watched is
-   * what that list would answer with, now and afterwards.
+   * Which rows to watch, each named by its filter's ref. A filter that names
+   * no row is refused, though List takes it: what a stream is about is the
+   * rows its filters name, resolved once when it opens, and not what a List
+   * of the same filters would answer later. The first message is that List's
+   * answer now.
    *
-   * Required, and bounded the way a List is -- for a heavier reason. A list
-   * runs its filters once; a watch runs them again for every write that touches
-   * the entity, for as long as the stream is open. A watch with no filters is
-   * the whole table, forever, which is the one shape that has no cap at all.
+   * Required, and bounded as a List's filters are. A watch with no filters
+   * would be the whole table, forever, which is the one shape that has no cap
+   * at all.
    *
    * @generated from field: repeated cxz.HolderFilter filters = 1;
    */
@@ -443,7 +436,7 @@ export type HolderWatchRequest = Message<"cxz.HolderWatchRequest"> & {
  * Use `create(HolderWatchRequestSchema)` to create a new message.
  */
 export const HolderWatchRequestSchema: GenMessage<HolderWatchRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 11);
+  messageDesc(file_cxz_payday_holder_svc_g, 10);
 
 /**
  * @generated from message cxz.HolderWatchResponse
@@ -462,7 +455,7 @@ export type HolderWatchResponse = Message<"cxz.HolderWatchResponse"> & {
  * Use `create(HolderWatchResponseSchema)` to create a new message.
  */
 export const HolderWatchResponseSchema: GenMessage<HolderWatchResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 12);
+  messageDesc(file_cxz_payday_holder_svc_g, 11);
 
 /**
  * @generated from message cxz.HolderWatchItem
@@ -477,7 +470,7 @@ export type HolderWatchItem = Message<"cxz.HolderWatchItem"> & {
 
   /**
    * The row as it is now, and **absent when it is no longer one this caller may
-   * see**: erased, or moved out of the filters this stream named.
+   * see** as a write to it left it: erased, or out of this caller's sight.
    *
    * Absence is the whole of how a removal is said. There is no flag for it, and
    * there is deliberately no way to tell those two apart -- a stream that
@@ -485,7 +478,8 @@ export type HolderWatchItem = Message<"cxz.HolderWatchItem"> & {
    * about rows that stopped being theirs, which is the thing the wall is for.
    *
    * It is only ever said about a row this stream has already carried. One that
-   * never matched is not news.
+   * never matched is not news. And only of a row a write touched: a row that
+   * left this caller's sight because what they may see changed is not said.
    *
    * @generated from field: cxz.Holder value = 2;
    */
@@ -509,7 +503,7 @@ export type HolderWatchItem = Message<"cxz.HolderWatchItem"> & {
  * Use `create(HolderWatchItemSchema)` to create a new message.
  */
 export const HolderWatchItemSchema: GenMessage<HolderWatchItem> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_holder_svc_g, 13);
+  messageDesc(file_cxz_payday_holder_svc_g, 12);
 
 /**
  * @generated from service cxz.HolderService
@@ -546,16 +540,6 @@ export const HolderService: GenService<{
     output: typeof HolderSchema;
   },
   /**
-   * Apply applies a patch document to an existing Holder
-   *
-   * @generated from rpc cxz.HolderService.Apply
-   */
-  apply: {
-    methodKind: "unary";
-    input: typeof HolderApplyRequestSchema;
-    output: typeof HolderSchema;
-  },
-  /**
    * Erase deletes a Holder
    *
    * @generated from rpc cxz.HolderService.Erase
@@ -578,15 +562,23 @@ export const HolderService: GenService<{
   /**
    * Watch the Holders this caller may see, as they are now and as they change.
    *
-   * What arrives is **state and never a delta**, so a client converges rather
-   * than replays: it keeps what it was last told about a row and replaces it.
-   * An event it did not receive is one it does not need, since the next one
-   * about that row carries the whole of it.
+   * What arrives is **state and never a delta**: an item is the whole of a row
+   * as this caller's Get reads it when the item is sent, and a client replaces
+   * what it held of that row. An item is sent when a write touches a row the
+   * stream is about, so a row erased, or taken out of this caller's sight by a
+   * write, arrives with no value. A row that leaves this caller's sight with no
+   * write to it -- what they may see changed, not the row -- is not said, and a
+   * client goes on holding it for as long as the stream is open.
+   *
+   * A stream that cannot keep up is ended, and is not let skip: an open stream
+   * has missed nothing. One that ended has, and asking again is how it is put
+   * right, since the first message of the new one is everything that matches
+   * then; a row that stopped matching in between is in no message of either.
    *
    * The first message is everything that matches right now, so a client does
    * not have to List first and race the subscription. A row may arrive twice --
    * once in that first message and once as a change that happened while it was
-   * being read -- and that is harmless for the same reason.
+   * being read -- and that is harmless, since each is the whole row.
    *
    * @generated from rpc cxz.HolderService.Watch
    */

@@ -6,7 +6,7 @@ import "payday.proto";
 option features.field_presence = IMPLICIT;
 option go_package = "github.com/lesomnus/cxz/resource";
 option (payday.app) = {
-  notify: {notification: 14, receipt: 15, global: {}}
+  notify: {notification: 14, receipt: 15, global: {}, keep: {days: 90}}
 };
 
 // A registered workspace, independent of whether its container is running.
@@ -31,7 +31,7 @@ message Project {
   ProjectStatus status = 16;
   reserved 17;  // was `bool listed`: a project is registered or erased, nothing in between
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
     indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]
   };
   option (payday.entity) = {

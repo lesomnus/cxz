@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/connection"
+	entconnection "github.com/lesomnus/cxz/internal/ent/connection"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -181,11 +181,11 @@ func (_c *ConnectionCreate) sqlSave(ctx context.Context) (*Connection, error) {
 func (_c *ConnectionCreate) createSpec() (*Connection, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Connection{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(connection.Table, sqlgraph.NewFieldSpec(connection.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entconnection.Table, sqlgraph.NewFieldSpec(entconnection.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Connection{config: _c.config}
-		_spec.Returning = connection.Columns
+		_spec.Returning = entconnection.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -200,35 +200,35 @@ func (_c *ConnectionCreate) createSpec() (*Connection, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(connection.FieldName, field.TypeString, value)
+		_spec.SetField(entconnection.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Target(); ok {
-		_spec.SetField(connection.FieldTarget, field.TypeString, value)
+		_spec.SetField(entconnection.FieldTarget, field.TypeString, value)
 		_node.Target = value
 	}
 	if value, ok := _c.mutation.Transport(); ok {
-		_spec.SetField(connection.FieldTransport, field.TypeString, value)
+		_spec.SetField(entconnection.FieldTransport, field.TypeString, value)
 		_node.Transport = value
 	}
 	if value, ok := _c.mutation.IsDefault(); ok {
-		_spec.SetField(connection.FieldIsDefault, field.TypeBool, value)
+		_spec.SetField(entconnection.FieldIsDefault, field.TypeBool, value)
 		_node.IsDefault = value
 	}
 	if value, ok := _c.mutation.ReadOnly(); ok {
-		_spec.SetField(connection.FieldReadOnly, field.TypeBool, value)
+		_spec.SetField(entconnection.FieldReadOnly, field.TypeBool, value)
 		_node.ReadOnly = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(connection.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(connection.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(connection.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entconnection.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

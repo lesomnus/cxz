@@ -21,11 +21,16 @@ import (
 // gRPC socket. The web container already mounts this run directory read-only.
 func ConnectSocket(root string) string { return filepath.Join(root, "run", "web.sock") }
 
+// MaxRecvMsgSize is the largest message the Manager takes, on its native
+// listener and through the browser's. payday's listener stops reading a call at
+// the number it is told, 4 MiB when told none, so it is told the server's own.
+const MaxRecvMsgSize = 8 * 1024 * 1024
+
 // StartConnect exposes the actual registered server, including its interceptors,
 // through payday. No service implementation or method forwarding is repeated.
 // Native gRPC continues to use its existing listener and transport.
 func StartConnect(ctx context.Context, root string, g *grpc.Server, attachments ...http.Handler) (func(), error) {
-	handler, err := pdweb.New(config.HttpConfig{AllowWeb: true}, g)
+	handler, err := pdweb.New(config.ServerConfig{MaxRecvMsgSize: MaxRecvMsgSize, Http: config.HttpConfig{AllowWeb: true}}, g)
 	if err != nil {
 		return nil, err
 	}

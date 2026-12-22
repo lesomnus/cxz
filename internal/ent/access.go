@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/access"
+	entaccess "github.com/lesomnus/cxz/internal/ent/access"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -51,15 +51,15 @@ func (*Access) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case access.FieldTraceId, access.FieldValue, access.FieldSubjects:
+		case entaccess.FieldTraceId, entaccess.FieldValue, entaccess.FieldSubjects:
 			values[i] = new([]byte)
-		case access.FieldDomain, access.FieldSubjectCount:
+		case entaccess.FieldDomain, entaccess.FieldSubjectCount:
 			values[i] = new(sql.NullInt64)
-		case access.FieldAction, access.FieldKind, access.FieldResult:
+		case entaccess.FieldAction, entaccess.FieldKind, entaccess.FieldResult:
 			values[i] = new(sql.NullString)
-		case access.FieldDateCreated:
+		case entaccess.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case access.FieldId, access.FieldTenantId, access.FieldActorId, access.FieldActorTenantId:
+		case entaccess.FieldId, entaccess.FieldTenantId, entaccess.FieldActorId, entaccess.FieldActorTenantId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -76,25 +76,25 @@ func (_m *Access) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case access.FieldId:
+		case entaccess.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case access.FieldTenantId:
+		case entaccess.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case access.FieldActorId:
+		case entaccess.FieldActorId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field actor_id", values[i])
 			} else if value != nil {
 				_m.ActorId = *value
 			}
-		case access.FieldTraceId:
+		case entaccess.FieldTraceId:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field trace_id", values[i])
 			} else if value != nil {
@@ -103,37 +103,37 @@ func (_m *Access) assignValues(columns []string, values []any) error {
 					_m.TraceId = []byte{}
 				}
 			}
-		case access.FieldAction:
+		case entaccess.FieldAction:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field action", values[i])
 			} else if value.Valid {
 				_m.Action = value.String
 			}
-		case access.FieldKind:
+		case entaccess.FieldKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field kind", values[i])
 			} else if value.Valid {
 				_m.Kind = value.String
 			}
-		case access.FieldResult:
+		case entaccess.FieldResult:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field result", values[i])
 			} else if value.Valid {
 				_m.Result = value.String
 			}
-		case access.FieldDateCreated:
+		case entaccess.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case access.FieldActorTenantId:
+		case entaccess.FieldActorTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field actor_tenant_id", values[i])
 			} else if value != nil {
 				_m.ActorTenantId = *value
 			}
-		case access.FieldValue:
+		case entaccess.FieldValue:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field value", values[i])
 			} else if value != nil {
@@ -142,13 +142,13 @@ func (_m *Access) assignValues(columns []string, values []any) error {
 					_m.Value = []byte{}
 				}
 			}
-		case access.FieldDomain:
+		case entaccess.FieldDomain:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field domain", values[i])
 			} else if value.Valid {
 				_m.Domain = uint32(value.Int64)
 			}
-		case access.FieldSubjects:
+		case entaccess.FieldSubjects:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field subjects", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -156,7 +156,7 @@ func (_m *Access) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field subjects: %w", err)
 				}
 			}
-		case access.FieldSubjectCount:
+		case entaccess.FieldSubjectCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field subject_count", values[i])
 			} else if value.Valid {

@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/cxz/internal/ent/connection"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entconnection "github.com/lesomnus/cxz/internal/ent/connection"
 )
 
 // ConnectionDelete is the builder for deleting a Connection entity.
@@ -40,7 +41,7 @@ func (_d *ConnectionDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *ConnectionDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(connection.Table, sqlgraph.NewFieldSpec(connection.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entconnection.Table, sqlgraph.NewFieldSpec(entconnection.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *ConnectionDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{connection.Label}
+		return &NotFoundError{entconnection.Label}
 	default:
 		return nil
 	}

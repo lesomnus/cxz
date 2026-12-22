@@ -4,15 +4,124 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Connection } from "./connection_pb.js";
+import type { Connection, ConnectionSchema } from "./connection_pb.js";
 import { file_cxz_connection } from "./connection_pb.js";
+import { file_orm } from "../orm_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file cxz/connection_svc.g.proto.
  */
 export const file_cxz_connection_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChpjeHovY29ubmVjdGlvbl9zdmMuZy5wcm90bxIDY3h6IoIBChVDb25uZWN0aW9uTGlzdFJlcXVlc3QSJgoHZmlsdGVycxgBIAMoCzIVLmN4ei5Db25uZWN0aW9uRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAiJNChZDb25uZWN0aW9uTGlzdFJlc3BvbnNlEh4KBWl0ZW1zGAEgAygLMg8uY3h6LkNvbm5lY3Rpb24SEwoEbmV4dBgCIAEoCUIFqgECCAIiEgoQQ29ubmVjdGlvbkZpbHRlcjJUChFDb25uZWN0aW9uU2VydmljZRI/CgRMaXN0EhouY3h6LkNvbm5lY3Rpb25MaXN0UmVxdWVzdBobLmN4ei5Db25uZWN0aW9uTGlzdFJlc3BvbnNlQiJaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlYghlZGl0aW9uc3DoBw", [file_cxz_connection]);
+  fileDesc("ChpjeHovY29ubmVjdGlvbl9zdmMuZy5wcm90bxIDY3h6Il4KFENvbm5lY3Rpb25HZXRSZXF1ZXN0Eh8KA3JlZhgBIAEoCzISLmN4ei5Db25uZWN0aW9uUmVmEiUKBnNlbGVjdBgCIAEoCzIVLmN4ei5Db25uZWN0aW9uU2VsZWN0IjwKDUNvbm5lY3Rpb25SZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEg4KBG5hbWUYBSABKAlIAEIFCgNrZXkiuAEKEENvbm5lY3Rpb25TZWxlY3QSCwoDYWxsGAEgASgIEgwKBG5hbWUYBSABKAgSDgoGdGFyZ2V0GAggASgIEhEKCXRyYW5zcG9ydBgJIAEoCBISCgppc19kZWZhdWx0GBAgASgIEhEKCXJlYWRfb25seRgRIAEoCBIUCgxkYXRlX3VwZGF0ZWQYDSABKAgSEwoLZGF0ZV9lcmFzZWQYDiABKAgSFAoMZGF0ZV9jcmVhdGVkGA8gASgIIqkBChVDb25uZWN0aW9uTGlzdFJlcXVlc3QSJgoHZmlsdGVycxgBIAMoCzIVLmN4ei5Db25uZWN0aW9uRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIlCgZzZWxlY3QYBiABKAsyFS5jeHouQ29ubmVjdGlvblNlbGVjdCJNChZDb25uZWN0aW9uTGlzdFJlc3BvbnNlEh4KBWl0ZW1zGAEgAygLMg8uY3h6LkNvbm5lY3Rpb24SEwoEbmV4dBgCIAEoCUIFqgECCAIiEgoQQ29ubmVjdGlvbkZpbHRlcjKHAQoRQ29ubmVjdGlvblNlcnZpY2USMQoDR2V0EhkuY3h6LkNvbm5lY3Rpb25HZXRSZXF1ZXN0Gg8uY3h6LkNvbm5lY3Rpb24SPwoETGlzdBIaLmN4ei5Db25uZWN0aW9uTGlzdFJlcXVlc3QaGy5jeHouQ29ubmVjdGlvbkxpc3RSZXNwb25zZUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_connection, file_orm]);
+
+/**
+ * @generated from message cxz.ConnectionGetRequest
+ */
+export type ConnectionGetRequest = Message<"cxz.ConnectionGetRequest"> & {
+  /**
+   * @generated from field: cxz.ConnectionRef ref = 1;
+   */
+  ref?: ConnectionRef | undefined;
+
+  /**
+   * @generated from field: cxz.ConnectionSelect select = 2;
+   */
+  select?: ConnectionSelect | undefined;
+};
+
+/**
+ * Describes the message cxz.ConnectionGetRequest.
+ * Use `create(ConnectionGetRequestSchema)` to create a new message.
+ */
+export const ConnectionGetRequestSchema: GenMessage<ConnectionGetRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_connection_svc_g, 0);
+
+/**
+ * @generated from message cxz.ConnectionRef
+ */
+export type ConnectionRef = Message<"cxz.ConnectionRef"> & {
+  /**
+   * @generated from oneof cxz.ConnectionRef.key
+   */
+  key: {
+    /**
+     * @generated from field: bytes id = 1;
+     */
+    value: Uint8Array;
+    case: "id";
+  } | {
+    /**
+     * @generated from field: string name = 5;
+     */
+    value: string;
+    case: "name";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message cxz.ConnectionRef.
+ * Use `create(ConnectionRefSchema)` to create a new message.
+ */
+export const ConnectionRefSchema: GenMessage<ConnectionRef> = /*@__PURE__*/
+  messageDesc(file_cxz_connection_svc_g, 1);
+
+/**
+ * @generated from message cxz.ConnectionSelect
+ */
+export type ConnectionSelect = Message<"cxz.ConnectionSelect"> & {
+  /**
+   * @generated from field: bool all = 1;
+   */
+  all: boolean;
+
+  /**
+   * @generated from field: bool name = 5;
+   */
+  name: boolean;
+
+  /**
+   * @generated from field: bool target = 8;
+   */
+  target: boolean;
+
+  /**
+   * @generated from field: bool transport = 9;
+   */
+  transport: boolean;
+
+  /**
+   * @generated from field: bool is_default = 16;
+   */
+  isDefault: boolean;
+
+  /**
+   * @generated from field: bool read_only = 17;
+   */
+  readOnly: boolean;
+
+  /**
+   * @generated from field: bool date_updated = 13;
+   */
+  dateUpdated: boolean;
+
+  /**
+   * @generated from field: bool date_erased = 14;
+   */
+  dateErased: boolean;
+
+  /**
+   * @generated from field: bool date_created = 15;
+   */
+  dateCreated: boolean;
+};
+
+/**
+ * Describes the message cxz.ConnectionSelect.
+ * Use `create(ConnectionSelectSchema)` to create a new message.
+ */
+export const ConnectionSelectSchema: GenMessage<ConnectionSelect> = /*@__PURE__*/
+  messageDesc(file_cxz_connection_svc_g, 2);
 
 /**
  * @generated from message cxz.ConnectionListRequest
@@ -54,6 +163,20 @@ export type ConnectionListRequest = Message<"cxz.ConnectionListRequest"> & {
    * @generated from field: bool reverse = 4 [features.field_presence = IMPLICIT];
    */
   reverse: boolean;
+
+  /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.ConnectionSelect select = 6;
+   */
+  select?: ConnectionSelect | undefined;
 };
 
 /**
@@ -61,7 +184,7 @@ export type ConnectionListRequest = Message<"cxz.ConnectionListRequest"> & {
  * Use `create(ConnectionListRequestSchema)` to create a new message.
  */
 export const ConnectionListRequestSchema: GenMessage<ConnectionListRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_connection_svc_g, 0);
+  messageDesc(file_cxz_connection_svc_g, 3);
 
 /**
  * @generated from message cxz.ConnectionListResponse
@@ -91,7 +214,7 @@ export type ConnectionListResponse = Message<"cxz.ConnectionListResponse"> & {
  * Use `create(ConnectionListResponseSchema)` to create a new message.
  */
 export const ConnectionListResponseSchema: GenMessage<ConnectionListResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_connection_svc_g, 1);
+  messageDesc(file_cxz_connection_svc_g, 4);
 
 /**
  * @generated from message cxz.ConnectionFilter
@@ -104,12 +227,22 @@ export type ConnectionFilter = Message<"cxz.ConnectionFilter"> & {
  * Use `create(ConnectionFilterSchema)` to create a new message.
  */
 export const ConnectionFilterSchema: GenMessage<ConnectionFilter> = /*@__PURE__*/
-  messageDesc(file_cxz_connection_svc_g, 2);
+  messageDesc(file_cxz_connection_svc_g, 5);
 
 /**
  * @generated from service cxz.ConnectionService
  */
 export const ConnectionService: GenService<{
+  /**
+   * Get retrieves a Connection
+   *
+   * @generated from rpc cxz.ConnectionService.Get
+   */
+  get: {
+    methodKind: "unary";
+    input: typeof ConnectionGetRequestSchema;
+    output: typeof ConnectionSchema;
+  },
   /**
    * List reads Connections a page at a time.
    *

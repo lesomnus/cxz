@@ -9,8 +9,8 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/sessionread"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entsessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +21,7 @@ import (
 type SessionReadQuery struct {
 	config
 	ctx         *QueryContext
-	order       []sessionread.OrderOption
+	order       []entsessionread.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.SessionRead
 	withSession *SessionQuery
@@ -57,7 +57,7 @@ func (_q *SessionReadQuery) Unique(unique bool) *SessionReadQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SessionReadQuery) Order(o ...sessionread.OrderOption) *SessionReadQuery {
+func (_q *SessionReadQuery) Order(o ...entsessionread.OrderOption) *SessionReadQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -74,9 +74,9 @@ func (_q *SessionReadQuery) QuerySession() *SessionQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sessionread.Table, sessionread.FieldId, selector),
-			sqlgraph.To(session.Table, session.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sessionread.SessionTable, sessionread.SessionColumn),
+			sqlgraph.From(entsessionread.Table, entsessionread.FieldId, selector),
+			sqlgraph.To(entsession.Table, entsession.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsessionread.SessionTable, entsessionread.SessionColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -92,7 +92,7 @@ func (_q *SessionReadQuery) First(ctx context.Context) (*SessionRead, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{sessionread.Label}
+		return nil, &NotFoundError{entsessionread.Label}
 	}
 	return nodes[0], nil
 }
@@ -114,7 +114,7 @@ func (_q *SessionReadQuery) FirstId(ctx context.Context) (id uuid.UUID, err erro
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{sessionread.Label}
+		err = &NotFoundError{entsessionread.Label}
 		return
 	}
 	return ids[0], nil
@@ -141,9 +141,9 @@ func (_q *SessionReadQuery) Only(ctx context.Context) (*SessionRead, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{sessionread.Label}
+		return nil, &NotFoundError{entsessionread.Label}
 	default:
-		return nil, &NotSingularError{sessionread.Label}
+		return nil, &NotSingularError{entsessionread.Label}
 	}
 }
 
@@ -168,9 +168,9 @@ func (_q *SessionReadQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{sessionread.Label}
+		err = &NotFoundError{entsessionread.Label}
 	default:
-		err = &NotSingularError{sessionread.Label}
+		err = &NotSingularError{entsessionread.Label}
 	}
 	return
 }
@@ -209,7 +209,7 @@ func (_q *SessionReadQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(sessionread.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entsessionread.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -273,7 +273,7 @@ func (_q *SessionReadQuery) Clone() *SessionReadQuery {
 	return &SessionReadQuery{
 		config:      _q.config,
 		ctx:         _q.ctx.Clone(),
-		order:       append([]sessionread.OrderOption{}, _q.order...),
+		order:       append([]entsessionread.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.SessionRead{}, _q.predicates...),
 		withSession: _q.withSession.Clone(),
@@ -306,14 +306,14 @@ func (_q *SessionReadQuery) WithSession(opts ...func(*SessionQuery)) *SessionRea
 //	}
 //
 //	client.SessionRead.Query().
-//		GroupBy(sessionread.FieldReaderId).
+//		GroupBy(entsessionread.FieldReaderId).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SessionReadQuery) GroupBy(field string, fields ...string) *SessionReadGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SessionReadGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = sessionread.Label
+	grbuild.label = entsessionread.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -328,12 +328,12 @@ func (_q *SessionReadQuery) GroupBy(field string, fields ...string) *SessionRead
 //	}
 //
 //	client.SessionRead.Query().
-//		Select(sessionread.FieldReaderId).
+//		Select(entsessionread.FieldReaderId).
 //		Scan(ctx, &v)
 func (_q *SessionReadQuery) Select(fields ...string) *SessionReadSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SessionReadSelect{SessionReadQuery: _q}
-	sbuild.label = sessionread.Label
+	sbuild.label = entsessionread.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -355,7 +355,7 @@ func (_q *SessionReadQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !sessionread.ValidColumn(f) {
+		if !entsessionread.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -420,7 +420,7 @@ func (_q *SessionReadQuery) loadSession(ctx context.Context, query *SessionQuery
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(session.IdIn(ids...))
+	query.Where(entsession.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -450,7 +450,7 @@ func (_q *SessionReadQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SessionReadQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(sessionread.Table, sessionread.Columns, sqlgraph.NewFieldSpec(sessionread.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entsessionread.Table, entsessionread.Columns, sqlgraph.NewFieldSpec(entsessionread.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -459,14 +459,14 @@ func (_q *SessionReadQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, sessionread.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsessionread.FieldId)
 		for i := range fields {
-			if fields[i] != sessionread.FieldId {
+			if fields[i] != entsessionread.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withSession != nil {
-			_spec.Node.AddColumnOnce(sessionread.FieldSessionId)
+			_spec.Node.AddColumnOnce(entsessionread.FieldSessionId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -494,10 +494,10 @@ func (_q *SessionReadQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SessionReadQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(sessionread.Table)
+	t1 := builder.Table(entsessionread.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = sessionread.Columns
+		columns = entsessionread.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

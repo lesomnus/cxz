@@ -43,7 +43,6 @@ import (
 	"github.com/lesomnus/cxz/server/lifecycle"
 	"github.com/lesomnus/payday/config"
 	_ "github.com/lesomnus/payday/config/dbsqlite3"
-	"github.com/lesomnus/payday/grpcx"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -396,10 +395,10 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 	if e = telemetry.Start(ctx); e != nil {
 		return e
 	}
-	opts := grpcx.ServerOptions(ctx)
+	opts := servingOptions(ctx)
 	// observe wraps the gate, so a call that waited on an update shows the wait
 	// as part of what it took.
-	opts = append(opts, grpc.ChainUnaryInterceptor(watching.Unary(), versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(watching.Stream(), versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(8*1024*1024), grpc.MaxSendMsgSize(20*1024*1024))
+	opts = append(opts, grpc.ChainUnaryInterceptor(watching.Unary(), versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(watching.Stream(), versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(transport.MaxRecvMsgSize), grpc.MaxSendMsgSize(20*1024*1024))
 	g := grpc.NewServer(opts...)
 	resource.RegisterServer(g, resources)
 	registerInstallation(g, resources)
@@ -422,7 +421,7 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 			return e
 		}
 		defer tcp.Close()
-		projectOptions := grpcx.ServerOptions(ctx)
+		projectOptions := servingOptions(ctx)
 		projectOptions = append(projectOptions, grpc.ChainUnaryInterceptor(watching.Unary(), versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(watching.Stream(), versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(8*1024*1024), grpc.MaxSendMsgSize(24*1024*1024), grpc.ChainUnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 			if e := transport.RequireToken(ctx, runtime.Token); e != nil {
 				return nil, status.Error(codes.Unauthenticated, e.Error())

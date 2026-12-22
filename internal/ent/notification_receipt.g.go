@@ -13,7 +13,7 @@ func (e *NotificationReceiptRecord) Proto() *resource.NotificationReceiptRecord 
 	x.SetId(e.Id[:])
 	x.SetNotificationId(e.NotificationId[:])
 	x.SetReaderId(e.ReaderId[:])
-	x.SetDataRead(timestamppb.New(e.DataRead))
+	x.SetDateRead(timestamppb.New(e.DateRead))
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	x.SetDateCreated(timestamppb.New(e.DateCreated))
 	return x

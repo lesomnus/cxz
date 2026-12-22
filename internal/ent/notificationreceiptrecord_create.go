@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
+	entnotificationreceiptrecord "github.com/lesomnus/cxz/internal/ent/notificationreceiptrecord"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -35,16 +35,16 @@ func (_c *NotificationReceiptRecordCreate) SetReaderId(v uuid.UUID) *Notificatio
 	return _c
 }
 
-// SetDataRead sets the "data_read" field.
-func (_c *NotificationReceiptRecordCreate) SetDataRead(v time.Time) *NotificationReceiptRecordCreate {
-	_c.mutation.SetDataRead(v)
+// SetDateRead sets the "date_read" field.
+func (_c *NotificationReceiptRecordCreate) SetDateRead(v time.Time) *NotificationReceiptRecordCreate {
+	_c.mutation.SetDateRead(v)
 	return _c
 }
 
-// SetNillableDataRead sets the "data_read" field if the given value is not nil.
-func (_c *NotificationReceiptRecordCreate) SetNillableDataRead(v *time.Time) *NotificationReceiptRecordCreate {
+// SetNillableDateRead sets the "date_read" field if the given value is not nil.
+func (_c *NotificationReceiptRecordCreate) SetNillableDateRead(v *time.Time) *NotificationReceiptRecordCreate {
 	if v != nil {
-		_c.SetDataRead(*v)
+		_c.SetDateRead(*v)
 	}
 	return _c
 }
@@ -154,11 +154,11 @@ func (_c *NotificationReceiptRecordCreate) sqlSave(ctx context.Context) (*Notifi
 func (_c *NotificationReceiptRecordCreate) createSpec() (*NotificationReceiptRecord, *sqlgraph.CreateSpec) {
 	var (
 		_node = &NotificationReceiptRecord{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(notificationreceiptrecord.Table, sqlgraph.NewFieldSpec(notificationreceiptrecord.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entnotificationreceiptrecord.Table, sqlgraph.NewFieldSpec(entnotificationreceiptrecord.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &NotificationReceiptRecord{config: _c.config}
-		_spec.Returning = notificationreceiptrecord.Columns
+		_spec.Returning = entnotificationreceiptrecord.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -173,23 +173,23 @@ func (_c *NotificationReceiptRecordCreate) createSpec() (*NotificationReceiptRec
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.NotificationId(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldNotificationId, field.TypeUuid, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldNotificationId, field.TypeUuid, value)
 		_node.NotificationId = value
 	}
 	if value, ok := _c.mutation.ReaderId(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldReaderId, field.TypeUuid, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldReaderId, field.TypeUuid, value)
 		_node.ReaderId = value
 	}
-	if value, ok := _c.mutation.DataRead(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDataRead, field.TypeTime, value)
-		_node.DataRead = value
+	if value, ok := _c.mutation.DateRead(); ok {
+		_spec.SetField(entnotificationreceiptrecord.FieldDateRead, field.TypeTime, value)
+		_node.DateRead = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(notificationreceiptrecord.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entnotificationreceiptrecord.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	return _node, _spec

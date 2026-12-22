@@ -7,8 +7,11 @@ import (
 	context "context"
 	ent "github.com/lesomnus/cxz/internal/ent"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	rowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	resource "github.com/lesomnus/cxz/resource"
+)
+
+import (
+	entRowSeal "github.com/lesomnus/cxz/internal/ent/rowseal"
 )
 
 type RowSealServiceServer struct {
@@ -21,11 +24,14 @@ type RowSealServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewRowSealServiceServer(db *ent.Client, opts ...Option) resource.RowSealServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return RowSealServiceServer{Store: s.Store}
 }
@@ -57,7 +63,7 @@ func RowSealNarrow(ctx context.Context, scope Scope, p predicate.RowSeal) (predi
 	case 1:
 		return ps[0], nil
 	default:
-		return rowseal.And(ps...), nil
+		return entRowSeal.And(ps...), nil
 	}
 }
 

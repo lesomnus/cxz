@@ -258,7 +258,7 @@ var File_cxz_connection_proto protoreflect.FileDescriptor
 
 const file_cxz_connection_proto_rawDesc = "" +
 	"\n" +
-	"\x14cxz/connection.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\x9b\x04\n" +
+	"\x14cxz/connection.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xa0\x04\n" +
 	"\n" +
 	"Connection\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1a\n" +
@@ -271,7 +271,7 @@ const file_cxz_connection_proto_rawDesc = "" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +
-	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:\x89\x01\xca\xfc\x15\x1a\x1a\x18\x12\x04page\x1a\b\n" +
+	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:\x8e\x01\xca\xfc\x15\x1f\x12\x03\x8a\x01\x00\x1a\x18\x12\x04page\x1a\b\n" +
 	"\x04name\x10\x05\x1a\x06\n" +
 	"\x02id\x10\x01\x8a\xbb\x16g\b\f2\x17\n" +
 	"\b\n" +

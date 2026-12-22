@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/notificationrecord"
+	entnotificationrecord "github.com/lesomnus/cxz/internal/ent/notificationrecord"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -196,11 +196,11 @@ func (_c *NotificationRecordCreate) sqlSave(ctx context.Context) (*NotificationR
 func (_c *NotificationRecordCreate) createSpec() (*NotificationRecord, *sqlgraph.CreateSpec) {
 	var (
 		_node = &NotificationRecord{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(notificationrecord.Table, sqlgraph.NewFieldSpec(notificationrecord.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entnotificationrecord.Table, sqlgraph.NewFieldSpec(entnotificationrecord.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &NotificationRecord{config: _c.config}
-		_spec.Returning = notificationrecord.Columns
+		_spec.Returning = entnotificationrecord.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -215,43 +215,43 @@ func (_c *NotificationRecordCreate) createSpec() (*NotificationRecord, *sqlgraph
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Kind(); ok {
-		_spec.SetField(notificationrecord.FieldKind, field.TypeString, value)
+		_spec.SetField(entnotificationrecord.FieldKind, field.TypeString, value)
 		_node.Kind = value
 	}
 	if value, ok := _c.mutation.TopicKey(); ok {
-		_spec.SetField(notificationrecord.FieldTopicKey, field.TypeString, value)
+		_spec.SetField(entnotificationrecord.FieldTopicKey, field.TypeString, value)
 		_node.TopicKey = value
 	}
 	if value, ok := _c.mutation.SourceId(); ok {
-		_spec.SetField(notificationrecord.FieldSourceId, field.TypeUuid, value)
+		_spec.SetField(entnotificationrecord.FieldSourceId, field.TypeUuid, value)
 		_node.SourceId = &value
 	}
 	if value, ok := _c.mutation.PayloadType(); ok {
-		_spec.SetField(notificationrecord.FieldPayloadType, field.TypeString, value)
+		_spec.SetField(entnotificationrecord.FieldPayloadType, field.TypeString, value)
 		_node.PayloadType = value
 	}
 	if value, ok := _c.mutation.PayloadValue(); ok {
-		_spec.SetField(notificationrecord.FieldPayloadValue, field.TypeBytes, value)
+		_spec.SetField(entnotificationrecord.FieldPayloadValue, field.TypeBytes, value)
 		_node.PayloadValue = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(notificationrecord.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entnotificationrecord.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(notificationrecord.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entnotificationrecord.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Producer(); ok {
-		_spec.SetField(notificationrecord.FieldProducer, field.TypeString, value)
+		_spec.SetField(entnotificationrecord.FieldProducer, field.TypeString, value)
 		_node.Producer = value
 	}
 	if value, ok := _c.mutation.IdempotencyKey(); ok {
-		_spec.SetField(notificationrecord.FieldIdempotencyKey, field.TypeString, value)
+		_spec.SetField(entnotificationrecord.FieldIdempotencyKey, field.TypeString, value)
 		_node.IdempotencyKey = value
 	}
 	if value, ok := _c.mutation.PayloadPresent(); ok {
-		_spec.SetField(notificationrecord.FieldPayloadPresent, field.TypeBool, value)
+		_spec.SetField(entnotificationrecord.FieldPayloadPresent, field.TypeBool, value)
 		_node.PayloadPresent = value
 	}
 	return _node, _spec

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/ent/memory"
+	entmemory "github.com/lesomnus/cxz/internal/ent/memory"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -202,7 +202,7 @@ func (_u *MemoryUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(memory.Table, memory.Columns, sqlgraph.NewFieldSpec(memory.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entmemory.Table, entmemory.Columns, sqlgraph.NewFieldSpec(entmemory.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -211,69 +211,69 @@ func (_u *MemoryUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(memory.FieldAlias, field.TypeString, value)
+		_spec.SetField(entmemory.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldAlias); ok {
-		_spec.SetField(memory.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldAlias); ok {
+		_spec.SetField(entmemory.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(memory.FieldName, field.TypeString, value)
+		_spec.SetField(entmemory.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldName); ok {
-		_spec.SetField(memory.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldName); ok {
+		_spec.SetField(entmemory.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(memory.FieldDesc, field.TypeString, value)
+		_spec.SetField(entmemory.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldDesc); ok {
-		_spec.SetField(memory.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldDesc); ok {
+		_spec.SetField(entmemory.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(memory.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entmemory.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldLabels); ok {
-		_spec.SetField(memory.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldLabels); ok {
+		_spec.SetField(entmemory.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(memory.FieldLabels, field.TypeJson)
+		_spec.ClearField(entmemory.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Revision(); ok {
-		_spec.SetField(memory.FieldRevision, field.TypeUint64, value)
+		_spec.SetField(entmemory.FieldRevision, field.TypeUint64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldRevision); ok {
-		_spec.SetField(memory.FieldRevision, field.TypeUint64, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldRevision); ok {
+		_spec.SetField(entmemory.FieldRevision, field.TypeUint64, e)
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
-		_spec.AddField(memory.FieldRevision, field.TypeUint64, value)
+		_spec.AddField(entmemory.FieldRevision, field.TypeUint64, value)
 	}
 	if value, ok := _u.mutation.DateDeleted(); ok {
-		_spec.SetField(memory.FieldDateDeleted, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateDeleted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldDateDeleted); ok {
-		_spec.SetField(memory.FieldDateDeleted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldDateDeleted); ok {
+		_spec.SetField(entmemory.FieldDateDeleted, field.TypeTime, e)
 	}
 	if _u.mutation.DateDeletedCleared() {
-		_spec.ClearField(memory.FieldDateDeleted, field.TypeTime)
+		_spec.ClearField(entmemory.FieldDateDeleted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(memory.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldDateUpdated); ok {
-		_spec.SetField(memory.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldDateUpdated); ok {
+		_spec.SetField(entmemory.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(memory.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entmemory.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Content(); ok {
-		_spec.SetField(memory.FieldContent, field.TypeString, value)
+		_spec.SetField(entmemory.FieldContent, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldContent); ok {
-		_spec.SetField(memory.FieldContent, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldContent); ok {
+		_spec.SetField(entmemory.FieldContent, field.TypeString, e)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{memory.Label}
+			err = &NotFoundError{entmemory.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -478,7 +478,7 @@ func (_u *MemoryUpdateOne) sqlSave(ctx context.Context) (_node *Memory, err erro
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(memory.Table, memory.Columns, sqlgraph.NewFieldSpec(memory.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entmemory.Table, entmemory.Columns, sqlgraph.NewFieldSpec(entmemory.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Memory.id" for update`)}
@@ -486,12 +486,12 @@ func (_u *MemoryUpdateOne) sqlSave(ctx context.Context) (_node *Memory, err erro
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, memory.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entmemory.FieldId)
 		for _, f := range fields {
-			if !memory.ValidColumn(f) {
+			if !entmemory.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != memory.FieldId {
+			if f != entmemory.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -504,64 +504,64 @@ func (_u *MemoryUpdateOne) sqlSave(ctx context.Context) (_node *Memory, err erro
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(memory.FieldAlias, field.TypeString, value)
+		_spec.SetField(entmemory.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldAlias); ok {
-		_spec.SetField(memory.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldAlias); ok {
+		_spec.SetField(entmemory.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(memory.FieldName, field.TypeString, value)
+		_spec.SetField(entmemory.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldName); ok {
-		_spec.SetField(memory.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldName); ok {
+		_spec.SetField(entmemory.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(memory.FieldDesc, field.TypeString, value)
+		_spec.SetField(entmemory.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldDesc); ok {
-		_spec.SetField(memory.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldDesc); ok {
+		_spec.SetField(entmemory.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(memory.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entmemory.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldLabels); ok {
-		_spec.SetField(memory.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldLabels); ok {
+		_spec.SetField(entmemory.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(memory.FieldLabels, field.TypeJson)
+		_spec.ClearField(entmemory.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Revision(); ok {
-		_spec.SetField(memory.FieldRevision, field.TypeUint64, value)
+		_spec.SetField(entmemory.FieldRevision, field.TypeUint64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldRevision); ok {
-		_spec.SetField(memory.FieldRevision, field.TypeUint64, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldRevision); ok {
+		_spec.SetField(entmemory.FieldRevision, field.TypeUint64, e)
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
-		_spec.AddField(memory.FieldRevision, field.TypeUint64, value)
+		_spec.AddField(entmemory.FieldRevision, field.TypeUint64, value)
 	}
 	if value, ok := _u.mutation.DateDeleted(); ok {
-		_spec.SetField(memory.FieldDateDeleted, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateDeleted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldDateDeleted); ok {
-		_spec.SetField(memory.FieldDateDeleted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldDateDeleted); ok {
+		_spec.SetField(entmemory.FieldDateDeleted, field.TypeTime, e)
 	}
 	if _u.mutation.DateDeletedCleared() {
-		_spec.ClearField(memory.FieldDateDeleted, field.TypeTime)
+		_spec.ClearField(entmemory.FieldDateDeleted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(memory.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entmemory.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldDateUpdated); ok {
-		_spec.SetField(memory.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldDateUpdated); ok {
+		_spec.SetField(entmemory.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(memory.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entmemory.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Content(); ok {
-		_spec.SetField(memory.FieldContent, field.TypeString, value)
+		_spec.SetField(entmemory.FieldContent, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(memory.FieldContent); ok {
-		_spec.SetField(memory.FieldContent, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entmemory.FieldContent); ok {
+		_spec.SetField(entmemory.FieldContent, field.TypeString, e)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Memory{config: _u.config}
@@ -569,7 +569,7 @@ func (_u *MemoryUpdateOne) sqlSave(ctx context.Context) (_node *Memory, err erro
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{memory.Label}
+			err = &NotFoundError{entmemory.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

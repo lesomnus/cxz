@@ -12,18 +12,29 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orm/index.proto.
  */
 export const file_orm_index: GenFile = /*@__PURE__*/
-  fileDesc("Cg9vcm0vaW5kZXgucHJvdG8SA29ybSKLAQoFSW5kZXgSEAoIZGlzYWJsZWQYASABKAgSDAoEbmFtZRgCIAEoCRIWCgRyZWZzGAMgAygLMggub3JtLlJlZhIOCgZ1bmlxdWUYBiABKAgSEQoJaW1tdXRhYmxlGAggASgIEg4KBmhpZGRlbhgJIAEoCBIXCg9pbmNsdWRlc19lcmFzZWQYCiABKAhCLFoqZ2l0aHViLmNvbS9wcm90b2J1Zi1vcm0vcHJvdG9idWYtb3JtL29ybXBiYghlZGl0aW9uc3DoBw", [file_orm_ref]);
+  fileDesc("Cg9vcm0vaW5kZXgucHJvdG8SA29ybSKbAQoFSW5kZXgSEAoIZGlzYWJsZWQYASABKAgSDAoEbmFtZRgCIAEoCRIWCgRyZWZzGAMgAygLMggub3JtLlJlZhIOCgZ1bmlxdWUYBiABKAgSEQoJaW1tdXRhYmxlGAggASgIEg4KBmhpZGRlbhgJIAEoCBIXCg9pbmNsdWRlc19lcmFzZWQYCiABKAgSDgoGbnVtYmVyGAsgASgFQixaKmdpdGh1Yi5jb20vcHJvdG9idWYtb3JtL3Byb3RvYnVmLW9ybS9vcm1wYmIIZWRpdGlvbnNw6Ac", [file_orm_ref]);
 
 /**
  * @generated from message orm.Index
  */
 export type Index = Message<"orm.Index"> & {
   /**
+   * A disabled index is not there, as a disabled field or verb is not: it is
+   * not written to the schema and it is not a member of the reference. The
+   * rest of it is kept for whoever enables it again and is not read, except
+   * that a `number` said on it is refused rather than ignored.
+   *
    * @generated from field: bool disabled = 1;
    */
   disabled: boolean;
 
   /**
+   * What the index is called: the database's index, and the member and the
+   * message that name a row by it in the entity's reference. Two indexes of
+   * one entity do not say the same name. Left out, the database's index is
+   * named after its columns, and a unique index has nothing to name its member
+   * by, so it is refused unless it is hidden.
+   *
    * @generated from field: string name = 2;
    */
   name: string;
@@ -70,6 +81,27 @@ export type Index = Message<"orm.Index"> & {
    * @generated from field: bool includes_erased = 10;
    */
   includesErased: boolean;
+
+  /**
+   * The number this index's member takes in the entity's reference, the
+   * message that names a row by its key, a unique field or a unique index.
+   * Left out, it is the number of the index's first field, as it always was.
+   *
+   * A unique field's member takes the field's own number, so two unique
+   * indexes that begin with the same field, or one that begins with a field
+   * that is unique by itself, would be two members of one number, and the
+   * entity is refused. Putting another field first in one of them is a way
+   * out, but it orders the index's columns to suit the reference; this says
+   * the number and leaves the order alone.
+   *
+   * A member's number is on the wire, so once said it is kept, as a field's
+   * is. It says something only about a unique index that is neither hidden
+   * nor disabled, and it is refused on any other, as is a number no field
+   * could have.
+   *
+   * @generated from field: int32 number = 11;
+   */
+  number: number;
 };
 
 /**

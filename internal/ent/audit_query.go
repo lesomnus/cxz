@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/audit"
+	entaudit "github.com/lesomnus/cxz/internal/ent/audit"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type AuditQuery struct {
 	config
 	ctx        *QueryContext
-	order      []audit.OrderOption
+	order      []entaudit.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Audit
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *AuditQuery) Unique(unique bool) *AuditQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *AuditQuery) Order(o ...audit.OrderOption) *AuditQuery {
+func (_q *AuditQuery) Order(o ...entaudit.OrderOption) *AuditQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *AuditQuery) First(ctx context.Context) (*Audit, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{audit.Label}
+		return nil, &NotFoundError{entaudit.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *AuditQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{audit.Label}
+		err = &NotFoundError{entaudit.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *AuditQuery) Only(ctx context.Context) (*Audit, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{audit.Label}
+		return nil, &NotFoundError{entaudit.Label}
 	default:
-		return nil, &NotSingularError{audit.Label}
+		return nil, &NotSingularError{entaudit.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *AuditQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{audit.Label}
+		err = &NotFoundError{entaudit.Label}
 	default:
-		err = &NotSingularError{audit.Label}
+		err = &NotSingularError{entaudit.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *AuditQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(audit.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entaudit.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *AuditQuery) Clone() *AuditQuery {
 	return &AuditQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]audit.OrderOption{}, _q.order...),
+		order:      append([]entaudit.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Audit{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *AuditQuery) Clone() *AuditQuery {
 //	}
 //
 //	client.Audit.Query().
-//		GroupBy(audit.FieldTenantId).
+//		GroupBy(entaudit.FieldTenantId).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *AuditQuery) GroupBy(field string, fields ...string) *AuditGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &AuditGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = audit.Label
+	grbuild.label = entaudit.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *AuditQuery) GroupBy(field string, fields ...string) *AuditGroupBy {
 //	}
 //
 //	client.Audit.Query().
-//		Select(audit.FieldTenantId).
+//		Select(entaudit.FieldTenantId).
 //		Scan(ctx, &v)
 func (_q *AuditQuery) Select(fields ...string) *AuditSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &AuditSelect{AuditQuery: _q}
-	sbuild.label = audit.Label
+	sbuild.label = entaudit.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *AuditQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !audit.ValidColumn(f) {
+		if !entaudit.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *AuditQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *AuditQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(audit.Table, audit.Columns, sqlgraph.NewFieldSpec(audit.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entaudit.Table, entaudit.Columns, sqlgraph.NewFieldSpec(entaudit.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *AuditQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, audit.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entaudit.FieldId)
 		for i := range fields {
-			if fields[i] != audit.FieldId {
+			if fields[i] != entaudit.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *AuditQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *AuditQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(audit.Table)
+	t1 := builder.Table(entaudit.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = audit.Columns
+		columns = entaudit.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

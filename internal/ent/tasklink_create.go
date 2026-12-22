@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/task"
-	"github.com/lesomnus/cxz/internal/ent/tasklink"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
+	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -207,11 +207,11 @@ func (_c *TaskLinkCreate) sqlSave(ctx context.Context) (*TaskLink, error) {
 func (_c *TaskLinkCreate) createSpec() (*TaskLink, *sqlgraph.CreateSpec) {
 	var (
 		_node = &TaskLink{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(tasklink.Table, sqlgraph.NewFieldSpec(tasklink.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(enttasklink.Table, sqlgraph.NewFieldSpec(enttasklink.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &TaskLink{config: _c.config}
-		_spec.Returning = tasklink.Columns
+		_spec.Returning = enttasklink.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -226,34 +226,34 @@ func (_c *TaskLinkCreate) createSpec() (*TaskLink, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(tasklink.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(enttasklink.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(tasklink.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(enttasklink.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(tasklink.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(enttasklink.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Kind(); ok {
-		_spec.SetField(tasklink.FieldKind, field.TypeInt32, value)
+		_spec.SetField(enttasklink.FieldKind, field.TypeInt32, value)
 		_node.Kind = value
 	}
 	if value, ok := _c.mutation.ClientId(); ok {
-		_spec.SetField(tasklink.FieldClientId, field.TypeString, value)
+		_spec.SetField(enttasklink.FieldClientId, field.TypeString, value)
 		_node.ClientId = value
 	}
 	if nodes := _c.mutation.ProjectIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   tasklink.ProjectTable,
-			Columns: []string{tasklink.ProjectColumn},
+			Table:   enttasklink.ProjectTable,
+			Columns: []string{enttasklink.ProjectColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -266,11 +266,11 @@ func (_c *TaskLinkCreate) createSpec() (*TaskLink, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   tasklink.SourceTable,
-			Columns: []string{tasklink.SourceColumn},
+			Table:   enttasklink.SourceTable,
+			Columns: []string{enttasklink.SourceColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(task.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttask.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -283,11 +283,11 @@ func (_c *TaskLinkCreate) createSpec() (*TaskLink, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   tasklink.TargetTable,
-			Columns: []string{tasklink.TargetColumn},
+			Table:   enttasklink.TargetTable,
+			Columns: []string{enttasklink.TargetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(task.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttask.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

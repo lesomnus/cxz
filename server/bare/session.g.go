@@ -7,14 +7,9 @@ import (
 	context "context"
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	account "github.com/lesomnus/cxz/internal/ent/account"
-	authbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	project "github.com/lesomnus/cxz/internal/ent/project"
-	session "github.com/lesomnus/cxz/internal/ent/session"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -25,7 +20,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entSession "github.com/lesomnus/cxz/internal/ent/session"
 )
 
 type SessionServiceServer struct {
@@ -38,11 +38,14 @@ type SessionServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewSessionServiceServer(db *ent.Client, opts ...Option) resource.SessionServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return SessionServiceServer{Store: s.Store}
 }
@@ -58,7 +61,7 @@ func SessionNarrow(ctx context.Context, scope Scope, p predicate.Session) (predi
 	ps := make([]predicate.Session, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, session.DateErasedIsNil())
+	ps = append(ps, entSession.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -78,7 +81,7 @@ func SessionNarrow(ctx context.Context, scope Scope, p predicate.Session) (predi
 	case 1:
 		return ps[0], nil
 	default:
-		return session.And(ps...), nil
+		return entSession.And(ps...), nil
 	}
 }
 
@@ -146,6 +149,26 @@ func (s SessionServiceServer) image(v *resource.Session) *resource.Session {
 	}
 	return out
 }
+func (s SessionServiceServer) stamp(ctx context.Context, p predicate.Session) (time.Time, error) {
+	q := s.Db.Session.Query().Where(p).Select(entSession.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
+}
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
 // and what the answer says about its edges. Add and AddMany both write
@@ -185,7 +208,7 @@ func (st SessionServiceServer) create(ctx context.Context, req *resource.Session
 	q.SetClientId(req.GetClientId())
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -212,7 +235,10 @@ func (st SessionServiceServer) create(ctx context.Context, req *resource.Session
 }
 
 func (s SessionServiceServer) Add(ctx context.Context, req *resource.SessionAddRequest) (*resource.Session, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -227,7 +253,7 @@ func (s SessionServiceServer) Add(ctx context.Context, req *resource.SessionAddR
 	}
 
 	var stored *ent.Session
-	if snapshotOptions(s.Rec, resource.SessionService_Add_FullMethodName).Value {
+	if s.images(resource.SessionService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -253,10 +279,11 @@ func (s SessionServiceServer) Add(ctx context.Context, req *resource.SessionAddR
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.SessionService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.Session",
+		By:     resource.SessionService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -300,17 +327,15 @@ func (s sessionAddRuled) Add(ctx context.Context, req *resource.SessionAddReques
 }
 
 func (s SessionServiceServer) Get(ctx context.Context, req *resource.SessionGetRequest) (*resource.Session, error) {
-	p, err := SessionPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SessionPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
 
 	q := s.Db.Session.Query().Where(p)
-	SessionSelectInit(q, req.GetSelect())
+	if err := SessionSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -323,87 +348,125 @@ func (s SessionServiceServer) Get(ctx context.Context, req *resource.SessionGetR
 }
 
 func selectSessionKey(q *ent.SessionQuery) {
-	q.Select(session.FieldId)
+	q.Select(entSession.FieldId)
 }
 
 func SessionSelectedFields(m *resource.SessionSelect) []string {
 	if m.GetAll() {
-		return session.Columns
+		return entSession.Columns
 	}
 
-	vs := make([]string, 0, len(session.Columns))
+	vs := make([]string, 0, len(entSession.Columns))
 	{
-		vs = append(vs, session.FieldId)
+		vs = append(vs, entSession.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, session.FieldAlias)
+		vs = append(vs, entSession.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, session.FieldName)
+		vs = append(vs, entSession.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, session.FieldDesc)
+		vs = append(vs, entSession.FieldDesc)
 	}
 	if m.GetAgent() {
-		vs = append(vs, session.FieldAgent)
+		vs = append(vs, entSession.FieldAgent)
 	}
 	if m.GetModel() {
-		vs = append(vs, session.FieldModel)
+		vs = append(vs, entSession.FieldModel)
 	}
 	if m.GetRuntimeId() {
-		vs = append(vs, session.FieldRuntimeId)
+		vs = append(vs, entSession.FieldRuntimeId)
 	}
 	if m.GetClientId() {
-		vs = append(vs, session.FieldClientId)
+		vs = append(vs, entSession.FieldClientId)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, session.FieldDateUpdated)
+		vs = append(vs, entSession.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, session.FieldDateErased)
+		vs = append(vs, entSession.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, session.FieldDateCreated)
+		vs = append(vs, entSession.FieldDateCreated)
 	}
 	if m.GetStatus() {
-		vs = append(vs, session.FieldStatus)
+		vs = append(vs, entSession.FieldStatus)
 	}
 
 	return vs
 }
 
-func SessionSelect(q *ent.SessionQuery, m *resource.SessionSelect) {
+// SessionSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func SessionSelect(ctx context.Context, scope Scope, q *ent.SessionQuery, m *resource.SessionSelect) error {
 	if !m.GetAll() {
 		fields := SessionSelectedFields(m)
 		q.Select(fields...)
 	}
 	if m.HasProject() {
+		p, err := ProjectNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithProject(func(q *ent.ProjectQuery) {
-			q.Where(project.DateErasedIsNil())
-			ProjectSelect(q, m.GetProject())
+			if p != nil {
+				q.Where(p)
+			}
+			err = ProjectSelect(ctx, scope, q, m.GetProject())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasAccount() {
+		p, err := AccountNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithAccount(func(q *ent.AccountQuery) {
-			q.Where(account.DateErasedIsNil())
-			AccountSelect(q, m.GetAccount())
+			if p != nil {
+				q.Where(p)
+			}
+			err = AccountSelect(ctx, scope, q, m.GetAccount())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasAuthBinding() {
+		p, err := AuthBindingNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithAuthBinding(func(q *ent.AuthBindingQuery) {
-			q.Where(authbinding.DateErasedIsNil())
-			AuthBindingSelect(q, m.GetAuthBinding())
+			if p != nil {
+				q.Where(p)
+			}
+			err = AuthBindingSelect(ctx, scope, q, m.GetAuthBinding())
 		})
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
-func SessionSelectInit(q *ent.SessionQuery, m *resource.SessionSelect) {
+// SessionSelectInit is [SessionSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func SessionSelectInit(ctx context.Context, scope Scope, q *ent.SessionQuery, m *resource.SessionSelect) error {
 	if m != nil {
-		SessionSelect(q, m)
+		return SessionSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s SessionServiceServer) Patch(ctx context.Context, req *resource.SessionPatchRequest) (*resource.Session, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(sessionOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -450,13 +513,35 @@ func SessionGetKey(ctx context.Context, db *ent.Client, ref *resource.SessionRef
 var sessionOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_session_proto, "Session")
 
 var sessionPatchColumns = entpatch.Columns{
-	1: session.FieldId, 4: session.FieldAlias, 5: session.FieldName, 6: session.FieldDesc, 8: session.ProjectColumn, 9: session.FieldAgent, 10: session.FieldModel, 11: session.FieldRuntimeId, 12: session.FieldClientId, 13: session.FieldDateUpdated, 14: session.FieldDateErased, 15: session.FieldDateCreated, 16: session.FieldStatus, 18: session.AccountColumn, 19: session.AuthBindingColumn}
+	1: entSession.FieldId, 4: entSession.FieldAlias, 5: entSession.FieldName, 6: entSession.FieldDesc, 8: entSession.ProjectColumn, 9: entSession.FieldAgent, 10: entSession.FieldModel, 11: entSession.FieldRuntimeId, 12: entSession.FieldClientId, 13: entSession.FieldDateUpdated, 14: entSession.FieldDateErased, 15: entSession.FieldDateCreated, 16: entSession.FieldStatus, 18: entSession.AccountColumn, 19: entSession.AuthBindingColumn}
 
 func (s SessionServiceServer) Apply(ctx context.Context, req *resource.SessionApplyRequest) (*resource.Session, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.SessionService_Apply_FullMethodName)
+}
+
+func (s SessionServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.SessionRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SessionGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SessionPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Session.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Session not found")
+		}
+		return z, err
+	}
+	return v, nil
 }
 
 func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRef, doc *patchpb.Patch, by string) (*resource.Session, error) {
@@ -470,6 +555,14 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, sessionPatchColumns, s.Db.Dialect())
@@ -480,7 +573,7 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -489,19 +582,19 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 	st := s
 	st.Db = tx.Db
 
-	k, err := SessionGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &resource.SessionRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, session.IdEQ(k))
+	p, err := s.narrow(ctx, entSession.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.Session
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -536,7 +629,11 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -570,7 +667,8 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Session",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -587,16 +685,15 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 }
 
 func (s SessionServiceServer) Erase(ctx context.Context, req *resource.SessionRef) (*resource.SessionEraseResponse, error) {
-	p, err := SessionPick(req)
-	if err != nil {
-		return nil, err
+	if s.admission != nil {
+		ctx = request(ctx, req)
 	}
-	p, err = s.narrow(ctx, p)
+	p, err := SessionPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -607,14 +704,14 @@ func (s SessionServiceServer) Erase(ctx context.Context, req *resource.SessionRe
 
 	var k any
 	var previous *resource.Session
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.SessionService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.SessionService_Erase_FullMethodName)
 		var v *ent.Session
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Session.Query().Where(p).Select(session.FieldId).Only(ctx)
+			v, err = st.Db.Session.Query().Where(p).Select(entSession.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -627,19 +724,24 @@ func (s SessionServiceServer) Erase(ctx context.Context, req *resource.SessionRe
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = session.And(p, session.IdEQ(v.Id))
+		p = entSession.And(p, entSession.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Session.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Session",
 			By:       resource.SessionService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -671,7 +773,7 @@ func SessionPick(req *resource.SessionRef) (predicate.Session, error) {
 		return nil, err
 	}
 
-	return session.And(session.DateErasedIsNil(), p), nil
+	return entSession.And(entSession.DateErasedIsNil(), p), nil
 }
 
 func pickSession(req *resource.SessionRef) (predicate.Session, error) {
@@ -680,17 +782,29 @@ func pickSession(req *resource.SessionRef) (predicate.Session, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return session.IdEQ(v), nil
+			return entSession.IdEQ(v), nil
 		}
 	case resource.SessionRef_Alias_case:
-		return session.AliasEQ(req.GetAlias()), nil
+		return entSession.AliasEQ(req.GetAlias()), nil
 	case resource.SessionRef_RuntimeId_case:
-		return session.RuntimeIdEQ(req.GetRuntimeId()), nil
+		return entSession.RuntimeIdEQ(req.GetRuntimeId()), nil
 	case resource.SessionRef_ClientId_case:
-		return session.ClientIdEQ(req.GetClientId()), nil
+		return entSession.ClientIdEQ(req.GetClientId()), nil
 	case resource.SessionRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Session")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SessionPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Session is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SessionPickWithin(ctx context.Context, scope Scope, req *resource.SessionRef) (predicate.Session, error) {
+	p, err := SessionPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SessionNarrow(ctx, scope, p)
 }

@@ -12,6 +12,7 @@ import type { ProjectRef, ProjectSelect } from "./project_svc_pb.js";
 import { file_cxz_project_svc_g } from "./project_svc_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import { file_orm } from "../orm_pb.js";
 import type { Patch } from "../patch/patch_pb.js";
 import { file_patch_patch } from "../patch/patch_pb.js";
 import type { Message } from "@bufbuild/protobuf";
@@ -20,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/auth_binding_svc.g.proto.
  */
 export const file_cxz_auth_binding_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChxjeHovYXV0aF9iaW5kaW5nX3N2Yy5nLnByb3RvEgNjeHoihgIKFUF1dGhCaW5kaW5nQWRkUmVxdWVzdBIKCgJpZBgBIAEoDBIZCgpiaW5kaW5nX2lkGBAgASgJQgWqAQIIAhIgCgdhY2NvdW50GAggASgLMg8uY3h6LkFjY291bnRSZWYSIAoHcHJvamVjdBgJIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhsKDGF1dGhfYmFja2VuZBgKIAEoCUIFqgECCAISFAoFc2NvcGUYCyABKAlCBaoBAggCEh0KDmNyZWRlbnRpYWxfcmVmGAwgASgJQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImEKFUF1dGhCaW5kaW5nR2V0UmVxdWVzdBIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSJgoGc2VsZWN0GAIgASgLMhYuY3h6LkF1dGhCaW5kaW5nU2VsZWN0IjsKDkF1dGhCaW5kaW5nUmVmEgwKAmlkGAEgASgMSAASFAoKYmluZGluZ19pZBgQIAEoCUgAQgUKA2tleSL8AQoRQXV0aEJpbmRpbmdTZWxlY3QSCwoDYWxsGAEgASgIEhIKCmJpbmRpbmdfaWQYECABKAgSIwoHYWNjb3VudBgIIAEoCzISLmN4ei5BY2NvdW50U2VsZWN0EiMKB3Byb2plY3QYCSABKAsyEi5jeHouUHJvamVjdFNlbGVjdBIUCgxhdXRoX2JhY2tlbmQYCiABKAgSDQoFc2NvcGUYCyABKAgSFgoOY3JlZGVudGlhbF9yZWYYDCABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCKJAQoXQXV0aEJpbmRpbmdQYXRjaFJlcXVlc3QSIAoDcmVmGAEgASgLMhMuY3h6LkF1dGhCaW5kaW5nUmVmEjAKDGRhdGVfdXBkYXRlZBgaIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSZGF0ZV91cGRhdGVkX2ZvcmNlGBsgASgIIlgKF0F1dGhCaW5kaW5nQXBwbHlSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhIbCgVwYXRjaBgCIAEoCzIMLnBhdGNoLlBhdGNoIioKGEF1dGhCaW5kaW5nRXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAgihAEKFkF1dGhCaW5kaW5nTGlzdFJlcXVlc3QSJwoHZmlsdGVycxgBIAMoCzIWLmN4ei5BdXRoQmluZGluZ0ZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAIiTwoXQXV0aEJpbmRpbmdMaXN0UmVzcG9uc2USHwoFaXRlbXMYASADKAsyEC5jeHouQXV0aEJpbmRpbmcSEwoEbmV4dBgCIAEoCUIFqgECCAIieQoRQXV0aEJpbmRpbmdGaWx0ZXISIAoDcmVmGAEgASgLMhMuY3h6LkF1dGhCaW5kaW5nUmVmEiAKB2FjY291bnQYAiABKAsyDy5jeHouQWNjb3VudFJlZhIgCgdwcm9qZWN0GAMgASgLMg8uY3h6LlByb2plY3RSZWYiYAoXQXV0aEJpbmRpbmdXYXRjaFJlcXVlc3QSJwoHZmlsdGVycxgBIAMoCzIWLmN4ei5BdXRoQmluZGluZ0ZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAiJEChhBdXRoQmluZGluZ1dhdGNoUmVzcG9uc2USKAoFaXRlbXMYASADKAsyGS5jeHouQXV0aEJpbmRpbmdXYXRjaEl0ZW0iWgoUQXV0aEJpbmRpbmdXYXRjaEl0ZW0SCgoCaWQYASABKAwSHwoFdmFsdWUYAiABKAsyEC5jeHouQXV0aEJpbmRpbmcSFQoGYWN0aW9uGAMgASgJQgWqAQIIAjK4AwoSQXV0aEJpbmRpbmdTZXJ2aWNlEjMKA0FkZBIaLmN4ei5BdXRoQmluZGluZ0FkZFJlcXVlc3QaEC5jeHouQXV0aEJpbmRpbmcSMwoDR2V0EhouY3h6LkF1dGhCaW5kaW5nR2V0UmVxdWVzdBoQLmN4ei5BdXRoQmluZGluZxI3CgVQYXRjaBIcLmN4ei5BdXRoQmluZGluZ1BhdGNoUmVxdWVzdBoQLmN4ei5BdXRoQmluZGluZxI3CgVBcHBseRIcLmN4ei5BdXRoQmluZGluZ0FwcGx5UmVxdWVzdBoQLmN4ei5BdXRoQmluZGluZxI7CgVFcmFzZRITLmN4ei5BdXRoQmluZGluZ1JlZhodLmN4ei5BdXRoQmluZGluZ0VyYXNlUmVzcG9uc2USQQoETGlzdBIbLmN4ei5BdXRoQmluZGluZ0xpc3RSZXF1ZXN0GhwuY3h6LkF1dGhCaW5kaW5nTGlzdFJlc3BvbnNlEkYKBVdhdGNoEhwuY3h6LkF1dGhCaW5kaW5nV2F0Y2hSZXF1ZXN0Gh0uY3h6LkF1dGhCaW5kaW5nV2F0Y2hSZXNwb25zZTABQiJaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlYghlZGl0aW9uc3DoBw", [file_cxz_account_svc_g, file_cxz_auth_binding, file_cxz_project_svc_g, file_google_protobuf_timestamp, file_patch_patch]);
+  fileDesc("ChxjeHovYXV0aF9iaW5kaW5nX3N2Yy5nLnByb3RvEgNjeHoijgIKFUF1dGhCaW5kaW5nQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEhkKCmJpbmRpbmdfaWQYECABKAlCBaoBAggCEiAKB2FjY291bnQYCCABKAsyDy5jeHouQWNjb3VudFJlZhIgCgdwcm9qZWN0GAkgASgLMg8uY3h6LlByb2plY3RSZWYSGwoMYXV0aF9iYWNrZW5kGAogASgJQgWqAQIIAhIUCgVzY29wZRgLIAEoCUIFqgECCAISHQoOY3JlZGVudGlhbF9yZWYYDCABKAlCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiYQoVQXV0aEJpbmRpbmdHZXRSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhImCgZzZWxlY3QYAiABKAsyFi5jeHouQXV0aEJpbmRpbmdTZWxlY3QiQwoOQXV0aEJpbmRpbmdSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEhQKCmJpbmRpbmdfaWQYECABKAlIAEIFCgNrZXki/AEKEUF1dGhCaW5kaW5nU2VsZWN0EgsKA2FsbBgBIAEoCBISCgpiaW5kaW5nX2lkGBAgASgIEiMKB2FjY291bnQYCCABKAsyEi5jeHouQWNjb3VudFNlbGVjdBIjCgdwcm9qZWN0GAkgASgLMhIuY3h6LlByb2plY3RTZWxlY3QSFAoMYXV0aF9iYWNrZW5kGAogASgIEg0KBXNjb3BlGAsgASgIEhYKDmNyZWRlbnRpYWxfcmVmGAwgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgiiQEKF0F1dGhCaW5kaW5nUGF0Y2hSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCCJYChdBdXRoQmluZGluZ0FwcGx5UmVxdWVzdBIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSGwoFcGF0Y2gYAiABKAsyDC5wYXRjaC5QYXRjaCIqChhBdXRoQmluZGluZ0VyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqwBChZBdXRoQmluZGluZ0xpc3RSZXF1ZXN0EicKB2ZpbHRlcnMYASADKAsyFi5jeHouQXV0aEJpbmRpbmdGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiYKBnNlbGVjdBgGIAEoCzIWLmN4ei5BdXRoQmluZGluZ1NlbGVjdCJPChdBdXRoQmluZGluZ0xpc3RSZXNwb25zZRIfCgVpdGVtcxgBIAMoCzIQLmN4ei5BdXRoQmluZGluZxITCgRuZXh0GAIgASgJQgWqAQIIAiJ5ChFBdXRoQmluZGluZ0ZpbHRlchIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSIAoHYWNjb3VudBgCIAEoCzIPLmN4ei5BY2NvdW50UmVmEiAKB3Byb2plY3QYAyABKAsyDy5jeHouUHJvamVjdFJlZiJgChdBdXRoQmluZGluZ1dhdGNoUmVxdWVzdBInCgdmaWx0ZXJzGAEgAygLMhYuY3h6LkF1dGhCaW5kaW5nRmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIkQKGEF1dGhCaW5kaW5nV2F0Y2hSZXNwb25zZRIoCgVpdGVtcxgBIAMoCzIZLmN4ei5BdXRoQmluZGluZ1dhdGNoSXRlbSJaChRBdXRoQmluZGluZ1dhdGNoSXRlbRIKCgJpZBgBIAEoDBIfCgV2YWx1ZRgCIAEoCzIQLmN4ei5BdXRoQmluZGluZxIVCgZhY3Rpb24YAyABKAlCBaoBAggCMrgDChJBdXRoQmluZGluZ1NlcnZpY2USMwoDQWRkEhouY3h6LkF1dGhCaW5kaW5nQWRkUmVxdWVzdBoQLmN4ei5BdXRoQmluZGluZxIzCgNHZXQSGi5jeHouQXV0aEJpbmRpbmdHZXRSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjcKBVBhdGNoEhwuY3h6LkF1dGhCaW5kaW5nUGF0Y2hSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjcKBUFwcGx5EhwuY3h6LkF1dGhCaW5kaW5nQXBwbHlSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjsKBUVyYXNlEhMuY3h6LkF1dGhCaW5kaW5nUmVmGh0uY3h6LkF1dGhCaW5kaW5nRXJhc2VSZXNwb25zZRJBCgRMaXN0EhsuY3h6LkF1dGhCaW5kaW5nTGlzdFJlcXVlc3QaHC5jeHouQXV0aEJpbmRpbmdMaXN0UmVzcG9uc2USRgoFV2F0Y2gSHC5jeHouQXV0aEJpbmRpbmdXYXRjaFJlcXVlc3QaHS5jeHouQXV0aEJpbmRpbmdXYXRjaFJlc3BvbnNlMAFCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_account_svc_g, file_cxz_auth_binding, file_cxz_project_svc_g, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
 
 /**
  * @generated from message cxz.AuthBindingAddRequest
@@ -313,6 +314,20 @@ export type AuthBindingListRequest = Message<"cxz.AuthBindingListRequest"> & {
    * @generated from field: bool reverse = 4 [features.field_presence = IMPLICIT];
    */
   reverse: boolean;
+
+  /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.AuthBindingSelect select = 6;
+   */
+  select?: AuthBindingSelect | undefined;
 };
 
 /**
@@ -384,13 +399,15 @@ export const AuthBindingFilterSchema: GenMessage<AuthBindingFilter> = /*@__PURE_
  */
 export type AuthBindingWatchRequest = Message<"cxz.AuthBindingWatchRequest"> & {
   /**
-   * Which rows to watch, in the same words List takes them: what is watched is
-   * what that list would answer with, now and afterwards.
+   * Which rows to watch, each named by its filter's ref. A filter that names
+   * no row is refused, though List takes it: what a stream is about is the
+   * rows its filters name, resolved once when it opens, and not what a List
+   * of the same filters would answer later. The first message is that List's
+   * answer now.
    *
-   * Required, and bounded the way a List is -- for a heavier reason. A list
-   * runs its filters once; a watch runs them again for every write that touches
-   * the entity, for as long as the stream is open. A watch with no filters is
-   * the whole table, forever, which is the one shape that has no cap at all.
+   * Required, and bounded as a List's filters are. A watch with no filters
+   * would be the whole table, forever, which is the one shape that has no cap
+   * at all.
    *
    * @generated from field: repeated cxz.AuthBindingFilter filters = 1;
    */
@@ -447,7 +464,7 @@ export type AuthBindingWatchItem = Message<"cxz.AuthBindingWatchItem"> & {
 
   /**
    * The row as it is now, and **absent when it is no longer one this caller may
-   * see**: erased, or moved out of the filters this stream named.
+   * see** as a write to it left it: erased, or out of this caller's sight.
    *
    * Absence is the whole of how a removal is said. There is no flag for it, and
    * there is deliberately no way to tell those two apart -- a stream that
@@ -455,7 +472,8 @@ export type AuthBindingWatchItem = Message<"cxz.AuthBindingWatchItem"> & {
    * about rows that stopped being theirs, which is the thing the wall is for.
    *
    * It is only ever said about a row this stream has already carried. One that
-   * never matched is not news.
+   * never matched is not news. And only of a row a write touched: a row that
+   * left this caller's sight because what they may see changed is not said.
    *
    * @generated from field: cxz.AuthBinding value = 2;
    */
@@ -548,15 +566,23 @@ export const AuthBindingService: GenService<{
   /**
    * Watch the AuthBindings this caller may see, as they are now and as they change.
    *
-   * What arrives is **state and never a delta**, so a client converges rather
-   * than replays: it keeps what it was last told about a row and replaces it.
-   * An event it did not receive is one it does not need, since the next one
-   * about that row carries the whole of it.
+   * What arrives is **state and never a delta**: an item is the whole of a row
+   * as this caller's Get reads it when the item is sent, and a client replaces
+   * what it held of that row. An item is sent when a write touches a row the
+   * stream is about, so a row erased, or taken out of this caller's sight by a
+   * write, arrives with no value. A row that leaves this caller's sight with no
+   * write to it -- what they may see changed, not the row -- is not said, and a
+   * client goes on holding it for as long as the stream is open.
+   *
+   * A stream that cannot keep up is ended, and is not let skip: an open stream
+   * has missed nothing. One that ended has, and asking again is how it is put
+   * right, since the first message of the new one is everything that matches
+   * then; a row that stopped matching in between is in no message of either.
    *
    * The first message is everything that matches right now, so a client does
    * not have to List first and race the subscription. A row may arrive twice --
    * once in that first message and once as a change that happened while it was
-   * being read -- and that is harmless for the same reason.
+   * being read -- and that is harmless, since each is the whole row.
    *
    * @generated from rpc cxz.AuthBindingService.Watch
    */

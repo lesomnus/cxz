@@ -116,6 +116,10 @@ func (s *auxRelaySink) Send(v *resource.AuxState) error {
 	return nil
 }
 
+// The generated gate hands its layers a stream of its own over this one, which
+// sends the way gRPC's does: through SendMsg.
+func (s *auxRelaySink) SendMsg(v any) error { return s.Send(v.(*resource.AuxState)) }
+
 // A kind this build does not know is refused at the edge, before it can reach
 // the controller as something it would have to interpret.
 func TestAuxRefusesAnUnknownKindAtTheEdge(t *testing.T) {

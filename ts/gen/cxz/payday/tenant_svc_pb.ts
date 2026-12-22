@@ -8,15 +8,14 @@ import type { Tenant, TenantSchema } from "./tenant_pb.js";
 import { file_cxz_payday_tenant } from "./tenant_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Patch } from "../../patch/patch_pb.js";
-import { file_patch_patch } from "../../patch/patch_pb.js";
+import { file_orm } from "../../orm_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file cxz/payday/tenant_svc.g.proto.
  */
 export const file_cxz_payday_tenant_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("Ch1jeHovcGF5ZGF5L3RlbmFudF9zdmMuZy5wcm90bxIDY3h6IvIBChBUZW5hbnRBZGRSZXF1ZXN0EgoKAmlkGAEgASgMEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIxCgZsYWJlbHMYByADKAsyIS5jeHouVGVuYW50QWRkUmVxdWVzdC5MYWJlbHNFbnRyeRIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiUgoQVGVuYW50R2V0UmVxdWVzdBIbCgNyZWYYASABKAsyDi5jeHouVGVuYW50UmVmEiEKBnNlbGVjdBgCIAEoCzIRLmN4ei5UZW5hbnRTZWxlY3QiMQoJVGVuYW50UmVmEgwKAmlkGAEgASgMSAASDwoFYWxpYXMYBCABKAlIAEIFCgNrZXkiggEKDFRlbmFudFNlbGVjdBILCgNhbGwYASABKAgSDQoFYWxpYXMYBCABKAgSDAoEbmFtZRgFIAEoCBIMCgRkZXNjGAYgASgIEg4KBmxhYmVscxgHIAEoCBIUCgxkYXRlX3VwZGF0ZWQYDSABKAgSFAoMZGF0ZV9jcmVhdGVkGA8gASgIIo4CChJUZW5hbnRQYXRjaFJlcXVlc3QSGwoDcmVmGAEgASgLMg4uY3h6LlRlbmFudFJlZhINCgVhbGlhcxgIIAEoCRIMCgRuYW1lGAogASgJEgwKBGRlc2MYDCABKAkSMwoGbGFiZWxzGA4gAygLMiMuY3h6LlRlbmFudFBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCBotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIk4KElRlbmFudEFwcGx5UmVxdWVzdBIbCgNyZWYYASABKAsyDi5jeHouVGVuYW50UmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2giJQoTVGVuYW50RXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAgiegoRVGVuYW50TGlzdFJlcXVlc3QSIgoHZmlsdGVycxgBIAMoCzIRLmN4ei5UZW5hbnRGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCIkUKElRlbmFudExpc3RSZXNwb25zZRIaCgVpdGVtcxgBIAMoCzILLmN4ei5UZW5hbnQSEwoEbmV4dBgCIAEoCUIFqgECCAIiKwoMVGVuYW50RmlsdGVyEhsKA3JlZhgBIAEoCzIOLmN4ei5UZW5hbnRSZWYyrwIKDVRlbmFudFNlcnZpY2USKQoDQWRkEhUuY3h6LlRlbmFudEFkZFJlcXVlc3QaCy5jeHouVGVuYW50EikKA0dldBIVLmN4ei5UZW5hbnRHZXRSZXF1ZXN0GgsuY3h6LlRlbmFudBItCgVQYXRjaBIXLmN4ei5UZW5hbnRQYXRjaFJlcXVlc3QaCy5jeHouVGVuYW50Ei0KBUFwcGx5EhcuY3h6LlRlbmFudEFwcGx5UmVxdWVzdBoLLmN4ei5UZW5hbnQSMQoFRXJhc2USDi5jeHouVGVuYW50UmVmGhguY3h6LlRlbmFudEVyYXNlUmVzcG9uc2USNwoETGlzdBIWLmN4ei5UZW5hbnRMaXN0UmVxdWVzdBoXLmN4ei5UZW5hbnRMaXN0UmVzcG9uc2VCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_payday_tenant, file_google_protobuf_timestamp, file_patch_patch]);
+  fileDesc("Ch1jeHovcGF5ZGF5L3RlbmFudF9zdmMuZy5wcm90bxIDY3h6IvoBChBUZW5hbnRBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASFAoFYWxpYXMYBCABKAlCBaoBAggCEhMKBG5hbWUYBSABKAlCBaoBAggCEhMKBGRlc2MYBiABKAlCBaoBAggCEjEKBmxhYmVscxgHIAMoCzIhLmN4ei5UZW5hbnRBZGRSZXF1ZXN0LkxhYmVsc0VudHJ5EjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJSChBUZW5hbnRHZXRSZXF1ZXN0EhsKA3JlZhgBIAEoCzIOLmN4ei5UZW5hbnRSZWYSIQoGc2VsZWN0GAIgASgLMhEuY3h6LlRlbmFudFNlbGVjdCI5CglUZW5hbnRSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEg8KBWFsaWFzGAQgASgJSABCBQoDa2V5IoIBCgxUZW5hbnRTZWxlY3QSCwoDYWxsGAEgASgIEg0KBWFsaWFzGAQgASgIEgwKBG5hbWUYBSABKAgSDAoEZGVzYxgGIAEoCBIOCgZsYWJlbHMYByABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCKOAgoSVGVuYW50UGF0Y2hSZXF1ZXN0EhsKA3JlZhgBIAEoCzIOLmN4ei5UZW5hbnRSZWYSDQoFYWxpYXMYCCABKAkSDAoEbmFtZRgKIAEoCRIMCgRkZXNjGAwgASgJEjMKBmxhYmVscxgOIAMoCzIjLmN4ei5UZW5hbnRQYXRjaFJlcXVlc3QuTGFiZWxzRW50cnkSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIlChNUZW5hbnRFcmFzZVJlc3BvbnNlEg4KBmVyYXNlZBgBIAEoCCKdAQoRVGVuYW50TGlzdFJlcXVlc3QSIgoHZmlsdGVycxgBIAMoCzIRLmN4ei5UZW5hbnRGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiEKBnNlbGVjdBgGIAEoCzIRLmN4ei5UZW5hbnRTZWxlY3QiRQoSVGVuYW50TGlzdFJlc3BvbnNlEhoKBWl0ZW1zGAEgAygLMgsuY3h6LlRlbmFudBITCgRuZXh0GAIgASgJQgWqAQIIAiIrCgxUZW5hbnRGaWx0ZXISGwoDcmVmGAEgASgLMg4uY3h6LlRlbmFudFJlZjKAAgoNVGVuYW50U2VydmljZRIpCgNBZGQSFS5jeHouVGVuYW50QWRkUmVxdWVzdBoLLmN4ei5UZW5hbnQSKQoDR2V0EhUuY3h6LlRlbmFudEdldFJlcXVlc3QaCy5jeHouVGVuYW50Ei0KBVBhdGNoEhcuY3h6LlRlbmFudFBhdGNoUmVxdWVzdBoLLmN4ei5UZW5hbnQSMQoFRXJhc2USDi5jeHouVGVuYW50UmVmGhguY3h6LlRlbmFudEVyYXNlUmVzcG9uc2USNwoETGlzdBIWLmN4ei5UZW5hbnRMaXN0UmVxdWVzdBoXLmN4ei5UZW5hbnRMaXN0UmVzcG9uc2VCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_payday_tenant, file_google_protobuf_timestamp, file_orm]);
 
 /**
  * @generated from message cxz.TenantAddRequest
@@ -220,28 +219,6 @@ export const TenantPatchRequestSchema: GenMessage<TenantPatchRequest> = /*@__PUR
   messageDesc(file_cxz_payday_tenant_svc_g, 4);
 
 /**
- * @generated from message cxz.TenantApplyRequest
- */
-export type TenantApplyRequest = Message<"cxz.TenantApplyRequest"> & {
-  /**
-   * @generated from field: cxz.TenantRef ref = 1;
-   */
-  ref?: TenantRef | undefined;
-
-  /**
-   * @generated from field: patch.Patch patch = 2;
-   */
-  patch?: Patch | undefined;
-};
-
-/**
- * Describes the message cxz.TenantApplyRequest.
- * Use `create(TenantApplyRequestSchema)` to create a new message.
- */
-export const TenantApplyRequestSchema: GenMessage<TenantApplyRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_tenant_svc_g, 5);
-
-/**
  * @generated from message cxz.TenantEraseResponse
  */
 export type TenantEraseResponse = Message<"cxz.TenantEraseResponse"> & {
@@ -262,7 +239,7 @@ export type TenantEraseResponse = Message<"cxz.TenantEraseResponse"> & {
  * Use `create(TenantEraseResponseSchema)` to create a new message.
  */
 export const TenantEraseResponseSchema: GenMessage<TenantEraseResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_tenant_svc_g, 6);
+  messageDesc(file_cxz_payday_tenant_svc_g, 5);
 
 /**
  * @generated from message cxz.TenantListRequest
@@ -304,6 +281,20 @@ export type TenantListRequest = Message<"cxz.TenantListRequest"> & {
    * @generated from field: bool reverse = 4 [features.field_presence = IMPLICIT];
    */
   reverse: boolean;
+
+  /**
+   * Which fields of each row to answer with, and which edges filled and how
+   * deep, as a Get's select says it. Unset is what a list answers without
+   * one. Each row is read as a Get of it with this select would read it, each
+   * edge through what the caller may see of its entity; a list costs one
+   * read for the rows and one for each edge selected, at any depth, however
+   * many rows the page holds.
+   *
+   * Field 6 in every entity: 5 is the order's, declared or not.
+   *
+   * @generated from field: cxz.TenantSelect select = 6;
+   */
+  select?: TenantSelect | undefined;
 };
 
 /**
@@ -311,7 +302,7 @@ export type TenantListRequest = Message<"cxz.TenantListRequest"> & {
  * Use `create(TenantListRequestSchema)` to create a new message.
  */
 export const TenantListRequestSchema: GenMessage<TenantListRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_tenant_svc_g, 7);
+  messageDesc(file_cxz_payday_tenant_svc_g, 6);
 
 /**
  * @generated from message cxz.TenantListResponse
@@ -341,7 +332,7 @@ export type TenantListResponse = Message<"cxz.TenantListResponse"> & {
  * Use `create(TenantListResponseSchema)` to create a new message.
  */
 export const TenantListResponseSchema: GenMessage<TenantListResponse> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_tenant_svc_g, 8);
+  messageDesc(file_cxz_payday_tenant_svc_g, 7);
 
 /**
  * @generated from message cxz.TenantFilter
@@ -358,7 +349,7 @@ export type TenantFilter = Message<"cxz.TenantFilter"> & {
  * Use `create(TenantFilterSchema)` to create a new message.
  */
 export const TenantFilterSchema: GenMessage<TenantFilter> = /*@__PURE__*/
-  messageDesc(file_cxz_payday_tenant_svc_g, 9);
+  messageDesc(file_cxz_payday_tenant_svc_g, 8);
 
 /**
  * @generated from service cxz.TenantService
@@ -392,16 +383,6 @@ export const TenantService: GenService<{
   patch: {
     methodKind: "unary";
     input: typeof TenantPatchRequestSchema;
-    output: typeof TenantSchema;
-  },
-  /**
-   * Apply applies a patch document to an existing Tenant
-   *
-   * @generated from rpc cxz.TenantService.Apply
-   */
-  apply: {
-    methodKind: "unary";
-    input: typeof TenantApplyRequestSchema;
     output: typeof TenantSchema;
   },
   /**

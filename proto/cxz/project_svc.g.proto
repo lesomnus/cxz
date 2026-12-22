@@ -4,6 +4,7 @@ package cxz;
 import "cxz/account_svc.g.proto";
 import "cxz/project.proto";
 import "google/protobuf/timestamp.proto";
+import "orm.proto";
 import "patch/patch.proto";
 
 option go_package = "github.com/lesomnus/cxz/resource";
@@ -23,15 +24,23 @@ service ProjectService {
   rpc List(ProjectListRequest) returns (ProjectListResponse);
   // Watch the Projects this caller may see, as they are now and as they change.
   //
-  // What arrives is **state and never a delta**, so a client converges rather
-  // than replays: it keeps what it was last told about a row and replaces it.
-  // An event it did not receive is one it does not need, since the next one
-  // about that row carries the whole of it.
+  // What arrives is **state and never a delta**: an item is the whole of a row
+  // as this caller's Get reads it when the item is sent, and a client replaces
+  // what it held of that row. An item is sent when a write touches a row the
+  // stream is about, so a row erased, or taken out of this caller's sight by a
+  // write, arrives with no value. A row that leaves this caller's sight with no
+  // write to it -- what they may see changed, not the row -- is not said, and a
+  // client goes on holding it for as long as the stream is open.
+  //
+  // A stream that cannot keep up is ended, and is not let skip: an open stream
+  // has missed nothing. One that ended has, and asking again is how it is put
+  // right, since the first message of the new one is everything that matches
+  // then; a row that stopped matching in between is in no message of either.
   //
   // The first message is everything that matches right now, so a client does
   // not have to List first and race the subscription. A row may arrive twice --
   // once in that first message and once as a change that happened while it was
-  // being read -- and that is harmless for the same reason.
+  // being read -- and that is harmless, since each is the whole row.
   rpc Watch(ProjectWatchRequest) returns (stream ProjectWatchResponse);
   // Permanently remove one project and its owned data, preserving workspace sources.
   // Ephemeral PTY on the manager host. First frame identifies a project and size;
@@ -84,7 +93,7 @@ service ProjectService {
 }
 
 message ProjectAddRequest {
-  bytes id = 1;
+  bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
   string alias = 4 [features.field_presence = IMPLICIT];
   string name = 5 [features.field_presence = IMPLICIT];
   string desc = 6 [features.field_presence = IMPLICIT];
@@ -93,6 +102,10 @@ message ProjectAddRequest {
   string config = 9 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp date_created = 15;
   ProjectStatus status = 16;
+
+  reserved 10;
+
+  reserved runtime_id;
 }
 
 message ProjectGetRequest {
@@ -102,7 +115,7 @@ message ProjectGetRequest {
 
 message ProjectRef {
   oneof key {
-    bytes id = 1;
+    bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
     string alias = 4;
     string workspace = 8;
     // Accepted for links and clients created before project UUIDs became canonical.
@@ -122,6 +135,10 @@ message ProjectSelect {
   bool date_erased = 14;
   bool date_created = 15;
   bool status = 16;
+
+  reserved 10;
+
+  reserved runtime_id;
 }
 
 message ProjectPatchRequest {
@@ -188,6 +205,16 @@ message ProjectListRequest {
   // from the other end. A cursor is of the way it was read, so the next page
   // carries on that way, and one of the other way is refused.
   bool reverse = 4 [features.field_presence = IMPLICIT];
+
+  // Which fields of each row to answer with, and which edges filled and how
+  // deep, as a Get's select says it. Unset is what a list answers without
+  // one. Each row is read as a Get of it with this select would read it, each
+  // edge through what the caller may see of its entity; a list costs one
+  // read for the rows and one for each edge selected, at any depth, however
+  // many rows the page holds.
+  //
+  // Field 6 in every entity: 5 is the order's, declared or not.
+  ProjectSelect select = 6;
 }
 
 message ProjectListResponse {
@@ -208,13 +235,15 @@ message ProjectFilter {
 }
 
 message ProjectWatchRequest {
-  // Which rows to watch, in the same words List takes them: what is watched is
-  // what that list would answer with, now and afterwards.
+  // Which rows to watch, each named by its filter's ref. A filter that names
+  // no row is refused, though List takes it: what a stream is about is the
+  // rows its filters name, resolved once when it opens, and not what a List
+  // of the same filters would answer later. The first message is that List's
+  // answer now.
   //
-  // Required, and bounded the way a List is -- for a heavier reason. A list
-  // runs its filters once; a watch runs them again for every write that touches
-  // the entity, for as long as the stream is open. A watch with no filters is
-  // the whole table, forever, which is the one shape that has no cap at all.
+  // Required, and bounded as a List's filters are. A watch with no filters
+  // would be the whole table, forever, which is the one shape that has no cap
+  // at all.
   repeated ProjectFilter filters = 1;
 
   // Skip what is there now and send only what changes from here.
@@ -237,7 +266,7 @@ message ProjectWatchItem {
   bytes id = 1;
 
   // The row as it is now, and **absent when it is no longer one this caller may
-  // see**: erased, or moved out of the filters this stream named.
+  // see** as a write to it left it: erased, or out of this caller's sight.
   //
   // Absence is the whole of how a removal is said. There is no flag for it, and
   // there is deliberately no way to tell those two apart -- a stream that
@@ -245,7 +274,8 @@ message ProjectWatchItem {
   // about rows that stopped being theirs, which is the thing the wall is for.
   //
   // It is only ever said about a row this stream has already carried. One that
-  // never matched is not news.
+  // never matched is not news. And only of a row a write touched: a row that
+  // left this caller's sight because what they may see changed is not said.
   Project value = 2;
 
   // The RPC that changed it, by the name gRPC knows it by. It is what the

@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -48,16 +48,16 @@ func (*Project) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case project.FieldLabels:
+		case entproject.FieldLabels:
 			values[i] = new([]byte)
-		case project.FieldAlias, project.FieldName, project.FieldDesc, project.FieldWorkspace, project.FieldConfig:
+		case entproject.FieldAlias, entproject.FieldName, entproject.FieldDesc, entproject.FieldWorkspace, entproject.FieldConfig:
 			values[i] = new(sql.NullString)
-		case project.FieldDateUpdated, project.FieldDateErased, project.FieldDateCreated:
+		case entproject.FieldDateUpdated, entproject.FieldDateErased, entproject.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case project.FieldId:
+		case entproject.FieldId:
 			values[i] = new(uuid.UUID)
-		case project.FieldStatus:
-			values[i] = project.ValueScanner.Status.ScanValue()
+		case entproject.FieldStatus:
+			values[i] = entproject.ValueScanner.Status.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -73,31 +73,31 @@ func (_m *Project) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case project.FieldId:
+		case entproject.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case project.FieldAlias:
+		case entproject.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case project.FieldName:
+		case entproject.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case project.FieldDesc:
+		case entproject.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case project.FieldLabels:
+		case entproject.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -105,39 +105,39 @@ func (_m *Project) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case project.FieldWorkspace:
+		case entproject.FieldWorkspace:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field workspace", values[i])
 			} else if value.Valid {
 				_m.Workspace = value.String
 			}
-		case project.FieldConfig:
+		case entproject.FieldConfig:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field config", values[i])
 			} else if value.Valid {
 				_m.Config = value.String
 			}
-		case project.FieldDateUpdated:
+		case entproject.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case project.FieldDateErased:
+		case entproject.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case project.FieldDateCreated:
+		case entproject.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case project.FieldStatus:
-			if value, err := project.ValueScanner.Status.FromValue(values[i]); err != nil {
+		case entproject.FieldStatus:
+			if value, err := entproject.ValueScanner.Status.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Status = value

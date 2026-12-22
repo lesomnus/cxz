@@ -9,7 +9,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/skill"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -20,7 +20,7 @@ import (
 type SkillQuery struct {
 	config
 	ctx        *QueryContext
-	order      []skill.OrderOption
+	order      []entskill.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Skill
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *SkillQuery) Unique(unique bool) *SkillQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SkillQuery) Order(o ...skill.OrderOption) *SkillQuery {
+func (_q *SkillQuery) Order(o ...entskill.OrderOption) *SkillQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *SkillQuery) First(ctx context.Context) (*Skill, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{skill.Label}
+		return nil, &NotFoundError{entskill.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *SkillQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{skill.Label}
+		err = &NotFoundError{entskill.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *SkillQuery) Only(ctx context.Context) (*Skill, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{skill.Label}
+		return nil, &NotFoundError{entskill.Label}
 	default:
-		return nil, &NotSingularError{skill.Label}
+		return nil, &NotSingularError{entskill.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *SkillQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{skill.Label}
+		err = &NotFoundError{entskill.Label}
 	default:
-		err = &NotSingularError{skill.Label}
+		err = &NotSingularError{entskill.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *SkillQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(skill.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entskill.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *SkillQuery) Clone() *SkillQuery {
 	return &SkillQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]skill.OrderOption{}, _q.order...),
+		order:      append([]entskill.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Skill{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *SkillQuery) Clone() *SkillQuery {
 //	}
 //
 //	client.Skill.Query().
-//		GroupBy(skill.FieldName).
+//		GroupBy(entskill.FieldName).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SkillQuery) GroupBy(field string, fields ...string) *SkillGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SkillGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = skill.Label
+	grbuild.label = entskill.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *SkillQuery) GroupBy(field string, fields ...string) *SkillGroupBy {
 //	}
 //
 //	client.Skill.Query().
-//		Select(skill.FieldName).
+//		Select(entskill.FieldName).
 //		Scan(ctx, &v)
 func (_q *SkillQuery) Select(fields ...string) *SkillSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SkillSelect{SkillQuery: _q}
-	sbuild.label = skill.Label
+	sbuild.label = entskill.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *SkillQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !skill.ValidColumn(f) {
+		if !entskill.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *SkillQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SkillQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(skill.Table, skill.Columns, sqlgraph.NewFieldSpec(skill.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entskill.Table, entskill.Columns, sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *SkillQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, skill.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entskill.FieldId)
 		for i := range fields {
-			if fields[i] != skill.FieldId {
+			if fields[i] != entskill.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *SkillQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SkillQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(skill.Table)
+	t1 := builder.Table(entskill.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = skill.Columns
+		columns = entskill.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/payday/audit.proto.
  */
 export const file_cxz_payday_audit: GenFile = /*@__PURE__*/
-  fileDesc("ChZjeHovcGF5ZGF5L2F1ZGl0LnByb3RvEgNjeHoizgcKBUF1ZGl0EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIZCgl0ZW5hbnRfaWQYAiABKAxCBuqCFgIQQBIYCghhY3Rvcl9pZBgIIAEoDEIG6oIWAhBAEhAKCHRyYWNlX2lkGAkgASgMEg4KBmFjdGlvbhgKIAEoCRIZCglvYmplY3RfaWQYCyABKAxCBuqCFgIQQBINCgVwYXRjaBgMIAEoDBI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQASHwoPYWN0b3JfdGVuYW50X2lkGBAgASgMQgbqghYCEEASDQoFdmFsdWUYESABKAwSJwoVY291bnRlcnBhcnRfdGVuYW50X2lkGBIgASgMQgjqghYEEEA4ARIXCgZkb21haW4YEyABKA1CB+qCFgOCAQASDgoGZmllbGRzGBQgAygNEhcKBmRpZ2VzdBgVIAEoDEIH6oIWA4IBABIVCg1kaWdlc3RfZmllbGRzGBYgAygNOrsEyvwV/QISAhABGhcSBm9iamVjdBoNCglvYmplY3RfaWQQCxooEgV0cmFpbBoNCgl0ZW5hbnRfaWQQAhoQCgxkYXRlX2NyZWF0ZWQQDxo4Eg9ieV9hY3Rvcl90ZW5hbnQaEwoPYWN0b3JfdGVuYW50X2lkEBAaEAoMZGF0ZV9jcmVhdGVkEA8aPRIOYnlfY291bnRlcnBhcnQaGQoVY291bnRlcnBhcnRfdGVuYW50X2lkEBIaEAoMZGF0ZV9jcmVhdGVkEA8aKRIJYnlfZG9tYWluGgoKBmRvbWFpbhATGhAKDGRhdGVfY3JlYXRlZBAPGj8SEGJ5X3RlbmFudF9kb21haW4aDQoJdGVuYW50X2lkEAIaCgoGZG9tYWluEBMaEAoMZGF0ZV9jcmVhdGVkEA8aKhIIYnlfYWN0b3IaDAoIYWN0b3JfaWQQCBoQCgxkYXRlX2NyZWF0ZWQQDxojEgdieV90aW1lGhAKDGRhdGVfY3JlYXRlZBAPGgYKAmlkEAGKuxa0AQgDMnUKEgoOCgxkYXRlX2NyZWF0ZWQQAQoICgQKAmlkEAEaCwoJb2JqZWN0X2lkGgoKCGFjdG9yX2lkGgsKCXRlbmFudF9pZBoRCg9hY3Rvcl90ZW5hbnRfaWQaFwoVY291bnRlcnBhcnRfdGVuYW50X2lkIDIoyAFCAgoASAMiMxIJdGVuYW50X2lkEg9hY3Rvcl90ZW5hbnRfaWQSFWNvdW50ZXJwYXJ0X3RlbmFudF9pZEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("ChZjeHovcGF5ZGF5L2F1ZGl0LnByb3RvEgNjeHoigwkKBUF1ZGl0EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIZCgl0ZW5hbnRfaWQYAiABKAxCBuqCFgIQQBIYCghhY3Rvcl9pZBgIIAEoDEIG6oIWAhBAEhsKCWNhbGxlcl9pZBgXIAEoDEII6oIWBBBAOAESIgoQY2FsbGVyX3RlbmFudF9pZBgYIAEoDEII6oIWBBBAOAESGAoIcHJlc2VuY2UYGSABKAlCBuqCFgI4ARIWCgZyZWFzb24YGiABKAlCBuqCFgI4ARIQCgh0cmFjZV9pZBgJIAEoDBIOCgZhY3Rpb24YCiABKAkSGQoJb2JqZWN0X2lkGAsgASgMQgbqghYCEEASDQoFcGF0Y2gYDCABKAwSOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAEh8KD2FjdG9yX3RlbmFudF9pZBgQIAEoDEIG6oIWAhBAEg0KBXZhbHVlGBEgASgMEicKFWNvdW50ZXJwYXJ0X3RlbmFudF9pZBgSIAEoDEII6oIWBBBAOAESFwoGZG9tYWluGBMgASgNQgfqghYDggEAEg4KBmZpZWxkcxgUIAMoDRIXCgZkaWdlc3QYFSABKAxCB+qCFgOCAQASFQoNZGlnZXN0X2ZpZWxkcxgWIAMoDTr9BMr8FYEDEgaCAQCKAQAaFxIGb2JqZWN0Gg0KCW9iamVjdF9pZBALGigSBXRyYWlsGg0KCXRlbmFudF9pZBACGhAKDGRhdGVfY3JlYXRlZBAPGjgSD2J5X2FjdG9yX3RlbmFudBoTCg9hY3Rvcl90ZW5hbnRfaWQQEBoQCgxkYXRlX2NyZWF0ZWQQDxo9Eg5ieV9jb3VudGVycGFydBoZChVjb3VudGVycGFydF90ZW5hbnRfaWQQEhoQCgxkYXRlX2NyZWF0ZWQQDxopEglieV9kb21haW4aCgoGZG9tYWluEBMaEAoMZGF0ZV9jcmVhdGVkEA8aPxIQYnlfdGVuYW50X2RvbWFpbhoNCgl0ZW5hbnRfaWQQAhoKCgZkb21haW4QExoQCgxkYXRlX2NyZWF0ZWQQDxoqEghieV9hY3RvchoMCghhY3Rvcl9pZBAIGhAKDGRhdGVfY3JlYXRlZBAPGiMSB2J5X3RpbWUaEAoMZGF0ZV9jcmVhdGVkEA8aBgoCaWQQAYq7FvIBCAMysgEKEgoOCgxkYXRlX2NyZWF0ZWQQAQoICgQKAmlkEAEaCwoJb2JqZWN0X2lkGgoKCGFjdG9yX2lkGgsKCXRlbmFudF9pZBoRCg9hY3Rvcl90ZW5hbnRfaWQaFwoVY291bnRlcnBhcnRfdGVuYW50X2lkGggKBmFjdGlvbhoICgZkb21haW4aCgoIdHJhY2VfaWQaCwoJY2FsbGVyX2lkIDIoyAFCDgoMZGF0ZV9jcmVhdGVkQgIKAEgDIjMSCXRlbmFudF9pZBIPYWN0b3JfdGVuYW50X2lkEhVjb3VudGVycGFydF90ZW5hbnRfaWRCJ1ogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2WSAwIIAmIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * Audit is one write that happened, and who made it.
@@ -39,12 +39,16 @@ export const file_cxz_payday_audit: GenFile = /*@__PURE__*/
  * `docs/guide/permissions.md` for what to put there and how reads are narrowed
  * by it.
  *
- * Its own fields are in 8..12, which is where an app's would be. That is not a
- * special rule: `CheckOverlay` derives what payday owns from what payday
+ * Its own fields are in 8..12, which is where an app's would be, and in 16..26,
+ * which were added a column at a time as the trail was asked more of. That is
+ * not a special rule: `CheckOverlay` derives what payday owns from what payday
  * declared, so an `audit.ext.proto` is refused at whichever numbers this file
- * actually uses. What is left for an app here is 16 and up -- and there is less
- * reason than usual to want any, since a column here is a column on the one
- * table that never stops growing.
+ * actually uses -- a number an app took before payday declared it included, on
+ * the day it upgrades. What is left for an app here is 27 and up -- and there
+ * is less reason than usual to want any, since a column here is a column on the
+ * one table that never stops growing, and one the recorder does not know is one
+ * it cannot fill: the trail of an app with one is written a statement a row
+ * rather than at the commit.
  *
  * @generated from message cxz.Audit
  */
@@ -93,6 +97,64 @@ export type Audit = Message<"cxz.Audit"> & {
    * @generated from field: bytes actor_id = 8;
    */
   actorId: Uint8Array;
+
+  /**
+   * The credential holder on a represented call. NULL for a direct call.
+   * These facts do not widen who may read the trail.
+   *
+   * @generated from field: bytes caller_id = 23;
+   */
+  callerId: Uint8Array;
+
+  /**
+   * @generated from field: bytes caller_tenant_id = 24;
+   */
+  callerTenantId: Uint8Array;
+
+  /**
+   * @generated from field: string presence = 25;
+   */
+  presence: string;
+
+  /**
+   * Why the write was made, in the words of whoever asked for it, or of the
+   * layer that knows -- a sentence, `audit.MaxReason` bytes at most. NULL for
+   * a write that said nothing, which is most of them.
+   *
+   * It comes from the context, as `counterpart_tenant_id` does: a layer says
+   * it with `audit.Because`, and a caller in the `payday-reason-bin` header,
+   * which the access interceptor reads on every call and refuses when it is
+   * not text or is too long -- a reason is kept whole or the call does not
+   * happen. It is the same on every line one call writes: an Add that writes
+   * the rows that come with it, an AddMany, and the lines `pd.Record` and
+   * `pd.RecordErased` write for what was done beneath the servers.
+   *
+   * To the archive it is **contents**, with `value` and `patch`: somebody's
+   * words, and nothing can tell who is named in them. So nobody's name
+   * belongs in it, and one that is there anyway stays until the thing the
+   * line is about is forgotten (`trail.Policy.Forget`), which blanks it with
+   * the rest of what the line said -- and not before: there is no taking it
+   * out of one line. It is sealed with them where the archive seals, and kept
+   * at every content level (`audit.content`), since the levels are about how
+   * much of the row a line keeps and this is about the line. The digest
+   * (`digest`) does not cover it, as it covers neither the actor nor the
+   * patch.
+   *
+   * It is not the Event's `reason`, though both say why. An event's is
+   * declared `personal`, so the trail records that one was written and never
+   * what it said, and an app that keeps a past says why there, once, for the
+   * operation. This is for the write that has no event -- a correction, an
+   * operator's fix -- and an app that records an event for a write gives the
+   * reason to the event and not to this as well, or the words it kept off the
+   * trail are on it.
+   *
+   * A column of payday's rather than an app's overlay, which was possible and
+   * did not work: the recorder fills the columns it knows, so an app's was
+   * empty on every line, and the trail has no Patch to fill it later.
+   *
+   * @generated from field: string reason = 26;
+   */
+  reason: string;
 
   /**
    * The trace the request belonged to, empty if it was not traced. Sixteen
@@ -304,11 +366,10 @@ export type Audit = Message<"cxz.Audit"> & {
    *
    * # Zero is a real value, and is defaulted for that reason
    *
-   * A write with no object -- and any row written before this column existed --
-   * reads as `pdid.Unknown`, which no entity may be registered as. It is not a
-   * gap to be filled in: a policy names domains, an unnamed one falls to the
-   * deployment's default, and a row that says nothing about its kind is
-   * correctly one the default decides.
+   * A write with no object reads as `pdid.Unknown`, which no entity may be
+   * registered as. It is not a gap to be filled in: a policy names domains, an
+   * unnamed one falls to the deployment's default, and a row that says nothing
+   * about its kind is correctly one the default decides.
    *
    * So it carries a default, for the reason `counterpart_tenant_id` below gives
    * about itself: the recorder is not the only writer here. An app that records
@@ -364,12 +425,10 @@ export type Audit = Message<"cxz.Audit"> & {
    * microsecond, its `action` and the thing it is about, and of the second,
    * so that a digest copied onto another line is not that line's. The second
    * is the row's. The flags say whether the write sealed the row, so a row
-   * whose seal was taken off is told from a row from before seals. An erase
-   * that took its row keeps the first alone, which says the row went; one that
-   * left it, the row as it stamped it. Version 2 is the same with no flags,
-   * and version 1 the row's half alone, bound to no line; both are still
-   * checked. Empty for a deployment with no key, and for a row written before
-   * this.
+   * whose seal was taken off is told from a row written before its kind was
+   * sealed. An erase that took its row keeps the first alone, which says the
+   * row went; one that left it, the row as it stamped it. Empty for a
+   * deployment with no key.
    *
    * Defaulted, for the reason `domain` gives: the recorder is not the only
    * writer of this table, and a column another writer must fill in is one it
@@ -384,8 +443,7 @@ export type Audit = Message<"cxz.Audit"> & {
    * that wrote it knew them, less what it cleared. So a column a later
    * migration adds is outside every digest made before it, and an old row
    * still matches; a column it covers that a migration rewrote does not,
-   * which is the point. A digest from before payday#115 left a `secret` out,
-   * and says so here.
+   * which is the point.
    *
    * @generated from field: repeated uint32 digest_fields = 22;
    */

@@ -8,9 +8,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/task"
-	"github.com/lesomnus/cxz/internal/ent/tasklink"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	enttask "github.com/lesomnus/cxz/internal/ent/task"
+	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -61,7 +61,7 @@ func (e TaskLinkEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: project.Label}
+		return nil, &NotFoundError{label: entproject.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
 }
@@ -72,7 +72,7 @@ func (e TaskLinkEdges) SourceOrErr() (*Task, error) {
 	if e.Source != nil {
 		return e.Source, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: task.Label}
+		return nil, &NotFoundError{label: enttask.Label}
 	}
 	return nil, &NotLoadedError{edge: "source"}
 }
@@ -83,7 +83,7 @@ func (e TaskLinkEdges) TargetOrErr() (*Task, error) {
 	if e.Target != nil {
 		return e.Target, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: task.Label}
+		return nil, &NotFoundError{label: enttask.Label}
 	}
 	return nil, &NotLoadedError{edge: "target"}
 }
@@ -93,13 +93,13 @@ func (*TaskLink) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case tasklink.FieldKind:
+		case enttasklink.FieldKind:
 			values[i] = new(sql.NullInt64)
-		case tasklink.FieldClientId:
+		case enttasklink.FieldClientId:
 			values[i] = new(sql.NullString)
-		case tasklink.FieldDateUpdated, tasklink.FieldDateErased, tasklink.FieldDateCreated:
+		case enttasklink.FieldDateUpdated, enttasklink.FieldDateErased, enttasklink.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case tasklink.FieldId, tasklink.FieldProjectId, tasklink.FieldSourceId, tasklink.FieldTargetId:
+		case enttasklink.FieldId, enttasklink.FieldProjectId, enttasklink.FieldSourceId, enttasklink.FieldTargetId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -116,56 +116,56 @@ func (_m *TaskLink) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case tasklink.FieldId:
+		case enttasklink.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case tasklink.FieldDateUpdated:
+		case enttasklink.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case tasklink.FieldDateErased:
+		case enttasklink.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case tasklink.FieldDateCreated:
+		case enttasklink.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case tasklink.FieldKind:
+		case enttasklink.FieldKind:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field kind", values[i])
 			} else if value.Valid {
 				_m.Kind = int32(value.Int64)
 			}
-		case tasklink.FieldClientId:
+		case enttasklink.FieldClientId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field client_id", values[i])
 			} else if value.Valid {
 				_m.ClientId = value.String
 			}
-		case tasklink.FieldProjectId:
+		case enttasklink.FieldProjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value != nil {
 				_m.ProjectId = *value
 			}
-		case tasklink.FieldSourceId:
+		case enttasklink.FieldSourceId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field source_id", values[i])
 			} else if value != nil {
 				_m.SourceId = *value
 			}
-		case tasklink.FieldTargetId:
+		case enttasklink.FieldTargetId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field target_id", values[i])
 			} else if value != nil {

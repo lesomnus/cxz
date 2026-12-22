@@ -7,11 +7,9 @@ import (
 	context "context"
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	account "github.com/lesomnus/cxz/internal/ent/account"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +19,12 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entAccount "github.com/lesomnus/cxz/internal/ent/account"
 )
 
 type AccountServiceServer struct {
@@ -34,11 +37,14 @@ type AccountServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewAccountServiceServer(db *ent.Client, opts ...Option) resource.AccountServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return AccountServiceServer{Store: s.Store}
 }
@@ -54,7 +60,7 @@ func AccountNarrow(ctx context.Context, scope Scope, p predicate.Account) (predi
 	ps := make([]predicate.Account, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, account.DateErasedIsNil())
+	ps = append(ps, entAccount.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -74,7 +80,7 @@ func AccountNarrow(ctx context.Context, scope Scope, p predicate.Account) (predi
 	case 1:
 		return ps[0], nil
 	default:
-		return account.And(ps...), nil
+		return entAccount.And(ps...), nil
 	}
 }
 
@@ -98,6 +104,26 @@ func (s AccountServiceServer) image(v *resource.Account) *resource.Account {
 	}
 	out := proto.Clone(v).(*resource.Account)
 	return out
+}
+func (s AccountServiceServer) stamp(ctx context.Context, p predicate.Account) (time.Time, error) {
+	q := s.Db.Account.Query().Where(p).Select(entAccount.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -131,7 +157,7 @@ func (st AccountServiceServer) create(ctx context.Context, req *resource.Account
 	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -139,7 +165,10 @@ func (st AccountServiceServer) create(ctx context.Context, req *resource.Account
 }
 
 func (s AccountServiceServer) Add(ctx context.Context, req *resource.AccountAddRequest) (*resource.Account, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +183,7 @@ func (s AccountServiceServer) Add(ctx context.Context, req *resource.AccountAddR
 	}
 
 	var stored *ent.Account
-	if snapshotOptions(s.Rec, resource.AccountService_Add_FullMethodName).Value {
+	if s.images(resource.AccountService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -180,10 +209,11 @@ func (s AccountServiceServer) Add(ctx context.Context, req *resource.AccountAddR
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.AccountService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.Account",
+		By:     resource.AccountService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -227,17 +257,15 @@ func (s accountAddRuled) Add(ctx context.Context, req *resource.AccountAddReques
 }
 
 func (s AccountServiceServer) Get(ctx context.Context, req *resource.AccountGetRequest) (*resource.Account, error) {
-	p, err := AccountPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AccountPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
 
 	q := s.Db.Account.Query().Where(p)
-	AccountSelectInit(q, req.GetSelect())
+	if err := AccountSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -250,63 +278,74 @@ func (s AccountServiceServer) Get(ctx context.Context, req *resource.AccountGetR
 }
 
 func selectAccountKey(q *ent.AccountQuery) {
-	q.Select(account.FieldId)
+	q.Select(entAccount.FieldId)
 }
 
 func AccountSelectedFields(m *resource.AccountSelect) []string {
 	if m.GetAll() {
-		return account.Columns
+		return entAccount.Columns
 	}
 
-	vs := make([]string, 0, len(account.Columns))
+	vs := make([]string, 0, len(entAccount.Columns))
 	{
-		vs = append(vs, account.FieldId)
+		vs = append(vs, entAccount.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, account.FieldAlias)
+		vs = append(vs, entAccount.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, account.FieldName)
+		vs = append(vs, entAccount.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, account.FieldDesc)
+		vs = append(vs, entAccount.FieldDesc)
 	}
 	if m.GetAgent() {
-		vs = append(vs, account.FieldAgent)
+		vs = append(vs, entAccount.FieldAgent)
 	}
 	if m.GetAuthBackend() {
-		vs = append(vs, account.FieldAuthBackend)
+		vs = append(vs, entAccount.FieldAuthBackend)
 	}
 	if m.GetLoginIdentity() {
-		vs = append(vs, account.FieldLoginIdentity)
+		vs = append(vs, entAccount.FieldLoginIdentity)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, account.FieldDateUpdated)
+		vs = append(vs, entAccount.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, account.FieldDateErased)
+		vs = append(vs, entAccount.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, account.FieldDateCreated)
+		vs = append(vs, entAccount.FieldDateCreated)
 	}
 
 	return vs
 }
 
-func AccountSelect(q *ent.AccountQuery, m *resource.AccountSelect) {
+// AccountSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func AccountSelect(ctx context.Context, scope Scope, q *ent.AccountQuery, m *resource.AccountSelect) error {
 	if !m.GetAll() {
 		fields := AccountSelectedFields(m)
 		q.Select(fields...)
 	}
+	return nil
 }
 
-func AccountSelectInit(q *ent.AccountQuery, m *resource.AccountSelect) {
+// AccountSelectInit is [AccountSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func AccountSelectInit(ctx context.Context, scope Scope, q *ent.AccountQuery, m *resource.AccountSelect) error {
 	if m != nil {
-		AccountSelect(q, m)
+		return AccountSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s AccountServiceServer) Patch(ctx context.Context, req *resource.AccountPatchRequest) (*resource.Account, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(accountOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -353,13 +392,35 @@ func AccountGetKey(ctx context.Context, db *ent.Client, ref *resource.AccountRef
 var accountOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_account_proto, "Account")
 
 var accountPatchColumns = entpatch.Columns{
-	1: account.FieldId, 4: account.FieldAlias, 5: account.FieldName, 6: account.FieldDesc, 8: account.FieldAgent, 9: account.FieldAuthBackend, 10: account.FieldLoginIdentity, 13: account.FieldDateUpdated, 14: account.FieldDateErased, 15: account.FieldDateCreated}
+	1: entAccount.FieldId, 4: entAccount.FieldAlias, 5: entAccount.FieldName, 6: entAccount.FieldDesc, 8: entAccount.FieldAgent, 9: entAccount.FieldAuthBackend, 10: entAccount.FieldLoginIdentity, 13: entAccount.FieldDateUpdated, 14: entAccount.FieldDateErased, 15: entAccount.FieldDateCreated}
 
 func (s AccountServiceServer) Apply(ctx context.Context, req *resource.AccountApplyRequest) (*resource.Account, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.AccountService_Apply_FullMethodName)
+}
+
+func (s AccountServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.AccountRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return AccountGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := AccountPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Account.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Account not found")
+		}
+		return z, err
+	}
+	return v, nil
 }
 
 func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRef, doc *patchpb.Patch, by string) (*resource.Account, error) {
@@ -373,6 +434,14 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, accountPatchColumns, s.Db.Dialect())
@@ -383,7 +452,7 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -392,19 +461,19 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 	st := s
 	st.Db = tx.Db
 
-	k, err := AccountGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &resource.AccountRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, account.IdEQ(k))
+	p, err := s.narrow(ctx, entAccount.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.Account
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -439,7 +508,11 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -473,7 +546,8 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Account",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -490,16 +564,15 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 }
 
 func (s AccountServiceServer) Erase(ctx context.Context, req *resource.AccountRef) (*resource.AccountEraseResponse, error) {
-	p, err := AccountPick(req)
-	if err != nil {
-		return nil, err
+	if s.admission != nil {
+		ctx = request(ctx, req)
 	}
-	p, err = s.narrow(ctx, p)
+	p, err := AccountPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -510,14 +583,14 @@ func (s AccountServiceServer) Erase(ctx context.Context, req *resource.AccountRe
 
 	var k any
 	var previous *resource.Account
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.AccountService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.AccountService_Erase_FullMethodName)
 		var v *ent.Account
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Account.Query().Where(p).Select(account.FieldId).Only(ctx)
+			v, err = st.Db.Account.Query().Where(p).Select(entAccount.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -530,19 +603,24 @@ func (s AccountServiceServer) Erase(ctx context.Context, req *resource.AccountRe
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = account.And(p, account.IdEQ(v.Id))
+		p = entAccount.And(p, entAccount.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Account.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Account",
 			By:       resource.AccountService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -574,7 +652,7 @@ func AccountPick(req *resource.AccountRef) (predicate.Account, error) {
 		return nil, err
 	}
 
-	return account.And(account.DateErasedIsNil(), p), nil
+	return entAccount.And(entAccount.DateErasedIsNil(), p), nil
 }
 
 func pickAccount(req *resource.AccountRef) (predicate.Account, error) {
@@ -583,13 +661,25 @@ func pickAccount(req *resource.AccountRef) (predicate.Account, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return account.IdEQ(v), nil
+			return entAccount.IdEQ(v), nil
 		}
 	case resource.AccountRef_Alias_case:
-		return account.AliasEQ(req.GetAlias()), nil
+		return entAccount.AliasEQ(req.GetAlias()), nil
 	case resource.AccountRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Account")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AccountPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Account is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AccountPickWithin(ctx context.Context, scope Scope, req *resource.AccountRef) (predicate.Account, error) {
+	p, err := AccountPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AccountNarrow(ctx, scope, p)
 }

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/skillactivation"
+	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -127,7 +127,7 @@ func (_u *SkillActivationUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(skillactivation.Table, skillactivation.Columns, sqlgraph.NewFieldSpec(skillactivation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entskillactivation.Table, entskillactivation.Columns, sqlgraph.NewFieldSpec(entskillactivation.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -136,33 +136,33 @@ func (_u *SkillActivationUpdate) sqlSave(ctx context.Context) (_node int, err er
 		}
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
-		_spec.SetField(skillactivation.FieldEnabled, field.TypeBool, value)
+		_spec.SetField(entskillactivation.FieldEnabled, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skillactivation.FieldEnabled); ok {
-		_spec.SetField(skillactivation.FieldEnabled, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entskillactivation.FieldEnabled); ok {
+		_spec.SetField(entskillactivation.FieldEnabled, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(skillactivation.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skillactivation.FieldDateUpdated); ok {
-		_spec.SetField(skillactivation.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskillactivation.FieldDateUpdated); ok {
+		_spec.SetField(entskillactivation.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(skillactivation.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skillactivation.FieldDateErased); ok {
-		_spec.SetField(skillactivation.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskillactivation.FieldDateErased); ok {
+		_spec.SetField(entskillactivation.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(skillactivation.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entskillactivation.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(skillactivation.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entskillactivation.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{skillactivation.Label}
+			err = &NotFoundError{entskillactivation.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -292,7 +292,7 @@ func (_u *SkillActivationUpdateOne) sqlSave(ctx context.Context) (_node *SkillAc
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(skillactivation.Table, skillactivation.Columns, sqlgraph.NewFieldSpec(skillactivation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entskillactivation.Table, entskillactivation.Columns, sqlgraph.NewFieldSpec(entskillactivation.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "SkillActivation.id" for update`)}
@@ -300,12 +300,12 @@ func (_u *SkillActivationUpdateOne) sqlSave(ctx context.Context) (_node *SkillAc
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, skillactivation.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entskillactivation.FieldId)
 		for _, f := range fields {
-			if !skillactivation.ValidColumn(f) {
+			if !entskillactivation.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != skillactivation.FieldId {
+			if f != entskillactivation.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -318,28 +318,28 @@ func (_u *SkillActivationUpdateOne) sqlSave(ctx context.Context) (_node *SkillAc
 		}
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
-		_spec.SetField(skillactivation.FieldEnabled, field.TypeBool, value)
+		_spec.SetField(entskillactivation.FieldEnabled, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skillactivation.FieldEnabled); ok {
-		_spec.SetField(skillactivation.FieldEnabled, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entskillactivation.FieldEnabled); ok {
+		_spec.SetField(entskillactivation.FieldEnabled, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(skillactivation.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skillactivation.FieldDateUpdated); ok {
-		_spec.SetField(skillactivation.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskillactivation.FieldDateUpdated); ok {
+		_spec.SetField(entskillactivation.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(skillactivation.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(skillactivation.FieldDateErased); ok {
-		_spec.SetField(skillactivation.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entskillactivation.FieldDateErased); ok {
+		_spec.SetField(entskillactivation.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(skillactivation.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entskillactivation.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(skillactivation.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entskillactivation.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &SkillActivation{config: _u.config}
@@ -347,7 +347,7 @@ func (_u *SkillActivationUpdateOne) sqlSave(ctx context.Context) (_node *SkillAc
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{skillactivation.Label}
+			err = &NotFoundError{entskillactivation.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

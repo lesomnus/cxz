@@ -6,9 +6,12 @@ package bare
 import (
 	context "context"
 	ent "github.com/lesomnus/cxz/internal/ent"
-	outbox "github.com/lesomnus/cxz/internal/ent/outbox"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
 	resource "github.com/lesomnus/cxz/resource"
+)
+
+import (
+	entOutbox "github.com/lesomnus/cxz/internal/ent/outbox"
 )
 
 type OutboxServiceServer struct {
@@ -21,11 +24,14 @@ type OutboxServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewOutboxServiceServer(db *ent.Client, opts ...Option) resource.OutboxServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return OutboxServiceServer{Store: s.Store}
 }
@@ -57,7 +63,7 @@ func OutboxNarrow(ctx context.Context, scope Scope, p predicate.Outbox) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return outbox.And(ps...), nil
+		return entOutbox.And(ps...), nil
 	}
 }
 

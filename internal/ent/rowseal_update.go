@@ -9,7 +9,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
-	"github.com/lesomnus/cxz/internal/ent/rowseal"
+	entrowseal "github.com/lesomnus/cxz/internal/ent/rowseal"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
@@ -107,7 +107,7 @@ func (_u *RowSealUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *RowSea
 }
 
 func (_u *RowSealUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(rowseal.Table, rowseal.Columns, sqlgraph.NewFieldSpec(rowseal.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entrowseal.Table, entrowseal.Columns, sqlgraph.NewFieldSpec(entrowseal.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -116,35 +116,35 @@ func (_u *RowSealUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(rowseal.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entrowseal.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(rowseal.FieldTenantId); ok {
-		_spec.SetField(rowseal.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entrowseal.FieldTenantId); ok {
+		_spec.SetField(entrowseal.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Sum(); ok {
-		_spec.SetField(rowseal.FieldSum, field.TypeBytes, value)
+		_spec.SetField(entrowseal.FieldSum, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(rowseal.FieldSum); ok {
-		_spec.SetField(rowseal.FieldSum, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entrowseal.FieldSum); ok {
+		_spec.SetField(entrowseal.FieldSum, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.GetFields(); ok {
-		_spec.SetField(rowseal.FieldFields, field.TypeJson, value)
+		_spec.SetField(entrowseal.FieldFields, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(rowseal.FieldFields); ok {
-		_spec.SetField(rowseal.FieldFields, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrowseal.FieldFields); ok {
+		_spec.SetField(entrowseal.FieldFields, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedFields(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, rowseal.FieldFields, value)
+			sqljson.Append(u, entrowseal.FieldFields, value)
 		})
 	}
 	if _u.mutation.FieldsCleared() {
-		_spec.ClearField(rowseal.FieldFields, field.TypeJson)
+		_spec.ClearField(entrowseal.FieldFields, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{rowseal.Label}
+			err = &NotFoundError{entrowseal.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -253,7 +253,7 @@ func (_u *RowSealUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Row
 }
 
 func (_u *RowSealUpdateOne) sqlSave(ctx context.Context) (_node *RowSeal, err error) {
-	_spec := sqlgraph.NewUpdateSpec(rowseal.Table, rowseal.Columns, sqlgraph.NewFieldSpec(rowseal.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entrowseal.Table, entrowseal.Columns, sqlgraph.NewFieldSpec(entrowseal.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "RowSeal.id" for update`)}
@@ -261,12 +261,12 @@ func (_u *RowSealUpdateOne) sqlSave(ctx context.Context) (_node *RowSeal, err er
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, rowseal.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entrowseal.FieldId)
 		for _, f := range fields {
-			if !rowseal.ValidColumn(f) {
+			if !entrowseal.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != rowseal.FieldId {
+			if f != entrowseal.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -279,30 +279,30 @@ func (_u *RowSealUpdateOne) sqlSave(ctx context.Context) (_node *RowSeal, err er
 		}
 	}
 	if value, ok := _u.mutation.TenantId(); ok {
-		_spec.SetField(rowseal.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entrowseal.FieldTenantId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(rowseal.FieldTenantId); ok {
-		_spec.SetField(rowseal.FieldTenantId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entrowseal.FieldTenantId); ok {
+		_spec.SetField(entrowseal.FieldTenantId, field.TypeUuid, e)
 	}
 	if value, ok := _u.mutation.Sum(); ok {
-		_spec.SetField(rowseal.FieldSum, field.TypeBytes, value)
+		_spec.SetField(entrowseal.FieldSum, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(rowseal.FieldSum); ok {
-		_spec.SetField(rowseal.FieldSum, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entrowseal.FieldSum); ok {
+		_spec.SetField(entrowseal.FieldSum, field.TypeBytes, e)
 	}
 	if value, ok := _u.mutation.GetFields(); ok {
-		_spec.SetField(rowseal.FieldFields, field.TypeJson, value)
+		_spec.SetField(entrowseal.FieldFields, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(rowseal.FieldFields); ok {
-		_spec.SetField(rowseal.FieldFields, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrowseal.FieldFields); ok {
+		_spec.SetField(entrowseal.FieldFields, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedFields(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, rowseal.FieldFields, value)
+			sqljson.Append(u, entrowseal.FieldFields, value)
 		})
 	}
 	if _u.mutation.FieldsCleared() {
-		_spec.ClearField(rowseal.FieldFields, field.TypeJson)
+		_spec.ClearField(entrowseal.FieldFields, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &RowSeal{config: _u.config}
@@ -310,7 +310,7 @@ func (_u *RowSealUpdateOne) sqlSave(ctx context.Context) (_node *RowSeal, err er
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{rowseal.Label}
+			err = &NotFoundError{entrowseal.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

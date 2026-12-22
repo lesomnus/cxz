@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/internal/taskmcp"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -305,6 +306,61 @@ func errorOf(v *mcp.CallToolResult) error {
 		}
 	}
 	return status.Error(codes.Unknown, "tool error")
+}
+
+// A watch names its link by reference and is held to the project it was asked
+// in, though payday's watch takes no condition beside the reference: the link's
+// own project follows it, and another project's finds nothing.
+func TestTaskLinkWatchByReferenceStaysInItsProject(t *testing.T) {
+	f, stack, _ := taskStack(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	conn := taskConn(t, stack)
+	tasks := resource.NewTaskServiceClient(conn)
+	links := resource.NewTaskLinkServiceClient(conn)
+	project := projectRef(f.p.Id)
+	var ends []*resource.TaskRef
+	for _, key := range []string{"watch-a", "watch-b"} {
+		v, err := tasks.Add(ctx, resource.TaskAddRequest_builder{Project: project, ClientId: key, Name: key, Alias: key}.Build())
+		if err != nil {
+			t.Fatal(err)
+		}
+		ends = append(ends, resource.TaskRef_builder{Id: v.GetId(), Project: project}.Build())
+	}
+	v, err := links.Add(ctx, resource.TaskLinkAddRequest_builder{Project: project, Source: ends[0], Target: ends[1], Kind: resource.TaskLinkKind_TASK_LINK_KIND_BLOCKS}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	watch := func(in *resource.ProjectRef) (*resource.TaskLinkWatchResponse, grpc.ServerStreamingClient[resource.TaskLinkWatchResponse], error) {
+		stream, err := links.Watch(ctx, resource.TaskLinkWatchRequest_builder{Project: in, Filters: []*resource.TaskLinkFilter{
+			resource.TaskLinkFilter_builder{Ref: resource.TaskLinkRef_builder{Id: v.GetId()}.Build()}.Build(),
+		}}.Build())
+		if err != nil {
+			t.Fatal(err)
+		}
+		first, err := stream.Recv()
+		return first, stream, err
+	}
+
+	first, stream, err := watch(project)
+	if err != nil || len(first.GetItems()) != 1 || !bytes.Equal(first.GetItems()[0].GetId(), v.GetId()) {
+		t.Fatalf("watch in the link's project: %v %v", first, err)
+	}
+	if _, err := links.Erase(ctx, resource.TaskLinkRef_builder{Id: v.GetId(), Project: project}.Build()); err != nil {
+		t.Fatal(err)
+	}
+	gone, err := stream.Recv()
+	if err != nil || len(gone.GetItems()) != 1 || gone.GetItems()[0].HasValue() {
+		t.Fatalf("watch after the link was removed: %v %v", gone, err)
+	}
+
+	v, err = links.Add(ctx, resource.TaskLinkAddRequest_builder{Project: project, Source: ends[0], Target: ends[1], Kind: resource.TaskLinkKind_TASK_LINK_KIND_BLOCKS}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first, _, err := watch(projectRef("other-project")); status.Code(err) != codes.NotFound {
+		t.Fatalf("watch in another project: %v %v", first, err)
+	}
 }
 
 // Two sessions adding opposite edges at the same moment is the case the layer

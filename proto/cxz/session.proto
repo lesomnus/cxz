@@ -31,7 +31,7 @@ message Session {
   Account account = 18 [(orm.edge) = {immutable: true}];
   AuthBinding auth_binding = 19 [(orm.edge) = {immutable: true}];
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
     indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]
   };
   option (payday.entity) = {

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -113,7 +113,7 @@ func (_u *AuthBindingUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(authbinding.Table, authbinding.Columns, sqlgraph.NewFieldSpec(authbinding.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entauthbinding.Table, entauthbinding.Columns, sqlgraph.NewFieldSpec(entauthbinding.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -122,27 +122,27 @@ func (_u *AuthBindingUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		}
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(authbinding.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(authbinding.FieldDateUpdated); ok {
-		_spec.SetField(authbinding.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entauthbinding.FieldDateUpdated); ok {
+		_spec.SetField(entauthbinding.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(authbinding.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(authbinding.FieldDateErased); ok {
-		_spec.SetField(authbinding.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entauthbinding.FieldDateErased); ok {
+		_spec.SetField(entauthbinding.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(authbinding.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entauthbinding.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(authbinding.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entauthbinding.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{authbinding.Label}
+			err = &NotFoundError{entauthbinding.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -258,7 +258,7 @@ func (_u *AuthBindingUpdateOne) sqlSave(ctx context.Context) (_node *AuthBinding
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(authbinding.Table, authbinding.Columns, sqlgraph.NewFieldSpec(authbinding.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entauthbinding.Table, entauthbinding.Columns, sqlgraph.NewFieldSpec(entauthbinding.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "AuthBinding.id" for update`)}
@@ -266,12 +266,12 @@ func (_u *AuthBindingUpdateOne) sqlSave(ctx context.Context) (_node *AuthBinding
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, authbinding.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entauthbinding.FieldId)
 		for _, f := range fields {
-			if !authbinding.ValidColumn(f) {
+			if !entauthbinding.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != authbinding.FieldId {
+			if f != entauthbinding.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -284,22 +284,22 @@ func (_u *AuthBindingUpdateOne) sqlSave(ctx context.Context) (_node *AuthBinding
 		}
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(authbinding.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(authbinding.FieldDateUpdated); ok {
-		_spec.SetField(authbinding.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entauthbinding.FieldDateUpdated); ok {
+		_spec.SetField(entauthbinding.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(authbinding.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entauthbinding.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(authbinding.FieldDateErased); ok {
-		_spec.SetField(authbinding.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entauthbinding.FieldDateErased); ok {
+		_spec.SetField(entauthbinding.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(authbinding.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entauthbinding.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(authbinding.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entauthbinding.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &AuthBinding{config: _u.config}
@@ -307,7 +307,7 @@ func (_u *AuthBindingUpdateOne) sqlSave(ctx context.Context) (_node *AuthBinding
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{authbinding.Label}
+			err = &NotFoundError{entauthbinding.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

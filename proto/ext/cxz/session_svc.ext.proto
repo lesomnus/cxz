@@ -4,6 +4,7 @@ import "cxz/installation.proto";
 import "cxz/session.proto";
 import "cxz/account_svc.g.proto";
 import "google/protobuf/timestamp.proto";
+import "payday.proto";
 option go_package = "github.com/lesomnus/cxz/resource";
 
 message SessionWatchResponse {
@@ -98,6 +99,8 @@ message SessionReadState {
 }
 
 message SessionNotification {
+  option (payday.notification) = {};
+
   string runtime_id = 1 [features.field_presence = IMPLICIT];
   string generation = 2 [features.field_presence = IMPLICIT];
   uint64 seq = 3 [features.field_presence = IMPLICIT];

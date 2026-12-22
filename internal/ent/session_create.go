@@ -9,10 +9,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/session"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -268,11 +268,11 @@ func (_c *SessionCreate) sqlSave(ctx context.Context) (*Session, error) {
 func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Session{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(session.Table, sqlgraph.NewFieldSpec(session.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsession.Table, sqlgraph.NewFieldSpec(entsession.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Session{config: _c.config}
-		_spec.Returning = session.Columns
+		_spec.Returning = entsession.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -287,65 +287,65 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(session.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsession.FieldAlias, field.TypeString, value)
 		_node.Alias = &value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(session.FieldName, field.TypeString, value)
+		_spec.SetField(entsession.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(session.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsession.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Agent(); ok {
-		_spec.SetField(session.FieldAgent, field.TypeString, value)
+		_spec.SetField(entsession.FieldAgent, field.TypeString, value)
 		_node.Agent = value
 	}
 	if value, ok := _c.mutation.Model(); ok {
-		_spec.SetField(session.FieldModel, field.TypeString, value)
+		_spec.SetField(entsession.FieldModel, field.TypeString, value)
 		_node.Model = value
 	}
 	if value, ok := _c.mutation.RuntimeId(); ok {
-		_spec.SetField(session.FieldRuntimeId, field.TypeString, value)
+		_spec.SetField(entsession.FieldRuntimeId, field.TypeString, value)
 		_node.RuntimeId = value
 	}
 	if value, ok := _c.mutation.ClientId(); ok {
-		_spec.SetField(session.FieldClientId, field.TypeString, value)
+		_spec.SetField(entsession.FieldClientId, field.TypeString, value)
 		_node.ClientId = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(session.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(session.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(session.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsession.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		vv, err := session.ValueScanner.Status.Value(value)
+		vv, err := entsession.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(session.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entsession.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
 	}
 	if nodes := _c.mutation.ProjectIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   session.ProjectTable,
-			Columns: []string{session.ProjectColumn},
+			Table:   entsession.ProjectTable,
+			Columns: []string{entsession.ProjectColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -358,11 +358,11 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec, error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   session.AccountTable,
-			Columns: []string{session.AccountColumn},
+			Table:   entsession.AccountTable,
+			Columns: []string{entsession.AccountColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(account.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entaccount.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -375,11 +375,11 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec, error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   session.AuthBindingTable,
-			Columns: []string{session.AuthBindingColumn},
+			Table:   entsession.AuthBindingTable,
+			Columns: []string{entsession.AuthBindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(authbinding.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entauthbinding.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

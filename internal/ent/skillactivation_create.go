@@ -9,10 +9,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/project"
-	"github.com/lesomnus/cxz/internal/ent/session"
-	"github.com/lesomnus/cxz/internal/ent/skill"
-	"github.com/lesomnus/cxz/internal/ent/skillactivation"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
+	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -203,11 +203,11 @@ func (_c *SkillActivationCreate) sqlSave(ctx context.Context) (*SkillActivation,
 func (_c *SkillActivationCreate) createSpec() (*SkillActivation, *sqlgraph.CreateSpec) {
 	var (
 		_node = &SkillActivation{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(skillactivation.Table, sqlgraph.NewFieldSpec(skillactivation.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entskillactivation.Table, sqlgraph.NewFieldSpec(entskillactivation.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &SkillActivation{config: _c.config}
-		_spec.Returning = skillactivation.Columns
+		_spec.Returning = entskillactivation.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -222,30 +222,30 @@ func (_c *SkillActivationCreate) createSpec() (*SkillActivation, *sqlgraph.Creat
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Enabled(); ok {
-		_spec.SetField(skillactivation.FieldEnabled, field.TypeBool, value)
+		_spec.SetField(entskillactivation.FieldEnabled, field.TypeBool, value)
 		_node.Enabled = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(skillactivation.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(skillactivation.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(skillactivation.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entskillactivation.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.SkillIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   skillactivation.SkillTable,
-			Columns: []string{skillactivation.SkillColumn},
+			Table:   entskillactivation.SkillTable,
+			Columns: []string{entskillactivation.SkillColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(skill.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -258,11 +258,11 @@ func (_c *SkillActivationCreate) createSpec() (*SkillActivation, *sqlgraph.Creat
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   skillactivation.ProjectTable,
-			Columns: []string{skillactivation.ProjectColumn},
+			Table:   entskillactivation.ProjectTable,
+			Columns: []string{entskillactivation.ProjectColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(project.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproject.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -275,11 +275,11 @@ func (_c *SkillActivationCreate) createSpec() (*SkillActivation, *sqlgraph.Creat
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   skillactivation.SessionTable,
-			Columns: []string{skillactivation.SessionColumn},
+			Table:   entskillactivation.SessionTable,
+			Columns: []string{entskillactivation.SessionColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(session.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsession.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

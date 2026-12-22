@@ -8,12 +8,8 @@ import (
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	project "github.com/lesomnus/cxz/internal/ent/project"
-	task "github.com/lesomnus/cxz/internal/ent/task"
-	tasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -24,7 +20,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entTaskLink "github.com/lesomnus/cxz/internal/ent/tasklink"
 )
 
 type TaskLinkServiceServer struct {
@@ -37,11 +38,14 @@ type TaskLinkServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewTaskLinkServiceServer(db *ent.Client, opts ...Option) resource.TaskLinkServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return TaskLinkServiceServer{Store: s.Store}
 }
@@ -57,7 +61,7 @@ func TaskLinkNarrow(ctx context.Context, scope Scope, p predicate.TaskLink) (pre
 	ps := make([]predicate.TaskLink, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, tasklink.DateErasedIsNil())
+	ps = append(ps, entTaskLink.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -77,7 +81,7 @@ func TaskLinkNarrow(ctx context.Context, scope Scope, p predicate.TaskLink) (pre
 	case 1:
 		return ps[0], nil
 	default:
-		return tasklink.And(ps...), nil
+		return entTaskLink.And(ps...), nil
 	}
 }
 
@@ -145,6 +149,26 @@ func (s TaskLinkServiceServer) image(v *resource.TaskLink) *resource.TaskLink {
 	}
 	return out
 }
+func (s TaskLinkServiceServer) stamp(ctx context.Context, p predicate.TaskLink) (time.Time, error) {
+	q := s.Db.TaskLink.Query().Where(p).Select(entTaskLink.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
+}
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
 // and what the answer says about its edges. Add and AddMany both write
@@ -167,7 +191,7 @@ func (st TaskLinkServiceServer) create(ctx context.Context, req *resource.TaskLi
 	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -201,7 +225,10 @@ func (st TaskLinkServiceServer) create(ctx context.Context, req *resource.TaskLi
 }
 
 func (s TaskLinkServiceServer) Add(ctx context.Context, req *resource.TaskLinkAddRequest) (*resource.TaskLink, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +243,7 @@ func (s TaskLinkServiceServer) Add(ctx context.Context, req *resource.TaskLinkAd
 	}
 
 	var stored *ent.TaskLink
-	if snapshotOptions(s.Rec, resource.TaskLinkService_Add_FullMethodName).Value {
+	if s.images(resource.TaskLinkService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -242,10 +269,11 @@ func (s TaskLinkServiceServer) Add(ctx context.Context, req *resource.TaskLinkAd
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.TaskLinkService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.TaskLink",
+		By:     resource.TaskLinkService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -289,17 +317,15 @@ func (s taskLinkAddRuled) Add(ctx context.Context, req *resource.TaskLinkAddRequ
 }
 
 func (s TaskLinkServiceServer) Get(ctx context.Context, req *resource.TaskLinkGetRequest) (*resource.TaskLink, error) {
-	p, err := TaskLinkPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TaskLinkPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
 
 	q := s.Db.TaskLink.Query().Where(p)
-	TaskLinkSelectInit(q, req.GetSelect())
+	if err := TaskLinkSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -312,69 +338,107 @@ func (s TaskLinkServiceServer) Get(ctx context.Context, req *resource.TaskLinkGe
 }
 
 func selectTaskLinkKey(q *ent.TaskLinkQuery) {
-	q.Select(tasklink.FieldId)
+	q.Select(entTaskLink.FieldId)
 }
 
 func TaskLinkSelectedFields(m *resource.TaskLinkSelect) []string {
 	if m.GetAll() {
-		return tasklink.Columns
+		return entTaskLink.Columns
 	}
 
-	vs := make([]string, 0, len(tasklink.Columns))
+	vs := make([]string, 0, len(entTaskLink.Columns))
 	{
-		vs = append(vs, tasklink.FieldId)
+		vs = append(vs, entTaskLink.FieldId)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, tasklink.FieldDateUpdated)
+		vs = append(vs, entTaskLink.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, tasklink.FieldDateErased)
+		vs = append(vs, entTaskLink.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, tasklink.FieldDateCreated)
+		vs = append(vs, entTaskLink.FieldDateCreated)
 	}
 	if m.GetKind() {
-		vs = append(vs, tasklink.FieldKind)
+		vs = append(vs, entTaskLink.FieldKind)
 	}
 	if m.GetClientId() {
-		vs = append(vs, tasklink.FieldClientId)
+		vs = append(vs, entTaskLink.FieldClientId)
 	}
 
 	return vs
 }
 
-func TaskLinkSelect(q *ent.TaskLinkQuery, m *resource.TaskLinkSelect) {
+// TaskLinkSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func TaskLinkSelect(ctx context.Context, scope Scope, q *ent.TaskLinkQuery, m *resource.TaskLinkSelect) error {
 	if !m.GetAll() {
 		fields := TaskLinkSelectedFields(m)
 		q.Select(fields...)
 	}
 	if m.HasProject() {
+		p, err := ProjectNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithProject(func(q *ent.ProjectQuery) {
-			q.Where(project.DateErasedIsNil())
-			ProjectSelect(q, m.GetProject())
+			if p != nil {
+				q.Where(p)
+			}
+			err = ProjectSelect(ctx, scope, q, m.GetProject())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasSource() {
+		p, err := TaskNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithSource(func(q *ent.TaskQuery) {
-			q.Where(task.DateErasedIsNil())
-			TaskSelect(q, m.GetSource())
+			if p != nil {
+				q.Where(p)
+			}
+			err = TaskSelect(ctx, scope, q, m.GetSource())
 		})
+		if err != nil {
+			return err
+		}
 	}
 	if m.HasTarget() {
+		p, err := TaskNarrow(ctx, scope, nil)
+		if err != nil {
+			return err
+		}
 		q.WithTarget(func(q *ent.TaskQuery) {
-			q.Where(task.DateErasedIsNil())
-			TaskSelect(q, m.GetTarget())
+			if p != nil {
+				q.Where(p)
+			}
+			err = TaskSelect(ctx, scope, q, m.GetTarget())
 		})
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
-func TaskLinkSelectInit(q *ent.TaskLinkQuery, m *resource.TaskLinkSelect) {
+// TaskLinkSelectInit is [TaskLinkSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func TaskLinkSelectInit(ctx context.Context, scope Scope, q *ent.TaskLinkQuery, m *resource.TaskLinkSelect) error {
 	if m != nil {
-		TaskLinkSelect(q, m)
+		return TaskLinkSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s TaskLinkServiceServer) Patch(ctx context.Context, req *resource.TaskLinkPatchRequest) (*resource.TaskLink, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(taskLinkOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -421,13 +485,35 @@ func TaskLinkGetKey(ctx context.Context, db *ent.Client, ref *resource.TaskLinkR
 var taskLinkOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_task_link_proto, "TaskLink")
 
 var taskLinkPatchColumns = entpatch.Columns{
-	1: tasklink.FieldId, 13: tasklink.FieldDateUpdated, 14: tasklink.FieldDateErased, 15: tasklink.FieldDateCreated, 8: tasklink.ProjectColumn, 9: tasklink.SourceColumn, 10: tasklink.TargetColumn, 11: tasklink.FieldKind, 16: tasklink.FieldClientId}
+	1: entTaskLink.FieldId, 13: entTaskLink.FieldDateUpdated, 14: entTaskLink.FieldDateErased, 15: entTaskLink.FieldDateCreated, 8: entTaskLink.ProjectColumn, 9: entTaskLink.SourceColumn, 10: entTaskLink.TargetColumn, 11: entTaskLink.FieldKind, 16: entTaskLink.FieldClientId}
 
 func (s TaskLinkServiceServer) Apply(ctx context.Context, req *resource.TaskLinkApplyRequest) (*resource.TaskLink, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	if !req.HasPatch() {
 		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
 	}
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.TaskLinkService_Apply_FullMethodName)
+}
+
+func (s TaskLinkServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.TaskLinkRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return TaskLinkGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := TaskLinkPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.TaskLink.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "TaskLink not found")
+		}
+		return z, err
+	}
+	return v, nil
 }
 
 func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLinkRef, doc *patchpb.Patch, by string) (*resource.TaskLink, error) {
@@ -441,6 +527,14 @@ func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLink
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 14, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, taskLinkPatchColumns, s.Db.Dialect())
@@ -451,7 +545,7 @@ func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLink
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -460,19 +554,19 @@ func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLink
 	st := s
 	st.Db = tx.Db
 
-	k, err := TaskLinkGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &resource.TaskLinkRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, tasklink.IdEQ(k))
+	p, err := s.narrow(ctx, entTaskLink.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.TaskLink
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -507,7 +601,11 @@ func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLink
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -541,7 +639,8 @@ func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLink
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.TaskLink",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -558,16 +657,15 @@ func (s TaskLinkServiceServer) apply(ctx context.Context, ref *resource.TaskLink
 }
 
 func (s TaskLinkServiceServer) Erase(ctx context.Context, req *resource.TaskLinkRef) (*resource.TaskLinkEraseResponse, error) {
-	p, err := TaskLinkPick(req)
-	if err != nil {
-		return nil, err
+	if s.admission != nil {
+		ctx = request(ctx, req)
 	}
-	p, err = s.narrow(ctx, p)
+	p, err := TaskLinkPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -578,14 +676,14 @@ func (s TaskLinkServiceServer) Erase(ctx context.Context, req *resource.TaskLink
 
 	var k any
 	var previous *resource.TaskLink
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.TaskLinkService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.TaskLinkService_Erase_FullMethodName)
 		var v *ent.TaskLink
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.TaskLink.Query().Where(p).Select(tasklink.FieldId).Only(ctx)
+			v, err = st.Db.TaskLink.Query().Where(p).Select(entTaskLink.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -598,19 +696,24 @@ func (s TaskLinkServiceServer) Erase(ctx context.Context, req *resource.TaskLink
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = tasklink.And(p, tasklink.IdEQ(v.Id))
+		p = entTaskLink.And(p, entTaskLink.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.TaskLink.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.TaskLink",
 			By:       resource.TaskLinkService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -642,7 +745,7 @@ func TaskLinkPick(req *resource.TaskLinkRef) (predicate.TaskLink, error) {
 		return nil, err
 	}
 
-	return tasklink.And(tasklink.DateErasedIsNil(), p), nil
+	return entTaskLink.And(entTaskLink.DateErasedIsNil(), p), nil
 }
 
 func pickTaskLink(req *resource.TaskLinkRef) (predicate.TaskLink, error) {
@@ -651,13 +754,25 @@ func pickTaskLink(req *resource.TaskLinkRef) (predicate.TaskLink, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return tasklink.IdEQ(v), nil
+			return entTaskLink.IdEQ(v), nil
 		}
 	case resource.TaskLinkRef_ClientId_case:
-		return tasklink.ClientIdEQ(req.GetClientId()), nil
+		return entTaskLink.ClientIdEQ(req.GetClientId()), nil
 	case resource.TaskLinkRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: TaskLink")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// TaskLinkPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a TaskLink is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func TaskLinkPickWithin(ctx context.Context, scope Scope, req *resource.TaskLinkRef) (predicate.TaskLink, error) {
+	p, err := TaskLinkPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return TaskLinkNarrow(ctx, scope, p)
 }

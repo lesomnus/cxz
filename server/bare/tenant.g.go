@@ -8,10 +8,8 @@ import (
 	errors "errors"
 	ent "github.com/lesomnus/cxz/internal/ent"
 	predicate "github.com/lesomnus/cxz/internal/ent/predicate"
-	tenant "github.com/lesomnus/cxz/internal/ent/tenant"
 	resource "github.com/lesomnus/cxz/resource"
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
-	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +19,12 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entTenant "github.com/lesomnus/cxz/internal/ent/tenant"
 )
 
 type TenantServiceServer struct {
@@ -34,11 +37,14 @@ type TenantServiceServer struct {
 //
 // It takes the options of [Server] so that what is built here can be told
 // where to report its writes and what it may see. Built without them, it
-// reports nowhere and sees everything.
+// reports nowhere and sees everything. An invalid option panics; use NewServer
+// to handle configuration errors before constructing individual services.
 func NewTenantServiceServer(db *ent.Client, opts ...Option) resource.TenantServiceServer {
 	s := Server{Store: Store{Db: db}}
 	for _, opt := range opts {
-		opt(&s)
+		if err := opt(&s); err != nil {
+			panic(err)
+		}
 	}
 	return TenantServiceServer{Store: s.Store}
 }
@@ -70,7 +76,7 @@ func TenantNarrow(ctx context.Context, scope Scope, p predicate.Tenant) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return tenant.And(ps...), nil
+		return entTenant.And(ps...), nil
 	}
 }
 
@@ -94,6 +100,26 @@ func (s TenantServiceServer) image(v *resource.Tenant) *resource.Tenant {
 	}
 	out := proto.Clone(v).(*resource.Tenant)
 	return out
+}
+func (s TenantServiceServer) stamp(ctx context.Context, p predicate.Tenant) (time.Time, error) {
+	q := s.Db.Tenant.Query().Where(p).Select(entTenant.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -123,7 +149,7 @@ func (st TenantServiceServer) create(ctx context.Context, req *resource.TenantAd
 	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
-		q.SetDateCreated(req.GetDateCreated().AsTime())
+		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
 	} else {
 		q.SetDateCreated(st.now())
 	}
@@ -131,7 +157,10 @@ func (st TenantServiceServer) create(ctx context.Context, req *resource.TenantAd
 }
 
 func (s TenantServiceServer) Add(ctx context.Context, req *resource.TenantAddRequest) (*resource.Tenant, error) {
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +175,7 @@ func (s TenantServiceServer) Add(ctx context.Context, req *resource.TenantAddReq
 	}
 
 	var stored *ent.Tenant
-	if snapshotOptions(s.Rec, resource.TenantService_Add_FullMethodName).Value {
+	if s.images(resource.TenantService_Add_FullMethodName).Value {
 		q.Stored(&stored)
 	}
 
@@ -172,10 +201,11 @@ func (s TenantServiceServer) Add(ctx context.Context, req *resource.TenantAddReq
 	if stored != nil {
 		value = s.image(stored.Proto())
 	}
-	if err := record(ctx, s.Rec, st.Db, Change{
-		By:    resource.TenantService_Add_FullMethodName,
-		Key:   u.Id,
-		Value: value,
+	if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+		Entity: "cxz.Tenant",
+		By:     resource.TenantService_Add_FullMethodName,
+		Key:    u.Id,
+		Value:  value,
 	}); err != nil {
 		return nil, err
 	}
@@ -219,17 +249,15 @@ func (s tenantAddRuled) Add(ctx context.Context, req *resource.TenantAddRequest)
 }
 
 func (s TenantServiceServer) Get(ctx context.Context, req *resource.TenantGetRequest) (*resource.Tenant, error) {
-	p, err := TenantPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TenantPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
 
 	q := s.Db.Tenant.Query().Where(p)
-	TenantSelectInit(q, req.GetSelect())
+	if err := TenantSelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {
+		return nil, err
+	}
 
 	v, err := q.Only(ctx)
 	if err != nil {
@@ -242,54 +270,65 @@ func (s TenantServiceServer) Get(ctx context.Context, req *resource.TenantGetReq
 }
 
 func selectTenantKey(q *ent.TenantQuery) {
-	q.Select(tenant.FieldId)
+	q.Select(entTenant.FieldId)
 }
 
 func TenantSelectedFields(m *resource.TenantSelect) []string {
 	if m.GetAll() {
-		return tenant.Columns
+		return entTenant.Columns
 	}
 
-	vs := make([]string, 0, len(tenant.Columns))
+	vs := make([]string, 0, len(entTenant.Columns))
 	{
-		vs = append(vs, tenant.FieldId)
+		vs = append(vs, entTenant.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, tenant.FieldAlias)
+		vs = append(vs, entTenant.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, tenant.FieldName)
+		vs = append(vs, entTenant.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, tenant.FieldDesc)
+		vs = append(vs, entTenant.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, tenant.FieldLabels)
+		vs = append(vs, entTenant.FieldLabels)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, tenant.FieldDateUpdated)
+		vs = append(vs, entTenant.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, tenant.FieldDateCreated)
+		vs = append(vs, entTenant.FieldDateCreated)
 	}
 
 	return vs
 }
 
-func TenantSelect(q *ent.TenantQuery, m *resource.TenantSelect) {
+// TenantSelect loads what `m` asks for, each edge through the Narrow
+// of the entity it reaches: an edge whose target `scope` keeps from this
+// caller is answered as its reference alone, as an edge nobody asked for
+// is. A nil scope narrows by nothing but whether the row is still there.
+func TenantSelect(ctx context.Context, scope Scope, q *ent.TenantQuery, m *resource.TenantSelect) error {
 	if !m.GetAll() {
 		fields := TenantSelectedFields(m)
 		q.Select(fields...)
 	}
+	return nil
 }
 
-func TenantSelectInit(q *ent.TenantQuery, m *resource.TenantSelect) {
+// TenantSelectInit is [TenantSelect] for a select that may be
+// nil, which loads the keys of a list edge and nothing else.
+func TenantSelectInit(ctx context.Context, scope Scope, q *ent.TenantQuery, m *resource.TenantSelect) error {
 	if m != nil {
-		TenantSelect(q, m)
+		return TenantSelect(ctx, scope, q, m)
 	}
+	return nil
 }
 
 func (s TenantServiceServer) Patch(ctx context.Context, req *resource.TenantPatchRequest) (*resource.Tenant, error) {
+	if s.admission != nil {
+		ctx = request(ctx, req)
+	}
 	doc, err := ormpatch.FromPatchRequest(tenantOrmEntity, req.ProtoReflect(), nil)
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -336,13 +375,25 @@ func TenantGetKey(ctx context.Context, db *ent.Client, ref *resource.TenantRef) 
 var tenantOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_payday_tenant_proto, "Tenant")
 
 var tenantPatchColumns = entpatch.Columns{
-	1: tenant.FieldId, 4: tenant.FieldAlias, 5: tenant.FieldName, 6: tenant.FieldDesc, 7: tenant.FieldLabels, 13: tenant.FieldDateUpdated, 15: tenant.FieldDateCreated}
+	1: entTenant.FieldId, 4: entTenant.FieldAlias, 5: entTenant.FieldName, 6: entTenant.FieldDesc, 7: entTenant.FieldLabels, 13: entTenant.FieldDateUpdated, 15: entTenant.FieldDateCreated}
 
-func (s TenantServiceServer) Apply(ctx context.Context, req *resource.TenantApplyRequest) (*resource.Tenant, error) {
-	if !req.HasPatch() {
-		return nil, status.Errorf(codes.InvalidArgument, "%s", ormpatch.ErrNoPatch)
+func (s TenantServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.TenantRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return TenantGetKey(ctx, db, ref)
 	}
-	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.TenantService_Apply_FullMethodName)
+	var z uuid.UUID
+	p, err := TenantPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Tenant.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Tenant not found")
+		}
+		return z, err
+	}
+	return v, nil
 }
 
 func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef, doc *patchpb.Patch, by string) (*resource.Tenant, error) {
@@ -356,6 +407,14 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef,
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err)
 		}
 		plan = v
+		for i, u := range plan.Writes {
+			switch u.Prop.Number() {
+			case 13, 15:
+				if op, ok := u.Op.(ormpatch.SetColumn); ok {
+					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
+				}
+			}
+		}
 	}
 
 	pred, mod, err := entpatch.Build(plan, tenantPatchColumns, s.Db.Dialect())
@@ -366,7 +425,7 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef,
 		return nil, status.Errorf(codes.Internal, "%s", err)
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, true)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -375,19 +434,19 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef,
 	st := s
 	st.Db = tx.Db
 
-	k, err := TenantGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &resource.TenantRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, tenant.IdEQ(k))
+	p, err := s.narrow(ctx, entTenant.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
 
 	var previous *resource.Tenant
-	images := snapshotOptions(s.Rec, by)
+	images := s.images(by)
 	if images.Previous && mod != nil {
 		u, err := st.snapshot(ctx, p, true)
 		if err != nil {
@@ -422,7 +481,11 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef,
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -456,7 +519,8 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef,
 		if images.Value {
 			value = s.image(out)
 		}
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Tenant",
 			By:       by,
 			Key:      k,
 			Patch:    doc,
@@ -473,16 +537,15 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *resource.TenantRef,
 }
 
 func (s TenantServiceServer) Erase(ctx context.Context, req *resource.TenantRef) (*resource.TenantEraseResponse, error) {
-	p, err := TenantPick(req)
-	if err != nil {
-		return nil, err
+	if s.admission != nil {
+		ctx = request(ctx, req)
 	}
-	p, err = s.narrow(ctx, p)
+	p, err := TenantPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, s.Db, s.Rec != nil)
+	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -493,14 +556,14 @@ func (s TenantServiceServer) Erase(ctx context.Context, req *resource.TenantRef)
 
 	var k any
 	var previous *resource.Tenant
-	if s.Rec != nil {
-		images := snapshotOptions(s.Rec, resource.TenantService_Erase_FullMethodName)
+	if s.Rec != nil || s.admission != nil {
+		images := s.images(resource.TenantService_Erase_FullMethodName)
 		var v *ent.Tenant
 		var err error
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Tenant.Query().Where(p).Select(tenant.FieldId).Only(ctx)
+			v, err = st.Db.Tenant.Query().Where(p).Select(entTenant.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -513,16 +576,20 @@ func (s TenantServiceServer) Erase(ctx context.Context, req *resource.TenantRef)
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = tenant.And(p, tenant.IdEQ(v.Id))
+		p = entTenant.And(p, entTenant.IdEQ(v.Id))
 	}
 
 	tx.Writing()
 	n, err := st.Db.Tenant.Delete().Where(p).Exec(ctx)
 	if err != nil {
+		if err, ok := err.(*ent.ConstraintError); ok && sqlgraph.IsForeignKeyConstraintError(err) {
+			return nil, status.Error(codes.FailedPrecondition, "Tenant is still named by another row and cannot be erased")
+		}
 		return nil, err
 	}
 	if n > 0 {
-		if err := record(ctx, s.Rec, st.Db, Change{
+		if err := record(ctx, s.Rec, s.admission, st.Db, Change{
+			Entity:   "cxz.Tenant",
 			By:       resource.TenantService_Erase_FullMethodName,
 			Key:      k,
 			Previous: previous,
@@ -545,13 +612,25 @@ func TenantPick(req *resource.TenantRef) (predicate.Tenant, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return tenant.IdEQ(v), nil
+			return entTenant.IdEQ(v), nil
 		}
 	case resource.TenantRef_Alias_case:
-		return tenant.AliasEQ(req.GetAlias()), nil
+		return entTenant.AliasEQ(req.GetAlias()), nil
 	case resource.TenantRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Tenant")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// TenantPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Tenant is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func TenantPickWithin(ctx context.Context, scope Scope, req *resource.TenantRef) (predicate.Tenant, error) {
+	p, err := TenantPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return TenantNarrow(ctx, scope, p)
 }

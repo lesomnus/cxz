@@ -151,7 +151,7 @@ function SandboxApp({ children }: PropsWithChildren) {
           new Connection(
             "https://sandbox.invalid",
             v.transport,
-            v.sock.worker && sandboxTransfer(v.sock.worker),
+            v.sock?.worker && sandboxTransfer(v.sock.worker),
           ),
         );
         setLoading("");

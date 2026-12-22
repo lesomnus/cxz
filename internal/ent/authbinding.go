@@ -8,9 +8,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/account"
-	"github.com/lesomnus/cxz/internal/ent/authbinding"
-	"github.com/lesomnus/cxz/internal/ent/project"
+	entaccount "github.com/lesomnus/cxz/internal/ent/account"
+	entauthbinding "github.com/lesomnus/cxz/internal/ent/authbinding"
+	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -61,7 +61,7 @@ func (e AuthBindingEdges) AccountOrErr() (*Account, error) {
 	if e.Account != nil {
 		return e.Account, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: account.Label}
+		return nil, &NotFoundError{label: entaccount.Label}
 	}
 	return nil, &NotLoadedError{edge: "account"}
 }
@@ -72,7 +72,7 @@ func (e AuthBindingEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: project.Label}
+		return nil, &NotFoundError{label: entproject.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
 }
@@ -82,13 +82,13 @@ func (*AuthBinding) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case authbinding.FieldBindingId, authbinding.FieldAuthBackend, authbinding.FieldScope, authbinding.FieldCredentialRef:
+		case entauthbinding.FieldBindingId, entauthbinding.FieldAuthBackend, entauthbinding.FieldScope, entauthbinding.FieldCredentialRef:
 			values[i] = new(sql.NullString)
-		case authbinding.FieldDateUpdated, authbinding.FieldDateErased, authbinding.FieldDateCreated:
+		case entauthbinding.FieldDateUpdated, entauthbinding.FieldDateErased, entauthbinding.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case authbinding.FieldProjectId:
+		case entauthbinding.FieldProjectId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case authbinding.FieldId, authbinding.FieldAccountId:
+		case entauthbinding.FieldId, entauthbinding.FieldAccountId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -105,62 +105,62 @@ func (_m *AuthBinding) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case authbinding.FieldId:
+		case entauthbinding.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case authbinding.FieldBindingId:
+		case entauthbinding.FieldBindingId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field binding_id", values[i])
 			} else if value.Valid {
 				_m.BindingId = value.String
 			}
-		case authbinding.FieldAuthBackend:
+		case entauthbinding.FieldAuthBackend:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field auth_backend", values[i])
 			} else if value.Valid {
 				_m.AuthBackend = value.String
 			}
-		case authbinding.FieldScope:
+		case entauthbinding.FieldScope:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field scope", values[i])
 			} else if value.Valid {
 				_m.Scope = value.String
 			}
-		case authbinding.FieldCredentialRef:
+		case entauthbinding.FieldCredentialRef:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field credential_ref", values[i])
 			} else if value.Valid {
 				_m.CredentialRef = value.String
 			}
-		case authbinding.FieldDateUpdated:
+		case entauthbinding.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case authbinding.FieldDateErased:
+		case entauthbinding.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case authbinding.FieldDateCreated:
+		case entauthbinding.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case authbinding.FieldAccountId:
+		case entauthbinding.FieldAccountId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field account_id", values[i])
 			} else if value != nil {
 				_m.AccountId = *value
 			}
-		case authbinding.FieldProjectId:
+		case entauthbinding.FieldProjectId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value.Valid {

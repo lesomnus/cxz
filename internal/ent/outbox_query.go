@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/cxz/internal/ent/outbox"
+	entoutbox "github.com/lesomnus/cxz/internal/ent/outbox"
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type OutboxQuery struct {
 	config
 	ctx        *QueryContext
-	order      []outbox.OrderOption
+	order      []entoutbox.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Outbox
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *OutboxQuery) Unique(unique bool) *OutboxQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *OutboxQuery) Order(o ...outbox.OrderOption) *OutboxQuery {
+func (_q *OutboxQuery) Order(o ...entoutbox.OrderOption) *OutboxQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *OutboxQuery) First(ctx context.Context) (*Outbox, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{outbox.Label}
+		return nil, &NotFoundError{entoutbox.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *OutboxQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{outbox.Label}
+		err = &NotFoundError{entoutbox.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *OutboxQuery) Only(ctx context.Context) (*Outbox, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{outbox.Label}
+		return nil, &NotFoundError{entoutbox.Label}
 	default:
-		return nil, &NotSingularError{outbox.Label}
+		return nil, &NotSingularError{entoutbox.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *OutboxQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{outbox.Label}
+		err = &NotFoundError{entoutbox.Label}
 	default:
-		err = &NotSingularError{outbox.Label}
+		err = &NotSingularError{entoutbox.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *OutboxQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(outbox.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entoutbox.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *OutboxQuery) Clone() *OutboxQuery {
 	return &OutboxQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]outbox.OrderOption{}, _q.order...),
+		order:      append([]entoutbox.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Outbox{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *OutboxQuery) Clone() *OutboxQuery {
 //	}
 //
 //	client.Outbox.Query().
-//		GroupBy(outbox.FieldTenantId).
+//		GroupBy(entoutbox.FieldTenantId).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *OutboxQuery) GroupBy(field string, fields ...string) *OutboxGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &OutboxGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = outbox.Label
+	grbuild.label = entoutbox.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *OutboxQuery) GroupBy(field string, fields ...string) *OutboxGroupBy {
 //	}
 //
 //	client.Outbox.Query().
-//		Select(outbox.FieldTenantId).
+//		Select(entoutbox.FieldTenantId).
 //		Scan(ctx, &v)
 func (_q *OutboxQuery) Select(fields ...string) *OutboxSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &OutboxSelect{OutboxQuery: _q}
-	sbuild.label = outbox.Label
+	sbuild.label = entoutbox.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *OutboxQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !outbox.ValidColumn(f) {
+		if !entoutbox.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *OutboxQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *OutboxQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(outbox.Table, outbox.Columns, sqlgraph.NewFieldSpec(outbox.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entoutbox.Table, entoutbox.Columns, sqlgraph.NewFieldSpec(entoutbox.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *OutboxQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, outbox.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entoutbox.FieldId)
 		for i := range fields {
-			if fields[i] != outbox.FieldId {
+			if fields[i] != entoutbox.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *OutboxQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *OutboxQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(outbox.Table)
+	t1 := builder.Table(entoutbox.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = outbox.Columns
+		columns = entoutbox.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
