@@ -383,6 +383,21 @@ func (s LinkService) Watch(r *resource.TaskLinkWatchRequest, out grpc.ServerStre
 	if err != nil {
 		return err
 	}
+	// A watch takes a ref and nothing beside it, so the project cannot travel
+	// with one as it does into a List. The row is read within the project here
+	// instead, and watched by its own identifier: a link of another project is
+	// not found, rather than watched.
+	for _, f := range filters {
+		if !f.HasRef() {
+			continue
+		}
+		v, err := s.Get(out.Context(), resource.TaskLinkGetRequest_builder{Ref: f.GetRef()}.Build())
+		if err != nil {
+			return err
+		}
+		f.SetRef(resource.TaskLinkRef_builder{Id: v.GetId()}.Build())
+		f.ClearProject()
+	}
 	request := proto.Clone(r).(*resource.TaskLinkWatchRequest)
 	request.SetFilters(filters)
 	return s.TaskLinkServiceServer.Watch(request, out)

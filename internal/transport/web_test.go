@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -118,4 +119,35 @@ func TestManagerConnectRefusesRegularFileAndCanRestart(t *testing.T) {
 		t.Fatal("stale socket restart", err)
 	}
 	stop()
+}
+
+// The browser's listener takes what the Manager's native one takes. payday's
+// stops at gRPC's own 4 MiB when it is not told the server's number.
+func TestManagerConnectTakesTheServersMessageSize(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "run"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	var taken atomic.Int64
+	g := grpc.NewServer(grpc.MaxRecvMsgSize(MaxRecvMsgSize), grpc.UnaryInterceptor(func(_ context.Context, req any, _ *grpc.UnaryServerInfo, _ grpc.UnaryHandler) (any, error) {
+		taken.Store(int64(len(req.(*healthpb.HealthCheckRequest).GetService())))
+		return &healthpb.HealthCheckResponse{Status: healthpb.HealthCheckResponse_SERVING}, nil
+	}))
+	defer g.Stop()
+	healthpb.RegisterHealthServer(g, health.NewServer())
+	stop, err := StartConnect(t.Context(), root, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	upstream := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) { return LocalConnectConnection(ctx, root) }}
+	defer upstream.CloseIdleConnections()
+	client := connect.NewClient[healthpb.HealthCheckRequest, healthpb.HealthCheckResponse](&http.Client{Transport: upstream}, "http://manager/grpc.health.v1.Health/Check", connect.WithProtoJSON())
+	const size = 6 << 20
+	if _, err := client.CallUnary(t.Context(), connect.NewRequest(&healthpb.HealthCheckRequest{Service: strings.Repeat("a", size)})); err != nil || taken.Load() != size {
+		t.Fatal("a message the server takes was refused", err, taken.Load())
+	}
+	if _, err := client.CallUnary(t.Context(), connect.NewRequest(&healthpb.HealthCheckRequest{Service: strings.Repeat("a", MaxRecvMsgSize+1)})); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatal("a message over the server's limit", err)
+	}
 }
