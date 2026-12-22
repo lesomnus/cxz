@@ -35,6 +35,7 @@ import { SessionAttention } from "#src/features/session/model/session-attention.
 import { rpcFetch } from "./stream-fetch";
 import { uploadFetch } from "./upload-fetch";
 import { ReadCache } from "./read-cache";
+import { ProjectBackend } from "./project-backend";
 import { createResourceSelection } from "./resource-selection";
 import {
   publicUUID,
@@ -60,6 +61,7 @@ export class Connection {
   // Not an entity service, so it is not in the resource store's catalog: the
   // installation is files on the manager. See docs/plans/service-boundaries.md.
   readonly installation;
+  readonly projectBackend;
   readonly sessions;
   readonly notifications;
   readonly accounts;
@@ -116,6 +118,7 @@ export class Connection {
     this.queries = new Queries(this.store, this.transport, entities);
     this.projects = createClient(ProjectService, this.transport);
     this.installation = createClient(InstallationService, this.transport);
+    this.projectBackend = new ProjectBackend(this.installation);
     this.sessions = createClient(SessionService, this.transport);
     this.accounts = createClient(AccountService, this.transport);
     this.bindings = createClient(AuthBindingService, this.transport);
@@ -222,6 +225,7 @@ export class Connection {
   dispose() {
     this.pendingSessionStarts.clear();
     this.reads.clear();
+    this.projectBackend.dispose();
     this.taskCatalog.dispose();
     this.conversations.dispose();
     this.attention.dispose();

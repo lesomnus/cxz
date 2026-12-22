@@ -61,6 +61,61 @@ for (const wordWrap of [true, false]) {
   });
 }
 
+test("line-end marks use the text layout when the control-character layer wraps differently", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        "composer.wordWrap": true,
+        "composer.showControlCharacters": true,
+      }),
+    ),
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    "/iframe.html?id=conversation-composer--empty&viewMode=story",
+  );
+  const value =
+    "tenant A의 요청자가 teantn B에 대한 쿼리를 넣었을 때 라는건가? 그건 요청 검증에서 막혀야하는거 아닌가?\n\n";
+  const input = page.getByRole("textbox", { name: "Message", exact: true });
+  await input.fill(value);
+  await page.evaluate(() => document.fonts.ready);
+  const editor = page.locator(".composer-editor");
+  const marks = editor.locator(".editor-line-end");
+  await expect(marks).toHaveCount(2);
+  await expect(marks.first()).toHaveCSS("visibility", "visible");
+  await page.addStyleTag({
+    content: ".editor-control-mirror { letter-spacing: 0.6px; }",
+  });
+  const placement = await editor.evaluate((element) => {
+    const [line, empty] = element.querySelectorAll(".editor-line");
+    const text = line.lastElementChild!.firstChild!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    range.setStart(text, text.textContent!.length - 1);
+    const last = range.getBoundingClientRect();
+    const [mark, blank] = element.querySelectorAll(".editor-line-end");
+    const bounds = mark.getBoundingClientRect();
+    return {
+      wrapped: bounds.top - line.getBoundingClientRect().top,
+      rowOffset: bounds.top - last.top,
+      markerInset:
+        bounds.left +
+        parseFloat(getComputedStyle(mark, "::after").left) -
+        last.right,
+      blankInset:
+        blank.getBoundingClientRect().left - empty.getBoundingClientRect().left,
+    };
+  });
+  expect(placement.wrapped).toBeGreaterThan(14);
+  expect(Math.abs(placement.rowOffset)).toBeLessThan(0.5);
+  expect(Math.abs(placement.markerInset)).toBeLessThan(0.5);
+  expect(Math.abs(placement.blankInset)).toBeLessThan(0.5);
+  await expect(input).toHaveValue(value);
+});
+
 test("plain Korean drafts keep native text and caret together during composition", async ({
   page,
 }) => {

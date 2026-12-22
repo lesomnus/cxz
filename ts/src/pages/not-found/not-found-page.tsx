@@ -5,11 +5,11 @@ import { useWorkspaceRoute } from "#src/app/router.tsx";
 
 export function NotFoundPage() {
   useLocale();
-  const { connection } = useWorkspaceRoute();
+  const { conn } = useWorkspaceRoute();
   return (
     <main className="empty route-not-found">
       <h1>{t("Page not found")}</h1>
-      {connection && <p>{t("This connection is unavailable.")}</p>}
+      {conn && <p>{t("This connection is unavailable.")}</p>}
       <RouteLink to="/">{t("Back to sessions")}</RouteLink>
     </main>
   );

@@ -34,7 +34,7 @@ func TestBrowserFontPolicy(t *testing.T) {
 	policy := w.Header().Get("Content-Security-Policy")
 	for _, directive := range []string{
 		"style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com;",
-		"font-src 'self' https://fonts.gstatic.com;",
+		"font-src 'self' data: https://fonts.gstatic.com;",
 		"script-src 'self';",
 		"connect-src 'self';",
 	} {

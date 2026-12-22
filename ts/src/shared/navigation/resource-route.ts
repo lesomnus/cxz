@@ -1,8 +1,18 @@
 import { Id } from "@lesomnus/payday/pdid";
-import { createContext, useContext, useMemo } from "react";
-import { standaloneConnection } from "#src/shared/api/routable-connections.ts";
+import { useContext, useMemo } from "react";
+import {
+  ConnectionScope,
+  WorkspaceInventories,
+  type ConnectionInventory,
+} from "#src/app/workspace-connections.ts";
 
-export const ConnectionScope = createContext(standaloneConnection);
+export { ConnectionScope };
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    cxzConnection?: string;
+  }
+}
 
 // Sequence numbers can exceed JavaScript's safe integer range.
 export function parseRouteSearch(search: string) {
@@ -10,6 +20,11 @@ export function parseRouteSearch(search: string) {
   // Older links JSON-quoted numeric strings to preserve their type.
   if (/^"[1-9]\d*"$/.test(values.seq ?? ""))
     values.seq = values.seq.slice(1, -1);
+  // Read links made before the connection query was shortened.
+  if (values.connection !== undefined) {
+    values.conn ??= values.connection;
+    delete values.connection;
+  }
   return values;
 }
 export function stringifyRouteSearch(search: Record<string, unknown>) {
@@ -65,72 +80,88 @@ export function matchesResource(
   return resource.alias === handle || resource.runtimeId === handle;
 }
 
+export type RouteResource = "projects" | "sessions" | "accounts";
+
+export function findResourceConnection(
+  inventories: readonly ConnectionInventory[] | undefined,
+  kind: RouteResource,
+  handle: string,
+  except?: string,
+) {
+  return inventories?.find(
+    ({ handle: connection, accounts, inventory }) =>
+      connection !== except &&
+      (kind === "accounts" ? accounts : inventory[kind])?.some((row) =>
+        matchesResource(row, handle),
+      ),
+  );
+}
+
 export const resourcePaths = {
-  sessions: "/c/$connection/session",
-  projects: "/c/$connection/project",
-  tasks: "/c/$connection/task",
-  accounts: "/c/$connection/account",
-  search: "/c/$connection/search",
-  errors: "/c/$connection/errors",
+  sessions: "/session",
+  projects: "/project",
+  tasks: "/task",
+  accounts: "/account",
+  search: "/search",
+  errors: "/errors",
 } as const;
 
 export function resourceLocation(
   resource: keyof typeof resourcePaths,
-  connection = standaloneConnection,
+  conn?: string,
 ) {
-  return { to: resourcePaths[resource], params: { connection } };
+  return { to: resourcePaths[resource], search: { conn } };
 }
 export function sessionLocation(
   session: string | Parameters<typeof resourceHandle>[0],
-  connection = standaloneConnection,
+  conn?: string,
+  seq?: string,
 ) {
   return {
-    to: "/c/$connection/session/$sessionId" as const,
+    to: "/session/$sessionId" as const,
+    search: { conn, seq },
     params: {
-      connection,
       sessionId:
         typeof session === "string" ? session : resourceHandle(session),
     },
   };
 }
-export function projectLocation(
-  project?: string,
-  connection = standaloneConnection,
-) {
+export function projectLocation(project?: string, conn?: string) {
   return project
     ? {
-        to: "/c/$connection/project/$projectId" as const,
-        params: { connection, projectId: project },
+        to: "/project/$projectId" as const,
+        params: { projectId: project },
+        search: { conn },
       }
-    : resourceLocation("projects", connection);
+    : resourceLocation("projects");
 }
 export function memoryLocation(
   project: string | Parameters<typeof resourceHandle>[0],
   memory?: string,
-  connection = standaloneConnection,
+  conn?: string,
 ) {
   const projectId =
     typeof project === "string" ? project : resourceHandle(project);
   return memory
     ? {
-        to: "/c/$connection/project/$projectId/memory/$memoryId" as const,
-        params: { connection, projectId, memoryId: memory },
+        to: "/project/$projectId/memory/$memoryId" as const,
+        params: { projectId, memoryId: memory },
+        search: { conn },
       }
     : {
-        to: "/c/$connection/project/$projectId/memory" as const,
-        params: { connection, projectId },
+        to: "/project/$projectId/memory" as const,
+        params: { projectId },
+        search: { conn },
       };
 }
-export function accountLocation(
-  account?: string,
-  connection = standaloneConnection,
-) {
+export function accountLocation(account?: string, conn?: string) {
   return account
     ? {
-        to: "/c/$connection/account/$accountId" as const,
-        params: { connection, accountId: account },
+        to: "/account/$accountId" as const,
+        params: { accountId: account },
+        search: { conn },
       }
-    : resourceLocation("accounts", connection);
+    : resourceLocation("accounts", conn);
 }
 export function taskLocation(
   {
@@ -143,7 +174,7 @@ export function taskLocation(
     assignee?: string;
     run?: string;
   },
-  connection = standaloneConnection,
+  conn?: string,
 ) {
   const projectId =
     typeof project === "string" ? project : project && resourceHandle(project);
@@ -151,44 +182,96 @@ export function taskLocation(
   if (projectId) {
     return taskId
       ? {
-          to: "/c/$connection/project/$projectId/task/$taskId" as const,
-          params: { connection, projectId, taskId },
-          search,
+          to: "/project/$projectId/task/$taskId" as const,
+          params: { projectId, taskId },
+          search: { conn, ...search },
         }
       : {
-          to: "/c/$connection/project/$projectId/task" as const,
-          params: { connection, projectId },
-          search,
+          to: "/project/$projectId/task" as const,
+          params: { projectId },
+          search: { conn, ...search },
         };
   }
   return taskId
     ? {
-        to: "/c/$connection/task/$taskId" as const,
-        params: { connection, taskId },
-        search,
+        to: "/task/$taskId" as const,
+        params: { taskId },
+        search: { conn, ...search },
       }
-    : { ...resourceLocation("tasks", connection), search };
+    : { to: "/task" as const, search: { conn, ...search } };
 }
 
 export function useResourceRoutes() {
   const connection = useContext(ConnectionScope);
-  return useMemo(
-    () => ({
+  const inventories = useContext(WorkspaceInventories);
+  return useMemo(() => {
+    function locate<T>(
+      build: (conn?: string) => T,
+      kind?: RouteResource,
+      handle?: string,
+      target = connection,
+    ) {
+      const collision =
+        kind &&
+        handle &&
+        findResourceConnection(inventories, kind, handle, target);
+      return {
+        ...build(collision ? target : undefined),
+        // Keep the client's scope for collections and for resources whose
+        // creation or rename hasn't reached the inventory yet.
+        state: { cxzConnection: target },
+      };
+    }
+    const reference = (
+      resource?: string | Parameters<typeof resourceHandle>[0],
+    ) =>
+      typeof resource === "string"
+        ? resource
+        : resource && resourceHandle(resource);
+    return {
       resourceLocation: (resource: keyof typeof resourcePaths) =>
-        resourceLocation(resource, connection),
-      sessionLocation: (session: Parameters<typeof sessionLocation>[0]) =>
-        sessionLocation(session, connection),
+        locate(() => resourceLocation(resource)),
+      sessionLocation: (
+        session: Parameters<typeof sessionLocation>[0],
+        seq?: string,
+        target = connection,
+      ) =>
+        locate(
+          (conn) => sessionLocation(session, conn, seq),
+          "sessions",
+          reference(session),
+          target,
+        ),
       projectLocation: (project?: string, target = connection) =>
-        projectLocation(project, target),
+        locate(
+          (conn) => projectLocation(project, conn),
+          "projects",
+          project,
+          target,
+        ),
       memoryLocation: (
         project: Parameters<typeof memoryLocation>[0],
         memory?: string,
-      ) => memoryLocation(project, memory, connection),
+        target = connection,
+      ) =>
+        locate(
+          (conn) => memoryLocation(project, memory, conn),
+          "projects",
+          reference(project),
+          target,
+        ),
       accountLocation: (account?: string) =>
-        accountLocation(account, connection),
-      taskLocation: (task: Parameters<typeof taskLocation>[0]) =>
-        taskLocation(task, connection),
-    }),
-    [connection],
-  );
+        locate((conn) => accountLocation(account, conn), "accounts", account),
+      taskLocation: (
+        task: Parameters<typeof taskLocation>[0],
+        target = connection,
+      ) =>
+        locate(
+          (conn) => taskLocation(task, conn),
+          "projects",
+          reference(task.project),
+          target,
+        ),
+    };
+  }, [connection, inventories]);
 }

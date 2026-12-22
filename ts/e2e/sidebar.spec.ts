@@ -18,12 +18,12 @@ test("sidebar highlights only the current resource on project-scoped pages", asy
     exact: true,
   });
   for (const [path, label] of [
-    ["/c/@local/project/demo/task", "Tasks"],
-    ["/c/@local/project/demo/task/example", "Tasks"],
-    ["/c/@local/project/demo/memory", "Memory"],
-    ["/c/@local/project/demo/memory/example", "Memory"],
-    ["/c/@local/project/demo", "Projects view"],
-    ["/c/@local/project", "Projects view"],
+    ["/project/demo/task", "Tasks"],
+    ["/project/demo/task/example", "Tasks"],
+    ["/project/demo/memory", "Memory"],
+    ["/project/demo/memory/example", "Memory"],
+    ["/project/demo", "Projects view"],
+    ["/project", "Projects view"],
   ]) {
     await page.goto(path);
     const current = sidebar.getByRole("link", { name: label, exact: true });

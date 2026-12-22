@@ -66,3 +66,34 @@ test("undo removes a newly pasted chip and redo restores its original contents",
   await expect(input).toHaveValue(/ tail$/);
   await expect(page.locator(".paste-chip")).toHaveCount(1);
 });
+
+test("undoing a paste in the middle restores the previous caret", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(
+    "/iframe.html?id=composer-upload-chips--interactive&viewMode=story",
+  );
+  const input = page.getByRole("textbox", { name: "Message", exact: true });
+  const chip = page.locator(".paste-chip");
+  await input.fill("before after");
+  await input.evaluate((element: HTMLTextAreaElement) =>
+    element.setSelectionRange(7, 7),
+  );
+  await page.evaluate(() =>
+    navigator.clipboard.writeText(
+      "pasted text with multiple lines\n".repeat(3),
+    ),
+  );
+  await input.press("Control+v");
+  await expect(chip).toHaveCount(1);
+  await input.press("Control+z");
+  await expect(input).toHaveValue("before after");
+  await expect(chip).toHaveCount(0);
+  expect(
+    await input.evaluate((element: HTMLTextAreaElement) => [
+      element.selectionStart,
+      element.selectionEnd,
+    ]),
+  ).toEqual([7, 7]);
+});

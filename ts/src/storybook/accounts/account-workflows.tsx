@@ -109,10 +109,10 @@ function WorkflowPreview({
       createMemoryHistory({
         initialEntries: [
           scenario === "send" || scenario === "expired"
-            ? "/c/@local/session/seal"
+            ? "/session/seal"
             : scenario === "create-session"
-              ? "/c/@local/session"
-              : "/c/@local/account",
+              ? "/session"
+              : "/account",
         ],
       }),
     );

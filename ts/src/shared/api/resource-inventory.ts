@@ -162,7 +162,7 @@ export class ResourceInventory {
         // streams ALL pages, so large catalogs need no per-project paging.
         const page = await client.list(
           { ...request, size: 1 },
-          { signal: attempt.signal },
+          { signal: attempt.signal, timeoutMs: SNAPSHOT_DEADLINE_MS },
         );
         if (signal.aborted) return;
         after = page.next;
@@ -242,7 +242,7 @@ export class ResourceInventory {
             while (after) {
               const page = await client.list(
                 { ...request, size: 200, after },
-                { signal: attempt.signal },
+                { signal: attempt.signal, timeoutMs: SNAPSHOT_DEADLINE_MS },
               );
               if (signal.aborted) return;
               after = page.next;

@@ -7,7 +7,7 @@ export function ControlCharacter({
   className = "",
 }: {
   symbol: string;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }) {
   return (

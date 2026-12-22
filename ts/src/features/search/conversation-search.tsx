@@ -394,8 +394,10 @@ export function ConversationSearch({
             <RouteLink
               className={styles.item}
               key={String(hit.seq)}
-              {...sessionLocation(visit.alias || visit.sessionId)}
-              search={{ seq: hit.seq.toString() }}
+              {...sessionLocation(
+                visit.alias || visit.sessionId,
+                hit.seq.toString(),
+              )}
             >
               <span className={styles.snippet}>
                 {hit.snippet}

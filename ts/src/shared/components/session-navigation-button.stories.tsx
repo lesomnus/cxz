@@ -40,7 +40,7 @@ function Samples() {
           </div>
         ),
       },
-      createMemoryHistory({ initialEntries: ["/c/@local/session"] }),
+      createMemoryHistory({ initialEntries: ["/session"] }),
     ),
   );
   return <RouterProvider router={router} />;

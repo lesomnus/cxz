@@ -112,7 +112,7 @@ function CreatedMemoriesPreview({
           );
         },
       },
-      createMemoryHistory({ initialEntries: ["/c/@local/session/oak"] }),
+      createMemoryHistory({ initialEntries: ["/session/oak"] }),
     ),
   );
   return <RouterProvider router={router} />;

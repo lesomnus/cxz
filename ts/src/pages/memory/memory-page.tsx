@@ -14,7 +14,7 @@ import { Icon } from "#src/shared/icons/icon.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import searchStyles from "#src/shared/components/resource-search.module.css";
 import { MemoryLibrary } from "#src/features/memory/memory-library.tsx";
-import { ProjectPicker } from "#src/shared/components/project-picker.tsx";
+import { WorkspaceProjectPicker } from "#src/shared/components/project-picker.tsx";
 import { SessionPicker } from "#src/shared/components/session-picker.tsx";
 import { PanelScroll } from "#src/shared/components/panel-scroll.tsx";
 import {
@@ -129,15 +129,13 @@ export function MemoryPage({
           />
         }
       >
-        <ProjectPicker
+        <WorkspaceProjectPicker
           projects={projects}
           value={id}
           loading={projectsLoading}
-          choose={(value) => {
-            const chosen = projects.find((p) => projectId(p) === value)!;
-            c.selection.chooseProject(value);
-            void navigate(memoryLocation(chosen));
-          }}
+          choose={(project, connection) =>
+            void navigate(memoryLocation(project, undefined, connection))
+          }
         />
         <SessionPicker
           sessions={scoped}

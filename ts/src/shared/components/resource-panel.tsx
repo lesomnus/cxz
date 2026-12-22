@@ -10,13 +10,15 @@ import { PanelScroll } from "./panel-scroll";
 import styles from "./resource-panel.module.css";
 export function ResourcePanel({
   title,
+  headerControl,
   actions,
   children,
   className = "",
   unreadSelector,
   ...props
 }: Omit<ComponentProps<"aside">, "title"> & {
-  title: ReactNode;
+  title?: ReactNode;
+  headerControl?: ReactNode;
   actions?: ReactNode;
   unreadSelector?: string;
 }) {
@@ -26,7 +28,10 @@ export function ResourcePanel({
       className={`resource-panel ${styles.panel} ${className}`}
     >
       <NavigationPanelHeader>
-        <NavigationPanelTitle>{title}</NavigationPanelTitle>
+        {title && <NavigationPanelTitle>{title}</NavigationPanelTitle>}
+        {headerControl && (
+          <div className={styles.headerControl}>{headerControl}</div>
+        )}
         {actions && <NavigationPanelActions>{actions}</NavigationPanelActions>}
       </NavigationPanelHeader>
       <NavigationPanelScrollBody

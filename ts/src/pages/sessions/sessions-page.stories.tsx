@@ -326,9 +326,7 @@ function Preview({
         view: WorkspaceView,
       },
       createMemoryHistory({
-        initialEntries: [
-          conversation ? "/c/@local/session/web-oak" : "/c/@local/session",
-        ],
+        initialEntries: [conversation ? "/session/web-oak" : "/session"],
       }),
     ),
   );

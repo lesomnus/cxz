@@ -48,7 +48,6 @@ export function ErrorPanel({
           />
           <RouteLink
             {...resourceLocation("errors")}
-            search={{}}
             variant="toolbar"
             className={styles.pageLink}
             aria-label={t("Open errors page")}

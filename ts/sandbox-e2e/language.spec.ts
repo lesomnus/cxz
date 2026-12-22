@@ -19,7 +19,7 @@ async function language(page: Page) {
       .isVisible())
   )
     await page.evaluate(() => {
-      location.hash = "/c/@local/session";
+      location.hash = "/session";
     });
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();

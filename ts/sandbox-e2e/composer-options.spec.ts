@@ -144,13 +144,12 @@ for (const wordWrap of [true, false]) {
       await expect(markers).toBeVisible();
       await expect(tab).toBeVisible();
       // The line-end anchor is zero-width; its visible glyph is a pseudo-element.
-      await expect(markers.locator('[data-symbol="¶"]')).toHaveCSS(
-        "visibility",
-        "visible",
-      );
+      await expect(
+        editor.locator('.editor-mirror [data-symbol="¶"]'),
+      ).toHaveCSS("visibility", "visible");
       await expect(markers.locator('[data-symbol="·"]')).toHaveCount(3);
       await expect(markers.locator(".editor-control-line").first()).toHaveText(
-        prefix + text + "\t after\u200b",
+        prefix + text + "\t after",
       );
       expect((await tab.boundingBox())!.x).toBeGreaterThan(initialTab!.x);
       await expect(tab).toHaveCSS("pointer-events", "none");
@@ -205,7 +204,7 @@ test("composer menu toggles stay open, preserve text and selection, and persist 
   const markers = page.locator(".editor-controls-surface");
   await expect(markers).toBeVisible();
   await expect(markers.locator('[data-symbol="→"]')).toHaveCount(1);
-  await expect(markers.locator('[data-symbol="¶"]')).toHaveCount(1);
+  await expect(page.locator('.editor-mirror [data-symbol="¶"]')).toHaveCount(1);
   await expect(input).toHaveValue(text);
   expect(
     await input.evaluate((el: HTMLTextAreaElement) => [

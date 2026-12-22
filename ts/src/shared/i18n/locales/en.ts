@@ -103,6 +103,7 @@ export const messages = {
   "Log level": "Log level",
   "Log category": "Log category",
   "All projects": "All projects",
+  All: "All",
   Category: "Category",
   "Loading more logs…": "Loading more logs…",
   "All levels": "All levels",
@@ -546,7 +547,6 @@ export const messages = {
   Fork: "Fork",
   "Fork session": "Fork session",
   "Where it goes": "Where it goes",
-  "* required": "* required",
   "Inherited from this conversation when empty":
     "Inherited from this conversation when empty",
   "Assigned automatically when empty": "Assigned automatically when empty",

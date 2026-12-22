@@ -44,6 +44,9 @@ for (const width of [1280, 390]) {
       exact: true,
     });
     const title = modal.getByRole("textbox", { name: "Title", exact: true });
+    await expect(
+      modal.getByRole("combobox", { name: "Connection", exact: true }),
+    ).toHaveText("local");
     await expect
       .poll(() =>
         modal.evaluate((node) => node.contains(document.activeElement)),
@@ -74,8 +77,15 @@ for (const width of [1280, 390]) {
       const style = getComputedStyle(card);
       const border = parseFloat(style.borderRightWidth);
       return {
-        top: button.top - header.top,
+        top:
+          button.top -
+          card.getBoundingClientRect().top -
+          parseFloat(style.borderTopWidth),
         bottom: header.bottom - button.bottom,
+        height: button.height,
+        headerHeight: parseFloat(
+          style.getPropertyValue("--ui-dialog-header-min-height"),
+        ),
         right: card.getBoundingClientRect().right - border - button.right,
         footerInset: parseFloat(getComputedStyle(footer).paddingRight),
         radius: parseFloat(getComputedStyle(close).borderTopRightRadius),
@@ -84,7 +94,8 @@ for (const width of [1280, 390]) {
       };
     });
     expect(headerAction.top).toBeCloseTo(headerAction.footerInset, 3);
-    expect(headerAction.bottom).toBeCloseTo(headerAction.footerInset, 3);
+    expect(headerAction.bottom).toBeCloseTo(0, 3);
+    expect(headerAction.height).toBeCloseTo(headerAction.headerHeight, 3);
     expect(headerAction.right).toBeCloseTo(headerAction.footerInset, 3);
     expect(headerAction.radius).toBeCloseTo(
       Math.max(
@@ -159,10 +170,7 @@ for (const width of [1280, 390]) {
       await expect(message).toBeFocused();
       const selected = page.locator(".tree-session.active");
       await expect(selected).toContainText(name);
-      await expect(selected).toHaveAttribute(
-        "href",
-        `/c/@local/session/new-${index}`,
-      );
+      await expect(selected).toHaveAttribute("href", `/session/new-${index}`);
       await page
         .getByRole("navigation", { name: "Preview history" })
         .getByRole("button", { name: "Back", exact: true })

@@ -256,7 +256,7 @@ function SandboxApp({ children }: PropsWithChildren) {
   );
 }
 const history = createHashHistory();
-if (!location.hash) history.replace("/c/@local/session/session-1");
+if (!location.hash) history.replace("/session/session-1");
 const router = createWorkspaceRouter(
   { shell: SandboxApp, view: WorkspaceView },
   history,

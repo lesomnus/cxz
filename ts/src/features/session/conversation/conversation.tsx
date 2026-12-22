@@ -1504,6 +1504,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
         <SessionAccountDialog
           c={c}
           session={s}
+          account={account}
           switchAccount={switchAccount}
           close={() => setAccountDialog(false)}
         />
