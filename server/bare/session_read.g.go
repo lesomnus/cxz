@@ -20,6 +20,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -115,6 +116,26 @@ func (s SessionReadServiceServer) image(v *resource.SessionRead) *resource.Sessi
 		}
 	}
 	return out
+}
+func (s SessionReadServiceServer) stamp(ctx context.Context, p predicate.SessionRead) (time.Time, error) {
+	q := s.Db.SessionRead.Query().Where(p).Select(entSessionRead.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -253,11 +274,7 @@ func (s sessionReadAddRuled) Add(ctx context.Context, req *resource.SessionReadA
 }
 
 func (s SessionReadServiceServer) Get(ctx context.Context, req *resource.SessionReadGetRequest) (*resource.SessionRead, error) {
-	p, err := SessionReadPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SessionReadPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -397,6 +414,25 @@ var sessionReadOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_session_read_
 var sessionReadPatchColumns = entpatch.Columns{
 	1: entSessionRead.FieldId, 8: entSessionRead.SessionColumn, 9: entSessionRead.FieldReaderId, 10: entSessionRead.FieldGeneration, 11: entSessionRead.FieldThroughSeq, 13: entSessionRead.FieldDateUpdated, 15: entSessionRead.FieldDateCreated}
 
+func (s SessionReadServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.SessionReadRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SessionReadGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SessionReadPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.SessionRead.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "SessionRead not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s SessionReadServiceServer) apply(ctx context.Context, ref *resource.SessionReadRef, doc *patchpb.Patch, by string) (*resource.SessionRead, error) {
 	plan := &ormpatch.Plan{Entity: sessionReadOrmEntity}
 	if doc != nil {
@@ -435,7 +471,7 @@ func (s SessionReadServiceServer) apply(ctx context.Context, ref *resource.Sessi
 	st := s
 	st.Db = tx.Db
 
-	k, err := SessionReadGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -482,7 +518,11 @@ func (s SessionReadServiceServer) apply(ctx context.Context, ref *resource.Sessi
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -560,4 +600,32 @@ func SessionReadPick(req *resource.SessionReadRef) (predicate.SessionRead, error
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SessionReadPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a SessionRead is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SessionReadPickWithin(ctx context.Context, scope Scope, req *resource.SessionReadRef) (predicate.SessionRead, error) {
+	p, err := SessionReadPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case resource.SessionReadRef_ReaderSession_case:
+		k := req.GetReaderSession()
+		ps := []predicate.SessionRead{}
+		if v, err := entuuid.FromBytes(k.GetReaderId()); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "reader_session.reader_id: %s", err)
+		} else {
+			ps = append(ps, entSessionRead.ReaderIdEQ(v))
+		}
+		if p, err := SessionPickWithin(ctx, scope, k.GetSession()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSessionRead.HasSessionWith(p))
+		}
+		p = entSessionRead.And(ps...)
+	}
+	return SessionReadNarrow(ctx, scope, p)
 }

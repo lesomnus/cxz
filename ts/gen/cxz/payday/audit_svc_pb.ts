@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/payday/audit_svc.g.proto.
  */
 export const file_cxz_payday_audit_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChxjeHovcGF5ZGF5L2F1ZGl0X3N2Yy5nLnByb3RvEgNjeHoi9QMKD0F1ZGl0QWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEh4KCXRlbmFudF9pZBgCIAEoDEILqgECCALqghYCEEASHQoIYWN0b3JfaWQYCCABKAxCC6oBAggC6oIWAhBAEhkKCWNhbGxlcl9pZBgXIAEoDEIG6oIWAhBAEiAKEGNhbGxlcl90ZW5hbnRfaWQYGCABKAxCBuqCFgIQQBIQCghwcmVzZW5jZRgZIAEoCRIXCgh0cmFjZV9pZBgJIAEoDEIFqgECCAISFQoGYWN0aW9uGAogASgJQgWqAQIIAhIeCglvYmplY3RfaWQYCyABKAxCC6oBAggC6oIWAhBAEhQKBXBhdGNoGAwgASgMQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiQKD2FjdG9yX3RlbmFudF9pZBgQIAEoDEILqgECCALqghYCEEASFAoFdmFsdWUYESABKAxCBaoBAggCEiUKFWNvdW50ZXJwYXJ0X3RlbmFudF9pZBgSIAEoDEIG6oIWAhBAEg4KBmRvbWFpbhgTIAEoDRIOCgZmaWVsZHMYFCADKA0SDgoGZGlnZXN0GBUgASgMEhUKDWRpZ2VzdF9maWVsZHMYFiADKA0iTwoPQXVkaXRHZXRSZXF1ZXN0EhoKA3JlZhgBIAEoCzINLmN4ei5BdWRpdFJlZhIgCgZzZWxlY3QYAiABKAsyEC5jeHouQXVkaXRTZWxlY3QiJwoIQXVkaXRSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAQgUKA2tleSLmAgoLQXVkaXRTZWxlY3QSCwoDYWxsGAEgASgIEhEKCXRlbmFudF9pZBgCIAEoCBIQCghhY3Rvcl9pZBgIIAEoCBIRCgljYWxsZXJfaWQYFyABKAgSGAoQY2FsbGVyX3RlbmFudF9pZBgYIAEoCBIQCghwcmVzZW5jZRgZIAEoCBIQCgh0cmFjZV9pZBgJIAEoCBIOCgZhY3Rpb24YCiABKAgSEQoJb2JqZWN0X2lkGAsgASgIEg0KBXBhdGNoGAwgASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBIXCg9hY3Rvcl90ZW5hbnRfaWQYECABKAgSDQoFdmFsdWUYESABKAgSHQoVY291bnRlcnBhcnRfdGVuYW50X2lkGBIgASgIEg4KBmRvbWFpbhgTIAEoCBIOCgZmaWVsZHMYFCABKAgSDgoGZGlnZXN0GBUgASgIEhUKDWRpZ2VzdF9maWVsZHMYFiABKAgimgEKEEF1ZGl0TGlzdFJlcXVlc3QSIQoHZmlsdGVycxgBIAMoCzIQLmN4ei5BdWRpdEZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAISIAoGc2VsZWN0GAYgASgLMhAuY3h6LkF1ZGl0U2VsZWN0IkMKEUF1ZGl0TGlzdFJlc3BvbnNlEhkKBWl0ZW1zGAEgAygLMgouY3h6LkF1ZGl0EhMKBG5leHQYAiABKAlCBaoBAggCIqUBCgtBdWRpdEZpbHRlchIZCglvYmplY3RfaWQYASABKAxCBuqCFgIQQBIYCghhY3Rvcl9pZBgCIAEoDEIG6oIWAhBAEhkKCXRlbmFudF9pZBgDIAEoDEIG6oIWAhBAEh8KD2FjdG9yX3RlbmFudF9pZBgEIAEoDEIG6oIWAhBAEiUKFWNvdW50ZXJwYXJ0X3RlbmFudF9pZBgFIAEoDEIG6oIWAhBAMpcBCgxBdWRpdFNlcnZpY2USJwoDQWRkEhQuY3h6LkF1ZGl0QWRkUmVxdWVzdBoKLmN4ei5BdWRpdBInCgNHZXQSFC5jeHouQXVkaXRHZXRSZXF1ZXN0GgouY3h6LkF1ZGl0EjUKBExpc3QSFS5jeHouQXVkaXRMaXN0UmVxdWVzdBoWLmN4ei5BdWRpdExpc3RSZXNwb25zZUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_payday_audit, file_google_protobuf_timestamp, file_orm]);
+  fileDesc("ChxjeHovcGF5ZGF5L2F1ZGl0X3N2Yy5nLnByb3RvEgNjeHoihQQKD0F1ZGl0QWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEh4KCXRlbmFudF9pZBgCIAEoDEILqgECCALqghYCEEASHQoIYWN0b3JfaWQYCCABKAxCC6oBAggC6oIWAhBAEhkKCWNhbGxlcl9pZBgXIAEoDEIG6oIWAhBAEiAKEGNhbGxlcl90ZW5hbnRfaWQYGCABKAxCBuqCFgIQQBIQCghwcmVzZW5jZRgZIAEoCRIOCgZyZWFzb24YGiABKAkSFwoIdHJhY2VfaWQYCSABKAxCBaoBAggCEhUKBmFjdGlvbhgKIAEoCUIFqgECCAISHgoJb2JqZWN0X2lkGAsgASgMQguqAQIIAuqCFgIQQBIUCgVwYXRjaBgMIAEoDEIFqgECCAISMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIkCg9hY3Rvcl90ZW5hbnRfaWQYECABKAxCC6oBAggC6oIWAhBAEhQKBXZhbHVlGBEgASgMQgWqAQIIAhIlChVjb3VudGVycGFydF90ZW5hbnRfaWQYEiABKAxCBuqCFgIQQBIOCgZkb21haW4YEyABKA0SDgoGZmllbGRzGBQgAygNEg4KBmRpZ2VzdBgVIAEoDBIVCg1kaWdlc3RfZmllbGRzGBYgAygNIk8KD0F1ZGl0R2V0UmVxdWVzdBIaCgNyZWYYASABKAsyDS5jeHouQXVkaXRSZWYSIAoGc2VsZWN0GAIgASgLMhAuY3h6LkF1ZGl0U2VsZWN0IicKCEF1ZGl0UmVmEhQKAmlkGAEgASgMQgbqghYCEEBIAEIFCgNrZXki9gIKC0F1ZGl0U2VsZWN0EgsKA2FsbBgBIAEoCBIRCgl0ZW5hbnRfaWQYAiABKAgSEAoIYWN0b3JfaWQYCCABKAgSEQoJY2FsbGVyX2lkGBcgASgIEhgKEGNhbGxlcl90ZW5hbnRfaWQYGCABKAgSEAoIcHJlc2VuY2UYGSABKAgSDgoGcmVhc29uGBogASgIEhAKCHRyYWNlX2lkGAkgASgIEg4KBmFjdGlvbhgKIAEoCBIRCglvYmplY3RfaWQYCyABKAgSDQoFcGF0Y2gYDCABKAgSFAoMZGF0ZV9jcmVhdGVkGA8gASgIEhcKD2FjdG9yX3RlbmFudF9pZBgQIAEoCBINCgV2YWx1ZRgRIAEoCBIdChVjb3VudGVycGFydF90ZW5hbnRfaWQYEiABKAgSDgoGZG9tYWluGBMgASgIEg4KBmZpZWxkcxgUIAEoCBIOCgZkaWdlc3QYFSABKAgSFQoNZGlnZXN0X2ZpZWxkcxgWIAEoCCKaAQoQQXVkaXRMaXN0UmVxdWVzdBIhCgdmaWx0ZXJzGAEgAygLMhAuY3h6LkF1ZGl0RmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIgCgZzZWxlY3QYBiABKAsyEC5jeHouQXVkaXRTZWxlY3QiQwoRQXVkaXRMaXN0UmVzcG9uc2USGQoFaXRlbXMYASADKAsyCi5jeHouQXVkaXQSEwoEbmV4dBgCIAEoCUIFqgECCAIi4wIKC0F1ZGl0RmlsdGVyEhkKCW9iamVjdF9pZBgBIAEoDEIG6oIWAhBAEhgKCGFjdG9yX2lkGAIgASgMQgbqghYCEEASGQoJdGVuYW50X2lkGAMgASgMQgbqghYCEEASHwoPYWN0b3JfdGVuYW50X2lkGAQgASgMQgbqghYCEEASJQoVY291bnRlcnBhcnRfdGVuYW50X2lkGAUgASgMQgbqghYCEEASDgoGYWN0aW9uGAYgASgJEg4KBmRvbWFpbhgHIAEoDRIQCgh0cmFjZV9pZBgIIAEoDBIZCgljYWxsZXJfaWQYCSABKAxCBuqCFgIQQBI2ChFkYXRlX2NyZWF0ZWRfZnJvbRiGCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjcKEmRhdGVfY3JlYXRlZF91bnRpbBiHCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wMpcBCgxBdWRpdFNlcnZpY2USJwoDQWRkEhQuY3h6LkF1ZGl0QWRkUmVxdWVzdBoKLmN4ei5BdWRpdBInCgNHZXQSFC5jeHouQXVkaXRHZXRSZXF1ZXN0GgouY3h6LkF1ZGl0EjUKBExpc3QSFS5jeHouQXVkaXRMaXN0UmVxdWVzdBoWLmN4ei5BdWRpdExpc3RSZXNwb25zZUIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_payday_audit, file_google_protobuf_timestamp, file_orm]);
 
 /**
  * @generated from message cxz.AuditAddRequest
@@ -50,6 +50,11 @@ export type AuditAddRequest = Message<"cxz.AuditAddRequest"> & {
    * @generated from field: string presence = 25;
    */
   presence: string;
+
+  /**
+   * @generated from field: string reason = 26;
+   */
+  reason: string;
 
   /**
    * @generated from field: bytes trace_id = 9 [features.field_presence = IMPLICIT];
@@ -197,6 +202,11 @@ export type AuditSelect = Message<"cxz.AuditSelect"> & {
    * @generated from field: bool presence = 25;
    */
   presence: boolean;
+
+  /**
+   * @generated from field: bool reason = 26;
+   */
+  reason: boolean;
 
   /**
    * @generated from field: bool trace_id = 9;
@@ -387,6 +397,39 @@ export type AuditFilter = Message<"cxz.AuditFilter"> & {
    * @generated from field: bytes counterpart_tenant_id = 5;
    */
   counterpartTenantId: Uint8Array;
+
+  /**
+   * @generated from field: string action = 6;
+   */
+  action: string;
+
+  /**
+   * @generated from field: uint32 domain = 7;
+   */
+  domain: number;
+
+  /**
+   * @generated from field: bytes trace_id = 8;
+   */
+  traceId: Uint8Array;
+
+  /**
+   * @generated from field: bytes caller_id = 9;
+   */
+  callerId: Uint8Array;
+
+  /**
+   * date_created in [from, until): from is in the interval and until is not.
+   * Either alone bounds one side; a row with no date_created is in none.
+   *
+   * @generated from field: google.protobuf.Timestamp date_created_from = 1030;
+   */
+  dateCreatedFrom?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp date_created_until = 1031;
+   */
+  dateCreatedUntil?: Timestamp | undefined;
 };
 
 /**

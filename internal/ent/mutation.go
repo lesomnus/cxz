@@ -1233,6 +1233,23 @@ func (m *AuditMutation) OldPresence(ctx context.Context) (v *string, err error) 
 	return oldValue.Presence, nil
 }
 
+// OldReason returns the old "reason" field's value of the Audit entity.
+// If the Audit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditMutation) OldReason(ctx context.Context) (v *string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldReason requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
 // OldTraceId returns the old "trace_id" field's value of the Audit entity.
 // If the Audit object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -1452,6 +1469,8 @@ func (m *AuditMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldCallerTenantId(ctx)
 	case entaudit.FieldPresence:
 		return m.OldPresence(ctx)
+	case entaudit.FieldReason:
+		return m.OldReason(ctx)
 	case entaudit.FieldTraceId:
 		return m.OldTraceId(ctx)
 	case entaudit.FieldAction:

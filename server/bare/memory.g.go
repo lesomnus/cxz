@@ -20,6 +20,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -115,6 +116,26 @@ func (s MemoryServiceServer) image(v *resource.Memory) *resource.Memory {
 		}
 	}
 	return out
+}
+func (s MemoryServiceServer) stamp(ctx context.Context, p predicate.Memory) (time.Time, error) {
+	q := s.Db.Memory.Query().Where(p).Select(entMemory.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -259,11 +280,7 @@ func (s memoryAddRuled) Add(ctx context.Context, req *resource.MemoryAddRequest)
 }
 
 func (s MemoryServiceServer) Get(ctx context.Context, req *resource.MemoryGetRequest) (*resource.Memory, error) {
-	p, err := MemoryPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := MemoryPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -431,6 +448,25 @@ func (s MemoryServiceServer) Apply(ctx context.Context, req *resource.MemoryAppl
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.MemoryService_Apply_FullMethodName)
 }
 
+func (s MemoryServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.MemoryRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return MemoryGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := MemoryPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Memory.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Memory not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef, doc *patchpb.Patch, by string) (*resource.Memory, error) {
 	plan := &ormpatch.Plan{Entity: memoryOrmEntity}
 	if doc != nil {
@@ -469,7 +505,7 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 	st := s
 	st.Db = tx.Db
 
-	k, err := MemoryGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -516,7 +552,11 @@ func (s MemoryServiceServer) apply(ctx context.Context, ref *resource.MemoryRef,
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -571,11 +611,7 @@ func (s MemoryServiceServer) Erase(ctx context.Context, req *resource.MemoryRef)
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := MemoryPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := MemoryPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -658,4 +694,16 @@ func MemoryPick(req *resource.MemoryRef) (predicate.Memory, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// MemoryPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Memory is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func MemoryPickWithin(ctx context.Context, scope Scope, req *resource.MemoryRef) (predicate.Memory, error) {
+	p, err := MemoryPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return MemoryNarrow(ctx, scope, p)
 }

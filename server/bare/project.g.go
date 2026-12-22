@@ -19,6 +19,7 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
 )
 
@@ -103,6 +104,26 @@ func (s ProjectServiceServer) image(v *resource.Project) *resource.Project {
 	}
 	out := proto.Clone(v).(*resource.Project)
 	return out
+}
+func (s ProjectServiceServer) stamp(ctx context.Context, p predicate.Project) (time.Time, error) {
+	q := s.Db.Project.Query().Where(p).Select(entProject.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -237,11 +258,7 @@ func (s projectAddRuled) Add(ctx context.Context, req *resource.ProjectAddReques
 }
 
 func (s ProjectServiceServer) Get(ctx context.Context, req *resource.ProjectGetRequest) (*resource.Project, error) {
-	p, err := ProjectPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ProjectPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -391,6 +408,25 @@ func (s ProjectServiceServer) Apply(ctx context.Context, req *resource.ProjectAp
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.ProjectService_Apply_FullMethodName)
 }
 
+func (s ProjectServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.ProjectRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return ProjectGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := ProjectPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Project.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Project not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRef, doc *patchpb.Patch, by string) (*resource.Project, error) {
 	plan := &ormpatch.Plan{Entity: projectOrmEntity}
 	if doc != nil {
@@ -429,7 +465,7 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 	st := s
 	st.Db = tx.Db
 
-	k, err := ProjectGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -476,7 +512,11 @@ func (s ProjectServiceServer) apply(ctx context.Context, ref *resource.ProjectRe
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -531,16 +571,12 @@ func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRe
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ProjectPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ProjectPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -574,10 +610,14 @@ func (s ProjectServiceServer) Erase(ctx context.Context, req *resource.ProjectRe
 		p = entProject.And(p, entProject.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Project.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -636,4 +676,16 @@ func pickProject(req *resource.ProjectRef) (predicate.Project, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ProjectPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Project is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ProjectPickWithin(ctx context.Context, scope Scope, req *resource.ProjectRef) (predicate.Project, error) {
+	p, err := ProjectPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ProjectNarrow(ctx, scope, p)
 }

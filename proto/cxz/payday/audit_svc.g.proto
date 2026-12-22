@@ -29,6 +29,7 @@ message AuditAddRequest {
   bytes caller_id = 23 [(orm.field) = {type: TYPE_UUID}];
   bytes caller_tenant_id = 24 [(orm.field) = {type: TYPE_UUID}];
   string presence = 25;
+  string reason = 26;
   bytes trace_id = 9 [features.field_presence = IMPLICIT];
   string action = 10 [features.field_presence = IMPLICIT];
   bytes object_id = 11 [
@@ -67,6 +68,7 @@ message AuditSelect {
   bool caller_id = 23;
   bool caller_tenant_id = 24;
   bool presence = 25;
+  bool reason = 26;
   bool trace_id = 9;
   bool action = 10;
   bool object_id = 11;
@@ -133,4 +135,13 @@ message AuditFilter {
   bytes tenant_id = 3 [(orm.field) = {type: TYPE_UUID}];
   bytes actor_tenant_id = 4 [(orm.field) = {type: TYPE_UUID}];
   bytes counterpart_tenant_id = 5 [(orm.field) = {type: TYPE_UUID}];
+  string action = 6;
+  uint32 domain = 7;
+  bytes trace_id = 8;
+  bytes caller_id = 9 [(orm.field) = {type: TYPE_UUID}];
+
+  // date_created in [from, until): from is in the interval and until is not.
+  // Either alone bounds one side; a row with no date_created is in none.
+  google.protobuf.Timestamp date_created_from = 1030;
+  google.protobuf.Timestamp date_created_until = 1031;
 }

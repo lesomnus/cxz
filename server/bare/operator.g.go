@@ -219,11 +219,7 @@ func (s operatorAddRuled) Add(ctx context.Context, req *resource.OperatorAddRequ
 }
 
 func (s OperatorServiceServer) Get(ctx context.Context, req *resource.OperatorGetRequest) (*resource.Operator, error) {
-	p, err := OperatorPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := OperatorPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -305,4 +301,16 @@ func OperatorPick(req *resource.OperatorRef) (predicate.Operator, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// OperatorPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Operator is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func OperatorPickWithin(ctx context.Context, scope Scope, req *resource.OperatorRef) (predicate.Operator, error) {
+	p, err := OperatorPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return OperatorNarrow(ctx, scope, p)
 }

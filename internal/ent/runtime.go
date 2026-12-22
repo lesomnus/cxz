@@ -33,7 +33,7 @@ func init() {
 	auditFields := schema.Audit{}.Fields()
 	_ = auditFields
 	// auditDescDomain is the schema descriptor for domain field.
-	auditDescDomain := auditFields[14].Descriptor()
+	auditDescDomain := auditFields[15].Descriptor()
 	// entaudit.DefaultDomain holds the default value on creation for the domain field.
 	entaudit.DefaultDomain = auditDescDomain.Default.(uint32)
 	projectFields := schema.Project{}.Fields()

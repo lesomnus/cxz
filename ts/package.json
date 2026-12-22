@@ -43,7 +43,7 @@
     "@connectrpc/connect": "2.1.2",
     "@connectrpc/connect-web": "2.1.2",
     "@lesomnus/nox": "*",
-    "@lesomnus/payday": "0.1.7",
+    "@lesomnus/payday": "^0.1.15",
     "@tanstack/react-router": "1.170.41",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/addon-webgl": "0.19.0",
@@ -60,7 +60,7 @@
   },
   "devDependencies": {
     "@bufbuild/protoc-gen-es": "2.13.0",
-    "@lesomnus/grpc-dgram": "0.1.0",
+    "@lesomnus/grpc-dgram": "^0.1.3",
     "@playwright/test": "1.58.2",
     "@storybook/addon-docs": "10.6.1",
     "@storybook/react-vite": "10.6.1",

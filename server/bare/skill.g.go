@@ -20,6 +20,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -105,6 +106,26 @@ func (s SkillServiceServer) image(v *resource.Skill) *resource.Skill {
 	}
 	out := proto.Clone(v).(*resource.Skill)
 	return out
+}
+func (s SkillServiceServer) stamp(ctx context.Context, p predicate.Skill) (time.Time, error) {
+	q := s.Db.Skill.Query().Where(p).Select(entSkill.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -232,11 +253,7 @@ func (s skillAddRuled) Add(ctx context.Context, req *resource.SkillAddRequest) (
 }
 
 func (s SkillServiceServer) Get(ctx context.Context, req *resource.SkillGetRequest) (*resource.Skill, error) {
-	p, err := SkillPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SkillPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -377,6 +394,25 @@ func (s SkillServiceServer) Apply(ctx context.Context, req *resource.SkillApplyR
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.SkillService_Apply_FullMethodName)
 }
 
+func (s SkillServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.SkillRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SkillGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SkillPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Skill.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Skill not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, doc *patchpb.Patch, by string) (*resource.Skill, error) {
 	plan := &ormpatch.Plan{Entity: skillOrmEntity}
 	if doc != nil {
@@ -415,7 +451,7 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 	st := s
 	st.Db = tx.Db
 
-	k, err := SkillGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -462,7 +498,11 @@ func (s SkillServiceServer) apply(ctx context.Context, ref *resource.SkillRef, d
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -517,16 +557,12 @@ func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SkillPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SkillPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -560,10 +596,14 @@ func (s SkillServiceServer) Erase(ctx context.Context, req *resource.SkillRef) (
 		p = entSkill.And(p, entSkill.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Skill.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -620,6 +660,18 @@ func pickSkill(req *resource.SkillRef) (predicate.Skill, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SkillPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Skill is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SkillPickWithin(ctx context.Context, scope Scope, req *resource.SkillRef) (predicate.Skill, error) {
+	p, err := SkillPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SkillNarrow(ctx, scope, p)
 }
 
 type SkillActivationServiceServer struct {
@@ -742,6 +794,26 @@ func (s SkillActivationServiceServer) image(v *resource.SkillActivation) *resour
 		}
 	}
 	return out
+}
+func (s SkillActivationServiceServer) stamp(ctx context.Context, p predicate.SkillActivation) (time.Time, error) {
+	q := s.Db.SkillActivation.Query().Where(p).Select(entSkillActivation.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -894,11 +966,7 @@ func (s skillActivationAddRuled) Add(ctx context.Context, req *resource.SkillAct
 }
 
 func (s SkillActivationServiceServer) Get(ctx context.Context, req *resource.SkillActivationGetRequest) (*resource.SkillActivation, error) {
-	p, err := SkillActivationPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SkillActivationPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1075,6 +1143,25 @@ func (s SkillActivationServiceServer) Apply(ctx context.Context, req *resource.S
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.SkillActivationService_Apply_FullMethodName)
 }
 
+func (s SkillActivationServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.SkillActivationRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SkillActivationGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SkillActivationPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.SkillActivation.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "SkillActivation not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.SkillActivationRef, doc *patchpb.Patch, by string) (*resource.SkillActivation, error) {
 	plan := &ormpatch.Plan{Entity: skillActivationOrmEntity}
 	if doc != nil {
@@ -1113,7 +1200,7 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 	st := s
 	st.Db = tx.Db
 
-	k, err := SkillActivationGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -1160,7 +1247,11 @@ func (s SkillActivationServiceServer) apply(ctx context.Context, ref *resource.S
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1215,16 +1306,12 @@ func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.S
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SkillActivationPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SkillActivationPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1258,10 +1345,14 @@ func (s SkillActivationServiceServer) Erase(ctx context.Context, req *resource.S
 		p = entSkillActivation.And(p, entSkillActivation.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.SkillActivation.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -1316,4 +1407,16 @@ func pickSkillActivation(req *resource.SkillActivationRef) (predicate.SkillActiv
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SkillActivationPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a SkillActivation is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SkillActivationPickWithin(ctx context.Context, scope Scope, req *resource.SkillActivationRef) (predicate.SkillActivation, error) {
+	p, err := SkillActivationPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SkillActivationNarrow(ctx, scope, p)
 }

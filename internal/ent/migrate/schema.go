@@ -123,6 +123,7 @@ var (
 		{Name: "caller_id", Type: field.TypeUuid, Nullable: true},
 		{Name: "caller_tenant_id", Type: field.TypeUuid, Nullable: true},
 		{Name: "presence", Type: field.TypeString, Nullable: true},
+		{Name: "reason", Type: field.TypeString, Nullable: true},
 		{Name: "trace_id", Type: field.TypeBytes},
 		{Name: "action", Type: field.TypeString},
 		{Name: "object_id", Type: field.TypeUuid},
@@ -145,42 +146,42 @@ var (
 			{
 				Name:    "audit_object",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[8]},
+				Columns: []*schema.Column{AuditColumns[9]},
 			},
 			{
 				Name:    "audit_trail",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[1], AuditColumns[10]},
+				Columns: []*schema.Column{AuditColumns[1], AuditColumns[11]},
 			},
 			{
 				Name:    "audit_by_actor_tenant",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[11], AuditColumns[10]},
+				Columns: []*schema.Column{AuditColumns[12], AuditColumns[11]},
 			},
 			{
 				Name:    "audit_by_counterpart",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[13], AuditColumns[10]},
+				Columns: []*schema.Column{AuditColumns[14], AuditColumns[11]},
 			},
 			{
 				Name:    "audit_by_domain",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[14], AuditColumns[10]},
+				Columns: []*schema.Column{AuditColumns[15], AuditColumns[11]},
 			},
 			{
 				Name:    "audit_by_tenant_domain",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[1], AuditColumns[14], AuditColumns[10]},
+				Columns: []*schema.Column{AuditColumns[1], AuditColumns[15], AuditColumns[11]},
 			},
 			{
 				Name:    "audit_by_actor",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[2], AuditColumns[10]},
+				Columns: []*schema.Column{AuditColumns[2], AuditColumns[11]},
 			},
 			{
 				Name:    "audit_by_time",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[10], AuditColumns[0]},
+				Columns: []*schema.Column{AuditColumns[11], AuditColumns[0]},
 			},
 		},
 	}

@@ -22,6 +22,7 @@ type Mutation struct {
 	caller_id             *uuid.UUID
 	caller_tenant_id      *uuid.UUID
 	presence              *string
+	reason                *string
 	trace_id              *[]byte
 	action                *string
 	object_id             *uuid.UUID
@@ -204,6 +205,42 @@ func (m *Mutation) ResetPresence() {
 	m.presence = nil
 	delete(m.clearedFields, FieldPresence)
 	delete(m.exprs, FieldPresence)
+}
+
+// SetReason sets the "reason" field.
+func (m *Mutation) SetReason(s string) {
+	m.reason = &s
+	delete(m.clearedFields, FieldReason)
+	delete(m.exprs, FieldReason)
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *Mutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReason clears the value of the "reason" field.
+func (m *Mutation) ClearReason() {
+	m.reason = nil
+	delete(m.exprs, FieldReason)
+	m.clearedFields[FieldReason] = struct{}{}
+}
+
+// ReasonCleared returns if the "reason" field was cleared in this mutation.
+func (m *Mutation) ReasonCleared() bool {
+	_, ok := m.clearedFields[FieldReason]
+	return ok
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *Mutation) ResetReason() {
+	m.reason = nil
+	delete(m.clearedFields, FieldReason)
+	delete(m.exprs, FieldReason)
 }
 
 // SetTraceId sets the "trace_id" field.
@@ -632,7 +669,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 18)
 	if m.tenant_id != nil || m.exprs[FieldTenantId] != nil {
 		fields = append(fields, FieldTenantId)
 	}
@@ -647,6 +684,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.presence != nil || m.exprs[FieldPresence] != nil {
 		fields = append(fields, FieldPresence)
+	}
+	if m.reason != nil || m.exprs[FieldReason] != nil {
+		fields = append(fields, FieldReason)
 	}
 	if m.trace_id != nil || m.exprs[FieldTraceId] != nil {
 		fields = append(fields, FieldTraceId)
@@ -708,6 +748,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.CallerTenantId()
 	case FieldPresence:
 		return m.Presence()
+	case FieldReason:
+		return m.Reason()
 	case FieldTraceId:
 		return m.TraceId()
 	case FieldAction:
@@ -800,6 +842,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPresence(v)
+		return nil
+	case FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
 		return nil
 	case FieldTraceId:
 		v, ok := value.([]byte)
@@ -953,6 +1005,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetCallerTenantId()
 	case FieldPresence:
 		m.ResetPresence()
+	case FieldReason:
+		m.ResetReason()
 	case FieldTraceId:
 		m.ResetTraceId()
 	case FieldAction:
@@ -1012,6 +1066,9 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldPresence]; ok {
 		fields = append(fields, FieldPresence)
+	}
+	if _, ok := m.exprs[FieldReason]; ok {
+		fields = append(fields, FieldReason)
 	}
 	if _, ok := m.exprs[FieldTraceId]; ok {
 		fields = append(fields, FieldTraceId)
@@ -1099,6 +1156,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldPresence) {
 		fields = append(fields, FieldPresence)
 	}
+	if m.FieldCleared(FieldReason) {
+		fields = append(fields, FieldReason)
+	}
 	if m.FieldCleared(FieldDateCreated) {
 		fields = append(fields, FieldDateCreated)
 	}
@@ -1140,6 +1200,9 @@ func (m *Mutation) ClearField(name string) error {
 	case FieldPresence:
 		m.ClearPresence()
 		return nil
+	case FieldReason:
+		m.ClearReason()
+		return nil
 	case FieldDateCreated:
 		m.ClearDateCreated()
 		return nil
@@ -1180,6 +1243,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldPresence:
 		m.ResetPresence()
+		return nil
+	case FieldReason:
+		m.ResetReason()
 		return nil
 	case FieldTraceId:
 		m.ResetTraceId()

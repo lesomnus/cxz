@@ -345,11 +345,14 @@ func (rs Recorders) Record(ctx context.Context, s Server, c Change) error {
 // recorder's own failure.
 //
 // The answer is a [recordFailed], which unwraps to what the recorder
-// returned. The code and the words are for the caller; the cause is for
-// code around this server in the same process, which can then tell a
-// transaction the database aborted on the recorder's row from a write
-// that is wrong, as it can when the entity's own statement is the one
-// aborted.
+// returned. The code and the words are for the caller, and the words are
+// this server's alone -- which write could not be recorded, and nothing
+// of the recorder's error: what a recorder fails with is its store's,
+// and a store's error names its tables, its rows and its server, none of
+// which is the caller's to read. The cause is for code around this server
+// in the same process, which can then tell a transaction the database
+// aborted on the recorder's row from a write that is wrong, as it can
+// when the entity's own statement is the one aborted, and which logs it.
 //
 // It is also where [Change.Method] is filled in. The write sites know
 // which RPC of this server they are, and the request knows what it was
@@ -384,7 +387,7 @@ func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client,
 			code = status.FromContextError(ended).Code()
 		}
 		return &recordFailed{
-			status: status.Newf(code, "record the write by %s: %s", c.By, err),
+			status: status.Newf(code, "record the write by %s", c.By),
 			cause:  err,
 		}
 	}
@@ -393,6 +396,8 @@ func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client,
 
 // recordFailed is what [record] answers for a recorder that failed: a
 // status in this server's words, over the error the recorder returned.
+// Error is the status's words too, so that what is said of it anywhere
+// is what the caller is told; the cause is [recordFailed.Unwrap]'s.
 // gRPC answers the status ([recordFailed.GRPCStatus]), and errors.Is and
 // errors.As reach the cause ([recordFailed.Unwrap]).
 //
@@ -1319,7 +1324,10 @@ func mint(ctx context.Context, m Minter, entity string, given uuid.UUID, ok bool
 // one a test has to take apart field by field.
 //
 // It is **not** about clock skew. What a deployment's clocks say to each
-// other is the deployment's business, and nothing here corrects it.
+// other is the deployment's business, and nothing here corrects it --
+// except that a version never goes back: a write stamps it with the
+// later of what the Clock says and the step past the version the row
+// holds ([stampAfter]).
 //
 // A nil Clock is `time.Now`, which is the difference between this and
 // [Minter]: a row has to be stamped with something, so there is no state
@@ -1345,9 +1353,8 @@ type Clock func() time.Time
 // test that hands in nanoseconds is answered what is stored.
 //
 // So a version moves in steps of a microsecond, on SQLite as on
-// PostgreSQL, and two writes of one row within the same microsecond
-// leave the same version. That is known and accepted: a clock that fine
-// was never one the database kept.
+// PostgreSQL: a second write of one row within the same microsecond is
+// stamped a microsecond past the first ([stampAfter]).
 func (s Store) now() time.Time {
 	if s.Now == nil {
 		return written(time.Now())
@@ -1373,6 +1380,22 @@ func (s Store) now() time.Time {
 // column is the time it was, with fewer digits written into it.
 func written(t time.Time) time.Time {
 	return t.UTC().Truncate(time.Microsecond)
+}
+
+// stampAfter is the version a write stamps over `prev`, the one the row
+// holds: `now`, or the step past `prev` when `now` is not later than it.
+// So a version never goes back and never comes back to one the row held,
+// whatever a clock says -- a replica's behind, or a write that read its
+// time before another that was executed first.
+//
+// The step is a microsecond, what [written] keeps. `prev` is cut before
+// it is stepped, so a version stored with nanoseconds, which SQLite can
+// hold, is still passed: the cut is less than the step.
+func stampAfter(now, prev time.Time) time.Time {
+	if next := written(prev).Add(time.Microsecond); now.Before(next) {
+		return next
+	}
+	return now
 }
 
 // writtenTimestamp is [written] for a Timestamp a patch document

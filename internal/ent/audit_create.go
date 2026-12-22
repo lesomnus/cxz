@@ -77,6 +77,20 @@ func (_c *AuditCreate) SetNillablePresence(v *string) *AuditCreate {
 	return _c
 }
 
+// SetReason sets the "reason" field.
+func (_c *AuditCreate) SetReason(v string) *AuditCreate {
+	_c.mutation.SetReason(v)
+	return _c
+}
+
+// SetNillableReason sets the "reason" field if the given value is not nil.
+func (_c *AuditCreate) SetNillableReason(v *string) *AuditCreate {
+	if v != nil {
+		_c.SetReason(*v)
+	}
+	return _c
+}
+
 // SetTraceId sets the "trace_id" field.
 func (_c *AuditCreate) SetTraceId(v []byte) *AuditCreate {
 	_c.mutation.SetTraceId(v)
@@ -321,6 +335,10 @@ func (_c *AuditCreate) createSpec() (*Audit, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Presence(); ok {
 		_spec.SetField(entaudit.FieldPresence, field.TypeString, value)
 		_node.Presence = &value
+	}
+	if value, ok := _c.mutation.Reason(); ok {
+		_spec.SetField(entaudit.FieldReason, field.TypeString, value)
+		_node.Reason = &value
 	}
 	if value, ok := _c.mutation.TraceId(); ok {
 		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, value)

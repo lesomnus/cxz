@@ -80,11 +80,7 @@ func (s ConnectionServiceServer) narrow(ctx context.Context, p predicate.Connect
 }
 
 func (s ConnectionServiceServer) Get(ctx context.Context, req *resource.ConnectionGetRequest) (*resource.Connection, error) {
-	p, err := ConnectionPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ConnectionPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -199,4 +195,16 @@ func pickConnection(req *resource.ConnectionRef) (predicate.Connection, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ConnectionPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Connection is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ConnectionPickWithin(ctx context.Context, scope Scope, req *resource.ConnectionRef) (predicate.Connection, error) {
+	p, err := ConnectionPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ConnectionNarrow(ctx, scope, p)
 }

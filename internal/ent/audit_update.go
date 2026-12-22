@@ -118,6 +118,26 @@ func (_u *AuditUpdate) ClearPresence() *AuditUpdate {
 	return _u
 }
 
+// SetReason sets the "reason" field.
+func (_u *AuditUpdate) SetReason(v string) *AuditUpdate {
+	_u.mutation.SetReason(v)
+	return _u
+}
+
+// SetNillableReason sets the "reason" field if the given value is not nil.
+func (_u *AuditUpdate) SetNillableReason(v *string) *AuditUpdate {
+	if v != nil {
+		_u.SetReason(*v)
+	}
+	return _u
+}
+
+// ClearReason clears the value of the "reason" field.
+func (_u *AuditUpdate) ClearReason() *AuditUpdate {
+	_u.mutation.ClearReason()
+	return _u
+}
+
 // SetTraceId sets the "trace_id" field.
 func (_u *AuditUpdate) SetTraceId(v []byte) *AuditUpdate {
 	_u.mutation.SetTraceId(v)
@@ -359,6 +379,15 @@ func (_u *AuditUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.PresenceCleared() {
 		_spec.ClearField(entaudit.FieldPresence, field.TypeString)
 	}
+	if value, ok := _u.mutation.Reason(); ok {
+		_spec.SetField(entaudit.FieldReason, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldReason); ok {
+		_spec.SetField(entaudit.FieldReason, field.TypeString, e)
+	}
+	if _u.mutation.ReasonCleared() {
+		_spec.ClearField(entaudit.FieldReason, field.TypeString)
+	}
 	if value, ok := _u.mutation.TraceId(); ok {
 		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, value)
 	}
@@ -563,6 +592,26 @@ func (_u *AuditUpdateOne) SetNillablePresence(v *string) *AuditUpdateOne {
 // ClearPresence clears the value of the "presence" field.
 func (_u *AuditUpdateOne) ClearPresence() *AuditUpdateOne {
 	_u.mutation.ClearPresence()
+	return _u
+}
+
+// SetReason sets the "reason" field.
+func (_u *AuditUpdateOne) SetReason(v string) *AuditUpdateOne {
+	_u.mutation.SetReason(v)
+	return _u
+}
+
+// SetNillableReason sets the "reason" field if the given value is not nil.
+func (_u *AuditUpdateOne) SetNillableReason(v *string) *AuditUpdateOne {
+	if v != nil {
+		_u.SetReason(*v)
+	}
+	return _u
+}
+
+// ClearReason clears the value of the "reason" field.
+func (_u *AuditUpdateOne) ClearReason() *AuditUpdateOne {
+	_u.mutation.ClearReason()
 	return _u
 }
 
@@ -836,6 +885,15 @@ func (_u *AuditUpdateOne) sqlSave(ctx context.Context) (_node *Audit, err error)
 	}
 	if _u.mutation.PresenceCleared() {
 		_spec.ClearField(entaudit.FieldPresence, field.TypeString)
+	}
+	if value, ok := _u.mutation.Reason(); ok {
+		_spec.SetField(entaudit.FieldReason, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaudit.FieldReason); ok {
+		_spec.SetField(entaudit.FieldReason, field.TypeString, e)
+	}
+	if _u.mutation.ReasonCleared() {
+		_spec.ClearField(entaudit.FieldReason, field.TypeString)
 	}
 	if value, ok := _u.mutation.TraceId(); ok {
 		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, value)

@@ -143,6 +143,9 @@ func (st AuditServiceServer) create(ctx context.Context, req *resource.AuditAddR
 	if req.HasPresence() {
 		q.SetPresence(req.GetPresence())
 	}
+	if req.HasReason() {
+		q.SetReason(req.GetReason())
+	}
 	q.SetTraceId(req.GetTraceId())
 	q.SetAction(req.GetAction())
 	if v, err := entuuid.FromBytes(req.GetObjectId()); err != nil {
@@ -281,11 +284,7 @@ func (s auditAddRuled) Add(ctx context.Context, req *resource.AuditAddRequest) (
 }
 
 func (s AuditServiceServer) Get(ctx context.Context, req *resource.AuditGetRequest) (*resource.Audit, error) {
-	p, err := AuditPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AuditPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -332,6 +331,9 @@ func AuditSelectedFields(m *resource.AuditSelect) []string {
 	}
 	if m.GetPresence() {
 		vs = append(vs, entAudit.FieldPresence)
+	}
+	if m.GetReason() {
+		vs = append(vs, entAudit.FieldReason)
 	}
 	if m.GetTraceId() {
 		vs = append(vs, entAudit.FieldTraceId)
@@ -407,4 +409,16 @@ func AuditPick(req *resource.AuditRef) (predicate.Audit, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AuditPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Audit is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AuditPickWithin(ctx context.Context, scope Scope, req *resource.AuditRef) (predicate.Audit, error) {
+	p, err := AuditPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AuditNarrow(ctx, scope, p)
 }

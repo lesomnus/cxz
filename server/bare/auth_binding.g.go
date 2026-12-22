@@ -20,6 +20,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -133,6 +134,26 @@ func (s AuthBindingServiceServer) image(v *resource.AuthBinding) *resource.AuthB
 		}
 	}
 	return out
+}
+func (s AuthBindingServiceServer) stamp(ctx context.Context, p predicate.AuthBinding) (time.Time, error) {
+	q := s.Db.AuthBinding.Query().Where(p).Select(entAuthBinding.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -278,11 +299,7 @@ func (s authBindingAddRuled) Add(ctx context.Context, req *resource.AuthBindingA
 }
 
 func (s AuthBindingServiceServer) Get(ctx context.Context, req *resource.AuthBindingGetRequest) (*resource.AuthBinding, error) {
-	p, err := AuthBindingPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AuthBindingPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -453,6 +470,25 @@ func (s AuthBindingServiceServer) Apply(ctx context.Context, req *resource.AuthB
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.AuthBindingService_Apply_FullMethodName)
 }
 
+func (s AuthBindingServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.AuthBindingRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return AuthBindingGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := AuthBindingPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.AuthBinding.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "AuthBinding not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthBindingRef, doc *patchpb.Patch, by string) (*resource.AuthBinding, error) {
 	plan := &ormpatch.Plan{Entity: authBindingOrmEntity}
 	if doc != nil {
@@ -491,7 +527,7 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 	st := s
 	st.Db = tx.Db
 
-	k, err := AuthBindingGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -538,7 +574,11 @@ func (s AuthBindingServiceServer) apply(ctx context.Context, ref *resource.AuthB
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -593,16 +633,12 @@ func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthB
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := AuthBindingPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AuthBindingPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -636,10 +672,14 @@ func (s AuthBindingServiceServer) Erase(ctx context.Context, req *resource.AuthB
 		p = entAuthBinding.And(p, entAuthBinding.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.AuthBinding.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -696,4 +736,16 @@ func pickAuthBinding(req *resource.AuthBindingRef) (predicate.AuthBinding, error
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AuthBindingPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a AuthBinding is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AuthBindingPickWithin(ctx context.Context, scope Scope, req *resource.AuthBindingRef) (predicate.AuthBinding, error) {
+	p, err := AuthBindingPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AuthBindingNarrow(ctx, scope, p)
 }

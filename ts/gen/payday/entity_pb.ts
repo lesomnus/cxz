@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file payday/entity.proto.
  */
 export const file_payday_entity: GenFile = /*@__PURE__*/
-  fileDesc("ChNwYXlkYXkvZW50aXR5LnByb3RvEgZwYXlkYXkilgkKBkVudGl0eRIOCgZkb21haW4YASABKA0SDAoEbmFtZRgCIAEoCRInCgZ0ZW5hbnQYAyABKAsyFS5wYXlkYXkuRW50aXR5LlRlbmFudEgAEisKCHRlbmFudGVkGAQgASgLMhcucGF5ZGF5LkVudGl0eS5UZW5hbnRlZEgAEicKBmdsb2JhbBgFIAEoCzIVLnBheWRheS5FbnRpdHkuR2xvYmFsSAASIQoEbGlzdBgGIAEoCzITLnBheWRheS5FbnRpdHkuTGlzdBIjCgV3YXRjaBgHIAEoCzIULnBheWRheS5FbnRpdHkuV2F0Y2gSIwoFZXJhc2UYCCABKAsyFC5wYXlkYXkuRW50aXR5LkVyYXNlEhgKA293bhgJIAEoDjILLnBheWRheS5Pd24SIwoFdHJhaWwYCiABKAsyFC5wYXlkYXkuRW50aXR5LlRyYWlsEicKCGZvcm1lcmx5GAsgAygLMhUucGF5ZGF5LkVudGl0eS5Gb3JtZXISJgoHY29sdW1ucxgMIAMoCzIVLnBheWRheS5FbnRpdHkuQ29sdW1uEiUKBnNlYXJjaBgNIAEoCzIVLnBheWRheS5FbnRpdHkuU2VhcmNoGggKBlRlbmFudBpFCghUZW5hbnRlZBILCgN2aWEYASABKAkSDQoFZmllbGQYAiADKAkSDQoFc3RhbXAYAyABKAkSDgoGYWdyZWVzGAQgAygJGooBCgVUcmFpbBIxCghyZWNvcmRlZBgBIAEoCzIdLnBheWRheS5FbnRpdHkuVHJhaWwuUmVjb3JkZWRIABInCgNvZmYYAiABKAsyGC5wYXlkYXkuRW50aXR5LlRyYWlsLk9mZkgAGgoKCFJlY29yZGVkGhIKA09mZhILCgN3aHkYASABKAlCBQoDaG93GhgKBlNlYXJjaBIOCgZmaWVsZHMYASADKAkaNAoGQ29sdW1uEg0KBWZpZWxkGAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBHdpZGUYAyABKAgaJwoGRm9ybWVyEg8KB21lc3NhZ2UYASABKAkSDAoEbmFtZRgCIAEoCRoICgZHbG9iYWwaKgoFRXJhc2USIQoEaGFyZBgBIAEoCzITLnBheWRheS5FbnRpdHkuSGFyZBoGCgRIYXJkGrABCgRMaXN0EiMKBW9yZGVyGAEgAygLMhQucGF5ZGF5LkVudGl0eS5PcmRlchIWCgR3aXRoGAIgAygLMggub3JtLlJlZhIUCgJieRgDIAMoCzIILm9ybS5SZWYSDAoEc2l6ZRgEIAEoDRILCgNtYXgYBSABKA0SDwoHZmlsdGVycxgGIAEoDRIpCgZvcmRlcnMYByADKAsyGS5wYXlkYXkuRW50aXR5Lk5hbWVkT3JkZXIaPwoKTmFtZWRPcmRlchIMCgRuYW1lGAEgASgJEiMKBW9yZGVyGAIgAygLMhQucGF5ZGF5LkVudGl0eS5PcmRlchoHCgVXYXRjaBouCgVPcmRlchIXCgVmaWVsZBgBIAEoCzIILm9ybS5SZWYSDAoEZGVzYxgCIAEoCEIJCgd0ZW5hbmN5ImIKBUZpZWxkEg4KBnNlY3JldBgBIAEoCBIPCgdzdGFtcGVkGAIgASgIEhcKCHBlcnNvbmFsGAMgASgIQgWqAQIIARINCgVldmVudBgFIAEoCEoECAQQBVIKaW1wZXJzb25hbCqXAgoDT3duEhMKD09XTl9VTlNQRUNJRklFRBAAEg4KCk9XTl9URU5BTlQQARIOCgpPV05fSE9MREVSEAISDQoJT1dOX0FVRElUEAMSDgoKT1dOX09VVEJPWBAEEhAKDE9XTl9BUkNISVZFRBAFEg4KCk9XTl9BQ0NFU1MQBhIQCgxPV05fUk9XX1NFQUwQBxIMCghPV05fT1dFRBAIEg0KCU9XTl9FVkVOVBAJEgwKCE9XTl9GQUNUEAoSFAoQT1dOX05PVElGSUNBVElPThALEhwKGE9XTl9OT1RJRklDQVRJT05fUkVDRUlQVBAMEhMKD09XTl9FTlRJVExFTUVOVBANEhQKEE9XTl9TRUFSQ0hfU1RBTEUQDkImWh9naXRodWIuY29tL2xlc29tbnVzL3BheWRheS9wZHBikgMCCAJiCGVkaXRpb25zcOgH", [file_orm_ref]);
+  fileDesc("ChNwYXlkYXkvZW50aXR5LnByb3RvEgZwYXlkYXkirwkKBkVudGl0eRIOCgZkb21haW4YASABKA0SDAoEbmFtZRgCIAEoCRInCgZ0ZW5hbnQYAyABKAsyFS5wYXlkYXkuRW50aXR5LlRlbmFudEgAEisKCHRlbmFudGVkGAQgASgLMhcucGF5ZGF5LkVudGl0eS5UZW5hbnRlZEgAEicKBmdsb2JhbBgFIAEoCzIVLnBheWRheS5FbnRpdHkuR2xvYmFsSAASIQoEbGlzdBgGIAEoCzITLnBheWRheS5FbnRpdHkuTGlzdBIjCgV3YXRjaBgHIAEoCzIULnBheWRheS5FbnRpdHkuV2F0Y2gSIwoFZXJhc2UYCCABKAsyFC5wYXlkYXkuRW50aXR5LkVyYXNlEhgKA293bhgJIAEoDjILLnBheWRheS5Pd24SIwoFdHJhaWwYCiABKAsyFC5wYXlkYXkuRW50aXR5LlRyYWlsEicKCGZvcm1lcmx5GAsgAygLMhUucGF5ZGF5LkVudGl0eS5Gb3JtZXISJgoHY29sdW1ucxgMIAMoCzIVLnBheWRheS5FbnRpdHkuQ29sdW1uEiUKBnNlYXJjaBgNIAEoCzIVLnBheWRheS5FbnRpdHkuU2VhcmNoGggKBlRlbmFudBpFCghUZW5hbnRlZBILCgN2aWEYASABKAkSDQoFZmllbGQYAiADKAkSDQoFc3RhbXAYAyABKAkSDgoGYWdyZWVzGAQgAygJGooBCgVUcmFpbBIxCghyZWNvcmRlZBgBIAEoCzIdLnBheWRheS5FbnRpdHkuVHJhaWwuUmVjb3JkZWRIABInCgNvZmYYAiABKAsyGC5wYXlkYXkuRW50aXR5LlRyYWlsLk9mZkgAGgoKCFJlY29yZGVkGhIKA09mZhILCgN3aHkYASABKAlCBQoDaG93GhgKBlNlYXJjaBIOCgZmaWVsZHMYASADKAkaNAoGQ29sdW1uEg0KBWZpZWxkGAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBHdpZGUYAyABKAgaJwoGRm9ybWVyEg8KB21lc3NhZ2UYASABKAkSDAoEbmFtZRgCIAEoCRoICgZHbG9iYWwaKgoFRXJhc2USIQoEaGFyZBgBIAEoCzITLnBheWRheS5FbnRpdHkuSGFyZBoGCgRIYXJkGskBCgRMaXN0EiMKBW9yZGVyGAEgAygLMhQucGF5ZGF5LkVudGl0eS5PcmRlchIWCgR3aXRoGAIgAygLMggub3JtLlJlZhIUCgJieRgDIAMoCzIILm9ybS5SZWYSDAoEc2l6ZRgEIAEoDRILCgNtYXgYBSABKA0SDwoHZmlsdGVycxgGIAEoDRIpCgZvcmRlcnMYByADKAsyGS5wYXlkYXkuRW50aXR5Lk5hbWVkT3JkZXISFwoFcmFuZ2UYCCADKAsyCC5vcm0uUmVmGj8KCk5hbWVkT3JkZXISDAoEbmFtZRgBIAEoCRIjCgVvcmRlchgCIAMoCzIULnBheWRheS5FbnRpdHkuT3JkZXIaBwoFV2F0Y2gaLgoFT3JkZXISFwoFZmllbGQYASABKAsyCC5vcm0uUmVmEgwKBGRlc2MYAiABKAhCCQoHdGVuYW5jeSJiCgVGaWVsZBIOCgZzZWNyZXQYASABKAgSDwoHc3RhbXBlZBgCIAEoCBIXCghwZXJzb25hbBgDIAEoCEIFqgECCAESDQoFZXZlbnQYBSABKAhKBAgEEAVSCmltcGVyc29uYWwqlwIKA093bhITCg9PV05fVU5TUEVDSUZJRUQQABIOCgpPV05fVEVOQU5UEAESDgoKT1dOX0hPTERFUhACEg0KCU9XTl9BVURJVBADEg4KCk9XTl9PVVRCT1gQBBIQCgxPV05fQVJDSElWRUQQBRIOCgpPV05fQUNDRVNTEAYSEAoMT1dOX1JPV19TRUFMEAcSDAoIT1dOX09XRUQQCBINCglPV05fRVZFTlQQCRIMCghPV05fRkFDVBAKEhQKEE9XTl9OT1RJRklDQVRJT04QCxIcChhPV05fTk9USUZJQ0FUSU9OX1JFQ0VJUFQQDBITCg9PV05fRU5USVRMRU1FTlQQDRIUChBPV05fU0VBUkNIX1NUQUxFEA5CJlofZ2l0aHViLmNvbS9sZXNvbW51cy9wYXlkYXkvcGRwYpIDAggCYghlZGl0aW9uc3DoBw", [file_orm_ref]);
 
 /**
  * Entity is what payday has to be told about a message that `orm` already
@@ -787,6 +787,27 @@ export type Entity_List = Message<"payday.Entity.List"> & {
    * @generated from field: repeated payday.Entity.NamedOrder orders = 7;
    */
   orders: Entity_NamedOrder[];
+
+  /**
+   * Range names the fields a filter may bound: a time or an integer, each
+   * asked as a half-open interval -- `<field>_from`, which the interval holds,
+   * and `<field>_until`, which it does not -- so that intervals laid end to
+   * end neither overlap nor leave a gap. Either side alone bounds that side,
+   * and a row whose field is NULL is in no interval.
+   *
+   * Declared field by field, as `by` is, because a declaration is what says
+   * the list answers the question. A string or bytes is refused: its order is
+   * the database's collation, and an answer that differs between deployments
+   * is not one a declaration can promise.
+   *
+   * The two filter fields are numbered from the entity field's own number
+   * `n`, `1000 + 2n` and `1001 + 2n`, and not from where the entry is
+   * written: `by` numbers its fields `1, 2, ...` in its order, so neither list
+   * moves a number of the other's when an entry is added, removed or moved.
+   *
+   * @generated from field: repeated orm.Ref range = 8;
+   */
+  range: Ref[];
 };
 
 /**
@@ -910,16 +931,21 @@ export type Field = Message<"payday.Field"> & {
    * A generated layer clears it on the way out: out of the entity message a
    * `Get` answers with, out of every item of a `List`, out of the one an `Add`
    * echoes back, and out of what a `Watch` streams -- which is the read nobody
-   * could have narrowed by asking, since a watch has no `Select`.
+   * could have narrowed by asking, since a watch has no `Select` -- and out of
+   * a row an edge carries and the answer of an RPC of the app's own.
+   *
+   * The generated gate stacks that layer directly beneath itself, so every
+   * stack that answers a caller clears it, and no line of an app's stack says
+   * so. A layer of the app's is beneath it and reads the value as stored, as
+   * one that verifies a secret has to; so does the stack without a gate that a
+   * deployment does its own work through.
    *
    * The field itself stays in the generated types, and that is not payday's to
    * change: the entity message and its `Select` come from the ORM's generators,
    * upstream of anything here. So a caller may still ask for the column and is
    * answered with nothing rather than refused -- `Select{All: true}` is how a
    * row is ordinarily asked for, and an error there would make the common call
-   * the failing one. What it costs is that this is a line in a deployment's
-   * stack rather than a property of the message: leave the layer out and the
-   * value goes out with the row.
+   * the failing one.
    *
    * The **write** side is untouched. It is still in `Add` and in `Patch`,
    * because writing is the half that works: somebody sets a password, and

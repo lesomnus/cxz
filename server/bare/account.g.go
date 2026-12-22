@@ -19,6 +19,7 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
 )
 
@@ -103,6 +104,26 @@ func (s AccountServiceServer) image(v *resource.Account) *resource.Account {
 	}
 	out := proto.Clone(v).(*resource.Account)
 	return out
+}
+func (s AccountServiceServer) stamp(ctx context.Context, p predicate.Account) (time.Time, error) {
+	q := s.Db.Account.Query().Where(p).Select(entAccount.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -236,11 +257,7 @@ func (s accountAddRuled) Add(ctx context.Context, req *resource.AccountAddReques
 }
 
 func (s AccountServiceServer) Get(ctx context.Context, req *resource.AccountGetRequest) (*resource.Account, error) {
-	p, err := AccountPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AccountPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -387,6 +404,25 @@ func (s AccountServiceServer) Apply(ctx context.Context, req *resource.AccountAp
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.AccountService_Apply_FullMethodName)
 }
 
+func (s AccountServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.AccountRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return AccountGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := AccountPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Account.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Account not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRef, doc *patchpb.Patch, by string) (*resource.Account, error) {
 	plan := &ormpatch.Plan{Entity: accountOrmEntity}
 	if doc != nil {
@@ -425,7 +461,7 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 	st := s
 	st.Db = tx.Db
 
-	k, err := AccountGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -472,7 +508,11 @@ func (s AccountServiceServer) apply(ctx context.Context, ref *resource.AccountRe
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -527,16 +567,12 @@ func (s AccountServiceServer) Erase(ctx context.Context, req *resource.AccountRe
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := AccountPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AccountPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -570,10 +606,14 @@ func (s AccountServiceServer) Erase(ctx context.Context, req *resource.AccountRe
 		p = entAccount.And(p, entAccount.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Account.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -630,4 +670,16 @@ func pickAccount(req *resource.AccountRef) (predicate.Account, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AccountPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Account is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AccountPickWithin(ctx context.Context, scope Scope, req *resource.AccountRef) (predicate.Account, error) {
+	p, err := AccountPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AccountNarrow(ctx, scope, p)
 }

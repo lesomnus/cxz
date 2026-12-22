@@ -30,12 +30,16 @@ option go_package = "github.com/lesomnus/cxz/resource";
 // `docs/guide/permissions.md` for what to put there and how reads are narrowed
 // by it.
 //
-// Its own fields are in 8..12, which is where an app's would be. That is not a
-// special rule: `CheckOverlay` derives what payday owns from what payday
+// Its own fields are in 8..12, which is where an app's would be, and in 16..26,
+// which were added a column at a time as the trail was asked more of. That is
+// not a special rule: `CheckOverlay` derives what payday owns from what payday
 // declared, so an `audit.ext.proto` is refused at whichever numbers this file
-// actually uses. What is left for an app here is 16 and up -- and there is less
-// reason than usual to want any, since a column here is a column on the one
-// table that never stops growing.
+// actually uses -- a number an app took before payday declared it included, on
+// the day it upgrades. What is left for an app here is 27 and up -- and there
+// is less reason than usual to want any, since a column here is a column on the
+// one table that never stops growing, and one the recorder does not know is one
+// it cannot fill: the trail of an app with one is written a statement a row
+// rather than at the commit.
 message Audit {
   bytes id = 1 [(orm.field) = {
     type: TYPE_UUID
@@ -80,6 +84,42 @@ message Audit {
   bytes caller_id = 23 [(orm.field) = {type: TYPE_UUID nullable: true}];
   bytes caller_tenant_id = 24 [(orm.field) = {type: TYPE_UUID nullable: true}];
   string presence = 25 [(orm.field) = {nullable: true}];
+
+  // Why the write was made, in the words of whoever asked for it, or of the
+  // layer that knows -- a sentence, `audit.MaxReason` bytes at most. NULL for
+  // a write that said nothing, which is most of them.
+  //
+  // It comes from the context, as `counterpart_tenant_id` does: a layer says
+  // it with `audit.Because`, and a caller in the `payday-reason-bin` header,
+  // which the access interceptor reads on every call and refuses when it is
+  // not text or is too long -- a reason is kept whole or the call does not
+  // happen. It is the same on every line one call writes: an Add that writes
+  // the rows that come with it, an AddMany, and the lines `pd.Record` and
+  // `pd.RecordErased` write for what was done beneath the servers.
+  //
+  // To the archive it is **contents**, with `value` and `patch`: somebody's
+  // words, and nothing can tell who is named in them. So nobody's name
+  // belongs in it, and one that is there anyway stays until the thing the
+  // line is about is forgotten (`trail.Policy.Forget`), which blanks it with
+  // the rest of what the line said -- and not before: there is no taking it
+  // out of one line. It is sealed with them where the archive seals, and kept
+  // at every content level (`audit.content`), since the levels are about how
+  // much of the row a line keeps and this is about the line. The digest
+  // (`digest`) does not cover it, as it covers neither the actor nor the
+  // patch.
+  //
+  // It is not the Event's `reason`, though both say why. An event's is
+  // declared `personal`, so the trail records that one was written and never
+  // what it said, and an app that keeps a past says why there, once, for the
+  // operation. This is for the write that has no event -- a correction, an
+  // operator's fix -- and an app that records an event for a write gives the
+  // reason to the event and not to this as well, or the words it kept off the
+  // trail are on it.
+  //
+  // A column of payday's rather than an app's overlay, which was possible and
+  // did not work: the recorder fills the columns it knows, so an app's was
+  // empty on every line, and the trail has no Patch to fill it later.
+  string reason = 26 [(orm.field) = {nullable: true}];
 
   // The trace the request belonged to, empty if it was not traced. Sixteen
   // bytes as OpenTelemetry spells one, which is not a UUID however alike they
@@ -506,7 +546,34 @@ message Audit {
     // A trail nobody can query is not a trail. The filters are the five
     // identifiers a question is actually asked with -- what happened to this
     // row, what did this person do, what happened in this tenant, what did this
-    // tenant's people do, and what was this tenant the other party to.
+    // tenant's people do, and what was this tenant the other party to -- and
+    // four things a line says about itself, which narrow one of those
+    // questions or ask one of their own (payday#489).
+    //
+    // Each is an equality, the fields of one filter are ANDed and the filters
+    // of one request ORed, as for every list. A field a filter sets is a
+    // condition **even at its zero**: the filter's fields have presence, so
+    // `domain: 0` asks for the lines about no object and an empty `trace_id`
+    // for the lines nobody traced, and a field left out asks nothing.
+    //
+    // # The four have no index of their own, on purpose
+    //
+    // This is the table every write adds to, and an index is a second write
+    // on every one of them. A read through the wall is narrowed first by the
+    // indexes above on the three tenant columns, and the four are conditions
+    // on what that leaves -- one tenant's trail, which is what a caller has.
+    // A read with no wall -- the ungated server, a scope over every tenant --
+    // asked by `action`, `trace_id` or `caller_id` alone has nothing to narrow
+    // it first, and reads the trail until it has a page: the whole table when
+    // what it asks for is rare or not there. `domain` is the
+    // exception only by accident, being in the retention policy's two. An app
+    // that asks one of the others often of a whole deployment adds the index
+    // in its `audit.ext.proto`, which an overlay may.
+    //
+    // Not here, also on purpose: `reason`, which is somebody's sentence and is
+    // missed by one letter compared whole -- lines that belong together are an
+    // entity of the app's, with a key -- and `caller_tenant_id` and
+    // `presence`, which nothing has asked to be read by yet.
     list: {
       // Backwards, which is what a trail wants: what it is asked is what
       // happened, and the answer starts with what happened last.
@@ -519,8 +586,35 @@ message Audit {
         {name: "actor_id"},
         {name: "tenant_id"},
         {name: "actor_tenant_id"},
-        {name: "counterpart_tenant_id"}
+        {name: "counterpart_tenant_id"},
+
+        // Which RPC did it -- who published this, every Erase of that row --
+        // by the name gRPC knows it by, as `action` holds it.
+        {name: "action"},
+
+        // What happened to one kind of thing, by its domain number. Zero is
+        // the lines about no object, as it is in the column.
+        {name: "domain"},
+
+        // Every line one request wrote, by the sixteen bytes of its trace.
+        // Set and empty is every line written untraced.
+        {name: "trace_id"},
+
+        // What a credential did on the calls it made for somebody else. Only
+        // a represented call's line has one: a direct call's is NULL, and a
+        // NULL equals nothing, so `actor_id` is how a direct call is asked
+        // for. Empty is not an identifier, and is refused.
+        {name: "caller_id"}
       ]
+
+      // What happened in an interval, `[date_created_from,
+      // date_created_until)` -- the trail read by period, which is the first
+      // question asked of it (payday#491). No index is added: behind the wall
+      // `date_created` is the second column of the three indexes the wall
+      // reads by (`tenant_id`, `actor_tenant_id`, `counterpart_tenant_id`,
+      // each then `date_created`). The filter fields are 1030 and 1031,
+      // numbered from the field's 15, so `by` grows without moving them.
+      range: [{name: "date_created"}]
       size: 50
       max: 200
     }

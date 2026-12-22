@@ -20,6 +20,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -147,6 +148,26 @@ func (s SessionServiceServer) image(v *resource.Session) *resource.Session {
 		}
 	}
 	return out
+}
+func (s SessionServiceServer) stamp(ctx context.Context, p predicate.Session) (time.Time, error) {
+	q := s.Db.Session.Query().Where(p).Select(entSession.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -306,11 +327,7 @@ func (s sessionAddRuled) Add(ctx context.Context, req *resource.SessionAddReques
 }
 
 func (s SessionServiceServer) Get(ctx context.Context, req *resource.SessionGetRequest) (*resource.Session, error) {
-	p, err := SessionPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SessionPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -508,6 +525,25 @@ func (s SessionServiceServer) Apply(ctx context.Context, req *resource.SessionAp
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.SessionService_Apply_FullMethodName)
 }
 
+func (s SessionServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.SessionRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SessionGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SessionPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Session.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Session not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRef, doc *patchpb.Patch, by string) (*resource.Session, error) {
 	plan := &ormpatch.Plan{Entity: sessionOrmEntity}
 	if doc != nil {
@@ -546,7 +582,7 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 	st := s
 	st.Db = tx.Db
 
-	k, err := SessionGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -593,7 +629,11 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -648,16 +688,12 @@ func (s SessionServiceServer) Erase(ctx context.Context, req *resource.SessionRe
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SessionPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SessionPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -691,10 +727,14 @@ func (s SessionServiceServer) Erase(ctx context.Context, req *resource.SessionRe
 		p = entSession.And(p, entSession.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Session.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -755,4 +795,16 @@ func pickSession(req *resource.SessionRef) (predicate.Session, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SessionPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Session is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SessionPickWithin(ctx context.Context, scope Scope, req *resource.SessionRef) (predicate.Session, error) {
+	p, err := SessionPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SessionNarrow(ctx, scope, p)
 }

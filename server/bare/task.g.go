@@ -20,6 +20,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -119,6 +120,26 @@ func (s TaskServiceServer) image(v *resource.Task) *resource.Task {
 		}
 	}
 	return out
+}
+func (s TaskServiceServer) stamp(ctx context.Context, p predicate.Task) (time.Time, error) {
+	q := s.Db.Task.Query().Where(p).Select(entTask.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -264,11 +285,7 @@ func (s taskAddRuled) Add(ctx context.Context, req *resource.TaskAddRequest) (*r
 }
 
 func (s TaskServiceServer) Get(ctx context.Context, req *resource.TaskGetRequest) (*resource.Task, error) {
-	p, err := TaskPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TaskPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -448,6 +465,25 @@ func (s TaskServiceServer) Apply(ctx context.Context, req *resource.TaskApplyReq
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), resource.TaskService_Apply_FullMethodName)
 }
 
+func (s TaskServiceServer) key(ctx context.Context, db *ent.Client, ref *resource.TaskRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return TaskGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := TaskPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Task.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Task not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s TaskServiceServer) apply(ctx context.Context, ref *resource.TaskRef, doc *patchpb.Patch, by string) (*resource.Task, error) {
 	plan := &ormpatch.Plan{Entity: taskOrmEntity}
 	if doc != nil {
@@ -486,7 +522,7 @@ func (s TaskServiceServer) apply(ctx context.Context, ref *resource.TaskRef, doc
 	st := s
 	st.Db = tx.Db
 
-	k, err := TaskGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -533,7 +569,11 @@ func (s TaskServiceServer) apply(ctx context.Context, ref *resource.TaskRef, doc
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -588,16 +628,12 @@ func (s TaskServiceServer) Erase(ctx context.Context, req *resource.TaskRef) (*r
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := TaskPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TaskPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -631,10 +667,14 @@ func (s TaskServiceServer) Erase(ctx context.Context, req *resource.TaskRef) (*r
 		p = entTask.And(p, entTask.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Task.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -693,4 +733,16 @@ func pickTask(req *resource.TaskRef) (predicate.Task, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// TaskPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Task is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func TaskPickWithin(ctx context.Context, scope Scope, req *resource.TaskRef) (predicate.Task, error) {
+	p, err := TaskPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return TaskNarrow(ctx, scope, p)
 }

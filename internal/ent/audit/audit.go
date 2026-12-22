@@ -21,6 +21,8 @@ const (
 	FieldCallerTenantId = "caller_tenant_id"
 	// FieldPresence holds the string denoting the presence field in the database.
 	FieldPresence = "presence"
+	// FieldReason holds the string denoting the reason field in the database.
+	FieldReason = "reason"
 	// FieldTraceId holds the string denoting the trace_id field in the database.
 	FieldTraceId = "trace_id"
 	// FieldAction holds the string denoting the action field in the database.
@@ -57,6 +59,7 @@ var Columns = []string{
 	FieldCallerId,
 	FieldCallerTenantId,
 	FieldPresence,
+	FieldReason,
 	FieldTraceId,
 	FieldAction,
 	FieldObjectId,
@@ -117,6 +120,11 @@ func ByCallerTenantId(opts ...sql.OrderTermOption) OrderOption {
 // ByPresence orders the results by the presence field.
 func ByPresence(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPresence, opts...).ToFunc()
+}
+
+// ByReason orders the results by the reason field.
+func ByReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReason, opts...).ToFunc()
 }
 
 // ByAction orders the results by the action field.

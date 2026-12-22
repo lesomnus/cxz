@@ -44,12 +44,16 @@ const (
 // `docs/guide/permissions.md` for what to put there and how reads are narrowed
 // by it.
 //
-// Its own fields are in 8..12, which is where an app's would be. That is not a
-// special rule: `CheckOverlay` derives what payday owns from what payday
+// Its own fields are in 8..12, which is where an app's would be, and in 16..26,
+// which were added a column at a time as the trail was asked more of. That is
+// not a special rule: `CheckOverlay` derives what payday owns from what payday
 // declared, so an `audit.ext.proto` is refused at whichever numbers this file
-// actually uses. What is left for an app here is 16 and up -- and there is less
-// reason than usual to want any, since a column here is a column on the one
-// table that never stops growing.
+// actually uses -- a number an app took before payday declared it included, on
+// the day it upgrades. What is left for an app here is 27 and up -- and there
+// is less reason than usual to want any, since a column here is a column on the
+// one table that never stops growing, and one the recorder does not know is one
+// it cannot fill: the trail of an app with one is written a statement a row
+// rather than at the commit.
 type Audit struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id                  []byte                 `protobuf:"bytes,1,opt,name=id"`
@@ -58,6 +62,7 @@ type Audit struct {
 	xxx_hidden_CallerId            []byte                 `protobuf:"bytes,23,opt,name=caller_id,json=callerId"`
 	xxx_hidden_CallerTenantId      []byte                 `protobuf:"bytes,24,opt,name=caller_tenant_id,json=callerTenantId"`
 	xxx_hidden_Presence            string                 `protobuf:"bytes,25,opt,name=presence"`
+	xxx_hidden_Reason              string                 `protobuf:"bytes,26,opt,name=reason"`
 	xxx_hidden_TraceId             []byte                 `protobuf:"bytes,9,opt,name=trace_id,json=traceId"`
 	xxx_hidden_Action              string                 `protobuf:"bytes,10,opt,name=action"`
 	xxx_hidden_ObjectId            []byte                 `protobuf:"bytes,11,opt,name=object_id,json=objectId"`
@@ -137,6 +142,13 @@ func (x *Audit) GetCallerTenantId() []byte {
 func (x *Audit) GetPresence() string {
 	if x != nil {
 		return x.xxx_hidden_Presence
+	}
+	return ""
+}
+
+func (x *Audit) GetReason() string {
+	if x != nil {
+		return x.xxx_hidden_Reason
 	}
 	return ""
 }
@@ -264,6 +276,10 @@ func (x *Audit) SetPresence(v string) {
 	x.xxx_hidden_Presence = v
 }
 
+func (x *Audit) SetReason(v string) {
+	x.xxx_hidden_Reason = v
+}
+
 func (x *Audit) SetTraceId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -383,6 +399,41 @@ type Audit_builder struct {
 	CallerId       []byte
 	CallerTenantId []byte
 	Presence       string
+	// Why the write was made, in the words of whoever asked for it, or of the
+	// layer that knows -- a sentence, `audit.MaxReason` bytes at most. NULL for
+	// a write that said nothing, which is most of them.
+	//
+	// It comes from the context, as `counterpart_tenant_id` does: a layer says
+	// it with `audit.Because`, and a caller in the `payday-reason-bin` header,
+	// which the access interceptor reads on every call and refuses when it is
+	// not text or is too long -- a reason is kept whole or the call does not
+	// happen. It is the same on every line one call writes: an Add that writes
+	// the rows that come with it, an AddMany, and the lines `pd.Record` and
+	// `pd.RecordErased` write for what was done beneath the servers.
+	//
+	// To the archive it is **contents**, with `value` and `patch`: somebody's
+	// words, and nothing can tell who is named in them. So nobody's name
+	// belongs in it, and one that is there anyway stays until the thing the
+	// line is about is forgotten (`trail.Policy.Forget`), which blanks it with
+	// the rest of what the line said -- and not before: there is no taking it
+	// out of one line. It is sealed with them where the archive seals, and kept
+	// at every content level (`audit.content`), since the levels are about how
+	// much of the row a line keeps and this is about the line. The digest
+	// (`digest`) does not cover it, as it covers neither the actor nor the
+	// patch.
+	//
+	// It is not the Event's `reason`, though both say why. An event's is
+	// declared `personal`, so the trail records that one was written and never
+	// what it said, and an app that keeps a past says why there, once, for the
+	// operation. This is for the write that has no event -- a correction, an
+	// operator's fix -- and an app that records an event for a write gives the
+	// reason to the event and not to this as well, or the words it kept off the
+	// trail are on it.
+	//
+	// A column of payday's rather than an app's overlay, which was possible and
+	// did not work: the recorder fills the columns it knows, so an app's was
+	// empty on every line, and the trail has no Patch to fill it later.
+	Reason string
 	// The trace the request belonged to, empty if it was not traced. Sixteen
 	// bytes as OpenTelemetry spells one, which is not a UUID however alike they
 	// look, so it is stored as what it is.
@@ -629,6 +680,7 @@ func (b0 Audit_builder) Build() *Audit {
 	x.xxx_hidden_CallerId = b.CallerId
 	x.xxx_hidden_CallerTenantId = b.CallerTenantId
 	x.xxx_hidden_Presence = b.Presence
+	x.xxx_hidden_Reason = b.Reason
 	x.xxx_hidden_TraceId = b.TraceId
 	x.xxx_hidden_Action = b.Action
 	x.xxx_hidden_ObjectId = b.ObjectId
@@ -648,14 +700,16 @@ var File_cxz_payday_audit_proto protoreflect.FileDescriptor
 
 const file_cxz_payday_audit_proto_rawDesc = "" +
 	"\n" +
-	"\x16cxz/payday/audit.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xe8\t\n" +
+	"\x16cxz/payday/audit.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xc6\n" +
+	"\n" +
 	"\x05Audit\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12#\n" +
 	"\ttenant_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\btenantId\x12!\n" +
 	"\bactor_id\x18\b \x01(\fB\x06\xea\x82\x16\x02\x10@R\aactorId\x12%\n" +
 	"\tcaller_id\x18\x17 \x01(\fB\b\xea\x82\x16\x04\x10@8\x01R\bcallerId\x122\n" +
 	"\x10caller_tenant_id\x18\x18 \x01(\fB\b\xea\x82\x16\x04\x10@8\x01R\x0ecallerTenantId\x12\"\n" +
-	"\bpresence\x18\x19 \x01(\tB\x06\xea\x82\x16\x028\x01R\bpresence\x12\x19\n" +
+	"\bpresence\x18\x19 \x01(\tB\x06\xea\x82\x16\x028\x01R\bpresence\x12\x1e\n" +
+	"\x06reason\x18\x1a \x01(\tB\x06\xea\x82\x16\x028\x01R\x06reason\x12\x19\n" +
 	"\btrace_id\x18\t \x01(\fR\atraceId\x12\x16\n" +
 	"\x06action\x18\n" +
 	" \x01(\tR\x06action\x12#\n" +
@@ -668,7 +722,7 @@ const file_cxz_payday_audit_proto_rawDesc = "" +
 	"\x06domain\x18\x13 \x01(\rB\a\xea\x82\x16\x03\x82\x01\x00R\x06domain\x12\x16\n" +
 	"\x06fields\x18\x14 \x03(\rR\x06fields\x12\x1f\n" +
 	"\x06digest\x18\x15 \x01(\fB\a\xea\x82\x16\x03\x82\x01\x00R\x06digest\x12#\n" +
-	"\rdigest_fields\x18\x16 \x03(\rR\fdigestFields:\xbf\x04\xca\xfc\x15\x81\x03\x12\x06\x82\x01\x00\x8a\x01\x00\x1a\x17\x12\x06object\x1a\r\n" +
+	"\rdigest_fields\x18\x16 \x03(\rR\fdigestFields:\xfd\x04\xca\xfc\x15\x81\x03\x12\x06\x82\x01\x00\x8a\x01\x00\x1a\x17\x12\x06object\x1a\r\n" +
 	"\tobject_id\x10\v\x1a(\x12\x05trail\x1a\r\n" +
 	"\ttenant_id\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a8\x12\x0fby_actor_tenant\x1a\x13\n" +
@@ -686,7 +740,7 @@ const file_cxz_payday_audit_proto_rawDesc = "" +
 	"\bactor_id\x10\b\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a#\x12\aby_time\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
-	"\x02id\x10\x01\x8a\xbb\x16\xb4\x01\b\x032u\n" +
+	"\x02id\x10\x01\x8a\xbb\x16\xf2\x01\b\x032\xb2\x01\n" +
 	"\x12\n" +
 	"\x0e\n" +
 	"\fdate_created\x10\x01\n" +
@@ -698,7 +752,13 @@ const file_cxz_payday_audit_proto_rawDesc = "" +
 	"\bactor_id\x1a\v\n" +
 	"\ttenant_id\x1a\x11\n" +
 	"\x0factor_tenant_id\x1a\x17\n" +
-	"\x15counterpart_tenant_id 2(\xc8\x01B\x02\n" +
+	"\x15counterpart_tenant_id\x1a\b\n" +
+	"\x06action\x1a\b\n" +
+	"\x06domain\x1a\n" +
+	"\n" +
+	"\btrace_id\x1a\v\n" +
+	"\tcaller_id 2(\xc8\x01B\x0e\n" +
+	"\fdate_createdB\x02\n" +
 	"\x00H\x03\"3\x12\ttenant_id\x12\x0factor_tenant_id\x12\x15counterpart_tenant_idB'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_cxz_payday_audit_proto_msgTypes = make([]protoimpl.MessageInfo, 1)

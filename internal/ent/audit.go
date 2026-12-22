@@ -29,6 +29,8 @@ type Audit struct {
 	CallerTenantId *uuid.UUID `json:"caller_tenant_id,omitempty"`
 	// Presence holds the value of the "presence" field.
 	Presence *string `json:"presence,omitempty"`
+	// Reason holds the value of the "reason" field.
+	Reason *string `json:"reason,omitempty"`
 	// TraceId holds the value of the "trace_id" field.
 	TraceId []byte `json:"trace_id,omitempty"`
 	// Action holds the value of the "action" field.
@@ -65,7 +67,7 @@ func (*Audit) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case entaudit.FieldDomain:
 			values[i] = new(sql.NullInt64)
-		case entaudit.FieldPresence, entaudit.FieldAction:
+		case entaudit.FieldPresence, entaudit.FieldReason, entaudit.FieldAction:
 			values[i] = new(sql.NullString)
 		case entaudit.FieldDateCreated:
 			values[i] = new(sql.NullTime)
@@ -126,6 +128,13 @@ func (_m *Audit) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Presence = new(string)
 				*_m.Presence = value.String
+			}
+		case entaudit.FieldReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field reason", values[i])
+			} else if value.Valid {
+				_m.Reason = new(string)
+				*_m.Reason = value.String
 			}
 		case entaudit.FieldTraceId:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -267,6 +276,11 @@ func (_m *Audit) String() string {
 	builder.WriteString(", ")
 	if v := _m.Presence; v != nil {
 		builder.WriteString("presence=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Reason; v != nil {
+		builder.WriteString("reason=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

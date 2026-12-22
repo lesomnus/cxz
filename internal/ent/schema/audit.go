@@ -31,6 +31,9 @@ func (Audit) Fields() []ent.Field {
 		field.String("presence").
 			Nillable().
 			Optional(),
+		field.String("reason").
+			Nillable().
+			Optional(),
 		field.Bytes("trace_id"),
 		field.String("action"),
 		field.Uuid("object_id"),

@@ -76,11 +76,7 @@ func (s AccessServiceServer) narrow(ctx context.Context, p predicate.Access) (pr
 }
 
 func (s AccessServiceServer) Get(ctx context.Context, req *resource.AccessGetRequest) (*resource.Access, error) {
-	p, err := AccessPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AccessPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -187,4 +183,16 @@ func AccessPick(req *resource.AccessRef) (predicate.Access, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AccessPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Access is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AccessPickWithin(ctx context.Context, scope Scope, req *resource.AccessRef) (predicate.Access, error) {
+	p, err := AccessPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AccessNarrow(ctx, scope, p)
 }
