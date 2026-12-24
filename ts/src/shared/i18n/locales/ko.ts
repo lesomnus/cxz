@@ -360,6 +360,15 @@ export const messages = {
     "3초 이내 두 번 클릭하거나 Esc 두 번",
   "Provider rejected the interrupt": "에이전트가 중단 요청을 거부했습니다",
   "(path not reported)": "(경로 미제공)",
+  "Waiting for this connection": "연결을 기다리는 중",
+  "This connection's gateway is not attached to the hub right now.":
+    "이 연결의 게이트웨이가 지금 허브에 붙어 있지 않습니다.",
+  "It reconnects on its own; waiting…": "스스로 다시 연결합니다. 기다리는 중…",
+  "Connection unreachable": "연결에 닿을 수 없음",
+  "The hub could not reach this connection's gateway.":
+    "허브가 이 연결의 게이트웨이에 닿지 못했습니다.",
+  "not attached": "붙어 있지 않음",
+  unreachable: "닿을 수 없음",
   "This connection is unavailable.": "이 연결을 사용할 수 없습니다.",
   "Page not found": "페이지를 찾을 수 없습니다",
   "{count} more files in Details": "상세 정보에서 파일 {count}개 더 보기",

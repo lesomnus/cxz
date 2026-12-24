@@ -373,6 +373,180 @@ test("client logs are reachable from Profile and without an authenticated or rea
   await expect(page).toHaveURL(/\/log$/);
 });
 
+test("a connection that is not attached is waited for, not reported as an error", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.clock.install();
+  const remote = "/c/@west";
+  // The hub's answers for a connection it could not reach, and then the
+  // connection itself once its gateway has dialed in.
+  let answer: { status: number; headers?: Record<string, string> } = {
+    status: 503,
+    headers: { "Cxz-Connection-State": "detached", "Retry-After": "2" },
+  };
+  let asked = 0;
+  await page.route("**/cxz.ConnectionService/List", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            name: "local",
+            target: new URL(route.request().url()).origin,
+            transport: "origin",
+            isDefault: true,
+          },
+          { name: "west", target: "attach://west", transport: "gateway" },
+        ],
+      },
+    }),
+  );
+  await page.route(`**${remote}/auth/status`, (route) => {
+    asked++;
+    return route.fulfill(answer);
+  });
+  await page.route(`**${remote}/cxz.*/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/Watch") || path.endsWith("/Listen")) return;
+    return route.fulfill({
+      json: path.endsWith("/cxz.ProjectService/List")
+        ? {
+            items: [
+              {
+                id: Buffer.alloc(16, 7).toString("base64"),
+                alias: "west-project",
+                name: "West project",
+                workspace: "/workspace",
+              },
+            ],
+          }
+        : {},
+    });
+  });
+
+  const waiting = page.getByRole("status").filter({
+    hasText: "not attached to the hub right now. It reconnects on its own",
+  });
+  await page.goto("/project?conn=%40west");
+  await expect(waiting).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByLabel("Web access token")).toHaveCount(0);
+  await expect(page.getByText("Cannot reach cxz")).toHaveCount(0);
+
+  // Another connection stays usable, and says what the missing one is doing.
+  await page.getByRole("link", { name: "Back to sessions" }).click();
+  await expect(page.getByRole("link", { name: /demo-chat/ })).toBeVisible();
+  await page.goto("/setting/connection");
+  await expect(
+    page.locator(".connection-list tbody tr").filter({ hasText: "west" }),
+  ).toContainText("not attached");
+
+  // It is asked about again without anyone acting, and the page moves on.
+  await page.goto("/project?conn=%40west");
+  await expect(waiting).toBeVisible();
+  const before = asked;
+  await page.clock.runFor(2_100);
+  await expect.poll(() => asked).toBe(before + 1);
+  await expect(waiting).toBeVisible();
+  answer = { status: 204 };
+  await page.clock.runFor(4_100);
+  await expect(page.getByRole("link", { name: /West project/ })).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+
+  // A gateway the hub asked in vain is a failure, and waits for a person.
+  answer = {
+    status: 502,
+    headers: { "Cxz-Connection-State": "unreachable" },
+  };
+  await page.goto("/project?conn=%40west");
+  await expect(page.getByRole("alert")).toContainText(
+    "The hub could not reach this connection's gateway.",
+  );
+  const unattended = asked;
+  await page.clock.runFor(20_000);
+  expect(asked).toBe(unattended);
+  answer = { status: 204 };
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("link", { name: /West project/ })).toBeVisible();
+
+  // Without the hub's word on it, a 503 is what it always was.
+  answer = { status: 503 };
+  await page.goto("/project?conn=%40west");
+  await expect(
+    page.getByRole("heading", { name: "Cannot reach cxz" }),
+  ).toBeVisible();
+});
+
+test("losing the hub's session while waiting asks to sign in, and returns", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.clock.install();
+  const remote = "/c/@west";
+  const detached = {
+    status: 503,
+    headers: { "Cxz-Connection-State": "detached", "Retry-After": "2" },
+  };
+  let answer: { status: number; headers?: Record<string, string> } = detached;
+  let asked = 0;
+  await page.route("**/cxz.ConnectionService/List", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            name: "local",
+            target: new URL(route.request().url()).origin,
+            transport: "origin",
+            isDefault: true,
+          },
+          { name: "west", target: "attach://west", transport: "gateway" },
+        ],
+      },
+    }),
+  );
+  await page.route(`**${remote}/auth/status`, (route) => {
+    asked++;
+    return route.fulfill(answer);
+  });
+  await page.route(`**${remote}/cxz.*/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/Watch") || path.endsWith("/Listen")) return;
+    return route.fulfill({ json: {} });
+  });
+  const waiting = page.getByRole("status").filter({
+    hasText: "not attached to the hub right now. It reconnects on its own",
+  });
+  const token = page.getByLabel("Web access token");
+
+  await page.goto("/project?conn=%40west");
+  await expect(waiting).toBeVisible();
+
+  // The hub forgets the browser: the real gateway drops its session, and says
+  // so about every connection. Only the re-probe is there to notice.
+  await page.context().clearCookies();
+  answer = { status: 401 };
+  await page.clock.runFor(2_100);
+  await expect(token).toBeVisible();
+  await expect(page.getByText("Cannot reach cxz")).toHaveCount(0);
+  // Nothing left running puts the workspace back, or keeps asking.
+  const before = asked;
+  await page.clock.runFor(20_000);
+  await expect(token).toBeVisible();
+  expect(asked).toBe(before);
+
+  answer = detached;
+  await token.fill("a".repeat(32));
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(waiting).toBeVisible();
+  await expect(page).toHaveURL(/\/project\?conn=%40west$/);
+
+  answer = { status: 204 };
+  await page.clock.runFor(2_100);
+  await expect(waiting).toHaveCount(0);
+  await expect(token).toHaveCount(0);
+  await expect(page.getByText("@west", { exact: true })).toBeVisible();
+});
+
 test("project and session catalogs share the tab across connections", async ({
   page,
 }) => {

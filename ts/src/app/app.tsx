@@ -27,6 +27,7 @@ import {
   defaultConnection,
   resolveConnection,
 } from "#src/shared/api/routable-connections.ts";
+import { ConnectionProblemPage } from "./connection-problem-page";
 import { useConnectionClients } from "./connection-clients";
 import {
   WorkspaceConnectionAccess,
@@ -178,14 +179,14 @@ export function App({ children }: PropsWithChildren) {
     );
   if (!connection || !target)
     return (
-      <main className="empty route-not-found">
-        <h1>{t("Cannot reach cxz")}</h1>
-        <small>{target?.handle}</small>
-        <RouteLink to="/session" search={{}}>
-          {t("Back to sessions")}
-        </RouteLink>
-        <RouteLink to="/log">{t("Logs")}</RouteLink>
-      </main>
+      <ConnectionProblemPage
+        key={target?.handle}
+        handle={target?.handle}
+        problem={(target && access.unavailable.get(target.handle)) ?? "failed"}
+        retry={async () => {
+          if (target) await access.retry(target.handle);
+        }}
+      />
     );
   return (
     <WorkspaceInventoriesProvider value={inventories}>

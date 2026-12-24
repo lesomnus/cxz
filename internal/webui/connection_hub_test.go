@@ -277,13 +277,41 @@ func TestAnUnreachableConnectionIsSaidSoRatherThanServed(t *testing.T) {
 	}
 	defer stop()
 	session := hubSession(t, h, own)
-	r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7350/c/@gone/auth/status", nil)
-	r.Header.Set("Origin", "http://127.0.0.1:7350")
-	r.AddCookie(&http.Cookie{Name: cookieName, Value: session})
+	for _, path := range []string{"/auth/status", "/cxz.SessionService/List"} {
+		r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7350/c/@gone"+path, nil)
+		r.Header.Set("Origin", "http://127.0.0.1:7350")
+		r.AddCookie(&http.Cookie{Name: cookieName, Value: session})
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != http.StatusBadGateway {
+			t.Fatalf("%s: expected a bad gateway, got %d %s", path, w.Code, w.Body)
+		}
+		if got := w.Header().Get(connectionStateHeader); got != connectionUnreachable {
+			t.Fatalf("%s: state %q", path, got)
+		}
+		// Nothing says this one comes back by itself.
+		if got := w.Header().Get("Retry-After"); got != "" {
+			t.Fatalf("%s: Retry-After %q", path, got)
+		}
+	}
+}
+
+// Whether a connection was reached is said by the gateway that tried. A remote
+// that is itself a hub answers for its own connections, not for this one.
+func TestARemoteCannotSayItsOwnConnectionWasNotReached(t *testing.T) {
+	far := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(connectionStateHeader, connectionDetached)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer far.Close()
+	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Origin: far.URL}}, func(*remote) string { return "/c/far" })
+	if err != nil {
+		t.Fatal(err)
+	}
 	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	if w.Code != http.StatusBadGateway {
-		t.Fatalf("expected a bad gateway, got %d %s", w.Code, w.Body)
+	h.find("far").ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/cxz.SessionService/List", nil))
+	if w.Code != http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != "" {
+		t.Fatalf("%d state %q", w.Code, w.Header().Get(connectionStateHeader))
 	}
 }
 

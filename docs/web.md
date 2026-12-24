@@ -297,6 +297,33 @@ Keep that foreground process running while using Vite. This replaces only the
 web gateway; existing projects do not need to be recreated. Running `web up`
 without updating its image uses the same older gateway code.
 
+## Connections behind a hub
+
+A gateway that fronts other installations (`connections` in `web.json`) either
+dials each one or, for an attached connection, waits for that installation's
+gateway to dial in. When it cannot reach one, the hub answers itself and says why
+in `Cxz-Connection-State`, because a status alone could as well be the remote's
+own answer:
+
+| State | Status | Meaning | What the browser does |
+| --- | --- | --- | --- |
+| `detached` | 503, `Retry-After` | An attached connection whose gateway is not dialed in | Shows that it is waiting, asks again after 2 seconds and then less often, at most 15 seconds apart, and opens the connection once it is attached. A hidden tab holds its next question until it is visible. |
+| `unreachable` | 502 | The gateway was asked and did not answer | Shows that the hub could not reach it, with **Retry** |
+
+A response that came from the remote never carries the header. Neither state
+affects the other connections: **Back to sessions** leads to the ones that work,
+and `/setting/connection` marks the one that does not.
+
+A 401 about any connection is the browser's own session with the hub being gone,
+after a hub restart or expiry; the hub reports a remote's refusal as 502. A tab
+that learns of it while waiting shows the sign-in form, and signing in returns to
+the same address.
+
+A connection lost while in use keeps its page and loaded rows. Calls that fail
+report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
+by themselves. Over a plaintext origin subscriptions are WebSockets, whose refused
+handshake a browser cannot read, so those report only that the stream failed.
+
 ## Reaching it from another machine
 
 Two ways, and the first needs nothing new:

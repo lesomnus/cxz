@@ -6,8 +6,14 @@ import {
   ACCOUNT_LIST_KEY,
 } from "#src/shared/api/read-cache.ts";
 import { Connection } from "#src/shared/api/connection.ts";
+import {
+  connectionProblemMessage,
+  probeOutcome,
+  type ConnectionProblem,
+} from "#src/shared/api/connection-state.ts";
 import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
 import { recordClientError } from "#src/shared/logs/client-logs.ts";
+import { DetachedProbes } from "./detached-probes";
 import type { ConnectionInventory } from "./workspace-connections";
 import { t } from "#src/shared/i18n/i18n.ts";
 
@@ -16,7 +22,7 @@ const REFRESH_MS = 60_000;
 type Clients = {
   catalogs: ReadonlyMap<string, ConnectionInventory>;
   pending: ReadonlySet<string>;
-  unavailable: ReadonlySet<string>;
+  unavailable: ReadonlyMap<string, ConnectionProblem>;
   auth: "checking" | "required" | "ready" | "failed";
 };
 
@@ -24,7 +30,7 @@ function initial(entries: readonly RoutableConnection[]): Clients {
   return {
     catalogs: new Map(),
     pending: new Set(entries.map((entry) => entry.handle)),
-    unavailable: new Set(),
+    unavailable: new Map(),
     auth: "checking",
   };
 }
@@ -45,7 +51,8 @@ export function useConnectionClients(
 ) {
   const [state, setState] = useState(() => initial(entries));
   const [authVersion, setAuthVersion] = useState(0);
-  const retryCheck = useRef<(handle: string) => void>(undefined);
+  const retryCheck =
+    useRef<(handle: string) => Promise<void> | undefined>(undefined);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,9 +60,35 @@ export function useConnectionClients(
     const clients = new Map<string, Connection>();
     const refreshAccounts = new Map<string, () => void>();
     const subscriptions: (() => void)[] = [];
-    const unavailable = new Set<string>();
+    const unavailable = new Map<string, ConnectionProblem>();
     const probing = new Set<string>();
+    // Counts lost sign-ins. An answer to a question asked before the last one
+    // is about a session that no longer exists.
+    let losses = 0;
+    const detached = new DetachedProbes((handle) => {
+      const target = entries.find((entry) => entry.handle === handle);
+      if (target) void check(target);
+    });
+    const resume = () => detached.resume();
     setState(initial(entries));
+
+    function drop() {
+      detached.dispose();
+      for (const stop of subscriptions.splice(0)) stop();
+      for (const client of clients.values()) client.dispose();
+      clients.clear();
+      refreshAccounts.clear();
+      unavailable.clear();
+    }
+
+    // Every connection is reached with the one session the browser has with
+    // the hub, so losing it takes all of them. Left running, an inventory's
+    // next update would put the workspace back over the sign-in form.
+    function signedOut() {
+      losses++;
+      drop();
+      setState({ ...initial(entries), auth: "required" });
+    }
 
     function register(target: RoutableConnection, response: Response) {
       const client = new Connection(
@@ -67,6 +100,7 @@ export function useConnectionClients(
       const { handle } = target;
       clients.set(handle, client);
       unavailable.delete(handle);
+      detached.stop(handle);
       void client.projectBackend.load();
       let accounts: readonly Account[] | undefined;
       const publish = () => {
@@ -81,7 +115,7 @@ export function useConnectionClients(
             ...state,
             catalogs: new Map(state.catalogs).set(handle, catalog),
             pending,
-            unavailable: new Set(unavailable),
+            unavailable: new Map(unavailable),
             auth: "ready",
           };
         });
@@ -103,7 +137,12 @@ export function useConnectionClients(
             });
         };
         const updateAccounts = (next: readonly Account[]) => {
-          if (signal.aborted || accounts === next) return;
+          if (
+            signal.aborted ||
+            clients.get(handle) !== client ||
+            accounts === next
+          )
+            return;
           accounts = next;
           publish();
         };
@@ -115,30 +154,39 @@ export function useConnectionClients(
     async function check(target: RoutableConnection) {
       if (probing.has(target.handle)) return;
       probing.add(target.handle);
+      const asked = losses;
+      let problem: ConnectionProblem = "failed";
       try {
         const response = await status(target.baseUrl, signal);
         signal.throwIfAborted();
-        if (target === gateway && response.status === 401) {
-          setState({ ...initial(entries), auth: "required" });
-          return;
-        }
-        if (!response.ok) throw new Error(t("Cannot reach cxz"));
-        register(target, response);
+        if (asked !== losses) return;
+        const outcome = probeOutcome(response);
+        if (outcome === "signed-out") return signedOut();
+        if (outcome === "ready") return register(target, response);
+        problem = outcome;
+        if (problem === "detached")
+          detached.wait(target.handle, response.headers.get("retry-after"));
+        throw new Error(connectionProblemMessage(problem));
       } catch (error) {
-        if (signal.aborted) return;
-        if (!unavailable.has(target.handle))
+        if (signal.aborted || asked !== losses) return;
+        if (problem !== "detached") detached.stop(target.handle);
+        // Being detached is a state the connection is in, not an error.
+        if (
+          problem !== "detached" &&
+          unavailable.get(target.handle) !== problem
+        )
           recordClientError(
             error,
-            `${t("Cannot reach cxz")} (${target.handle})`,
+            `${connectionProblemMessage(problem)} (${target.handle})`,
           );
-        unavailable.add(target.handle);
+        unavailable.set(target.handle, problem);
         setState((state) => {
           const pending = new Set(state.pending);
           pending.delete(target.handle);
           return {
             ...state,
             pending,
-            unavailable: new Set(unavailable),
+            unavailable: new Map(unavailable),
             auth: target === gateway ? "failed" : state.auth,
           };
         });
@@ -181,18 +229,19 @@ export function useConnectionClients(
 
     retryCheck.current = (handle) => {
       const target = entries.find((entry) => entry.handle === handle);
-      if (target && !clients.has(handle)) void check(target);
+      return target && !clients.has(handle) ? check(target) : undefined;
     };
     void start();
     const timer = window.setInterval(refresh, REFRESH_MS);
     document.addEventListener("visibilitychange", refresh);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       retryCheck.current = undefined;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", resume);
       controller.abort();
-      for (const stop of subscriptions) stop();
-      for (const client of clients.values()) client.dispose();
+      drop();
     };
   }, [entries, gateway, authVersion]);
 
