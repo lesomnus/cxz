@@ -7,7 +7,7 @@ authentication store, search index, or memory library.
 ## Resource views
 
 - **Sessions**: create a session in a registered project, choose an account and
-  model, archive a conversation, and restore it. The session panel's management
+  [model](web.md#choosing-a-model), archive a conversation, and restore it. The session panel's management
   link opens this view even while another conversation is selected. Titles and
   aliases remain editable in session details; runtime controls stay in the
   composer menu.
@@ -92,7 +92,8 @@ card or force a scroll jump.
 
 ## Remaining TUI-only interfaces
 
-- Permission-policy selection and provider catalog refresh/provenance controls.
+- Permission-policy selection.
+- An installation-wide default model. The web's is kept in each browser.
 - Docker/devcontainer, MCP and skills registration, history retention and version
   maintenance settings.
 - Session/Manager logs, MCP reconnection, and debug recording.
@@ -102,7 +103,7 @@ card or force a scroll jump.
 
 This list describes interfaces still missing from the web, not absent Manager
 capabilities. Normal approval questions, uploads, paths/downloads, terminal panes,
-model/effort selection and conversation summaries already have web interfaces.
+model/effort selection with catalog refresh, and conversation summaries already have web interfaces.
 
 ## Development and rollout
 

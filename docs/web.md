@@ -565,6 +565,31 @@ reports either state. A gateway restart invalidates browser logins; sign in
 again. It does not stop agent turns. `cxz web serve` runs the same gateway in
 this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 
+## Choosing a model
+
+**Add session** has a model picker under the account. **Provider default** sends
+no model, which leaves the choice to the agent; the other rows are what
+`AccountService.Models` reports for that account. Reading them runs the same
+helper as Auxiliary AI, so an account that the helper has no login for lists none
+and says so. The session can be created either way.
+
+**Default for this agent in this browser** keeps the choice as
+`session.defaultModel.claude` or `session.defaultModel.codex` in the browser's
+settings.json. Each agent has its own, it is only where the picker starts, and
+it changes no existing session. Choose Provider default with the box ticked to
+clear it.
+
+This is not the CLI's default. `claude_model` and `codex_model` live in the
+settings file of the machine that runs `cxz`, and no RPC reads or writes that
+file, so a browser neither sees nor changes them. Set both if both should agree.
+
+In a conversation, the composer's Model menu changes that session only. It heads
+the list with the time the shown catalog was recorded, says when the provider
+does not confirm the applied value (Codex does not), and **Refresh choices** asks
+the agent again. That needs an idle session. The menu closes when the new catalog
+arrives; a refusal or an agent that does not answer within 20 seconds is
+reported beside the row, and the earlier choices stay.
+
 ## Current support
 
 | Area | Web support |
@@ -580,7 +605,7 @@ this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 | Approval | Allow/deny and full tool input/output/approval inspection |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
 | MCP | Basic request display; schema-based elicitation forms still require the TUI |
-| Model and usage | Model/effort selectors, account quota/reset, context gauge, per-response metrics and retained conversation statistics |
+| Model and usage | [Starting model](#choosing-a-model) for a new session, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics |
 | Work status | Active sessions, pending requests, provider background-task reports |
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
 | Workspace editor | Wide-view Monaco file preview; explicit Connect embeds OpenVSCode in the project devcontainer |
@@ -591,7 +616,7 @@ this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; sign-in with an OpenID Connect provider is server only, its UI pending |
 
-There is no UI yet for permission policy selection, model catalog refresh/provenance,
+There is no UI yet for permission policy selection,
 MCP/skills management and schema elicitation forms, installation/history/version
 maintenance, logs/debug recording, multiple composer cursors, line move/duplicate
 shortcuts or multiple Manager connections. [Web/TUI parity](web-parity.md) tracks

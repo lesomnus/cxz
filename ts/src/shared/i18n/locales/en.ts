@@ -643,6 +643,29 @@ export const messages = {
   "Projects and sessions": "Projects and sessions",
   "Projects view": "Projects view",
   "Provider choices not reported": "Provider choices not reported",
+  "Provider default": "Provider default",
+  "Choose an account to see its models.":
+    "Choose an account to see its models.",
+  "Loading model choices…": "Loading model choices…",
+  "Reading this account's models needs a login under Settings › Auxiliary AI.":
+    "Reading this account's models needs a login under Settings › Auxiliary AI.",
+  "Model choices are unavailable for this account.":
+    "Model choices are unavailable for this account.",
+  "This account does not report {model}.":
+    "This account does not report {model}.",
+  "For this session. The composer can change it later.":
+    "For this session. The composer can change it later.",
+  "Default for this agent in this browser":
+    "Default for this agent in this browser",
+  "{name}: Enter a model ID without spaces, at most 200 bytes.":
+    "{name}: Enter a model ID without spaces, at most 200 bytes.",
+  "Catalog as of {time}": "Catalog as of {time}",
+  "Applied value unconfirmed": "Applied value unconfirmed",
+  "Refresh choices": "Refresh choices",
+  "The agent could not report its model choices.":
+    "The agent could not report its model choices.",
+  "The agent has not answered yet. These are the earlier choices.":
+    "The agent has not answered yet. These are the earlier choices.",
   "Provider has not confirmed the setting":
     "Provider has not confirmed the setting",
   "Provider rejected the input": "Provider rejected the input",

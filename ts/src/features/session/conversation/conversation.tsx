@@ -62,7 +62,12 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { useQuery } from "@lesomnus/payday/react";
-import { SessionService, SessionRefSchema } from "#gen/cxz/session_svc_pb";
+import {
+  SessionService,
+  SessionRefSchema,
+  type SessionModelsReply,
+} from "#gen/cxz/session_svc_pb";
+import { refreshModels } from "#src/features/session/model/model-refresh.ts";
 import type { Account } from "#gen/cxz/account_pb";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Session, SessionEvent } from "#gen/cxz/session_pb";
@@ -635,16 +640,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     void c.sessions
       .models({ ref: ref(id) }, { signal: controller.signal })
       .then((page) => {
-        if (!controller.signal.aborted && page.data.length)
-          rememberMetadata([
-            create(SessionEventSchema, {
-              seq: page.catalogSeq,
-              timeMs: page.catalogMs,
-              runId: page.runId,
-              kind: "models",
-              payload: page.data,
-            }),
-          ]);
+        if (!controller.signal.aborted) rememberCatalog(page);
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -660,6 +656,39 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     resize.observe(composerInput.current);
     return () => resize.disconnect();
   }, []);
+  function rememberCatalog(page: SessionModelsReply) {
+    if (!page.data.length) return;
+    rememberMetadata([
+      create(SessionEventSchema, {
+        seq: page.catalogSeq,
+        timeMs: page.catalogMs,
+        runId: page.runId,
+        kind: "models",
+        payload: page.data,
+      }),
+    ]);
+  }
+  // Outside action(): asking changes nothing in the session, and marking the
+  // conversation busy would close the menu that shows the answer.
+  function refreshCatalog() {
+    const runId = s?.status?.runId ?? "";
+    return refreshModels(
+      c.sessions,
+      (listener) => feed.onEvent(listener),
+      {
+        ref: create(SessionRefSchema, ref(id)),
+        runId,
+        knownSeq: combined.reduce(
+          (seq, e) =>
+            e.kind === "models" && e.runId === runId && e.seq > seq
+              ? e.seq
+              : seq,
+          0n,
+        ),
+      },
+      rememberCatalog,
+    );
+  }
   async function changeSetting(kind: "model" | "effort", value: string) {
     if (!catalog || s?.status?.state !== "idle") {
       setError(
@@ -1486,6 +1515,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           catalog={catalog}
           busy={busy}
           change={(kind, value) => void changeSetting(kind, value)}
+          refresh={s?.status?.runId ? refreshCatalog : undefined}
         />
         <UsageInfo info={info} agent={s?.agent ?? ""} />
       </ConversationComposer>

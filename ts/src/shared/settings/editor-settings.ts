@@ -1,4 +1,5 @@
 import { t } from "#src/shared/i18n/i18n.ts";
+import { defaultModelKey, isModelName, modelAgents } from "./session-settings";
 import { monospaceFont } from "@lesomnus/nox";
 import {
   palettes,
@@ -101,6 +102,13 @@ export function parseSettings(raw: string): SettingsDocument {
     throw new Error(
       t("{name}: Enter true or false.", { name: "terminal.copyOnSelect" }),
     );
+  for (const name of modelAgents.map(defaultModelKey))
+    if (Object.hasOwn(value, name) && !isModelName(value[name]))
+      throw new Error(
+        t("{name}: Enter a model ID without spaces, at most 200 bytes.", {
+          name,
+        }),
+      );
   for (const prefix of ["editor.", "session.editor."]) {
     for (const key of editorKeys) {
       const name = prefix + key;

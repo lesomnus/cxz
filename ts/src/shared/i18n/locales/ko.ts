@@ -642,6 +642,28 @@ export const messages = {
   "Projects and sessions": "프로젝트와 세션",
   "Projects view": "프로젝트 보기",
   "Provider choices not reported": "에이전트가 선택지를 보고하지 않았습니다",
+  "Provider default": "공급자 기본값",
+  "Choose an account to see its models.": "계정을 고르면 모델 목록이 나옵니다.",
+  "Loading model choices…": "모델 목록을 불러오는 중…",
+  "Reading this account's models needs a login under Settings › Auxiliary AI.":
+    "이 계정의 모델을 읽으려면 설정 › 보조 AI에서 로그인해야 합니다.",
+  "Model choices are unavailable for this account.":
+    "이 계정의 모델 목록을 읽을 수 없습니다.",
+  "This account does not report {model}.":
+    "이 계정은 {model} 모델을 보고하지 않습니다.",
+  "For this session. The composer can change it later.":
+    "이 세션에 적용됩니다. 나중에 입력창에서 바꿀 수 있습니다.",
+  "Default for this agent in this browser":
+    "이 브라우저에서 이 에이전트의 기본 모델로",
+  "{name}: Enter a model ID without spaces, at most 200 bytes.":
+    "{name}: 공백 없이 200바이트 이하의 모델 ID를 입력하세요.",
+  "Catalog as of {time}": "{time} 기준 목록",
+  "Applied value unconfirmed": "적용 값 미확인",
+  "Refresh choices": "목록 새로 고침",
+  "The agent could not report its model choices.":
+    "에이전트가 모델 목록을 보고하지 못했습니다.",
+  "The agent has not answered yet. These are the earlier choices.":
+    "에이전트가 아직 답하지 않았습니다. 이전 목록을 그대로 보여줍니다.",
   "Provider has not confirmed the setting":
     "에이전트가 설정 적용을 확인하지 않았습니다",
   "Provider rejected the input": "에이전트가 입력을 거절했습니다",

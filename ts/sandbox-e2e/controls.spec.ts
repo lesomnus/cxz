@@ -217,7 +217,10 @@ test("provider dropdowns, quota popovers, aligned headings and bounded press/sha
   expect(await selectedRow.evaluate((el) => getComputedStyle(el).padding)).toBe(
     await otherRow.evaluate((el) => getComputedStyle(el).padding),
   );
-  await expect(choices.getByRole("separator")).toBeVisible();
+  // One sets off the current value, the other the row that refreshes the choices.
+  await expect(choices.getByRole("separator")).toHaveCount(2);
+  for (const separator of await choices.getByRole("separator").all())
+    await expect(separator).toBeVisible();
   await page.screenshot({
     path: "test-results/sandbox-value-menu.png",
     fullPage: true,
