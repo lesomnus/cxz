@@ -1,13 +1,16 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,6 +31,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 // archivedFrames is what an installation that shares nothing with the test's
@@ -463,3 +467,67 @@ func TestStartClearsAnImportThatWasKilled(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// Sent by a client that does not check, to a Manager and to a server that holds
+// its sessions itself. Each change is one that nothing but the digest notices.
+func TestADamagedArchiveIsRefusedByTheServer(t *testing.T) {
+	in := relayedInstallation(t)
+	whole := archivedFrames(t, "claude")
+	part := func(frames []*resource.Archive, ok func(*resource.Archive) bool) *resource.Archive {
+		return frames[slices.IndexFunc(frames, ok)]
+	}
+	for name, damage := range map[string]func([]*resource.Archive){
+		"what was said": func(frames []*resource.Archive) {
+			records := part(frames, func(f *resource.Archive) bool { return f.HasEvents() }).GetEvents().GetEvents()
+			changed := bytes.Replace(records[2], []byte(`"hi"`), []byte(`"no"`), 1)
+			if bytes.Equal(changed, records[2]) {
+				t.Fatal("nothing was damaged")
+			}
+			records[2] = changed
+		},
+		"the account": func(frames []*resource.Archive) {
+			part(frames, func(f *resource.Archive) bool { return f.HasAccount() }).GetAccount().SetLoginIdentity("provider-two")
+		},
+		"a file and its own digest": func(frames []*resource.Archive) {
+			body := []byte("transcribe\n")
+			sum := sha256.Sum256(body)
+			part(frames, func(f *resource.Archive) bool { return f.HasFile() }).GetFile().SetDigest(sum[:])
+			part(frames, func(f *resource.Archive) bool { return f.HasChunk() }).SetChunk(body)
+		},
+		"no digest": func(frames []*resource.Archive) {
+			frames[len(frames)-1].GetTrailer().SetDigest(nil)
+		},
+	} {
+		for side, client := range map[string]*resourceclient.Client{"manager": in.client, "standalone": in.manager.runtime} {
+			t.Run(name+" to a "+side, func(t *testing.T) {
+				frames := []*resource.Archive{placedAt(in.project, aliasRef("work"), name+side, "")}
+				for _, f := range whole {
+					frames = append(frames, proto.CloneOf(f))
+				}
+				damage(frames)
+				_, err := client.ImportSession(t.Context(), framesOf(frames...))
+				if status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "damaged") {
+					t.Error("not refused as damaged:", err)
+				}
+				// A Manager answers without waiting for the project to clean up.
+				eventually(t, "the project cleaned up", func() bool { return len(sessionsUnder(t, in.root)) == 0 })
+				for where, c := range map[string]*resourceclient.Client{"manager": in.client, "project": in.manager.runtime} {
+					if _, err := c.Account(t.Context(), "work"); status.Code(err) != codes.NotFound {
+						t.Error("an account was left with the", where, err)
+					}
+				}
+				list, err := in.manager.runtime.List(t.Context(), &api.Empty{})
+				if err != nil || len(list.Sessions) != 0 {
+					t.Error("a session was left", list, err)
+				}
+			})
+		}
+	}
+	// And what was not damaged is taken by both, the digest being the Manager's
+	// own by the time the project checks it.
+	for side, client := range map[string]*resourceclient.Client{"manager": in.client, "standalone": in.manager.runtime} {
+		if _, err := client.ImportSession(t.Context(), framesOf(append([]*resource.Archive{placedAt(in.project, aliasRef("work"), "whole"+side, "")}, whole...)...)); err != nil {
+			t.Fatal(side, err)
+		}
+	}
+}

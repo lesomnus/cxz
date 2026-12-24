@@ -150,7 +150,8 @@ cxz --endpoint office session erase --yes lamp       # then remove the original
 
 Moving is a copy followed by a deliberate erase. Nothing is deleted for you, so a
 failed import costs nothing: the source is only read, and a damaged file, a lost
-connection or an interrupted command leaves no session at the destination. If
+connection or an interrupted command leaves no session at the destination. The
+destination checks the file's digest itself before it makes anything of it. If
 the connection is lost after the whole file was sent, the session may have been
 made; look at the destination's sessions before importing again, because a second import
 makes a second session.

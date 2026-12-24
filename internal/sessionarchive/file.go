@@ -39,9 +39,8 @@ func Agent(header *resource.ArchiveHeader) (string, error) {
 	return session.Kind, nil
 }
 
-// order follows an archive's frames on their way through a client. The two ends
-// check what the frames mean; what passes between them is checked only for
-// being whole: one header first, one trailer last, and the digest the source
+// order follows an archive's frames. What they mean is checked by whoever
+// restores them; here an archive is checked only for being whole: one header first, one trailer last, and the digest the source
 // computed over everything between.
 type order struct {
 	digest hash.Hash
