@@ -5,6 +5,7 @@ package memorymcp
 import (
 	"context"
 	"fmt"
+	"github.com/lesomnus/cxz/internal/conversation"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/mcpruntime"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -24,7 +25,7 @@ func init() {
 		if err != nil {
 			return err
 		}
-		conversationTools(s, root, session)
+		conversationTools(s, root, conversation.Socket, session)
 		s.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 			return func(call context.Context, method string, r mcp.Request) (mcp.Result, error) {
 				if method == "tools/call" {

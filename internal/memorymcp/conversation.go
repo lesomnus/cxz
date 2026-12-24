@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-func conversationTools(server *mcp.Server, root string, session core.Session) {
+func conversationTools(server *mcp.Server, root, socket string, session core.Session) {
 	c := &conversation.Store{Root: root, Caller: session.ID, Project: session.ProjectID}
 	c.Registry = func(ctx context.Context) ([]conversation.Session, error) {
 		// Installed projects use the Manager's registry: runtime aliases are separate.
@@ -25,7 +25,7 @@ func conversationTools(server *mcp.Server, root string, session core.Session) {
 			if json.Unmarshal(b, &runtime) != nil || runtime.Token == "" || !projectid.Same(runtime.ProjectID, session.ProjectID) {
 				return nil, fmt.Errorf("invalid project runtime identity")
 			}
-			return conversation.RemoteRegistry(ctx, conversation.Socket, runtime.Token, conversation.RegistryRequest{Project: runtime.ProjectID, Caller: session.ID})
+			return conversation.RemoteRegistry(ctx, socket, runtime.Token, conversation.RegistryRequest{Project: runtime.ProjectID, Caller: session.ID})
 		}
 		if !os.IsNotExist(err) {
 			return nil, err
