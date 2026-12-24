@@ -92,14 +92,19 @@ func (h *hub) nodesOf(owner uuid.UUID) []*remote {
 // came with is still the node's. Removing a node and joining again take the
 // credential away first and [remote.drop] what is attached second, so holding
 // the same lock over both steps here leaves nothing attached by an old one.
-func (r *remote) attachNode(ctx context.Context, store *hubstore.Store, credential string, conn net.Conn) error {
+// attached is told of it before it can be dropped again.
+func (r *remote) attachNode(ctx context.Context, store *hubstore.Store, credential string, conn net.Conn, attached func(*remote)) error {
 	r.attaching.Lock()
 	defer r.attaching.Unlock()
 	if err := store.Attached(ctx, r.ID, credential); err != nil {
 		conn.Close()
 		return err
 	}
-	return r.slot.Attach(conn)
+	if err := r.slot.Attach(conn); err != nil {
+		return err
+	}
+	attached(r)
+	return nil
 }
 
 // drop ends the node's attachment and every stream over it.

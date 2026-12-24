@@ -243,6 +243,13 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveNodes(w, r, session.user)
 			return
+		case path == skillsPath || strings.HasPrefix(path, skillsPath+"/"):
+			if !signedIn {
+				http.Error(w, "sign in required", http.StatusUnauthorized)
+				return
+			}
+			a.serveSkills(w, r, session.user)
+			return
 		case path != "/auth/status" && !reachesInstallation(r):
 			next.ServeHTTP(w, r)
 			return

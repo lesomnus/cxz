@@ -1,5 +1,6 @@
 // Package hubstore is what a multi-user hub remembers: who has signed in to
-// it, and the nodes they attached. It is the gateway's own file, apart from the Manager's databases, because
+// it, the nodes they attached, and what of theirs the hub keeps for those nodes.
+// It is the gateway's own file, apart from the Manager's databases, because
 // the Manager has one owner and knows nothing of the people a hub in front of
 // it serves.
 //
@@ -72,6 +73,45 @@ var migrations = [][]string{
 			date_redeemed DATETIME
 		)`,
 		`CREATE INDEX join_tokens_node ON join_tokens(node)`,
+	},
+	{
+		// One that is erased is kept, without its files, for as long as a node
+		// may still hold it. Making it again revives the row, so a name is one
+		// row and what each node was given stays known.
+		`CREATE TABLE skills (
+			id TEXT PRIMARY KEY,
+			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			name TEXT NOT NULL,
+			description TEXT NOT NULL,
+			digest TEXT NOT NULL,
+			enabled BOOLEAN NOT NULL,
+			revision INTEGER NOT NULL,
+			date_created DATETIME NOT NULL,
+			date_updated DATETIME NOT NULL,
+			date_erased DATETIME,
+			UNIQUE (owner, name)
+		)`,
+		`CREATE TABLE skill_files (
+			skill TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+			path TEXT NOT NULL,
+			data BLOB NOT NULL,
+			executable BOOLEAN NOT NULL,
+			PRIMARY KEY (skill, path)
+		)`,
+		`CREATE TABLE node_skills (
+			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+			skill TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+			status TEXT NOT NULL,
+			revision INTEGER NOT NULL,
+			applied_digest TEXT NOT NULL,
+			offered_digest TEXT NOT NULL,
+			node_digest TEXT NOT NULL,
+			last_error TEXT NOT NULL,
+			version INTEGER NOT NULL,
+			date_updated DATETIME NOT NULL,
+			PRIMARY KEY (node, skill)
+		)`,
+		`CREATE INDEX node_skills_skill ON node_skills(skill)`,
 	},
 }
 

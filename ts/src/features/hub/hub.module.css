@@ -55,6 +55,12 @@
 .dateColumn {
   width: 26%;
 }
+.switchColumn {
+  width: 18%;
+}
+.nodesColumn {
+  width: 36%;
+}
 .actionsColumn {
   width: calc(var(--resource-table-control-size) + var(--ui-control-inset));
 }
@@ -66,6 +72,26 @@
   padding-inline: 0;
   font-size: 1rem;
   text-align: start;
+}
+.skillNodes {
+  display: grid;
+  gap: var(--ui-control-inset);
+  margin: 0;
+  padding-block: var(--ui-control-inset);
+  padding-inline: 0;
+  list-style: none;
+}
+.skillNodes li {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A decision to take reads as text and opens like a link. */
+.skillNodes .name {
+  height: auto;
+  min-height: 0;
+  text-decoration: underline;
+  white-space: normal;
 }
 
 .dialog {
@@ -99,4 +125,17 @@
 .hint {
   color: var(--ui-muted);
   font-size: 0.85rem;
+}
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space);
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space);
+}
+.option span {
+  display: grid;
 }

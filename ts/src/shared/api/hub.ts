@@ -115,18 +115,20 @@ export class HubNodes {
   private async ask<T>(path: string, init: RequestInit): Promise<T> {
     return (await this.request(path, init)).json();
   }
-  private async request(path: string, init: RequestInit) {
-    const response = await fetch(`${this.origin}/hub/nodes${path}`, {
-      cache: "no-store",
-      ...init,
-    });
-    if (!response.ok)
-      throw new HubError(
-        response.status,
-        (await response.text()).trim() || `HTTP ${response.status}`,
-      );
-    return response;
+  private request(path: string, init: RequestInit) {
+    return askHub(`${this.origin}/hub/nodes${path}`, init);
   }
+}
+
+/** A request to one of the hub's own routes; what it refuses is a HubError. */
+export async function askHub(url: string, init: RequestInit) {
+  const response = await fetch(url, { cache: "no-store", ...init });
+  if (!response.ok)
+    throw new HubError(
+      response.status,
+      (await response.text()).trim() || `HTTP ${response.status}`,
+    );
+  return response;
 }
 
 /** What to run on the machine, in order. Flags go before the hub's origin. */

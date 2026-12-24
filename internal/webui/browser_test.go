@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -79,6 +81,10 @@ func TestBrowserFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer stop()
+	if c.Identity != nil {
+		skillInterval = 500 * time.Millisecond
+		h = fixtureNodes(t, c.Origin, h)
+	}
 	s := httptest.NewUnstartedServer(h)
 	s.Listener.Close()
 	s.Listener, err = net.Listen("tcp", c.Listen)
@@ -93,6 +99,31 @@ func TestBrowserFixture(t *testing.T) {
 	defer s.Close()
 	t.Log("web fixture ready")
 	time.Sleep(10 * time.Minute)
+}
+
+// fixtureNodes adds the machines a browser cannot be: a gateway attached with a
+// credential, and an edit of a skill made on it.
+func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
+	at, err := url.Parse(origin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	library := newNodeSkills(t)
+	g := grpc.NewServer()
+	resource.RegisterSkillServiceServer(g, library)
+	rpc := testManagerRPC(t, g)
+	mux := http.NewServeMux()
+	mux.Handle("/", hub)
+	mux.HandleFunc("POST /fixture/attach", func(_ http.ResponseWriter, r *http.Request) {
+		attachGateway(t, at, "node", r.FormValue("credential"), nil, rpc)
+	})
+	mux.HandleFunc("POST /fixture/edit", func(_ http.ResponseWriter, r *http.Request) {
+		library.edit(t, r.FormValue("name"), r.FormValue("text"))
+	})
+	mux.HandleFunc("GET /fixture/skills", func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(library.has(t))
+	})
+	return mux
 }
 
 var fixtureProject = resource.Project_builder{Id: projectid.Bytes("project"), Alias: "demo", Name: "Demo project", Status: resource.ProjectStatus_builder{ContainerState: resource.ContainerState_CONTAINER_STATE_RUNNING, RemoteWorkspace: "/workspace"}.Build()}.Build()

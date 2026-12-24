@@ -466,8 +466,8 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
 
 - Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
   client with the authorization code flow.
-- `state_dir` is required. It holds `hub.db`, the people who have signed in, and
-  must be a directory of its own.
+- `state_dir` is required. It holds `hub.db`, the people who have signed in, their nodes
+  and their skills, and must be a directory of its own.
 - `token_login` defaults to true. The access token then signs in one built-in
   administrator. Turning it off requires `oidc`. `access_token_file` is required
   either way.
@@ -566,6 +566,31 @@ Use `docker logs <manager-container>-web` for startup diagnostics and
 reports either state. A gateway restart invalidates browser logins; sign in
 again. It does not stop agent turns. `cxz web serve` runs the same gateway in
 this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
+
+### Skills on every node
+
+**Your skills**, below the nodes in **Settings → Connections**, are kept at the
+hub and brought to each of your nodes; one that is not attached gets them when it
+attaches. [What a skill is](skills.md) does not change.
+
+- **Add skill** takes the skill's folder, or its files if it has no
+  subdirectories. One of the same name is replaced whole. A browser does not say
+  whether a file is executable, so a file that begins with `#!` is made so. `.git`
+  and what desktops leave in folders is left out.
+- **On by default** is the skill's default on every node. A new one is off.
+- **Nodes** says where it is: `synced`, `on its way`, `once it attaches`,
+  `did not take it` with the reason, or `needs an update of cxz` for a node whose
+  Manager has no skills yet.
+- **changed there** is a node whose version did not come from the hub. It is not
+  replaced. Click it to keep the node's version, after which the hub leaves that
+  skill there alone, or to use the hub's.
+- **Remove** deletes it from the hub and from your nodes, except where it was
+  changed.
+- **Skills on one node only** lists what the hub does not have. **Keep at the hub**
+  copies one there, and so to your other nodes.
+
+Nobody else sees them, administrators included. A gateway without an `identity`
+block has no such section.
 
 ## Choosing a model
 

@@ -73,6 +73,24 @@ every session's context whether or not the skill is used, so switching one on
 everywhere is a decision rather than the default. Changing a default affects
 only those still inheriting it.
 
+## Skills kept at a hub
+
+On a [hub of several people](web.md#several-people-on-one-gateway) a person can
+keep a skill once, and the hub brings it to the library of each node they
+attached, one that attaches later included. The hub then owns its contents and
+its default (`enabled`): switching it with `cxz skill enable` on a node lasts
+until the hub compares the two, within a minute. What a project or a session
+decided stays the node's.
+
+- A skill edited on the node (`cxz skill add`) is not replaced. The hub shows a
+  conflict, and its owner chooses the hub's version or the node's.
+- A skill deleted on the node comes back. Remove it at the hub, or disable it for
+  the project.
+- A skill only the node has is left alone, until its owner has the hub keep it.
+- Removing the node from the hub leaves every skill in place.
+
+See [using it](web.md#skills-on-every-node) and [the design](plans/hub.md#phase-4-state-the-hub-owns).
+
 ## Delivery
 
 Before a session is resumed or created, the manager pushes the project its

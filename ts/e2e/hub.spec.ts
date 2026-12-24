@@ -93,6 +93,8 @@ class Hub {
     if (pathname === "/auth/status") return route.fulfill({ json: user });
     if (pathname.startsWith("/hub/nodes"))
       return this.manage(route, request, pathname, searchParams, user, text);
+    if (pathname === "/hub/skills")
+      return route.fulfill({ json: { skills: [], nodes: [] } });
     const scoped = /^\/c\/([^/]+)(\/.*)$/.exec(pathname);
     if (scoped) {
       const node = this.nodes.find(

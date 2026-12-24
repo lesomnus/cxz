@@ -96,9 +96,21 @@ that people sign in to with an OpenID Connect provider:
   directory you control, where nobody can set their own address. It is not safe
   with a provider that is shared with other organisations or open to sign-up:
   anybody who can put an administrator's address on their account becomes one.
+- **The hub writes to nodes on its own initiative.** It keeps its users'
+  [skills](skills.md#skills-kept-at-a-hub) and adds, replaces and erases them on
+  their nodes with nobody at a browser. That is no new authority, since a node
+  already serves whatever its hub asks as its owner, but it is a new way to use
+  it: a skill may hold scripts, and an enabled one is in every session of every
+  node of that person. So whoever gets into somebody's hub account, or into the
+  hub's `hub.db`, can put instructions before their agents on all their machines.
+  Only its owner can manage a skill; administrators have no access to anybody
+  else's.
+  What was edited on a node is not overwritten without its owner's say.
 - The hub's container can write to one directory, `state_dir`. It holds names,
-  emails and nodes, and of join tokens and attach credentials only the hashes.
-  It holds no provider secret or session. Sessions are in memory.
+  emails, nodes and the contents of skills, and of join tokens and attach
+  credentials only the hashes. Do not put a secret in a skill. It holds no
+  provider secret or session, and no login of a node ever comes to it. Sessions
+  are in memory.
 
 ## Journals contain your source
 

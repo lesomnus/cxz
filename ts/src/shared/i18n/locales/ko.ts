@@ -432,6 +432,63 @@ export const messages = {
   "No machine has used its join token yet.":
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",
+  "Your skills": "내 스킬",
+  "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
+    "이 허브에 보관하고 내 모든 노드에 전달합니다. 세션에는 다음 시작부터 적용됩니다.",
+  "Add skill": "스킬 추가",
+  "No skills yet.": "아직 스킬이 없습니다.",
+  "On by default": "기본으로 켜기",
+  "{name} on by default": "{name} 기본으로 켜기",
+  Nodes: "노드",
+  Node: "노드",
+  "removed from the hub": "허브에서 제거됨",
+  "{name} runs a cxz too old for this. Update it there, and its skills follow.":
+    "{name} 노드의 cxz가 오래되어 스킬을 받을 수 없습니다. 그 컴퓨터에서 업데이트하면 스킬이 전달됩니다.",
+  "Skills on one node only": "한 노드에만 있는 스킬",
+  "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.":
+    "허브는 이 스킬을 건드리지 않습니다. 허브에 보관하면 그 노드의 켜짐 상태 그대로 내 모든 노드에 전달됩니다.",
+  "Keep at the hub": "허브에 보관",
+  "Remove skill": "스킬 제거",
+  "Remove {name}? It is deleted from the hub and from every node of yours, also from one that attaches later. A node where it was changed keeps it.":
+    "{name} 스킬을 제거할까요? 허브와 내 모든 노드에서 삭제되며, 나중에 붙는 노드에서도 삭제됩니다. 내용을 바꾼 노드에는 그대로 남습니다.",
+  "synced on {count} more": "{count}개 노드 더 동기화됨",
+  synced: "동기화됨",
+  "on its way": "전달 중",
+  "changed there": "노드에서 변경됨",
+  "keeps its own": "노드의 버전 유지",
+  "did not take it": "받지 않음",
+  "needs an update of cxz": "cxz 업데이트 필요",
+  "once it attaches": "붙으면 전달",
+  "{name} on {node}": "{node} 노드의 {name}",
+  "{node} keeps its own version of {name}, and the hub leaves it alone.":
+    "{node} 노드는 {name} 스킬의 자체 버전을 유지하며, 허브는 건드리지 않습니다.",
+  "{name} was removed from the hub, but it was changed on {node}, so it is still there.":
+    "{name} 스킬은 허브에서 제거되었지만, {node} 노드에서 내용이 바뀌어 그대로 남아 있습니다.",
+  "{node} has a version of {name} that did not come from the hub, so it was not replaced.":
+    "{node} 노드의 {name} 스킬은 허브에서 받은 것이 아니어서 덮어쓰지 않았습니다.",
+  "Deleting it there cannot be undone.":
+    "그 노드에서 삭제하면 되돌릴 수 없습니다.",
+  "Using the hub's version replaces the one on the node, which cannot be undone.":
+    "허브의 버전을 사용하면 노드에 있는 버전이 바뀌며 되돌릴 수 없습니다.",
+  "Keep the node's": "노드의 버전 유지",
+  "Delete it there": "그 노드에서 삭제",
+  "Use the hub's version": "허브의 버전 사용",
+  "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.":
+    "SKILL.md가 들어 있는 스킬 폴더를 선택하세요. 이름이 같은 스킬은 통째로 바뀝니다.",
+  "Choose folder": "폴더 선택",
+  "Choose files": "파일 선택",
+  "{name} · files: {count} · {size} KiB":
+    "{name} · 파일 {count}개 · {size} KiB",
+  "The hub already has {name}. This replaces it, on every node of yours too.":
+    "허브에 {name} 스킬이 이미 있습니다. 내 모든 노드에서도 새 내용으로 바뀝니다.",
+  "Its name and description then reach every session on every node, unless a project or session decides otherwise.":
+    "프로젝트나 세션에서 따로 정하지 않으면, 모든 노드의 모든 세션에 이름과 설명이 전달됩니다.",
+  Replace: "바꾸기",
+  "There is no SKILL.md in it.": "SKILL.md가 없습니다.",
+  "A skill holds at most 512 files and 2 MiB.":
+    "스킬은 파일 512개, 2 MiB까지 담을 수 있습니다.",
+  "Its SKILL.md does not begin with a name and description.":
+    "SKILL.md가 이름과 설명으로 시작하지 않습니다.",
   "This connection is unavailable.": "이 연결을 사용할 수 없습니다.",
   "Page not found": "페이지를 찾을 수 없습니다",
   "{count} more files in Details": "상세 정보에서 파일 {count}개 더 보기",

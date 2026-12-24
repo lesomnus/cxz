@@ -88,6 +88,30 @@ func (f *nodesFixture) join(t *testing.T, token string) attach.Joined {
 // name, so that a test sees which machine it reached.
 func (f *nodesFixture) gateway(t *testing.T, name, credential string) (stop func()) {
 	t.Helper()
+	return attachGateway(t, f.url, name, credential, f.manager, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "SkillService") {
+			// A Manager without the service: what the hub asks by itself is not
+			// what these tests are about.
+			http.NotFound(w, r)
+			return
+		}
+		if strings.Contains(r.URL.Path, "Stream") {
+			_ = http.NewResponseController(w).Flush()
+			f.streams <- name
+			<-r.Context().Done()
+			f.streamEnd <- name
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "theirs", Value: "x"})
+		_, _ = io.WriteString(w, name+" "+r.URL.Path+" cookie="+r.Header.Get("Cookie"))
+	}))
+}
+
+// attachGateway runs a real gateway attached to a hub, in front of a Manager that
+// answers a browser's calls with rpc and is reached for terminals over manager,
+// nil when a test opens none.
+func attachGateway(t *testing.T, hub *url.URL, name, credential string, manager grpc.ClientConnInterface, rpc http.Handler) (stop func()) {
+	t.Helper()
 	l := listenLoopback(t)
 	address := l.Addr().String()
 	l.Close()
@@ -95,18 +119,8 @@ func (f *nodesFixture) gateway(t *testing.T, name, credential string) (stop func
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		err := Serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: f.url, Token: credential}},
-			f.manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if strings.Contains(r.URL.Path, "Stream") {
-					_ = http.NewResponseController(w).Flush()
-					f.streams <- name
-					<-r.Context().Done()
-					f.streamEnd <- name
-					return
-				}
-				http.SetCookie(w, &http.Cookie{Name: "theirs", Value: "x"})
-				_, _ = io.WriteString(w, name+" "+r.URL.Path+" cookie="+r.Header.Get("Cookie"))
-			}))
+		err := Serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}},
+			manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 		}

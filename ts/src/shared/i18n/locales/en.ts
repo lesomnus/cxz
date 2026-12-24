@@ -419,6 +419,62 @@ export const messages = {
   "No machine has used its join token yet.":
     "No machine has used its join token yet.",
   Open: "Open",
+  "Your skills": "Your skills",
+  "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
+    "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.",
+  "Add skill": "Add skill",
+  "No skills yet.": "No skills yet.",
+  "On by default": "On by default",
+  "{name} on by default": "{name} on by default",
+  Nodes: "Nodes",
+  Node: "Node",
+  "removed from the hub": "removed from the hub",
+  "{name} runs a cxz too old for this. Update it there, and its skills follow.":
+    "{name} runs a cxz too old for this. Update it there, and its skills follow.",
+  "Skills on one node only": "Skills on one node only",
+  "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.":
+    "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.",
+  "Keep at the hub": "Keep at the hub",
+  "Remove skill": "Remove skill",
+  "Remove {name}? It is deleted from the hub and from every node of yours, also from one that attaches later. A node where it was changed keeps it.":
+    "Remove {name}? It is deleted from the hub and from every node of yours, also from one that attaches later. A node where it was changed keeps it.",
+  "synced on {count} more": "synced on {count} more",
+  synced: "synced",
+  "on its way": "on its way",
+  "changed there": "changed there",
+  "keeps its own": "keeps its own",
+  "did not take it": "did not take it",
+  "needs an update of cxz": "needs an update of cxz",
+  "once it attaches": "once it attaches",
+  "{name} on {node}": "{name} on {node}",
+  "{node} keeps its own version of {name}, and the hub leaves it alone.":
+    "{node} keeps its own version of {name}, and the hub leaves it alone.",
+  "{name} was removed from the hub, but it was changed on {node}, so it is still there.":
+    "{name} was removed from the hub, but it was changed on {node}, so it is still there.",
+  "{node} has a version of {name} that did not come from the hub, so it was not replaced.":
+    "{node} has a version of {name} that did not come from the hub, so it was not replaced.",
+  "Deleting it there cannot be undone.": "Deleting it there cannot be undone.",
+  "Using the hub's version replaces the one on the node, which cannot be undone.":
+    "Using the hub's version replaces the one on the node, which cannot be undone.",
+  "Keep the node's": "Keep the node's",
+  "Delete it there": "Delete it there",
+  "Use the hub's version": "Use the hub's version",
+  "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.":
+    "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.",
+  "Choose folder": "Choose folder",
+  "Choose files": "Choose files",
+  "{name} · files: {count} · {size} KiB":
+    "{name} · files: {count} · {size} KiB",
+  "The hub already has {name}. This replaces it, on every node of yours too.":
+    "The hub already has {name}. This replaces it, on every node of yours too.",
+  "Its name and description then reach every session on every node, unless a project or session decides otherwise.":
+    "Its name and description then reach every session on every node, unless a project or session decides otherwise.",
+  Replace: "Replace",
+  "There is no SKILL.md in it.": "There is no SKILL.md in it.",
+  "A skill holds at most 512 files and 2 MiB.":
+    "A skill holds at most 512 files and 2 MiB.",
+  "Its SKILL.md does not begin with a name and description.":
+    "Its SKILL.md does not begin with a name and description.",
   "This connection is unavailable.": "This connection is unavailable.",
   "Page not found": "Page not found",
   "{count} more files in Details": "{count} more files in Details",

@@ -169,16 +169,34 @@ func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
 	return out, rows.Err()
 }
 
-// DeleteNode removes a node with its credential and its token.
+// DeleteNode removes a node with its credential, its token and what is known of
+// the skills it holds.
 func (s *Store) DeleteNode(ctx context.Context, node uuid.UUID) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM nodes WHERE id=?`, node.String())
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(err, ErrNoNode)
+	defer tx.Rollback()
+	if err = affected(tx.ExecContext(ctx, `DELETE FROM nodes WHERE id=?`, node.String()))(ErrNoNode); err != nil {
+		return err
 	}
-	return nil
+	if err = pruneSkills(ctx, tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// affected turns a write that changed no row into the error that means.
+func affected(res sql.Result, err error) func(none error) error {
+	return func(none error) error {
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return errors.Join(err, none)
+		}
+		return nil
+	}
 }
 
 func found(n Node, err error) (Node, error) {

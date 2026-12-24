@@ -72,6 +72,8 @@ func headerHas(h http.Header, name, token string) bool {
 type Slot struct {
 	mu sync.Mutex
 	cc *http.ClientConn
+	// gone is closed when cc is no longer the attachment.
+	gone chan struct{}
 }
 
 // Attach makes conn this slot's attachment. A gateway that dials again has
@@ -99,14 +101,35 @@ func (s *Slot) Attach(conn net.Conn) error {
 		conn.Close()
 		return err
 	}
+	gone := make(chan struct{})
+	var once sync.Once
+	cc.SetStateHook(func(cc *http.ClientConn) {
+		if cc.Err() != nil {
+			once.Do(func() { close(gone) })
+		}
+	})
 	s.mu.Lock()
 	old := s.cc
-	s.cc = cc
+	s.cc, s.gone = cc, gone
 	s.mu.Unlock()
 	if old != nil {
 		old.Close()
 	}
 	return nil
+}
+
+// Gone is closed once the attachment there is now has ended, whichever side
+// ended it and also when another took its place. With none it is closed
+// already.
+func (s *Slot) Gone() <-chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.gone == nil {
+		gone := make(chan struct{})
+		close(gone)
+		return gone
+	}
+	return s.gone
 }
 
 // Attached reports a live attachment.
