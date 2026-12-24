@@ -237,10 +237,24 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		return e
 	}
 	for _, d := range dirs {
+		// An import that was killed rather than refused leaves what had arrived.
+		// This process holds the state directory alone, so nothing is using it.
+		if d.IsDir() && strings.HasPrefix(d.Name(), importStaging) {
+			if e = os.RemoveAll(filepath.Join(root, "sessions", d.Name())); e != nil {
+				return e
+			}
+			continue
+		}
 		if !d.IsDir() || !validID.MatchString(d.Name()) {
 			continue
 		}
 		b, e := os.ReadFile(filepath.Join(core.Dir(root, d.Name()), "session.json"))
+		if os.IsNotExist(e) {
+			// A fork or an import that died before its manifest, which is
+			// written last. There is no session here, and one abandoned attempt
+			// must not keep every other session from starting; a retry clears it.
+			continue
+		}
 		if e != nil {
 			return e
 		}

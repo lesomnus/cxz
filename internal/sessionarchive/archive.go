@@ -30,7 +30,7 @@ const Version = 1
 // gRPC message limit along with the frame around it.
 const chunk = 1 << 20
 
-// EventBatch is how many events travel together. It matches what the store
+// EventBatch is the most events that travel together. It matches what the store
 // commits at once, so neither side has to hold the whole conversation to
 // move it in the shape the other will write it.
 const EventBatch = 2048
@@ -71,21 +71,35 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 			return err
 		}
 	}
-	for start := 0; start < len(events); start += EventBatch {
-		batch := events[start:min(start+EventBatch, len(events))]
-		records := make([][]byte, 0, len(batch))
-		for i := range batch {
-			// The store's own encoding, so the archive and the store say the
-			// same thing about a record.
-			record, err := json.Marshal(batch[i])
-			if err != nil {
-				return err
-			}
-			records = append(records, record)
+	var records [][]byte
+	size := 0
+	flush := func() error {
+		if len(records) == 0 {
+			return nil
 		}
-		if err = emit(resource.Archive_builder{Events: resource.ArchiveEvents_builder{Events: records}.Build()}.Build()); err != nil {
+		batch := records
+		records, size = nil, 0
+		return emit(resource.Archive_builder{Events: resource.ArchiveEvents_builder{Events: batch}.Build()}.Build())
+	}
+	for i := range events {
+		// The store's own encoding, so the archive and the store say the same
+		// thing about a record.
+		record, err := json.Marshal(events[i])
+		if err != nil {
 			return err
 		}
+		// Bounded in bytes too: two thousand tool results are more than one
+		// message may carry, and the importing side would refuse them.
+		if len(records) == EventBatch || size+len(record) > chunk {
+			if err = flush(); err != nil {
+				return err
+			}
+		}
+		records = append(records, record)
+		size += len(record)
+	}
+	if err = flush(); err != nil {
+		return err
 	}
 	for _, file := range files {
 		if err = writeFile(ctx, file, emit); err != nil {

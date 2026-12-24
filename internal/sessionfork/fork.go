@@ -54,6 +54,21 @@ type HistorySource interface {
 
 var runtimeID = regexp.MustCompile(`^[a-f0-9]{24}$`)
 
+// Settled is what a conversation has to be before a copy of it can stand on its
+// own. An export asks it too: an archive of anything else is one no import
+// would take.
+func Settled(snapshot core.Snapshot) error {
+	switch snapshot.State {
+	case "idle", "stopped", "interrupted", "failed":
+	default:
+		return fmt.Errorf("fork requires a settled conversation")
+	}
+	if len(snapshot.Pending) > 0 || snapshot.Queued != "" {
+		return fmt.Errorf("resolve pending questions and queued input before forking")
+	}
+	return nil
+}
+
 func Prepare(ctx context.Context, root string, source core.Session, snapshot core.Snapshot, events []core.Event, request Request) (result core.Session, err error) {
 	if !runtimeID.MatchString(request.ID) || request.ClientID == "" || len(request.ClientID) > 1024 {
 		return result, fmt.Errorf("invalid fork identity")
@@ -61,13 +76,8 @@ func Prepare(ctx context.Context, root string, source core.Session, snapshot cor
 	if request.RunID != snapshot.RunID {
 		return result, fmt.Errorf("stale run_id")
 	}
-	switch snapshot.State {
-	case "idle", "stopped", "interrupted", "failed":
-	default:
-		return result, fmt.Errorf("fork requires a settled conversation")
-	}
-	if len(snapshot.Pending) > 0 || snapshot.Queued != "" {
-		return result, fmt.Errorf("resolve pending questions and queued input before forking")
+	if err = Settled(snapshot); err != nil {
+		return result, err
 	}
 	if source.Kind != "codex" && source.Kind != "claude" {
 		return result, fmt.Errorf("fork is unsupported for this agent")
@@ -86,7 +96,11 @@ func Prepare(ctx context.Context, root string, source core.Session, snapshot cor
 		target.Account, target.AuthBackend, target.AuthBinding = p.Account, p.AuthBackend, p.AuthBinding
 		target.LegacyProjectID = ""
 	}
-	target.Fork = &core.ForkOrigin{SessionID: source.ID, RunID: snapshot.RunID, VendorID: snapshot.VendorID, ThroughSeq: snapshot.LastSeq}
+	target.Fork = &core.ForkOrigin{SessionID: source.ID, RunID: snapshot.RunID, VendorID: snapshot.VendorID, ThroughSeq: snapshot.LastSeq, Installation: source.Installation}
+	if source.ProjectID != target.ProjectID {
+		target.Fork.ProjectID = source.ProjectID
+	}
+	target.Installation = ""
 	_, err = accounts.ResolveBinding(target.Kind, target.AuthBackend, target.AuthProjectID(), target.Account, target.AuthBinding)
 	if err != nil {
 		return result, err
@@ -104,6 +118,12 @@ func Prepare(ctx context.Context, root string, source core.Session, snapshot cor
 		return result, err
 	}
 	if err = os.Mkdir(dir, 0700); err != nil {
+		return result, err
+	}
+	// A place that has never held a session has no profiles yet, which is what an
+	// archive most often arrives at.
+	if err = os.MkdirAll(filepath.Dir(profile), 0700); err != nil {
+		os.RemoveAll(dir)
 		return result, err
 	}
 	copiedHistory := ""

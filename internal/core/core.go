@@ -25,6 +25,10 @@ type Session struct {
 	AuthBackend     string      `json:"auth_backend"`
 	AuthBinding     string      `json:"auth_binding"`
 	Fork            *ForkOrigin `json:"fork,omitempty"`
+	// Installation is said only by the manifest inside an archive, so that the
+	// session made from it can record where it came from. A stored session is
+	// this installation's and leaves it empty.
+	Installation string `json:"installation,omitempty"`
 }
 
 // ForkOrigin is private runtime metadata. NativePath refers to the child's own
@@ -35,6 +39,10 @@ type ForkOrigin struct {
 	VendorID   string `json:"vendor_id,omitempty"`
 	ThroughSeq uint64 `json:"through_seq"`
 	NativePath string `json:"native_path,omitempty"`
+	// Set when the session came from another project, and the installation when
+	// it came out of an archive one wrote.
+	ProjectID    string `json:"project_id,omitempty"`
+	Installation string `json:"installation,omitempty"`
 }
 
 const ForkBoundaryKind = "fork_boundary"
