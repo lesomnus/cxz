@@ -17,18 +17,35 @@ import (
 	"github.com/lesomnus/cxz/server/lifecycle"
 )
 
-func (s *Server) maintenanceCollector() maintenance.Collect {
-	versions := func(ctx context.Context, p maintenance.Policy, now time.Time, pressure bool) ([]maintenance.Candidate, error) {
+// versionCollector removes this server's own unused executables. A project
+// runtime only mounts the tools the Manager selects and removes nothing there,
+// so a selection it cannot read postpones this collector instead of failing
+// every pass. The Manager owns that selection and fails closed.
+func (s *Server) versionCollector(tools string) maintenance.Collect {
+	skipping := false // passes do not overlap
+	return func(ctx context.Context, p maintenance.Policy, now time.Time, pressure bool) ([]maintenance.Candidate, error) {
 		refs := func(ctx context.Context) (maintenance.References, error) {
-			return maintenance.ReadReferences(ctx, []string{s.root}, "/cxz/tools")
+			return maintenance.ReadReferences(ctx, []string{s.root}, tools)
 		}
-		return maintenance.VersionCandidates(ctx, []string{filepath.Join(s.root, "runtime-binaries")}, maintenance.VersionLock(s.root), refs, p, now, pressure)
+		cs, err := maintenance.VersionCandidates(ctx, []string{filepath.Join(s.root, "runtime-binaries")}, maintenance.VersionLock(s.root), refs, p, now, pressure)
+		if s.manager == nil && errors.Is(err, maintenance.ErrSelectionUnreadable) {
+			if !skipping {
+				fmt.Fprintln(os.Stderr, "storage maintenance: skipping unused executables until this is readable:", err)
+			}
+			skipping = true
+			return nil, nil
+		}
+		skipping = false
+		return cs, err
 	}
+}
+
+func (s *Server) maintenanceCollector(tools string) maintenance.Collect {
 	residue := maintenance.LegacyJournals(s.root, sessionstore.RemoveConvertedJournal)
 	staging := func(_ context.Context, p maintenance.Policy, now time.Time, pressure bool) ([]maintenance.Candidate, error) {
 		return maintenance.StagingCandidates([]string{filepath.Join(s.root, "runtime-binaries", "*", "*", ".pin-*")}, maintenance.VersionLock(s.root), p, now, pressure)
 	}
-	collectors := []maintenance.Collect{maintenance.LocalFiles(s.root), residue, staging, versions}
+	collectors := []maintenance.Collect{maintenance.LocalFiles(s.root), residue, staging, s.versionCollector(tools)}
 	if os.Getenv("CXZ_PROJECT_ID") != "" {
 		if path, err := editor.LogPath(); err == nil {
 			collectors = append(collectors, func(_ context.Context, p maintenance.Policy, _ time.Time, pressure bool) ([]maintenance.Candidate, error) {
@@ -58,7 +75,7 @@ func (s *Server) startMaintenance(ctx context.Context, resources resource.Server
 			roots = append(roots, "/cxz/tools")
 		}
 	}
-	r := maintenance.NewRunner(s.root, maintenance.Engine{Roots: roots, Collect: s.maintenanceCollector()})
+	r := maintenance.NewRunner(s.root, maintenance.Engine{Roots: roots, Collect: s.maintenanceCollector("/cxz/tools")})
 	r.Error = func(err error) { fmt.Fprintln(os.Stderr, "storage maintenance:", err) }
 	if s.manager != nil {
 		r.Configure = func(ctx context.Context, _ maintenance.Policy) error { return s.manager.SyncMaintenancePolicy(ctx) }

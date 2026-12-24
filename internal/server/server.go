@@ -337,6 +337,7 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		secretsDone := make(chan struct{})
 		go func() { defer close(secretsDone); s.manager.RunSecretSweep(updatesCtx) }()
 		defer func() { cancelUpdates(); <-secretsDone }()
+		s.manager.RepairReleases()
 		updatesDone := make(chan struct{})
 		go func() { defer close(updatesDone); s.manager.RunUpdates(updatesCtx) }()
 		cxzDone := make(chan struct{})

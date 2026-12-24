@@ -2,8 +2,46 @@ package workspace
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/lesomnus/cxz/internal/core"
 )
+
+func TestPublishedReleasesAreReadableByProjects(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "releases.json")
+	mode := func() os.FileMode {
+		t.Helper()
+		st, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st.Mode().Perm()
+	}
+	if err := repairReleases(path); err != nil {
+		t.Fatal("nothing published yet is not a failure:", err)
+	}
+	if err := publishReleases(path, map[string]string{"codex": "1.2.3"}); err != nil {
+		t.Fatal(err)
+	}
+	if mode() != 0644 {
+		t.Fatal(mode())
+	}
+	// What an older manager left behind.
+	if err := core.WriteJSON(path, map[string]string{"codex": "1.2.3"}); err != nil {
+		t.Fatal(err)
+	}
+	if mode() != 0600 {
+		t.Fatal("WriteJSON no longer writes private files", mode())
+	}
+	if err := repairReleases(path); err != nil {
+		t.Fatal(err)
+	}
+	if mode() != 0644 {
+		t.Fatal(mode())
+	}
+}
 
 func TestAutomaticUpdatesOptOut(t *testing.T) {
 	for _, value := range []string{"false", "0", "FALSE"} {

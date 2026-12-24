@@ -52,6 +52,40 @@ func binaryVersion(kind, path string) string {
 	return p[1]
 }
 
+const releasesPath = "/cxz/tools/releases.json"
+
+// publishReleases writes the selected tool versions. Unlike what WriteJSON
+// usually writes they are not private: project runtimes, which are not root,
+// read them from the shared tools mount.
+func publishReleases(path string, versions map[string]string) error {
+	if err := core.WriteJSON(path, versions); err != nil {
+		return err
+	}
+	return os.Chmod(path, 0644)
+}
+
+// RepairReleases makes a selection published by an older manager readable. It
+// is otherwise rewritten only once a day, and never with updates turned off.
+func (m *Manager) RepairReleases() {
+	if err := repairReleases(releasesPath); err != nil {
+		fmt.Fprintln(os.Stderr, "tool versions:", err)
+	}
+}
+
+func repairReleases(path string) error {
+	st, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !st.Mode().IsRegular() || st.Mode().Perm() == 0644 {
+		return nil
+	}
+	return os.Chmod(path, 0644)
+}
+
 // One manager owns the queue. No worker pool: at most one agent restart is in
 // progress across all projects. Downloads do not stop running processes.
 func (m *Manager) RunUpdates(ctx context.Context) {
@@ -96,7 +130,7 @@ func (m *Manager) RunUpdates(ctx context.Context) {
 				delete(state.Errors, kind)
 				state.Versions[kind] = v
 			}
-			if e := core.WriteJSON("/cxz/tools/releases.json", state.Versions); e != nil {
+			if e := publishReleases(releasesPath, state.Versions); e != nil {
 				state.Errors["publish"] = e.Error()
 			} else {
 				delete(state.Errors, "publish")
