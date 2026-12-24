@@ -394,3 +394,62 @@ for (const width of [390, 1280])
       ),
     ).toBe(true);
   });
+
+for (const width of [390, 1280])
+  test(`MCP servers and what runs of them fit at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      "/iframe.html?id=pages-settings--mcp-servers&viewMode=story",
+    );
+    const topic = page.getByRole("region", {
+      name: "MCP servers",
+      exact: true,
+    });
+    const table = topic.getByRole("table", {
+      name: "MCP servers",
+      exact: true,
+    });
+    const controls = table.getByRole("button", {
+      name: "Controls for Playwright",
+    });
+    await expect(controls).toBeVisible({ timeout: 20000 });
+    await expect(topic).toContainText("The next agent start adds Playwright.");
+    await page.screenshot({ path: info.outputPath("mcp.png") });
+    const area = (await topic.boundingBox())!;
+    for (const control of [
+      controls,
+      table.getByRole("switch", { name: "Playwright on by default" }),
+      topic.getByRole("combobox", { name: "Playwright in this project" }),
+      topic
+        .getByRole("region", { name: "Browser tests" })
+        .getByRole("button", { name: "Controls for Playwright" }),
+      topic.getByRole("button", { name: "Add server" }),
+    ]) {
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(area.x);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(
+        area.x + area.width + 1,
+      );
+    }
+    await controls.click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit MCP server" });
+    const remove = dialog.getByRole("button", {
+      name: "Remove PLAYWRIGHT_BROWSERS_PATH",
+    });
+    await expect(remove).toBeVisible();
+    await page.screenshot({ path: info.outputPath("mcp-edit.png") });
+    const frame = (await dialog.boundingBox())!;
+    const last = (await remove.boundingBox())!;
+    expect(frame.x).toBeGreaterThanOrEqual(0);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(width);
+    expect(last.x + last.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });

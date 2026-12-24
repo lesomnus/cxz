@@ -1217,8 +1217,6 @@ export const messages = {
     "이 Manager가 보관하는 에이전트 스킬입니다. 이 Manager의 프로젝트와 세션에서 씁니다.",
   "MCP servers registered at this Manager, for its projects.":
     "이 Manager에 등록된 MCP 서버입니다. 이 Manager의 프로젝트에서 씁니다.",
-  "MCP servers cannot be managed here yet. Use cxz mcp.":
-    "아직 여기에서 MCP 서버를 관리할 수 없습니다. cxz mcp를 사용하세요.",
   "In a project": "프로젝트별",
   "In this project": "이 프로젝트에서",
   "{name} in this project": "이 프로젝트의 {name}",
@@ -1254,4 +1252,64 @@ export const messages = {
   "kept at the hub": "허브에 보관됨",
   "changed here, decide at the hub": "여기서 바뀜, 허브에서 결정하세요",
   "differs from the hub's": "허브의 내용과 다름",
+  "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.":
+    "ID는 영문자, 숫자, 하이픈, 밑줄로 64자까지 쓸 수 있고, 영문자나 숫자로 시작해야 합니다.",
+  "{id} is registered already.": "{id}은(는) 이미 등록되어 있습니다.",
+  "A value has no name.": "이름이 없는 값이 있습니다.",
+  "{name} is there twice.": "{name}이(가) 두 번 있습니다.",
+  "built in": "내장",
+  Disconnected: "연결 끊김",
+  "Not connected": "연결되지 않음",
+  "Held by the agent": "에이전트가 관리",
+  "Add MCP server": "MCP 서버 추가",
+  "Edit MCP server": "MCP 서버 편집",
+  "Remove MCP server": "MCP 서버 제거",
+  "Command (stdio)": "명령 (stdio)",
+  "URL (HTTP)": "URL (HTTP)",
+  Command: "명령",
+  "Arguments, one in each line": "인자, 한 줄에 하나씩",
+  Headers: "헤더",
+  "Add header": "헤더 추가",
+  "Add variable": "변수 추가",
+  "Values are stored at the Manager and not shown again. Keep credentials out of names, arguments and URLs, which are.":
+    "값은 Manager에 저장되며 다시 표시되지 않습니다. 이름, 인자, URL은 표시되므로 인증 정보를 넣지 마세요.",
+  "Agents send their requests and these headers to this URL. Its tools are as trustworthy as whoever runs it.":
+    "에이전트가 요청과 이 헤더를 이 URL로 보냅니다. 운영하는 쪽을 신뢰할 수 있을 때만 추가하세요.",
+  "This command runs in the container of every project that has the server on, with its files and network access. Add only what you would run there yourself.":
+    "이 명령은 서버를 켠 모든 프로젝트의 컨테이너에서 실행되며, 그곳의 파일과 네트워크에 접근할 수 있습니다. 직접 실행해도 될 만한 것만 추가하세요.",
+  "Every project here then has it, unless one decides otherwise.":
+    "프로젝트가 다르게 정하지 않으면, 이곳의 모든 프로젝트에서 켜집니다.",
+  Add: "추가",
+  Value: "값",
+  "Value of {name}": "{name}의 값",
+  "Stored. Leave empty to keep.": "저장됨. 비워 두면 유지됩니다.",
+  "Remove {name}": "{name} 제거",
+  "Log of {name}": "{name} 로그",
+  Log: "로그",
+  "It wrote nothing.": "출력한 내용이 없습니다.",
+  "What it wrote to stderr for {session}, up to 1 MiB since it last connected. Values of its environment are masked.":
+    "{session} 세션에서 마지막으로 연결된 뒤 stderr에 출력한 내용입니다(최대 1 MiB). 환경 변수의 값은 가려집니다.",
+  "In its sessions": "프로젝트의 세션",
+  "What the project's running agents started with. Saved changes wait for their next start.":
+    "프로젝트의 실행 중인 에이전트가 시작할 때 받은 설정입니다. 저장한 변경은 다음 시작부터 반영됩니다.",
+  "No agent is running.": "실행 중인 에이전트가 없습니다.",
+  "It started without MCP servers.": "MCP 서버 없이 시작했습니다.",
+  "MCP servers of {name}": "{name}의 MCP 서버",
+  "View log": "로그 보기",
+  "adds {names}": "{names} 추가",
+  "drops {names}": "{names} 제외",
+  "The next agent start {changes}.": "다음 에이전트 시작에 반영: {changes}.",
+  "The next agent start takes a changed definition.":
+    "다음 에이전트 시작에 바뀐 정의가 반영됩니다.",
+  "This Manager does not offer its MCP servers. Update cxz there.":
+    "이 Manager는 MCP 서버 관리를 제공하지 않습니다. 그곳의 cxz를 업데이트하세요.",
+  Servers: "서버",
+  "Add server": "서버 추가",
+  "No MCP servers yet.": "아직 MCP 서버가 없습니다.",
+  "This Manager would drop the stored values of a server that is edited. Update cxz there to edit one here.":
+    "이 Manager에서 서버를 편집하면 저장된 값이 사라집니다. 여기서 편집하려면 그곳의 cxz를 업데이트하세요.",
+  "A project follows the default until it decides for itself. All of its sessions and agents have the same servers.":
+    "프로젝트가 따로 정하지 않으면 기본값을 따릅니다. 프로젝트의 모든 세션과 에이전트에 같은 서버가 적용됩니다.",
+  "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
+    "{name} 서버를 제거할까요? 정의와 저장된 값, 프로젝트가 정한 설정이 삭제되며, 되돌릴 수 없습니다. 실행 중인 에이전트는 다시 시작할 때까지 계속 사용합니다.",
 } satisfies LanguagePack;

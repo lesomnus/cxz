@@ -53,6 +53,7 @@ func TestBrowserFixture(t *testing.T) {
 	library := newNodeSkills(t)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
+	f.mcp = registerFixtureMcp(t, g)
 	go g.Serve(ln)
 	defer g.Stop()
 	conn, err := grpc.NewClient("passthrough:///fixture", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return ln.Dial() }))
@@ -291,6 +292,7 @@ type browserFixture struct {
 	resolved     bool
 	transcriptDB *sql.DB
 	assetRoot    string
+	mcp          *fixtureMcp
 }
 
 func (f *browserFixture) UploadAttachment(ctx context.Context, in assets.Upload, src io.Reader) (string, error) {

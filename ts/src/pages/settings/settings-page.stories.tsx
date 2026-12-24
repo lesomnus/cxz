@@ -6,6 +6,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { createWorkspaceRouter, useWorkspaceRoute } from "#src/app/router.tsx";
 import { Workspace } from "#src/app/workspace-shell.tsx";
 import { WorkspaceView } from "#src/app/workspace-view.tsx";
+import { mcpFixture } from "#src/storybook/mcp-fixture.ts";
 import { projectFixture } from "#src/storybook/project-fixture.ts";
 import { skillFixture } from "#src/storybook/skill-fixture.ts";
 import {
@@ -72,6 +73,7 @@ function Preview({
         profiles: request.profiles,
       }));
     skillFixture(c, projects[0]!);
+    mcpFixture(c);
     const idle = (signal?: AbortSignal) =>
       new Promise<void>((resolve) => {
         if (signal?.aborted) resolve();
@@ -134,4 +136,5 @@ type Story = StoryObj<typeof meta>;
 export const General: Story = {};
 export const Editor: Story = { args: { topic: "editor" } };
 export const Skills: Story = { args: { topic: "skill" } };
+export const McpServers: Story = { args: { topic: "mcp" } };
 export const Connections: Story = { args: { topic: "connection" } };

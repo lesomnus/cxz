@@ -76,6 +76,9 @@ authentication store, search index, or memory library.
 - **Skills**: the Manager's skill library in Settings, with adding from a folder,
   file editing, defaults, per-project activation and removal. A session's own
   decision is made with the CLI. See [managing skills](web.md#managing-skills).
+- **MCP servers**: registration, editing without reading secrets back, defaults,
+  per-project activation, and each session's connection states, logs and
+  reconnect. See [managing MCP servers](web.md#managing-mcp-servers).
 
 ## Composer support
 
@@ -102,9 +105,9 @@ card or force a scroll jump.
 ## Remaining TUI-only interfaces
 
 - An installation-wide default model. The web's is kept in each browser.
-- Docker/devcontainer and MCP registration, history retention and version
+- Docker/devcontainer registration, history retention and version
   maintenance settings.
-- Session/Manager logs, MCP reconnection, and debug recording.
+- Session/Manager logs and debug recording.
 - MCP requested-schema forms and their dedicated accept/decline/cancel workflow.
 - Composer multicursor, line movement and line duplication shortcuts.
 - TUI host-side filesystem workflows and multiple Manager connections.

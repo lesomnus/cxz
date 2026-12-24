@@ -1218,8 +1218,6 @@ export const messages = {
     "Agent Skills kept by this Manager, for its projects and sessions.",
   "MCP servers registered at this Manager, for its projects.":
     "MCP servers registered at this Manager, for its projects.",
-  "MCP servers cannot be managed here yet. Use cxz mcp.":
-    "MCP servers cannot be managed here yet. Use cxz mcp.",
   "In a project": "In a project",
   "In this project": "In this project",
   "{name} in this project": "{name} in this project",
@@ -1255,5 +1253,65 @@ export const messages = {
   "kept at the hub": "kept at the hub",
   "changed here, decide at the hub": "changed here, decide at the hub",
   "differs from the hub's": "differs from the hub's",
+  "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.":
+    "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.",
+  "{id} is registered already.": "{id} is registered already.",
+  "A value has no name.": "A value has no name.",
+  "{name} is there twice.": "{name} is there twice.",
+  "built in": "built in",
+  Disconnected: "Disconnected",
+  "Not connected": "Not connected",
+  "Held by the agent": "Held by the agent",
+  "Add MCP server": "Add MCP server",
+  "Edit MCP server": "Edit MCP server",
+  "Remove MCP server": "Remove MCP server",
+  "Command (stdio)": "Command (stdio)",
+  "URL (HTTP)": "URL (HTTP)",
+  Command: "Command",
+  "Arguments, one in each line": "Arguments, one in each line",
+  Headers: "Headers",
+  "Add header": "Add header",
+  "Add variable": "Add variable",
+  "Values are stored at the Manager and not shown again. Keep credentials out of names, arguments and URLs, which are.":
+    "Values are stored at the Manager and not shown again. Keep credentials out of names, arguments and URLs, which are.",
+  "Agents send their requests and these headers to this URL. Its tools are as trustworthy as whoever runs it.":
+    "Agents send their requests and these headers to this URL. Its tools are as trustworthy as whoever runs it.",
+  "This command runs in the container of every project that has the server on, with its files and network access. Add only what you would run there yourself.":
+    "This command runs in the container of every project that has the server on, with its files and network access. Add only what you would run there yourself.",
+  "Every project here then has it, unless one decides otherwise.":
+    "Every project here then has it, unless one decides otherwise.",
+  Add: "Add",
+  Value: "Value",
+  "Value of {name}": "Value of {name}",
+  "Stored. Leave empty to keep.": "Stored. Leave empty to keep.",
+  "Remove {name}": "Remove {name}",
+  "Log of {name}": "Log of {name}",
+  Log: "Log",
+  "It wrote nothing.": "It wrote nothing.",
+  "What it wrote to stderr for {session}, up to 1 MiB since it last connected. Values of its environment are masked.":
+    "What it wrote to stderr for {session}, up to 1 MiB since it last connected. Values of its environment are masked.",
+  "In its sessions": "In its sessions",
+  "What the project's running agents started with. Saved changes wait for their next start.":
+    "What the project's running agents started with. Saved changes wait for their next start.",
+  "No agent is running.": "No agent is running.",
+  "It started without MCP servers.": "It started without MCP servers.",
+  "MCP servers of {name}": "MCP servers of {name}",
+  "View log": "View log",
+  "adds {names}": "adds {names}",
+  "drops {names}": "drops {names}",
+  "The next agent start {changes}.": "The next agent start {changes}.",
+  "The next agent start takes a changed definition.":
+    "The next agent start takes a changed definition.",
+  "This Manager does not offer its MCP servers. Update cxz there.":
+    "This Manager does not offer its MCP servers. Update cxz there.",
+  Servers: "Servers",
+  "Add server": "Add server",
+  "No MCP servers yet.": "No MCP servers yet.",
+  "This Manager would drop the stored values of a server that is edited. Update cxz there to edit one here.":
+    "This Manager would drop the stored values of a server that is edited. Update cxz there to edit one here.",
+  "A project follows the default until it decides for itself. All of its sessions and agents have the same servers.":
+    "A project follows the default until it decides for itself. All of its sessions and agents have the same servers.",
+  "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
+    "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.",
 } as const;
 export type Message = keyof typeof messages;
