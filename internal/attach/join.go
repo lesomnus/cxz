@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -26,8 +27,8 @@ type Joined struct {
 }
 
 // Join exchanges a join token for an attach credential. Token of the target is
-// the join token. It connects as [Target.Dial] does, straight to the hub and
-// without the environment's proxy, so a gateway that could join can attach.
+// the join token. It connects as [Target.Dial] does, through a proxy where
+// that would, so in the same environment what can join can attach.
 func (t Target) Join(ctx context.Context) (Joined, error) {
 	var none Joined
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -39,7 +40,15 @@ func (t Target) Join(ctx context.Context) (Joined, error) {
 		return none, err
 	}
 	req.Header.Set("Authorization", "Bearer "+t.Token)
-	transport := &http.Transport{TLSClientConfig: t.TLS.Clone(), DisableKeepAlives: true}
+	conn, err := t.open(ctx)
+	if err != nil {
+		return none, fmt.Errorf("reach hub: %w", err)
+	}
+	defer conn.Close()
+	// The transport's own proxy support would verify an https proxy with what
+	// verifies the hub, and it takes SOCKS, which attaching does not.
+	opened := func(context.Context, string, string) (net.Conn, error) { return conn, nil }
+	transport := &http.Transport{DialContext: opened, DialTLSContext: opened, DisableKeepAlives: true}
 	client := &http.Client{
 		Transport: transport,
 		// The token is for the hub that was named, and nowhere it points to.

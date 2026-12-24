@@ -345,7 +345,9 @@ credential, saves it in `STATE/web-hub-token` and sets `hub` in the web
 configuration. It restarts nothing; run `cxz web up` afterwards. The token is
 read from stdin unless a flag gives it. It works once and for minutes, so
 `--token` on a command line is acceptable. `--print` writes only the credential
-to stdout and changes nothing on this machine. See
+to stdout and changes nothing on this machine. It honours `HTTPS_PROXY` and
+`NO_PROXY` as attaching does; `--hub-ca-file` verifies the hub only, not an
+`https://` proxy. See
 [attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).
 
 All of them accept `--config`, and `up` and `serve` also accept `--listen`,
