@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -261,7 +262,6 @@ func (w *skillWorker) settleAll(ctx context.Context, holds []*resource.Skill, as
 	for _, v := range holds {
 		held[v.GetName()] = v
 	}
-	wrote := false
 	for _, skill := range skills {
 		st, ok := known[skill.ID]
 		if !ok {
@@ -269,7 +269,6 @@ func (w *skillWorker) settleAll(ctx context.Context, holds []*resource.Skill, as
 		}
 		p := &settling{w: w, skill: skill, st: st, held: held[skill.Name], resend: asked || st.Status != hubstore.SkillFailed || st.Revision != skill.Revision || time.Since(st.Updated) > skillRefusedFor}
 		err := p.settle(ctx)
-		wrote = wrote || p.wrote
 		switch {
 		case err == nil:
 		case errors.Is(err, hubstore.ErrStale), errors.Is(err, hubstore.ErrNoSkill), errors.Is(err, errHeldChanged):
@@ -277,14 +276,6 @@ func (w *skillWorker) settleAll(ctx context.Context, holds []*resource.Skill, as
 		default:
 			return again, err
 		}
-	}
-	if wrote {
-		// What it holds now, so that what is told of the node is not from before.
-		holds, err = w.api.list(ctx)
-		if err != nil {
-			return again, err
-		}
-		w.found(func(r *skillReport) { r.holds = holds })
 	}
 	return again, nil
 }
@@ -300,7 +291,20 @@ type settling struct {
 	// held is what the node has by that name, nil when nothing.
 	held   *resource.Skill
 	resend bool
-	wrote  bool
+}
+
+// holds has the report say what the node holds by this name now, nil when
+// nothing. It goes before what is recorded in the store: once a removed skill is
+// forgotten there, one still reported would pass for the node's own.
+func (p *settling) holds(now *resource.Skill) {
+	p.w.found(func(r *skillReport) {
+		// Another slice, since the one there may be being read.
+		next := slices.DeleteFunc(slices.Clone(r.holds), func(v *resource.Skill) bool { return v.GetName() == p.skill.Name })
+		if now != nil {
+			next = append(next, now)
+		}
+		r.holds = next
+	})
 }
 
 // settle does what one skill needs at one node, which follows from three
@@ -326,10 +330,10 @@ func (p *settling) settle(ctx context.Context) error {
 		case !p.resend:
 			return nil
 		}
-		p.wrote = true
 		if err := p.w.api.erase(ctx, p.skill.Name); err != nil && connect.CodeOf(err) != connect.CodeNotFound {
 			return p.failed(ctx, err)
 		}
+		p.holds(nil)
 		return p.w.store.ForgetNodeSkill(ctx, p.st)
 	}
 
@@ -370,7 +374,6 @@ func (p *settling) settle(ctx context.Context) error {
 	if err := p.record(ctx); err != nil {
 		return err
 	}
-	p.wrote = true
 	var now *resource.Skill
 	var err error
 	if p.held == nil {
@@ -381,6 +384,7 @@ func (p *settling) settle(ctx context.Context) error {
 	if err != nil {
 		return p.failed(ctx, err)
 	}
+	p.holds(now)
 	if now.GetDigest() != skill.Digest || now.GetEnabled() != skill.Enabled {
 		return p.failed(ctx, connect.NewError(connect.CodeInternal, errors.New("the node did not keep the skill as it was sent")))
 	}

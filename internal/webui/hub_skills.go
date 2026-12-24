@@ -253,6 +253,20 @@ func readNodeSkill(ctx context.Context, node *remote, name string) (enabled bool
 }
 
 func (a *browserAuth) listSkills(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	// The store and the nodes' reports are not read at one moment, and a skill
+	// passes between them: one just brought is in a report later than in the
+	// store, and one just erased leaves the report before the store. So what is
+	// only a node's is what it was reported to hold on both sides of reading the
+	// store.
+	nodes := a.hub.nodesOf(user.ID)
+	held := map[uuid.UUID]map[string]bool{}
+	for _, node := range nodes {
+		report, _ := a.hub.skills.report(node.ID)
+		held[node.ID] = map[string]bool{}
+		for _, v := range report.holds {
+			held[node.ID][v.GetName()] = true
+		}
+	}
 	skills, err := a.members.store.Skills(r.Context(), user.ID)
 	if err != nil {
 		unavailable(w, err)
@@ -275,14 +289,14 @@ func (a *browserAuth) listSkills(w http.ResponseWriter, r *http.Request, user hu
 
 	hosts := []skillHostView{}
 	reports := map[uuid.UUID]skillReport{}
-	for _, node := range a.hub.nodesOf(user.ID) {
+	for _, node := range nodes {
 		if !node.joined.Load() {
 			continue
 		}
 		report, attached := a.hub.skills.report(node.ID)
 		host := skillHostView{ID: node.ID, Name: node.Name, Attached: attached, Outdated: report.outdated, Error: report.err, Local: []localSkillView{}}
 		for _, v := range report.holds {
-			if !names[v.GetName()] {
+			if !names[v.GetName()] && held[node.ID][v.GetName()] {
 				host.Local = append(host.Local, localSkillView{v.GetName(), v.GetDesc(), v.GetEnabled()})
 			}
 		}

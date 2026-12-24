@@ -40,6 +40,8 @@ type nodeSkills struct {
 	mu   sync.Mutex
 	// before, when set, is asked first by every call that changes something.
 	before func(ctx context.Context, method string) error
+	// listing, when set, is asked first by every call that lists.
+	listing func(ctx context.Context) error
 	// after is what a change answers with once it is done.
 	after func(method string) error
 	wrote []string
@@ -115,7 +117,15 @@ func (s *nodeSkills) record(name string, v skillconfig.Skill) *resource.Skill {
 	return resource.Skill_builder{Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
 }
 
-func (s *nodeSkills) List(context.Context, *resource.SkillListRequest) (*resource.SkillListResponse, error) {
+func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*resource.SkillListResponse, error) {
+	s.mu.Lock()
+	listing := s.listing
+	s.mu.Unlock()
+	if listing != nil {
+		if err := listing(ctx); err != nil {
+			return nil, err
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	all, _, err := skillconfig.Records(s.root)
@@ -431,6 +441,7 @@ func TestASkillIsBroughtToEveryNodeOfItsOwner(t *testing.T) {
 		}
 	}
 
+	f.waitState(t, f.bob, theirs.id, "attached")
 	theirs.holds(t, map[string]string{})
 	if v := f.skills(t, f.bob); len(v.Skills) != 0 || len(v.Nodes) != 1 || !v.Nodes[0].Attached {
 		t.Fatalf("%+v", v)
@@ -503,9 +514,10 @@ func TestARemovedSkillIsTakenAwayOnlyAsTheHubGaveIt(t *testing.T) {
 	}
 	// It is remembered for the node that was away, and removed there too.
 	v := f.skills(t, f.alice)
-	if len(v.Skills) != 3 || !v.Skills[2].Erased || v.at("plain", laptop).Status != "detached" {
+	if len(v.Skills) != 3 || !v.Skills[2].Erased {
 		t.Fatalf("%+v", v)
 	}
+	f.waitSkill(t, f.alice, "plain", laptop, "detached")
 	f.attach(t, laptop)
 	f.waitSkill(t, f.alice, "plain", laptop, "")
 	f.waitSkill(t, f.alice, "edited", laptop, "")
@@ -518,6 +530,59 @@ func TestARemovedSkillIsTakenAwayOnlyAsTheHubGaveIt(t *testing.T) {
 	box.holds(t, map[string]string{"edited": "mine now true"})
 	if v = f.skills(t, f.alice); len(v.Skills) != 0 || len(v.Nodes[0].Local) != 1 || v.Nodes[0].Local[0].Name != "edited" {
 		t.Fatalf("%+v", v)
+	}
+}
+
+// What the hub just erased from a node is not told as the node's own, though the
+// node has not been asked since what it holds.
+func TestWhatTheHubErasedIsNotTheNodesOwn(t *testing.T) {
+	f := newSkillsHub(t)
+	box := f.machine(t, f.alice, "box")
+	f.attach(t, box)
+	f.put(t, f.alice, "review", "one", true)
+	f.waitSkill(t, f.alice, "review", box, "synced")
+	box.skills.set(func(s *nodeSkills) {
+		s.after = func(string) error {
+			// Under the lock of a change already.
+			s.listing = func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
+			return nil
+		}
+	})
+	f.do(t, f.alice, http.MethodDelete, "review", "")
+	f.waitSkill(t, f.alice, "review", box, "")
+	if v := f.skills(t, f.alice); len(v.Skills) != 0 || len(v.Nodes[0].Local) != 0 {
+		t.Fatalf("%+v", v)
+	}
+}
+
+// Nor at any moment in between, whoever is asking while skills come and go.
+func TestASkillOfTheHubIsNeverToldAsANodesOwn(t *testing.T) {
+	f := newSkillsHub(t)
+	box := f.machine(t, f.alice, "box")
+	f.attach(t, box)
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		for {
+			select {
+			case <-done:
+				return
+			default:
+			}
+			var v skillList
+			if w := f.get("/hub/skills", f.alice); json.Unmarshal(w.Body.Bytes(), &v) != nil || len(v.Nodes) != 1 || len(v.Nodes[0].Local) != 0 {
+				t.Errorf("%d %s", w.Code, w.Body)
+				return
+			}
+		}
+	})
+	defer wg.Wait()
+	defer close(done)
+	for range 5 {
+		f.put(t, f.alice, "review", "one", true)
+		f.waitSkill(t, f.alice, "review", box, "synced")
+		f.do(t, f.alice, http.MethodDelete, "review", "")
+		f.waitSkill(t, f.alice, "review", box, "")
 	}
 }
 
