@@ -330,13 +330,9 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		go func() {
 			defer close(observeDone)
 			layer, _ := resource.Find[lifecycle.Layer](resources)
-			if err := observeJournals(observeCtx, root, func(id string) {
-				work, cancel := context.WithTimeout(observeCtx, 3*time.Second)
-				defer cancel()
-				if err := layer.RefreshSession(work, id); err != nil && observeCtx.Err() == nil {
-					fmt.Fprintln(os.Stderr, "session projection:", err)
-				}
-				s.maintenance.Wake()
+			if err := observeJournals(observeCtx, root, func(id string) error {
+				defer s.maintenance.Wake()
+				return s.projectChanged(observeCtx, id, layer.RefreshSession, os.Stderr)
 			}); err != nil && observeCtx.Err() == nil {
 				fmt.Fprintln(os.Stderr, "journal observer:", err)
 			}
@@ -494,9 +490,12 @@ func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, er
 	snap := p.snapshot
 	p.mu.Unlock()
 	var live core.Snapshot
-	if supervisor.Call(ctx, s.root, m.ID, "status", nil, &live) == nil {
+	if err := supervisor.Call(ctx, s.root, m.ID, "status", nil, &live); err == nil {
 		snap = live
-	} else {
+	} else if supervisor.Unreachable(err) {
+		// Only a supervisor that is not there means the agent is not running.
+		// One that did not answer in time says nothing, so what the session
+		// last recorded stands. See cxz#397.
 		if snap.State != "stopped" && snap.State != "failed" {
 			snap.State = "interrupted"
 		}

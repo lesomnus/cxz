@@ -44,3 +44,8 @@ is not a reason to report its sessions as stopped, which would hide them from
 views that leave out stopped sessions. A runtime still silent five minutes
 later, or one whose container is missing or not running or whose pod is gone,
 has its running sessions reported as `interrupted`.
+
+Inside a project the same holds for one session's supervisor. A supervisor that
+is not listening means the session is `interrupted`; one that is slow to answer
+leaves the session's last recorded state. A state that could not be refreshed is
+logged as `session projection` with the session ID and retried.

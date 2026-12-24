@@ -15,9 +15,17 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const (
+	projectionRetryFirst = 500 * time.Millisecond
+	// The reconciliation loop's own interval: retrying less often adds nothing.
+	projectionRetryMax = 30 * time.Second
+)
+
 // Local journal writes wake inotify; no idle history scan or supervisor RPC.
 // A cheap PID liveness check also catches SIGKILL with no final journal write.
-func observeJournals(ctx context.Context, root string, changed func(string)) error {
+// A session whose changed fails stays dirty and is tried again, less often each
+// time; further writes to it do not bring the next attempt forward.
+func observeJournals(ctx context.Context, root string, changed func(string) error) error {
 	fd, err := unix.InotifyInit1(unix.IN_CLOEXEC | unix.IN_NONBLOCK)
 	if err != nil {
 		return err
@@ -75,6 +83,26 @@ func observeJournals(ctx context.Context, root string, changed func(string)) err
 	for _, id := range watches {
 		dirty[id] = true
 	}
+	type retry struct {
+		at   time.Time
+		wait time.Duration
+	}
+	retries := map[string]retry{}
+	attempt := func(id string) bool {
+		last := retries[id]
+		if time.Now().Before(last.at) {
+			return false
+		}
+		if changed(id) != nil {
+			wait := min(max(2*last.wait, projectionRetryFirst), projectionRetryMax)
+			retries[id] = retry{at: time.Now().Add(wait), wait: wait}
+			dirty[id] = true
+			return false
+		}
+		delete(retries, id)
+		delete(dirty, id)
+		return true
+	}
 	tick := time.NewTicker(100 * time.Millisecond)
 	defer tick.Stop()
 	liveness := time.NewTicker(2 * time.Second)
@@ -123,8 +151,9 @@ func observeJournals(ctx context.Context, root string, changed func(string)) err
 			}
 		case <-tick.C:
 			for id := range dirty {
-				delete(dirty, id)
-				changed(id)
+				if !attempt(id) {
+					continue
+				}
 				var p struct {
 					Supervisor int `json:"supervisor"`
 				}
@@ -136,7 +165,7 @@ func observeJournals(ctx context.Context, root string, changed func(string)) err
 			for id, pid := range pids {
 				if unix.Kill(pid, 0) == unix.ESRCH {
 					delete(pids, id)
-					changed(id)
+					attempt(id)
 				}
 			}
 		}
