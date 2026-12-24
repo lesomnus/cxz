@@ -18,6 +18,12 @@ import type { Project } from "#gen/cxz/project_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { ConnectionInventory } from "#src/app/workspace-connections.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
+import { useSettings } from "#src/shared/settings/settings.ts";
+import {
+  defaultModelKey,
+  defaultSessionModel,
+} from "#src/shared/settings/session-settings.ts";
+import { SessionModelField } from "./session-model-field";
 import { listAccounts } from "#src/features/accounts/account-data.ts";
 import { AnchoredDialog } from "#src/shared/components/anchored-dialog.tsx";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
@@ -87,17 +93,41 @@ export function SessionCreate({
   const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
   const [alias, setAlias] = useState("");
   const [title, setTitle] = useState("");
+  const [chosenModel, setModel] = useState<string>();
+  const [remember, setRemember] = useState(false);
+  const { store: settings, snapshot } = useSettings();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const creation = useRef({ signature: "", id: "" });
   const availableAccounts = accounts.loading ? [] : (accounts.data ?? []);
   const selected = availableAccounts.find((a) => a.alias === alias);
+  const savedModel = selected
+    ? defaultSessionModel(snapshot.document, selected.agent)
+    : "";
+  const model = chosenModel ?? savedModel;
+  function chooseAccount(next: string) {
+    if (next === alias) return;
+    setAlias(next);
+    // The choice was one account's; the next starts from its agent's default.
+    setModel(undefined);
+    setRemember(false);
+  }
   async function createSession() {
     if (!selected || !project || pending.current || !dialogClose.open) return;
+    if (remember && model !== savedModel) {
+      try {
+        settings.set(defaultModelKey(selected.agent), model || undefined);
+      } catch (error) {
+        setError(String(error));
+        return;
+      }
+      // The saved default is now this choice; a retry must not depend on it.
+      setModel(model);
+    }
     pending.current = true;
     const controller = new AbortController();
     request.current = controller;
-    const signature = JSON.stringify([handle, project, alias, title]);
+    const signature = JSON.stringify([handle, project, alias, title, model]);
     if (creation.current.signature !== signature)
       creation.current = { signature, id: crypto.randomUUID() };
     const clientId = creation.current.id;
@@ -116,6 +146,7 @@ export function SessionCreate({
             key: { case: "bindingId", value: binding.bindingId },
           },
           name: title,
+          model,
           clientId,
         },
         options,
@@ -212,7 +243,7 @@ export function SessionCreate({
                         if (value === handle) return;
                         setHandle(value);
                         setProject("");
-                        setAlias("");
+                        chooseAccount("");
                         setError("");
                       }}
                     />
@@ -253,10 +284,20 @@ export function SessionCreate({
                       icon: <AgentBrand agent={a.agent} />,
                     })),
                   ]}
-                  choose={setAlias}
+                  choose={chooseAccount}
                   disabled={busy || accounts.loading}
                 />
               </FormField>
+              <SessionModelField
+                c={c}
+                account={selected}
+                saved={savedModel}
+                value={model}
+                choose={setModel}
+                remember={remember}
+                setRemember={setRemember}
+                disabled={busy}
+              />
               <FormField label={t("Title")} htmlFor={`${formId}-title`}>
                 <input
                   id={`${formId}-title`}

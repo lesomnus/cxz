@@ -35,7 +35,7 @@ linked guides explain existing behavior; correct these documents when code chang
 | CHAT-05 | Usage and quota | Distinguish turn metrics, session totals, account quota and auxiliary usage. Show only provider-reported metrics; absent data is not zero. Inspect every reported account-quota window separately with its own remaining value and reset time; see [quota telemetry](quota-telemetry.md). Managed usage analytics survive display-history pruning within their own retention period; see [managed telemetry](managed-telemetry.md). |
 | CHAT-06 | Context report | Provide normalized Summary and original Raw context views while preserving provider availability and idle requirements. |
 | CHAT-07 | Agent context compaction | Invoke native provider compaction on an eligible idle session. This does not prune the cxz journal or compact shared memory. |
-| CHAT-08 | Model and effort | Discover provider model/effort choices and apply supported selections; show unsupported operations without inventing catalog entries. |
+| CHAT-08 | Model and effort | Discover provider model/effort choices and apply supported selections; show unsupported operations without inventing catalog entries. Show when the catalog was recorded and let a person ask the provider again. A default for new sessions never changes an existing one, and a client says where it is kept. |
 | CHAT-09 | Background tasks | Inspect background tasks reported by the provider; do not infer support from unrelated session state. |
 | INPUT-01 | Draft editing and send | Edit multiline drafts, move/select text, retain per-session drafts and explicitly send. Paste and dictation must not submit automatically. |
 | INPUT-02 | Action discovery | Expose local help and discoverable actions without sending help requests to the agent. UI controls may replace slash commands. |
@@ -55,7 +55,7 @@ linked guides explain existing behavior; correct these documents when code chang
 | AUTH-02 | Agent accounts | Register, list, authenticate and inspect accounts while respecting provider-specific central/project/session credential bindings. Remember which provider account an account logged in to, and refuse a later login that reaches a different one until a person says the change is deliberate; an alias is a label and does not by itself decide which account a session spends. |
 | APPROVAL-01 | Approval decisions and inspection | List pending approvals, inspect original requests, and allow/deny the intended session/run/request. Retain inspectable completed approval records; approval is not execution success. |
 | APPROVAL-02 | Questions | Support provider choices, supported multiselect, Other text, navigation and explicit submission. Canceling a dialog must not become denial. |
-| APPROVAL-03 | Permission policy | Persist FULL/ASK policy on the server so it continues while clients are closed. Questions and unsupported requests still need their defined handling. |
+| APPROVAL-03 | Permission policy | Persist FULL/ASK policy on the server so it continues while clients are closed. Questions and unsupported requests still need their defined handling. Clients show the saved policy, not the requested one, and a control other than a typed command confirms FULL. |
 | APPROVAL-04 | MCP elicitation | Handle consent, structured forms and URL requests, including fieldless decisions. Preserve server identity, message and raw request for inspection. |
 
 ## Memory, extensions, and auxiliary AI

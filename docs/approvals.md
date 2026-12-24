@@ -91,7 +91,17 @@ cxz session reply ID REQUEST_ID allow '{"question text or id":"answer"}'
 /permission ask      # manual again
 ```
 
-The policy is saved in the session's journal, not in the TUI. `full` means the
+In the web client, open the session menu in the composer toolbar. The
+**Permissions** row shows the saved mode and opens a dialog that changes it for
+that session: **Ask** is `ask` and **Full control** is `full`. Choosing Full
+control changes nothing until **Allow full control** is pressed. The dialog
+follows the saved mode live, so a change made in the TUI or another browser
+appears there too, and a change that fails leaves the saved mode shown.
+
+As with `/permission`, only a running session accepts a change. The web dialog
+says so for a session that is starting, stopped or has never run.
+
+The policy is saved in the session's journal, not in the client. `full` means the
 **session supervisor** approves known tool, command, file and permission requests —
 including while you are looking at another session, and including while every
 frontend is closed. It survives agent restart, resume and container recreation.

@@ -183,6 +183,10 @@ export const iconDefinitions = {
   "error-dismissed": solid([rect(3, 3, 10, 10)]),
   "error-resolved": solid([circle(8, 8, 3.5)]),
   details: info,
+  permission: line([
+    path("M12 3 5 6v5c0 4.5 2.9 8.3 7 10 4.1-1.7 7-5.5 7-10V6Z"),
+    path("m9 12 2 2 4-4"),
+  ]),
   terminal: line([path("m3 4 4 4-4 4m6 0h4")], "0 0 16 16"),
   "connection-docker": line([
     rect(3, 6, 18, 12, 1.5),
