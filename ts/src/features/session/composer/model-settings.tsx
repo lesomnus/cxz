@@ -1,7 +1,7 @@
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import styles from "./model-settings.module.css";
-import { t } from "#src/shared/i18n/i18n.ts";
+import { localeStore, t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { IconValueMenu } from "@lesomnus/nox";
 import type { Account } from "#gen/cxz/account_pb";
@@ -22,6 +22,12 @@ export type ModelCatalog = {
   model?: string;
   effort?: string;
   effective_model?: string;
+  /** Where the agent read the choices from, as it names it. */
+  source?: string;
+  /** False when the provider does not confirm which settings are applied. */
+  applied_reported?: boolean;
+  /** When this catalog was recorded. */
+  time?: Date;
 };
 export function modelCatalog(
   s: Session | undefined,
@@ -35,6 +41,8 @@ export function modelCatalog(
   if (!Array.isArray(p.models)) return;
   return {
     ...p,
+    source: typeof p.source === "string" ? p.source : undefined,
+    time: event.timeMs > 0n ? new Date(Number(event.timeMs)) : undefined,
     models: p.models.filter(
       (m: ModelOption) => m && typeof m.id === "string" && /^\S+$/.test(m.id),
     ),
@@ -55,6 +63,19 @@ export function selectedModel(c: ModelCatalog) {
     );
   return c.models.find((m) => m.default || m.id === "default");
 }
+// Not a model ID: those have no whitespace.
+const refreshValue = "refresh choices";
+
+export function catalogTime(time: Date, now = new Date()) {
+  const sameDay = time.toDateString() === now.toDateString();
+  return new Intl.DateTimeFormat(localeStore.snapshot().locale, {
+    ...(sameDay ? {} : { month: "short", day: "numeric" }),
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(time);
+}
+
 export function ModelSettings({
   session,
   account = session?.account,
@@ -62,6 +83,7 @@ export function ModelSettings({
   catalog,
   busy,
   change,
+  refresh,
 }: {
   session?: Session;
   account?: Account;
@@ -69,6 +91,8 @@ export function ModelSettings({
   catalog?: ModelCatalog;
   busy: boolean;
   change: (kind: "model" | "effort", value: string) => void;
+  /** Asks the agent for its choices again; settles once they have arrived. */
+  refresh?: () => Promise<void>;
 }) {
   useLocale();
   const accountName = account?.name || account?.alias;
@@ -100,8 +124,15 @@ export function ModelSettings({
         const values = [...new Set(kind === "model" ? models : efforts)];
         const value =
           (kind === "model" ? catalog?.model : catalog?.effort) || "default";
-        const disabled =
-          busy || session?.status?.state !== "idle" || !values.length;
+        const idle = session?.status?.state === "idle";
+        const refreshable = kind === "model" && !!refresh;
+        const reported = !!values.length || refreshable;
+        const disabled = busy || !idle || !reported;
+        const options = values.map((value) => ({
+          value,
+          label: value,
+          muted: value === "default",
+        }));
         return (
           <IconValueMenu
             key={kind}
@@ -118,20 +149,49 @@ export function ModelSettings({
             label={label}
             display={info[kind] || "—"}
             value={value}
-            options={values.map((value) => ({
-              value,
-              label: value,
-              muted: value === "default",
-            }))}
+            {...(refreshable
+              ? {
+                  // A row of the list, not a menu footer: a fixed region would
+                  // push the open menu off its trigger's text.
+                  groups: [
+                    {
+                      label: catalog?.time
+                        ? t("Catalog as of {time}", {
+                            time: catalogTime(catalog.time),
+                          })
+                        : t("Provider choices not reported"),
+                      items: options,
+                    },
+                    {
+                      label:
+                        catalog?.applied_reported === false
+                          ? t("Applied value unconfirmed")
+                          : undefined,
+                      items: [
+                        {
+                          value: refreshValue,
+                          label: t("Refresh choices"),
+                          icon: <Icon name="refresh" width="14" height="14" />,
+                        },
+                      ],
+                    },
+                  ],
+                  awaitAction: true,
+                }
+              : { options })}
             muted={value === "default"}
             minMenuWidth={kind === "model" ? 180 : 140}
             disabled={disabled}
             disabledReason={
-              !values.length
+              !reported
                 ? t("Provider choices not reported")
                 : t("Settings require an idle session")
             }
-            choose={(choice) => change(kind, choice)}
+            choose={(choice) =>
+              refreshable && choice === refreshValue
+                ? refresh()
+                : change(kind, choice)
+            }
           />
         );
       })}

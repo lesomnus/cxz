@@ -602,3 +602,34 @@ it("reconnects when the record stream stops saying it is alive", async () => {
     a.stop();
   }
 });
+
+it("follows the saved permission mode through the journal, past a stale catalog", async () => {
+  const f = fixture();
+  f.sessions.get.mockImplementation(async ({ ref }) =>
+    create(SessionSchema, {
+      id: new TextEncoder().encode(ref.key.value),
+      runtimeId: ref.key.value,
+      status: {
+        runId: "run",
+        state: "idle",
+        lastSeq: 1n,
+        permissionMode: "full",
+      },
+    }),
+  );
+  // The catalog was saved before the change that this catch-up carries.
+  f.sessions.history.mockImplementation(async ({ afterSeq }) => ({
+    events: afterSeq < 2n ? [event(2n, "permission", "ask")] : [],
+  }));
+  const { feed } = await f.open("a");
+  expect(feed.snapshot().permissionMode).toBe("ask");
+  // Another client's change arrives like this client's own.
+  f.record("a", event(3n, "permission", "full"));
+  await vi.waitFor(() => expect(feed.snapshot().permissionMode).toBe("full"));
+  f.record("a", event(4n, "permission", "other"));
+  f.record("a", event(5n, "state", "working"));
+  await vi.waitFor(() =>
+    expect(feed.snapshot().executionState).toBe("working"),
+  );
+  expect(feed.snapshot().permissionMode).toBe("full");
+});

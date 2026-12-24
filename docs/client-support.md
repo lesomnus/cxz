@@ -48,7 +48,7 @@ explained in the mobile plan; it remains Not implemented in the web column.
 | CHAT-05 | Partial: recorded event telemetry; no dedicated session usage report command | Supported: turn metrics, `/usage` and quota display | Partial: composer account-quota graph with all reported windows in hover/focus and a context meter; no dedicated usage report |
 | CHAT-06 | Not implemented: no dedicated context command | Supported: `/context`, Summary/Raw | Not implemented |
 | CHAT-07 | Not implemented: no dedicated compact command | Supported: `/compact`, provider/idle constraints apply | Not implemented |
-| CHAT-08 | Partial: session creation model and configuration defaults; no session catalog/effort command | Supported: `/model`, `/effort` where provider supports them | Not implemented |
+| CHAT-08 | Partial: session creation model and configuration defaults; no session catalog/effort command | Supported: `/model`, `/effort` where provider supports them | Partial: model at session creation, a per-agent default kept in the browser, composer model/effort menus with catalog time and refresh; no installation-wide default |
 | CHAT-10 | Supported on Linux: `conversation search` over every project from the conversation index, substring/regex/fuzzy, windowed; absent from the Windows frontend's command set | Supported: Ctrl+F in a conversation with as-you-type matches and Enter to walk them; Ctrl+Shift+F (or Tab in the bar) for project and installation scope with a chosen-from result list | Not implemented |
 | CHAT-09 | Not implemented: no dedicated background-task command | Supported: `/background` where reported | Not implemented |
 | INPUT-01 | Partial: `session send` text argument; editing belongs to caller/shell | Supported: composer, selection, per-session drafts, line move/duplicate/indent, auto-indent, Undo/Redo, multi-click selection, cursor-preserving wheel scroll, logical-line gutter and Alt+W whitespace display | Not implemented |
@@ -69,7 +69,7 @@ explained in the mobile plan; it remains Not implemented in the web column.
 | AUTH-02 | Supported: account/backend/binding commands and `account unpin`; provider/platform limits apply | Partial: Accounts and login workflows, no full backend/binding administration UI; no provider-account pin display | Partial: account page shows the provider-account pin and can unpin it; no full backend/binding administration UI |
 | APPROVAL-01 | Partial: `session get/events/reply`; raw inspection only | Partial: pending `/approval` and decisions; completed row inspection pending #79 | Not implemented |
 | APPROVAL-02 | Partial: `session reply` structured JSON, no question UI | Supported: `/answer` structured questions | Not implemented |
-| APPROVAL-03 | Not implemented: no dedicated permission-policy command | Supported: `/permission`, server-owned policy | Not implemented |
+| APPROVAL-03 | Not implemented: no dedicated permission-policy command | Supported: `/permission`, server-owned policy | Supported: session menu, per session, with confirmation for full control |
 | APPROVAL-04 | Partial: raw request/reply flow, no dedicated elicitation UI | Partial: consent/form/URL handling; transcript identity/message fixes pending #79 | Not implemented |
 
 ## Memory, extensions, and auxiliary AI

@@ -29,6 +29,11 @@ import {
 } from "#src/features/session/composer/composer-download.ts";
 import { SessionMenu } from "#src/features/session/components/session-menu.tsx";
 import { SessionAccountDialog } from "#src/features/session/components/session-account-dialog.tsx";
+import { SessionPermissionDialog } from "#src/features/session/components/session-permission-dialog.tsx";
+import {
+  canChangePermission,
+  changePermission,
+} from "#src/features/session/model/session-permission.ts";
 import { accountRef } from "#src/features/accounts/account-data.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { Button } from "@lesomnus/nox";
@@ -62,7 +67,12 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { useQuery } from "@lesomnus/payday/react";
-import { SessionService, SessionRefSchema } from "#gen/cxz/session_svc_pb";
+import {
+  SessionService,
+  SessionRefSchema,
+  type SessionModelsReply,
+} from "#gen/cxz/session_svc_pb";
+import { refreshModels } from "#src/features/session/model/model-refresh.ts";
 import type { Account } from "#gen/cxz/account_pb";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Session, SessionEvent } from "#gen/cxz/session_pb";
@@ -182,6 +192,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     executionState,
     turn,
     queued,
+    permissionMode,
   } = cached;
   const { setEvents, setMetadata, setPending, setQueued } = feed;
   const { seq: requestedSeq } = useWorkspaceRoute();
@@ -219,6 +230,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
   const [terminalVisible, setTerminalVisible] = useState(false);
   const [terminalActivated, setTerminalActivated] = useState(false);
   const [accountDialog, setAccountDialog] = useState(false);
+  const [permissionDialog, setPermissionDialog] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const terminalVisibleRef = useRef(false);
   function showTerminal(show: boolean) {
@@ -635,16 +647,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     void c.sessions
       .models({ ref: ref(id) }, { signal: controller.signal })
       .then((page) => {
-        if (!controller.signal.aborted && page.data.length)
-          rememberMetadata([
-            create(SessionEventSchema, {
-              seq: page.catalogSeq,
-              timeMs: page.catalogMs,
-              runId: page.runId,
-              kind: "models",
-              payload: page.data,
-            }),
-          ]);
+        if (!controller.signal.aborted) rememberCatalog(page);
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -660,6 +663,39 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     resize.observe(composerInput.current);
     return () => resize.disconnect();
   }, []);
+  function rememberCatalog(page: SessionModelsReply) {
+    if (!page.data.length) return;
+    rememberMetadata([
+      create(SessionEventSchema, {
+        seq: page.catalogSeq,
+        timeMs: page.catalogMs,
+        runId: page.runId,
+        kind: "models",
+        payload: page.data,
+      }),
+    ]);
+  }
+  // Outside action(): asking changes nothing in the session, and marking the
+  // conversation busy would close the menu that shows the answer.
+  function refreshCatalog() {
+    const runId = s?.status?.runId ?? "";
+    return refreshModels(
+      c.sessions,
+      (listener) => feed.onEvent(listener),
+      {
+        ref: create(SessionRefSchema, ref(id)),
+        runId,
+        knownSeq: combined.reduce(
+          (seq, e) =>
+            e.kind === "models" && e.runId === runId && e.seq > seq
+              ? e.seq
+              : seq,
+          0n,
+        ),
+      },
+      rememberCatalog,
+    );
+  }
   async function changeSetting(kind: "model" | "effort", value: string) {
     if (!catalog || s?.status?.state !== "idle") {
       setError(
@@ -901,7 +937,9 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           name: target.name,
           alias: target.alias,
         },
-        { timeoutMs: 120000 },
+        // Longer than the server gives the copy (sessionfork.Deadline), so
+        // that a fork which fails says why.
+        { timeoutMs: 210000 },
       );
     } catch (error) {
       throw new Error(forkFailure(error));
@@ -1421,6 +1459,10 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
             }}
             busy={busy}
             fork={() => setForkOpen(true)}
+            permission={{
+              mode: permissionMode,
+              open: () => setPermissionDialog(true),
+            }}
             tools={[
               {
                 label: "Insert secret",
@@ -1486,6 +1528,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           catalog={catalog}
           busy={busy}
           change={(kind, value) => void changeSetting(kind, value)}
+          refresh={s?.status?.runId ? refreshCatalog : undefined}
         />
         <UsageInfo info={info} agent={s?.agent ?? ""} />
       </ConversationComposer>
@@ -1507,6 +1550,26 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           account={account}
           switchAccount={switchAccount}
           close={() => setAccountDialog(false)}
+        />
+      )}
+      {permissionDialog && s && (
+        <SessionPermissionDialog
+          mode={permissionMode}
+          available={canChangePermission(
+            s.status?.runId ?? "",
+            executionState || (s.status?.state ?? ""),
+          )}
+          change={(mode) =>
+            action((session) =>
+              changePermission(
+                c.sessions,
+                create(SessionRefSchema, ref(id)),
+                session.status?.runId ?? "",
+                mode,
+              ),
+            )
+          }
+          close={() => setPermissionDialog(false)}
         />
       )}
       {terminalActivated && !!s?.project?.id.length && (

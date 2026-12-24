@@ -318,6 +318,25 @@ export const messages = {
   "Run ID": "Run ID",
   "Provider session ID": "Provider session ID",
   "Permission mode": "Permission mode",
+  "Permissions: {mode}": "Permissions: {mode}",
+  Ask: "Ask",
+  "Full control": "Full control",
+  "Allow full control": "Allow full control",
+  "Saved mode: {mode}": "Saved mode: {mode}",
+  "You allow or deny each request": "You allow or deny each request",
+  "Requests are approved automatically": "Requests are approved automatically",
+  "The permission mode change was not confirmed.":
+    "The permission mode change was not confirmed.",
+  "Could not confirm the change. The session keeps its saved mode; check it before retrying.":
+    "Could not confirm the change. The session keeps its saved mode; check it before retrying.",
+  "Applies to this session only. The policy is saved with the session and stays in force while every client is closed.":
+    "Applies to this session only. The policy is saved with the session and stays in force while every client is closed.",
+  "The permission mode can only be changed while the session is running. Start or resume it first.":
+    "The permission mode can only be changed while the session is running. Start or resume it first.",
+  "Tool, command, file and permission requests are approved without asking you, including any that are waiting now. A decision already sent cannot be taken back.":
+    "Tool, command, file and permission requests are approved without asking you, including any that are waiting now. A decision already sent cannot be taken back.",
+  "Questions and unknown request types always need a person, in either mode. The agent's own sandbox settings do not change.":
+    "Questions and unknown request types always need a person, in either mode. The agent's own sandbox settings do not change.",
   "Last event": "Last event",
   "Pending approvals": "Pending approvals",
   "Remaining usage": "Remaining usage",
@@ -699,6 +718,29 @@ export const messages = {
   "Projects and sessions": "Projects and sessions",
   "Projects view": "Projects view",
   "Provider choices not reported": "Provider choices not reported",
+  "Provider default": "Provider default",
+  "Choose an account to see its models.":
+    "Choose an account to see its models.",
+  "Loading model choices…": "Loading model choices…",
+  "Reading this account's models needs a login under Settings › Auxiliary AI.":
+    "Reading this account's models needs a login under Settings › Auxiliary AI.",
+  "Model choices are unavailable for this account.":
+    "Model choices are unavailable for this account.",
+  "This account does not report {model}.":
+    "This account does not report {model}.",
+  "For this session. The composer can change it later.":
+    "For this session. The composer can change it later.",
+  "Default for this agent in this browser":
+    "Default for this agent in this browser",
+  "{name}: Enter a model ID without spaces, at most 200 bytes.":
+    "{name}: Enter a model ID without spaces, at most 200 bytes.",
+  "Catalog as of {time}": "Catalog as of {time}",
+  "Applied value unconfirmed": "Applied value unconfirmed",
+  "Refresh choices": "Refresh choices",
+  "The agent could not report its model choices.":
+    "The agent could not report its model choices.",
+  "The agent has not answered yet. These are the earlier choices.":
+    "The agent has not answered yet. These are the earlier choices.",
   "Provider has not confirmed the setting":
     "Provider has not confirmed the setting",
   "Provider rejected the input": "Provider rejected the input",

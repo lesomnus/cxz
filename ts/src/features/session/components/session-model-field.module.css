@@ -1,0 +1,14 @@
+.note {
+  display: block;
+  /* The dialog is centered: room for the longest note keeps it from moving as
+     an account is chosen and its models arrive. */
+  min-height: 2lh;
+  overflow-wrap: anywhere;
+  padding-inline: var(--ui-control-inline-inset);
+}
+.remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  padding-inline: var(--ui-control-inline-inset);
+}

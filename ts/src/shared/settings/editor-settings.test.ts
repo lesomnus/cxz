@@ -4,6 +4,7 @@ import {
   parseSettings,
   resolveEditorSettings,
 } from "./editor-settings";
+import { defaultSessionModel } from "./session-settings";
 import { SettingsStore } from "./settings-store";
 import { resolveTerminalSettings } from "./terminal-settings";
 
@@ -43,6 +44,24 @@ it("persists voice language with other settings and rejects invalid language tag
   expect(store.snapshot().document["voice.language"]).toBe("ja-JP");
   store.set("voice.language", undefined);
   expect(JSON.parse(file()!)).toEqual({ "editor.tabSize": 4 });
+});
+it("keeps a starting model per agent and rejects what the manager would", () => {
+  const { store, file } = fixture();
+  store.set("session.defaultModel.claude", "opus");
+  store.set("session.defaultModel.codex", "gpt-6.1");
+  expect(defaultSessionModel(store.snapshot().document, "claude")).toBe("opus");
+  expect(defaultSessionModel(store.snapshot().document, "codex")).toBe(
+    "gpt-6.1",
+  );
+  expect(defaultSessionModel(store.snapshot().document, "other")).toBe("");
+  for (const model of ["", "two words", "-flag", "가".repeat(67), 1, null])
+    expect(() => store.set("session.defaultModel.claude", model)).toThrow(
+      "model ID",
+    );
+  store.set("session.defaultModel.claude", undefined);
+  expect(JSON.parse(file()!)).toEqual({
+    "session.defaultModel.codex": "gpt-6.1",
+  });
 });
 it("persists local recognition as a boolean without changing other settings", () => {
   const { store, file } = fixture('{"voice.language":"ko-KR"}');

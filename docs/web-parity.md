@@ -7,7 +7,7 @@ authentication store, search index, or memory library.
 ## Resource views
 
 - **Sessions**: create a session in a registered project, choose an account and
-  model, archive a conversation, and restore it. The session panel's management
+  [model](web.md#choosing-a-model), archive a conversation, and restore it. The session panel's management
   link opens this view even while another conversation is selected. Titles and
   aliases remain editable in session details; runtime controls stay in the
   composer menu.
@@ -18,6 +18,8 @@ authentication store, search index, or memory library.
   forking and Claude uses native session forking, with separate private provider
   histories. The project workspace files remain shared. Pending questions and
   queued input must be resolved first, and running turns cannot be forked.
+  Input sent to the source while its files are being copied waits for the copy;
+  see [session lifecycle](session-lifecycle.md#forking).
   Fork saves the copy as a stopped session and opens its conversation.
   Choose **Start** in the copied session's menu to run its agent. If the
   account uses session-local OAuth, Start opens the provider login flow for
@@ -32,6 +34,9 @@ authentication store, search index, or memory library.
   account forks into another account. It needs the updated Manager and project
   runtime; the WASM sandbox has no accounts and does not simulate it. See
   [accounts](accounts.md#changing-a-sessions-account).
+  **Permissions** in the same menu shows the session's saved approval policy and
+  changes it between Ask and Full control, like the TUI's `/permission`. See
+  [permission modes](approvals.md#permission-modes).
 - **Accounts**: register isolated Codex or Claude authentication profiles and log
   in to a central Codex account. Claude credentials belong to each session.
   The panel shows agent logo, display name and alias. Its add button opens a
@@ -92,7 +97,7 @@ card or force a scroll jump.
 
 ## Remaining TUI-only interfaces
 
-- Permission-policy selection and provider catalog refresh/provenance controls.
+- An installation-wide default model. The web's is kept in each browser.
 - Docker/devcontainer, MCP and skills registration, history retention and version
   maintenance settings.
 - Session/Manager logs, MCP reconnection, and debug recording.
@@ -102,7 +107,7 @@ card or force a scroll jump.
 
 This list describes interfaces still missing from the web, not absent Manager
 capabilities. Normal approval questions, uploads, paths/downloads, terminal panes,
-model/effort selection and conversation summaries already have web interfaces.
+model/effort selection with catalog refresh, and conversation summaries already have web interfaces.
 
 ## Development and rollout
 

@@ -310,7 +310,7 @@ func (f *browserFixture) snapshot() *resource.Session {
 	if !f.resolved {
 		pending = append(pending, resource.SessionEvent_builder{Seq: 3, RunId: "run", Kind: "approval", Text: "AskUserQuestion", RequestId: "q", Payload: []byte(`{"input":{"questions":[{"question":"Which environment?","options":[{"label":"Development","description":"Use a disposable environment"},{"label":"Production"}]}]}}`)}.Build())
 	}
-	return resource.Session_builder{Id: resourceid.Bytes(8, "session"), RuntimeId: "session", Alias: "demo-chat", Name: "Demo conversation", Agent: "claude", Project: fixtureProject, Status: resource.SessionStatus_builder{RunId: "run", State: "idle", LastSeq: 3, Pending: pending}.Build()}.Build()
+	return resource.Session_builder{Id: resourceid.Bytes(8, "session"), RuntimeId: "session", Alias: "demo-chat", Name: "Demo conversation", Agent: "claude", Project: fixtureProject, Status: resource.SessionStatus_builder{RunId: "run", State: "idle", LastSeq: 3, PermissionMode: "full", Pending: pending}.Build()}.Build()
 }
 func (f *browserFixture) Get(context.Context, *resource.SessionGetRequest) (*resource.Session, error) {
 	f.mu.Lock()
@@ -388,5 +388,17 @@ func (f *browserFixture) Reply(_ context.Context, r *resource.SessionReplyReques
 	defer f.mu.Unlock()
 	f.resolved = true
 	f.events = append(f.events, resource.SessionEvent_builder{Seq: uint64(10 + len(f.events)), RunId: r.GetRunId(), Kind: "approval_resolved", RequestId: r.GetRequestId(), Text: "allowed"}.Build())
+	return resource.SessionReceipt_builder{ClientId: proto.String(r.GetClientId()), Status: proto.String("accepted")}.Build(), nil
+}
+
+// Permission answers as the supervisor does: the policy is one journal event,
+// and the session's saved status does not follow it.
+func (f *browserFixture) Permission(_ context.Context, r *resource.SessionPermissionRequest) (*resource.SessionReceipt, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if r.GetMode() != "ask" && r.GetMode() != "full" {
+		return nil, status.Error(codes.InvalidArgument, "permission mode must be ask or full")
+	}
+	f.events = append(f.events, resource.SessionEvent_builder{Seq: uint64(10 + len(f.events)), RunId: r.GetRunId(), Kind: "permission", Text: r.GetMode()}.Build())
 	return resource.SessionReceipt_builder{ClientId: proto.String(r.GetClientId()), Status: proto.String("accepted")}.Build(), nil
 }

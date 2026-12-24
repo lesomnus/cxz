@@ -42,6 +42,7 @@ test("composer session menu stays in the viewport, supports keyboard navigation 
     "Auxiliary AI",
     "Change account",
     "Log in",
+    "Permission mode",
     "Upload files",
     "Upload folder",
     "Erase",
@@ -51,7 +52,7 @@ test("composer session menu stays in the viewport, supports keyboard navigation 
       .getByRole("menuitem")
       .or(menu.getByRole("menuitemcheckbox"))
       .locator("svg"),
-  ).toHaveCount(12);
+  ).toHaveCount(13);
   await expect(menu.getByText("Information", { exact: true })).toHaveCount(0);
   await expect(
     menu.getByRole("menuitem", { name: "Copy session link" }),

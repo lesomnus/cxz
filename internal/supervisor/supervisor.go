@@ -26,6 +26,7 @@ import (
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
+	"github.com/lesomnus/cxz/internal/sessionfork"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/telemetry"
@@ -85,6 +86,15 @@ type Supervisor struct {
 	// poll that answers what the conversation already says records nothing.
 	// See latest.go.
 	latest map[string]string
+	// forking is the fork being copied out of this session, or nil. The copy
+	// runs without mu, so this is what holds back the input that must come
+	// after it. See fork.go.
+	forking *forkState
+	// forkClosed refuses further forks once this process is on its way out.
+	forkClosed bool
+	// forkHistory stands in for the provider history a fork copies, so a test
+	// can hold a copy open.
+	forkHistory func(sessionfork.HistorySource) sessionfork.HistorySource
 }
 type record struct {
 	Digest  string       `json:"digest,omitempty"`
@@ -351,6 +361,7 @@ func Run(ctx context.Context, root, id string) error {
 	for {
 		select {
 		case <-s.done:
+			s.settleFork(ctx)
 			return nil
 		case <-sharedQuotaTick.C:
 			s.mu.Lock()
@@ -380,6 +391,7 @@ func Run(ctx context.Context, root, id string) error {
 		case <-ctx.Done():
 			s.kill()
 			<-s.done
+			s.settleFork(ctx)
 			return ctx.Err()
 		}
 	}
@@ -741,8 +753,17 @@ func (s *Supervisor) consume(raw []byte) {
 	}
 }
 func (s *Supervisor) execute(op string, c core.Command) (core.Receipt, error) {
+	return s.executeContext(context.Background(), op, c)
+}
+
+func (s *Supervisor) executeContext(ctx context.Context, op string, c core.Command) (core.Receipt, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if WaitsForFork(op) {
+		if err := s.awaitFork(ctx); err != nil {
+			return core.Receipt{ClientID: c.ClientID}, err
+		}
+	}
 	return s.executeLocked(op, c)
 }
 
@@ -930,6 +951,7 @@ func (s *Supervisor) executeLocked(op string, c core.Command) (core.Receipt, err
 		s.event("state", "working", "", nil, nil)
 	case "stop":
 		s.stopping = true
+		s.cancelFork(errForkStopped)
 		s.dropQueued("the agent was stopped")
 		s.event("state", "stopping", "", nil, nil)
 	}
@@ -973,7 +995,10 @@ func (s *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, e.Error(), 400)
 		return
 	}
-	v, e := s.execute(r.URL.Path[1:], c)
+	if WaitsForFork(r.URL.Path[1:]) {
+		extendForFork(w)
+	}
+	v, e := s.executeContext(r.Context(), r.URL.Path[1:], c)
 	if e != nil {
 		http.Error(w, e.Error(), 409)
 		return
@@ -1007,7 +1032,9 @@ func Call(ctx context.Context, root, id, op string, in, out any) error {
 	}
 	timeout := 5 * time.Second
 	if op == "fork" {
-		timeout = 45 * time.Second
+		// The supervisor ends the fork itself; this only has to outlast it, so
+		// that what comes back is its reason rather than a broken connection.
+		timeout = sessionfork.Deadline + forkGrace
 	}
 	res, e := (&http.Client{Transport: tr, Timeout: timeout}).Do(req)
 	if e != nil {
