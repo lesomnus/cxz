@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -92,6 +93,9 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if err != nil {
 		return err
 	}
+	if err = s.clientIsFree(stream.Context(), project, target.GetClientId(), headerOf(held)); err != nil {
+		return err
+	}
 	frames = replay(held, frames)
 	account, key, err := s.importAccount(stream.Context(), target.GetAccount(), arriving)
 	if err != nil {
@@ -165,6 +169,9 @@ func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Ar
 	agent, err := sessionarchive.Agent(header)
 	if err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if err = s.clientIsFree(ctx, project, target.GetClientId(), header); err != nil {
+		return err
 	}
 	account, key, err := s.importAccount(ctx, target.GetAccount(), arriving)
 	if err != nil {
@@ -298,6 +305,31 @@ func (s SessionServer) aliasIsFree(ctx context.Context, alias, client string) er
 		return nil
 	}
 	return status.Error(codes.AlreadyExists, "session alias is already in use")
+}
+
+// clientIsFree refuses a client id that belongs to a session this archive would
+// not become, before the conversation is sent. The runtime holding the sessions
+// decides it again; only here is it known that the id is another project's, or
+// a session's that has not started and that no runtime has heard of.
+func (s SessionServer) clientIsFree(ctx context.Context, project *resource.Project, client string, header *resource.ArchiveHeader) error {
+	if client == "" {
+		return status.Error(codes.InvalidArgument, "client_id required")
+	}
+	source, err := sessionarchive.Manifest(header)
+	if err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	v, err := s.Next().Session().Get(ctx, resource.SessionGetRequest_builder{Ref: resource.SessionRef_builder{ClientId: &client}.Build(), Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if v.GetRuntimeId() != sessionarchive.ChildID(source.ID, client) || !bytes.Equal(v.GetProject().GetId(), project.GetId()) {
+		return status.Error(codes.AlreadyExists, "client_id reused")
+	}
+	return nil
 }
 
 // headerOf finds the header among frames already taken; nil when it is not

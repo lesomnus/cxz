@@ -156,6 +156,11 @@ different provider accounts. A damaged or incomplete file is refused, by the
 client and again by the server, and an import that fails or is interrupted leaves
 no session behind.
 
+Importing is safe to repeat. The same file with the same project, `--account`,
+`--name` and `--alias` answers with the session the first import made instead of
+making a second one, so after a lost connection run the same command again. A
+different `--name` or `--alias` makes another session.
+
 **No login is carried.** The session continues under the destination's account,
 and whether a provider accepts another account resuming a transcript is
 **untested**. Kubernetes projects are **not supported yet**, in either direction.

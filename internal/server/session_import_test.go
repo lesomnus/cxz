@@ -36,7 +36,7 @@ import (
 
 // archivedFrames is what an installation that shares nothing with the test's
 // exports: a recorded, stopped session with a transcript.
-func archivedFrames(t *testing.T, agent string) []*resource.Archive {
+func archivedFrames(t *testing.T, agent string, more ...core.Event) []*resource.Archive {
 	t.Helper()
 	root := t.TempDir()
 	if err := core.Prepare(root); err != nil {
@@ -64,6 +64,7 @@ func archivedFrames(t *testing.T, agent string) []*resource.Archive {
 		t.Fatal(err)
 	}
 	events := []core.Event{{Kind: "vendor", Text: "vendor-one"}, {Kind: "input", Text: "hello"}, {Kind: "assistant", Text: "hi"}, {Kind: "state", Text: "stopped"}}
+	events = append(events, more...)
 	for i := range events {
 		events[i].SessionID, events[i].Seq, events[i].RunID = session.ID, uint64(i+1), "run"
 	}
@@ -467,6 +468,103 @@ func TestStartClearsAnImportThatWasKilled(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// A profile is found by the client id alone, so an import that reuses a
+// registered session's would clear that session's transcript as if it were its
+// own unfinished attempt, and only then fail to register. See cxz#447.
+func TestImportUnderAnotherSessionsClientIDIsRefusedBeforeAnythingIsDeleted(t *testing.T) {
+	s := forkRuntime(t)
+	client := "create-a"
+	transcript := filepath.Join(accounts.Config(accounts.SessionRoot(s.root, client), "work"), "projects", "workspace", "thread.jsonl")
+	before := sessionsUnder(t, s.root)
+	target := sessionarchive.Target{ProjectID: "project", Workspace: "/work", Account: "work", AuthBackend: accounts.ProjectLocalOAuth, AuthBinding: accounts.BindingID("project", "work", accounts.ProjectLocalOAuth), ClientID: client}
+	// Of another conversation altogether, whose derived id is therefore free.
+	_, err := s.ImportSession(t.Context(), target, framesOf(archivedFrames(t, "claude")...))
+	if body, readErr := os.ReadFile(transcript); readErr != nil || string(body) != "said\n" {
+		t.Error("the registered session lost its transcript:", readErr)
+	}
+	if status.Code(err) != codes.AlreadyExists {
+		t.Error("a client id in use was not refused as one:", err)
+	}
+	if after := sessionsUnder(t, s.root); !slices.Equal(before, after) {
+		t.Error("a refused import changed what is there", before, after)
+	}
+}
+
+// What the origin recorded in a session can tell: the same conversation as far
+// as the same moment is the same import, and one that has gone on is not.
+func TestARepeatedClientIDIsAnsweredOnlyForTheSameImport(t *testing.T) {
+	t.Setenv("CXZ_PROJECT_ID", "")
+	s := forkRuntime(t)
+	target := sessionarchive.Target{ProjectID: "project", Workspace: "/work", Account: "work", AuthBackend: accounts.ProjectLocalOAuth, AuthBinding: accounts.BindingID("project", "work", accounts.ProjectLocalOAuth), ClientID: "arrived"}
+	child, err := s.ImportSession(t.Context(), target, framesOf(archivedFrames(t, "claude")...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.ImportSession(t.Context(), target, framesOf(archivedFrames(t, "claude")...))
+	if err != nil || again.Id != child.Id {
+		t.Fatal("the same import was not answered with the session it made", again, err)
+	}
+	longer := archivedFrames(t, "claude", core.Event{Kind: "input", Text: "and then"}, core.Event{Kind: "state", Text: "stopped"})
+	if _, err = s.ImportSession(t.Context(), target, framesOf(longer...)); status.Code(err) != codes.AlreadyExists {
+		t.Fatal("more of the conversation was answered with less of it", err)
+	}
+	m, err := s.manifest(t.Context(), child.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, err := os.ReadFile(m.Fork.NativePath); err != nil || string(body) != "transcript\n" {
+		t.Fatal("the session lost its transcript", string(body), err)
+	}
+}
+
+// The Manager knows of sessions a runtime does not: another project's, and ones
+// that have not started.
+func TestAClientIDInUseIsRefusedBeforeTheConversationIsSentOn(t *testing.T) {
+	in := relayedInstallation(t)
+	frames := archivedFrames(t, "claude")
+	place := func(client string, frames []*resource.Archive) sessionarchive.Recv {
+		return framesOf(append([]*resource.Archive{placedAt(in.project, aliasRef("work"), client, "")}, frames...)...)
+	}
+	if _, err := in.client.ImportSession(t.Context(), place("one", frames)); err != nil {
+		t.Fatal(err)
+	}
+	relays := len(in.manager.agents)
+
+	var other core.Session
+	if err := json.Unmarshal(frames[0].GetHeader().GetManifest(), &other); err != nil {
+		t.Fatal(err)
+	}
+	other.ID = strings.Repeat("b", 24)
+	manifest, err := json.Marshal(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := proto.CloneOf(frames[0])
+	header.GetHeader().SetManifest(manifest)
+	if _, err = in.client.ImportSession(t.Context(), place("one", append([]*resource.Archive{header}, frames[1:]...))); status.Code(err) != codes.AlreadyExists {
+		t.Fatal("another conversation was taken under a client id in use", err)
+	}
+
+	account, err := in.client.Account(t.Context(), "work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := in.raw.List(t.Context(), resource.SessionListRequest_builder{Size: 10}.Build())
+	if err != nil || len(page.GetItems()) != 1 {
+		t.Fatal(page, err)
+	}
+	binding := resource.AuthBindingRef_builder{Id: page.GetItems()[0].GetAuthBinding().GetId()}.Build()
+	if _, err = in.raw.Add(t.Context(), resource.SessionAddRequest_builder{Project: projectid.Ref(in.project), Agent: "claude", Account: resource.AccountRef_builder{Id: account.GetId()}.Build(), AuthBinding: binding, ClientId: "not-started"}.Build()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = in.client.ImportSession(t.Context(), place("not-started", frames)); status.Code(err) != codes.AlreadyExists {
+		t.Fatal("the client id of a session that has not started was taken", err)
+	}
+	if len(in.manager.agents) != relays {
+		t.Fatal("a conversation was sent on before its client id was refused")
+	}
+}
 
 // Sent by a client that does not check, to a Manager and to a server that holds
 // its sessions itself. Each change is one that nothing but the digest notices.

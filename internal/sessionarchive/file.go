@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,17 +27,50 @@ const maxFrame = 32 << 20
 // Agent is the provider an archived conversation belongs to, read from the
 // header so that it is known before anything else arrives.
 func Agent(header *resource.ArchiveHeader) (string, error) {
-	if header == nil {
-		return "", fmt.Errorf("archive has no header")
-	}
-	var session core.Session
-	if err := json.Unmarshal(header.GetManifest(), &session); err != nil {
-		return "", fmt.Errorf("archive manifest: %w", err)
+	session, err := Manifest(header)
+	if err != nil {
+		return "", err
 	}
 	if session.Kind != "claude" && session.Kind != "codex" {
 		return "", fmt.Errorf("archive is of an unsupported agent %q", session.Kind)
 	}
 	return session.Kind, nil
+}
+
+// Manifest is the archived session as its source described it.
+func Manifest(header *resource.ArchiveHeader) (core.Session, error) {
+	var session core.Session
+	if header == nil {
+		return session, fmt.Errorf("archive has no header")
+	}
+	if err := json.Unmarshal(header.GetManifest(), &session); err != nil {
+		return session, fmt.Errorf("archive manifest: %w", err)
+	}
+	return session, nil
+}
+
+// ChildID is the identity an archive's session gets where it arrives. It is
+// derived from the conversation it came from and the request that brought it,
+// as a fork's child is, so a retry lands on the same one.
+func ChildID(source, client string) string {
+	sum := sha256.Sum256([]byte("cxz.import:" + source + "\x00" + client))
+	return hex.EncodeToString(sum[:12])
+}
+
+// RequestID is a client id that asking again for the same thing arrives at
+// again: this archive, placed as these words say. It is made of the archive's
+// first two frames, which are all that is known when the placement has to be
+// sent and all there is to know of an archive read from a pipe. They name the
+// session, how far its conversation went, and how much came with it.
+func RequestID(header, account *resource.Archive, placement ...string) string {
+	h := sha256.New()
+	io.WriteString(h, "cxz.import-request\x00")
+	mix(h, header)
+	mix(h, account)
+	for _, word := range placement {
+		fmt.Fprintf(h, "\x00%d\x00%s", len(word), word)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // order follows an archive's frames. What they mean is checked by whoever
