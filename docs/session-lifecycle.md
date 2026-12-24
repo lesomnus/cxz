@@ -33,6 +33,44 @@ The CLI/TUI creation adapters also compose Add and Start explicitly. Storybook
 provides separate creation and start delays, and the WASM sandbox implements the
 same split without running an agent.
 
+## Forking
+
+A fork takes a snapshot of a settled conversation and then copies it. The
+snapshot is short and is taken under the source session's lock: the last event
+sequence, the events up to it, and the length of each provider transcript. The
+copy is as long as the conversation and holds no lock. The child contains the
+events through that sequence and nothing recorded or written to a transcript
+afterwards, even when the source's agent goes on producing output.
+
+While the files are being copied:
+
+- Status, history and live streams of the source answer normally, and commands
+  to other sessions of the project are not affected.
+- Sends (including `/model` and `/effort`), approval answers and permission
+  changes to the source wait for the fork to end and then run. A caller that
+  gives up while waiting has sent nothing. Resuming the source and another fork
+  of it wait as well, as does any request reusing the fork's `client_id`.
+- Stopping the source, or terminating its supervisor, cancels the fork and
+  removes what it had copied. An agent that exits on its own does not: the
+  supervisor stays until the fork is finished. A fork whose caller disconnects
+  is canceled.
+- An agent or supervisor update treats the source as not ready.
+
+The copy has three minutes (`sessionfork.Deadline`). A fork that fails, is
+canceled or runs out of time leaves no child; one cut off by a crash is cleared
+by the next request with the same `client_id`. Repeating a request whose fork
+finished returns the existing child.
+
+On Linux filesystems that support it (btrfs, XFS), provider files are cloned
+with `FICLONE` instead of copied. Elsewhere they are copied.
+
+Each fork ends with one line in the source's `supervisor.log` naming both
+sessions and how long the `snapshot`, `copy`, `fsync` and `store` phases took;
+`store` includes flushing the child's conversation. The project runtime logs
+its own line with the whole supervisor call and `register`, or with every phase
+when the source had no supervisor. A supervisor started before this behaviour
+keeps its old 45-second limit and lock until the session is restarted.
+
 ## When a project runtime is slow
 
 The Manager refreshes every project's session states at once, giving each

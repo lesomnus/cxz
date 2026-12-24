@@ -18,6 +18,8 @@ authentication store, search index, or memory library.
   forking and Claude uses native session forking, with separate private provider
   histories. The project workspace files remain shared. Pending questions and
   queued input must be resolved first, and running turns cannot be forked.
+  Input sent to the source while its files are being copied waits for the copy;
+  see [session lifecycle](session-lifecycle.md#forking).
   Fork saves the copy as a stopped session and opens its conversation.
   Choose **Start** in the copied session's menu to run its agent. If the
   account uses session-local OAuth, Start opens the provider login flow for

@@ -88,6 +88,10 @@ func (s *Server) UpdateAgent(ctx context.Context, r *api.AgentUpdateInput) (*api
 		return nil, status.Error(codes.FailedPrecondition, "update readiness unavailable; runtime/supervisor may need updating")
 	}
 	out := &api.AgentUpdateStatus{Ready: probe.Ready, Reason: probe.Reason, Binary: probe.Binary, State: probe.State, SupervisorBinary: probe.SupervisorBinary, Revision: probe.Revision, Protocol: probe.Protocol}
+	// The supervisor says this too, once the fork has reached it.
+	if out.Ready && s.forks[forkSource(m.ID)] != nil {
+		out.Ready, out.Reason = false, "fork in progress"
+	}
 	if r.Binary != "" && r.Binary != probe.Binary && validAgentUpdate(m.Kind, r.Binary) {
 		if s.updateQueued == nil {
 			s.updateQueued = map[string]string{}
@@ -235,6 +239,10 @@ func (s *Server) recoverAgentUpdates(ctx context.Context) {
 		return
 	}
 	for _, m := range ms {
+		// Its lease is taken; the next pass finds it free.
+		if s.forks[forkSource(m.ID)] != nil {
+			continue
+		}
 		path := filepath.Join(core.Dir(s.root, m.ID), "agent-update.json")
 		b, err := os.ReadFile(path)
 		if err != nil {

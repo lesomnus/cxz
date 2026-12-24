@@ -901,7 +901,9 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           name: target.name,
           alias: target.alias,
         },
-        { timeoutMs: 120000 },
+        // Longer than the server gives the copy (sessionfork.Deadline), so
+        // that a fork which fails says why.
+        { timeoutMs: 210000 },
       );
     } catch (error) {
       throw new Error(forkFailure(error));

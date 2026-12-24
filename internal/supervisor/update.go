@@ -93,12 +93,17 @@ func (s *Supervisor) updateReason(now time.Time, busy string) (reason string) {
 		// A block earns another full idle period, because the agent did
 		// something. These two did not: one is the clock itself, and the other
 		// is a person looking at the screen. See cxz#224.
-		if reason != "" && reason != "waiting for 5 minutes of continuous idle" && reason != "attached client busy" {
+		// A fork is cxz copying files, not the agent working either.
+		if reason != "" && reason != forkBusy && reason != "waiting for 5 minutes of continuous idle" && reason != "attached client busy" {
 			s.updateBlocked = true
 		}
 	}()
 	if s.snap.State != "idle" || s.stopping {
 		return "agent not idle"
+	}
+	// An update stops this process, which would throw the copy away.
+	if s.forking != nil {
+		return forkBusy
 	}
 	if len(s.pending) > 0 {
 		return "pending approvals/questions"
