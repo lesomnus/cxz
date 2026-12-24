@@ -197,7 +197,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		// arrived in the path, which is what lets a call this build does not
 		// know still reach an installation that does.
 		if scoped := auth.scoped(r); scoped != nil {
-			scoped.proxy.ServeHTTP(w, r)
+			scoped.ServeHTTP(w, r)
 			return
 		}
 		if pdweb.Rpc(r) {

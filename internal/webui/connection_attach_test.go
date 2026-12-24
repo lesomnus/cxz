@@ -5,10 +5,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -151,10 +153,22 @@ func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
 	f := newAttachFixture(t)
 	session := f.signIn(t)
 
-	// Known, but not there yet: a state, not a missing connection.
-	code, body, _ := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
-	if code != http.StatusServiceUnavailable || !strings.Contains(body, "not attached") {
-		t.Fatalf("before attach: %d %q", code, body)
+	// Known, but not there yet: a state, not a missing connection. Asking about
+	// it and calling through it say the same.
+	for _, call := range []struct{ method, path, body string }{
+		{http.MethodGet, "/c/@far/auth/status", ""},
+		{http.MethodPost, "/c/@far/cxz.SessionService/List", "{}"},
+	} {
+		code, body, header := f.ask(t, session, call.method, call.path, call.body)
+		if code != http.StatusServiceUnavailable || !strings.Contains(body, "not attached") {
+			t.Fatalf("%s before attach: %d %q", call.path, code, body)
+		}
+		if got := header.Get(connectionStateHeader); got != connectionDetached {
+			t.Fatalf("%s before attach: state %q", call.path, got)
+		}
+		if header.Get("Retry-After") == "" {
+			t.Fatalf("%s before attach: no Retry-After", call.path)
+		}
 	}
 
 	f.start()
@@ -162,7 +176,10 @@ func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
 
 	// Signed in without this hub holding any credential for the remote, and
 	// the identity is the remote's own, which partitions the browser's cache.
-	code, _, header := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
+	code, body, header := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
+	if state, retry := header.Get(connectionStateHeader), header.Get("Retry-After"); state != "" || retry != "" {
+		t.Fatalf("attached, but state %q and Retry-After %q", state, retry)
+	}
 	if code != http.StatusNoContent || header.Get("Payday-Identity") == "" {
 		t.Fatalf("status: %d identity %q", code, header.Get("Payday-Identity"))
 	}
@@ -175,15 +192,57 @@ func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
 	}
 
 	// A call reaches the remote's handler with the prefix stripped.
-	code, body, _ = f.ask(t, session, http.MethodPost, "/c/@far/cxz.SessionService/List", "{}")
-	if code != http.StatusOK || body != "remote rpc /cxz.SessionService/List" {
-		t.Fatalf("rpc: %d %q", code, body)
+	code, body, header = f.ask(t, session, http.MethodPost, "/c/@far/cxz.SessionService/List", "{}")
+	if code != http.StatusOK || body != "remote rpc /cxz.SessionService/List" || header.Get(connectionStateHeader) != "" {
+		t.Fatalf("rpc: %d %q state %q", code, body, header.Get(connectionStateHeader))
 	}
 	// And the app shell is the remote's.
 	if code, body, _ = f.ask(t, session, http.MethodGet, "/c/@far/", ""); code != http.StatusOK || !strings.Contains(body, "remote shell") {
 		t.Fatalf("shell: %d %q", code, body)
 	}
 }
+
+// With nothing dialed in there is nothing to send a request over, so none is
+// attempted: the answer does not wait on a transport.
+func TestADetachedConnectionIsAnsweredWithoutARoundTrip(t *testing.T) {
+	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Attach: true}}, func(*remote) string { return "/c/far" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	far := h.find("far")
+	var trips atomic.Int64
+	counted := roundTrip(func(*http.Request) (*http.Response, error) {
+		trips.Add(1)
+		return nil, attach.ErrNotAttached
+	})
+	far.proxy.Transport, far.client.Transport = counted, counted
+
+	for name, answer := range map[string]func(http.ResponseWriter){
+		"status": far.signIn,
+		"proxy": func(w http.ResponseWriter) {
+			far.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/cxz.SessionService/List", strings.NewReader("{}")))
+		},
+	} {
+		w := httptest.NewRecorder()
+		answer(w)
+		if w.Code != http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != connectionDetached {
+			t.Fatalf("%s: %d state %q", name, w.Code, w.Header().Get(connectionStateHeader))
+		}
+	}
+	if n := trips.Load(); n != 0 {
+		t.Fatalf("attempted %d round trips", n)
+	}
+	// An attachment lost between that check and the call is told the same way.
+	w := httptest.NewRecorder()
+	far.proxy.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/cxz.SessionService/List", nil))
+	if w.Code != http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != connectionDetached || trips.Load() != 1 {
+		t.Fatalf("lost mid-call: %d state %q trips %d", w.Code, w.Header().Get(connectionStateHeader), trips.Load())
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 // Attaching does not open the remote: its own listener still wants a session,
 // and the hub still wants one of the browser before reaching anything behind it.
