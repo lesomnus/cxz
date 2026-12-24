@@ -3,6 +3,7 @@ package attach
 import (
 	"io"
 	"net"
+	"os"
 	"sync"
 	"time"
 )
@@ -19,13 +20,67 @@ type streamConn struct {
 	mu     sync.Mutex
 	closed bool
 	done   chan struct{}
+
+	in inbound
+}
+
+// inbound is what a streamConn has read and not yet handed out. The stream is
+// read apart from Read, since a read of it cannot be interrupted without ending
+// it, and Read has to be: that is what a read deadline is.
+type inbound struct {
+	mu       sync.Mutex
+	changed  sync.Cond // any of the below
+	buf      []byte
+	rest     []byte // of buf, not handed out yet
+	err      error  // comes after rest
+	reading  bool   // fill is running, and buf is its
+	deadline time.Time
+	timer    *time.Timer // wakes Read at deadline
 }
 
 func newStreamConn(r io.Reader, w io.Writer, flush, stop func() error) *streamConn {
-	return &streamConn{r: r, w: w, flush: flush, stop: stop, done: make(chan struct{})}
+	c := &streamConn{r: r, w: w, flush: flush, stop: stop, done: make(chan struct{})}
+	c.in.changed.L = &c.in.mu
+	return c
 }
 
-func (c *streamConn) Read(p []byte) (int, error) { return c.r.Read(p) }
+func (c *streamConn) Read(p []byte) (int, error) {
+	in := &c.in
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	for {
+		switch {
+		case !in.deadline.IsZero() && !time.Now().Before(in.deadline):
+			return 0, os.ErrDeadlineExceeded
+		case len(p) == 0:
+			return 0, nil
+		case len(in.rest) > 0:
+			n := copy(p, in.rest)
+			in.rest = in.rest[n:]
+			return n, nil
+		case in.err != nil:
+			return 0, in.err
+		case !in.reading:
+			in.reading = true
+			go c.fill()
+		}
+		in.changed.Wait()
+	}
+}
+
+// fill reads the stream once. It outlives a Read that gave up, and what it
+// reads is then the next one's. Closing the stream ends it.
+func (c *streamConn) fill() {
+	in := &c.in
+	if in.buf == nil {
+		in.buf = make([]byte, 32<<10)
+	}
+	n, err := c.r.Read(in.buf)
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	in.rest, in.err, in.reading = in.buf[:n], err, false
+	in.changed.Broadcast()
+}
 
 // Write is refused once closed: on the gateway side the writer is a handler's
 // ResponseWriter, which must not be touched after the handler returns.
@@ -60,10 +115,33 @@ func (c *streamConn) Close() error {
 func (c *streamConn) LocalAddr() net.Addr  { return addr{} }
 func (c *streamConn) RemoteAddr() net.Addr { return addr{} }
 
-// Deadlines belong to the stream and the connection under it, which have
-// their own; the servers that set them here only bound idle reads.
-func (c *streamConn) SetDeadline(time.Time) error      { return nil }
-func (c *streamConn) SetReadDeadline(time.Time) error  { return nil }
+// SetReadDeadline interrupts a Read that is waiting, as net.Conn asks.
+// http.Server depends on it to hand a connection over: it keeps a read going
+// beside the handler, and a hijack ends that read this way and waits for it.
+func (c *streamConn) SetReadDeadline(t time.Time) error {
+	in := &c.in
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.timer != nil {
+		in.timer.Stop()
+		in.timer = nil
+	}
+	in.deadline = t
+	if d := time.Until(t); !t.IsZero() && d > 0 {
+		in.timer = time.AfterFunc(d, func() {
+			in.mu.Lock()
+			defer in.mu.Unlock()
+			in.changed.Broadcast()
+		})
+	}
+	in.changed.Broadcast()
+	return nil
+}
+
+func (c *streamConn) SetDeadline(t time.Time) error { return c.SetReadDeadline(t) }
+
+// SetWriteDeadline does nothing: a write is bounded by the connection under
+// the stream, which pings.
 func (c *streamConn) SetWriteDeadline(time.Time) error { return nil }
 
 type addr struct{}

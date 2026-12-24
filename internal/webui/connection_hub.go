@@ -144,8 +144,8 @@ func newRemote(r connectioncatalog.Remote, prefix string) (*remote, error) {
 			p.Out.Host = target.Host
 			// The remote checks the exact origin it serves, and this is a
 			// request it is answering, not one the browser made to it. An
-			// attached remote checks no origin: the connection is the
-			// credential.
+			// attached remote checks no origin, not even that there is one:
+			// the connection is the credential.
 			if r.Attach {
 				p.Out.Header.Del("Origin")
 			} else {
@@ -280,6 +280,12 @@ func (h *hub) close() {
 
 // ServeHTTP answers a request scoped to this connection.
 func (r *remote) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	// The remote gets this gateway's word for the origin, not the browser's
+	// header, so what it would refuse a WebSocket for is refused here.
+	if req.Header.Get("Upgrade") != "" && !originChecked(req) {
+		http.Error(w, "origin required", http.StatusForbidden)
+		return
+	}
 	if r.detached() {
 		r.unreachable(w, attach.ErrNotAttached)
 		return

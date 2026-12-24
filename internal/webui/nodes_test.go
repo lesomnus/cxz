@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hubstore"
@@ -29,6 +30,7 @@ type nodesFixture struct {
 	url                *url.URL
 	alice, bob, root   string
 	streams, streamEnd chan string
+	manager            grpc.ClientConnInterface // every gateway's
 }
 
 func newNodesFixture(t *testing.T) *nodesFixture {
@@ -94,7 +96,7 @@ func (f *nodesFixture) gateway(t *testing.T, name, credential string) (stop func
 	go func() {
 		defer close(done)
 		err := Serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: f.url, Token: credential}},
-			nil, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			f.manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if strings.Contains(r.URL.Path, "Stream") {
 					_ = http.NewResponseController(w).Flush()
 					f.streams <- name

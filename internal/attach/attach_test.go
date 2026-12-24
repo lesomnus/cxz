@@ -57,6 +57,15 @@ func gatewayHandler() http.Handler {
 			time.Sleep(10 * time.Millisecond)
 		}
 	})
+	mux.HandleFunc("/ws-greeting", func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
+		if err != nil {
+			return
+		}
+		defer c.CloseNow()
+		_ = c.Write(r.Context(), websocket.MessageText, []byte("welcome"))
+		_, _, _ = c.Read(r.Context())
+	})
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
 		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 		if err != nil {
@@ -319,5 +328,22 @@ func TestListenerRetries(t *testing.T) {
 	case <-done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Accept did not redial after close")
+	}
+}
+
+// Taking a connection over from net/http interrupts the read it keeps on it.
+// Were that read to end only with the next byte, a gateway that speaks first,
+// as a terminal does, and a browser waiting for it would wait for each other.
+func TestTheGatewayCanSpeakFirstOnAWebSocket(t *testing.T) {
+	r := newRig(t, false)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(r.hub.URL, "http")+"/ws-greeting", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	if _, data, err := c.Read(ctx); err != nil || string(data) != "welcome" {
+		t.Fatalf("got %q, %v", data, err)
 	}
 }
