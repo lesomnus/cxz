@@ -263,6 +263,9 @@ func (s SessionServer) importAccount(ctx context.Context, ref *resource.AccountR
 	if err != nil {
 		return nil, "", err
 	}
+	if err := inUse(account); err != nil {
+		return nil, "", err
+	}
 	if comesWith(ref, arriving) {
 		here, there := account.GetLoginIdentity(), arriving.GetLoginIdentity()
 		if here != "" && there != "" && here != there {

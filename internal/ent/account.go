@@ -30,6 +30,10 @@ type Account struct {
 	AuthBackend string `json:"auth_backend,omitempty"`
 	// LoginIdentity holds the value of the "login_identity" field.
 	LoginIdentity string `json:"login_identity,omitempty"`
+	// ProfileKey holds the value of the "profile_key" field.
+	ProfileKey string `json:"profile_key,omitempty"`
+	// Retired holds the value of the "retired" field.
+	Retired bool `json:"retired,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateErased holds the value of the "date_erased" field.
@@ -44,7 +48,9 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case entaccount.FieldAlias, entaccount.FieldName, entaccount.FieldDesc, entaccount.FieldAgent, entaccount.FieldAuthBackend, entaccount.FieldLoginIdentity:
+		case entaccount.FieldRetired:
+			values[i] = new(sql.NullBool)
+		case entaccount.FieldAlias, entaccount.FieldName, entaccount.FieldDesc, entaccount.FieldAgent, entaccount.FieldAuthBackend, entaccount.FieldLoginIdentity, entaccount.FieldProfileKey:
 			values[i] = new(sql.NullString)
 		case entaccount.FieldDateUpdated, entaccount.FieldDateErased, entaccount.FieldDateCreated:
 			values[i] = new(sql.NullTime)
@@ -106,6 +112,18 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field login_identity", values[i])
 			} else if value.Valid {
 				_m.LoginIdentity = value.String
+			}
+		case entaccount.FieldProfileKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field profile_key", values[i])
+			} else if value.Valid {
+				_m.ProfileKey = value.String
+			}
+		case entaccount.FieldRetired:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field retired", values[i])
+			} else if value.Valid {
+				_m.Retired = value.Bool
 			}
 		case entaccount.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -179,6 +197,12 @@ func (_m *Account) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("login_identity=")
 	builder.WriteString(_m.LoginIdentity)
+	builder.WriteString(", ")
+	builder.WriteString("profile_key=")
+	builder.WriteString(_m.ProfileKey)
+	builder.WriteString(", ")
+	builder.WriteString("retired=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Retired))
 	builder.WriteString(", ")
 	builder.WriteString("date_updated=")
 	builder.WriteString(_m.DateUpdated.Format(time.ANSIC))

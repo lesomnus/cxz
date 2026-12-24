@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { AccountSchema } from "#gen/cxz/account_pb";
 import { SessionSchema } from "#gen/cxz/session_pb";
 import {
+  accountOption,
   editAccount,
   sessionsForAccount,
   validateAccountField,
@@ -35,6 +36,21 @@ it("edits only the selected account field with a stable id and checked version",
     editAccount(client, account, "name", "New name"),
   ).rejects.toThrow("version is unavailable");
   expect(client.patch).toHaveBeenCalledTimes(1);
+});
+
+it("lists a retired account without offering it", () => {
+  const account = create(AccountSchema, { alias: "work", name: "Work" });
+  expect(accountOption(account)).toMatchObject({
+    value: "work",
+    description: "work",
+    disabled: false,
+  });
+  account.retired = true;
+  expect(accountOption(account)).toMatchObject({
+    value: "work",
+    description: "work · Retired",
+    disabled: true,
+  });
 });
 
 it("validates UTF-8 names and account aliases without sending invalid edits", async () => {

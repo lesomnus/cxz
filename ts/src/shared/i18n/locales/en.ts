@@ -1204,6 +1204,9 @@ export const messages = {
   "Pinned by its first login": "Pinned by its first login",
   "Pinned by the next login": "Pinned by the next login",
   Unpin: "Unpin",
+  Retired: "Retired",
+  "No new session or login can use this account. Its sessions are kept.":
+    "No new session or login can use this account. Its sessions are kept.",
   "A login that reaches a different provider account is refused. Unpin first to change which account this one uses.":
     "A login that reaches a different provider account is refused. Unpin first to change which account this one uses.",
   "Which provider account a login reaches is decided by the provider. The next one is remembered, and later logins have to match it.":

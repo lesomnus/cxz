@@ -34,6 +34,8 @@ type Account struct {
 	xxx_hidden_Agent         string                 `protobuf:"bytes,8,opt,name=agent"`
 	xxx_hidden_AuthBackend   string                 `protobuf:"bytes,9,opt,name=auth_backend,json=authBackend"`
 	xxx_hidden_LoginIdentity string                 `protobuf:"bytes,10,opt,name=login_identity,json=loginIdentity"`
+	xxx_hidden_ProfileKey    string                 `protobuf:"bytes,11,opt,name=profile_key,json=profileKey"`
+	xxx_hidden_Retired       bool                   `protobuf:"varint,12,opt,name=retired"`
 	xxx_hidden_DateUpdated   *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased    *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
@@ -115,6 +117,20 @@ func (x *Account) GetLoginIdentity() string {
 	return ""
 }
 
+func (x *Account) GetProfileKey() string {
+	if x != nil {
+		return x.xxx_hidden_ProfileKey
+	}
+	return ""
+}
+
+func (x *Account) GetRetired() bool {
+	if x != nil {
+		return x.xxx_hidden_Retired
+	}
+	return false
+}
+
 func (x *Account) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -165,6 +181,14 @@ func (x *Account) SetAuthBackend(v string) {
 
 func (x *Account) SetLoginIdentity(v string) {
 	x.xxx_hidden_LoginIdentity = v
+}
+
+func (x *Account) SetProfileKey(v string) {
+	x.xxx_hidden_ProfileKey = v
+}
+
+func (x *Account) SetRetired(v bool) {
+	x.xxx_hidden_Retired = v
 }
 
 func (x *Account) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -234,9 +258,21 @@ type Account_builder struct {
 	// centrally instead (internal/accounts/broker.go), and a Claude credential
 	// that carries no account of its own leaves the pin as it was.
 	LoginIdentity string
-	DateUpdated   *timestamppb.Timestamp
-	DateErased    *timestamppb.Timestamp
-	DateCreated   *timestamppb.Timestamp
+	// What this account's identity is made from: the id is derived from it, and
+	// logins, grants and bindings are filed under it. An account registered under
+	// the same key is the same account, with the same id, on every installation,
+	// whatever it is called there. Whoever keeps one set of accounts for several
+	// installations supplies it to Add; otherwise the server chooses, and it never
+	// changes. It is an identifier and not a secret.
+	ProfileKey string
+	// Taken out of use without erasing anything: no new session, login or AI task
+	// may choose this account, while the sessions it has go on and stay readable.
+	// Said this way around so that absent, which is what an account from before
+	// the field has, means in use.
+	Retired     bool
+	DateUpdated *timestamppb.Timestamp
+	DateErased  *timestamppb.Timestamp
+	DateCreated *timestamppb.Timestamp
 }
 
 func (b0 Account_builder) Build() *Account {
@@ -250,6 +286,8 @@ func (b0 Account_builder) Build() *Account {
 	x.xxx_hidden_Agent = b.Agent
 	x.xxx_hidden_AuthBackend = b.AuthBackend
 	x.xxx_hidden_LoginIdentity = b.LoginIdentity
+	x.xxx_hidden_ProfileKey = b.ProfileKey
+	x.xxx_hidden_Retired = b.Retired
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateErased = b.DateErased
 	x.xxx_hidden_DateCreated = b.DateCreated
@@ -260,7 +298,7 @@ var File_cxz_account_proto protoreflect.FileDescriptor
 
 const file_cxz_account_proto_rawDesc = "" +
 	"\n" +
-	"\x11cxz/account.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\x86\x04\n" +
+	"\x11cxz/account.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xd5\x04\n" +
 	"\aAccount\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x05alias\x18\x04 \x01(\tB\x06\xea\x82\x16\x020\x01R\x05alias\x12\x12\n" +
@@ -269,7 +307,10 @@ const file_cxz_account_proto_rawDesc = "" +
 	"\x05agent\x18\b \x01(\tB\x06\xea\x82\x16\x02@\x01R\x05agent\x12)\n" +
 	"\fauth_backend\x18\t \x01(\tB\x06\xea\x82\x16\x02@\x01R\vauthBackend\x12.\n" +
 	"\x0elogin_identity\x18\n" +
-	" \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\rloginIdentity\x12F\n" +
+	" \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\rloginIdentity\x12*\n" +
+	"\vprofile_key\x18\v \x01(\tB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\n" +
+	"profileKey\x12!\n" +
+	"\aretired\x18\f \x01(\bB\a\xea\x82\x16\x03\x82\x01\x00R\aretired\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +

@@ -33,6 +33,9 @@ func (s AuthBindingServer) Add(ctx context.Context, r *resource.AuthBindingAddRe
 	if err != nil {
 		return nil, err
 	}
+	if err := inUse(a); err != nil {
+		return nil, err
+	}
 	p, err := s.Next().Project().Get(ctx, resource.ProjectGetRequest_builder{Ref: r.GetProject(), Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())
 	if err != nil {
 		return nil, err

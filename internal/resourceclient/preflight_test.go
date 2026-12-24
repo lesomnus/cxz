@@ -50,7 +50,7 @@ func (preflightAccounts) Get(_ context.Context, r *resource.AccountGetRequest, _
 	if alias == "unsupported" {
 		backend = "unknown"
 	}
-	return resource.Account_builder{Alias: alias, Agent: "codex", AuthBackend: backend}.Build(), nil
+	return resource.Account_builder{Alias: alias, Agent: "codex", AuthBackend: backend, Retired: alias == "retired"}.Build(), nil
 }
 
 type preflightSessions struct {
@@ -103,6 +103,8 @@ func TestOpenFailsBeforeAnyProjectMutation(t *testing.T) {
 		{name: "new", r: &api.ProjectRequest{NewSession: true}, want: "--account"},
 		{name: "unknown account", account: "missing", want: "account not found"},
 		{name: "unsupported backend", account: "unsupported", want: "auth backend"},
+		{name: "retired account", account: "retired", want: "is retired"},
+		{name: "retired account on first up", account: "retired", unregistered: true, want: "is retired"},
 		{name: "agent mismatch", r: &api.ProjectRequest{Agent: "claude"}, account: "work", want: "agent does not match"},
 		{name: "invalid model", account: "work", model: "bad model", want: "model must"},
 		{name: "immutable model", state: "idle", model: "changed", want: "model is immutable"},

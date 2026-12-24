@@ -16,7 +16,10 @@ import type { Connection } from "#src/shared/api/connection.ts";
 import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
-import { listAccounts } from "#src/features/accounts/account-data.ts";
+import {
+  accountOption,
+  listAccounts,
+} from "#src/features/accounts/account-data.ts";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { ConnectionIcon } from "#src/shared/components/connection-icon.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
@@ -194,9 +197,7 @@ export function SessionFork({
                     options={[
                       { value: "", label: t("Choose an account") },
                       ...usable.map((a) => ({
-                        value: a.alias,
-                        label: a.name || a.alias,
-                        description: a.alias,
+                        ...accountOption(a),
                         icon: <AgentBrand agent={a.agent} />,
                       })),
                     ]}

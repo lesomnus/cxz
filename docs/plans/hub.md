@@ -434,3 +434,28 @@ it holds, while it is attached. A gateway without `identity` has none of this.
   has that skill already. Upload it, or remove it at the hub and adopt it.
 - The browser uploads, but does not show or download what the hub keeps, and
   there is no `cxz` command for it.
+
+### Accounts, not yet
+
+The hub does not own accounts so far. What a node's Manager lacked for it is
+there now ([accounts](../accounts.md#the-same-account-on-several-installations)),
+and nothing at the hub uses it yet. Refs cxz#405, cxz#433.
+
+| On the node | What the hub is to do with it |
+| --- | --- |
+| `Account.Add` takes `profile_key`, and `Get` and `List` return it | Choose the key once, and give every node the same one. The account then has one UUID everywhere, and adding it again after a lost answer does no harm |
+| `Account.retired`, by `Patch` | Say that an account is no longer in its owner's set. **Never `Erase`**, which takes every session of the account with it; that stays the decision of whoever uses the machine |
+| `login_identity`, there before | Bring the pin along, so that the first login on a new node is already held to the right provider account |
+
+Logins stay on the node, as the table above has it. The hub part can reuse the
+worker for skills: list, compare, do what is missing. It has to mind:
+
+- A node's Manager from before this ignores the key and makes an account of its
+  own. Its answer has no `profile_key`; that node is `needs_update`.
+- `FailedPrecondition` on `Add` is a key of another agent or backend and does not
+  go away. `AlreadyExists` is an alias that an account of the node's own has.
+- Keys must start with a letter, so a bare UUID will not do.
+- An account registered before the hub had it keeps its key. Adopting it takes
+  that key to the hub, rather than giving the account a new one.
+- Removed accounts have to be remembered at the hub: a node erases without a
+  trace and keeps no tombstone.

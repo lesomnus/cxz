@@ -27,10 +27,16 @@ import (
 
 func accountCommands() *xli.Command {
 	parent := &xli.Command{Name: "account", Brief: "Register isolated agent authentication profiles", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) })}
-	for _, op := range []string{"add", "list", "get", "login", "status", "bindings", "unpin"} {
+	for _, op := range []string{"add", "list", "get", "login", "status", "bindings", "unpin", "retire", "restore"} {
 		c := &xli.Command{Name: op, Handler: withClient(accountCommand)}
 		if op == "unpin" {
 			c.Brief = "Forget which provider account this one logged in to, so the next login may reach a different one"
+		}
+		if op == "retire" {
+			c.Brief = "Take an account out of use here; its sessions stay, and it can be restored"
+		}
+		if op == "restore" {
+			c.Brief = "Put a retired account back in use"
 		}
 		if op != "list" {
 			c.Args = arg.Args{stringArg("ACCOUNT", false)}
@@ -94,6 +100,20 @@ func accountCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		}
 		return writeResource(c, cleared)
 	}
+	if c.Name == "retire" || c.Name == "restore" {
+		retired := c.Name == "retire"
+		if a.GetRetired() == retired {
+			return writeResource(c, a)
+		}
+		changed, err := resources.Accounts.Patch(ctx, resource.AccountPatchRequest_builder{Ref: resource.AccountRef_builder{Id: a.GetId()}.Build(), Retired: &retired, DateUpdated: a.GetDateUpdated()}.Build())
+		if err != nil {
+			return err
+		}
+		if changed.GetRetired() != retired {
+			return fmt.Errorf("the Manager did not %s account %s; update it", c.Name, alias)
+		}
+		return writeResource(c, changed)
+	}
 	if c.Parent().Name == "binding" {
 		after := ""
 		var all []*resource.AuthBinding
@@ -134,8 +154,13 @@ func accountCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 	return registeredAccountWorkflow(ctx, resources, c, a, c.Name, flg.MustGet[string](c, "project"), true)
 }
 
-// The public alias may have changed while the private login profile stayed put.
-func accountProfileKey(ctx context.Context, resources *resourceclient.Client, a *resource.Account) (string, error) {
+// The public alias may have changed while the login profile stayed put. Where a
+// login is to happen is the Manager's to answer, which refuses it for a retired
+// account; that the account has one can be looked at regardless.
+func accountProfileKey(ctx context.Context, resources *resourceclient.Client, a *resource.Account, op string) (string, error) {
+	if op != "login" && a.GetProfileKey() != "" {
+		return a.GetProfileKey(), nil
+	}
 	login, err := resources.Accounts.LoginInfo(ctx, resource.AccountRef_builder{Id: a.GetId()}.Build())
 	if err != nil {
 		return "", err
@@ -152,7 +177,7 @@ func registeredAccountWorkflow(ctx context.Context, resources *resourceclient.Cl
 		return err
 	}
 	if backend.Info().Workflow == "account-login" {
-		profile, err := accountProfileKey(ctx, resources, a)
+		profile, err := accountProfileKey(ctx, resources, a, op)
 		if err != nil {
 			return err
 		}
@@ -205,7 +230,7 @@ func projectAccountWorkflow(ctx context.Context, resources *resourceclient.Clien
 	if backend.Info().Workflow != "session-login" || backend.Info().Scope != "project" {
 		return fmt.Errorf("account does not use project login")
 	}
-	profile, err := accountProfileKey(ctx, resources, a)
+	profile, err := accountProfileKey(ctx, resources, a, op)
 	if err != nil {
 		return err
 	}

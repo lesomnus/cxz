@@ -32,6 +32,16 @@ func Validate(alias, agent string) error {
 	}
 	return nil
 }
+
+// ValidateProfileKey checks a key a caller chose. It names directories and is
+// part of binding IDs, so it is held to what an alias is: a key the server
+// chooses is either an alias or made to look like one.
+func ValidateProfileKey(key string) error {
+	if !aliasPattern.MatchString(key) {
+		return fmt.Errorf("account profile key must be 1–63 lowercase letters, digits or hyphens, starting with a letter")
+	}
+	return nil
+}
 func Dir(root, alias string) string    { return filepath.Join(root, "accounts", alias) }
 func Config(root, alias string) string { return filepath.Join(Dir(root, alias), "config") }
 func filename(agent string) string {

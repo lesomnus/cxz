@@ -630,6 +630,40 @@ func (m *AccountMutation) OldLoginIdentity(ctx context.Context) (v string, err e
 	return oldValue.LoginIdentity, nil
 }
 
+// OldProfileKey returns the old "profile_key" field's value of the Account entity.
+// If the Account object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountMutation) OldProfileKey(ctx context.Context) (v string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldProfileKey is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldProfileKey requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileKey: %w", err)
+	}
+	return oldValue.ProfileKey, nil
+}
+
+// OldRetired returns the old "retired" field's value of the Account entity.
+// If the Account object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountMutation) OldRetired(ctx context.Context) (v bool, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRetired is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRetired requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetired: %w", err)
+	}
+	return oldValue.Retired, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the Account entity.
 // If the Account object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -698,6 +732,10 @@ func (m *AccountMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldAuthBackend(ctx)
 	case entaccount.FieldLoginIdentity:
 		return m.OldLoginIdentity(ctx)
+	case entaccount.FieldProfileKey:
+		return m.OldProfileKey(ctx)
+	case entaccount.FieldRetired:
+		return m.OldRetired(ctx)
 	case entaccount.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entaccount.FieldDateErased:

@@ -62,6 +62,8 @@ var (
 		{Name: "agent", Type: field.TypeString},
 		{Name: "auth_backend", Type: field.TypeString},
 		{Name: "login_identity", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "profile_key", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "retired", Type: field.TypeBool, Nullable: true, Default: false},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},

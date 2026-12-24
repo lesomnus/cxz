@@ -481,6 +481,44 @@ func TestSessionImportUnderTheDestinationsAccount(t *testing.T) {
 	}
 }
 
+// Retiring is asked of a real server: the conversation the account has can still
+// be read out of it, and a new one cannot be put on it until it is restored.
+func TestAccountRetireAndRestore(t *testing.T) {
+	in := startInstallation(t, func(state, work string) { recordedSession(t, state, work, conversationOf("stopped")) })
+	run := func(args ...string) xlitest.Result {
+		t.Helper()
+		return xlitest.Run(t, newRoot(in.state), args...)
+	}
+	file := filepath.Join(t.TempDir(), "x")
+	if got := run("account", "ls"); got.Err != nil || strings.Contains(got.Stdout, "RETIRED") {
+		t.Fatal("an account in use is told as something else", got.Stdout, got.Err)
+	}
+	for range 2 { // Asking twice is asking once.
+		if got := run("account", "retire", "work"); got.Err != nil {
+			t.Fatal(got.Err)
+		}
+	}
+	if got := run("account", "ls"); got.Err != nil || !strings.Contains(got.Stdout, "RETIRED") || !strings.Contains(got.Stdout, "true") {
+		t.Fatal("not listed as retired", got.Stdout, got.Err)
+	}
+	if got := run("session", "export", "-o", file, movedID); got.Err != nil {
+		t.Fatal("a session of a retired account cannot be read", got.Err)
+	}
+	addProject(t, in)
+	place := func() error {
+		return run("session", "import", "--project", "dest", "--account", "work", file).Err
+	}
+	if err := place(); err == nil || !strings.Contains(err.Error(), "account work is retired") {
+		t.Fatal("a session was put on a retired account", err)
+	}
+	if got := run("account", "restore", "work"); got.Err != nil {
+		t.Fatal(got.Err)
+	}
+	if err := place(); err != nil {
+		t.Fatal("not usable after it was restored", err)
+	}
+}
+
 // The identity a server without a manager gives the project at a path.
 func projectOfPath(path string) string {
 	sum := sha256.Sum256([]byte(path))

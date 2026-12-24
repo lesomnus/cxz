@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/account.proto.
  */
 export const file_cxz_account: GenFile = /*@__PURE__*/
-  fileDesc("ChFjeHovYWNjb3VudC5wcm90bxIDY3h6IqYDCgdBY2NvdW50EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIVCgVhbGlhcxgEIAEoCUIG6oIWAjABEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIVCgVhZ2VudBgIIAEoCUIG6oIWAkABEhwKDGF1dGhfYmFja2VuZBgJIAEoCUIG6oIWAkABEh8KDmxvZ2luX2lkZW50aXR5GAogASgJQgfqghYDggEAEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADpHyvwVERIPggEAigEAkgEAmgEAogEAirsWLggJMiYKEAoOCgxkYXRlX2NyZWF0ZWQKBgoECgJpZBoFCgNyZWYgMijIAToAKgBCJ1ogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2WSAwIIAmIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("ChFjeHovYWNjb3VudC5wcm90bxIDY3h6IuADCgdBY2NvdW50EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIVCgVhbGlhcxgEIAEoCUIG6oIWAjABEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIVCgVhZ2VudBgIIAEoCUIG6oIWAkABEhwKDGF1dGhfYmFja2VuZBgJIAEoCUIG6oIWAkABEh8KDmxvZ2luX2lkZW50aXR5GAogASgJQgfqghYDggEAEh4KC3Byb2ZpbGVfa2V5GAsgASgJQgnqghYFQAGCAQASGAoHcmV0aXJlZBgMIAEoCEIH6oIWA4IBABI5CgxkYXRlX3VwZGF0ZWQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDigEAEjgKC2RhdGVfZXJhc2VkGA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA5IBABI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQA6R8r8FRESD4IBAIoBAJIBAJoBAKIBAIq7Fi4ICTImChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmIDIoyAE6ACoAQidaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlkgMCCAJiCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * An agent authentication profile, not a cxz user or tenant. Secrets never
@@ -71,6 +71,28 @@ export type Account = Message<"cxz.Account"> & {
    * @generated from field: string login_identity = 10;
    */
   loginIdentity: string;
+
+  /**
+   * What this account's identity is made from: the id is derived from it, and
+   * logins, grants and bindings are filed under it. An account registered under
+   * the same key is the same account, with the same id, on every installation,
+   * whatever it is called there. Whoever keeps one set of accounts for several
+   * installations supplies it to Add; otherwise the server chooses, and it never
+   * changes. It is an identifier and not a secret.
+   *
+   * @generated from field: string profile_key = 11;
+   */
+  profileKey: string;
+
+  /**
+   * Taken out of use without erasing anything: no new session, login or AI task
+   * may choose this account, while the sessions it has go on and stay readable.
+   * Said this way around so that absent, which is what an account from before
+   * the field has, means in use.
+   *
+   * @generated from field: bool retired = 12;
+   */
+  retired: boolean;
 
   /**
    * @generated from field: google.protobuf.Timestamp date_updated = 13;

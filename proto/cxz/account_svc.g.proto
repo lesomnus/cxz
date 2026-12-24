@@ -64,6 +64,8 @@ message AccountAddRequest {
   string agent = 8 [features.field_presence = IMPLICIT];
   string auth_backend = 9 [features.field_presence = IMPLICIT];
   string login_identity = 10;
+  string profile_key = 11;
+  bool retired = 12;
   google.protobuf.Timestamp date_created = 15;
 }
 
@@ -87,6 +89,8 @@ message AccountSelect {
   bool agent = 8;
   bool auth_backend = 9;
   bool login_identity = 10;
+  bool profile_key = 11;
+  bool retired = 12;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -98,6 +102,7 @@ message AccountPatchRequest {
   string name = 10;
   string desc = 12;
   string login_identity = 20;
+  bool retired = 24;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.

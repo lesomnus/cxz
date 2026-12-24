@@ -1203,6 +1203,9 @@ export const messages = {
   "Pinned by its first login": "첫 로그인으로 고정됨",
   "Pinned by the next login": "다음 로그인으로 고정됨",
   Unpin: "고정 해제",
+  Retired: "사용 중지됨",
+  "No new session or login can use this account. Its sessions are kept.":
+    "새 세션과 로그인에 이 계정을 쓸 수 없습니다. 기존 세션은 그대로 남습니다.",
   "A login that reaches a different provider account is refused. Unpin first to change which account this one uses.":
     "다른 공급자 계정으로 이어지는 로그인은 거절됩니다. 이 계정이 쓰는 공급자 계정을 바꾸려면 먼저 고정을 해제하세요.",
   "Which provider account a login reaches is decided by the provider. The next one is remembered, and later logins have to match it.":

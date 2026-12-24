@@ -10,15 +10,23 @@ import (
 
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Public aliases can change; authentication paths, grants, binding IDs and
-// running agents keep their original profile key. This private mapping contains
-// no credentials and is retained across metadata edits and Manager restarts.
+// running agents keep their original profile key. This mapping contains no
+// credentials and is retained across metadata edits and Manager restarts.
+//
+// It is what decides. Account.profile_key is the same value where clients read
+// it, written with it and filled in here for rows that have none: those of
+// before the column, and those an older Manager registered in between, which
+// knows this table and not the column.
 func accountIdentitySchema(ctx context.Context, db *sql.DB) error {
 	for _, query := range []string{
 		`CREATE TABLE IF NOT EXISTS account_runtime_identity (account_id TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE, profile_key TEXT NOT NULL UNIQUE)`,
 		`INSERT OR IGNORE INTO account_runtime_identity(account_id,profile_key) SELECT id,alias FROM account`,
+		`UPDATE account SET profile_key=(SELECT profile_key FROM account_runtime_identity WHERE account_id=account.id) WHERE profile_key IS NULL OR profile_key=''`,
 	} {
 		if _, err := db.ExecContext(ctx, query); err != nil {
 			return err
@@ -60,6 +68,37 @@ func (s Layer) newAccountProfile(ctx context.Context, alias string) (string, err
 		return "", err
 	}
 	return "account-" + hex.EncodeToString(random[:]), nil
+}
+
+// keyedAccount answers the account registered here under a key its caller
+// chose, and nothing when the key is free. The caller holds shared.mu.
+//
+// The key is what the account is, so the one that has it is the one that was
+// asked for, whatever it is called or says about itself here. An account of
+// another agent or backend is not: those never change, so there is nothing that
+// would make the two the same.
+func (s Layer) keyedAccount(ctx context.Context, key, agent, backend string) (*resource.Account, error) {
+	a, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: runtimeAccountRef(key), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if a.GetAgent() != agent || a.GetAuthBackend() != backend {
+		return nil, status.Errorf(codes.FailedPrecondition, "account profile key %s belongs to account %s here, which is for %s with %s", key, a.GetAlias(), a.GetAgent(), a.GetAuthBackend())
+	}
+	return a, nil
+}
+
+// inUse refuses a retired account where one is chosen for something new. What
+// an account already has is not asked about: its sessions start, resume and are
+// read as before.
+func inUse(a *resource.Account) error {
+	if a.GetRetired() {
+		return status.Errorf(codes.FailedPrecondition, "account %s is retired; restore it or choose another account", a.GetAlias())
+	}
+	return nil
 }
 
 func (s Layer) accountAlias(ctx context.Context, key string) (string, error) {

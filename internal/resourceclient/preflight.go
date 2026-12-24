@@ -22,6 +22,7 @@ func (c *Client) CheckOpen(ctx context.Context, r *api.ProjectRequest, opts ...g
 	if err := settings.ValidateModel(r.Model); err != nil {
 		return err
 	}
+	retired := false
 	if r.Account != "" {
 		a, err := c.Account(ctx, r.Account)
 		if err != nil {
@@ -33,7 +34,7 @@ func (c *Client) CheckOpen(ctx context.Context, r *api.ProjectRequest, opts ...g
 		if _, err = accounts.Resolve(a.GetAgent(), a.GetAuthBackend()); err != nil {
 			return err
 		}
-		r.Agent = a.GetAgent()
+		r.Agent, retired = a.GetAgent(), a.GetRetired()
 	}
 	if r.Agent != "" && r.Agent != "claude" && r.Agent != "codex" {
 		return fmt.Errorf("unknown agent %q", r.Agent)
@@ -46,7 +47,7 @@ func (c *Client) CheckOpen(ctx context.Context, r *api.ProjectRequest, opts ...g
 		if r.Account == "" {
 			return ErrAccountRequired
 		}
-		return nil
+		return newSessionAllowed(r.Account, retired)
 	}
 	if err != nil {
 		return err
@@ -76,6 +77,9 @@ func (c *Client) CheckOpen(ctx context.Context, r *api.ProjectRequest, opts ...g
 		if r.Account == "" {
 			return ErrAccountRequired
 		}
+		if err := newSessionAllowed(r.Account, retired); err != nil {
+			return err
+		}
 	} else {
 		if chosen.Account == "" {
 			return fmt.Errorf("existing session has no account; create a new session with --account")
@@ -93,6 +97,14 @@ func (c *Client) CheckOpen(ctx context.Context, r *api.ProjectRequest, opts ...g
 		r.Account = chosen.Account
 	}
 	r.Agent = kind
+	return nil
+}
+
+// The Manager refuses this too, but only once the project was started for it.
+func newSessionAllowed(account string, retired bool) error {
+	if retired {
+		return status.Errorf(codes.FailedPrecondition, "account %s is retired; restore it with cxz account restore %s, or choose another account", account, account)
+	}
 	return nil
 }
 

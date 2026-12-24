@@ -198,6 +198,8 @@ cxz account login --session SESSION ALIAS     # Claude, per session
 cxz account ls
 cxz account get ALIAS
 cxz account status ALIAS
+cxz account retire ALIAS                       # nothing new uses it; its sessions stay
+cxz account restore ALIAS                      # back in use
 cxz backend ls                                 # available auth strategies
 cxz binding ls ALIAS                           # project bindings; metadata only
 cxz github sync                                # host gh credentials into projects

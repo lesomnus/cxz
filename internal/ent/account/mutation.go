@@ -22,6 +22,8 @@ type Mutation struct {
 	agent          *string
 	auth_backend   *string
 	login_identity *string
+	profile_key    *string
+	retired        *bool
 	date_updated   *time.Time
 	date_erased    *time.Time
 	date_created   *time.Time
@@ -181,6 +183,75 @@ func (m *Mutation) ResetLoginIdentity() {
 	delete(m.exprs, FieldLoginIdentity)
 }
 
+// SetProfileKey sets the "profile_key" field.
+func (m *Mutation) SetProfileKey(s string) {
+	m.profile_key = &s
+	delete(m.clearedFields, FieldProfileKey)
+}
+
+// ProfileKey returns the value of the "profile_key" field in the mutation.
+func (m *Mutation) ProfileKey() (r string, exists bool) {
+	v := m.profile_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearProfileKey clears the value of the "profile_key" field.
+func (m *Mutation) ClearProfileKey() {
+	m.profile_key = nil
+	m.clearedFields[FieldProfileKey] = struct{}{}
+}
+
+// ProfileKeyCleared returns if the "profile_key" field was cleared in this mutation.
+func (m *Mutation) ProfileKeyCleared() bool {
+	_, ok := m.clearedFields[FieldProfileKey]
+	return ok
+}
+
+// ResetProfileKey resets all changes to the "profile_key" field.
+func (m *Mutation) ResetProfileKey() {
+	m.profile_key = nil
+	delete(m.clearedFields, FieldProfileKey)
+}
+
+// SetRetired sets the "retired" field.
+func (m *Mutation) SetRetired(b bool) {
+	m.retired = &b
+	delete(m.clearedFields, FieldRetired)
+	delete(m.exprs, FieldRetired)
+}
+
+// Retired returns the value of the "retired" field in the mutation.
+func (m *Mutation) Retired() (r bool, exists bool) {
+	v := m.retired
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRetired clears the value of the "retired" field.
+func (m *Mutation) ClearRetired() {
+	m.retired = nil
+	delete(m.exprs, FieldRetired)
+	m.clearedFields[FieldRetired] = struct{}{}
+}
+
+// RetiredCleared returns if the "retired" field was cleared in this mutation.
+func (m *Mutation) RetiredCleared() bool {
+	_, ok := m.clearedFields[FieldRetired]
+	return ok
+}
+
+// ResetRetired resets all changes to the "retired" field.
+func (m *Mutation) ResetRetired() {
+	m.retired = nil
+	delete(m.clearedFields, FieldRetired)
+	delete(m.exprs, FieldRetired)
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (m *Mutation) SetDateUpdated(t time.Time) {
 	m.date_updated = &t
@@ -305,7 +376,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -323,6 +394,12 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.login_identity != nil || m.exprs[FieldLoginIdentity] != nil {
 		fields = append(fields, FieldLoginIdentity)
+	}
+	if m.profile_key != nil {
+		fields = append(fields, FieldProfileKey)
+	}
+	if m.retired != nil || m.exprs[FieldRetired] != nil {
+		fields = append(fields, FieldRetired)
 	}
 	if m.date_updated != nil || m.exprs[FieldDateUpdated] != nil {
 		fields = append(fields, FieldDateUpdated)
@@ -359,6 +436,10 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.AuthBackend()
 	case FieldLoginIdentity:
 		return m.LoginIdentity()
+	case FieldProfileKey:
+		return m.ProfileKey()
+	case FieldRetired:
+		return m.Retired()
 	case FieldDateUpdated:
 		return m.DateUpdated()
 	case FieldDateErased:
@@ -444,6 +525,26 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLoginIdentity(v)
 		return nil
+	case FieldProfileKey:
+		v, ok := value.(string)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileKey(v)
+		return nil
+	case FieldRetired:
+		v, ok := value.(bool)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetired(v)
+		return nil
 	case FieldDateUpdated:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -508,6 +609,10 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
 	case FieldLoginIdentity:
 		m.ResetLoginIdentity()
+	case FieldProfileKey:
+		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
+	case FieldRetired:
+		m.ResetRetired()
 	case FieldDateUpdated:
 		m.ResetDateUpdated()
 	case FieldDateErased:
@@ -547,6 +652,9 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldLoginIdentity]; ok {
 		fields = append(fields, FieldLoginIdentity)
 	}
+	if _, ok := m.exprs[FieldRetired]; ok {
+		fields = append(fields, FieldRetired)
+	}
 	if _, ok := m.exprs[FieldDateUpdated]; ok {
 		fields = append(fields, FieldDateUpdated)
 	}
@@ -585,6 +693,12 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldLoginIdentity) {
 		fields = append(fields, FieldLoginIdentity)
 	}
+	if m.FieldCleared(FieldProfileKey) {
+		fields = append(fields, FieldProfileKey)
+	}
+	if m.FieldCleared(FieldRetired) {
+		fields = append(fields, FieldRetired)
+	}
 	if m.FieldCleared(FieldDateErased) {
 		fields = append(fields, FieldDateErased)
 	}
@@ -607,6 +721,12 @@ func (m *Mutation) ClearField(name string) error {
 	switch name {
 	case FieldLoginIdentity:
 		m.ClearLoginIdentity()
+		return nil
+	case FieldProfileKey:
+		m.ClearProfileKey()
+		return nil
+	case FieldRetired:
+		m.ClearRetired()
 		return nil
 	case FieldDateErased:
 		m.ClearDateErased()
@@ -639,6 +759,12 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldLoginIdentity:
 		m.ResetLoginIdentity()
+		return nil
+	case FieldProfileKey:
+		m.ResetProfileKey()
+		return nil
+	case FieldRetired:
+		m.ResetRetired()
 		return nil
 	case FieldDateUpdated:
 		m.ResetDateUpdated()

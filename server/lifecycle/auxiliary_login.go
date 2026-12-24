@@ -35,6 +35,9 @@ func (s ProjectServer) AuxiliaryLogin(stream grpc.BidiStreamingServer[resource.P
 	if err != nil {
 		return err
 	}
+	if err := inUse(a); err != nil {
+		return err
+	}
 	if _, err := accounts.Resolve(a.GetAgent(), a.GetAuthBackend()); err != nil {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
