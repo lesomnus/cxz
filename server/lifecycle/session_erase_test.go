@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -160,5 +162,93 @@ func TestSessionContractHasNoPurgeRestoreOrListed(t *testing.T) {
 	}
 	if (&resource.Session{}).ProtoReflect().Descriptor().Fields().ByName("listed") != nil {
 		t.Fatal("server listing field retained")
+	}
+}
+
+// readDuringPurge starts a projection while the runtime is purging, and holds
+// it between having read the session and saving what it read.
+type readDuringPurge struct {
+	eraseFixture
+	project func()
+	armed   atomic.Bool
+	read    chan struct{}
+	release chan struct{}
+}
+
+func (f *readDuringPurge) hold() {
+	if f.armed.CompareAndSwap(true, false) {
+		close(f.read)
+		<-f.release
+	}
+}
+
+func (f *readDuringPurge) Get(ctx context.Context, r *api.SessionRef) (*api.Session, error) {
+	v, err := f.eraseFixture.Get(ctx, r)
+	f.hold()
+	return v, err
+}
+
+func (f *readDuringPurge) ResourceSnapshot(ctx context.Context) (*api.ProjectList, *api.SessionList, error) {
+	p, v, err := f.eraseFixture.ResourceSnapshot(ctx)
+	f.hold()
+	return p, v, err
+}
+
+func (f *readDuringPurge) EraseSession(ctx context.Context, r *api.SessionEraseInput) (*api.SessionEraseReply, error) {
+	f.armed.Store(true)
+	go f.project()
+	<-f.read
+	return f.eraseFixture.EraseSession(ctx, r)
+}
+
+// A projection that read the session before its purge must not save it after
+// the row is gone: nothing removes that row again, so the erased session comes
+// back in every later listing. See cxz#394.
+func TestEraseIsNotUndoneByAProjectionAlreadyReading(t *testing.T) {
+	for name, project := range map[string]func(context.Context, Layer) error{
+		"refresh":   func(ctx context.Context, l Layer) error { return l.RefreshSession(ctx, "session") },
+		"reconcile": func(ctx context.Context, l Layer) error { return l.Reconcile(ctx) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx := t.Context()
+			base, _, db, done := eraseStack(t)
+			defer done()
+			f := &readDuringPurge{eraseFixture: eraseFixture{deletionFixture: deletionFixture{fixture: fixture{p: base.p, s: base.s}}}, read: make(chan struct{}), release: make(chan struct{})}
+			stack, err := Build(ctx, db, f, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			layer, ok := resource.Find[Layer](stack)
+			if !ok {
+				t.Fatal("no lifecycle layer")
+			}
+			projected := make(chan error, 1)
+			f.project = func() { projected <- project(ctx, layer) }
+			erased := make(chan error, 1)
+			go func() {
+				_, err := stack.Session().Erase(ctx, sessionRef("session"))
+				erased <- err
+			}()
+			<-f.read
+			// An erase that does not wait for the projection finishes here, and
+			// the projection then saves over it. One that waits cannot finish
+			// until the projection is let go.
+			select {
+			case err = <-erased:
+				erased <- err
+			case <-time.After(200 * time.Millisecond):
+			}
+			close(f.release)
+			if err = <-projected; err != nil {
+				t.Fatal(err)
+			}
+			if err = <-erased; err != nil {
+				t.Fatal(err)
+			}
+			var count int
+			if err = db.QueryRowContext(ctx, "SELECT count(*) FROM session").Scan(&count); err != nil || count != 0 {
+				t.Fatal("erased session came back", count, err)
+			}
+		})
 	}
 }
