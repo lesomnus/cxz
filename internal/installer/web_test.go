@@ -308,7 +308,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("provider-secret"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Admins: []string{"alice@example.com"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret}}
+	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Admins: []string{"alice@example.com"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret, AcceptUnverifiedEmail: true}}
 	generated, err := webconfig.WriteIdentity(root, c.Identity)
 	if err != nil {
 		t.Fatal(err)
@@ -344,7 +344,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.Issuer != "https://login.example" || read.Admins[0] != "alice@example.com" {
+	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.Issuer != "https://login.example" || !read.OIDC.AcceptUnverifiedEmail || read.Admins[0] != "alice@example.com" {
 		t.Fatalf("%+v %+v", read, read.OIDC)
 	}
 	if c.Identity.StateDir != filepath.Join(root, "hub") || c.Identity.OIDC.ClientSecretFile != secret {

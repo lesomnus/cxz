@@ -72,6 +72,15 @@ func TestIdentitySettings(t *testing.T) {
 	if err != nil || v.Identity.TokenLogin || v.Identity.OIDC.ClientSecret != "short" {
 		t.Fatalf("%+v %v", v.Identity, err)
 	}
+	if v.Identity.OIDC.AcceptUnverifiedEmail {
+		t.Fatal("unverified emails are accepted unless asked")
+	}
+	if c, err = runtime(t, `,"identity":{"state_dir":"hub","oidc":{`+provider+`,"accept_unverified_email":true}}`); err != nil {
+		t.Fatal(err)
+	}
+	if v, err = c.Runtime(); err != nil || !v.Identity.OIDC.AcceptUnverifiedEmail {
+		t.Fatalf("accept_unverified_email was not carried: %v", err)
+	}
 	if c, err = runtime(t, `,"identity":{"state_dir":"hub"}`); err != nil || !c.TokenLoginEnabled() {
 		t.Fatal("token login is on unless it is turned off", err)
 	}

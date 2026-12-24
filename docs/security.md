@@ -78,9 +78,13 @@ that people sign in to with an OpenID Connect provider:
   Whoever controls the hub's process or its host controls every gateway attached
   to it.
 - **The provider decides who has which email**, and `admins` and the allow lists
-  go by email. An address the provider says is unverified is refused. One it says
-  nothing about is accepted, so do not name administrators by email with a
-  provider that lets people set an address without proving it and does not say so.
+  go by email. So a sign-in is refused unless the provider states that the
+  address is verified. `accept_unverified_email` drops that for a provider that
+  sends no `email_verified` claim at all: whatever address it sends then counts,
+  for administrators too. That is safe with a single-tenant provider whose
+  directory you control, where nobody can set their own address. It is not safe
+  with a provider that is shared with other organisations or open to sign-up:
+  anybody who can put an administrator's address on their account becomes one.
 - The hub's container can write to one directory, `state_dir`. It holds names
   and emails, and no token, provider secret or session. Sessions are in memory.
 

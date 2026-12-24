@@ -7,11 +7,13 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"log"
 	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -211,7 +213,6 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 		{name: "allowed domain", code: 303},
 		{name: "allowed email, in another case", claims: claim("email", "bob@OTHER.example"), code: 303},
 		{name: "verified as a string", claims: claim("email_verified", "true"), code: 303},
-		{name: "silent about verification", claims: func(c map[string]any) { delete(c, "email_verified") }, code: 303},
 		{name: "several audiences and this party", claims: func(c map[string]any) { c["aud"], c["azp"] = []string{"cxz", "other"}, "cxz" }, code: 303},
 
 		{name: "bad state", path: func(p string) string { return p + "x" }, code: 400},
@@ -229,6 +230,8 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 		{name: "another key", signer: stranger, code: 401},
 		{name: "nobody", claims: claim("sub", ""), code: 401},
 		{name: "unverified email", claims: claim("email_verified", false), code: 403},
+		{name: "unverified as a string", claims: claim("email_verified", "false"), code: 403},
+		{name: "silent about verification", claims: func(c map[string]any) { delete(c, "email_verified") }, code: 403},
 		{name: "disallowed email", claims: claim("email", "eve@other.example"), code: 403},
 		{name: "domain that only ends alike", claims: claim("email", "eve@notexample.com"), code: 403},
 		{name: "no email", claims: func(c map[string]any) { delete(c, "email") }, code: 403},
@@ -260,6 +263,48 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 	users, err := f.auth(t).Users(t.Context())
 	if err != nil || len(users) != 1 {
 		t.Fatalf("%+v %v", users, err)
+	}
+}
+
+// Accepting a provider that is silent is not accepting what it denies.
+func TestOIDCAcceptsAnUnstatedEmailOnlyWhenTold(t *testing.T) {
+	p := newFakeProvider(t)
+	p.server.Start()
+	for _, tc := range []struct {
+		name     string
+		accept   bool
+		verified any // nil is a token without the claim
+		code     int
+		says     string
+	}{
+		{"absent", false, nil, 403, "did not state"},
+		{"absent and accepted", true, nil, 303, ""},
+		{"false though accepted", true, false, 403, "not verified"},
+		{"true though accepted", true, true, 303, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var logged strings.Builder
+			log.SetOutput(&logged)
+			defer log.SetOutput(os.Stderr)
+			config := p.config()
+			config.AcceptUnverifiedEmail = tc.accept
+			f := newIdentityFixture(t, Identity{OIDC: config, Admins: []string{"alice@example.com"}}, t.TempDir())
+			p.mu.Lock()
+			p.claims = func(c map[string]any) {
+				if c["email_verified"] = tc.verified; tc.verified == nil {
+					delete(c, "email_verified")
+				}
+			}
+			p.mu.Unlock()
+			path, cookie := f.begin(t, p, "")
+			w := f.callback(path, cookie)
+			if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.says) || (setCookie(w, cookieName) != nil) != (tc.code == 303) {
+				t.Fatalf("%d %s", w.Code, w.Body)
+			}
+			if named := strings.Contains(logged.String(), "identity.oidc.accept_unverified_email"); named != (tc.name == "absent") {
+				t.Fatalf("log: %s", logged.String())
+			}
+		})
 	}
 }
 

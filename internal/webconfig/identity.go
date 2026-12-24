@@ -32,6 +32,9 @@ type OIDC struct {
 	Scopes           []string `json:"scopes,omitempty"`
 	AllowedEmails    []string `json:"allowed_emails,omitempty"`
 	AllowedDomains   []string `json:"allowed_domains,omitempty"`
+	// AcceptUnverifiedEmail is for a provider that sends no email_verified and
+	// whose directory the operator controls.
+	AcceptUnverifiedEmail bool `json:"accept_unverified_email,omitempty"`
 }
 
 // Where an installed gateway finds its identity settings, the directory it may
@@ -69,7 +72,7 @@ func (c Config) identity() (*webui.Identity, error) {
 		if err != nil {
 			return nil, fmt.Errorf("identity oidc client_secret_file: %w", err)
 		}
-		out.OIDC = &webui.OIDC{Issuer: o.Issuer, ClientID: o.ClientID, ClientSecret: secret, Scopes: o.Scopes, AllowedEmails: o.AllowedEmails, AllowedDomains: o.AllowedDomains}
+		out.OIDC = &webui.OIDC{Issuer: o.Issuer, ClientID: o.ClientID, ClientSecret: secret, Scopes: o.Scopes, AllowedEmails: o.AllowedEmails, AllowedDomains: o.AllowedDomains, AcceptUnverifiedEmail: o.AcceptUnverifiedEmail}
 	}
 	return out, nil
 }

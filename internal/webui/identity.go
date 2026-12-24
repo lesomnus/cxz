@@ -42,6 +42,10 @@ type OIDC struct {
 	// AllowedEmails and AllowedDomains admit whoever either one names. Both
 	// empty admits everybody the provider authenticates.
 	AllowedEmails, AllowedDomains []string
+	// AcceptUnverifiedEmail takes the email of a provider that does not say
+	// whether it is verified. What a provider says is unverified is refused
+	// either way.
+	AcceptUnverifiedEmail bool
 }
 
 func (v *Identity) validate() error {

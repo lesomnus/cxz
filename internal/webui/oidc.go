@@ -229,10 +229,14 @@ func (o *oidcLogin) finish(r *http.Request, flow oidcFlow) (hubstore.SignIn, *re
 	if id.Subject == "" {
 		return invalid(errors.New("no subject"))
 	}
-	// Some providers write the claim as a string. One that is silent about it
-	// has no such notion, and its emails are taken as it gives them.
-	if v := claims.Verified; v != nil && v != true && v != "true" {
-		return none, &refusal{http.StatusForbidden, "Your email address is not verified by the identity provider.", errors.New("email not verified")}
+	// Rights go by email, and a provider that is silent about it may pass on an
+	// address nobody proved. Some providers write the claim as a string.
+	switch v := claims.Verified; {
+	case v == true || v == "true":
+	case v != nil:
+		return none, &refusal{http.StatusForbidden, "Your email address is not verified by the identity provider.", errors.New("email_verified is not true")}
+	case !o.config.AcceptUnverifiedEmail:
+		return none, &refusal{http.StatusForbidden, "The identity provider did not state that your email address is verified.", errors.New("no email_verified claim; identity.oidc.accept_unverified_email accepts this provider's addresses without it")}
 	}
 	if !o.admits(claims.Email) {
 		return none, &refusal{http.StatusForbidden, "This account may not sign in to this hub.", errors.New("not an allowed account")}

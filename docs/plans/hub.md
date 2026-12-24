@@ -29,9 +29,13 @@ provider is down.
 A user is an issuer and a subject. The email and name are what the provider last
 said; they identify nobody, but `admins`, `allowed_emails` and `allowed_domains`
 compare the email, so those lists are only as good as the provider's word for
-it. `email_verified: false` is refused. A provider that does not send the claim
-is taken at its word, which is safe where the provider's operator controls the
-addresses and not where users choose their own.
+it.
+
+So `email_verified` has to be true. False is always refused. A token without the
+claim is refused too, unless `accept_unverified_email` is set: some providers,
+Microsoft Entra ID among them, may send none along with an address nobody
+proved. The option is for a single-tenant provider whose directory the operator
+controls.
 
 Users live in `internal/hubstore`, one SQLite file, `hub.db`, in the hub's
 `state_dir`. It is apart from the Manager's databases because the Manager has
@@ -119,8 +123,11 @@ do not read each other's cache.
   node exchanges it for a bearer credential, which the hub keeps only as a
   hash. The node then attaches as a gateway does today (`internal/attach`).
 - A node is addressed by its UUID. Names are per owner, so `/c/@name` can only
-  be resolved for a known user, while `scopeConnection` runs before the session
-  is read. Resolving the name has to move behind it, or use the session there.
+  be resolved for a known user, while `scopeConnection` resolves handles before
+  the session is read. Resolving a name has to happen after it.
+- `members.catalog` and `hub.remotes` are fixed at startup and read without a
+  lock. Nodes come and go while the hub runs, so both become one registry behind
+  a lock.
 - `authorize` answers for the owner. Nothing else in routing or in the list
   decides, so a node appears in both by that one change.
 - Removing a node or its owner's access must also end streams already open.
@@ -131,8 +138,17 @@ between one person and another's node.
 
 ## Phase 3: browser
 
-- Render sign-in from `/auth/methods`, on a list whose only row is `hub`. The
-  UI today ignores that transport and shows nothing to sign in at.
-- Reach `/auth/oidc/login` with a link or by setting `location`. A form would be
-  stopped: the page's `form-action 'self'` also covers the redirect.
+Two facts this phase starts from:
+
+- The shipped UI drops every row whose transport is neither `gateway` nor
+  `origin` (`ts/src/shared/api/routable-connections.ts`). A signed-out hub is a
+  single `hub` row, so it shows no sign-in at all, for the token either. Until
+  this phase, open `/auth/oidc/login` directly.
+- `/auth/oidc/login` must be reached with a link or by setting `location`, not
+  with a form. The page's `form-action 'self'` also covers the redirect to the
+  provider, and stops it.
+
+What it adds:
+
+- Sign-in rendered from `/auth/methods`, on a list whose only row is `hub`.
 - Add, name and remove nodes; show who is signed in.

@@ -404,7 +404,8 @@ themselves, with an OpenID Connect provider:
       "client_secret_file": "oidc-client-secret",
       "scopes": ["openid", "email", "profile"],
       "allowed_emails": [],
-      "allowed_domains": ["example.com"]
+      "allowed_domains": ["example.com"],
+      "accept_unverified_email": false
     }
   }
 }
@@ -427,6 +428,11 @@ administrator to find nothing to use. [The plan](plans/hub.md) has the phases.
   both empty, everybody the provider authenticates may sign in, so set one with
   a provider that serves more than your organisation. An administrator has to be
   admitted too. Domains match exactly, without their subdomains.
+- An email counts only when the provider sends `email_verified: true`. One that
+  sends no such claim, as Microsoft Entra ID may not, has its sign-ins refused,
+  and the gateway's log names this setting. `accept_unverified_email: true`
+  accepts them; read [when that is safe](security.md#several-people-on-one-web-gateway)
+  first. `email_verified: false` is refused either way.
 - An issuer uses `https`, or `http` on a loopback address.
 
 These settings are read from the file only; there are no flags for them. On
