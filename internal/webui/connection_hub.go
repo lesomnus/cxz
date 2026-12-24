@@ -67,6 +67,8 @@ type hub struct {
 	changing sync.Mutex
 	// store says whose an attach credential is, nil without an [Identity].
 	store *hubstore.Store
+	// skills brings people's skills to their nodes, nil without an [Identity].
+	skills *skillMirror
 }
 
 type remote struct {
@@ -252,7 +254,7 @@ func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if found.Node {
-		err = found.attachNode(r.Context(), h.store, presented, conn)
+		err = found.attachNode(r.Context(), h.store, presented, conn, h.skills.attached)
 	} else {
 		err = found.slot.Attach(conn)
 	}
@@ -266,6 +268,9 @@ func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
 func (h *hub) close() {
 	if h == nil {
 		return
+	}
+	if h.skills != nil {
+		h.skills.close()
 	}
 	h.mu.RLock()
 	defer h.mu.RUnlock()

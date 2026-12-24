@@ -241,6 +241,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 			return nil, nil, err
 		}
 		fronted.store = auth.members.store
+		fronted.skills = newSkillMirror(auth.members.store)
 	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A path scoped to a connection this gateway fronts is that gateway's
