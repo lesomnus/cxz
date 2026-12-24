@@ -281,6 +281,28 @@ the browser's `Host` through, as every common controller does by default. It
 also means the hop from the controller to the pod is plaintext on the pod
 network: choose `tls` when that network is not trusted.
 
+### Several people on one gateway
+
+The manifests run a gateway with one owner. Making it
+[a hub people sign in to](web.md#several-people-on-one-gateway) is not packaged
+as a component, and has not been tried on a cluster. An overlay would need:
+
+- `--identity-file /etc/cxz-hub/identity.json` among the `web` container's
+  arguments. The file is the `identity` object by itself, mounted from a
+  ConfigMap, with absolute paths of this container.
+- The provider's client secret, mounted from a Secret at the path
+  `client_secret_file` names.
+- A writable place for `state_dir`. The volume the pod already has will do,
+  through a `subPath` as the usage collector has, so that the gateway still
+  sees none of the manager's databases:
+
+  ```yaml
+  - {name: state, subPath: hub, mountPath: /var/lib/cxz-hub}
+  ```
+
+One gateway writes that directory at a time, which the Deployment's single
+replica and `Recreate` strategy already ensure.
+
 ## Building images
 
 cxz does not run an image builder or a registry, but it uses yours. Name both

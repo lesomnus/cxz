@@ -63,6 +63,27 @@ rather than a token rotation for everyone.
 Enrollment over ssh carries no secret: the key is generated on the client and
 stays there, and only a certificate request and a certificate cross the channel.
 
+### Several people on one web gateway
+
+A web gateway has one owner unless its configuration has an
+[`identity`](web.md#several-people-on-one-gateway) block. With one, it is a hub
+that people sign in to with an OpenID Connect provider:
+
+- **Administrators are owners.** They reach the hub's installation and every
+  connection in its configuration. The shared access token is one of them unless
+  `token_login` is off.
+- **Everybody else reaches neither**, whatever the route.
+- **The hub is the only barrier between its users.** A gateway attached to a hub
+  serves what arrives from it as its own owner and cannot tell people apart.
+  Whoever controls the hub's process or its host controls every gateway attached
+  to it.
+- **The provider decides who has which email**, and `admins` and the allow lists
+  go by email. An address the provider says is unverified is refused. One it says
+  nothing about is accepted, so do not name administrators by email with a
+  provider that lets people set an address without proving it and does not say so.
+- The hub's container can write to one directory, `state_dir`. It holds names
+  and emails, and no token, provider secret or session. Sessions are in memory.
+
 ## Journals contain your source
 
 Raw journals hold everything the agent saw and did, including file contents it read
