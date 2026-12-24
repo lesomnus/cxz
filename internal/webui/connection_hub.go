@@ -233,8 +233,9 @@ func (r *remote) forget() {
 // signIn answers whether this gateway holds a session for the remote, and gets
 // one when it does not. It is the remote's `/auth/status` as seen from here:
 // the browser asks about a connection, not about a credential, and the token
-// stays on this side.
-func (r *remote) signIn(w http.ResponseWriter) {
+// stays on this side. partition, when there is one, turns the remote's identity
+// into the asking user's own partition of it.
+func (r *remote) signIn(w http.ResponseWriter, partition func(string) string) {
 	w.Header().Set("Cache-Control", "no-store")
 	status, header, err := r.ask(http.MethodGet, "/auth/status", nil, r.session())
 	if err != nil {
@@ -242,7 +243,7 @@ func (r *remote) signIn(w http.ResponseWriter) {
 		return
 	}
 	if status != http.StatusUnauthorized {
-		r.identify(w, header, nil)
+		r.identify(w, header, nil, partition)
 		w.WriteHeader(status)
 		return
 	}
@@ -280,7 +281,7 @@ func (r *remote) signIn(w http.ResponseWriter) {
 		http.Error(w, "cxz could not sign in to connection "+r.Name+"; check its gateway and access token", http.StatusBadGateway)
 		return
 	}
-	r.identify(w, header, []byte(trimmed))
+	r.identify(w, header, []byte(trimmed), partition)
 	w.WriteHeader(code)
 }
 
@@ -288,21 +289,30 @@ func (r *remote) signIn(w http.ResponseWriter) {
 // read caches: two connections' records must not land in one cache. A gateway
 // that reports none leaves it to be derived from the credential this one holds,
 // so the partition still exists and still differs per connection.
-func (r *remote) identify(w http.ResponseWriter, header http.Header, token []byte) {
-	if identity := header.Get("Payday-Identity"); identity != "" {
-		w.Header().Set("Payday-Identity", identity)
-		return
+func (r *remote) identify(w http.ResponseWriter, header http.Header, token []byte, partition func(string) string) {
+	identity := header.Get("Payday-Identity")
+	if identity == "" {
+		identity = r.derivedIdentity(token)
 	}
+	if partition != nil {
+		identity = partition(identity)
+	}
+	if identity != "" {
+		w.Header().Set("Payday-Identity", identity)
+	}
+}
+
+func (r *remote) derivedIdentity(token []byte) string {
 	if token == nil {
 		raw, err := os.ReadFile(r.TokenFile)
 		if err != nil {
-			return
+			return ""
 		}
 		token = []byte(strings.TrimSpace(string(raw)))
 	}
 	secret := sha256.Sum256(token)
 	derived := sha256.Sum256(append([]byte("cxz.web.cache:"), secret[:]...))
-	w.Header().Set("Payday-Identity", hex.EncodeToString(derived[:16]))
+	return hex.EncodeToString(derived[:16])
 }
 
 // logOut drops this gateway's session for the remote and tells the remote. The

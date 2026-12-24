@@ -192,6 +192,10 @@ func (r Remote) Target() string {
 type Hub struct {
 	Self    Origin
 	Remotes []Remote
+	// SignInOnly is a hub asked by somebody who may not use its own
+	// installation, or who is nobody yet. Its row then says "hub" instead of
+	// "origin": an origin to sign in at, not an installation behind it.
+	SignInOnly bool
 }
 
 func (h Hub) List(ctx context.Context) ([]*resource.Connection, error) {
@@ -202,6 +206,9 @@ func (h Hub) List(ctx context.Context) ([]*resource.Connection, error) {
 	taken := map[string]bool{}
 	for _, row := range out {
 		taken[row.GetName()] = true
+		if h.SignInOnly {
+			row.SetTransport("hub")
+		}
 	}
 	for _, r := range h.Remotes {
 		if r.Name == "" || taken[r.Name] {

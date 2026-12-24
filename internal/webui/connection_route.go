@@ -86,6 +86,11 @@ func scopedConnection(r *http.Request) string {
 	return name
 }
 
+// unscoped is the request as this gateway's own to answer.
+func unscoped(r *http.Request) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), scopedKey{}, ""))
+}
+
 // splitConnection takes the handle out of a path. The handle is one segment:
 // `@alias` as a name, or an id. net/http has already decoded the path, so a
 // `%40` written by a client arrives as `@` and needs no second decoding.

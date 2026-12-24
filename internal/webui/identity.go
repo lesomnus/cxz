@@ -1,0 +1,312 @@
+package webui
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	pdweb "github.com/lesomnus/payday/web"
+
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/hubstore"
+)
+
+// Identity makes the gateway a hub of several people: a session is somebody's,
+// and what it reaches depends on whose it is. Without it the gateway has one
+// owner, and every session is theirs.
+type Identity struct {
+	// StateDir holds the hub's own store. It is written to.
+	StateDir string
+	// TokenLogin keeps the shared access token as a way in, as the hub's one
+	// built-in administrator.
+	TokenLogin bool
+	// Admins are the emails of people who administer the hub, as the provider
+	// states them.
+	Admins []string
+	OIDC   *OIDC
+}
+
+// OIDC is the provider people sign in with.
+type OIDC struct {
+	Issuer, ClientID, ClientSecret string
+	Scopes                         []string
+	// AllowedEmails and AllowedDomains admit whoever either one names. Both
+	// empty admits everybody the provider authenticates.
+	AllowedEmails, AllowedDomains []string
+}
+
+func (v *Identity) validate() error {
+	if v == nil {
+		return nil
+	}
+	if v.StateDir == "" {
+		return fmt.Errorf("identity requires state_dir")
+	}
+	if !v.TokenLogin && v.OIDC == nil {
+		return fmt.Errorf("identity with token_login off requires oidc; nobody could sign in")
+	}
+	emails := slices.Clone(v.Admins)
+	if o := v.OIDC; o != nil {
+		u, err := url.Parse(o.Issuer)
+		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			return fmt.Errorf("identity oidc issuer must be an https URL")
+		}
+		if !carriesSecrets(u) {
+			return fmt.Errorf("identity oidc issuer %q must use https; http is accepted only for a loopback address", o.Issuer)
+		}
+		if o.ClientID == "" || o.ClientSecret == "" {
+			return fmt.Errorf("identity oidc requires client_id and client_secret_file")
+		}
+		if len(o.Scopes) > 0 && !slices.Contains(o.Scopes, "openid") {
+			return fmt.Errorf("identity oidc scopes must include openid")
+		}
+		emails = append(emails, o.AllowedEmails...)
+		for _, d := range o.AllowedDomains {
+			if d == "" || strings.ContainsAny(d, "@ ") {
+				return fmt.Errorf("identity oidc allowed_domains: %q is not a domain", d)
+			}
+		}
+	}
+	for _, e := range emails {
+		if local, domain, ok := strings.Cut(e, "@"); !ok || local == "" || domain == "" {
+			return fmt.Errorf("identity: %q is not an email address", e)
+		}
+	}
+	return nil
+}
+
+// carriesSecrets reports a URL that may be sent a credential: TLS, or an
+// address that never leaves this machine.
+func carriesSecrets(u *url.URL) bool {
+	return u.Scheme == "https" || (u.Scheme == "http" && Loopback(u.Hostname()))
+}
+
+// A person may hold as many sessions as the one owner of a gateway could, and
+// everybody together this many, so nobody signs the others out of a hub.
+const (
+	maxUserSessions = 128
+	maxHubSessions  = 4096
+)
+
+// members is what a gateway with an [Identity] knows about people.
+type members struct {
+	config   Identity
+	store    *hubstore.Store
+	oidc     *oidcLogin
+	catalog  connectioncatalog.Hub
+	failures failures
+}
+
+// authorize decides whether a user may reach a connection this hub fronts. It
+// is the only such decision: routing asks it, and so does the list, so what a
+// user is offered and what they can open stay the same set.
+//
+// Connections written in the configuration belong to the hub, which is to say
+// to its administrators.
+func (a *browserAuth) authorize(user hubstore.User, _ *remote) bool { return user.Admin }
+
+// catalogOf is the list one browser is given. Nobody but an administrator can
+// use the hub's own installation, so for everybody else its row says only that
+// this is where to sign in.
+func (a *browserAuth) catalogOf(user hubstore.User, signedIn bool) connectioncatalog.Hub {
+	all := a.members.catalog
+	out := connectioncatalog.Hub{Self: all.Self, SignInOnly: !signedIn || !user.Admin}
+	for _, r := range all.Remotes {
+		if remote := a.hub.find(r.Name); signedIn && remote != nil && a.authorize(user, remote) {
+			out.Remotes = append(out.Remotes, r)
+		}
+	}
+	return out
+}
+
+// reachesInstallation reports a path that is answered by the Manager or the
+// host rather than by the browser UI's own files.
+func reachesInstallation(r *http.Request) bool {
+	return pdweb.Rpc(r) || slices.ContainsFunc(installationPaths, func(prefix string) bool {
+		return strings.HasPrefix(r.URL.Path, prefix)
+	})
+}
+
+// serveMembers is what [browserAuth.wrap] does for a hub with an [Identity],
+// once the request is known to come from this origin.
+func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next http.Handler) {
+	session, signedIn := a.sessionOf(r)
+	scoped := a.scoped(r)
+	path := r.URL.Path
+	// A connection is named either by one this hub fronts, whose prefix is gone
+	// from the path, or by one it does not know, whose prefix is still there.
+	// They are treated alike, so an answer does not say which one it was.
+	connection := scoped != nil
+	if _, rest, ok := splitConnection(path); ok && !connection {
+		connection, path = true, rest
+	}
+
+	if !connection {
+		switch {
+		case path == "/auth/methods" && r.Method == http.MethodGet:
+			writeJSON(w, a.methods())
+			return
+		case path == oidcLoginPath && r.Method == http.MethodGet && a.members.oidc != nil:
+			a.members.oidc.login(w, r)
+			return
+		case path == oidcCallbackPath && r.Method == http.MethodGet && a.members.oidc != nil:
+			a.oidcCallback(w, r)
+			return
+		case path == "/auth/login" && r.Method == http.MethodPost:
+			a.login(w, r)
+			return
+		case path == "/auth/logout" && r.Method == http.MethodPost:
+			a.logout(w, r)
+			return
+		case path == connectionListPath && r.Method == http.MethodPost:
+			writeCatalog(w, a.catalogOf(session.user, signedIn))
+			return
+		case path != "/auth/status" && !reachesInstallation(r):
+			next.ServeHTTP(w, r)
+			return
+		}
+	}
+
+	allowed := signedIn && session.user.Admin
+	if scoped != nil {
+		allowed = signedIn && a.authorize(session.user, scoped)
+	}
+	if connection && !allowed && navigates(r, path) {
+		// A bookmark opened before signing in, or into something that is not
+		// this user's: the page is this gateway's own files, which are the same
+		// for everybody, and says so itself.
+		next.ServeHTTP(w, unscoped(r))
+		return
+	}
+	if !signedIn {
+		http.Error(w, "sign in required", http.StatusUnauthorized)
+		return
+	}
+	r, done := session.bind(r)
+	defer done()
+	if !connection && path == "/auth/status" {
+		w.Header().Set("Payday-Identity", a.identityOf(session.user))
+		writeJSON(w, struct {
+			ID    string `json:"id"`
+			Email string `json:"email"`
+			Name  string `json:"name"`
+			Admin bool   `json:"admin"`
+		}{session.user.ID.String(), session.user.Email, session.user.Name, session.user.Admin})
+		return
+	}
+	if !allowed {
+		if connection {
+			http.Error(w, "this connection is not yours", http.StatusForbidden)
+		} else {
+			http.Error(w, "only an administrator of this hub may use its installation", http.StatusForbidden)
+		}
+		return
+	}
+	if scoped != nil {
+		switch {
+		case path == connectionListPath && r.Method == http.MethodPost:
+			writeCatalog(w, a.catalogOf(session.user, true))
+			return
+		case path == "/auth/login":
+			http.Error(w, "a connection is signed in to by the gateway, not by the browser", http.StatusNotFound)
+			return
+		case path == "/auth/status":
+			// The remote's session is this hub's, so the identity it reports is
+			// one and the same for everybody here. The cache it partitions is
+			// not: two people of one browser must not read each other's.
+			scoped.signIn(w, func(identity string) string {
+				return a.identityOf(session.user, scoped.Name, identity)
+			})
+			return
+		case path == "/auth/logout" && r.Method == http.MethodPost:
+			scoped.logOut(w)
+			return
+		}
+	}
+	next.ServeHTTP(w, r)
+}
+
+// navigates reports a browser opening a page of the UI, by the path it has
+// behind any connection prefix.
+func navigates(r *http.Request, path string) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		strings.Contains(r.Header.Get("Accept"), "text/html") && !pdweb.Rpc(r) && clientNavigation(path)
+}
+
+func (a *browserAuth) methods() signInMethods {
+	if a.members == nil {
+		return signInMethods{Token: true}
+	}
+	return signInMethods{Token: a.members.config.TokenLogin, OIDC: a.members.oidc != nil}
+}
+
+type signInMethods struct {
+	Token bool `json:"token"`
+	OIDC  bool `json:"oidc"`
+}
+
+// identityOf names a user's cache partition: their id, which outlives both the
+// session and this process, and what within the hub it is a partition of.
+func (a *browserAuth) identityOf(user hubstore.User, of ...string) string {
+	if a.members == nil {
+		return a.identity()
+	}
+	digest := sha256.Sum256([]byte("cxz.web.cache:" + strings.Join(append([]string{user.ID.String()}, of...), "\x00")))
+	return hex.EncodeToString(digest[:16])
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("cxz web: %v", err)
+	}
+}
+
+// failures slows guessing at the access token: an address that keeps getting
+// it wrong is not listened to until the minute is over. Behind a proxy every
+// browser has the proxy's address, and shares its allowance.
+type failures struct {
+	mu    sync.Mutex
+	since time.Time
+	count map[string]int
+}
+
+const (
+	failuresPerMinute = 10
+	failureAddresses  = 4096
+)
+
+func (f *failures) blocked(r *http.Request) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return time.Since(f.since) < time.Minute && f.count[address(r)] >= failuresPerMinute
+}
+
+func (f *failures) add(r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if time.Since(f.since) >= time.Minute {
+		f.since, f.count = time.Now(), map[string]int{}
+	}
+	key := address(r)
+	if _, known := f.count[key]; known || len(f.count) < failureAddresses {
+		f.count[key]++
+	}
+}
+
+func address(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
