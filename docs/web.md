@@ -440,9 +440,10 @@ themselves, with an OpenID Connect provider:
 
 The sign-in page then offers **Sign in with SSO**, and **Use the administrator
 token** under it when both are on. Either one returns to the address that was
-opened. A sign-in the provider or the hub refuses ends on a plain page that says
-why; go back, or open the hub again, for another try. The profile menu shows who
-is signed in.
+opened. A sign-in the provider or the hub refuses ends on a page that says why
+and links back to the sign-in page. The server writes that page and knows no
+language setting, so it is in English only. The profile menu shows who is signed
+in.
 
 Somebody who is not an administrator reaches only the
 [nodes](#attaching-your-own-machine-to-a-hub) they attached. Until there is one,

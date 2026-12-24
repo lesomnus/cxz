@@ -72,7 +72,7 @@ it does not answer, `/auth/oidc/login` is a 503 and the rest of the hub works.
 | --- | --- |
 | `GET /auth/methods` | `{"token": bool, "oidc": bool}`, before signing in |
 | `GET /auth/oidc/login?return=/path` | a redirect to the provider |
-| `GET /auth/oidc/callback` | a session and a redirect, or a plain page saying why not |
+| `GET /auth/oidc/callback` | a session and a redirect, or an HTML page saying why not, with a link back |
 | `GET /auth/status` | 401, or 200 with `id`, `email`, `name` and `admin` |
 
 ### What each user reaches
@@ -250,7 +250,9 @@ credential.
 
 ### Limits
 
-- A refused sign-in is the callback's plain page, with no link back to the hub.
+- The page a refused sign-in ends on is in English only, since the server knows no
+  language setting, and its link leads to `/` rather than to the address that was
+  opened. It never repeats what the provider or the address said.
 - Signing in as somebody else in another tab is noticed for the nodes, but the
   name shown changes only with a reload.
 - The dev server signs in with token files. It answers `/auth/methods`, and

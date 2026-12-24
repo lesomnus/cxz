@@ -483,7 +483,8 @@ func (a *browserAuth) login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !a.mint(w, r, user) {
+	if refused := a.mint(w, r, user); refused != nil {
+		http.Error(w, refused.message, refused.status)
 		return
 	}
 	w.Header().Set("Payday-Identity", a.identityOf(user))
@@ -506,12 +507,11 @@ func (a *browserAuth) full(user hubstore.User) bool {
 }
 
 // mint gives the browser a new session in place of the one it had. When there
-// is none to give it answers why, and reports false.
-func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore.User) bool {
+// is none to give, it says why.
+func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore.User) *refusal {
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
-		http.Error(w, "session unavailable", 500)
-		return false
+		return &refusal{http.StatusInternalServerError, "session unavailable", err}
 	}
 	value := hex.EncodeToString(raw[:])
 	a.mu.Lock()
@@ -523,8 +523,7 @@ func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore
 	}
 	if a.full(user) {
 		a.mu.Unlock()
-		http.Error(w, "too many browser sessions; sign out or wait for expiry", 429)
-		return false
+		return &refusal{status: http.StatusTooManyRequests, message: "too many browser sessions; sign out or wait for expiry"}
 	}
 	if c, e := r.Cookie(cookieName); e == nil {
 		a.revoke(sha256.Sum256([]byte(c.Value)))
@@ -533,7 +532,7 @@ func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore
 	a.sessions[sha256.Sum256([]byte(value))] = browserSession{ctx: sessionCtx, cancel: cancel, user: user}
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: int(lifetime.Seconds())})
-	return true
+	return nil
 }
 
 // Browser cookies name renewable sessions. The cache instead names their

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"html"
 	"log"
 	"math/big"
 	"net"
@@ -136,6 +137,24 @@ func (f *identityFixture) begin(t *testing.T, p *fakeProvider, query string) (st
 	return "/auth/oidc/callback?code=good&state=" + url.QueryEscape(q.Get("state")), c
 }
 
+// refused checks the page a sign-in that failed ends on.
+func refused(t *testing.T, w *httptest.ResponseRecorder, code int, says string) {
+	t.Helper()
+	body := w.Body.String()
+	if w.Code != code || !strings.Contains(html.UnescapeString(body), "<p>"+says+"</p>") {
+		t.Fatalf("%d %s, want %d %q", w.Code, body, code, says)
+	}
+	if h := w.Header(); h.Get("Content-Type") != "text/html; charset=utf-8" || h.Get("Cache-Control") != "no-store" || h.Get("Content-Security-Policy") == "" {
+		t.Fatal("headers:", h)
+	}
+	if !strings.Contains(body, `<a href="/">Back to sign in</a>`) || strings.Contains(body, "<script") || strings.Contains(body, "style") {
+		t.Fatal("page:", body)
+	}
+	if setCookie(w, cookieName) != nil {
+		t.Fatal("a session was minted")
+	}
+}
+
 func (f *identityFixture) callback(path string, c *http.Cookie) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(http.MethodGet, identityOrigin+path, nil)
 	if c != nil {
@@ -209,32 +228,35 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 		cookie func(*http.Cookie) *http.Cookie
 		signer *rsa.PrivateKey
 		code   int
+		says   string
 	}{
 		{name: "allowed domain", code: 303},
 		{name: "allowed email, in another case", claims: claim("email", "bob@OTHER.example"), code: 303},
 		{name: "verified as a string", claims: claim("email_verified", "true"), code: 303},
 		{name: "several audiences and this party", claims: func(c map[string]any) { c["aud"], c["azp"] = []string{"cxz", "other"}, "cxz" }, code: 303},
 
-		{name: "bad state", path: func(p string) string { return p + "x" }, code: 400},
-		{name: "no cookie", cookie: func(*http.Cookie) *http.Cookie { return nil }, code: 400},
-		{name: "altered cookie", cookie: func(c *http.Cookie) *http.Cookie { c.Value = "A" + c.Value[1:] + "A"; return c }, code: 400},
-		{name: "code that is not the browser's", path: func(p string) string { return strings.Replace(p, "good", "bad", 1) }, code: 502},
-		{name: "refused at the provider", path: func(p string) string { return p + "&error=access_denied" }, code: 403},
-		{name: "bad nonce", claims: claim("nonce", "other"), code: 401},
-		{name: "no nonce", claims: func(c map[string]any) { delete(c, "nonce") }, code: 401},
-		{name: "wrong audience", claims: claim("aud", "other"), code: 401},
-		{name: "several audiences and no party", claims: claim("aud", []string{"cxz", "other"}), code: 401},
-		{name: "issued to another party", claims: claim("azp", "other"), code: 401},
-		{name: "wrong issuer", claims: claim("iss", "https://other.example"), code: 401},
-		{name: "expired", claims: claim("exp", time.Now().Add(-time.Hour).Unix()), code: 401},
-		{name: "another key", signer: stranger, code: 401},
-		{name: "nobody", claims: claim("sub", ""), code: 401},
-		{name: "unverified email", claims: claim("email_verified", false), code: 403},
-		{name: "unverified as a string", claims: claim("email_verified", "false"), code: 403},
-		{name: "silent about verification", claims: func(c map[string]any) { delete(c, "email_verified") }, code: 403},
-		{name: "disallowed email", claims: claim("email", "eve@other.example"), code: 403},
-		{name: "domain that only ends alike", claims: claim("email", "eve@notexample.com"), code: 403},
-		{name: "no email", claims: func(c map[string]any) { delete(c, "email") }, code: 403},
+		{name: "bad state", path: func(p string) string { return p + "x" }, code: 400, says: "This sign-in has expired or was not started in this browser. Start again from the hub."},
+		{name: "no cookie", cookie: func(*http.Cookie) *http.Cookie { return nil }, code: 400, says: "This sign-in has expired or was not started in this browser. Start again from the hub."},
+		{name: "altered cookie", cookie: func(c *http.Cookie) *http.Cookie { c.Value = "A" + c.Value[1:] + "A"; return c }, code: 400, says: "This sign-in has expired or was not started in this browser. Start again from the hub."},
+		{name: "code that is not the browser's", path: func(p string) string { return strings.Replace(p, "good", "bad", 1) }, code: 502, says: "The identity provider did not complete the sign-in."},
+		{name: "refused at the provider", path: func(p string) string {
+			return p + "&error=access_denied&error_description=%3Cb%3Echosen+by+the+provider%3C%2Fb%3E"
+		}, code: 403, says: "The identity provider refused the sign-in."},
+		{name: "bad nonce", claims: claim("nonce", "other"), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "no nonce", claims: func(c map[string]any) { delete(c, "nonce") }, code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "wrong audience", claims: claim("aud", "other"), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "several audiences and no party", claims: claim("aud", []string{"cxz", "other"}), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "issued to another party", claims: claim("azp", "other"), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "wrong issuer", claims: claim("iss", "https://other.example"), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "expired", claims: claim("exp", time.Now().Add(-time.Hour).Unix()), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "another key", signer: stranger, code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "nobody", claims: claim("sub", ""), code: 401, says: "The identity provider's answer is not valid for this hub."},
+		{name: "unverified email", claims: claim("email_verified", false), code: 403, says: "Your email address is not verified by the identity provider."},
+		{name: "unverified as a string", claims: claim("email_verified", "false"), code: 403, says: "Your email address is not verified by the identity provider."},
+		{name: "silent about verification", claims: func(c map[string]any) { delete(c, "email_verified") }, code: 403, says: "The identity provider did not state that your email address is verified."},
+		{name: "disallowed email", claims: claim("email", "eve@other.example"), code: 403, says: "This account may not sign in to this hub."},
+		{name: "domain that only ends alike", claims: claim("email", "eve@notexample.com"), code: 403, says: "This account may not sign in to this hub."},
+		{name: "no email", claims: func(c map[string]any) { delete(c, "email") }, code: 403, says: "This account may not sign in to this hub."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p.mu.Lock()
@@ -254,8 +276,11 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 			if minted := setCookie(w, cookieName) != nil; minted != (tc.code == 303) {
 				t.Fatalf("session minted: %v", minted)
 			}
-			if tc.code != 303 && !strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") {
-				t.Fatal("not a plain page:", w.Header())
+			if tc.code != 303 {
+				refused(t, w, tc.code, tc.says)
+			}
+			if body := w.Body.String(); strings.Contains(body, "access_denied") || strings.Contains(body, "chosen by") {
+				t.Fatal("the page repeats the address:", body)
 			}
 		})
 	}
@@ -315,9 +340,7 @@ func TestOIDCProviderThatIsDownAtStartup(t *testing.T) {
 	address := p.server.Listener.Addr().String()
 	p.server.Listener.Close()
 	f := newIdentityFixture(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir())
-	if w := f.get("/auth/oidc/login", ""); w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "identity provider") {
-		t.Fatalf("%d %s", w.Code, w.Body)
-	}
+	refused(t, f.get("/auth/oidc/login", ""), http.StatusServiceUnavailable, "The identity provider cannot be reached. Try again shortly.")
 	if f.token(t) == "" {
 		t.Fatal("the token no longer signs in")
 	}
@@ -336,6 +359,22 @@ func TestOIDCProviderThatIsDownAtStartup(t *testing.T) {
 			t.Fatalf("%d %s", w.Code, w.Body)
 		}
 	}
+}
+
+// What fails after the provider agreed is still a page with a way back.
+func TestOIDCSignInTheHubCannotFinish(t *testing.T) {
+	p := newFakeProvider(t)
+	p.server.Start()
+	f := newIdentityFixture(t, Identity{OIDC: p.config()}, t.TempDir())
+	for range maxUserSessions {
+		f.person(t, p, "alice", "alice@example.com")
+	}
+	path, cookie := f.begin(t, p, "")
+	refused(t, f.callback(path, cookie), http.StatusTooManyRequests, "too many browser sessions; sign out or wait for expiry")
+
+	path, cookie = f.begin(t, p, "")
+	f.stop()
+	refused(t, f.callback(path, cookie), http.StatusServiceUnavailable, "sign-in unavailable")
 }
 
 func TestOIDCReturnsOnlyToAPageOfThisOrigin(t *testing.T) {

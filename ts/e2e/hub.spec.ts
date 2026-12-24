@@ -243,19 +243,24 @@ test("a hub offers its provider first and keeps the address", async ({
   await expect(page.getByLabel("Administrator token")).toBeFocused();
   expect(hub.installation).toEqual([]);
 
-  // A refusal is a plain page of the hub's, and going back is another try.
+  // A refusal is a page of the hub's, and leads back to another try.
   await page.route("**/auth/oidc/login?*", (route) =>
     route.fulfill({
       status: 403,
-      contentType: "text/plain",
-      body: "This account may not sign in.",
+      contentType: "text/html; charset=utf-8",
+      body: '<p>This account may not sign in to this hub.</p><a href="/">Back to sign in</a>',
     }),
   );
   await sso.click();
-  await expect(page.getByText("This account may not sign in.")).toBeVisible();
+  await expect(
+    page.getByText("This account may not sign in to this hub."),
+  ).toBeVisible();
   await page.goBack();
   await expect(sso).toBeVisible();
   await expect(page).toHaveURL(/\/project\?conn=/);
+  await sso.click();
+  await page.getByRole("link", { name: "Back to sign in" }).click();
+  await expect(sso).toBeVisible();
 
   // Back from the provider, the page loads with a session and without a reload
   // of anything it knew before.
@@ -294,6 +299,7 @@ test("the token signs in an administrator, whose list is asked for again", async
   const connections = page.locator(".connection-list tbody tr");
   await expect(connections).toHaveCount(1);
   await expect(connections).toContainText("origin");
+  await expect(connections).toContainText("served this page");
   await expect(page.getByText("No nodes yet.")).toBeVisible();
   const everyone = page.getByRole("table", { name: "Everyone's nodes" });
   await expect(everyone.getByRole("row", { name: /box/ })).toContainText(
@@ -395,6 +401,8 @@ test("a second node joins without disturbing the first, is rotated and removed",
   second.state = "attached";
   second.joined = 7;
   await expect(connections).toHaveCount(2);
+  await expect(connections.nth(1)).toContainText("through this hub");
+  await expect(connections.nth(1)).not.toContainText("served this page");
 
   await controls(page, "second").click();
   await page.getByRole("menuitem", { name: "New join token" }).click();

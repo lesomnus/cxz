@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"log"
 	"net/http"
 	"net/url"
@@ -144,13 +145,13 @@ func (o *oidcLogin) login(w http.ResponseWriter, r *http.Request) {
 	provider, err := o.discover(r.Context())
 	if err != nil {
 		w.Header().Set("Retry-After", "5")
-		http.Error(w, "The identity provider cannot be reached. Try again shortly.", http.StatusServiceUnavailable)
+		signInRefused(w, http.StatusServiceUnavailable, "The identity provider cannot be reached. Try again shortly.")
 		return
 	}
 	flow := oidcFlow{State: rand.Text(), Nonce: rand.Text(), Verifier: oauth2.GenerateVerifier(), Return: returnPath(r.URL.Query().Get("return")), Expires: time.Now().Add(oidcLifetime)}
 	plain, err := json.Marshal(flow)
 	if err != nil {
-		http.Error(w, "sign-in unavailable", http.StatusInternalServerError)
+		signInRefused(w, http.StatusInternalServerError, "sign-in unavailable")
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: oidcCookieName, Value: base64.RawURLEncoding.EncodeToString(o.seal.Seal(nil, nil, plain, []byte(oidcCookieName))), Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: int(oidcLifetime.Seconds())})
@@ -181,6 +182,34 @@ type refusal struct {
 	status  int
 	message string
 	cause   error
+}
+
+// refusalPage needs nothing but itself, so it is within the gateway's
+// Content-Security-Policy whatever that allows.
+var refusalPage = template.Must(template.New("refusal").Parse(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<title>cxz</title>
+</head>
+<body>
+<h1>Not signed in</h1>
+<p>{{.}}</p>
+<p><a href="/">Back to sign in</a></p>
+</body>
+</html>
+`))
+
+// signInRefused answers a navigation, so it leaves a way back. The message is
+// always the hub's own words: what the provider or the address said goes to the
+// log at most.
+func signInRefused(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = refusalPage.Execute(w, message)
 }
 
 // finish exchanges the code and verifies who the provider says this is.
@@ -266,23 +295,24 @@ func (a *browserAuth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: oidcCookieName, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
 	flow, ok := o.flow(r)
 	if !ok {
-		http.Error(w, "This sign-in has expired or was not started in this browser. Start again from the hub.", http.StatusBadRequest)
+		signInRefused(w, http.StatusBadRequest, "This sign-in has expired or was not started in this browser. Start again from the hub.")
 		return
 	}
 	claim, refused := o.finish(r, flow)
 	if refused != nil {
 		log.Printf("cxz web: OIDC sign-in: %q", refused.cause)
-		http.Error(w, refused.message, refused.status)
+		signInRefused(w, refused.status, refused.message)
 		return
 	}
 	claim.Admin = listed(a.members.config.Admins, claim.Email)
 	user, err := a.members.store.SignIn(r.Context(), claim)
 	if err != nil {
 		log.Printf("cxz web: %v", err)
-		http.Error(w, "sign-in unavailable", http.StatusServiceUnavailable)
+		signInRefused(w, http.StatusServiceUnavailable, "sign-in unavailable")
 		return
 	}
-	if !a.mint(w, r, user) {
+	if refused = a.mint(w, r, user); refused != nil {
+		signInRefused(w, refused.status, refused.message)
 		return
 	}
 	// The browser is still on a navigation another site began, so it does not
