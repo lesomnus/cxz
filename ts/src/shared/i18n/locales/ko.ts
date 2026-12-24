@@ -1159,6 +1159,40 @@ export const messages = {
     "프로젝트 런타임 정보를 확인하려면 연결된 매니저를 업데이트하세요.",
   "Workspace path": "워크스페이스 경로",
   "Display name": "표시 이름",
+  "Effective configuration": "적용된 구성",
+  "Change configuration": "구성 변경",
+  "Found automatically": "자동으로 찾음",
+  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
+    "Kubernetes 프로젝트를 추가할 때 정해집니다. 여기서 바꾸거나 볼 수 없습니다.",
+  "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
+    "cxz가 이 프로젝트의 컨테이너를 마지막으로 만들 때 기록한 구성입니다. 그 뒤에 프로젝트 파일, Compose override, 기본 템플릿을 수정한 내용은 컨테이너를 다시 만들 때 적용됩니다.",
+  "There is nothing to show until the project has been started once.":
+    "프로젝트를 한 번 시작하기 전에는 표시할 구성이 없습니다.",
+  "This container was built from the installation's default template.":
+    "이 컨테이너는 설치의 기본 템플릿으로 만들어졌습니다.",
+  "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.":
+    "프로젝트에서 사용할 구성 파일을 하나로 정하지 못했습니다. 구성 파일이 여러 개인데 선택하지 않은 경우가 아니라면 설치의 기본 템플릿을 사용합니다.",
+  "Files in the workspace": "워크스페이스의 파일",
+  "Choose a file": "파일 선택",
+  "Looking for devcontainer files…": "devcontainer 파일을 찾는 중…",
+  "Files can be listed only while the project is running. Enter a path relative to the workspace.":
+    "파일 목록은 프로젝트가 실행 중일 때만 볼 수 있습니다. 워크스페이스 기준 상대 경로를 입력하세요.",
+  "The workspace could not be listed. Enter a path relative to the workspace.":
+    "워크스페이스의 파일 목록을 가져오지 못했습니다. 워크스페이스 기준 상대 경로를 입력하세요.",
+  "The path is relative to the workspace.":
+    "워크스페이스 기준 상대 경로입니다.",
+  "Enter the path of a devcontainer.json file.":
+    "devcontainer.json 파일의 경로를 입력하세요.",
+  "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.":
+    "컨테이너를 삭제하고 이 파일로 새로 만듭니다. 몇 분 걸릴 수 있습니다. 프로젝트가 시작되고 모든 세션은 중지됩니다. 끝날 때까지 이 페이지를 열어 두세요.",
+  "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
+    "사라지는 것: 실행 중인 작업과 직접 설치한 패키지처럼 컨테이너 안에만 기록된 모든 내용. 유지되는 것: 워크스페이스, 세션, 대화 기록, 볼륨.",
+  "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
+    "이전 컨테이너는 삭제되었습니다. 여기서 그만두면 프로젝트를 시작할 때까지 중지된 상태로 남습니다.",
+  "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
+    "이 프로젝트에는 컨테이너가 없습니다. 이 파일로 컨테이너를 만들고 프로젝트를 시작합니다. 몇 분 걸릴 수 있으니 끝날 때까지 이 페이지를 열어 두세요.",
+  "Start with this file": "이 파일로 시작",
+  "Recreate container": "컨테이너 다시 만들기",
   "Devcontainer configuration": "Devcontainer 설정",
   "Kubernetes settings": "Kubernetes 설정",
   "Kubernetes project YAML": "Kubernetes 프로젝트 YAML",

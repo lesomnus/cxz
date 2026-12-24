@@ -24,6 +24,8 @@ filesystems that support directory exchange.
 If the host save succeeds but Manager publication fails, the editor displays the
 partial result and offers Retry. Saving does not recreate running containers.
 See [Compose override and default templates](docker.md) for scope and application.
+What a project's container was built with is on its
+[project page](web.md#a-projects-devcontainer-configuration).
 
 **Logs** is a separate settings topic at `/setting/logs` for browser diagnostics,
 filters, JSONL download and deletion. Its rotating OPFS data is separate from

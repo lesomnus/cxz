@@ -38,6 +38,7 @@ import {
   type ProjectField,
 } from "./project-edit";
 import { ProjectActions } from "./project-actions";
+import { ProjectConfiguration } from "./project-configuration-fields";
 import { ProjectAdd } from "./project-add";
 import { ProjectTable } from "./project-table";
 import { starting } from "./project-state";
@@ -412,6 +413,18 @@ function ProjectDashboard({
                   label: t("Container ID"),
                   value: p.status?.containerId,
                   identifier: true,
+                },
+                {
+                  label: t("Devcontainer configuration"),
+                  fullWidth: true,
+                  value: (
+                    <ProjectConfiguration
+                      c={c}
+                      project={p}
+                      updated={saved}
+                      refresh={refreshProject}
+                    />
+                  ),
                 },
                 {
                   label: t("Created"),

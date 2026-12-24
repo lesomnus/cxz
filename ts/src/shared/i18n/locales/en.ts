@@ -1160,6 +1160,40 @@ export const messages = {
     "Update the connected manager to report its project runtime.",
   "Workspace path": "Workspace path",
   "Display name": "Display name",
+  "Effective configuration": "Effective configuration",
+  "Change configuration": "Change configuration",
+  "Found automatically": "Found automatically",
+  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
+    "Set when a Kubernetes project is added. It cannot be changed or shown here.",
+  "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
+    "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.",
+  "There is nothing to show until the project has been started once.":
+    "There is nothing to show until the project has been started once.",
+  "This container was built from the installation's default template.":
+    "This container was built from the installation's default template.",
+  "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.":
+    "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.",
+  "Files in the workspace": "Files in the workspace",
+  "Choose a file": "Choose a file",
+  "Looking for devcontainer files…": "Looking for devcontainer files…",
+  "Files can be listed only while the project is running. Enter a path relative to the workspace.":
+    "Files can be listed only while the project is running. Enter a path relative to the workspace.",
+  "The workspace could not be listed. Enter a path relative to the workspace.":
+    "The workspace could not be listed. Enter a path relative to the workspace.",
+  "The path is relative to the workspace.":
+    "The path is relative to the workspace.",
+  "Enter the path of a devcontainer.json file.":
+    "Enter the path of a devcontainer.json file.",
+  "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.":
+    "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.",
+  "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
+    "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.",
+  "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
+    "The previous container has been removed. If you stop here, the project stays stopped until you start it.",
+  "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
+    "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.",
+  "Start with this file": "Start with this file",
+  "Recreate container": "Recreate container",
   "Devcontainer configuration": "Devcontainer configuration",
   "Kubernetes settings": "Kubernetes settings",
   "Kubernetes project YAML": "Kubernetes project YAML",

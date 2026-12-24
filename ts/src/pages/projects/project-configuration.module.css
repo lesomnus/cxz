@@ -1,0 +1,38 @@
+.field,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space);
+  min-width: 0;
+}
+.field {
+  flex: 1;
+  justify-content: space-between;
+}
+.path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.note {
+  color: var(--ui-muted);
+}
+.dialog {
+  inline-size: min(60rem, calc(100vw - 4 * var(--ui-space)));
+}
+.body {
+  display: grid;
+  gap: var(--ui-space);
+  padding: var(--ui-space);
+  min-inline-size: 0;
+}
+.body p {
+  margin: 0;
+}
+.editor {
+  block-size: min(48dvh, 32rem);
+  min-inline-size: 0;
+}
+.editor > div {
+  block-size: 100%;
+}

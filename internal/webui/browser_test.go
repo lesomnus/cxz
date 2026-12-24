@@ -22,6 +22,7 @@ import (
 	"github.com/lesomnus/cxz/internal/assets"
 	"github.com/lesomnus/cxz/internal/attachmenthttp"
 	"github.com/lesomnus/cxz/internal/configeditor"
+	"github.com/lesomnus/cxz/internal/configtrust"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/editor"
 	"github.com/lesomnus/cxz/internal/hubstore"
@@ -35,6 +36,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Opt-in fixture for Playwright: no Docker, credentials or paid agents.
@@ -183,14 +185,86 @@ func (fixtureAccounts) List(context.Context, *resource.AccountListRequest) (*res
 	return &resource.AccountListResponse{}, nil
 }
 
+// RenderDevcontainer answers as the manager does for a Compose devcontainer.
+func (fixtureInstallation) RenderDevcontainer(_ context.Context, r *resource.RenderDevcontainerRequest) (*resource.RenderDevcontainerReply, error) {
+	if r.GetHandle() != projectid.String(fixtureProject.GetId()) {
+		return nil, status.Error(codes.NotFound, "project not found: "+r.GetHandle())
+	}
+	file := func(name, source, role, data string) *resource.RenderedFile {
+		return resource.RenderedFile_builder{Name: &name, Source: &source, Role: &role, Data: []byte(data)}.Build()
+	}
+	return resource.RenderDevcontainerReply_builder{Files: []*resource.RenderedFile{
+		file("devcontainer.json", "/state/projects/project/devcontainer.json", "what cxz passed to the devcontainer CLI", "{\"service\": \"dev\"}\n"),
+		file("compose/01-docker-compose.yaml", "/state/projects/project/templates/0/docker-compose.yaml", "a Compose file from the project's devcontainer", "services:\n  dev:\n    image: fixture\n"),
+		file("compose/resolved.yaml", "docker compose config", "the merge of the files above", "services:\n  dev:\n    image: fixture-merged\n"),
+	}}.Build(), nil
+}
+
 type fixtureProjects struct {
 	resource.UnimplementedProjectServiceServer
 	probe string
+	mu    sync.Mutex
+	// What Start and Remove changed about fixtureProject.
+	changed *resource.Project
 }
 
-func (*fixtureProjects) Paths(_ *resource.ProjectPathsRequest, s grpc.ServerStreamingServer[resource.ProjectPathsReply]) error {
-	name := "README.md"
-	return s.Send(resource.ProjectPathsReply_builder{Entries: []*resource.ProjectPathEntry{resource.ProjectPathEntry_builder{Name: &name}.Build()}}.Build())
+func (p *fixtureProjects) current() *resource.Project {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.changed == nil {
+		return fixtureProject
+	}
+	return p.changed
+}
+
+func (p *fixtureProjects) change(edit func(*resource.Project)) *resource.Project {
+	next := proto.Clone(p.current()).(*resource.Project)
+	edit(next)
+	next.SetDateUpdated(timestamppb.Now())
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.changed = next
+	return next
+}
+
+func (p *fixtureProjects) Remove(context.Context, *resource.ProjectControl) (*resource.Project, error) {
+	return p.change(func(v *resource.Project) {
+		v.GetStatus().SetContainerState(resource.ContainerState_CONTAINER_STATE_ABSENT)
+	}), nil
+}
+
+// Start refuses as the manager does: a changed configuration while there is a
+// container, and one that asks for something dangerous until it is trusted.
+func (p *fixtureProjects) Start(_ context.Context, r *resource.ProjectStartRequest) (*resource.Project, error) {
+	current := p.current()
+	if r.GetConfig() != "" && r.GetConfig() != current.GetConfig() && current.GetStatus().GetContainerState() != resource.ContainerState_CONTAINER_STATE_ABSENT {
+		return nil, status.Error(codes.FailedPrecondition, "configuration changed since this container was created; recreate the project to apply it")
+	}
+	if strings.Contains(r.GetConfig(), "privileged") && !r.GetTrustConfig() {
+		return nil, &configtrust.Required{Findings: []string{`  - "/privileged": privileged container requested`}}
+	}
+	return p.change(func(v *resource.Project) {
+		if r.GetConfig() != "" {
+			v.SetConfig(r.GetConfig())
+		}
+		v.GetStatus().SetContainerState(resource.ContainerState_CONTAINER_STATE_RUNNING)
+	}), nil
+}
+
+func (*fixtureProjects) Paths(r *resource.ProjectPathsRequest, s grpc.ServerStreamingServer[resource.ProjectPathsReply]) error {
+	entry := func(name string, directory bool) *resource.ProjectPathEntry {
+		return resource.ProjectPathEntry_builder{Name: &name, Directory: &directory}.Build()
+	}
+	entries := []*resource.ProjectPathEntry{entry("README.md", false)}
+	switch r.GetPath() {
+	case "/workspace/":
+		entries = append(entries, entry(".devcontainer", true))
+	case "/workspace/.devcontainer/":
+		entries = []*resource.ProjectPathEntry{entry("devcontainer.json", false), entry("privileged", true)}
+	case "/workspace/.devcontainer/privileged/":
+		entries = []*resource.ProjectPathEntry{entry("devcontainer.json", false)}
+	}
+	return s.Send(resource.ProjectPathsReply_builder{Entries: entries}.Build())
 }
 func (*fixtureProjects) Download(r *resource.ProjectDownloadRequest, s grpc.ServerStreamingServer[resource.ProjectDownloadReply]) error {
 	data := []byte("# Fixture workspace\n\nA readonly file preview.\n")
@@ -275,14 +349,15 @@ func (p *fixtureProjects) EditorTunnel(stream grpc.BidiStreamingServer[resource.
 	}
 }
 
-func (*fixtureProjects) List(context.Context, *resource.ProjectListRequest) (*resource.ProjectListResponse, error) {
-	return resource.ProjectListResponse_builder{Items: []*resource.Project{fixtureProject}}.Build(), nil
+func (p *fixtureProjects) List(context.Context, *resource.ProjectListRequest) (*resource.ProjectListResponse, error) {
+	return resource.ProjectListResponse_builder{Items: []*resource.Project{p.current()}}.Build(), nil
 }
-func (*fixtureProjects) Get(context.Context, *resource.ProjectGetRequest) (*resource.Project, error) {
-	return fixtureProject, nil
+func (p *fixtureProjects) Get(context.Context, *resource.ProjectGetRequest) (*resource.Project, error) {
+	return p.current(), nil
 }
-func (*fixtureProjects) Watch(_ *resource.ProjectWatchRequest, s grpc.ServerStreamingServer[resource.ProjectWatchResponse]) error {
-	if err := s.Send(resource.ProjectWatchResponse_builder{Items: []*resource.ProjectWatchItem{resource.ProjectWatchItem_builder{Id: fixtureProject.GetId(), Value: fixtureProject}.Build()}}.Build()); err != nil {
+func (p *fixtureProjects) Watch(_ *resource.ProjectWatchRequest, s grpc.ServerStreamingServer[resource.ProjectWatchResponse]) error {
+	project := p.current()
+	if err := s.Send(resource.ProjectWatchResponse_builder{Items: []*resource.ProjectWatchItem{resource.ProjectWatchItem_builder{Id: project.GetId(), Value: project}.Build()}}.Build()); err != nil {
 		return err
 	}
 	<-s.Context().Done()

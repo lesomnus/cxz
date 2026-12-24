@@ -37,6 +37,10 @@ authentication store, search index, or memory library.
   **Permissions** in the same menu shows the session's saved approval policy and
   changes it between Ask and Full control, like the TUI's `/permission`. See
   [permission modes](approvals.md#permission-modes).
+- **Projects**: the project page shows the
+  [devcontainer configuration in effect](web.md#a-projects-devcontainer-configuration)
+  and changes the file a project uses, recreating its container after
+  confirmation and the trust question.
 - **Accounts**: register isolated Codex or Claude authentication profiles and log
   in to a central Codex account. Claude credentials belong to each session.
   The panel shows agent logo, display name and alias. Its add button opens a
@@ -105,7 +109,7 @@ card or force a scroll jump.
 ## Remaining TUI-only interfaces
 
 - An installation-wide default model. The web's is kept in each browser.
-- Docker/devcontainer registration, history retention and version
+- The shared Docker engine, history retention and version
   maintenance settings.
 - Session/Manager logs and debug recording.
 - MCP requested-schema forms and their dedicated accept/decline/cancel workflow.

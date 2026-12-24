@@ -759,11 +759,48 @@ the agent again. That needs an idle session. The menu closes when the new catalo
 arrives; a refusal or an agent that does not answer within 20 seconds is
 reported beside the row, and the earlier choices stay.
 
+## A project's devcontainer configuration
+
+The project page's **Devcontainer configuration** shows the file the project was
+given, or **Found automatically** when the manager looks for one by itself, and
+has two actions. They need a Docker installation.
+
+**Effective configuration** is the web's `cxz devcontainer render`: what cxz
+handed the devcontainer CLI, each Compose file in merge order and the merged
+result, read-only. It is what was written when the container was last built, so
+a project that has never been started has none. When the container's Compose
+file came from the installation's [default template](docker.md#the-default-devcontainer),
+the view says so. A template without Compose leaves no such trace; then the view
+only says that no single file of the project's own was found.
+
+**Change configuration** picks another file. A container keeps the
+configuration it was made with, so the change is a Remove followed by a Start
+with the new file. The dialog says what that costs: sessions stop and whatever
+was written only inside the container is gone; the workspace, sessions, history
+and volumes stay. A configuration that asks for access beyond its container
+stops at the usual trust question. By then the old container is already
+removed. Canceling there leaves the project stopped with the file it had.
+
+While the project is running, the dialog lists the devcontainer files it finds
+in the workspace folder of the container. Otherwise, or when that folder is not
+the workspace's root, type the path relative to the workspace. A chosen file
+cannot be cleared again: the manager reads an empty choice as "keep the current
+one". The files themselves are edited in the workspace.
+
+The page does not say which projects use the default template or need to be
+recreated. The manager records a digest of the configuration a container was
+built from, but no RPC reports it.
+
+A Kubernetes project has [settings](kubernetes.md#devcontainer-settings) instead
+of a file. They are set when the project is added and no RPC changes or returns
+them, so the page offers neither action.
+
 ## Current support
 
 | Area | Web support |
 | --- | --- |
 | Projects and sessions | Shared inventories and watches, creating/opening sessions, client-side visibility filters, editable titles and aliases |
+| Project configuration | [Effective configuration](#a-projects-devcontainer-configuration) and changing the devcontainer file with a confirmed container recreation, on Docker |
 | Accounts | Profile registration, central Codex login, isolated Claude session login and helper login |
 | Search | Indexed server search, project/date filters in an attached panel below the search bar, match filters, result paging and event navigation |
 | Shared memory | Project library, revision-checked documents, snapshots, forks, merge, import, rename and trash controls |
