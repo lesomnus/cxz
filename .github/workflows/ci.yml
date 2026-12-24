@@ -125,6 +125,7 @@ jobs:
       - run: npm run --prefix ts test:performance
       - run: npm run --prefix ts test:browser
       - run: npm run --prefix ts test:browser:plaintext
+      - run: npm run --prefix ts test:browser:hub
       # The dev server, which until now nothing ran. The one thing it does
       # differently is resolve the nox submodule as source, and that is the one
       # thing that broke. See cxz#232.
