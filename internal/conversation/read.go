@@ -101,11 +101,18 @@ func (s *Store) readEvents(ctx context.Context, v Session) ([]core.Event, []unre
 	return s.readLegacyJournal(ctx, root, dir, v.RuntimeID)
 }
 
+// errNoHistory is a known session with neither a conversation store nor a
+// journal. That is ordinary for one that never started, so a query answers it
+// as empty, but says so: it is not the same as a history with no match.
+var errNoHistory = errors.New("no conversation history")
+
+const noHistoryMessage = "No conversation store or journal exists for this session, so nothing was searched. This is expected if it never started."
+
 // A legacy journal may end in a partial batch. Only committed lines are read.
 func (s *Store) readLegacyJournal(ctx context.Context, root *os.Root, dir, session string) ([]core.Event, []unreadable, error) {
 	f, err := root.Open(filepath.Join(dir, "events.jsonl"))
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil, nil
+		return nil, nil, errNoHistory
 	}
 	if err != nil {
 		return nil, nil, err
@@ -262,10 +269,13 @@ func (s *Store) Lookup(ctx context.Context, handle string) (Reply, error) {
 		return Reply{}, err
 	}
 	events, skipped, err := s.readEvents(ctx, v)
-	if err != nil {
+	if err != nil && !errors.Is(err, errNoHistory) {
 		return Reply{}, err
 	}
 	r := details(v, events, skipped, s.now())
+	if err != nil {
+		r.Message = noHistoryMessage
+	}
 	noteUnreadable(&r, skipped)
 	return r, nil
 }
@@ -468,10 +478,13 @@ func (s *Store) run(ctx context.Context, q Query, search bool) (Reply, error) {
 	}
 	q.Session = v.ID
 	events, skipped, err := s.readEvents(ctx, v)
-	if err != nil {
+	if err != nil && !errors.Is(err, errNoHistory) {
 		return Reply{}, err
 	}
 	r := details(v, events, skipped, now)
+	if err != nil {
+		r.Message = noHistoryMessage
+	}
 	r.View = q.View
 	r.Since = q.Since
 	r.Until = q.Until
