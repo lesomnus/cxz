@@ -294,7 +294,7 @@ func (a *browserAuth) listSkills(w http.ResponseWriter, r *http.Request, user hu
 			continue
 		}
 		report, attached := a.hub.skills.report(node.ID)
-		host := skillHostView{ID: node.ID, Name: node.Name, Attached: attached, Outdated: report.outdated, Error: report.err, Local: []localSkillView{}}
+		host := skillHostView{ID: node.ID, Name: node.Name(), Attached: attached, Outdated: report.outdated, Error: report.err, Local: []localSkillView{}}
 		for _, v := range report.holds {
 			if !names[v.GetName()] && held[node.ID][v.GetName()] {
 				host.Local = append(host.Local, localSkillView{v.GetName(), v.GetDesc(), v.GetEnabled()})

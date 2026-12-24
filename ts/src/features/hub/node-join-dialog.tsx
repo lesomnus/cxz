@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import {
   Button,
   Dialog,
@@ -7,10 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
   Form,
-  FormField,
 } from "@lesomnus/nox";
 import {
-  connectionName,
   type HubNode,
   type HubNodes,
   joinCommands,
@@ -22,6 +20,7 @@ import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
+import { NodeNameField, nodeNameProblem } from "./node-name-field";
 import styles from "./hub.module.css";
 
 /**
@@ -50,7 +49,6 @@ export function NodeJoinDialog({
   close: () => void;
 }) {
   useLocale();
-  const id = useId();
   const dialog = useDialogClose(close);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -68,12 +66,9 @@ export function NodeJoinDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (!node && !connectionName.test(name)) {
-      setError(
-        t(
-          "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.",
-        ),
-      );
+    const problem = node ? "" : nodeNameProblem(name);
+    if (problem) {
+      setError(problem);
       return;
     }
     setBusy(true);
@@ -121,29 +116,14 @@ export function NodeJoinDialog({
               </p>
             ) : (
               <Form as="fieldset" columns={1} aria-label={t("Add node")}>
-                <FormField label={t("Name")} htmlFor={`${id}-name`}>
-                  <input
-                    id={`${id}-name`}
-                    value={name}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={40}
-                    placeholder="my-machine"
-                    aria-describedby={`${id}-rule`}
-                    aria-invalid={!!error || undefined}
-                    autoFocus
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setError("");
-                    }}
-                  />
-                </FormField>
-                <small id={`${id}-rule`} className={styles.hint}>
-                  {t(
-                    "Lowercase letters, digits and hyphens. It cannot be changed later.",
-                  )}
-                </small>
+                <NodeNameField
+                  value={name}
+                  invalid={!!error}
+                  change={(name) => {
+                    setName(name);
+                    setError("");
+                  }}
+                />
               </Form>
             )}
             {error && <ErrorNotice error={error} local />}

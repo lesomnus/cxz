@@ -212,7 +212,8 @@ func signInRefused(w http.ResponseWriter, status int, message string) {
 	_ = refusalPage.Execute(w, message)
 }
 
-// finish exchanges the code and verifies who the provider says this is.
+// finish exchanges the code and verifies who the provider says this is. When it
+// is verified and refused nevertheless, both are answered.
 func (o *oidcLogin) finish(r *http.Request, flow oidcFlow) (hubstore.SignIn, *refusal) {
 	var none hubstore.SignIn
 	q := r.URL.Query()
@@ -258,19 +259,39 @@ func (o *oidcLogin) finish(r *http.Request, flow oidcFlow) (hubstore.SignIn, *re
 	if id.Subject == "" {
 		return invalid(errors.New("no subject"))
 	}
+	// Some providers write the claim as a string.
+	verified := hubstore.EmailUnverified
+	switch v := claims.Verified; v {
+	case true, "true":
+		verified = hubstore.EmailVerified
+	case nil:
+		verified = hubstore.EmailUnstated
+	}
+	return hubstore.SignIn{Issuer: id.Issuer, Subject: id.Subject, Email: claims.Email, Name: claims.Name, EmailVerified: verified}, o.refuses(claims.Email, verified)
+}
+
+// refuses is what a sign-in has to pass besides its ID token being valid. It
+// goes by two claims alone, so that it can also be asked of somebody who is not
+// signing in; see [members.refuses]. Those of whom it is not known whether their
+// address was verified passed when it was.
+func (o *oidcLogin) refuses(email string, verified hubstore.Verification) *refusal {
 	// Rights go by email, and a provider that is silent about it may pass on an
-	// address nobody proved. Some providers write the claim as a string.
-	switch v := claims.Verified; {
-	case v == true || v == "true":
-	case v != nil:
-		return none, &refusal{http.StatusForbidden, "Your email address is not verified by the identity provider.", errors.New("email_verified is not true")}
-	case !o.config.AcceptUnverifiedEmail:
-		return none, &refusal{http.StatusForbidden, "The identity provider did not state that your email address is verified.", errors.New("no email_verified claim; identity.oidc.accept_unverified_email accepts this provider's addresses without it")}
+	// address nobody proved.
+	switch {
+	case verified == hubstore.EmailUnverified:
+		return &refusal{http.StatusForbidden, "Your email address is not verified by the identity provider.", errors.New("email_verified is not true")}
+	case verified == hubstore.EmailUnstated && !o.config.AcceptUnverifiedEmail:
+		return &refusal{http.StatusForbidden, "The identity provider did not state that your email address is verified.", errors.New("no email_verified claim; identity.oidc.accept_unverified_email accepts this provider's addresses without it")}
+	case !o.admits(email):
+		return &refusal{http.StatusForbidden, "This account may not sign in to this hub.", errors.New("not in allowed_emails or allowed_domains")}
 	}
-	if !o.admits(claims.Email) {
-		return none, &refusal{http.StatusForbidden, "This account may not sign in to this hub.", errors.New("not an allowed account")}
-	}
-	return hubstore.SignIn{Issuer: id.Issuer, Subject: id.Subject, Email: claims.Email, Name: claims.Name}, nil
+	return nil
+}
+
+// issues reports an issuer whose ID tokens are taken here. Google's may leave
+// out the scheme, which go-oidc accepts of it alone.
+func (o *oidcLogin) issues(issuer string) bool {
+	return issuer == o.config.Issuer || (o.config.Issuer == "https://accounts.google.com" && issuer == "accounts.google.com")
 }
 
 func (o *oidcLogin) admits(email string) bool {
@@ -301,17 +322,14 @@ func (a *browserAuth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	claim, refused := o.finish(r, flow)
 	if refused != nil {
 		log.Printf("cxz web: OIDC sign-in: %q", refused.cause)
+		if claim.Subject != "" {
+			a.turnAway(r, claim)
+		}
 		signInRefused(w, refused.status, refused.message)
 		return
 	}
 	claim.Admin = listed(a.members.config.Admins, claim.Email)
-	user, err := a.members.store.SignIn(r.Context(), claim)
-	if err != nil {
-		log.Printf("cxz web: %v", err)
-		signInRefused(w, http.StatusServiceUnavailable, "sign-in unavailable")
-		return
-	}
-	if refused = a.mint(w, r, user); refused != nil {
+	if _, refused = a.signIn(w, r, claim); refused != nil {
 		signInRefused(w, refused.status, refused.message)
 		return
 	}

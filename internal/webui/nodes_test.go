@@ -37,11 +37,19 @@ func newNodesFixture(t *testing.T) *nodesFixture {
 	t.Helper()
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := &nodesFixture{identityFixture: newIdentityFixture(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir()), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
+	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir())
+	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
+	return f
+}
+
+// startNodesHub runs a hub on what is in dir, for as long as the test or until it
+// is stopped.
+func startNodesHub(t *testing.T, identity Identity, dir string) *nodesFixture {
+	t.Helper()
+	f := &nodesFixture{identityFixture: newIdentityFixture(t, identity, dir), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
 	server := httptest.NewServer(f.handler)
 	t.Cleanup(server.Close)
 	f.url, _ = url.Parse(server.URL)
-	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
 	return f
 }
 
@@ -49,7 +57,7 @@ type createdNode struct {
 	ID, Name, State string
 	Token           string    `json:"join_token"`
 	Expires         time.Time `json:"expires"`
-	Owner           *struct{ ID, Email string }
+	Owner           *struct{ ID, Email, Name string }
 }
 
 func (f *nodesFixture) create(t *testing.T, session, name string) createdNode {
@@ -317,6 +325,174 @@ func TestRemovingANodeEndsItsAttachment(t *testing.T) {
 	}
 }
 
+func (f *nodesFixture) rename(t *testing.T, session, id, name string) {
+	t.Helper()
+	w := f.ask(http.MethodPatch, "/hub/nodes/"+id, `{"name":"`+name+`"}`, session)
+	var v createdNode
+	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || w.Code != http.StatusOK || v.ID != id || v.Name != name || v.Token != "" {
+		t.Fatalf("rename to %s: %d %s", name, w.Code, w.Body)
+	}
+}
+
+// A name is only what its owner calls a node. What is under way over its
+// attachment does not notice.
+func TestRenamingANodeInterruptsNothing(t *testing.T) {
+	f := newNodesFixture(t)
+	node := f.create(t, f.alice, "box")
+	credential := f.join(t, node.Token).Token
+	entered, release := make(chan struct{}), make(chan struct{})
+	attachGateway(t, f.url, "box", credential, nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.Contains(r.URL.Path, "SkillService"):
+			http.NotFound(w, r)
+		case strings.HasSuffix(r.URL.Path, "/Get"):
+			close(entered)
+			<-release
+			_, _ = io.WriteString(w, "finished")
+		default:
+			_, _ = io.WriteString(w, "answered")
+		}
+	}))
+	f.waitState(t, f.alice, node.ID, "attached")
+	before, err := f.auth(t).NodeByCredential(t.Context(), credential)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	answered := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		answered <- f.ask(http.MethodPost, "/c/@box/cxz.SessionService/Get", "{}", f.alice, "Connect-Protocol-Version", "1")
+	}()
+	<-entered
+	f.rename(t, f.alice, node.ID, "laptop")
+	select {
+	case w := <-answered:
+		t.Fatalf("the rename ended a request: %d %s", w.Code, w.Body)
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(release)
+	if w := <-answered; w.Code != http.StatusOK || w.Body.String() != "finished" {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+
+	for handle, want := range map[string]int{node.ID: http.StatusOK, "@laptop": http.StatusOK, "@box": http.StatusForbidden} {
+		if w := f.rpc(handle, f.alice); w.Code != want {
+			t.Fatalf("%s: %d %s", handle, w.Code, w.Body)
+		}
+	}
+	if body := f.ask(http.MethodPost, connectionListPath, "{}", f.alice).Body.String(); !strings.Contains(body, `"laptop"`) || strings.Contains(body, `"box"`) || !strings.Contains(body, "attach://"+node.ID) {
+		t.Fatal(body)
+	}
+	if v := (skillsHub{f}).skills(t, f.alice); len(v.Nodes) != 1 || v.Nodes[0].Name != "laptop" || !v.Nodes[0].Attached {
+		t.Fatalf("%+v", v)
+	}
+	if nodes := f.list(t, f.alice, ""); len(nodes) != 1 || nodes[0].Name != "laptop" || nodes[0].State != "attached" {
+		t.Fatalf("%+v", nodes)
+	}
+	// The name it had is free, its credential is still the one it has, and it did
+	// not have to attach again.
+	f.create(t, f.alice, "box")
+	if stored, err := f.auth(t).NodeByCredential(t.Context(), credential); err != nil || stored.Name != "laptop" || !stored.LastAttached.Equal(before.LastAttached) {
+		t.Fatalf("%+v, was %+v: %v", stored, before, err)
+	}
+}
+
+// Names are changed while they are listed, resolved and compared. Two nodes that
+// swap names are both there whenever somebody looks.
+func TestNodesAreRenamedWhileTheyAreUsed(t *testing.T) {
+	f := newNodesFixture(t)
+	var ids []string
+	for _, name := range []string{"a", "b"} {
+		node := f.create(t, f.alice, name)
+		ids = append(ids, node.ID)
+		f.gateway(t, name, f.join(t, node.Token).Token)
+		f.waitState(t, f.alice, node.ID, "attached")
+	}
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 2 {
+		for _, look := range []func(){
+			func() {
+				body := f.ask(http.MethodPost, connectionListPath, "{}", f.alice).Body.String()
+				if !strings.Contains(body, ids[0]) || !strings.Contains(body, ids[1]) {
+					t.Errorf("a node is missing: %s", body)
+				}
+			},
+			func() {
+				for _, id := range ids {
+					if w := f.rpc(id, f.alice); w.Code != http.StatusOK {
+						t.Errorf("%d %s", w.Code, w.Body)
+					}
+				}
+			},
+			func() { f.rpc("@a", f.alice) },
+			func() { f.get("/hub/skills", f.alice) },
+			func() { f.get("/hub/nodes", f.alice) },
+		} {
+			wg.Go(func() {
+				for {
+					select {
+					case <-stop:
+						return
+					default:
+						look()
+					}
+				}
+			})
+		}
+	}
+	for i := range 10 {
+		at := i % 2
+		f.rename(t, f.alice, ids[at], "spare")
+		f.rename(t, f.alice, ids[1-at], []string{"a", "b"}[i%2])
+		f.rename(t, f.alice, ids[at], []string{"b", "a"}[i%2])
+	}
+	close(stop)
+	wg.Wait()
+}
+
+// Of several who take one name at once, one gets it.
+func TestOneNodeGetsAName(t *testing.T) {
+	f := newNodesFixture(t)
+	var ids []string
+	for i := range 6 {
+		ids = append(ids, f.create(t, f.alice, fmt.Sprintf("n%d", i)).ID)
+	}
+	codes := make(chan int, len(ids)+1)
+	var wg sync.WaitGroup
+	for _, id := range ids {
+		wg.Go(func() { codes <- f.ask(http.MethodPatch, "/hub/nodes/"+id, `{"name":"box"}`, f.alice).Code })
+	}
+	wg.Go(func() { codes <- f.ask(http.MethodPost, "/hub/nodes", `{"name":"box"}`, f.alice).Code })
+	wg.Wait()
+	close(codes)
+	won := 0
+	for code := range codes {
+		if code < 300 {
+			won++
+		} else if code != http.StatusConflict {
+			t.Error(code)
+		}
+	}
+	if won != 1 {
+		t.Fatalf("%d have one name", won)
+	}
+}
+
+// A browser that left does not leave the hub and its store with two names.
+func TestARenameNobodyWaitsForIsWhole(t *testing.T) {
+	f := newNodesFixture(t)
+	node := f.create(t, f.alice, "box")
+	f.join(t, node.Token)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	f.askContext(ctx, http.MethodPatch, "/hub/nodes/"+node.ID, `{"name":"laptop"}`, f.alice)
+	stored := f.list(t, f.alice, "")[0].Name
+	if body := f.ask(http.MethodPost, connectionListPath, "{}", f.alice).Body.String(); stored != "laptop" || !strings.Contains(body, `"laptop"`) {
+		t.Fatal(stored, body)
+	}
+}
+
 func (f *nodesFixture) openStream(t *testing.T, id string) {
 	t.Helper()
 	done := make(chan struct{})
@@ -351,14 +527,16 @@ func (f *nodesFixture) waitStreamEnd(t *testing.T) {
 func TestNodesOutliveTheHubsProcess(t *testing.T) {
 	dir := t.TempDir()
 	first := &nodesFixture{identityFixture: newIdentityFixture(t, Identity{TokenLogin: true}, dir)}
-	node := first.create(t, first.token(t), "box")
+	owner := first.token(t)
+	node := first.create(t, owner, "box")
+	first.rename(t, owner, node.ID, "renamed")
 	first.stop()
 	second := &nodesFixture{identityFixture: newIdentityFixture(t, Identity{TokenLogin: true}, dir)}
 	server := httptest.NewServer(second.handler)
 	defer server.Close()
 	second.url, _ = url.Parse(server.URL)
 	session := second.token(t)
-	if nodes := second.list(t, session, ""); len(nodes) != 1 || nodes[0].ID != node.ID || nodes[0].State != "pending" {
+	if nodes := second.list(t, session, ""); len(nodes) != 1 || nodes[0].ID != node.ID || nodes[0].Name != "renamed" || nodes[0].State != "pending" {
 		t.Fatalf("%+v", nodes)
 	}
 	second.gateway(t, "box", second.join(t, node.Token).Token)
@@ -410,6 +588,7 @@ func TestManagingNodes(t *testing.T) {
 	f := newNodesFixture(t)
 	node := f.create(t, f.alice, "box")
 	path := "/hub/nodes/" + node.ID
+	other := f.create(t, f.alice, "other")
 	for _, tc := range []struct {
 		name, method, path, body, session string
 		code                              int
@@ -426,6 +605,18 @@ func TestManagingNodes(t *testing.T) {
 		{"administrator takes a join token", "POST", path + "/join-token", "", f.root, 403},
 		{"everybody's as a user", "GET", "/hub/nodes?all=true", "", f.alice, 403},
 		{"wrong method", "PUT", "/hub/nodes", "", f.alice, 405},
+
+		{"rename signed out", "PATCH", path, `{"name":"x"}`, "", 401},
+		{"another user's: rename", "PATCH", path, `{"name":"x"}`, f.bob, 404},
+		{"nobody's: rename", "PATCH", "/hub/nodes/" + uuid.NewString(), `{"name":"x"}`, f.alice, 404},
+		{"administrator renames another's", "PATCH", path, `{"name":"x"}`, f.root, 403},
+		{"rename without a name", "PATCH", path, `{}`, f.alice, 400},
+		{"rename with something else", "PATCH", path, `{"name":"x","owner":"y"}`, f.alice, 400},
+		{"rename to what is no path", "PATCH", path, `{"name":"My Box"}`, f.alice, 400},
+		{"rename to the hub's name", "PATCH", path, `{"name":"mine"}`, f.alice, 409},
+		{"rename to a configured connection's", "PATCH", path, `{"name":"far"}`, f.alice, 409},
+		{"rename to another of one's own", "PATCH", path, `{"name":"other"}`, f.alice, 409},
+		{"rename to the name it has", "PATCH", path, `{"name":"box"}`, f.alice, 200},
 
 		{"no body", "POST", "/hub/nodes", "", f.alice, 400},
 		{"unknown field", "POST", "/hub/nodes", `{"name":"x","owner":"y"}`, f.alice, 400},
@@ -449,6 +640,7 @@ func TestManagingNodes(t *testing.T) {
 		t.Fatal("removed without an origin:", w.Code)
 	}
 
+	f.ask("DELETE", "/hub/nodes/"+other.ID, "", f.alice)
 	f.create(t, f.bob, "box")
 	if own := f.list(t, f.alice, ""); len(own) != 1 || own[0].ID != node.ID || own[0].Owner != nil {
 		t.Fatalf("%+v", own)

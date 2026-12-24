@@ -477,6 +477,15 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
   both empty, everybody the provider authenticates may sign in, so set one with
   a provider that serves more than your organisation. An administrator has to be
   admitted too. Domains match exactly, without their subdomains.
+- Somebody these lists no longer admit is suspended when the hub starts again:
+  their nodes are disconnected and refused, and nothing is deleted. Put them back
+  and start the hub again, and their machines attach by themselves. The same
+  happens while the hub runs when it refuses somebody's sign-in, for example
+  because their address changed. The hub does not hear of an account that is
+  disabled at the provider, so take the person off the lists as well. See
+  [what is checked](plans/hub.md#somebody-who-is-not-admitted-any-more).
+- `token_login: false`, or another `issuer`, suspends whoever signed in that way,
+  with the nodes they attached.
 - An email counts only when the provider sends `email_verified: true`. One that
   sends no such claim, as Microsoft Entra ID may not, has its sign-ins refused,
   and the gateway's log names this setting. `accept_unverified_email: true`
@@ -526,6 +535,8 @@ the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
 **Settings → Connections** lists your nodes, whether each is attached, and when
 it last was. The menu of a node has:
 
+- **Rename**. The node stays attached. Addresses with its old name stop working;
+  those with its id do not.
 - **New join token**, to rotate the credential or replace a lost one, with the
   same two commands. The old credential stops working, and its connection ends,
   when the new token is used.
@@ -533,8 +544,12 @@ it last was. The menu of a node has:
   come back. The machine's gateway keeps trying until `hub` is taken out of its
   configuration.
 
-An administrator also sees everybody's nodes there, with their owners, and can
-remove them but not open them. The same can be done over
+A node that logs `this node is suspended` belongs to somebody the hub no longer
+admits. It keeps trying, and needs nothing done once they are admitted again.
+
+An administrator also sees everybody's nodes there, with their owners and which
+are suspended, and can
+remove them but not open or rename them. The same can be done over
 [HTTP](plans/hub.md#managing-them).
 
 Attaching hands the hub this machine's installation. Read
@@ -701,8 +716,10 @@ With an [`identity`](#several-people-on-one-gateway) a session belongs to a user
   reach the UI's files, their own session and their own nodes. There are still
   no per-project ACLs.
 - A node is its owner's only. An administrator can list and remove it, not open
-  it.
+  or rename it.
 - Everything that reaches a connection needs a session.
+- Somebody the configuration no longer admits is suspended: their sessions end
+  and their nodes are refused, and nothing is deleted.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's
   routing is the only barrier between people whose gateways attach to one hub.
   It checks no `Origin` either: the hub compares the browser's with its own, and

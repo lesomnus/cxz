@@ -38,7 +38,7 @@ func TestAPhaseTwoStoreGainsSkills(t *testing.T) {
 	t.Cleanup(func() { migrations = all })
 	migrations = all[:2]
 	s := open(t, dir)
-	alice := user(t, s, "alice")
+	alice := earlierUser(t, s, "alice")
 	node := makeNode(t, s, alice.ID, "box")
 	s.Close()
 	migrations = all

@@ -77,6 +77,47 @@ it does not answer, `/auth/oidc/login` is a 503 and the rest of the hub works.
 | `GET /auth/oidc/callback` | a session and a redirect, or an HTML page saying why not, with a link back |
 | `GET /auth/status` | 401, or 200 with `id`, `email`, `name` and `admin` |
 
+### Somebody who is not admitted any more
+
+Admission is decided at sign-in, and what it gave used to last: a person taken
+off the allow lists kept their nodes attached. Now such a person is
+**suspended**, and nothing of theirs is deleted. The hub checks everybody in
+`hub.db` against its `identity` configuration when it starts, and when it
+refuses a sign-in whose ID token is valid. For somebody who would not get in:
+
+- their sessions end, with the streams open under them;
+- their nodes' attachments are dropped, which also ends bringing them skills;
+- attaching and joining are answered with 403 and the reason goes to the log. The
+  attach credential and a join token that is out stay good and are not used up;
+- an administrator sees their nodes as `suspended` and can remove them.
+
+It ends when the hub starts with a configuration that admits them, or when they
+sign in. Their gateways never stopped trying and attach within about a minute.
+Nobody joins again.
+
+Being suspended is not stored. It follows from the configuration and from what
+the provider last said, which the store keeps: `email`, and since schema 4
+`email_verified` as true, false or not stated. A refused sign-in updates both
+for somebody the hub knows, so a restart comes to the same answer. It makes
+nobody known.
+
+| Rule | Checked without a new ID token |
+| --- | --- |
+| `token_login`, for the access token's user | yes |
+| `oidc.issuer`, and there being a provider at all | yes: whoever came by another cannot sign in |
+| `allowed_emails`, `allowed_domains` | yes, against the address at the last sign-in |
+| `email_verified`, `accept_unverified_email` | yes, by what the provider said at the last sign-in; not for somebody who has not signed in since schema 4, who passes |
+| The address, or its verification, as it is at the provider now | no, only when they next try to sign in |
+| The account being disabled, deleted or taken out of the application at the provider | **no** |
+
+The last is the one to know about. A provider refuses such an account itself and
+does not say whose sign-in that was, so the hub learns nothing, even when they
+try. Take the person off the allow lists as well. With both lists empty there is
+nothing to take them off, and an administrator removes their nodes.
+
+A sign-in that fails before the ID token is verified says nothing about anybody,
+and nobody is checked for it.
+
 ### What each user reaches
 
 | | Nobody | User | Administrator |
@@ -152,13 +193,22 @@ JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*
 | `GET /hub/nodes?all=true` | everybody's, each with `owner` (`id`, `email`); 403 unless an administrator |
 | `POST /hub/nodes` `{"name": "..."}` | 201, the node with `join_token` and `expires` |
 | `POST /hub/nodes/ID/join-token` | 200 `{"join_token", "expires"}`; the owner only |
+| `PATCH /hub/nodes/ID` `{"name": "..."}` | 200, the node; the owner only |
 | `DELETE /hub/nodes/ID` | 204; the owner or an administrator |
 
 A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
 `date_last_attached` once there are any. `state` is `pending` until it first
-joins, then `attached` or `detached`. Errors are plain text: 400 for a name that
+joins, then `attached` or `detached`. It is `suspended` instead of any of these
+while its owner is [not admitted](#somebody-who-is-not-admitted-any-more). `owner`
+has a `name` when it has no email. Errors are plain text: 400 for a name that
 cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
 that does not exist or is somebody else's.
+
+Renaming holds a name to the same rule as making a node does. It changes the
+name in `hub.db` and on the entry the hub routes by, which stays the same one:
+the credential, a join token that is out, the attachment, requests under way and
+the worker that brings it skills all go on. The node is not told, and learns its
+name only when it joins.
 
 ### Decisions
 
@@ -175,7 +225,7 @@ that does not exist or is somebody else's.
   `/c/@box/` is looked for among the asker's own.
 - **Foreign is the same as absent**: 404 when managing, and 403 with the same
   words under `/c/`. An administrator, who can list every node, gets 403 for
-  another's join token instead.
+  another's join token or name instead.
 - **JSON, not a proto service.** The Manager's API is unaware of people, and
   these routes belong to the hub's sign-in. That can change when a second client
   needs them.
@@ -195,17 +245,21 @@ beside them, behind a lock, loaded from `hub.db` and changed with it.
 Taking a credential away happens in the store first, and the attachment is
 dropped second. Attaching checks the credential again under the lock that
 dropping takes, so a gateway that is just attaching cannot slip in between.
+Suspending somebody has the same two steps under the same lock, and it is ordered
+with signing in, so the last word about a person is what holds.
 Streams through a dropped attachment end with it.
 
 ### Limits
 
-- A node cannot be renamed. Remove it and make it again.
+- An address with the old name, `/c/@box/`, stops working when a node is
+  renamed. One with its id does not. The browser that has the node open connects
+  to it again under the new name.
 - A name is checked against the configuration when the node is made. If the hub
   or one of its connections is given that name later, the configured one wins
   for whoever may reach both, and the node is missing from their list and
-  routing. It stays in `/hub/nodes`, where it can be removed.
-- Refusing somebody at sign-in does not remove their nodes. An administrator
-  does.
+  routing. It stays in `/hub/nodes`, where it can be renamed or removed.
+- The nodes of somebody who is suspended stay in `hub.db` until they are admitted
+  again or an administrator removes them.
 
 ## Phase 3: browser
 
@@ -228,9 +282,9 @@ the list is nobody's yet.
 ### The list follows the person
 
 The list is asked for again after signing in or out, after a node joins and
-after one is removed. Only connections that changed are started or stopped, so a
-second node does not interrupt work on the first. A list that cannot be read
-leaves the known one.
+after one is renamed or removed. Only connections that changed are started or
+stopped, so a second node does not interrupt work on the first. A list that
+cannot be read leaves the known one.
 
 The hub pushes nothing. While the nodes are on screen the UI asks for them every
 5 seconds, and every 2 while somebody waits for a machine to join. A node that
