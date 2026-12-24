@@ -76,7 +76,7 @@ func gatewayHandler() http.Handler {
 	return mux
 }
 
-func newRig(t *testing.T, tlsHub bool) *rig {
+func newRig(t *testing.T, tlsHub bool, options ...func(*Target)) *rig {
 	t.Helper()
 	r := &rig{slot: &Slot{}}
 	hub := http.NewServeMux()
@@ -126,6 +126,9 @@ func newRig(t *testing.T, tlsHub bool) *rig {
 		pool := x509.NewCertPool()
 		pool.AddCert(r.hub.Certificate())
 		tgt.TLS = &tls.Config{RootCAs: pool}
+	}
+	for _, option := range options {
+		option(&tgt)
 	}
 	r.listen = Listen(tgt, func(err error) { t.Logf("dial: %v", err) })
 	r.served = Server(gatewayHandler())

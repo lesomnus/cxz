@@ -9,6 +9,27 @@
 # as key ca.crt and append --hub-ca-file /hub/ca.crt. Set the hub's origin
 # below.
 #
+# Where the cluster reaches the outside only through a forward proxy, set
+# HTTPS_PROXY on the web container in the overlay (and NO_PROXY, when the hub
+# itself is to be dialed directly):
+#
+#   patches:
+#     - target: {kind: Deployment, name: cxz-manager}
+#       patch: |
+#         apiVersion: apps/v1
+#         kind: Deployment
+#         metadata: {name: cxz-manager}
+#         spec:
+#           template:
+#             spec:
+#               containers:
+#                 - name: web
+#                   env:
+#                     - {name: HTTPS_PROXY, value: "http://proxy.example:3128"}
+#
+# The proxy must allow CONNECT to the hub. Take the value from a Secret
+# (valueFrom) when it carries credentials.
+#
 # The gateway's own origin stays loopback: port-forward still works, and is
 # the way in when the hub is down.
 apiVersion: kustomize.config.k8s.io/v1alpha1
