@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -45,7 +46,9 @@ func TestCodexLastUsageAndMissingMetrics(t *testing.T) {
 	if strings.Contains(text, "99999") || strings.Contains(text, "USD") {
 		t.Fatal("invented/cumulative metrics", text)
 	}
-	if got := turnSummary(e, nil, 0, 80); !strings.Contains(ansi.Strip(got), "01-01 00:00 /") {
+	// The summary shows local time, so the expectation has to be local too.
+	stamp := time.UnixMilli(e.TimeMs).Local().Format("01-02 15:04") + " /"
+	if got := turnSummary(e, nil, 0, 80); !strings.Contains(ansi.Strip(got), stamp) {
 		t.Fatal("completed turn timestamp missing", got)
 	}
 	e.Payload = []byte(`{"usage":{"input_tokens":null,"output_tokens":-1},"costUSD":"unknown"}`)

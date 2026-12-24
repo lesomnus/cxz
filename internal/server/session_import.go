@@ -2,8 +2,7 @@ package server
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
 	"github.com/lesomnus/cxz/internal/sessionfork"
 	"github.com/lesomnus/cxz/internal/supervisor"
@@ -79,24 +79,25 @@ func (s *Server) ImportSession(ctx context.Context, target sessionarchive.Target
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	source := read.Session
-	id := importedID(source.ID, client)
+	id := sessionarchive.ChildID(source.ID, client)
 	if err = s.lockAfterFork(ctx, forkClient(client)); err != nil {
 		return nil, err
 	}
 	defer s.mu.Unlock()
-	// The same answer for the same request: a retry after a lost reply finds
-	// the child that was already made rather than making a second one.
-	if raw, err := os.ReadFile(filepath.Join(core.Dir(s.root, id), "session.json")); err == nil {
-		var child core.Session
-		if err = json.Unmarshal(raw, &child); err != nil {
-			return nil, err
-		}
-		if child.CreateID != client {
+	// Before anything is written or cleared. The client id alone names the
+	// child's profile, so what Prepare takes for the debris of an unfinished
+	// import may be the history of whichever session has that id. See cxz#447.
+	child, found, err := s.importedChild(ctx, id, client)
+	if err != nil {
+		return nil, err
+	}
+	if found {
+		if !sameImport(child, id, target, source, snapshot) {
 			return nil, status.Error(codes.AlreadyExists, "client_id reused")
 		}
+		// The same answer for the same request: a retry after a lost reply
+		// finds the child that was already made.
 		return s.snapshot(ctx, child)
-	} else if !os.IsNotExist(err) {
-		return nil, err
 	}
 	bin, err := s.importedAgent(source.Kind)
 	if err != nil {
@@ -104,7 +105,7 @@ func (s *Server) ImportSession(ctx context.Context, target sessionarchive.Target
 	}
 	profile := accounts.SessionRoot(s.root, client)
 	_, statErr := os.Lstat(profile)
-	child, err := sessionfork.Prepare(ctx, s.root, source, snapshot, read.Events, sessionfork.Request{
+	child, err = sessionfork.Prepare(ctx, s.root, source, snapshot, read.Events, sessionfork.Request{
 		ID: id, ClientID: client, RunID: snapshot.RunID,
 		Placement: &sessionfork.Placement{
 			ProjectID: target.ProjectID, Workspace: target.Workspace,
@@ -163,9 +164,33 @@ func (s *Server) importedAgent(kind string) (string, error) {
 	return runtime.AgentBinary(kind)
 }
 
-// Derived from the conversation it came from and the request that brought it,
-// as a fork's child is, so a retry lands on the same identity.
-func importedID(source, client string) string {
-	sum := sha256.Sum256([]byte("cxz.import:" + source + "\x00" + client))
-	return hex.EncodeToString(sum[:12])
+// importedChild is the session that already has this client id, whoever made it:
+// the one registered under it, or the one an import left whole on disk without
+// having registered it.
+func (s *Server) importedChild(ctx context.Context, id, client string) (child core.Session, found bool, err error) {
+	var raw []byte
+	err = s.db.QueryRowContext(ctx, "SELECT manifest FROM sessions WHERE create_id=?", client).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		raw, err = os.ReadFile(filepath.Join(core.Dir(s.root, id), "session.json"))
+		if os.IsNotExist(err) {
+			return child, false, nil
+		}
+	}
+	if err != nil {
+		return child, false, err
+	}
+	return child, true, json.Unmarshal(raw, &child)
+}
+
+// sameImport says whether a session is what this archive would become. The
+// origin recorded in it names the conversation and how far it went, and a
+// settled conversation only grows, so the same origin is the same conversation.
+// The account is not compared: a session may have been moved to another since,
+// which cannot be told from one that was asked for differently.
+func sameImport(child core.Session, id string, target sessionarchive.Target, source core.Session, snapshot core.Snapshot) bool {
+	from := child.Fork
+	return from != nil && child.ID == id && child.CreateID == target.ClientID &&
+		projectid.Same(child.ProjectID, target.ProjectID) &&
+		from.SessionID == source.ID && from.Installation == source.Installation &&
+		from.RunID == snapshot.RunID && from.VendorID == snapshot.VendorID && from.ThroughSeq == snapshot.LastSeq
 }

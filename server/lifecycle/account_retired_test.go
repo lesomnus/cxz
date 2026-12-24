@@ -161,7 +161,7 @@ func TestARetiredAccountStartsNothingNewAndKeepsWhatItHas(t *testing.T) {
 		"import": func() error {
 			return stack.Session().Import(&oneSided[resource.Archive, resource.Session]{ctx: ctx, in: []*resource.Archive{
 				resource.Archive_builder{Target: resource.ArchiveTarget_builder{Project: projectRef("project"), Account: accountRef("work"), ClientId: ptr("import")}.Build()}.Build(),
-				resource.Archive_builder{Header: resource.ArchiveHeader_builder{Manifest: []byte(`{"kind":"claude"}`)}.Build()}.Build(),
+				resource.Archive_builder{Header: resource.ArchiveHeader_builder{Version: ptr(uint32(sessionarchive.Version)), Manifest: []byte(`{"kind":"claude"}`)}.Build()}.Build(),
 				resource.Archive_builder{Account: resource.ArchiveAccount_builder{Alias: ptr("work"), Agent: ptr("claude"), AuthBackend: ptr(accounts.ProjectLocalOAuth)}.Build()}.Build(),
 			}})
 		},
