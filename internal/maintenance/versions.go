@@ -3,6 +3,7 @@ package maintenance
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -30,6 +31,10 @@ func (r References) Protects(path string) bool {
 	}
 	return false
 }
+
+// ErrSelectionUnreadable is a tools selection that exists and could not be
+// read, so which shared tools are selected is unknown.
+var ErrSelectionUnreadable = errors.New("tools selection unreadable")
 
 // ReadReferences only reads small, known operational manifests, never provider
 // profiles or conversation bodies. Missing optional files are fine; malformed
@@ -159,7 +164,7 @@ func ReadReferences(ctx context.Context, roots []string, tools string) (Referenc
 				}
 			}
 		} else if !os.IsNotExist(err) {
-			return r, err
+			return r, fmt.Errorf("%w: %w", ErrSelectionUnreadable, err)
 		}
 		if target, err := filepath.EvalSymlinks(filepath.Join(tools, "cxz")); err == nil {
 			r.Paths[target] = true
