@@ -27,6 +27,25 @@ import (
 	"github.com/lesomnus/cxz/internal/hubstore"
 )
 
+// connectionStateHeader says, on an answer this gateway makes itself because it
+// could not reach a connection's gateway, which of two situations that is. The
+// browser cannot read it out of a status: a 502 or 503 may equally be the
+// remote's own answer. A response the remote gave never carries it.
+const connectionStateHeader = "Cxz-Connection-State"
+
+const (
+	// connectionDetached is an attached connection whose gateway is not dialed
+	// in. That gateway dials again by itself, so asking again later is enough.
+	connectionDetached = "detached"
+	// connectionUnreachable is a gateway that was asked and did not answer.
+	connectionUnreachable = "unreachable"
+)
+
+// detachedRetryAfter is the Retry-After, in seconds, for a detached
+// connection. A gateway that lost its hub dials again at once and
+// then backs off from about a second.
+const detachedRetryAfter = "2"
+
 // hub fronts other gateways. The browser talks to this origin only, and each
 // remote installation's session -- its gateway's HttpOnly cookie -- is kept
 // here, server-side. It has to be: both gateways name their cookie
@@ -145,6 +164,9 @@ func newRemote(r connectioncatalog.Remote, prefix string) (*remote, error) {
 				entry.take(set)
 				res.Header.Del("Set-Cookie")
 			}
+			// Whether a connection was reached is this gateway's to say. A
+			// remote that is itself a hub says it of its own connections.
+			res.Header.Del(connectionStateHeader)
 			// A redirect upstream points at a path without the connection
 			// prefix, and following it would leave the connection.
 			if location := res.Header.Get("Location"); strings.HasPrefix(location, "/") {
@@ -256,13 +278,29 @@ func (h *hub) close() {
 	}
 }
 
+// ServeHTTP answers a request scoped to this connection.
+func (r *remote) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	if r.detached() {
+		r.unreachable(w, attach.ErrNotAttached)
+		return
+	}
+	r.proxy.ServeHTTP(w, req)
+}
+
+// detached reports a connection that cannot be reached until its gateway dials
+// in. There is nothing to send a request over, so none is attempted.
+func (r *remote) detached() bool { return r.slot != nil && !r.slot.Attached() }
+
 // unreachable says why a remote did not answer. Not being attached is a state
 // the connection is in, not a failure of this gateway, and it is said so.
 func (r *remote) unreachable(w http.ResponseWriter, err error) {
 	if errors.Is(err, attach.ErrNotAttached) {
+		w.Header().Set(connectionStateHeader, connectionDetached)
+		w.Header().Set("Retry-After", detachedRetryAfter)
 		http.Error(w, "cxz connection "+r.Name+" is not attached", http.StatusServiceUnavailable)
 		return
 	}
+	w.Header().Set(connectionStateHeader, connectionUnreachable)
 	http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
 }
 
@@ -300,6 +338,10 @@ func (r *remote) forget() {
 // into the asking user's own partition of it.
 func (r *remote) signIn(w http.ResponseWriter, partition func(string) string) {
 	w.Header().Set("Cache-Control", "no-store")
+	if r.detached() {
+		r.unreachable(w, attach.ErrNotAttached)
+		return
+	}
 	status, header, err := r.ask(http.MethodGet, "/auth/status", nil, r.session())
 	if err != nil {
 		r.unreachable(w, err)

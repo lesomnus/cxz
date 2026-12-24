@@ -25,8 +25,9 @@ Generated links add `conn` when the same reference appears in more than one
 connection. The value accepts a connection's `@alias` or UUID. Browsers encode
 the `@` as `%40`. A UUID in the path is always interpreted as an ID. On opening
 an unscoped address directly, the browser uses the first matching connection
-in the gateway's catalog order. An explicit unavailable connection shows an
-error. Within the tab, history also retains the connection for collection pages
+in the gateway's catalog order. An address naming a connection the gateway does
+not list shows an error; one naming a listed connection that cannot be used
+right now shows [why](web.md#connections-behind-a-hub). Within the tab, history also retains the connection for collection pages
 and freshly created resources whose inventory has yet to update. Mutations
 use the resolved connection and stable resource IDs.
 

@@ -17,6 +17,8 @@ import {
   list as savedConnections,
 } from "#src/shared/api/connections.ts";
 import { ConnectionScope } from "#src/shared/navigation/resource-route.ts";
+import { WorkspaceConnectionAccess } from "#src/app/workspace-connections.ts";
+import { connectionProblemMessage } from "#src/shared/api/connection-state.ts";
 import { useRouteConnections } from "#src/app/router.tsx";
 import { InstallationFileMenu } from "./installation-files";
 import { ConnectionIcon } from "#src/shared/components/connection-icon.tsx";
@@ -37,6 +39,23 @@ export function ConnectionsSettings({
   const [items, setItems] = useState<ConnectionEntry[]>([]);
   const [error, setError] = useState("");
   const scope = useContext(ConnectionScope);
+  const access = useContext(WorkspaceConnectionAccess);
+  const problemLabel = (item: ConnectionEntry) => {
+    const problem =
+      item.transport === "gateway"
+        ? access?.unavailable.get(`@${item.name}`)
+        : undefined;
+    return (
+      problem && (
+        <span
+          className={resourceTableStyles.identityDetail}
+          title={connectionProblemMessage(problem)}
+        >
+          {t(problem === "detached" ? "not attached" : "unreachable")}
+        </span>
+      )
+    );
+  };
   const catalog = useRouteConnections();
   // The client is made once per mount rather than per render. As a default
   // parameter it was made again on every render, and the effect that reads it
@@ -140,6 +159,7 @@ export function ConnectionsSettings({
                           {t("default")}
                         </span>
                       )}
+                      {problemLabel(item)}
                     </span>
                   </span>
                 </TableHead>

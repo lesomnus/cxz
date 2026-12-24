@@ -249,6 +249,12 @@ if e.Scheme == "local" {
   - 연결에 닿으려면 **이 게이트웨이의 세션이 먼저** 있어야 한다. 그리고 브라우저는
     연결에 사인인하지 않는다(접두어 뒤의 `/auth/login`은 없다). 그건 게이트웨이의
     일이고, 브라우저가 받지 않는 토큰으로 한다.
+  - 닿지 못한 연결에는 허브가 직접 답하고, 이유를 `Cxz-Connection-State`로 말한다
+    (cxz#408). `detached`(503, `Retry-After`)는 다이얼인하는 연결에 지금 붙은
+    게이트웨이가 없다는 **상태**이고, 왕복을 시도하지 않고 바로 답한다.
+    `unreachable`(502)은 물었는데 답이 없는 것이다. 원격이 준 응답에서는 이 헤더를
+    지운다 — 상태 코드만으로는 원격 자신의 503과 구별되지 않는다. 카탈로그에는 넣지
+    않는다: 목록은 로그인 전에 답하는 순수한 목록이다.
   - 설정은 `web.json`의 `connections: [{name, id, origin, access_token_file}]`.
     컨테이너는 호스트 경로를 볼 수 없으므로, 설치 과정이 토큰을 마운트하고 그 자리를
     가리키는 파일을 **생성해** `--connections-file`로 넘긴다
@@ -256,7 +262,9 @@ if e.Scheme == "local" {
     둔다 — 그쪽은 relay 주소·relay 토큰이라 웹과 다르다.
 - **UI**: 이미 있었다. `ts/src/app/app.tsx`의 `App`이 `route.connection`을
   `resolveConnection`으로 풀고, `Installation`을 연결 id로 key해서 그 연결의
-  `baseUrl`로 `Connection`을 만든다. 합치지 않고 **전환**한다.
+  `baseUrl`로 `Connection`을 만든다. 합치지 않고 **전환**한다. `detached`인 연결은
+  오류 대신 기다리는 화면을 보여주며 스스로 다시 묻고, 붙으면 그대로 들어간다
+  ([동작](../web.md#connections-behind-a-hub)).
 
 ## 지켜야 할 것
 

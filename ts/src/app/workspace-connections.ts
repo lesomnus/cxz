@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo } from "react";
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { ResourceInventory } from "#src/shared/api/resource-inventory.ts";
 import type { Account } from "#gen/cxz/account_pb";
+import type { ConnectionProblem } from "#src/shared/api/connection-state.ts";
 import { standaloneConnection } from "#src/shared/api/routable-connections.ts";
 
 export const ConnectionScope = createContext(standaloneConnection);
@@ -22,8 +23,8 @@ export const WorkspaceInventoriesProvider = WorkspaceInventories.Provider;
 
 export const WorkspaceConnectionAccess = createContext<
   | {
-      unavailable: ReadonlySet<string>;
-      retry: (handle: string) => void;
+      unavailable: ReadonlyMap<string, ConnectionProblem>;
+      retry: (handle: string) => Promise<void> | undefined;
     }
   | undefined
 >(undefined);

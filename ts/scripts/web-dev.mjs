@@ -401,7 +401,9 @@ async function hubSignIn(res, gateway, sessions) {
       sessions.take(gateway.name, login.headers.getSetCookie());
       await cacheIdentity(res, login, gateway, token);
     }
-    res.writeHead(login.status);
+    // As in the Go hub, a connection refusing this server's token is not a 401:
+    // the browser would offer a sign-in that cannot help.
+    res.writeHead(login.ok ? login.status : 502);
     res.end(
       login.ok ? undefined : `cxz dev sign-in failed (HTTP ${login.status})`,
     );

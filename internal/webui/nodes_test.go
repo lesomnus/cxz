@@ -210,6 +210,42 @@ func TestANodeIsReachedByItsOwnerOnly(t *testing.T) {
 	}
 }
 
+// A joined node whose gateway is not attached is waited for, like any attached
+// connection, and that it is so is its owner's to know.
+func TestADetachedNodeSaysSoToItsOwner(t *testing.T) {
+	f := newNodesFixture(t)
+	node := f.create(t, f.alice, "box")
+	credential := f.join(t, node.Token).Token
+	paths := map[string]func(session string) *httptest.ResponseRecorder{
+		"rpc":    func(session string) *httptest.ResponseRecorder { return f.rpc(node.ID, session) },
+		"status": func(session string) *httptest.ResponseRecorder { return f.get("/c/"+node.ID+"/auth/status", session) },
+	}
+	detached := func(when string) {
+		t.Helper()
+		for name, ask := range paths {
+			if w := ask(f.alice); w.Code != http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != connectionDetached || w.Header().Get("Retry-After") == "" {
+				t.Fatalf("%s, %s: %d %v", when, name, w.Code, w.Header())
+			}
+			for who, session := range map[string]string{"bob": f.bob, "administrator": f.root, "nobody": ""} {
+				if w := ask(session); w.Code == http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != "" {
+					t.Fatalf("%s, %s tells %s: %d %v", when, name, who, w.Code, w.Header())
+				}
+			}
+		}
+	}
+	detached("before attaching")
+	stop := f.gateway(t, "box", credential)
+	f.waitState(t, f.alice, node.ID, "attached")
+	for name, ask := range paths {
+		if w := ask(f.alice); w.Code >= 400 || w.Header().Get(connectionStateHeader) != "" {
+			t.Fatalf("attached, %s: %d %v", name, w.Code, w.Header())
+		}
+	}
+	stop()
+	f.waitState(t, f.alice, node.ID, "detached")
+	detached("after it went away")
+}
+
 // Joining again is how a credential is replaced: what is attached with the old
 // one ends at once, with its streams, and cannot come back.
 func TestJoiningAgainReplacesTheCredential(t *testing.T) {

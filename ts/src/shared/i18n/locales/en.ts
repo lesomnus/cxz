@@ -347,6 +347,15 @@ export const messages = {
   "Action failed. Check session status before retrying.":
     "Action failed. Check session status before retrying.",
   "(path not reported)": "(path not reported)",
+  "Waiting for this connection": "Waiting for this connection",
+  "This connection's gateway is not attached to the hub right now.":
+    "This connection's gateway is not attached to the hub right now.",
+  "It reconnects on its own; waiting…": "It reconnects on its own; waiting…",
+  "Connection unreachable": "Connection unreachable",
+  "The hub could not reach this connection's gateway.":
+    "The hub could not reach this connection's gateway.",
+  "not attached": "not attached",
+  unreachable: "unreachable",
   "This connection is unavailable.": "This connection is unavailable.",
   "Page not found": "Page not found",
   "{count} more files in Details": "{count} more files in Details",
