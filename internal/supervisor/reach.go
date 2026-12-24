@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"syscall"
 )
@@ -14,4 +15,11 @@ import (
 // goes through this socket. See cxz#223.
 func Unreachable(err error) bool {
 	return errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, fs.ErrNotExist)
+}
+
+// Disconnected reports an error from Call that means a supervisor accepted the
+// call and its connection closed before the answer: it was exiting. Unlike a
+// timeout, that is a reason to look again rather than to assume it is busy.
+func Disconnected(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
 }

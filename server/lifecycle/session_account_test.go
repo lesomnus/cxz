@@ -23,6 +23,9 @@ func (f *switchFixture) SwitchSessionAccount(_ context.Context, r *api.SessionAc
 	f.request = r
 	for _, v := range f.sessions {
 		if v.Id == r.SessionId {
+			if v.State == "stopping" {
+				v.State = "stopped" // the runtime waits for the exit
+			}
 			if v.State != "stopped" {
 				return nil, status.Error(codes.FailedPrecondition, "stop the session before switching its account")
 			}
@@ -73,8 +76,9 @@ func TestSwitchAccountRebindsResourceEdges(t *testing.T) {
 	if _, err = stack.Session().SwitchAccount(t.Context(), request); status.Code(err) != codes.FailedPrecondition || f.request != nil {
 		t.Fatalf("switched a running session: %v", err)
 	}
-	// SwitchAccount reads the runtime state before deciding.
-	f.sessions[0].State = "stopped"
+	// SwitchAccount reads the runtime state before deciding. A Stop answers
+	// while its supervisor is still exiting, which is not a running session.
+	f.sessions[0].State = "stopping"
 	out, err := stack.Session().SwitchAccount(t.Context(), request)
 	if err != nil {
 		t.Fatal(err)

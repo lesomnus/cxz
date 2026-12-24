@@ -63,8 +63,11 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 	if _, err = accounts.Resolve(a.GetAgent(), a.GetAuthBackend()); err != nil {
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
+	// A Stop answers before the supervisor has exited, so a switch made right
+	// after one can still read "stopping". The runtime waits for the exit; it is
+	// the one that holds the lock that says when.
 	switch v.GetStatus().GetState() {
-	case "created", "stopped", "interrupted", "failed":
+	case "created", "stopping", "stopped", "interrupted", "failed":
 	default:
 		return nil, status.Error(codes.FailedPrecondition, "stop the session before switching its account")
 	}

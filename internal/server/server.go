@@ -486,20 +486,42 @@ func (s *Server) manifest(ctx context.Context, id string) (core.Session, error) 
 	}
 	return m, json.Unmarshal(b, &m)
 }
-func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, error) {
+
+// recorded is the state a session last wrote down, whatever its supervisor is
+// doing now.
+func (s *Server) recorded(ctx context.Context, m core.Session) (core.Snapshot, error) {
 	p, err := s.lockProjection(ctx, m)
+	if err != nil {
+		return core.Snapshot{}, err
+	}
+	defer p.mu.Unlock()
+	return p.snapshot, nil
+}
+func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, error) {
+	snap, err := s.recorded(ctx, m)
 	if err != nil {
 		return nil, err
 	}
-	snap := p.snapshot
-	p.mu.Unlock()
 	var live core.Snapshot
-	if err := supervisor.Call(ctx, s.root, m.ID, "status", nil, &live); err == nil {
+	err = supervisor.Call(ctx, s.root, m.ID, "status", nil, &live)
+	if supervisor.Disconnected(err) {
+		// It was there and went away while being asked, as one does right
+		// after a Stop. Asking again says whether it is gone.
+		live = core.Snapshot{}
+		err = supervisor.Call(ctx, s.root, m.ID, "status", nil, &live)
+	}
+	if err == nil {
 		snap = live
 	} else if supervisor.Unreachable(err) {
 		// Only a supervisor that is not there means the agent is not running.
 		// One that did not answer in time says nothing, so what the session
 		// last recorded stands. See cxz#397.
+		if snap.State != "stopped" && snap.State != "failed" {
+			// It may have recorded how it ended after the read above.
+			if snap, err = s.recorded(ctx, m); err != nil {
+				return nil, err
+			}
+		}
 		if snap.State != "stopped" && snap.State != "failed" {
 			snap.State = "interrupted"
 		}
