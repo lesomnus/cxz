@@ -30,6 +30,14 @@ func init() {
 	accountDescLoginIdentity := accountFields[6].Descriptor()
 	// entaccount.DefaultLoginIdentity holds the default value on creation for the login_identity field.
 	entaccount.DefaultLoginIdentity = accountDescLoginIdentity.Default.(string)
+	// accountDescProfileKey is the schema descriptor for profile_key field.
+	accountDescProfileKey := accountFields[7].Descriptor()
+	// entaccount.DefaultProfileKey holds the default value on creation for the profile_key field.
+	entaccount.DefaultProfileKey = accountDescProfileKey.Default.(string)
+	// accountDescRetired is the schema descriptor for retired field.
+	accountDescRetired := accountFields[8].Descriptor()
+	// entaccount.DefaultRetired holds the default value on creation for the retired field.
+	entaccount.DefaultRetired = accountDescRetired.Default.(bool)
 	auditFields := schema.Audit{}.Fields()
 	_ = auditFields
 	// auditDescDomain is the schema descriptor for domain field.

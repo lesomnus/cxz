@@ -173,6 +173,10 @@ func (m *model) accountKey(key tea.KeyMsg) tea.Cmd {
 			return nil
 		}
 		alias := choices[m.accountIndex].GetAlias()
+		if choices[m.accountIndex].GetRetired() && (key.String() == "l" || m.accountChoosing) {
+			m.notice = "Account " + alias + " is retired. Restore it with cxz account restore " + alias + "."
+			return nil
+		}
 		if key.String() == "l" {
 			if m.loginAccount == nil {
 				m.notice = "Log in on the daemon host with cxz up, then reconnect here."
@@ -246,6 +250,9 @@ func (m *model) accountScreen() string {
 		for i := start; i < min(len(choices), start+capacity); i++ {
 			a := choices[i]
 			label := fmt.Sprintf("%s · %s · %s", pickerLabel(a.GetAlias()), providerLabel(a.GetAgent()), pickerLabel(a.GetName()))
+			if a.GetRetired() {
+				label += " · retired"
+			}
 			if i == m.accountIndex {
 				label = focus.Render("› " + label)
 			} else {

@@ -121,7 +121,7 @@ func renderOutput(c *xli.Command, b []byte, event bool) error {
 			case "session":
 				preferred = []string{"alias", "id", "title", "agent", "account", "state"}
 			case "account":
-				preferred = []string{"alias", "name", "agent", "authBackend"}
+				preferred = []string{"alias", "name", "agent", "authBackend", "retired"}
 			case "binding":
 				preferred = []string{"bindingId", "account", "project", "authBackend", "scope"}
 			case "backend":

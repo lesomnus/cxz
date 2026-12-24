@@ -36,6 +36,20 @@ func TestImportedSessionIsFoundByTheManager(t *testing.T) {
 		t.Fatal(p, err)
 	}
 
+	// The same request again, after the session was given a title of its own, and
+	// after it was erased and imported anew.
+	if _, err = m.SetSessionTitle(t.Context(), id, "Called this here"); err != nil {
+		t.Fatal(err)
+	}
+	m.removedSessions = map[string]bool{id: true}
+	child, err = m.recordImported(t.Context(), "project", &api.Session{Id: id, Title: "Said elsewhere"}, &sweepRuntime{states: []string{"stopped"}})
+	if err != nil || child.Title != "Called this here" {
+		t.Fatal("importing again took the session's title away", child, err)
+	}
+	if m.removedSessions[id] {
+		t.Fatal("events of a session imported again are dropped as an erased one's")
+	}
+
 	state, _ := m.projectState("project")
 	root := filepath.Join(state, "data")
 	export := func() (core.Session, error) {
@@ -69,7 +83,7 @@ func TestImportedSessionIsFoundByTheManager(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manifest.Title != "Said elsewhere" || manifest.Installation != m.Owner {
+	if manifest.Title != "Called this here" || manifest.Installation != m.Owner {
 		t.Fatal("the archive does not say what the Manager knows of the session", manifest.Title, manifest.Installation)
 	}
 }

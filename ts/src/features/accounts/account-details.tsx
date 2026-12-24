@@ -198,6 +198,21 @@ export function AccountDetails({
                     {account.authBackend || "—"}
                   </span>,
                 ],
+                ...(account.retired
+                  ? [
+                      {
+                        label: t("Status"),
+                        value: (
+                          <span className={accountStyles.fieldValue}>
+                            {t("Retired")}
+                          </span>
+                        ),
+                        labelDetail: t(
+                          "No new session or login can use this account. Its sessions are kept.",
+                        ),
+                      },
+                    ]
+                  : []),
                 [
                   "Provider account",
                   account.loginIdentity ? (

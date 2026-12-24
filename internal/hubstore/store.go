@@ -113,15 +113,33 @@ var migrations = [][]string{
 		)`,
 		`CREATE INDEX node_skills_skill ON node_skills(skill)`,
 	},
+	{
+		// Empty for people who last signed in before this was kept.
+		`ALTER TABLE users ADD COLUMN email_verified TEXT NOT NULL DEFAULT ''`,
+	},
 }
+
+// Verification is what a provider said of whether an email address is the
+// person's. "" is that it is not known what it said, or that there was none to
+// ask.
+type Verification string
+
+const (
+	EmailVerified   Verification = "yes"
+	EmailUnverified Verification = "no"
+	// EmailUnstated is a provider that said nothing of it.
+	EmailUnstated Verification = "unstated"
+)
 
 // User is somebody who has signed in. ID is the hub's own and does not change
 // while the store lives; Issuer and Subject are how the provider names them.
-// Email and Name are what the provider last said and identify nobody.
+// Email, Name and EmailVerified are what the provider last said, be it at a
+// sign-in that was refused, and identify nobody.
 type User struct {
 	ID              uuid.UUID
 	Issuer, Subject string
 	Email, Name     string
+	EmailVerified   Verification
 	Admin           bool
 	Created         time.Time
 	LastSeen        time.Time
@@ -131,6 +149,7 @@ type User struct {
 type SignIn struct {
 	Issuer, Subject string
 	Email, Name     string
+	EmailVerified   Verification
 	Admin           bool
 }
 
@@ -212,7 +231,7 @@ func (s *Store) migrate(ctx context.Context) error {
 	return tx.Commit()
 }
 
-const userColumns = `id, issuer, subject, email, name, is_admin, date_created, date_last_seen`
+const userColumns = `id, issuer, subject, email, name, is_admin, date_created, date_last_seen, email_verified`
 
 // SignIn records a sign-in and answers the user it is. Somebody new is given an
 // ID; somebody known keeps theirs and takes what this sign-in said of them.
@@ -225,10 +244,18 @@ func (s *Store) SignIn(ctx context.Context, v SignIn) (User, error) {
 		return User{}, err
 	}
 	now := time.Now().UTC()
-	return scan(s.db.QueryRowContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?)
+	return scan(s.db.QueryRowContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?,?)
 		ON CONFLICT (issuer, subject) DO UPDATE SET
-			email=excluded.email, name=excluded.name, is_admin=excluded.is_admin, date_last_seen=excluded.date_last_seen
-		RETURNING `+userColumns, id.String(), v.Issuer, v.Subject, v.Email, v.Name, v.Admin, now, now))
+			email=excluded.email, name=excluded.name, is_admin=excluded.is_admin, date_last_seen=excluded.date_last_seen, email_verified=excluded.email_verified
+		RETURNING `+userColumns, id.String(), v.Issuer, v.Subject, v.Email, v.Name, v.Admin, now, now, v.EmailVerified))
+}
+
+// Refused keeps what a provider says of somebody by now whose sign-in was
+// refused for it. Somebody the store does not know stays unknown.
+func (s *Store) Refused(ctx context.Context, v SignIn) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE users SET email=?, name=?, email_verified=? WHERE issuer=? AND subject=?`,
+		v.Email, v.Name, v.EmailVerified, v.Issuer, v.Subject)
+	return err
 }
 
 // User answers one user, or [ErrNotFound].
@@ -260,6 +287,6 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 
 func scan(row interface{ Scan(...any) error }) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Issuer, &u.Subject, &u.Email, &u.Name, &u.Admin, &u.Created, &u.LastSeen)
+	err := row.Scan(&u.ID, &u.Issuer, &u.Subject, &u.Email, &u.Name, &u.Admin, &u.Created, &u.LastSeen, &u.EmailVerified)
 	return u, err
 }

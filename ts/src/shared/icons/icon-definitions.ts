@@ -143,6 +143,7 @@ export const iconDefinitions = {
     rect(8, 8, 12, 12, 2),
     path("M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"),
   ]),
+  rename: line([path("M4 20h4L19 9l-4-4L4 16v4Zm8-12 4 4")]),
   remove: line(
     [path("M3 6h10v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM6 3h4M6 9h4")],
     "0 0 16 16",

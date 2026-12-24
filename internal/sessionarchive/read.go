@@ -31,7 +31,6 @@ type Read struct {
 	Session core.Session
 	Events  []core.Event
 
-	digest  hash.Hash
 	files   int
 	folder  string
 	current *openFile
@@ -47,7 +46,7 @@ type openFile struct {
 	written uint64
 }
 
-func NewRead() *Read { return &Read{digest: sha256.New()} }
+func NewRead() *Read { return &Read{} }
 
 // Stage is where arriving files are written. It is not where they end up:
 // Prepare owns the child's history folder, creates it, and removes it if the
@@ -125,7 +124,6 @@ func (r *Read) Frame(ctx context.Context, frame *resource.Archive) error {
 	if r.done {
 		return fmt.Errorf("archive continues past its trailer")
 	}
-	mix(r.digest, frame)
 	switch frame.WhichPart() {
 	case resource.Archive_Target_case:
 		if r.Header != nil || r.Target != nil {

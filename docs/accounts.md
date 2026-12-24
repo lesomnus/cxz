@@ -95,6 +95,40 @@ the same way editing a credential file by hand does. They need a shell inside th
 project container, so they are an escape hatch rather than a way to make this
 mistake by accident.
 
+## Retiring an account
+
+```sh
+cxz account retire ACCOUNT
+cxz account restore ACCOUNT
+```
+
+Retiring takes an account out of use on this installation and erases nothing. It
+sets `Account.retired` through `AccountService.Patch`, and restoring clears it. It
+is not `Erase`, which removes the account's sessions as well.
+
+A retired account cannot be chosen for something new:
+
+| Refused | Where |
+|---|---|
+| A new session | `SessionService.Add`, `AuthBindingService.Add`; `cxz up` and `session new` before the project is started |
+| A fork of its sessions, or a fork onto it | `SessionService.Fork` |
+| A session switched to it | `SessionService.SwitchAccount` |
+| A conversation imported onto it | `SessionService.Import` |
+| An AI task that is on | `InstallationService.SaveAgents` |
+| A login | `ProjectService.SessionLogin` and `AuxiliaryLogin`, `AccountService.LoginInfo` |
+
+The refusal is `FailedPrecondition` and names the account. `Status` still says
+what is saved, with `can_login` false.
+
+What the account has goes on. Its sessions are listed and read, and can be
+started, resumed, exported and switched to another account. A saved login stays
+and tokens are supplied to them as before. An AI task that was already
+configured with it keeps running until it is turned off or given another account.
+A session that needs a new login has to wait until the account is restored.
+
+`account ls` shows a `RETIRED` column once an account is retired. The TUI and web
+lists mark it and do not let it be chosen; retiring itself is a CLI command.
+
 ## Backends and bindings
 
 `Account.auth_backend` chooses the strategy — how login happens, what its scope is,
@@ -145,6 +179,29 @@ project. Useful when you have added a scope — for instance `workflow` — and 
 want to re-authenticate in each session, since GitHub caps how many tokens an
 account may hold.
 
+## The same account on several installations
+
+An account's UUID is made from its **profile key**, which also names where its
+login is kept. Without being told, a Manager uses the alias the account was
+registered under, or a random key when that one is taken. So one account
+registered on two machines usually gets one UUID, but not after an alias was
+renamed and used again on one of them.
+
+Whoever keeps one set of accounts for several installations says the key instead:
+`AccountService.Add` takes `profile_key`, and `Get` and `List` return it.
+
+- It is 1–63 lowercase letters, digits or hyphens starting with a letter, because
+  it names a directory. It is an identifier, not a secret, and never changes.
+- Adding a key that is already there answers the account that has it, unchanged,
+  whatever its alias is by now. Compare the answer and patch what differs.
+- A key that belongs to an account of another agent or backend is refused with
+  `FailedPrecondition`. An alias another account has is `AlreadyExists`.
+- `Add` also takes `retired`, so an account can arrive out of use.
+- A Manager from before this ignores the key and chooses its own. Its answer has
+  no `profile_key`, which is how to tell.
+
+No login travels with a key: each installation logs in for itself.
+
 ## The accounts view
 
 In the web UI, **Accounts** shows account cards with metadata, authentication,
@@ -159,7 +216,7 @@ remain closed.
 
 An alias is a public handle, not the authentication directory's identity. Renaming
 it preserves the account UUID, existing sessions, login, grants, bindings and
-auxiliary AI assignments. The Manager keeps the original private profile key in
+auxiliary AI assignments. The Manager keeps the original profile key in
 `account_runtime_identity`, which is created and backfilled automatically on
 startup. Reusing an old alias for a new account gives it a separate profile and
 UUID. This editing support requires the updated Manager; no database reset,

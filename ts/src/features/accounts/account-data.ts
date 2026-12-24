@@ -64,6 +64,15 @@ export function sessionsForAccount(
     return !!linked.alias && linked.alias === account.alias;
   });
 }
+/** What a menu says of an account. A retired one is listed but not offered. */
+export const accountOption = (account: Account) => ({
+  value: account.alias,
+  label: account.name || account.alias,
+  description: account.retired
+    ? `${account.alias} · ${t("Retired")}`
+    : account.alias,
+  disabled: account.retired,
+});
 export const accountRef = (alias: string) => ({
   key: { case: "alias" as const, value: alias },
 });

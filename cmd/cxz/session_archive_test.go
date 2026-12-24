@@ -311,9 +311,44 @@ func TestSessionMovesBetweenInstallations(t *testing.T) {
 			t.Fatal(in.Err, in.Stdout)
 		}
 	})
+	t.Run("the same command again makes no second session", func(t *testing.T) {
+		run := func(flags ...string) string {
+			t.Helper()
+			got := xlitest.Run(t, newRoot(b.state), append(append([]string{"session", "import", "--project", "dest", "--format", "json"}, flags...), file)...)
+			if got.Err != nil {
+				t.Fatal(got.Err, got.Stderr)
+			}
+			var v api.Session
+			if err := json.Unmarshal([]byte(got.Stdout), &v); err != nil {
+				t.Fatal(got.Stdout, err)
+			}
+			return v.Id
+		}
+		before := leftovers(t, b)
+		if id := run("--alias", "moved-here"); id != child.Id {
+			t.Fatal("answered with another session", id, child.Id)
+		}
+		if after := leftovers(t, b); !reflect.DeepEqual(before, after) {
+			t.Fatal("something was made", before, after)
+		}
+		second := run("--name", "A copy")
+		if second == child.Id {
+			t.Fatal("a session asked for under another name was not made")
+		}
+		// Erased, it is free to be imported again.
+		if got := xlitest.Run(t, newRoot(b.state), "session", "erase", "--yes", second); got.Err != nil {
+			t.Fatal(got.Err)
+		}
+		if id := run("--name", "A copy"); id != second {
+			t.Fatal(id, second)
+		}
+		if events := storedEvents(t, b.state, second); len(events) != len(arrived) {
+			t.Fatal("a session imported again after it was erased lost events", len(events), len(arrived))
+		}
+	})
 	t.Run("a taken alias is refused", func(t *testing.T) {
 		before := leftovers(t, b)
-		got := xlitest.Run(t, newRoot(b.state), "session", "import", "--project", "dest", "--alias", "moved-here", file)
+		got := xlitest.Run(t, newRoot(b.state), "session", "import", "--project", "dest", "--name", "Another", "--alias", "moved-here", file)
 		if got.Err == nil || !strings.Contains(got.Err.Error(), "already in use") {
 			t.Fatal(got.Err)
 		}
@@ -443,6 +478,44 @@ func TestSessionImportUnderTheDestinationsAccount(t *testing.T) {
 	account, err := b.client.Account(t.Context(), "work")
 	if err != nil || account.GetLoginIdentity() != "provider-account-two" {
 		t.Fatal("importing changed which provider account the destination's is", account.GetLoginIdentity(), err)
+	}
+}
+
+// Retiring is asked of a real server: the conversation the account has can still
+// be read out of it, and a new one cannot be put on it until it is restored.
+func TestAccountRetireAndRestore(t *testing.T) {
+	in := startInstallation(t, func(state, work string) { recordedSession(t, state, work, conversationOf("stopped")) })
+	run := func(args ...string) xlitest.Result {
+		t.Helper()
+		return xlitest.Run(t, newRoot(in.state), args...)
+	}
+	file := filepath.Join(t.TempDir(), "x")
+	if got := run("account", "ls"); got.Err != nil || strings.Contains(got.Stdout, "RETIRED") {
+		t.Fatal("an account in use is told as something else", got.Stdout, got.Err)
+	}
+	for range 2 { // Asking twice is asking once.
+		if got := run("account", "retire", "work"); got.Err != nil {
+			t.Fatal(got.Err)
+		}
+	}
+	if got := run("account", "ls"); got.Err != nil || !strings.Contains(got.Stdout, "RETIRED") || !strings.Contains(got.Stdout, "true") {
+		t.Fatal("not listed as retired", got.Stdout, got.Err)
+	}
+	if got := run("session", "export", "-o", file, movedID); got.Err != nil {
+		t.Fatal("a session of a retired account cannot be read", got.Err)
+	}
+	addProject(t, in)
+	place := func() error {
+		return run("session", "import", "--project", "dest", "--account", "work", file).Err
+	}
+	if err := place(); err == nil || !strings.Contains(err.Error(), "account work is retired") {
+		t.Fatal("a session was put on a retired account", err)
+	}
+	if got := run("account", "restore", "work"); got.Err != nil {
+		t.Fatal(got.Err)
+	}
+	if err := place(); err != nil {
+		t.Fatal("not usable after it was restored", err)
 	}
 }
 

@@ -163,6 +163,24 @@ func TestAccountSearch(t *testing.T) {
 	}
 }
 
+func TestRetiredAccountIsShownAndNotChosen(t *testing.T) {
+	m := projectModel()
+	m.loginAccount = func(context.Context, string, string, string, io.Reader, io.Writer, io.Writer) error { return nil }
+	m.openAccounts(true)
+	m.Update(accountListing{request: m.accountRequest, accounts: []*resource.Account{
+		resource.Account_builder{Alias: "work", Name: "Company", Agent: "codex", Retired: true}.Build(),
+	}})
+	if !strings.Contains(m.View(), "retired") {
+		t.Fatal(m.View())
+	}
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyEnter}, {Type: tea.KeyRunes, Runes: []rune("l")}} {
+		m.notice = ""
+		if _, cmd := m.Update(key); cmd != nil || m.busy || !strings.Contains(m.notice, "is retired") {
+			t.Fatal("a retired account was chosen", key, m.notice)
+		}
+	}
+}
+
 func TestCompactCostAndMetricSlots(t *testing.T) {
 	for _, n := range []float64{0, 1, 10, 100, 999.9, 1000, 1234, 999999, 1e6} {
 		value, scale := compactMetric(n)

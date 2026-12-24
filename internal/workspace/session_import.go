@@ -71,11 +71,22 @@ func (m *Manager) recordImported(ctx context.Context, project string, child *api
 	if err != nil {
 		return nil, err
 	}
-	if child.Title != "" {
+	// A request made again answers the session it made the first time, which may
+	// have been given another title since.
+	if title, err := auxiliary.Title(child.Id); err != nil {
+		return nil, err
+	} else if title.Text != "" {
+		child.Title = title.Text
+	} else if child.Title != "" {
 		if err = auxiliary.SetTitle(child.Id, child.Title); err != nil {
 			return nil, err
 		}
 	}
+	// An archive imported again after its session was erased gets the same
+	// identity back, and is not one of the erased session's late frames.
+	m.writeMu.Lock()
+	delete(m.removedSessions, child.Id)
+	m.writeMu.Unlock()
 	list, err := client.List(ctx, &api.Empty{})
 	if err != nil {
 		return nil, err

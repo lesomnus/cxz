@@ -155,6 +155,16 @@ func (st AccountServiceServer) create(ctx context.Context, req *resource.Account
 	} else {
 		q.SetLoginIdentity("")
 	}
+	if req.HasProfileKey() {
+		q.SetProfileKey(req.GetProfileKey())
+	} else {
+		q.SetProfileKey("")
+	}
+	if req.HasRetired() {
+		q.SetRetired(req.GetRetired())
+	} else {
+		q.SetRetired(false)
+	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
 		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
@@ -308,6 +318,12 @@ func AccountSelectedFields(m *resource.AccountSelect) []string {
 	if m.GetLoginIdentity() {
 		vs = append(vs, entAccount.FieldLoginIdentity)
 	}
+	if m.GetProfileKey() {
+		vs = append(vs, entAccount.FieldProfileKey)
+	}
+	if m.GetRetired() {
+		vs = append(vs, entAccount.FieldRetired)
+	}
 	if m.GetDateUpdated() {
 		vs = append(vs, entAccount.FieldDateUpdated)
 	}
@@ -392,7 +408,7 @@ func AccountGetKey(ctx context.Context, db *ent.Client, ref *resource.AccountRef
 var accountOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_account_proto, "Account")
 
 var accountPatchColumns = entpatch.Columns{
-	1: entAccount.FieldId, 4: entAccount.FieldAlias, 5: entAccount.FieldName, 6: entAccount.FieldDesc, 8: entAccount.FieldAgent, 9: entAccount.FieldAuthBackend, 10: entAccount.FieldLoginIdentity, 13: entAccount.FieldDateUpdated, 14: entAccount.FieldDateErased, 15: entAccount.FieldDateCreated}
+	1: entAccount.FieldId, 4: entAccount.FieldAlias, 5: entAccount.FieldName, 6: entAccount.FieldDesc, 8: entAccount.FieldAgent, 9: entAccount.FieldAuthBackend, 10: entAccount.FieldLoginIdentity, 11: entAccount.FieldProfileKey, 12: entAccount.FieldRetired, 13: entAccount.FieldDateUpdated, 14: entAccount.FieldDateErased, 15: entAccount.FieldDateCreated}
 
 func (s AccountServiceServer) Apply(ctx context.Context, req *resource.AccountApplyRequest) (*resource.Account, error) {
 	if s.admission != nil {

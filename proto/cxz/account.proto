@@ -28,6 +28,18 @@ message Account {
   // centrally instead (internal/accounts/broker.go), and a Claude credential
   // that carries no account of its own leaves the pin as it was.
   string login_identity = 10 [(orm.field) = {default: ""}];
+  // What this account's identity is made from: the id is derived from it, and
+  // logins, grants and bindings are filed under it. An account registered under
+  // the same key is the same account, with the same id, on every installation,
+  // whatever it is called there. Whoever keeps one set of accounts for several
+  // installations supplies it to Add; otherwise the server chooses, and it never
+  // changes. It is an identifier and not a secret.
+  string profile_key = 11 [(orm.field) = {immutable: true, default: ""}];
+  // Taken out of use without erasing anything: no new session, login or AI task
+  // may choose this account, while the sessions it has go on and stay readable.
+  // Said this way around so that absent, which is what an account from before
+  // the field has, means in use.
+  bool retired = 12 [(orm.field) = {default: ""}];
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];

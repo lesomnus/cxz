@@ -41,6 +41,9 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 		if err != nil {
 			return nil, err
 		}
+		if err := inUse(account); err != nil {
+			return nil, err
+		}
 		if account.GetAgent() != source.GetAgent() {
 			return nil, status.Error(codes.InvalidArgument, "the account is for another agent")
 		}
@@ -55,6 +58,15 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 		}
 		input.ProjectId, input.Workspace = target, project.GetWorkspace()
 		input.Account, input.Agent, input.AuthBackend, input.AuthBinding = key, account.GetAgent(), account.GetAuthBackend(), binding.GetBindingId()
+	} else if id := source.GetAccount().GetId(); len(id) > 0 {
+		// The child is a new session on the source's own account.
+		account, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: resource.AccountRef_builder{Id: id}.Build(), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
+		if err != nil {
+			return nil, err
+		}
+		if err := inUse(account); err != nil {
+			return nil, err
+		}
 	}
 	child, err := s.shared.runtime.ForkSession(ctx, input)
 	if err != nil {

@@ -11,6 +11,19 @@ test("an administrator signs in with the token and manages a node on a real hub"
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page).toHaveURL(/\/setting\/connection$/);
 
+  // Somebody whose provider this hub does not have any more.
+  const everyone = page.getByRole("table", { name: "Everyone's nodes" });
+  const carols = everyone.getByRole("row", { name: /carols/ });
+  await expect(carols).toContainText("carol@example.com");
+  await expect(carols).toContainText("suspended");
+  await everyone.getByRole("button", { name: "Controls for carols" }).click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  await expect(everyone).toHaveCount(0);
+
   const mine = page.getByRole("table", { name: "Your nodes" });
   await page.getByRole("button", { name: "Add node" }).click();
   const dialog = page.getByRole("dialog");
@@ -59,8 +72,22 @@ test("an administrator signs in with the token and manages a node on a real hub"
   await dialog.getByRole("button", { name: "Close" }).click();
 
   await mine.getByRole("button", { name: "Controls for box" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await dialog.getByRole("textbox", { name: "Name" }).fill("local");
+  await dialog.getByRole("button", { name: "Rename" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("that name is taken");
+  await dialog.getByRole("textbox", { name: "Name" }).fill("laptop");
+  await dialog.getByRole("button", { name: "Rename" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(mine.getByRole("link", { name: "laptop" })).toBeVisible();
+  await expect(
+    page.locator(".connection-list tbody tr").filter({ hasText: "laptop" }),
+  ).toHaveCount(1);
+  await expect(page.locator(".connection-list")).not.toContainText("box");
+
+  await mine.getByRole("button", { name: "Controls for laptop" }).click();
   await page.getByRole("menuitem", { name: "Remove" }).click();
   await dialog.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(mine).toHaveCount(0);
-  await expect(page.locator(".connection-list")).not.toContainText("box");
+  await expect(page.locator(".connection-list")).not.toContainText("laptop");
 });

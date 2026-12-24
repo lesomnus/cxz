@@ -236,7 +236,10 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		if auth.members.store, err = hubstore.Open(context.Background(), v.StateDir); err != nil {
 			return nil, nil, err
 		}
-		if err = fronted.load(context.Background(), auth.members.store); err != nil {
+		if err = fronted.load(context.Background(), auth.members.store); err == nil {
+			err = auth.recheck(context.Background())
+		}
+		if err != nil {
 			_ = auth.members.store.Close()
 			return nil, nil, err
 		}
@@ -485,15 +488,13 @@ func (a *browserAuth) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var user hubstore.User
+	var refused *refusal
 	if a.members != nil {
-		var err error
-		if user, err = a.members.store.SignIn(r.Context(), hubstore.SignIn{Issuer: hubstore.TokenIssuer, Subject: hubstore.TokenSubject, Name: "Administrator", Admin: true}); err != nil {
-			log.Printf("cxz web: %v", err)
-			http.Error(w, "sign-in unavailable", http.StatusServiceUnavailable)
-			return
-		}
+		user, refused = a.signIn(w, r, hubstore.SignIn{Issuer: hubstore.TokenIssuer, Subject: hubstore.TokenSubject, Name: "Administrator", Admin: true})
+	} else {
+		refused = a.mint(w, r, user)
 	}
-	if refused := a.mint(w, r, user); refused != nil {
+	if refused != nil {
 		http.Error(w, refused.message, refused.status)
 		return
 	}

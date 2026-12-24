@@ -5,7 +5,10 @@ import type { Account } from "#gen/cxz/account_pb";
 import type { Session } from "#gen/cxz/session_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
-import { listAccounts } from "#src/features/accounts/account-data.ts";
+import {
+  accountOption,
+  listAccounts,
+} from "#src/features/accounts/account-data.ts";
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
@@ -78,9 +81,7 @@ export function SessionAccountDialog({
               ? [{ value: "", label: t("Choose an account") }]
               : []),
             ...choices.map((a) => ({
-              value: a.alias,
-              label: a.name || a.alias,
-              description: a.alias,
+              ...accountOption(a),
               icon: <AgentBrand agent={a.agent} />,
             })),
           ]}

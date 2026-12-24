@@ -139,11 +139,8 @@ func (a *browserAuth) catalogOf(user hubstore.User, signedIn bool) connectioncat
 		}
 	}
 	if signedIn {
-		for _, node := range a.hub.nodesOf(user.ID) {
-			if a.authorize(user, node) {
-				out.Remotes = append(out.Remotes, node.Remote)
-			}
-		}
+		nodes := slices.DeleteFunc(a.hub.nodesOf(user.ID), func(node *remote) bool { return !a.authorize(user, node) })
+		out.Remotes = append(out.Remotes, a.hub.rows(nodes)...)
 	}
 	return out
 }

@@ -539,7 +539,12 @@ func (m *model) loadAuxiliaryAccounts(p *auxiliaryPage) tea.Cmd {
 			if err != nil {
 				return auxiliaryAccounts{page: p, err: err}
 			}
-			all = append(all, page.GetItems()...)
+			for _, a := range page.GetItems() {
+				// This list only chooses, and a retired account cannot be.
+				if !a.GetRetired() {
+					all = append(all, a)
+				}
+			}
 			if page.GetNext() == "" {
 				break
 			}

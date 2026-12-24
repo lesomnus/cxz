@@ -110,6 +110,17 @@ func issue(ctx context.Context, tx *sql.Tx, node uuid.UUID) (string, time.Time, 
 	return token, expires, err
 }
 
+// NodeByJoinToken answers which node a join token is for that could be redeemed
+// now, or [ErrJoinRefused]. It leaves the token as it is.
+func (s *Store) NodeByJoinToken(ctx context.Context, token string) (Node, error) {
+	n, err := scanNode(s.db.QueryRowContext(ctx, `SELECT `+nodeColumns+` FROM nodes WHERE id=(SELECT node FROM join_tokens WHERE hash=? AND date_redeemed IS NULL AND date_expires>?)`,
+		digest(token), time.Now().UTC()))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Node{}, ErrJoinRefused
+	}
+	return n, err
+}
+
 // Redeem exchanges a join token for the node's credential, once. The node's
 // previous credential, if it had one, is no longer one.
 func (s *Store) Redeem(ctx context.Context, token string) (Node, string, error) {
@@ -149,6 +160,12 @@ func (s *Store) Attached(ctx context.Context, node uuid.UUID, credential string)
 	_, err := found(scanNode(s.db.QueryRowContext(ctx, `UPDATE nodes SET date_last_attached=? WHERE id=? AND credential_hash=? RETURNING `+nodeColumns,
 		time.Now().UTC(), node.String(), digest(credential))))
 	return err
+}
+
+// RenameNode calls a node something else. Nothing but the name is touched: the
+// node keeps its address, its credential and what is known of it.
+func (s *Store) RenameNode(ctx context.Context, node uuid.UUID, name string) (Node, error) {
+	return found(scanNode(s.db.QueryRowContext(ctx, `UPDATE nodes SET name=? WHERE id=? RETURNING `+nodeColumns, name, node.String())))
 }
 
 // Nodes answers every node, the earliest first.

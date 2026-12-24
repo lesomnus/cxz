@@ -66,11 +66,13 @@ export async function hubUser(
 export type HubNode = {
   id: string;
   name: string;
-  state: "pending" | "attached" | "detached";
+  /** Suspended: its owner may not sign in any more, so the hub refuses it. */
+  state: "pending" | "attached" | "detached" | "suspended";
   date_created: string;
   date_joined?: string;
   date_last_attached?: string;
-  owner?: { id: string; email: string };
+  /** Named only when there is no email; the access token's user has neither. */
+  owner?: { id: string; email: string; name?: string };
 };
 export type JoinToken = { join_token: string; expires: string };
 
@@ -99,6 +101,13 @@ export class HubNodes {
   create(name: string) {
     return this.ask<HubNode & JoinToken>("", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+  }
+  rename(id: string, name: string) {
+    return this.ask<HubNode>(`/${encodeURIComponent(id)}`, {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
     });
@@ -140,7 +149,7 @@ const attachedTo = "attach://";
 
 /**
  * Whether the connection list no longer says what the nodes do: a node joined
- * since, or one was removed. A node that never joined is not a connection.
+ * since, or one was renamed or removed. A node that never joined is not a connection.
  */
 export function listIsBehind(
   own: readonly HubNode[],
@@ -148,12 +157,14 @@ export function listIsBehind(
 ) {
   const joined = own.filter((node) => node.state !== "pending");
   const ids = new Set(joined.map((node) => node.id));
-  const listed = connections.flatMap(({ id, entry }) =>
-    id && entry?.target === attachedTo + id ? [id] : [],
+  const listed = new Map(
+    connections.flatMap(({ id, alias, entry }) =>
+      id && entry?.target === attachedTo + id ? [[id, alias]] : [],
+    ),
   );
   return (
-    joined.some((node) => !listed.includes(node.id)) ||
-    listed.some((id) => !ids.has(id))
+    joined.some((node) => listed.get(node.id) !== node.name) ||
+    [...listed.keys()].some((id) => !ids.has(id))
   );
 }
 

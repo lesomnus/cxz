@@ -408,6 +408,10 @@ export const messages = {
   "New join token": "새 참여 토큰",
   "Make token": "토큰 만들기",
   "Manage nodes": "노드 관리",
+  Rename: "이름 바꾸기",
+  "Rename node": "노드 이름 바꾸기",
+  "{name} stays attached. Addresses that use its old name stop working.":
+    "{name} 노드의 연결은 유지됩니다. 이전 이름을 쓴 주소는 더 이상 열리지 않습니다.",
   "Remove node": "노드 제거",
   "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.":
     "{name} 노드를 제거할까요? 연결이 바로 끊기며, 다시 쓰려면 노드를 새로 추가하고 참여시켜야 합니다. 컴퓨터에 있는 것은 삭제되지 않습니다.",
@@ -415,8 +419,8 @@ export const messages = {
     "컴퓨터에서 새 토큰을 사용할 때까지 {name} 노드의 연결은 유지됩니다. 사용하면 지금 연결이 끊기고 새 연결로 바뀝니다.",
   "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.":
     "영문 소문자, 숫자, 하이픈으로 1~40자를 입력하세요. 첫 글자는 하이픈일 수 없습니다.",
-  "Lowercase letters, digits and hyphens. It cannot be changed later.":
-    "영문 소문자, 숫자, 하이픈을 쓸 수 있습니다. 나중에 바꿀 수 없습니다.",
+  "Lowercase letters, digits and hyphens.":
+    "영문 소문자, 숫자, 하이픈을 쓸 수 있습니다.",
   "Join {name}": "{name} 참여시키기",
   "Run these on the machine, one after the other:":
     "컴퓨터에서 다음 명령을 차례로 실행하세요.",
@@ -429,6 +433,9 @@ export const messages = {
   "Last attached": "마지막 연결",
   "not joined yet": "아직 참여하지 않음",
   attached: "붙어 있음",
+  suspended: "정지됨",
+  "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.":
+    "소유자가 더 이상 이 허브에 로그인할 수 없습니다. 삭제된 것은 없으며, 다시 허용되면 노드도 다시 붙을 수 있습니다.",
   "No machine has used its join token yet.":
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",
@@ -1196,6 +1203,9 @@ export const messages = {
   "Pinned by its first login": "첫 로그인으로 고정됨",
   "Pinned by the next login": "다음 로그인으로 고정됨",
   Unpin: "고정 해제",
+  Retired: "사용 중지됨",
+  "No new session or login can use this account. Its sessions are kept.":
+    "새 세션과 로그인에 이 계정을 쓸 수 없습니다. 기존 세션은 그대로 남습니다.",
   "A login that reaches a different provider account is refused. Unpin first to change which account this one uses.":
     "다른 공급자 계정으로 이어지는 로그인은 거절됩니다. 이 계정이 쓰는 공급자 계정을 바꾸려면 먼저 고정을 해제하세요.",
   "Which provider account a login reaches is decided by the provider. The next one is remembered, and later logins have to match it.":

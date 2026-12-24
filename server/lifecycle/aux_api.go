@@ -198,8 +198,9 @@ func (s InstallationServer) SaveAgents(ctx context.Context, r *resource.SaveAgen
 
 // auxAccount reads what an account authenticates as off the registered account
 // rather than taking a caller's word for it, which is what keeps a request from
-// naming one account and authenticating as another.
-func (s InstallationServer) auxAccount(ctx context.Context, account string) (string, string, string, error) {
+// naming one account and authenticating as another. A task being turned off may
+// name an account that is retired; choosing it for one that runs is refused.
+func (s InstallationServer) auxAccount(ctx context.Context, account string, choosing bool) (string, string, string, error) {
 	if account == "" {
 		return "", "", "", status.Error(codes.InvalidArgument, "select a registered account")
 	}
@@ -208,6 +209,11 @@ func (s InstallationServer) auxAccount(ctx context.Context, account string) (str
 	}.Build())
 	if err != nil {
 		return "", "", "", err
+	}
+	if choosing {
+		if err := inUse(a); err != nil {
+			return "", "", "", err
+		}
 	}
 	key, err := s.accountProfile(ctx, a)
 	return key, a.GetAgent(), a.GetAuthBackend(), err
@@ -230,7 +236,7 @@ func (s InstallationServer) auxProfile(ctx context.Context, p *resource.AgentPro
 		}
 		return out, nil
 	}
-	key, agent, backend, err := s.auxAccount(ctx, out.Account)
+	key, agent, backend, err := s.auxAccount(ctx, out.Account, required)
 	if err != nil {
 		return nil, err
 	}

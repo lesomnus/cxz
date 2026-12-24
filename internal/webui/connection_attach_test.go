@@ -211,6 +211,62 @@ func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
 	}
 }
 
+// A remote may start answering while its request is still being sent. The
+// browser's side is HTTP/1.1 here, whose server would close the request at that
+// point, and the transport sending it would then fail the answer too.
+func TestAnAnswerThatStartsBeforeTheRequestIsSentIsNotCutShort(t *testing.T) {
+	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Origin: "http://far.test"}}, func(connectioncatalog.Remote) string { return "/c/far" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	far := h.find("far")
+	// As http.Transport does, the answer fails with the sending of the request.
+	far.proxy.Transport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK, Header: http.Header{}, ContentLength: -1,
+			Body: io.NopCloser(io.MultiReader(strings.NewReader("early "), r.Body)),
+		}, nil
+	})
+	server := httptest.NewServer(far)
+	defer server.Close()
+
+	res, err := http.Post(server.URL+"/cxz.SessionService/List", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if body, err := io.ReadAll(res.Body); err != nil || string(body) != "early {}" {
+		t.Fatalf("%d %q, %v", res.StatusCode, body, err)
+	}
+	if res.Close {
+		t.Fatal("a small request cost its connection")
+	}
+}
+
+// A connection the server will close over a request nobody read is said to be
+// closing, or the client's next request would be lost with it.
+func TestALargeRequestThatIsNotReadEndsItsConnection(t *testing.T) {
+	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Origin: "http://far.test"}}, func(connectioncatalog.Remote) string { return "/c/far" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	far := h.find("far")
+	far.proxy.Transport = roundTrip(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusRequestEntityTooLarge, Header: http.Header{}, Body: http.NoBody}, nil
+	})
+	server := httptest.NewServer(far)
+	defer server.Close()
+
+	res, err := http.Post(server.URL+"/attachments/", "application/octet-stream", strings.NewReader(strings.Repeat("x", 600<<10)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusRequestEntityTooLarge || !res.Close {
+		t.Fatalf("%d, closing %v", res.StatusCode, res.Close)
+	}
+}
+
 // With nothing dialed in there is nothing to send a request over, so none is
 // attempted: the answer does not wait on a transport.
 func TestADetachedConnectionIsAnsweredWithoutARoundTrip(t *testing.T) {

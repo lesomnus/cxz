@@ -395,6 +395,10 @@ export const messages = {
   "New join token": "New join token",
   "Make token": "Make token",
   "Manage nodes": "Manage nodes",
+  Rename: "Rename",
+  "Rename node": "Rename node",
+  "{name} stays attached. Addresses that use its old name stop working.":
+    "{name} stays attached. Addresses that use its old name stop working.",
   "Remove node": "Remove node",
   "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.":
     "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.",
@@ -402,8 +406,8 @@ export const messages = {
     "{name} stays connected until the new token is used on the machine. Then the connection it has now ends, and a new one takes its place.",
   "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.":
     "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.",
-  "Lowercase letters, digits and hyphens. It cannot be changed later.":
-    "Lowercase letters, digits and hyphens. It cannot be changed later.",
+  "Lowercase letters, digits and hyphens.":
+    "Lowercase letters, digits and hyphens.",
   "Join {name}": "Join {name}",
   "Run these on the machine, one after the other:":
     "Run these on the machine, one after the other:",
@@ -416,6 +420,9 @@ export const messages = {
   "Last attached": "Last attached",
   "not joined yet": "not joined yet",
   attached: "attached",
+  suspended: "suspended",
+  "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.":
+    "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.",
   "No machine has used its join token yet.":
     "No machine has used its join token yet.",
   Open: "Open",
@@ -1197,6 +1204,9 @@ export const messages = {
   "Pinned by its first login": "Pinned by its first login",
   "Pinned by the next login": "Pinned by the next login",
   Unpin: "Unpin",
+  Retired: "Retired",
+  "No new session or login can use this account. Its sessions are kept.":
+    "No new session or login can use this account. Its sessions are kept.",
   "A login that reaches a different provider account is refused. Unpin first to change which account this one uses.":
     "A login that reaches a different provider account is refused. Unpin first to change which account this one uses.",
   "Which provider account a login reaches is decided by the provider. The next one is remembered, and later logins have to match it.":

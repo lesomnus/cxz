@@ -23,6 +23,10 @@ const (
 	FieldAuthBackend = "auth_backend"
 	// FieldLoginIdentity holds the string denoting the login_identity field in the database.
 	FieldLoginIdentity = "login_identity"
+	// FieldProfileKey holds the string denoting the profile_key field in the database.
+	FieldProfileKey = "profile_key"
+	// FieldRetired holds the string denoting the retired field in the database.
+	FieldRetired = "retired"
 	// FieldDateUpdated holds the string denoting the date_updated field in the database.
 	FieldDateUpdated = "date_updated"
 	// FieldDateErased holds the string denoting the date_erased field in the database.
@@ -42,6 +46,8 @@ var Columns = []string{
 	FieldAgent,
 	FieldAuthBackend,
 	FieldLoginIdentity,
+	FieldProfileKey,
+	FieldRetired,
 	FieldDateUpdated,
 	FieldDateErased,
 	FieldDateCreated,
@@ -60,6 +66,10 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultLoginIdentity holds the default value on creation for the "login_identity" field.
 	DefaultLoginIdentity string
+	// DefaultProfileKey holds the default value on creation for the "profile_key" field.
+	DefaultProfileKey string
+	// DefaultRetired holds the default value on creation for the "retired" field.
+	DefaultRetired bool
 )
 
 // OrderOption defines the ordering options for the Account queries.
@@ -98,6 +108,16 @@ func ByAuthBackend(opts ...sql.OrderTermOption) OrderOption {
 // ByLoginIdentity orders the results by the login_identity field.
 func ByLoginIdentity(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLoginIdentity, opts...).ToFunc()
+}
+
+// ByProfileKey orders the results by the profile_key field.
+func ByProfileKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProfileKey, opts...).ToFunc()
+}
+
+// ByRetired orders the results by the retired field.
+func ByRetired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRetired, opts...).ToFunc()
 }
 
 // ByDateUpdated orders the results by the date_updated field.

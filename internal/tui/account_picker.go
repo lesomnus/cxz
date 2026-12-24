@@ -154,6 +154,9 @@ func (m *accountPicker) View() string {
 				cursor = "> "
 			}
 			line = fmt.Sprintf("%s%d) %s · %s · %s", cursor, index+1, pickerLabel(a.GetAlias()), pickerLabel(a.GetAgent()), pickerLabel(a.GetName()))
+			if a.GetRetired() {
+				line += " · retired"
+			}
 		} else if row == 0 {
 			line = "No matching accounts. Edit or clear the search."
 		}

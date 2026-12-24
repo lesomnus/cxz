@@ -78,6 +78,52 @@ func TestASignInKeepsWhoSomebodyIs(t *testing.T) {
 	}
 }
 
+// What a provider says while it is refused replaces what it said, and is no
+// sign-in: neither is somebody made known by it nor seen.
+func TestARefusedSignInOnlyChangesWhatIsSaidOfSomebody(t *testing.T) {
+	s := open(t, t.TempDir())
+	alice := SignIn{Issuer: "https://idp.example", Subject: "1", Email: "alice@example.com", Name: "Alice", Admin: true, EmailVerified: EmailVerified}
+	first, err := s.SignIn(t.Context(), alice)
+	if err != nil || first.EmailVerified != EmailVerified {
+		t.Fatalf("%+v %v", first, err)
+	}
+	bob, err := s.SignIn(t.Context(), SignIn{Issuer: alice.Issuer, Subject: "2", Email: "bob@example.com"})
+	if err != nil || bob.EmailVerified != "" {
+		t.Fatalf("%+v %v", bob, err)
+	}
+	for _, v := range []SignIn{
+		{Issuer: alice.Issuer, Subject: "1", Email: "a@left.example", Name: "A", EmailVerified: EmailUnverified},
+		{Issuer: alice.Issuer, Subject: "3", Email: "eve@example.com"},
+		{Issuer: "https://other.example", Subject: "1", Email: "eve@example.com"},
+	} {
+		if err = s.Refused(t.Context(), v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := first
+	want.Email, want.Name, want.EmailVerified = "a@left.example", "A", EmailUnverified
+	if all, err := s.Users(t.Context()); err != nil || len(all) != 2 || all[0] != want || all[1] != bob {
+		t.Fatalf("%+v %v", all, err)
+	}
+}
+
+// People who signed in before the hub kept whether their address was verified
+// are not taken for either.
+func TestWhatWasNotKeptBeforeIsNotKnown(t *testing.T) {
+	dir := t.TempDir()
+	released := migrations
+	migrations = released[:3]
+	defer func() { migrations = released }()
+	s := open(t, dir)
+	alice := earlierUser(t, s, "alice")
+	s.Close()
+	migrations = released
+	s = open(t, dir)
+	if got, err := s.User(t.Context(), alice.ID); err != nil || got.Email != "alice@example.com" || got.EmailVerified != "" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
 func TestTheStoreIsPrivate(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "hub")
 	s := open(t, dir)

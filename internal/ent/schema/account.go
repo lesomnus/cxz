@@ -30,6 +30,13 @@ func (Account) Fields() []ent.Field {
 		field.String("login_identity").
 			Optional().
 			Default(""),
+		field.String("profile_key").
+			Immutable().
+			Optional().
+			Default(""),
+		field.Bool("retired").
+			Optional().
+			Default(false),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().

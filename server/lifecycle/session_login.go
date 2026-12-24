@@ -44,6 +44,9 @@ func (s ProjectServer) SessionLogin(stream grpc.BidiStreamingServer[resource.Pro
 	if err != nil {
 		return err
 	}
+	if err := inUse(a); err != nil {
+		return err
+	}
 	if a.GetAgent() != "claude" || a.GetAuthBackend() != accounts.ProjectLocalOAuth {
 		return status.Error(codes.FailedPrecondition, "inline session login requires a Claude project-local-oauth account")
 	}

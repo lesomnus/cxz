@@ -150,10 +150,15 @@ cxz --endpoint office session erase --yes lamp       # then remove the original
 
 Moving is a copy followed by a deliberate erase. Nothing is deleted for you, so a
 failed import costs nothing: the source is only read, and a damaged file, a lost
-connection or an interrupted command leaves no session at the destination. If
-the connection is lost after the whole file was sent, the session may have been
-made; look at the destination's sessions before importing again, because a second import
-makes a second session.
+connection or an interrupted command leaves no session at the destination. The
+destination checks the file's digest itself before it makes anything of it.
+
+If the connection is lost after the whole file was sent, the session may have been
+made. Run the same command again: the same file with the same project, account,
+name and alias is the same request, and is answered with the session it already
+made, as that session is now. To make another session from one file, ask for a
+different `--name` or `--alias`. Once the session is erased, the same command
+makes it anew.
 
 The source has to be settled, as for a fork: no turn running, no pending approval
 or question, no queued message. Stopped sessions are fine and their project does

@@ -84,7 +84,13 @@ func (s *Server) settledLease(ctx context.Context, id string) (*os.File, error) 
 	for {
 		var live core.Snapshot
 		if supervisor.Call(ctx, s.root, id, "status", nil, &live) == nil {
-			return nil, status.Error(codes.FailedPrecondition, "stop the session before switching its account")
+			// It still answers between being told to stop and exiting, and says
+			// so. Its agent is gone or going, so what is left is the lock.
+			switch live.State {
+			case "stopping", "stopped", "interrupted", "failed":
+			default:
+				return nil, status.Error(codes.FailedPrecondition, "stop the session before switching its account")
+			}
 		}
 		lock, err := core.Lock(path)
 		if err == nil {

@@ -24,7 +24,10 @@ import {
   defaultSessionModel,
 } from "#src/shared/settings/session-settings.ts";
 import { SessionModelField } from "./session-model-field";
-import { listAccounts } from "#src/features/accounts/account-data.ts";
+import {
+  accountOption,
+  listAccounts,
+} from "#src/features/accounts/account-data.ts";
 import { AnchoredDialog } from "#src/shared/components/anchored-dialog.tsx";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
@@ -278,9 +281,7 @@ export function SessionCreate({
                   options={[
                     { value: "", label: t("Choose an account") },
                     ...availableAccounts.map((a) => ({
-                      value: a.alias,
-                      label: a.name || a.alias,
-                      description: a.alias,
+                      ...accountOption(a),
                       icon: <AgentBrand agent={a.agent} />,
                     })),
                   ]}

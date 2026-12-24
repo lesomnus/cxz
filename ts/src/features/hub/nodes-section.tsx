@@ -29,6 +29,7 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { RouteLink } from "#src/shared/navigation/route-link.tsx";
 import { NodeJoinDialog } from "./node-join-dialog";
+import { NodeRenameDialog } from "./node-rename-dialog";
 import { useHubNodes } from "./use-hub-nodes";
 import styles from "./hub.module.css";
 
@@ -49,6 +50,7 @@ export function NodesSection({
   const api = useMemo(() => new HubNodes(origin), [origin]);
   const [joining, setJoining] = useState<{ node?: HubNode }>();
   const [issued, setIssued] = useState(false);
+  const [renaming, setRenaming] = useState<HubNode>();
   const [removing, setRemoving] = useState<HubNode>();
   const [removeError, setRemoveError] = useState("");
   const failed = (error: unknown) => {
@@ -71,7 +73,7 @@ export function NodesSection({
   const asked = useRef("");
   const change = own
     ?.filter((node) => node.state !== "pending")
-    .map((node) => node.id)
+    .map((node) => `${node.id}=${node.name}`)
     .sort()
     .join();
   const refresh = session?.refreshConnections;
@@ -122,6 +124,11 @@ export function NodesSection({
         empty={t("No nodes yet.")}
         actions={(node) => [
           {
+            label: t("Rename"),
+            icon: <Icon name="rename" aria-hidden="true" />,
+            run: () => setRenaming(node),
+          },
+          {
             label: t("New join token"),
             icon: <Icon name="refresh" aria-hidden="true" />,
             run: () => {
@@ -170,6 +177,25 @@ export function NodesSection({
             await navigate({ to: "/session", search: { conn: node.id } });
           }}
           close={() => setJoining(undefined)}
+        />
+      )}
+      {renaming && (
+        <NodeRenameDialog
+          node={renaming}
+          failed={failed}
+          rename={async (name) => {
+            // An address with the old name names nothing once the list is asked
+            // for again, which may be at any moment from here on.
+            if (conn === `@${renaming.name}`)
+              await navigate({
+                to: "/setting/connection",
+                search: { conn: renaming.id },
+                replace: true,
+              });
+            await api.rename(renaming.id, name);
+            reload();
+          }}
+          close={() => setRenaming(undefined)}
         />
       )}
       {removing && (
@@ -293,9 +319,13 @@ function NodesTable({
                   {owners && (
                     <span
                       className={resourceTableStyles.identityDetail}
-                      title={node.owner?.email || node.owner?.id}
+                      title={
+                        node.owner?.email || node.owner?.name || node.owner?.id
+                      }
                     >
-                      {node.owner?.email || t("Administrator token")}
+                      {node.owner?.email ||
+                        node.owner?.name ||
+                        t("Administrator token")}
                     </span>
                   )}
                 </span>
@@ -340,6 +370,16 @@ function NodeState({ state }: { state: HubNode["state"] }) {
       return (
         <span title={connectionProblemMessage("detached")}>
           {t("not attached")}
+        </span>
+      );
+    case "suspended":
+      return (
+        <span
+          title={t(
+            "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.",
+          )}
+        >
+          {t("suspended")}
         </span>
       );
   }

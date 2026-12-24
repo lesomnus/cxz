@@ -106,6 +106,13 @@ it("asks the hub's origin for nodes and passes on what it says", async () => {
     { method: "DELETE" },
   ]);
 
+  fetch = answer(Response.json({ id: "some id", name: "laptop" }));
+  expect((await nodes.rename("some id", "laptop")).name).toBe("laptop");
+  expect(fetch.mock.calls[0]).toMatchObject([
+    `${origin}/hub/nodes/some%20id`,
+    { method: "PATCH", body: '{"name":"laptop"}' },
+  ]);
+
   fetch = answer(new Response("that name is taken\n", { status: 409 }));
   await expect(nodes.create("box")).rejects.toMatchObject({
     status: 409,
@@ -128,8 +135,8 @@ it("notices a list that is behind the nodes", () => {
     state,
     date_created: "",
   });
-  const row = (id: string, target = `attach://${id}`) =>
-    ({ id, entry: { target } }) as RoutableConnection;
+  const row = (id: string, target = `attach://${id}`, alias = id) =>
+    ({ id, alias, entry: { target } }) as RoutableConnection;
   const configured = row("c", "attach://office");
   expect(listIsBehind([], [configured])).toBe(false);
   expect(listIsBehind([node("a", "pending")], [configured])).toBe(false);
@@ -138,4 +145,11 @@ it("notices a list that is behind the nodes", () => {
     false,
   );
   expect(listIsBehind([], [row("a")])).toBe(true);
+  // Renamed: the same node by another name.
+  expect(
+    listIsBehind(
+      [node("a", "attached")],
+      [configured, row("a", undefined, "old")],
+    ),
+  ).toBe(true);
 });
