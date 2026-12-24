@@ -79,9 +79,9 @@ func Digest(files []File) string {
 	return "sha256:" + hex.EncodeToString(h.Sum(nil))
 }
 
-// check refuses what cannot be stored or delivered, and reads what the skill
+// Check refuses what cannot be stored or delivered, and reads what the skill
 // says about itself from its SKILL.md.
-func check(name string, files []File) (Skill, error) {
+func Check(name string, files []File) (Skill, error) {
 	if err := ValidateName(name); err != nil {
 		return Skill{}, err
 	}
@@ -208,7 +208,7 @@ func readDir(dir string) ([]File, error) {
 // starts off; replacing one keeps where it is switched on. It reports the
 // skill's record and whether it was new.
 func Put(root, name string, files []File) (Skill, bool, error) {
-	s, err := check(name, files)
+	s, err := Check(name, files)
 	if err != nil {
 		return Skill{}, false, err
 	}
@@ -278,7 +278,7 @@ func MigrateLegacy(root string) ([]string, error) {
 		}
 		files, err := readDir(filepath.Join(LegacyLibrary(root), name))
 		if err == nil {
-			if _, err = check(name, files); err == nil {
+			if _, err = Check(name, files); err == nil {
 				err = writeSkill(root, name, files)
 			}
 		}
