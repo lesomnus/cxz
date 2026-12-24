@@ -95,7 +95,7 @@ without a running manager.
 | `Ctrl+Q` | Back to the project list; the agent keeps running |
 | `Ctrl+S` | Send. `Enter` inserts a newline |
 | `Tab` | Between pending approvals and the composer |
-| `F2` / `F3` | Allow / deny an approval |
+| `Enter` / `Backspace` | Allow / deny the focused approval |
 | `F4` or `Esc` `Esc` | Interrupt the turn |
 | `Ctrl+End` | Jump to the latest output |
 | `Ctrl+D` | Detach |
