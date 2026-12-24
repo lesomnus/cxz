@@ -37,11 +37,19 @@ func newNodesFixture(t *testing.T) *nodesFixture {
 	t.Helper()
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := &nodesFixture{identityFixture: newIdentityFixture(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir()), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
+	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir())
+	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
+	return f
+}
+
+// startNodesHub runs a hub on what is in dir, for as long as the test or until it
+// is stopped.
+func startNodesHub(t *testing.T, identity Identity, dir string) *nodesFixture {
+	t.Helper()
+	f := &nodesFixture{identityFixture: newIdentityFixture(t, identity, dir), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
 	server := httptest.NewServer(f.handler)
 	t.Cleanup(server.Close)
 	f.url, _ = url.Parse(server.URL)
-	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
 	return f
 }
 
@@ -49,7 +57,7 @@ type createdNode struct {
 	ID, Name, State string
 	Token           string    `json:"join_token"`
 	Expires         time.Time `json:"expires"`
-	Owner           *struct{ ID, Email string }
+	Owner           *struct{ ID, Email, Name string }
 }
 
 func (f *nodesFixture) create(t *testing.T, session, name string) createdNode {

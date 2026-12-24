@@ -18,7 +18,7 @@ type Node = {
   id: string;
   name: string;
   owner: User;
-  state: "pending" | "attached" | "detached";
+  state: "pending" | "attached" | "detached" | "suspended";
   joined?: number;
 };
 const alice: User = {
@@ -155,7 +155,13 @@ class Hub {
         date_joined: date(node.joined),
         date_last_attached: date(node.joined),
       }),
-      ...(all && { owner: { id: node.owner.id, email: node.owner.email } }),
+      ...(all && {
+        owner: {
+          id: node.owner.id,
+          email: node.owner.email,
+          ...(!node.owner.email && { name: node.owner.name }),
+        },
+      }),
     });
     const token = () => {
       const join_token = String(this.tokens.length + 1).repeat(64);
@@ -338,6 +344,31 @@ test("the token signs in an administrator, whose list is asked for again", async
   await expect(
     page.getByRole("link", { name: "Sign in with SSO" }),
   ).toBeVisible();
+});
+
+test("an administrator sees whose nodes are suspended", async ({ page }) => {
+  const hub = new Hub();
+  hub.user = root;
+  hub.node(alice, "box", "suspended");
+  hub.node(
+    { ...alice, id: "00000000-0000-8000-8000-0000000000b0", email: "" },
+    "bobs",
+    "detached",
+  );
+  await open(page, hub, "/setting/connection");
+  const everyone = page.getByRole("table", { name: "Everyone's nodes" });
+  const box = everyone.getByRole("row", { name: /box/ });
+  await expect(box).toContainText("alice@example.com");
+  await expect(box.getByText("suspended", { exact: true })).toHaveAttribute(
+    "title",
+    /may no longer sign in/,
+  );
+  // Without an email somebody is still not taken for the token's user.
+  const bobs = everyone.getByRole("row", { name: /bobs/ });
+  await expect(bobs).toContainText("Alice");
+  await expect(bobs).not.toContainText("suspended");
+  await everyone.getByRole("button", { name: "Controls for box" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Remove"]);
 });
 
 test("somebody without nodes adds one, and it opens once it attaches", async ({

@@ -112,19 +112,24 @@ func (h *hub) renameNode(r *remote, name string) {
 // attachNode makes a connection the node's attachment, if the credential it
 // came with is still the node's. Removing a node and joining again take the
 // credential away first and [remote.drop] what is attached second, so holding
-// the same lock over both steps here leaves nothing attached by an old one.
-// attached is told of it before it can be dropped again.
-func (r *remote) attachNode(ctx context.Context, store *hubstore.Store, credential string, conn net.Conn, attached func(*remote)) error {
+// the same lock over both steps here leaves nothing attached by an old one. It is
+// the same with suspending its owner. The worker that brings it skills is told
+// of the attachment before it can be dropped again.
+func (h *hub) attachNode(ctx context.Context, r *remote, credential string, conn net.Conn) error {
 	r.attaching.Lock()
 	defer r.attaching.Unlock()
-	if err := store.Attached(ctx, r.ID, credential); err != nil {
+	if h.suspension(r.owner) != "" {
+		conn.Close()
+		return errSuspended
+	}
+	if err := h.store.Attached(ctx, r.ID, credential); err != nil {
 		conn.Close()
 		return err
 	}
 	if err := r.slot.Attach(conn); err != nil {
 		return err
 	}
-	attached(r)
+	h.skills.attached(r)
 	return nil
 }
 
@@ -149,6 +154,9 @@ type nodeView struct {
 type ownerView struct {
 	ID    uuid.UUID `json:"id"`
 	Email string    `json:"email"`
+	// Name is what to call somebody of whom no email is known. The user of the
+	// access token has neither.
+	Name string `json:"name,omitempty"`
 }
 
 func (a *browserAuth) viewNode(n hubstore.Node) nodeView {
@@ -158,6 +166,9 @@ func (a *browserAuth) viewNode(n hubstore.Node) nodeView {
 		if r := a.hub.node(n.ID); r != nil && r.slot.Attached() {
 			v.State = "attached"
 		}
+	}
+	if a.hub.suspension(n.Owner) != "" {
+		v.State = "suspended"
 	}
 	if !n.LastAttached.IsZero() {
 		v.LastAttached = &n.LastAttached
@@ -223,7 +234,7 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 		unavailable(w, err)
 		return
 	}
-	emails := map[uuid.UUID]string{}
+	owners := map[uuid.UUID]*ownerView{}
 	if all {
 		users, err := a.members.store.Users(r.Context())
 		if err != nil {
@@ -231,7 +242,10 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 			return
 		}
 		for _, u := range users {
-			emails[u.ID] = u.Email
+			owners[u.ID] = &ownerView{ID: u.ID, Email: u.Email}
+			if u.Email == "" && u.Issuer != hubstore.TokenIssuer {
+				owners[u.ID].Name = cmp.Or(u.Name, u.Subject)
+			}
 		}
 	}
 	out := []nodeView{}
@@ -241,7 +255,7 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 		}
 		v := a.viewNode(n)
 		if all {
-			v.Owner = &ownerView{ID: n.Owner, Email: emails[n.Owner]}
+			v.Owner = cmp.Or(owners[n.Owner], &ownerView{ID: n.Owner})
 		}
 		out = append(out, v)
 	}
@@ -389,8 +403,20 @@ func (a *browserAuth) join(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "too many failed joins; wait a minute", http.StatusTooManyRequests)
 		return
 	}
+	token := attach.Bearer(r)
 	a.hub.changing.Lock()
-	node, credential, err := m.store.Redeem(r.Context(), attach.Bearer(r))
+	// Asked before it is redeemed, so that the token is still good, and the
+	// credential the node has still its own, once its owner is admitted again.
+	node, err := m.store.NodeByJoinToken(r.Context(), token)
+	if why := a.hub.suspension(node.Owner); err == nil && why != "" {
+		a.hub.changing.Unlock()
+		refuseSuspended(w, r, node.ID, "join", why)
+		return
+	}
+	var credential string
+	if err == nil {
+		node, credential, err = m.store.Redeem(r.Context(), token)
+	}
 	entry := a.hub.node(node.ID)
 	if err == nil && entry != nil {
 		entry.joined.Store(true)

@@ -77,6 +77,47 @@ it does not answer, `/auth/oidc/login` is a 503 and the rest of the hub works.
 | `GET /auth/oidc/callback` | a session and a redirect, or an HTML page saying why not, with a link back |
 | `GET /auth/status` | 401, or 200 with `id`, `email`, `name` and `admin` |
 
+### Somebody who is not admitted any more
+
+Admission is decided at sign-in, and what it gave used to last: a person taken
+off the allow lists kept their nodes attached. Now such a person is
+**suspended**, and nothing of theirs is deleted. The hub checks everybody in
+`hub.db` against its `identity` configuration when it starts, and when it
+refuses a sign-in whose ID token is valid. For somebody who would not get in:
+
+- their sessions end, with the streams open under them;
+- their nodes' attachments are dropped, which also ends bringing them skills;
+- attaching and joining are answered with 403 and the reason goes to the log. The
+  attach credential and a join token that is out stay good and are not used up;
+- an administrator sees their nodes as `suspended` and can remove them.
+
+It ends when the hub starts with a configuration that admits them, or when they
+sign in. Their gateways never stopped trying and attach within about a minute.
+Nobody joins again.
+
+Being suspended is not stored. It follows from the configuration and from what
+the provider last said, which the store keeps: `email`, and since schema 4
+`email_verified` as true, false or not stated. A refused sign-in updates both
+for somebody the hub knows, so a restart comes to the same answer. It makes
+nobody known.
+
+| Rule | Checked without a new ID token |
+| --- | --- |
+| `token_login`, for the access token's user | yes |
+| `oidc.issuer`, and there being a provider at all | yes: whoever came by another cannot sign in |
+| `allowed_emails`, `allowed_domains` | yes, against the address at the last sign-in |
+| `email_verified`, `accept_unverified_email` | yes, by what the provider said at the last sign-in; not for somebody who has not signed in since schema 4, who passes |
+| The address, or its verification, as it is at the provider now | no, only when they next try to sign in |
+| The account being disabled, deleted or taken out of the application at the provider | **no** |
+
+The last is the one to know about. A provider refuses such an account itself and
+does not say whose sign-in that was, so the hub learns nothing, even when they
+try. Take the person off the allow lists as well. With both lists empty there is
+nothing to take them off, and an administrator removes their nodes.
+
+A sign-in that fails before the ID token is verified says nothing about anybody,
+and nobody is checked for it.
+
 ### What each user reaches
 
 | | Nobody | User | Administrator |
@@ -157,7 +198,9 @@ JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*
 
 A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
 `date_last_attached` once there are any. `state` is `pending` until it first
-joins, then `attached` or `detached`. Errors are plain text: 400 for a name that
+joins, then `attached` or `detached`. It is `suspended` instead of any of these
+while its owner is [not admitted](#somebody-who-is-not-admitted-any-more). `owner`
+has a `name` when it has no email. Errors are plain text: 400 for a name that
 cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
 that does not exist or is somebody else's.
 
@@ -202,6 +245,8 @@ beside them, behind a lock, loaded from `hub.db` and changed with it.
 Taking a credential away happens in the store first, and the attachment is
 dropped second. Attaching checks the credential again under the lock that
 dropping takes, so a gateway that is just attaching cannot slip in between.
+Suspending somebody has the same two steps under the same lock, and it is ordered
+with signing in, so the last word about a person is what holds.
 Streams through a dropped attachment end with it.
 
 ### Limits
@@ -213,8 +258,8 @@ Streams through a dropped attachment end with it.
   or one of its connections is given that name later, the configured one wins
   for whoever may reach both, and the node is missing from their list and
   routing. It stays in `/hub/nodes`, where it can be renamed or removed.
-- Refusing somebody at sign-in does not remove their nodes. An administrator
-  does.
+- The nodes of somebody who is suspended stay in `hub.db` until they are admitted
+  again or an administrator removes them.
 
 ## Phase 3: browser
 

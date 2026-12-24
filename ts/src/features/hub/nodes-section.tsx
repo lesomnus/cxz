@@ -319,9 +319,13 @@ function NodesTable({
                   {owners && (
                     <span
                       className={resourceTableStyles.identityDetail}
-                      title={node.owner?.email || node.owner?.id}
+                      title={
+                        node.owner?.email || node.owner?.name || node.owner?.id
+                      }
                     >
-                      {node.owner?.email || t("Administrator token")}
+                      {node.owner?.email ||
+                        node.owner?.name ||
+                        t("Administrator token")}
                     </span>
                   )}
                 </span>
@@ -366,6 +370,16 @@ function NodeState({ state }: { state: HubNode["state"] }) {
       return (
         <span title={connectionProblemMessage("detached")}>
           {t("not attached")}
+        </span>
+      );
+    case "suspended":
+      return (
+        <span
+          title={t(
+            "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.",
+          )}
+        >
+          {t("suspended")}
         </span>
       );
   }

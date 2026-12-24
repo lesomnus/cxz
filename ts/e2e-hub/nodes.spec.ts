@@ -11,6 +11,19 @@ test("an administrator signs in with the token and manages a node on a real hub"
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page).toHaveURL(/\/setting\/connection$/);
 
+  // Somebody whose provider this hub does not have any more.
+  const everyone = page.getByRole("table", { name: "Everyone's nodes" });
+  const carols = everyone.getByRole("row", { name: /carols/ });
+  await expect(carols).toContainText("carol@example.com");
+  await expect(carols).toContainText("suspended");
+  await everyone.getByRole("button", { name: "Controls for carols" }).click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  await expect(everyone).toHaveCount(0);
+
   const mine = page.getByRole("table", { name: "Your nodes" });
   await page.getByRole("button", { name: "Add node" }).click();
   const dialog = page.getByRole("dialog");

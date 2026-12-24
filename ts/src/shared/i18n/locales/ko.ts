@@ -433,6 +433,9 @@ export const messages = {
   "Last attached": "마지막 연결",
   "not joined yet": "아직 참여하지 않음",
   attached: "붙어 있음",
+  suspended: "정지됨",
+  "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.":
+    "소유자가 더 이상 이 허브에 로그인할 수 없습니다. 삭제된 것은 없으며, 다시 허용되면 노드도 다시 붙을 수 있습니다.",
   "No machine has used its join token yet.":
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",

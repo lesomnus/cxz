@@ -66,11 +66,13 @@ export async function hubUser(
 export type HubNode = {
   id: string;
   name: string;
-  state: "pending" | "attached" | "detached";
+  /** Suspended: its owner may not sign in any more, so the hub refuses it. */
+  state: "pending" | "attached" | "detached" | "suspended";
   date_created: string;
   date_joined?: string;
   date_last_attached?: string;
-  owner?: { id: string; email: string };
+  /** Named only when there is no email; the access token's user has neither. */
+  owner?: { id: string; email: string; name?: string };
 };
 export type JoinToken = { join_token: string; expires: string };
 

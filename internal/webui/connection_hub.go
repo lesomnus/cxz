@@ -62,8 +62,10 @@ type hub struct {
 	// nodes are the ones people registered, by id. They come and go.
 	mu    sync.RWMutex
 	nodes map[uuid.UUID]*remote
-	// changing orders what is done to the nodes in the store with the same done
-	// here, so that the two hold the same ones.
+	// suspended are the users who are not admitted any more, and why.
+	suspended map[uuid.UUID]string
+	// changing orders what is done to the nodes and to people in the store with
+	// the same done here, so that the two say the same.
 	changing sync.Mutex
 	// store says whose an attach credential is, nil without an [Identity].
 	store *hubstore.Store
@@ -263,12 +265,16 @@ func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unknown attach credential", http.StatusUnauthorized)
 		return
 	}
+	if why := h.suspension(found.owner); found.Node && why != "" {
+		refuseSuspended(w, r, found.ID, "attach", why)
+		return
+	}
 	conn, err := attach.Accept(w, r)
 	if err != nil {
 		return
 	}
 	if found.Node {
-		err = found.attachNode(r.Context(), h.store, presented, conn, h.skills.attached)
+		err = h.attachNode(r.Context(), found, presented, conn)
 	} else {
 		err = found.slot.Attach(conn)
 	}

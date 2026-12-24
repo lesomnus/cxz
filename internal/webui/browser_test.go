@@ -24,6 +24,7 @@ import (
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/editor"
+	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceid"
@@ -72,6 +73,9 @@ func TestBrowserFixture(t *testing.T) {
 		Root:    t.TempDir(),
 		Publish: func(context.Context, projectconfig.Spec) error { return nil },
 	}
+	if c.Identity != nil {
+		fixtureSuspended(t, c.Identity.StateDir)
+	}
 	assets, err := Assets("../../internal/webui/assets")
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +103,27 @@ func TestBrowserFixture(t *testing.T) {
 	defer s.Close()
 	t.Log("web fixture ready")
 	time.Sleep(10 * time.Minute)
+}
+
+// fixtureSuspended leaves somebody in the hub's store who came by a provider the
+// fixture does not have, and the node of theirs that joined.
+func fixtureSuspended(t *testing.T, dir string) {
+	s, err := hubstore.Open(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	user, err := s.SignIn(t.Context(), hubstore.SignIn{Issuer: "https://idp.example", Subject: "carol", Email: "carol@example.com", EmailVerified: hubstore.EmailVerified})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, token, _, err := s.CreateNode(t.Context(), user.ID, "carols")
+	if err == nil {
+		_, _, err = s.Redeem(t.Context(), token)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 // fixtureNodes adds the machines a browser cannot be: a gateway attached with a

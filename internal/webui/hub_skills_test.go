@@ -284,10 +284,16 @@ type skillsHub struct{ *nodesFixture }
 
 func newSkillsHub(t *testing.T) skillsHub {
 	t.Helper()
+	compareOften(t)
+	return skillsHub{newNodesFixture(t)}
+}
+
+// compareOften goes before the hub is started, so that it is undone after the
+// hub has stopped.
+func compareOften(t *testing.T) {
 	interval, retry := skillInterval, skillRetry
 	skillInterval, skillRetry = 50*time.Millisecond, 10*time.Millisecond
-	t.Cleanup(func() { skillInterval, skillRetry = interval, retry }) // after the hub stopped
-	return skillsHub{newNodesFixture(t)}
+	t.Cleanup(func() { skillInterval, skillRetry = interval, retry })
 }
 
 // machine is a node somebody has, and the library on it.

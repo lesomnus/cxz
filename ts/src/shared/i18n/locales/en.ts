@@ -420,6 +420,9 @@ export const messages = {
   "Last attached": "Last attached",
   "not joined yet": "not joined yet",
   attached: "attached",
+  suspended: "suspended",
+  "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.":
+    "Its owner may no longer sign in to this hub. Nothing is deleted, and it can attach again once they may.",
   "No machine has used its join token yet.":
     "No machine has used its join token yet.",
   Open: "Open",

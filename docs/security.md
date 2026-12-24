@@ -96,6 +96,18 @@ that people sign in to with an OpenID Connect provider:
   directory you control, where nobody can set their own address. It is not safe
   with a provider that is shared with other organisations or open to sign-up:
   anybody who can put an administrator's address on their account becomes one.
+- **Taking somebody off the allow lists suspends them** when the hub next starts,
+  and so does a sign-in it refuses while it runs. Their sessions and their nodes'
+  connections end, and their credentials are refused but kept, as is everything
+  else of theirs. It is no revocation: whoever is put back has all of it again.
+  To revoke a node, remove it.
+- **The hub does not see an account that is disabled at the provider.** It asks
+  the provider only while somebody signs in. A session lasts up to twelve hours
+  and an attached node has no end, so disabling the account alone leaves the
+  person's machines attached to the hub and their session open until it expires.
+  Take them off the allow lists and start the hub again as well.
+  [What the hub can check](plans/hub.md#somebody-who-is-not-admitted-any-more) is
+  what the provider said when they last tried to sign in.
 - **The hub writes to nodes on its own initiative.** It keeps its users'
   [skills](skills.md#skills-kept-at-a-hub) and adds, replaces and erases them on
   their nodes with nobody at a browser. That is no new authority, since a node
@@ -107,10 +119,10 @@ that people sign in to with an OpenID Connect provider:
   else's.
   What was edited on a node is not overwritten without its owner's say.
 - The hub's container can write to one directory, `state_dir`. It holds names,
-  emails, nodes and the contents of skills, and of join tokens and attach
-  credentials only the hashes. Do not put a secret in a skill. It holds no
-  provider secret or session, and no login of a node ever comes to it. Sessions
-  are in memory.
+  emails, whether the provider called them verified, nodes and the contents of
+  skills, and of join tokens and attach credentials only the hashes. Do not put
+  a secret in a skill. It holds no provider secret or session, and no login of a
+  node ever comes to it. Sessions are in memory.
 
 ## Journals contain your source
 

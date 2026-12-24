@@ -22,13 +22,24 @@ func user(t *testing.T, s *Store, subject string) User {
 	return u
 }
 
+// earlierUser is somebody a build before the last migration signed in.
+func earlierUser(t *testing.T, s *Store, subject string) User {
+	t.Helper()
+	id, now := uuid.New(), time.Now().UTC()
+	if _, err := s.db.Exec(`INSERT INTO users (id, issuer, subject, email, date_created, date_last_seen) VALUES (?,?,?,?,?,?)`,
+		id.String(), "https://idp.example", subject, subject+"@example.com", now, now); err != nil {
+		t.Fatal(err)
+	}
+	return User{ID: id}
+}
+
 func TestAPhaseOneStoreGainsNodes(t *testing.T) {
 	dir := t.TempDir()
 	all := migrations
 	t.Cleanup(func() { migrations = all })
 	migrations = all[:1]
 	s := open(t, dir)
-	alice := user(t, s, "alice")
+	alice := earlierUser(t, s, "alice")
 	if _, _, _, err := s.CreateNode(t.Context(), alice.ID, "box"); err == nil {
 		t.Fatal("the released schema already has nodes")
 	}
@@ -67,6 +78,11 @@ func TestANodeJoinsWithATokenOnce(t *testing.T) {
 		t.Fatal("a node belongs to nobody")
 	}
 
+	for range 2 { // asking whose a token is leaves it as it is
+		if got, err := s.NodeByJoinToken(t.Context(), token); err != nil || got.ID != node.ID || !got.Joined.IsZero() {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
 	joined, credential, err := s.Redeem(t.Context(), token)
 	if err != nil || joined.ID != node.ID || joined.Joined.IsZero() || len(credential) != 64 || credential == token {
 		t.Fatalf("%+v %v", joined, err)
@@ -74,6 +90,9 @@ func TestANodeJoinsWithATokenOnce(t *testing.T) {
 	for _, bad := range []string{token, credential, "", "x"} {
 		if _, _, err = s.Redeem(t.Context(), bad); !errors.Is(err, ErrJoinRefused) {
 			t.Fatalf("redeemed %q: %v", bad, err)
+		}
+		if _, err = s.NodeByJoinToken(t.Context(), bad); !errors.Is(err, ErrJoinRefused) {
+			t.Fatalf("%q could be redeemed: %v", bad, err)
 		}
 	}
 	if got, err := s.NodeByCredential(t.Context(), credential); err != nil || got.ID != node.ID {
@@ -173,6 +192,9 @@ func TestAJoinTokenEnds(t *testing.T) {
 	}
 	if _, _, err = s.Redeem(t.Context(), second); !errors.Is(err, ErrJoinRefused) {
 		t.Fatal("an expired token was redeemed:", err)
+	}
+	if _, err = s.NodeByJoinToken(t.Context(), second); !errors.Is(err, ErrJoinRefused) {
+		t.Fatal("an expired token could be redeemed:", err)
 	}
 
 	third, _, err := s.IssueJoinToken(t.Context(), node.ID)
