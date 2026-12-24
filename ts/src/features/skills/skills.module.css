@@ -1,0 +1,49 @@
+.dialog {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+}
+.dialog p {
+  margin: 0;
+}
+.hint {
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space);
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space);
+}
+.option span {
+  display: grid;
+}
+.defaultColumn {
+  width: 20%;
+}
+.updatedColumn {
+  width: 28%;
+}
+.actionsColumn {
+  width: calc(var(--resource-table-control-size) + var(--ui-control-inset));
+}
+/* When it changed is the first thing a phone can do without. */
+@container settings-form (width < 560px) {
+  .updated,
+  .updatedColumn {
+    display: none;
+  }
+}
+/* Within a sentence a button reads as a link. */
+.link.link {
+  display: inline;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  text-decoration: underline;
+}

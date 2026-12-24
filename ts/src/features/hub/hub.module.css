@@ -126,16 +126,3 @@
   color: var(--ui-muted);
   font-size: 0.85rem;
 }
-.pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-space);
-}
-.option {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--ui-space);
-}
-.option span {
-  display: grid;
-}
