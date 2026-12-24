@@ -20,6 +20,8 @@ and prefer a resource's alias, with its UUID as a fallback.
 | Memory document       | `/project/cxz/memory/{memory ID}`                     |
 | Search                | `/search`                                              |
 | Auxiliary AI          | `/setting/auxiliary`                                   |
+| Skills                | `/setting/skill`                                       |
+| MCP servers           | `/setting/mcp`                                         |
 
 Generated links add `conn` when the same reference appears in more than one
 connection. The value accepts a connection's `@alias` or UUID. Browsers encode

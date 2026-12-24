@@ -58,7 +58,7 @@ function PreviewView() {
 function Preview({
   topic = "general",
 }: {
-  topic?: "general" | "editor" | "auxiliary" | "connection";
+  topic?: "general" | "editor" | "auxiliary" | "skill" | "mcp" | "connection";
 }) {
   const [fixture] = useState(() => {
     const fixture = projectFixture(false, false, 0);

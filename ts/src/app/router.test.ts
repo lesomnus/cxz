@@ -94,10 +94,12 @@ test.each(["/auxiliary", "/settings/auxiliary"])(
     }
   },
 );
-test("Auxiliary AI is a settings topic", async () => {
-  const history = createMemoryHistory({
-    initialEntries: ["/setting/auxiliary"],
-  });
+test.each([
+  ["/setting/auxiliary", "auxiliary"],
+  ["/setting/skill", "skills"],
+  ["/setting/mcp", "mcp"],
+])("%s is a settings topic", async (path, topic) => {
+  const history = createMemoryHistory({ initialEntries: [path] });
   const router = createWorkspaceRouter(
     { shell: () => null, view: () => null },
     history,
@@ -106,7 +108,7 @@ test("Auxiliary AI is a settings topic", async () => {
     await router.load();
     expect(router.state.matches.at(-1)?.staticData).toMatchObject({
       resource: "settings",
-      settingsTopic: "auxiliary",
+      settingsTopic: topic,
     });
   } finally {
     history.destroy();

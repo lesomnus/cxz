@@ -1208,5 +1208,19 @@ export const messages = {
   "Conversation: {value}": "Conversation: {value}",
   "Provider transcripts: {value}": "Provider transcripts: {value}",
   "Agent files: {value}": "Agent files: {value}",
+  Skills: "Skills",
+  Skill: "Skill",
+  "Skill activation": "Skill activation",
+  "MCP servers": "MCP servers",
+  "MCP server": "MCP server",
+  "MCP connection": "MCP connection",
+  "Agent Skills kept by this Manager, for its projects and sessions.":
+    "Agent Skills kept by this Manager, for its projects and sessions.",
+  "MCP servers registered at this Manager, for its projects.":
+    "MCP servers registered at this Manager, for its projects.",
+  "Skills cannot be managed here yet. Use cxz skill.":
+    "Skills cannot be managed here yet. Use cxz skill.",
+  "MCP servers cannot be managed here yet. Use cxz mcp.":
+    "MCP servers cannot be managed here yet. Use cxz mcp.",
 } as const;
 export type Message = keyof typeof messages;

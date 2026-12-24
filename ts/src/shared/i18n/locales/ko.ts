@@ -1207,4 +1207,18 @@ export const messages = {
   "Conversation: {value}": "대화: {value}",
   "Provider transcripts: {value}": "공급자 전사: {value}",
   "Agent files: {value}": "에이전트 파일: {value}",
+  Skills: "스킬",
+  Skill: "스킬",
+  "Skill activation": "스킬 활성화",
+  "MCP servers": "MCP 서버",
+  "MCP server": "MCP 서버",
+  "MCP connection": "MCP 연결",
+  "Agent Skills kept by this Manager, for its projects and sessions.":
+    "이 Manager가 보관하는 에이전트 스킬입니다. 이 Manager의 프로젝트와 세션에서 씁니다.",
+  "MCP servers registered at this Manager, for its projects.":
+    "이 Manager에 등록된 MCP 서버입니다. 이 Manager의 프로젝트에서 씁니다.",
+  "Skills cannot be managed here yet. Use cxz skill.":
+    "아직 여기에서 스킬을 관리할 수 없습니다. cxz skill을 사용하세요.",
+  "MCP servers cannot be managed here yet. Use cxz mcp.":
+    "아직 여기에서 MCP 서버를 관리할 수 없습니다. cxz mcp를 사용하세요.",
 } satisfies LanguagePack;
