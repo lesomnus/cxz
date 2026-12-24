@@ -78,6 +78,10 @@ function MenuPreview({
                 setAction(directory ? "Upload folder" : "Upload files")
               }
               fork={() => setAction("Fork")}
+              permission={{
+                mode: "full",
+                open: () => setAction("Permission mode"),
+              }}
               erase={async () => {
                 setErased(true);
                 setAction("erase");

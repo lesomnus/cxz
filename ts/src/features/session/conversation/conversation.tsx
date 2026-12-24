@@ -29,6 +29,11 @@ import {
 } from "#src/features/session/composer/composer-download.ts";
 import { SessionMenu } from "#src/features/session/components/session-menu.tsx";
 import { SessionAccountDialog } from "#src/features/session/components/session-account-dialog.tsx";
+import { SessionPermissionDialog } from "#src/features/session/components/session-permission-dialog.tsx";
+import {
+  canChangePermission,
+  changePermission,
+} from "#src/features/session/model/session-permission.ts";
 import { accountRef } from "#src/features/accounts/account-data.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { Button } from "@lesomnus/nox";
@@ -182,6 +187,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     executionState,
     turn,
     queued,
+    permissionMode,
   } = cached;
   const { setEvents, setMetadata, setPending, setQueued } = feed;
   const { seq: requestedSeq } = useWorkspaceRoute();
@@ -219,6 +225,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
   const [terminalVisible, setTerminalVisible] = useState(false);
   const [terminalActivated, setTerminalActivated] = useState(false);
   const [accountDialog, setAccountDialog] = useState(false);
+  const [permissionDialog, setPermissionDialog] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const terminalVisibleRef = useRef(false);
   function showTerminal(show: boolean) {
@@ -1421,6 +1428,10 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
             }}
             busy={busy}
             fork={() => setForkOpen(true)}
+            permission={{
+              mode: permissionMode,
+              open: () => setPermissionDialog(true),
+            }}
             tools={[
               {
                 label: "Insert secret",
@@ -1507,6 +1518,26 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           account={account}
           switchAccount={switchAccount}
           close={() => setAccountDialog(false)}
+        />
+      )}
+      {permissionDialog && s && (
+        <SessionPermissionDialog
+          mode={permissionMode}
+          available={canChangePermission(
+            s.status?.runId ?? "",
+            executionState || (s.status?.state ?? ""),
+          )}
+          change={(mode) =>
+            action((session) =>
+              changePermission(
+                c.sessions,
+                create(SessionRefSchema, ref(id)),
+                session.status?.runId ?? "",
+                mode,
+              ),
+            )
+          }
+          close={() => setPermissionDialog(false)}
         />
       )}
       {terminalActivated && !!s?.project?.id.length && (

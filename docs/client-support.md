@@ -68,7 +68,7 @@ explained in the mobile plan; it remains Not implemented in the web column.
 | AUTH-02 | Supported: account/backend/binding commands and `account unpin`; provider/platform limits apply | Partial: Accounts and login workflows, no full backend/binding administration UI; no provider-account pin display | Partial: account page shows the provider-account pin and can unpin it; no full backend/binding administration UI |
 | APPROVAL-01 | Partial: `session get/events/reply`; raw inspection only | Partial: pending `/approval` and decisions; completed row inspection pending #79 | Not implemented |
 | APPROVAL-02 | Partial: `session reply` structured JSON, no question UI | Supported: `/answer` structured questions | Not implemented |
-| APPROVAL-03 | Not implemented: no dedicated permission-policy command | Supported: `/permission`, server-owned policy | Not implemented |
+| APPROVAL-03 | Not implemented: no dedicated permission-policy command | Supported: `/permission`, server-owned policy | Supported: session menu, per session, with confirmation for full control |
 | APPROVAL-04 | Partial: raw request/reply flow, no dedicated elicitation UI | Partial: consent/form/URL handling; transcript identity/message fixes pending #79 | Not implemented |
 
 ## Memory, extensions, and auxiliary AI

@@ -54,7 +54,7 @@ linked guides explain existing behavior; correct these documents when code chang
 | AUTH-02 | Agent accounts | Register, list, authenticate and inspect accounts while respecting provider-specific central/project/session credential bindings. Remember which provider account an account logged in to, and refuse a later login that reaches a different one until a person says the change is deliberate; an alias is a label and does not by itself decide which account a session spends. |
 | APPROVAL-01 | Approval decisions and inspection | List pending approvals, inspect original requests, and allow/deny the intended session/run/request. Retain inspectable completed approval records; approval is not execution success. |
 | APPROVAL-02 | Questions | Support provider choices, supported multiselect, Other text, navigation and explicit submission. Canceling a dialog must not become denial. |
-| APPROVAL-03 | Permission policy | Persist FULL/ASK policy on the server so it continues while clients are closed. Questions and unsupported requests still need their defined handling. |
+| APPROVAL-03 | Permission policy | Persist FULL/ASK policy on the server so it continues while clients are closed. Questions and unsupported requests still need their defined handling. Clients show the saved policy, not the requested one, and a control other than a typed command confirms FULL. |
 | APPROVAL-04 | MCP elicitation | Handle consent, structured forms and URL requests, including fieldless decisions. Preserve server identity, message and raw request for inspection. |
 
 ## Memory, extensions, and auxiliary AI

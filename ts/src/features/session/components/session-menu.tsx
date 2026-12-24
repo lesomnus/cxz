@@ -7,6 +7,7 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import actionStyles from "#src/shared/components/resource-action.module.css";
 import { SessionActionIcon } from "./session-action-icon";
+import { permissionModeLabel } from "#src/features/session/model/session-permission.ts";
 import {
   sessionStartLabel,
   type SessionOperation,
@@ -25,6 +26,8 @@ export type SessionMenuProps = {
   erase?: (target: SessionTarget) => Promise<boolean>;
   /** Opens the dialog that asks where the child goes; it does not fork. */
   fork?: () => void;
+  /** Opens the dialog that changes the saved policy; it does not change it. */
+  permission?: { mode: string; open: () => void };
   upload?: (directory?: boolean) => void;
   terminal?: {
     visible: boolean;
@@ -56,6 +59,7 @@ export function SessionMenu({
   manage,
   erase,
   fork,
+  permission,
   upload,
   terminal,
   tools = [],
@@ -75,8 +79,9 @@ export function SessionMenu({
   // is open -- while the menu item it was recorded against is unmounted with the
   // menu. So an item only records what was asked for, and the dialog is opened
   // once the menu reports itself closed and the trigger has the focus again.
-  const requested = useRef<"stop" | "restart" | "erase" | "fork">(undefined);
-  function confirm(kind: "stop" | "restart" | "erase" | "fork") {
+  type Request = "stop" | "restart" | "erase" | "fork" | "permission";
+  const requested = useRef<Request>(undefined);
+  function confirm(kind: Request) {
     requested.current = kind;
   }
   function menuOpenChanged(open: boolean) {
@@ -88,8 +93,13 @@ export function SessionMenu({
       fork?.();
       return;
     }
+    if (kind === "permission") {
+      permission?.open();
+      return;
+    }
     setConfirmation({ target: controlTarget(session), kind });
   }
+  const permissionMode = permissionModeLabel(permission?.mode ?? "");
   return (
     <>
       <ActionMenu
@@ -153,6 +163,20 @@ export function SessionMenu({
                 run: () => terminal?.toggle(),
               },
               ...tools,
+              ...(permission
+                ? [
+                    {
+                      label: permissionMode
+                        ? t("Permissions: {mode}", { mode: permissionMode })
+                        : t("Permission mode"),
+                      icon: <SessionActionIcon action="permission" />,
+                      // Never disabled for the session's state: a menu row
+                      // cannot say why, and the dialog can.
+                      disabled: busy,
+                      run: () => confirm("permission"),
+                    },
+                  ]
+                : []),
               ...(upload
                 ? [
                     {

@@ -577,7 +577,7 @@ this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 | Drafts | Composer drafts, pending Question answers/step and paste chips survive navigation and reload in tab-local sessionStorage |
 | Sending | Explicit Send or Ctrl+Enter; mutation IDs; no automatic replay after ambiguous failure |
 | Session control | Interrupt, stop/resume, restart, fork with inherited account/settings/history, permanent erasure with confirmation; queued-message cancel/recall |
-| Approval | Allow/deny and full tool input/output/approval inspection |
+| Approval | Allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
 | MCP | Basic request display; schema-based elicitation forms still require the TUI |
 | Model and usage | Model/effort selectors, account quota/reset, context gauge, per-response metrics and retained conversation statistics |
@@ -591,12 +591,12 @@ this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; sign-in with an OpenID Connect provider is server only, its UI pending |
 
-There is no UI yet for permission policy selection, model catalog refresh/provenance,
-MCP/skills management and schema elicitation forms, installation/history/version
-maintenance, logs/debug recording, multiple composer cursors, line move/duplicate
-shortcuts or multiple Manager connections. [Web/TUI parity](web-parity.md) tracks
-these remaining interfaces. The Manager's RPC availability is independent of which
-UI controls exist.
+There is no UI yet for model catalog refresh/provenance, MCP/skills management
+and schema elicitation forms, installation/history/version maintenance, logs/debug
+recording, multiple composer cursors, line move/duplicate shortcuts or multiple
+Manager connections. [Web/TUI parity](web-parity.md) tracks these remaining
+interfaces. The Manager's RPC availability is independent of which UI controls
+exist.
 
 A disconnected mutation may have reached the Manager even if the browser did
 not receive its result. The draft remains; check the conversation before
