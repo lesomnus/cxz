@@ -1,0 +1,341 @@
+package webui
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/lesomnus/cxz/internal/attach"
+	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/hubstore"
+)
+
+const (
+	nodesPath = "/hub/nodes"
+	// maxUserNodes also bounds the join tokens somebody can have outstanding,
+	// since a node has one at most.
+	maxUserNodes = 64
+)
+
+// nodeRemote is the connection a node is. What the store says of it decides who
+// it belongs to; what is here is where it attaches.
+func nodeRemote(n hubstore.Node) (*remote, error) {
+	r, err := newRemote(connectioncatalog.Remote{Name: n.Name, ID: n.ID, Attach: true, Node: true}, connectionPrefix+n.ID.String())
+	if err != nil {
+		return nil, err
+	}
+	r.owner, r.created = n.Owner, n.Created
+	r.joined.Store(!n.Joined.IsZero())
+	return r, nil
+}
+
+// load puts the nodes the store has into the registry, none of them attached.
+func (h *hub) load(ctx context.Context, store *hubstore.Store) error {
+	nodes, err := store.Nodes(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range nodes {
+		r, err := nodeRemote(n)
+		if err != nil {
+			return err
+		}
+		h.putNode(r)
+	}
+	return nil
+}
+
+func (h *hub) putNode(r *remote) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.nodes[r.ID] = r
+}
+
+func (h *hub) node(id uuid.UUID) *remote {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.nodes[id]
+}
+
+func (h *hub) removeNode(id uuid.UUID) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.nodes, id)
+}
+
+// nodesOf answers a user's nodes, the earliest first.
+func (h *hub) nodesOf(owner uuid.UUID) []*remote {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	var out []*remote
+	for _, r := range h.nodes {
+		if r.owner == owner {
+			out = append(out, r)
+		}
+	}
+	slices.SortFunc(out, func(a, b *remote) int {
+		return cmp.Or(a.created.Compare(b.created), cmp.Compare(a.ID.String(), b.ID.String()))
+	})
+	return out
+}
+
+// attachNode makes a connection the node's attachment, if the credential it
+// came with is still the node's. Removing a node and joining again take the
+// credential away first and [remote.drop] what is attached second, so holding
+// the same lock over both steps here leaves nothing attached by an old one.
+func (r *remote) attachNode(ctx context.Context, store *hubstore.Store, credential string, conn net.Conn) error {
+	r.attaching.Lock()
+	defer r.attaching.Unlock()
+	if err := store.Attached(ctx, r.ID, credential); err != nil {
+		conn.Close()
+		return err
+	}
+	return r.slot.Attach(conn)
+}
+
+// drop ends the node's attachment and every stream over it.
+func (r *remote) drop() {
+	r.attaching.Lock()
+	defer r.attaching.Unlock()
+	r.slot.Close()
+	r.forget()
+}
+
+type nodeView struct {
+	ID           uuid.UUID  `json:"id"`
+	Name         string     `json:"name"`
+	State        string     `json:"state"`
+	Created      time.Time  `json:"date_created"`
+	Joined       *time.Time `json:"date_joined,omitempty"`
+	LastAttached *time.Time `json:"date_last_attached,omitempty"`
+	Owner        *ownerView `json:"owner,omitempty"`
+}
+
+type ownerView struct {
+	ID    uuid.UUID `json:"id"`
+	Email string    `json:"email"`
+}
+
+func (a *browserAuth) viewNode(n hubstore.Node) nodeView {
+	v := nodeView{ID: n.ID, Name: n.Name, State: "pending", Created: n.Created}
+	if !n.Joined.IsZero() {
+		v.State, v.Joined = "detached", &n.Joined
+		if r := a.hub.node(n.ID); r != nil && r.slot.Attached() {
+			v.State = "attached"
+		}
+	}
+	if !n.LastAttached.IsZero() {
+		v.LastAttached = &n.LastAttached
+	}
+	return v
+}
+
+type issuedToken struct {
+	JoinToken string    `json:"join_token"`
+	Expires   time.Time `json:"expires"`
+}
+
+// serveNodes is how a signed-in user manages their nodes. A node of somebody
+// else is answered as one that does not exist.
+func (a *browserAuth) serveNodes(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	rest := strings.TrimPrefix(r.URL.Path, nodesPath)
+	if rest == "" {
+		switch r.Method {
+		case http.MethodGet:
+			a.listNodes(w, r, user)
+		case http.MethodPost:
+			a.createNode(w, r, user)
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+		return
+	}
+	handle, action, _ := strings.Cut(strings.TrimPrefix(rest, "/"), "/")
+	id, err := uuid.Parse(handle)
+	node := a.hub.node(id)
+	if err != nil || node == nil || (node.owner != user.ID && !user.Admin) || (action != "" && action != "join-token") {
+		http.Error(w, "no such node", http.StatusNotFound)
+		return
+	}
+	switch {
+	case action == "" && r.Method == http.MethodDelete:
+		a.deleteNode(w, r, node)
+	case action == "join-token" && r.Method == http.MethodPost:
+		if node.owner != user.ID {
+			http.Error(w, "only a node's owner may join it again", http.StatusForbidden)
+			return
+		}
+		a.reissue(w, r, node)
+	default:
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	all := r.URL.Query().Get("all") == "true"
+	if all && !user.Admin {
+		http.Error(w, "only an administrator of this hub may list everybody's nodes", http.StatusForbidden)
+		return
+	}
+	nodes, err := a.members.store.Nodes(r.Context())
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	emails := map[uuid.UUID]string{}
+	if all {
+		users, err := a.members.store.Users(r.Context())
+		if err != nil {
+			unavailable(w, err)
+			return
+		}
+		for _, u := range users {
+			emails[u.ID] = u.Email
+		}
+	}
+	out := []nodeView{}
+	for _, n := range nodes {
+		if !all && n.Owner != user.ID {
+			continue
+		}
+		v := a.viewNode(n)
+		if all {
+			v.Owner = &ownerView{ID: n.Owner, Email: emails[n.Owner]}
+		}
+		out = append(out, v)
+	}
+	writeJSON(w, map[string]any{"nodes": out})
+}
+
+func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	var req struct {
+		Name string `json:"name"`
+	}
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	d.DisallowUnknownFields()
+	if d.Decode(&req) != nil {
+		http.Error(w, "a node needs a name", http.StatusBadRequest)
+		return
+	}
+	if !connectioncatalog.Addressable(req.Name) {
+		http.Error(w, "a node's name is 1-40 lowercase letters, digits or hyphens and starts with a letter or digit", http.StatusBadRequest)
+		return
+	}
+	a.hub.changing.Lock()
+	defer a.hub.changing.Unlock()
+	own := a.hub.nodesOf(user.ID)
+	// Every user can reach the hub's own name, and an administrator the
+	// configured ones: a node must not be hidden behind either.
+	reserved := cmp.Or(a.members.catalog.Self.Alias, connectioncatalog.DefaultAlias)
+	if req.Name == reserved || a.hub.find(req.Name) != nil || slices.ContainsFunc(own, func(n *remote) bool { return n.Name == req.Name }) {
+		http.Error(w, "that name is taken", http.StatusConflict)
+		return
+	}
+	if len(own) >= maxUserNodes {
+		http.Error(w, "too many nodes; remove one first", http.StatusConflict)
+		return
+	}
+	node, token, expires, err := a.members.store.CreateNode(r.Context(), user.ID, req.Name)
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	entry, err := nodeRemote(node)
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	a.hub.putNode(entry)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	writeJSON(w, struct {
+		nodeView
+		issuedToken
+	}{a.viewNode(node), issuedToken{token, expires}})
+}
+
+func (a *browserAuth) reissue(w http.ResponseWriter, r *http.Request, node *remote) {
+	token, expires, err := a.members.store.IssueJoinToken(r.Context(), node.ID)
+	if errors.Is(err, hubstore.ErrNoNode) {
+		http.Error(w, "no such node", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	writeJSON(w, issuedToken{token, expires})
+}
+
+func (a *browserAuth) deleteNode(w http.ResponseWriter, r *http.Request, node *remote) {
+	a.hub.changing.Lock()
+	err := a.members.store.DeleteNode(r.Context(), node.ID)
+	if err == nil {
+		a.hub.removeNode(node.ID)
+	}
+	a.hub.changing.Unlock()
+	if errors.Is(err, hubstore.ErrNoNode) {
+		http.Error(w, "no such node", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	node.drop()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// join exchanges a join token for a node's attach credential. The caller is a
+// gateway and not a browser: it has no origin and no session, and the token is
+// all it is known by. Every refusal is the same.
+func (a *browserAuth) join(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	m := a.members
+	if m.joins.blocked(r) {
+		w.Header().Set("Retry-After", "60")
+		http.Error(w, "too many failed joins; wait a minute", http.StatusTooManyRequests)
+		return
+	}
+	a.hub.changing.Lock()
+	node, credential, err := m.store.Redeem(r.Context(), attach.Bearer(r))
+	entry := a.hub.node(node.ID)
+	if err == nil && entry != nil {
+		entry.joined.Store(true)
+	}
+	a.hub.changing.Unlock()
+	if errors.Is(err, hubstore.ErrJoinRefused) {
+		m.joins.add(r)
+		http.Error(w, "join token refused", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	if entry != nil {
+		entry.drop()
+	}
+	log.Printf("cxz web: node %s joined from %s", node.ID, r.RemoteAddr)
+	writeJSON(w, attach.Joined{ID: node.ID.String(), Name: node.Name, Token: credential})
+}
+
+func unavailable(w http.ResponseWriter, err error) {
+	log.Printf("cxz web: %v", err)
+	http.Error(w, "the hub's store is unavailable", http.StatusServiceUnavailable)
+}

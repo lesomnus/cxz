@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	pdweb "github.com/lesomnus/payday/web"
 
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
@@ -108,6 +110,7 @@ type members struct {
 	oidc     *oidcLogin
 	catalog  connectioncatalog.Hub
 	failures failures
+	joins    failures
 }
 
 // authorize decides whether a user may reach a connection this hub fronts. It
@@ -115,8 +118,14 @@ type members struct {
 // user is offered and what they can open stay the same set.
 //
 // Connections written in the configuration belong to the hub, which is to say
-// to its administrators.
-func (a *browserAuth) authorize(user hubstore.User, _ *remote) bool { return user.Admin }
+// to its administrators. A node is its owner's and nobody else's: administering
+// a hub is not a way into the machines people attach to it.
+func (a *browserAuth) authorize(user hubstore.User, r *remote) bool {
+	if r.Node {
+		return r.owner == user.ID && r.joined.Load()
+	}
+	return user.Admin
+}
 
 // catalogOf is the list one browser is given. Nobody but an administrator can
 // use the hub's own installation, so for everybody else its row says only that
@@ -129,7 +138,60 @@ func (a *browserAuth) catalogOf(user hubstore.User, signedIn bool) connectioncat
 			out.Remotes = append(out.Remotes, r)
 		}
 	}
+	if signedIn {
+		for _, node := range a.hub.nodesOf(user.ID) {
+			if a.authorize(user, node) {
+				out.Remotes = append(out.Remotes, node.Remote)
+			}
+		}
+	}
 	return out
+}
+
+// scopeMember is [scopeConnection] for a hub with an [Identity]: a handle is
+// looked for among what the asking user may reach, since two people may call
+// their nodes by one name. What is not there stays on the path, whether it is
+// somebody else's or nobody's, and [browserAuth.serveMembers] refuses it.
+//
+// Requests of a hub this gateway is attached to have no user here and are
+// served by configured, as they are without an identity.
+func (a *browserAuth) scopeMember(configured, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if attachedRequest(r) {
+			configured.ServeHTTP(w, r)
+			return
+		}
+		handle, rest, ok := splitConnection(r.URL.Path)
+		if !ok || opensBookmark(r, rest) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		session, signedIn := a.sessionOf(r)
+		items, err := a.catalogOf(session.user, signedIn).List(r.Context())
+		if err != nil {
+			http.Error(w, "invalid connection catalogue", http.StatusInternalServerError)
+			return
+		}
+		found := connectioncatalog.Resolve(items, handle)
+		if found == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ctx := r.Context()
+		if found.GetTransport() == "gateway" {
+			remote := a.hub.node(uuid.UUID(found.GetId()))
+			if remote == nil {
+				remote = a.hub.find(found.GetName())
+			}
+			if remote == nil {
+				// Removed since it was listed.
+				next.ServeHTTP(w, r)
+				return
+			}
+			ctx = context.WithValue(ctx, remoteKey{}, remote)
+		}
+		next.ServeHTTP(w, stripped(r.Clone(ctx), rest))
+	})
 }
 
 // reachesInstallation reports a path that is answered by the Manager or the
@@ -146,9 +208,9 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 	session, signedIn := a.sessionOf(r)
 	scoped := a.scoped(r)
 	path := r.URL.Path
-	// A connection is named either by one this hub fronts, whose prefix is gone
-	// from the path, or by one it does not know, whose prefix is still there.
-	// They are treated alike, so an answer does not say which one it was.
+	// A connection this user may reach is off the path by now. A handle that is
+	// still there names one of somebody else's or none at all, and the answer
+	// does not say which.
 	connection := scoped != nil
 	if _, rest, ok := splitConnection(path); ok && !connection {
 		connection, path = true, rest
@@ -174,13 +236,20 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 		case path == connectionListPath && r.Method == http.MethodPost:
 			writeCatalog(w, a.catalogOf(session.user, signedIn))
 			return
+		case path == nodesPath || strings.HasPrefix(path, nodesPath+"/"):
+			if !signedIn {
+				http.Error(w, "sign in required", http.StatusUnauthorized)
+				return
+			}
+			a.serveNodes(w, r, session.user)
+			return
 		case path != "/auth/status" && !reachesInstallation(r):
 			next.ServeHTTP(w, r)
 			return
 		}
 	}
 
-	allowed := signedIn && session.user.Admin
+	allowed := signedIn && session.user.Admin && !connection
 	if scoped != nil {
 		allowed = signedIn && a.authorize(session.user, scoped)
 	}
@@ -228,7 +297,7 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			// one and the same for everybody here. The cache it partitions is
 			// not: two people of one browser must not read each other's.
 			scoped.signIn(w, func(identity string) string {
-				return a.identityOf(session.user, scoped.Name, identity)
+				return a.identityOf(session.user, scoped.key(), identity)
 			})
 			return
 		case path == "/auth/logout" && r.Method == http.MethodPost:

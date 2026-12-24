@@ -193,8 +193,9 @@ func TestWhatEachUserReaches(t *testing.T) {
 		{"connection outside the known paths", "GET", "/c/@far/anything.js", nil, 401, 403, reached},
 		{"connection root", "GET", "/c/@far/", nil, 401, 403, reached},
 		{"connection status as a page", "GET", "/c/@far/auth/status", page, 401, 403, reached},
-		{"unknown connection", "GET", "/c/@absent/anything.js", nil, 401, 403, 404},
-		{"unknown connection status", "GET", "/c/@absent/auth/status", nil, 401, 403, 404},
+		{"unknown connection", "GET", "/c/@absent/anything.js", nil, 401, 403, 403},
+		{"unknown connection status", "GET", "/c/@absent/auth/status", nil, 401, 403, 403},
+		{"unknown connection rpc", "POST", "/c/@absent/cxz.SessionService/List", rpc, 401, 403, 403},
 
 		{"root", "GET", "/", nil, 200, 200, 200},
 		{"asset", "GET", "/assets/app.js", nil, 200, 200, 200},
@@ -229,7 +230,7 @@ func TestWhatEachUserReaches(t *testing.T) {
 			if w.Code != want {
 				t.Errorf("%s as %d: %d %s, want %d", tc.name, i, w.Code, w.Body, want)
 			}
-			if body := w.Body.String(); want >= 400 && want != 404 && (strings.Contains(body, "far") || strings.Contains(body, "manager")) {
+			if body := w.Body.String(); want >= 400 && (strings.Contains(body, "far") || strings.Contains(body, "manager")) {
 				t.Errorf("%s as %d: the refusal says %s", tc.name, i, body)
 			}
 			if body := w.Body.String(); want == 200 && strings.HasPrefix(body, "far ") {

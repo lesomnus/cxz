@@ -33,8 +33,7 @@ const connectionPrefix = "/c/"
 func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handle, rest, ok := splitConnection(r.URL.Path)
-		if !ok || ((r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-			strings.Contains(r.Header.Get("Accept"), "text/html") && legacyBrowserRoute(rest)) {
+		if !ok || opensBookmark(r, rest) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -52,14 +51,23 @@ func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.
 		if found.GetTransport() == "gateway" {
 			ctx = context.WithValue(ctx, scopedKey{}, found.GetName())
 		}
-		scoped := r.Clone(ctx)
-		scoped.URL.Path = rest
-		// RawPath only exists when it differs from Path, and the remainder of an
-		// escaped path is not derivable from the decoded one. Dropping it makes
-		// Path authoritative, which is what every handler behind this reads.
-		scoped.URL.RawPath = ""
-		next.ServeHTTP(w, scoped)
+		next.ServeHTTP(w, stripped(r.Clone(ctx), rest))
 	})
+}
+
+// stripped is a request with the connection taken off its path. It changes r.
+func stripped(r *http.Request, rest string) *http.Request {
+	r.URL.Path = rest
+	// RawPath only exists when it differs from Path, and the remainder of an
+	// escaped path is not derivable from the decoded one. Dropping it makes
+	// Path authoritative, which is what every handler behind this reads.
+	r.URL.RawPath = ""
+	return r
+}
+
+func opensBookmark(r *http.Request, rest string) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		strings.Contains(r.Header.Get("Accept"), "text/html") && legacyBrowserRoute(rest)
 }
 
 // Bookmarks are interpreted by this gateway's router, even if their former
@@ -78,6 +86,11 @@ func legacyBrowserRoute(path string) bool {
 
 type scopedKey struct{}
 
+// remoteKey holds the connection itself where [browserAuth.scopeMember] found
+// it. Finding it again by name could answer another one, or none: a node may be
+// removed while a request to it is on its way.
+type remoteKey struct{}
+
 // scopedConnection names the connection a request was scoped to when that is
 // one this gateway fronts rather than itself. Empty means this installation,
 // which is also what an unprefixed path means.
@@ -88,7 +101,8 @@ func scopedConnection(r *http.Request) string {
 
 // unscoped is the request as this gateway's own to answer.
 func unscoped(r *http.Request) *http.Request {
-	return r.WithContext(context.WithValue(r.Context(), scopedKey{}, ""))
+	ctx := context.WithValue(r.Context(), scopedKey{}, "")
+	return r.WithContext(context.WithValue(ctx, remoteKey{}, (*remote)(nil)))
 }
 
 // splitConnection takes the handle out of a path. The handle is one segment:
