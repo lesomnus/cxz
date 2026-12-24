@@ -526,6 +526,8 @@ the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
 **Settings → Connections** lists your nodes, whether each is attached, and when
 it last was. The menu of a node has:
 
+- **Rename**. The node stays attached. Addresses with its old name stop working;
+  those with its id do not.
 - **New join token**, to rotate the credential or replace a lost one, with the
   same two commands. The old credential stops working, and its connection ends,
   when the new token is used.
@@ -534,7 +536,7 @@ it last was. The menu of a node has:
   configuration.
 
 An administrator also sees everybody's nodes there, with their owners, and can
-remove them but not open them. The same can be done over
+remove them but not open or rename them. The same can be done over
 [HTTP](plans/hub.md#managing-them).
 
 Attaching hands the hub this machine's installation. Read
@@ -701,7 +703,7 @@ With an [`identity`](#several-people-on-one-gateway) a session belongs to a user
   reach the UI's files, their own session and their own nodes. There are still
   no per-project ACLs.
 - A node is its owner's only. An administrator can list and remove it, not open
-  it.
+  or rename it.
 - Everything that reaches a connection needs a session.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's
   routing is the only barrier between people whose gateways attach to one hub.

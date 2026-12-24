@@ -408,6 +408,10 @@ export const messages = {
   "New join token": "새 참여 토큰",
   "Make token": "토큰 만들기",
   "Manage nodes": "노드 관리",
+  Rename: "이름 바꾸기",
+  "Rename node": "노드 이름 바꾸기",
+  "{name} stays attached. Addresses that use its old name stop working.":
+    "{name} 노드의 연결은 유지됩니다. 이전 이름을 쓴 주소는 더 이상 열리지 않습니다.",
   "Remove node": "노드 제거",
   "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.":
     "{name} 노드를 제거할까요? 연결이 바로 끊기며, 다시 쓰려면 노드를 새로 추가하고 참여시켜야 합니다. 컴퓨터에 있는 것은 삭제되지 않습니다.",
@@ -415,8 +419,8 @@ export const messages = {
     "컴퓨터에서 새 토큰을 사용할 때까지 {name} 노드의 연결은 유지됩니다. 사용하면 지금 연결이 끊기고 새 연결로 바뀝니다.",
   "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.":
     "영문 소문자, 숫자, 하이픈으로 1~40자를 입력하세요. 첫 글자는 하이픈일 수 없습니다.",
-  "Lowercase letters, digits and hyphens. It cannot be changed later.":
-    "영문 소문자, 숫자, 하이픈을 쓸 수 있습니다. 나중에 바꿀 수 없습니다.",
+  "Lowercase letters, digits and hyphens.":
+    "영문 소문자, 숫자, 하이픈을 쓸 수 있습니다.",
   "Join {name}": "{name} 참여시키기",
   "Run these on the machine, one after the other:":
     "컴퓨터에서 다음 명령을 차례로 실행하세요.",

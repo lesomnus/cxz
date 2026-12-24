@@ -59,8 +59,22 @@ test("an administrator signs in with the token and manages a node on a real hub"
   await dialog.getByRole("button", { name: "Close" }).click();
 
   await mine.getByRole("button", { name: "Controls for box" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await dialog.getByRole("textbox", { name: "Name" }).fill("local");
+  await dialog.getByRole("button", { name: "Rename" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("that name is taken");
+  await dialog.getByRole("textbox", { name: "Name" }).fill("laptop");
+  await dialog.getByRole("button", { name: "Rename" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(mine.getByRole("link", { name: "laptop" })).toBeVisible();
+  await expect(
+    page.locator(".connection-list tbody tr").filter({ hasText: "laptop" }),
+  ).toHaveCount(1);
+  await expect(page.locator(".connection-list")).not.toContainText("box");
+
+  await mine.getByRole("button", { name: "Controls for laptop" }).click();
   await page.getByRole("menuitem", { name: "Remove" }).click();
   await dialog.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(mine).toHaveCount(0);
-  await expect(page.locator(".connection-list")).not.toContainText("box");
+  await expect(page.locator(".connection-list")).not.toContainText("laptop");
 });

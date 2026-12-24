@@ -88,6 +88,27 @@ func (h *hub) nodesOf(owner uuid.UUID) []*remote {
 	return out
 }
 
+// rows is what the list says of nodes, all at one moment. Names that are changed
+// one after the other could otherwise be read as one and the same, and the list
+// leaves out the second of two connections of one name.
+func (h *hub) rows(nodes []*remote) []connectioncatalog.Remote {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	var out []connectioncatalog.Remote
+	for _, r := range nodes {
+		row := r.Remote
+		row.Name = r.Name()
+		out = append(out, row)
+	}
+	return out
+}
+
+func (h *hub) renameNode(r *remote, name string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	r.called.Store(&name)
+}
+
 // attachNode makes a connection the node's attachment, if the credential it
 // came with is still the node's. Removing a node and joining again take the
 // credential away first and [remote.drop] what is attached second, so holding
@@ -174,6 +195,12 @@ func (a *browserAuth) serveNodes(w http.ResponseWriter, r *http.Request, user hu
 	switch {
 	case action == "" && r.Method == http.MethodDelete:
 		a.deleteNode(w, r, node)
+	case action == "" && r.Method == http.MethodPatch:
+		if node.owner != user.ID {
+			http.Error(w, "only a node's owner may rename it", http.StatusForbidden)
+			return
+		}
+		a.renameNode(w, r, user, node)
 	case action == "join-token" && r.Method == http.MethodPost:
 		if node.owner != user.ID {
 			http.Error(w, "only a node's owner may join it again", http.StatusForbidden)
@@ -221,7 +248,9 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 	writeJSON(w, map[string]any{"nodes": out})
 }
 
-func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+// readNodeName reads the name a request gives a node, or answers what is wrong
+// with it.
+func readNodeName(w http.ResponseWriter, r *http.Request) (string, bool) {
 	var req struct {
 		Name string `json:"name"`
 	}
@@ -229,19 +258,32 @@ func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hu
 	d.DisallowUnknownFields()
 	if d.Decode(&req) != nil {
 		http.Error(w, "a node needs a name", http.StatusBadRequest)
-		return
+		return "", false
 	}
 	if !connectioncatalog.Addressable(req.Name) {
 		http.Error(w, "a node's name is 1-40 lowercase letters, digits or hyphens and starts with a letter or digit", http.StatusBadRequest)
+		return "", false
+	}
+	return req.Name, true
+}
+
+// taken reports a name that a node of somebody who has these others cannot have.
+func (a *browserAuth) taken(name string, others []*remote) bool {
+	// Every user can reach the hub's own name, and an administrator the
+	// configured ones: a node must not be hidden behind either.
+	reserved := cmp.Or(a.members.catalog.Self.Alias, connectioncatalog.DefaultAlias)
+	return name == reserved || a.hub.find(name) != nil || slices.ContainsFunc(others, func(n *remote) bool { return n.Name() == name })
+}
+
+func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	name, ok := readNodeName(w, r)
+	if !ok {
 		return
 	}
 	a.hub.changing.Lock()
 	defer a.hub.changing.Unlock()
 	own := a.hub.nodesOf(user.ID)
-	// Every user can reach the hub's own name, and an administrator the
-	// configured ones: a node must not be hidden behind either.
-	reserved := cmp.Or(a.members.catalog.Self.Alias, connectioncatalog.DefaultAlias)
-	if req.Name == reserved || a.hub.find(req.Name) != nil || slices.ContainsFunc(own, func(n *remote) bool { return n.Name == req.Name }) {
+	if a.taken(name, own) {
 		http.Error(w, "that name is taken", http.StatusConflict)
 		return
 	}
@@ -249,7 +291,7 @@ func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hu
 		http.Error(w, "too many nodes; remove one first", http.StatusConflict)
 		return
 	}
-	node, token, expires, err := a.members.store.CreateNode(r.Context(), user.ID, req.Name)
+	node, token, expires, err := a.members.store.CreateNode(r.Context(), user.ID, name)
 	if err != nil {
 		unavailable(w, err)
 		return
@@ -266,6 +308,36 @@ func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hu
 		nodeView
 		issuedToken
 	}{a.viewNode(node), issuedToken{token, expires}})
+}
+
+// renameNode changes what a node is called, and nothing that is under way: the
+// remote stays the one it is, with its attachment and the worker that brings it
+// skills.
+func (a *browserAuth) renameNode(w http.ResponseWriter, r *http.Request, user hubstore.User, node *remote) {
+	name, ok := readNodeName(w, r)
+	if !ok {
+		return
+	}
+	a.hub.changing.Lock()
+	defer a.hub.changing.Unlock()
+	others := slices.DeleteFunc(a.hub.nodesOf(user.ID), func(n *remote) bool { return n == node })
+	if a.taken(name, others) {
+		http.Error(w, "that name is taken", http.StatusConflict)
+		return
+	}
+	// Not to be given up on halfway because the browser left: the store could
+	// have the new name by then, and the hub go on with the old one.
+	renamed, err := a.members.store.RenameNode(context.WithoutCancel(r.Context()), node.ID, name)
+	if errors.Is(err, hubstore.ErrNoNode) {
+		http.Error(w, "no such node", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	a.hub.renameNode(node, name)
+	writeJSON(w, a.viewNode(renamed))
 }
 
 func (a *browserAuth) reissue(w http.ResponseWriter, r *http.Request, node *remote) {

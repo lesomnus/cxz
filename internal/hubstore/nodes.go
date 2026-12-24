@@ -151,6 +151,12 @@ func (s *Store) Attached(ctx context.Context, node uuid.UUID, credential string)
 	return err
 }
 
+// RenameNode calls a node something else. Nothing but the name is touched: the
+// node keeps its address, its credential and what is known of it.
+func (s *Store) RenameNode(ctx context.Context, node uuid.UUID, name string) (Node, error) {
+	return found(scanNode(s.db.QueryRowContext(ctx, `UPDATE nodes SET name=? WHERE id=? RETURNING `+nodeColumns, name, node.String())))
+}
+
 // Nodes answers every node, the earliest first.
 func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT `+nodeColumns+` FROM nodes ORDER BY date_created, id`)

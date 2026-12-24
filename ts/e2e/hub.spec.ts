@@ -190,6 +190,18 @@ class Hub {
     );
     if (!node) return text(404, "no such node");
     if (action === "join-token") return route.fulfill({ json: token() });
+    if (request.method() === "PATCH") {
+      if (node.owner !== user) return text(403, "only a node's owner");
+      const { name } = request.postDataJSON();
+      if (
+        this.nodes.some(
+          (n) => n !== node && n.owner === user && n.name === name,
+        )
+      )
+        return text(409, "that name is taken");
+      node.name = name;
+      return route.fulfill({ json: view(node) });
+    }
     this.nodes = this.nodes.filter((other) => other !== node);
     return route.fulfill({ status: 204 });
   }
@@ -467,6 +479,58 @@ test("a node that is not attached is waited for, and can still be managed", asyn
     page.locator(".connection-list tbody tr").filter({ hasText: "box" }),
   ).toBeVisible();
   expect(hub.installation).toEqual([]);
+});
+
+test("a node is renamed where it stands, and its address follows", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  const box = hub.node(alice, "box", "attached");
+  hub.node(alice, "stays", "attached");
+  let statuses = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith(`${hub.nodes[1]!.id}/auth/status`)) statuses++;
+  });
+  await open(page, hub, "/setting/connection?conn=%40box");
+  const connections = page.locator(".connection-list tbody tr");
+  await expect(connections).toHaveCount(2);
+  await controls(page, "box").click();
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "Rename",
+    "New join token",
+    "Remove",
+  ]);
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  const rename = dialog.getByRole("button", { name: "Rename" });
+  await expect(name).toHaveValue("box");
+  await expect(rename).toBeDisabled();
+  await name.fill("My Box");
+  await rename.click();
+  await expect(dialog.getByRole("alert")).toContainText("1–40 lowercase");
+  await name.fill("stays");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await rename.click();
+  await expect(dialog.getByRole("alert")).toContainText("that name is taken");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  expect(box.name).toBe("box");
+  await name.fill("laptop");
+  await rename.click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(mine(page).getByRole("link", { name: "laptop" })).toBeVisible();
+  await expect(connections.filter({ hasText: "laptop" })).toHaveCount(1);
+  await expect(connections.filter({ hasText: "box" })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`conn=${box.id}`));
+  await expect(page.getByText("Not found")).toHaveCount(0);
+  await mine(page).getByRole("link", { name: "laptop" }).click();
+  await page.getByRole("link", { name: "Projects view", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: /laptop project/ }).first(),
+  ).toBeVisible();
+  expect(statuses).toBe(1);
 });
 
 test("removing the node an address names leaves the address of another", async ({

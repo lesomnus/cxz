@@ -395,6 +395,10 @@ export const messages = {
   "New join token": "New join token",
   "Make token": "Make token",
   "Manage nodes": "Manage nodes",
+  Rename: "Rename",
+  "Rename node": "Rename node",
+  "{name} stays attached. Addresses that use its old name stop working.":
+    "{name} stays attached. Addresses that use its old name stop working.",
   "Remove node": "Remove node",
   "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.":
     "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.",
@@ -402,8 +406,8 @@ export const messages = {
     "{name} stays connected until the new token is used on the machine. Then the connection it has now ends, and a new one takes its place.",
   "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.":
     "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.",
-  "Lowercase letters, digits and hyphens. It cannot be changed later.":
-    "Lowercase letters, digits and hyphens. It cannot be changed later.",
+  "Lowercase letters, digits and hyphens.":
+    "Lowercase letters, digits and hyphens.",
   "Join {name}": "Join {name}",
   "Run these on the machine, one after the other:":
     "Run these on the machine, one after the other:",

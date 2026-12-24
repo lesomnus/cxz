@@ -711,6 +711,35 @@ func TestANodeMayLeaveWhileItIsBroughtASkill(t *testing.T) {
 	box.holds(t, map[string]string{"review": "one true"})
 }
 
+// A new name is nothing to the worker of a node, in the middle of a call or after.
+func TestRenamingANodeKeepsItsSkillsComing(t *testing.T) {
+	f := newSkillsHub(t)
+	box := f.machine(t, f.alice, "box")
+	entered, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	box.skills.before = func(ctx context.Context, _ string) error {
+		once.Do(func() { close(entered) })
+		select {
+		case <-release:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	f.put(t, f.alice, "review", "one", true)
+	f.attach(t, box)
+	<-entered
+	f.rename(t, f.alice, box.id, "laptop")
+	close(release)
+	f.waitSkill(t, f.alice, "review", box, "synced")
+	if n := box.skills.changes(); n != 1 {
+		t.Fatal("the call under way was made again:", n)
+	}
+	f.put(t, f.alice, "review", "two", true)
+	f.waitSkill(t, f.alice, "review", box, "synced")
+	box.holds(t, map[string]string{"review": "two true"})
+}
+
 // Stopping the hub waits for its workers, and none starts after.
 func TestTheHubStopsWhileItBringsSkills(t *testing.T) {
 	f := newSkillsHub(t)

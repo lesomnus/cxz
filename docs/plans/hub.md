@@ -152,6 +152,7 @@ JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*
 | `GET /hub/nodes?all=true` | everybody's, each with `owner` (`id`, `email`); 403 unless an administrator |
 | `POST /hub/nodes` `{"name": "..."}` | 201, the node with `join_token` and `expires` |
 | `POST /hub/nodes/ID/join-token` | 200 `{"join_token", "expires"}`; the owner only |
+| `PATCH /hub/nodes/ID` `{"name": "..."}` | 200, the node; the owner only |
 | `DELETE /hub/nodes/ID` | 204; the owner or an administrator |
 
 A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
@@ -159,6 +160,12 @@ A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
 joins, then `attached` or `detached`. Errors are plain text: 400 for a name that
 cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
 that does not exist or is somebody else's.
+
+Renaming holds a name to the same rule as making a node does. It changes the
+name in `hub.db` and on the entry the hub routes by, which stays the same one:
+the credential, a join token that is out, the attachment, requests under way and
+the worker that brings it skills all go on. The node is not told, and learns its
+name only when it joins.
 
 ### Decisions
 
@@ -175,7 +182,7 @@ that does not exist or is somebody else's.
   `/c/@box/` is looked for among the asker's own.
 - **Foreign is the same as absent**: 404 when managing, and 403 with the same
   words under `/c/`. An administrator, who can list every node, gets 403 for
-  another's join token instead.
+  another's join token or name instead.
 - **JSON, not a proto service.** The Manager's API is unaware of people, and
   these routes belong to the hub's sign-in. That can change when a second client
   needs them.
@@ -199,11 +206,13 @@ Streams through a dropped attachment end with it.
 
 ### Limits
 
-- A node cannot be renamed. Remove it and make it again.
+- An address with the old name, `/c/@box/`, stops working when a node is
+  renamed. One with its id does not. The browser that has the node open connects
+  to it again under the new name.
 - A name is checked against the configuration when the node is made. If the hub
   or one of its connections is given that name later, the configured one wins
   for whoever may reach both, and the node is missing from their list and
-  routing. It stays in `/hub/nodes`, where it can be removed.
+  routing. It stays in `/hub/nodes`, where it can be renamed or removed.
 - Refusing somebody at sign-in does not remove their nodes. An administrator
   does.
 
@@ -228,9 +237,9 @@ the list is nobody's yet.
 ### The list follows the person
 
 The list is asked for again after signing in or out, after a node joins and
-after one is removed. Only connections that changed are started or stopped, so a
-second node does not interrupt work on the first. A list that cannot be read
-leaves the known one.
+after one is renamed or removed. Only connections that changed are started or
+stopped, so a second node does not interrupt work on the first. A list that
+cannot be read leaves the known one.
 
 The hub pushes nothing. While the nodes are on screen the UI asks for them every
 5 seconds, and every 2 while somebody waits for a machine to join. A node that

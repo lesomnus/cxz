@@ -81,6 +81,8 @@ type remote struct {
 	// else here differs between the two.
 	slot *attach.Slot
 
+	// called is what a node was renamed to since it was loaded; see [remote.Name].
+	called atomic.Pointer[string]
 	// owner is whose node this is, and joined whether it has ever joined; a
 	// connection of the configuration has neither. attaching orders attaching
 	// with taking the credential away.
@@ -93,12 +95,23 @@ type remote struct {
 	cookie string
 }
 
+// Name is what this connection is called now. It takes the place of the field of
+// [connectioncatalog.Remote], which says what it was called when it was made: an
+// owner may rename a node while requests, its attachment and its skills' worker
+// use it, and all of those keep this same remote.
+func (r *remote) Name() string {
+	if name := r.called.Load(); name != nil {
+		return *name
+	}
+	return r.Remote.Name
+}
+
 // key tells one remote from every other of this hub, whoever's they are.
 func (r *remote) key() string {
 	if r.Node {
 		return r.ID.String()
 	}
-	return r.Name
+	return r.Name()
 }
 
 func newHub(remotes []connectioncatalog.Remote, prefix func(connectioncatalog.Remote) string) (*hub, error) {
@@ -127,8 +140,9 @@ func newRemote(r connectioncatalog.Remote, prefix string) (*remote, error) {
 			return nil, fmt.Errorf("connection %s: an attached connection dials in and has no origin", r.Name)
 		}
 		// The remote serves this connection as trusted, whatever it is
-		// called; the name only has to be a valid authority.
-		entry.target = &url.URL{Scheme: "http", Host: r.Name}
+		// called; this only has to be a valid authority, and for a node one
+		// that a new name does not change.
+		entry.target = &url.URL{Scheme: "http", Host: entry.key()}
 		entry.slot = &attach.Slot{}
 		entry.client.Transport = entry.slot
 	} else {
@@ -308,11 +322,11 @@ func (r *remote) unreachable(w http.ResponseWriter, err error) {
 	if errors.Is(err, attach.ErrNotAttached) {
 		w.Header().Set(connectionStateHeader, connectionDetached)
 		w.Header().Set("Retry-After", detachedRetryAfter)
-		http.Error(w, "cxz connection "+r.Name+" is not attached", http.StatusServiceUnavailable)
+		http.Error(w, "cxz connection "+r.Name()+" is not attached", http.StatusServiceUnavailable)
 		return
 	}
 	w.Header().Set(connectionStateHeader, connectionUnreachable)
-	http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
+	http.Error(w, "cxz connection "+r.Name()+" is unreachable", http.StatusBadGateway)
 }
 
 func (r *remote) session() string {
@@ -367,13 +381,13 @@ func (r *remote) signIn(w http.ResponseWriter, partition func(string) string) {
 		// An attached remote serves this gateway as signed in. Refusing it
 		// means it does not take this connection as its hub, and the token
 		// here is an attach credential, not one to sign in with.
-		http.Error(w, "cxz connection "+r.Name+" refused this gateway", http.StatusBadGateway)
+		http.Error(w, "cxz connection "+r.Name()+" refused this gateway", http.StatusBadGateway)
 		return
 	}
 	r.forget()
 	token, err := os.ReadFile(r.TokenFile)
 	if err != nil {
-		http.Error(w, "cxz connection "+r.Name+" has no readable access token", http.StatusBadGateway)
+		http.Error(w, "cxz connection "+r.Name()+" has no readable access token", http.StatusBadGateway)
 		return
 	}
 	trimmed := strings.TrimSpace(string(token))
@@ -381,7 +395,7 @@ func (r *remote) signIn(w http.ResponseWriter, partition func(string) string) {
 		Token string `json:"token"`
 	}{trimmed})
 	if err != nil {
-		http.Error(w, "cxz connection "+r.Name+" sign-in failed", http.StatusBadGateway)
+		http.Error(w, "cxz connection "+r.Name()+" sign-in failed", http.StatusBadGateway)
 		return
 	}
 	code, header, err := r.ask(http.MethodPost, "/auth/login", body, "")
@@ -394,7 +408,7 @@ func (r *remote) signIn(w http.ResponseWriter, partition func(string) string) {
 		// authenticate itself to a connection it never signs in to, and it
 		// would offer a token box that cannot work. What failed is this
 		// gateway's own sign-in, with its own configured credential.
-		http.Error(w, "cxz could not sign in to connection "+r.Name+"; check its gateway and access token", http.StatusBadGateway)
+		http.Error(w, "cxz could not sign in to connection "+r.Name()+"; check its gateway and access token", http.StatusBadGateway)
 		return
 	}
 	r.identify(w, header, []byte(trimmed), partition)

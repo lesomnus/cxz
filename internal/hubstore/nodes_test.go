@@ -119,6 +119,41 @@ func TestANodeJoinsWithATokenOnce(t *testing.T) {
 	}
 }
 
+func TestARenamedNodeIsTheSameNode(t *testing.T) {
+	s := open(t, t.TempDir())
+	alice, bob := user(t, s, "alice"), user(t, s, "bob")
+	node, token, _, err := s.CreateNode(t.Context(), alice.ID, "box")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for owner, name := range map[uuid.UUID]string{alice.ID: "other", bob.ID: "laptop"} {
+		if _, _, _, err = s.CreateNode(t.Context(), owner, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err = s.RenameNode(t.Context(), node.ID, "other"); err == nil || errors.Is(err, ErrNoNode) {
+		t.Fatal("one owner has two nodes of one name:", err)
+	}
+	renamed, err := s.RenameNode(t.Context(), node.ID, "laptop")
+	if err != nil || renamed.ID != node.ID || renamed.Owner != alice.ID || renamed.Name != "laptop" || !renamed.Created.Equal(node.Created) {
+		t.Fatalf("%+v %v", renamed, err)
+	}
+	// What it was given before is still good.
+	joined, credential, err := s.Redeem(t.Context(), token)
+	if err != nil || joined.Name != "laptop" {
+		t.Fatalf("%+v %v", joined, err)
+	}
+	if _, err = s.RenameNode(t.Context(), node.ID, "box"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.NodeByCredential(t.Context(), credential); err != nil || got.Name != "box" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err = s.RenameNode(t.Context(), uuid.New(), "x"); !errors.Is(err, ErrNoNode) {
+		t.Fatal(err)
+	}
+}
+
 func TestAJoinTokenEnds(t *testing.T) {
 	s := open(t, t.TempDir())
 	alice := user(t, s, "alice")
