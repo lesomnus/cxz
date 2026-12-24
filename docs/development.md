@@ -170,6 +170,7 @@ sudo npx playwright install-deps chromium
 npx playwright install chromium
 npm run test:browser
 npm run test:browser:plaintext
+npm run test:browser:hub
 ```
 
 Commit `ts/gen/` after contract changes. `internal/webui/assets/` is the ignored
@@ -206,7 +207,8 @@ it does not start Docker or call a real agent. See
 same fixture over loopback http, which is the desktop gateway's own transport:
 what it checks is a browser rule rather than ours, that Chrome treats
 `http://127.0.0.1` as a secure context and so keeps the `__Host-` session
-cookie. Ordinary `go test ./...` skips both fixtures. See [web.md](web.md) for
+cookie. `test:browser:hub` runs it as a hub of several people with token sign-in.
+Ordinary `go test ./...` skips these fixtures. See [web.md](web.md) for
 actual gateway usage.
 
 ## Browser-only design sandbox

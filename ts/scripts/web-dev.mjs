@@ -355,6 +355,18 @@ export function devGatewayPlugin(input) {
           sessions.forget(route.connection.name);
           return next();
         }
+        // This server signs in with token files. Of a hub of several people it
+        // emulates neither the provider nor users and their nodes.
+        if (
+          req.method === "GET" &&
+          route.path === "/auth/methods" &&
+          !route.hub
+        ) {
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ token: true, oidc: false }));
+          return;
+        }
         if (req.method !== "GET" || route.path !== "/auth/status")
           return next();
         void (route.hub
@@ -401,7 +413,9 @@ async function hubSignIn(res, gateway, sessions) {
       sessions.take(gateway.name, login.headers.getSetCookie());
       await cacheIdentity(res, login, gateway, token);
     }
-    res.writeHead(login.status);
+    // As in the Go hub, a connection refusing this server's token is not a 401:
+    // the browser would offer a sign-in that cannot help.
+    res.writeHead(login.ok ? login.status : 502);
     res.end(
       login.ok ? undefined : `cxz dev sign-in failed (HTTP ${login.status})`,
     );

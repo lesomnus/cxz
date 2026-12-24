@@ -4,10 +4,11 @@ import {
   createRouter,
   Outlet,
   redirect,
+  useRouter,
   useRouterState,
   type RouterHistory,
 } from "@tanstack/react-router";
-import type { ComponentType, PropsWithChildren } from "react";
+import { type ComponentType, type PropsWithChildren, useCallback } from "react";
 import {
   resourceLocation,
   sessionLocation,
@@ -18,6 +19,7 @@ import {
   stringifyRouteSearch,
 } from "#src/shared/navigation/resource-route.ts";
 import {
+  isHub,
   localConnection,
   type RoutableConnection,
 } from "#src/shared/api/routable-connections.ts";
@@ -38,6 +40,7 @@ type WorkspaceRouterContext = {
   shell: ComponentType<PropsWithChildren>;
   view: ComponentType;
   loadConnections?: () => Promise<RoutableConnection[]>;
+  refreshConnections?: () => Promise<void>;
 };
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -56,10 +59,10 @@ const rootRoute = createRootRouteWithContext<WorkspaceRouterContext>()({
   }),
   beforeLoad: async ({ context, location }) => {
     try {
+      const rows = (await context.loadConnections?.()) ?? [localConnection("")];
       return {
-        connections: (await context.loadConnections?.()) ?? [
-          localConnection(""),
-        ],
+        connections: rows.filter((row) => !isHub(row)),
+        hub: rows.find(isHub),
       };
     } catch (error) {
       if (
@@ -67,12 +70,22 @@ const rootRoute = createRootRouteWithContext<WorkspaceRouterContext>()({
         location.pathname !== "/settings/logs"
       )
         throw error;
-      return { connections: [localConnection("")] };
+      return { connections: [localConnection("")], hub: undefined };
     }
   },
 });
 export const useRouteConnections = () =>
   rootRoute.useRouteContext().connections;
+/** The hub as a place to sign in, when that is all it is to this browser. */
+export const useRouteHub = () => rootRoute.useRouteContext().hub;
+export function useRefreshConnections() {
+  const { refreshConnections } = rootRoute.useRouteContext();
+  const router = useRouter();
+  return useCallback(async () => {
+    await refreshConnections?.();
+    await router.invalidate();
+  }, [refreshConnections, router]);
+}
 function RouterShell() {
   const { shell: Shell } = rootRoute.useRouteContext();
   return (
@@ -272,7 +285,7 @@ const notFoundRoute = createRoute({
   component: RouteView,
   staticData: { resource: "not-found" },
   beforeLoad: ({ location }) => {
-    const legacy = /^\/c\/([^/]+)(\/.*)?$/.exec(location.pathname);
+    const legacy = /^\/c\/([^/]+)(\/.+)?\/?$/.exec(location.pathname);
     if (legacy) {
       const [, handle, path = "/session"] = legacy;
       let conn: string;

@@ -7,7 +7,8 @@
 여러 사람이 쓰는 허브는 [따로 정했다](hub.md). `web.json`에 `identity`가 있으면 이
 문서의 두 가지가 달라진다: 목록은 모두에게 같지 않고 사용자마다 다르며(로그인 전에는
 허브 자신 한 줄, `transport: "hub"`), 연결에 닿는 모든 요청에 세션이 필요하다.
-`identity`가 없으면 아래 그대로다.
+UI는 `hub` 줄을 로그인할 곳으로만 쓰고 연결로 보여주지 않으며, 로그인·로그아웃과
+노드 참여·제거 뒤에 목록을 다시 읽는다. `identity`가 없으면 아래 그대로다.
 
 이 문서는 연결을 리소스 계약 하나로 세우고 클라이언트마다 구현하는 길을 적는다.
 원격 접속 자체는 [원격 접속](../remote.md)에 이미 문서화돼 있다.
@@ -236,6 +237,8 @@ if e.Scheme == "local" {
   각 `config`는 `cxz web` 설정(`origin`, `access_token_file`)이고, 상대 경로는 이
   파일 기준이다. 없으면 지금처럼 게이트웨이 하나가 `dev`라는 연결 하나다.
   `ConnectionService.List`는 Connect JSON으로만 답한다(UI가 쓰는 형식).
+  `/auth/methods`에는 토큰만 있다고 답한다. 여러 사람이 쓰는 허브(제공자 로그인,
+  사용자, 노드)는 흉내 내지 않는다.
 - **게이트웨이(Go)**: 구현됨 (cxz#412, cxz#414).
   - 카탈로그는 `internal/connectioncatalog`의 한 contract다. `Origin`이 자기 자신
     한 줄을, `Hub`가 거기에 앞에 세운 연결들을 더한다. 라우팅과 `List`가 **같은
@@ -249,6 +252,12 @@ if e.Scheme == "local" {
   - 연결에 닿으려면 **이 게이트웨이의 세션이 먼저** 있어야 한다. 그리고 브라우저는
     연결에 사인인하지 않는다(접두어 뒤의 `/auth/login`은 없다). 그건 게이트웨이의
     일이고, 브라우저가 받지 않는 토큰으로 한다.
+  - 닿지 못한 연결에는 허브가 직접 답하고, 이유를 `Cxz-Connection-State`로 말한다
+    (cxz#408). `detached`(503, `Retry-After`)는 다이얼인하는 연결에 지금 붙은
+    게이트웨이가 없다는 **상태**이고, 왕복을 시도하지 않고 바로 답한다.
+    `unreachable`(502)은 물었는데 답이 없는 것이다. 원격이 준 응답에서는 이 헤더를
+    지운다 — 상태 코드만으로는 원격 자신의 503과 구별되지 않는다. 카탈로그에는 넣지
+    않는다: 목록은 로그인 전에 답하는 순수한 목록이다.
   - 설정은 `web.json`의 `connections: [{name, id, origin, access_token_file}]`.
     컨테이너는 호스트 경로를 볼 수 없으므로, 설치 과정이 토큰을 마운트하고 그 자리를
     가리키는 파일을 **생성해** `--connections-file`로 넘긴다
@@ -256,7 +265,9 @@ if e.Scheme == "local" {
     둔다 — 그쪽은 relay 주소·relay 토큰이라 웹과 다르다.
 - **UI**: 이미 있었다. `ts/src/app/app.tsx`의 `App`이 `route.connection`을
   `resolveConnection`으로 풀고, `Installation`을 연결 id로 key해서 그 연결의
-  `baseUrl`로 `Connection`을 만든다. 합치지 않고 **전환**한다.
+  `baseUrl`로 `Connection`을 만든다. 합치지 않고 **전환**한다. `detached`인 연결은
+  오류 대신 기다리는 화면을 보여주며 스스로 다시 묻고, 붙으면 그대로 들어간다
+  ([동작](../web.md#connections-behind-a-hub)).
 
 ## 지켜야 할 것
 

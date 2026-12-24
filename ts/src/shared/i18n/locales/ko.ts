@@ -360,6 +360,59 @@ export const messages = {
     "3초 이내 두 번 클릭하거나 Esc 두 번",
   "Provider rejected the interrupt": "에이전트가 중단 요청을 거부했습니다",
   "(path not reported)": "(경로 미제공)",
+  "Waiting for this connection": "연결을 기다리는 중",
+  "This connection's gateway is not attached to the hub right now.":
+    "이 연결의 게이트웨이가 지금 허브에 붙어 있지 않습니다.",
+  "It reconnects on its own; waiting…": "스스로 다시 연결합니다. 기다리는 중…",
+  "Connection unreachable": "연결에 닿을 수 없음",
+  "The hub could not reach this connection's gateway.":
+    "허브가 이 연결의 게이트웨이에 닿지 못했습니다.",
+  "not attached": "붙어 있지 않음",
+  unreachable: "닿을 수 없음",
+  "Sign in with SSO": "SSO로 로그인",
+  "Use the administrator token": "관리자 토큰 사용",
+  "Administrator token": "관리자 토큰",
+  Administrator: "관리자",
+  admin: "관리자",
+  "Signed in as": "로그인한 사용자",
+  "Add a node to get started": "노드를 추가해 시작하세요",
+  "A node is a machine of yours that runs cxz. It connects to this hub by itself, and only you can open it.":
+    "노드는 cxz를 실행하는 내 컴퓨터입니다. 스스로 이 허브에 연결하며, 나만 열 수 있습니다.",
+  "Your nodes": "내 노드",
+  "Machines you attached to this hub. Only you can open them.":
+    "이 허브에 붙인 내 컴퓨터입니다. 나만 열 수 있습니다.",
+  "Everyone's nodes": "모든 사용자의 노드",
+  "Administrators can remove a node. Only its owner can open it.":
+    "관리자는 노드를 제거할 수 있습니다. 여는 것은 소유자만 할 수 있습니다.",
+  "Add node": "노드 추가",
+  "No nodes yet.": "아직 노드가 없습니다.",
+  "New join token": "새 참여 토큰",
+  "Make token": "토큰 만들기",
+  "Manage nodes": "노드 관리",
+  "Remove node": "노드 제거",
+  "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.":
+    "{name} 노드를 제거할까요? 연결이 바로 끊기며, 다시 쓰려면 노드를 새로 추가하고 참여시켜야 합니다. 컴퓨터에 있는 것은 삭제되지 않습니다.",
+  "{name} stays connected until the new token is used on the machine. Then the connection it has now ends, and a new one takes its place.":
+    "컴퓨터에서 새 토큰을 사용할 때까지 {name} 노드의 연결은 유지됩니다. 사용하면 지금 연결이 끊기고 새 연결로 바뀝니다.",
+  "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.":
+    "영문 소문자, 숫자, 하이픈으로 1~40자를 입력하세요. 첫 글자는 하이픈일 수 없습니다.",
+  "Lowercase letters, digits and hyphens. It cannot be changed later.":
+    "영문 소문자, 숫자, 하이픈을 쓸 수 있습니다. 나중에 바꿀 수 없습니다.",
+  "Join {name}": "{name} 참여시키기",
+  "Run these on the machine, one after the other:":
+    "컴퓨터에서 다음 명령을 차례로 실행하세요.",
+  "The token is shown once, here. It works one time, until:":
+    "토큰은 여기서 한 번만 표시됩니다. 한 번만 쓸 수 있으며 만료 시각은 다음과 같습니다:",
+  "{name} is attached.": "{name} 노드가 붙었습니다.",
+  "Waiting for {name} to attach…": "{name} 노드가 붙기를 기다리는 중…",
+  "The token has expired. Close this and make a new join token.":
+    "토큰이 만료되었습니다. 창을 닫고 새 참여 토큰을 만드세요.",
+  "Last attached": "마지막 연결",
+  "not joined yet": "아직 참여하지 않음",
+  attached: "붙어 있음",
+  "No machine has used its join token yet.":
+    "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
+  Open: "열기",
   "This connection is unavailable.": "이 연결을 사용할 수 없습니다.",
   "Page not found": "페이지를 찾을 수 없습니다",
   "{count} more files in Details": "상세 정보에서 파일 {count}개 더 보기",
@@ -840,6 +893,7 @@ export const messages = {
   Transport: "전송",
   default: "기본",
   "served this page": "이 페이지를 제공",
+  "through this hub": "이 허브를 거쳐",
   "Current model": "현재 모델",
   "Configured model": "생성 시 모델",
   Environment: "환경",

@@ -297,6 +297,33 @@ Keep that foreground process running while using Vite. This replaces only the
 web gateway; existing projects do not need to be recreated. Running `web up`
 without updating its image uses the same older gateway code.
 
+## Connections behind a hub
+
+A gateway that fronts other installations (`connections` in `web.json`) either
+dials each one or, for an attached connection, waits for that installation's
+gateway to dial in. When it cannot reach one, the hub answers itself and says why
+in `Cxz-Connection-State`, because a status alone could as well be the remote's
+own answer:
+
+| State | Status | Meaning | What the browser does |
+| --- | --- | --- | --- |
+| `detached` | 503, `Retry-After` | An attached connection whose gateway is not dialed in | Shows that it is waiting, asks again after 2 seconds and then less often, at most 15 seconds apart, and opens the connection once it is attached. A hidden tab holds its next question until it is visible. |
+| `unreachable` | 502 | The gateway was asked and did not answer | Shows that the hub could not reach it, with **Retry** |
+
+A response that came from the remote never carries the header. Neither state
+affects the other connections: **Back to sessions** leads to the ones that work,
+and `/setting/connection` marks the one that does not.
+
+A 401 about any connection is the browser's own session with the hub being gone,
+after a hub restart or expiry; the hub reports a remote's refusal as 502. A tab
+that learns of it while waiting shows the sign-in form, and signing in returns to
+the same address.
+
+A connection lost while in use keeps its page and loaded rows. Calls that fail
+report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
+by themselves. Over a plaintext origin subscriptions are WebSockets, whose refused
+handshake a browser cannot read, so those report only that the stream failed.
+
 ## Reaching it from another machine
 
 Two ways, and the first needs nothing new:
@@ -411,10 +438,16 @@ themselves, with an OpenID Connect provider:
 }
 ```
 
-The server side of this is implemented; the browser UI is not. Until it is, open
-`/auth/oidc/login` by hand to sign in. Somebody who is not an administrator
-reaches only the [nodes](#attaching-your-own-machine-to-a-hub) they attached.
-[The plan](plans/hub.md) has the phases.
+The sign-in page then offers **Sign in with SSO**, and **Use the administrator
+token** under it when both are on. Either one returns to the address that was
+opened. A sign-in the provider or the hub refuses ends on a page that says why
+and links back to the sign-in page. The server writes that page and knows no
+language setting, so it is in English only. The profile menu shows who is signed
+in.
+
+Somebody who is not an administrator reaches only the
+[nodes](#attaching-your-own-machine-to-a-hub) they attached. Until there is one,
+the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
 
 - Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
   client with the authorization code flow.
@@ -446,43 +479,46 @@ On a hub that people sign in to, each person can attach the gateways of their ow
 machines. Such a node is listed for and opened by its owner only. The machine
 dials the hub, so it needs no address the hub can reach.
 
-1. Make the node on the hub. There is no UI for it yet; signed in, run this in
-   the browser's console on the hub's page:
+1. Sign in to the hub and choose **Add node**, under **Settings → Connections**
+   or on the page shown while you have none. A name is 1–40 lowercase letters,
+   digits or hyphens, and not one of yours or of the hub's connections already.
 
-   ```js
-   await (await fetch('/hub/nodes', {method: 'POST', body: JSON.stringify({name: 'box'})})).json()
-   ```
-
-   A name is 1–40 lowercase letters, digits or hyphens, and not one of yours or
-   of the hub's connections already. The answer has a `join_token`. It is shown
-   once, works once, and expires after 15 minutes.
-
-2. On the machine, which has a Manager installed, paste the token when asked:
+2. On the machine, which has a Manager installed, run the two commands the hub
+   shows:
 
    ```sh
-   cxz web join https://cxz.example.vpn:7350
+   cxz web join --token TOKEN https://cxz.example.vpn:7350
    cxz web up
    ```
+
+   The token is shown once, works once, and expires after 15 minutes. Without
+   `--token`, `join` asks for it, which keeps it out of the shell's history.
 
    `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
    configuration, which it creates if there is none. A hub with a private
    certificate needs `--hub-ca-file`. Like the attachment itself, `join` connects
    to the hub directly and ignores `HTTPS_PROXY`.
 
-3. The node is at `https://cxz.example.vpn:7350/c/@box/`.
+3. The hub's page says when the node is attached, and **Open** goes to it. It is
+   one of your connections from then on, also at
+   `https://cxz.example.vpn:7350/c/@box/`.
 
 For a gateway on Kubernetes, `cxz web join --print` on any machine writes only
 the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
 
-- **Rotate** the credential, or replace a lost one, with
-  `POST /hub/nodes/ID/join-token` and the same two commands. The old credential
-  stops working, and its connection ends, when the new token is used.
-- **Remove** a node with `DELETE /hub/nodes/ID`. Its connection and open streams
-  end at once and it cannot come back. The machine's gateway keeps trying until
-  `hub` is taken out of its configuration.
-- `GET /hub/nodes` lists yours, with their ids and whether they are attached. An
-  administrator sees everybody's with `?all=true` and can remove them, but
-  cannot open them.
+**Settings → Connections** lists your nodes, whether each is attached, and when
+it last was. The menu of a node has:
+
+- **New join token**, to rotate the credential or replace a lost one, with the
+  same two commands. The old credential stops working, and its connection ends,
+  when the new token is used.
+- **Remove**. The node's connection and open streams end at once and it cannot
+  come back. The machine's gateway keeps trying until `hub` is taken out of its
+  configuration.
+
+An administrator also sees everybody's nodes there, with their owners, and can
+remove them but not open them. The same can be done over
+[HTTP](plans/hub.md#managing-them).
 
 Attaching hands the hub this machine's installation. Read
 [what that means](security.md#several-people-on-one-web-gateway) first.
