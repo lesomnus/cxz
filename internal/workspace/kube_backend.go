@@ -708,8 +708,13 @@ func (m *Manager) kubeAddress(ctx context.Context, p *Project) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if pod == nil || !pod.ready() || pod.Status.PodIP == "" {
-		return "", &Precondition{Message: "project is stopped; run cxz project up"}
+	stopped := &Precondition{Message: "project is stopped; run cxz project up"}
+	if pod == nil {
+		return "", &runtimeAbsentError{stopped}
+	}
+	// A pod that is not ready may only be failing its probe on a loaded node.
+	if !pod.ready() || pod.Status.PodIP == "" {
+		return "", stopped
 	}
 	return fmt.Sprintf("%s:%d", pod.Status.PodIP, projectspec.Port), nil
 }

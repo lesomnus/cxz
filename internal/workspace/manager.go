@@ -62,9 +62,12 @@ type Manager struct {
 	writeMu         sync.Mutex
 	ops             map[string]*sync.Mutex
 	mu              sync.Mutex // serializes session sweeps
-	// slowSince is when each project's runtime first missed the sweep deadline
-	// while still running; protected by mu. See Sessions.
-	slowSince map[string]time.Time
+	// slowSince is when each project's runtime could first not be asked for its
+	// sessions, without being known to be absent; runtimeGone is the projects
+	// whose runtime is absent or outlasted the grace. Protected by mu. See
+	// noteSweep.
+	slowSince   map[string]time.Time
+	runtimeGone map[string]bool
 	// sweepClient replaces client in tests of the sweep.
 	sweepClient func(context.Context, *Project) (*grpc.ClientConn, api.SessionsClient, error)
 	// kube is set when projects run as pods; nothing then asks Docker for a
@@ -279,9 +282,12 @@ func (m *Manager) resolve(ctx context.Context, path string) (*Project, error) {
 	}
 	return nil, fmt.Errorf("project not found: %s", path)
 }
+
+// client reaches a project's runtime. A failure is a runtimeAbsentError when
+// the runtime was observed not to exist, rather than merely not reached.
 func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api.SessionsClient, error) {
 	if p.ContainerID == "" {
-		return nil, nil, &Precondition{Message: "project has no container"}
+		return nil, nil, &runtimeAbsentError{&Precondition{Message: "project has no container"}}
 	}
 	if m.kube != nil {
 		addr, e := m.kubeAddress(ctx, p)
@@ -295,11 +301,14 @@ func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api
 		return conn, resourceclient.New(conn), nil
 	}
 	v, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	if dockerx.Missing(e) {
+		return nil, nil, &runtimeAbsentError{e}
+	}
 	if e != nil {
 		return nil, nil, e
 	}
 	if !v.State.Running {
-		return nil, nil, fmt.Errorf("project is stopped; run cxz project up")
+		return nil, nil, &runtimeAbsentError{fmt.Errorf("project is stopped; run cxz project up")}
 	}
 	ip := v.NetworkSettings.Networks[p.Network].IPAddress
 	if ip == "" {

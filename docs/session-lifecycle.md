@@ -36,10 +36,11 @@ same split without running an agent.
 ## When a project runtime is slow
 
 The Manager refreshes every project's session states at once, giving each
-project runtime five seconds to answer. A runtime that is reachable but misses
-the deadline -- usually because the host is short of CPU or memory -- keeps its
-sessions' last known states and logs `runtime did not list its sessions`; a
-loaded host is not a reason to report its sessions as stopped, which would hide
-them from views that leave out stopped sessions. A runtime still silent five
-minutes later, or one whose container is not running or refuses connections,
+project runtime five seconds to answer. A runtime that could not be asked --
+it missed the deadline or refused the connection, or Docker or Kubernetes did
+not say where it is -- keeps its sessions' last known states and logs
+`could not list the runtime's sessions`. A loaded host is the usual cause, and
+is not a reason to report its sessions as stopped, which would hide them from
+views that leave out stopped sessions. A runtime still silent five minutes
+later, or one whose container is missing or not running or whose pod is gone,
 has its running sessions reported as `interrupted`.

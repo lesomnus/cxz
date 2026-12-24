@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -15,6 +16,8 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/kube"
 	"github.com/lesomnus/cxz/internal/projectid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestKubeExecArgs(t *testing.T) {
@@ -268,6 +271,13 @@ func TestKubeProjectsAndOwnership(t *testing.T) {
 	}
 	if _, err = m.kubeAddress(ctx, all[1]); err == nil {
 		t.Fatal("a pod that is not ready was given an address")
+	}
+	var absent *runtimeAbsentError
+	if errors.As(err, &absent) {
+		t.Fatal("a pod that is not ready was reported as absent", err)
+	}
+	if _, err = m.kubeAddress(ctx, all[2]); !errors.As(err, &absent) || status.Code(err) != codes.FailedPrecondition {
+		t.Fatal("a missing pod was not reported as absent", err)
 	}
 	if _, err = m.kubeAddress(ctx, &Project{ID: "4", StorageID: "theirs"}); err == nil || !strings.Contains(err.Error(), "not owned") {
 		t.Fatal("a pod with another owner's labels was used", err)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -21,6 +22,7 @@ type sweepRuntime struct {
 	api.SessionsClient
 	delay  time.Duration
 	err    error
+	dial   error // fails before the runtime is reached
 	states []string
 	calls  atomic.Int32
 }
@@ -58,7 +60,10 @@ func sweepManager(t *testing.T, runtimes map[string]*sweepRuntime) *Manager {
 	m.sweepClient = func(_ context.Context, p *Project) (*grpc.ClientConn, api.SessionsClient, error) {
 		r := runtimes[p.ID]
 		if r == nil {
-			return nil, nil, errors.New("project is stopped; run cxz project up")
+			return nil, nil, &runtimeAbsentError{errors.New("project is stopped; run cxz project up")}
+		}
+		if r.dial != nil {
+			return nil, nil, r.dial
 		}
 		return nil, r, nil
 	}
@@ -138,15 +143,82 @@ func TestSweepInterruptsRuntimeSilentPastGrace(t *testing.T) {
 	}
 }
 
-func TestSweepRefusedRuntimeIsInterrupted(t *testing.T) {
+// Failing to ask is not an answer: whatever failed, the last known states
+// stand until the grace runs out.
+func TestSweepKeepsStatesWhenRuntimeCannotBeAsked(t *testing.T) {
+	defer func(grace time.Duration) { slowRuntimeGrace = grace }(slowRuntimeGrace)
+	for name, fail := range map[string]func(*sweepRuntime){
+		"inspect failed": func(r *sweepRuntime) { r.dial = errors.New("docker inspect: exit status 1: request cancelled") },
+		"refused":        func(r *sweepRuntime) { r.err = status.Error(codes.Unavailable, "connection refused") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			slowRuntimeGrace = time.Hour
+			ctx := context.Background()
+			runtime := &sweepRuntime{states: []string{"idle"}}
+			fail(runtime)
+			m := sweepManager(t, map[string]*sweepRuntime{"p": runtime})
+			if err := m.save(ctx, &Project{ID: "p", Workspace: "/p", Sessions: []*api.Session{{Id: strings.Repeat("a", 24), ProjectId: "p", State: "working"}}}); err != nil {
+				t.Fatal(err)
+			}
+			list, err := m.Sessions(ctx)
+			if err != nil || list.Sessions[0].State != "working" {
+				t.Fatal("a runtime that could not be asked was reported as stopped", list, err)
+			}
+			slowRuntimeGrace = 0
+			if list, err = m.Sessions(ctx); err != nil || list.Sessions[0].State != "interrupted" {
+				t.Fatal("a runtime silent past its grace kept its sessions running", list, err)
+			}
+			runtime.dial, runtime.err = nil, nil
+			if list, err = m.Sessions(ctx); err != nil || list.Sessions[0].State != "idle" {
+				t.Fatal(list, err)
+			}
+		})
+	}
+}
+
+func TestSweepAbsentRuntimeStaysInterruptedWhenDockerFails(t *testing.T) {
 	ctx := context.Background()
-	refused := &sweepRuntime{err: status.Error(codes.Unavailable, "connection refused")}
-	m := sweepManager(t, map[string]*sweepRuntime{"p": refused})
+	runtime := &sweepRuntime{dial: &runtimeAbsentError{errors.New("project is stopped")}}
+	m := sweepManager(t, map[string]*sweepRuntime{"p": runtime})
 	if err := m.save(ctx, &Project{ID: "p", Workspace: "/p", Sessions: []*api.Session{{Id: strings.Repeat("a", 24), ProjectId: "p", State: "idle"}}}); err != nil {
 		t.Fatal(err)
 	}
-	list, err := m.Sessions(ctx)
-	if err != nil || list.Sessions[0].State != "interrupted" {
-		t.Fatal(list, err)
+	for _, dial := range []error{runtime.dial, errors.New("docker inspect: timeout")} {
+		runtime.dial = dial
+		list, err := m.Sessions(ctx)
+		if err != nil || list.Sessions[0].State != "interrupted" {
+			t.Fatal(dial, list, err)
+		}
+	}
+}
+
+// Only an observation that there is no runtime is absence.
+func TestRuntimeClientTellsAbsenceFromFailure(t *testing.T) {
+	owner := strings.Repeat("o", 24)
+	for name, c := range map[string]struct {
+		script string
+		absent bool
+	}{
+		"missing":     {"echo 'Error: No such object: c' >&2; exit 1", true},
+		"stopped":     {`echo '[{"Config":{"Labels":{"cxz.owner":"` + owner + `","cxz.project":"p"}},"State":{"Running":false}}]'`, true},
+		"daemon down": {"echo 'Cannot connect to the Docker daemon' >&2; exit 1", false},
+		"no network":  {`echo '[{"Config":{"Labels":{"cxz.owner":"` + owner + `","cxz.project":"p"}},"State":{"Running":true}}]'`, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bin := t.TempDir()
+			if err := os.WriteFile(filepath.Join(bin, "docker"), []byte("#!/bin/sh\n"+c.script+"\n"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", bin)
+			_, _, err := (&Manager{Owner: owner}).client(context.Background(), &Project{ID: "p", StorageID: "p", ContainerID: "c"})
+			var absent *runtimeAbsentError
+			if err == nil || errors.As(err, &absent) != c.absent {
+				t.Fatalf("absent = %v: %v", !c.absent, err)
+			}
+		})
+	}
+	var absent *runtimeAbsentError
+	if _, _, err := (&Manager{}).client(context.Background(), &Project{}); !errors.As(err, &absent) {
+		t.Fatal("a project without a container was not absent", err)
 	}
 }
