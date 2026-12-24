@@ -39,7 +39,15 @@ func gatewayHandler() http.Handler {
 		fmt.Fprintf(w, "hello %s %s %s", r.Proto, r.Method, r.URL.Path)
 	})
 	mux.HandleFunc("/echo", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.Copy(w, r.Body)
+		// Read whole before answering. The hub's own listener is HTTP/1.1,
+		// which stops reading a request once its response has begun, so an
+		// answer started early would cut the body short on a slow machine.
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write(body)
 	})
 	mux.HandleFunc("/stream", func(w http.ResponseWriter, r *http.Request) {
 		rc := http.NewResponseController(w)
@@ -167,10 +175,10 @@ func TestRequestsFlowAgainstTheDial(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			body, _ := io.ReadAll(res.Body)
+			body, err := io.ReadAll(res.Body)
 			res.Body.Close()
 			if len(body) != 1<<20 {
-				t.Fatalf("echo returned %d bytes", len(body))
+				t.Fatalf("echo returned %d bytes: %v", len(body), err)
 			}
 		})
 	}
