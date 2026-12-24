@@ -81,12 +81,12 @@ compose 경로에서 cxz는 세 파일을 병합한다(`internal/workspace/devco
 
 `internal/workspace`의 `runtimeSpec`이 devcontainer 설정에서 스펙을 결정하고(프런트엔드), `applySpec`이 그것을 devcontainer CLI가 받는 두 형식 — image/Dockerfile 설정, 또는 마지막에 병합되는 Compose 파일 — 으로 옮긴다(Docker 백엔드). 같은 의도를 두 곳에 따로 적던 코드가 하나의 값에서 나온다. 이전 렌더링과 출력이 같음을 아홉 가지 설정 조합으로 비교했고, 다른 곳은 하나다: **설치형 매니저에서 image/Dockerfile 프로젝트의 `/cxz/state`가 소스 없는 볼륨으로 마운트되던 것**이 Compose 경로와 같은 매니저 볼륨 subpath가 됐다.
 
-스펙이 담지 못하는 devcontainer 속성은 `projectspec.UnexpressedIn`이 열거한다. Docker 경로는 devcontainer CLI가 프로젝트 설정을 그대로 실행하므로 전부 계속 지원한다. 스펙만 실행하는 백엔드(cxz#374)가 거부할 목록이고, 항목마다 이유와 대안을 함께 둔다.
+스펙이 담지 못하는 devcontainer 속성은 `projectspec.UnexpressedIn`이 열거한다. Docker 경로는 devcontainer CLI가 프로젝트 설정을 그대로 실행하므로 전부 계속 지원한다. 스펙만 실행하는 백엔드(cxz#374)가 거부하는 목록이고, 항목마다 이유와 대안을 함께 둔다.
 
 | 속성 | 대안 |
 |---|---|
 | `build`, `dockerFile`, `context`, `features` | 이미지를 빌드해 push하고 `image`로 지정 |
-| `dockerComposeFile`, `service`, `runServices` | image 기반 devcontainer, 다른 서비스는 따로 |
+| `dockerComposeFile`, `service`, `runServices` | `image` 하나를 지정, 다른 서비스는 따로 |
 | `initializeCommand`, `onCreateCommand`, `updateContentCommand`, `postCreateCommand`, `postStartCommand`, `postAttachCommand` | 이미지에서, 또는 세션에서 |
 | `runArgs`, `privileged`, `capAdd`, `securityOpt`, `init`, `overrideCommand`, `appPort` | 제거 (Docker 호스트의 속성) |
 | `mounts`, `workspaceMount` | 워크스페이스나 이미지에 둔다 |

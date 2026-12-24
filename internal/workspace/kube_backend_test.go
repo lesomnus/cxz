@@ -15,6 +15,8 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/kube"
 	"github.com/lesomnus/cxz/internal/projectid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestKubeExecArgs(t *testing.T) {
@@ -327,5 +329,100 @@ func TestKubeBuildSettings(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("the registry credential is not where a build looks for it")
+	}
+}
+
+func TestKubeRegisterRefusesDevcontainer(t *testing.T) {
+	m := kubeManager(t, nil)
+	for config, want := range map[string][]string{
+		`{"image":"x","features":{},"postCreateCommand":"make"}`: {
+			`not supported by a Kubernetes project: "features"`, "bake the features into the image", `"postCreateCommand"`, "do the work in the image, or from a session"},
+		"image: x\nfeatures: {}":                                 {`"features"`, "bake the features into the image"},
+		"{\n  // comments\n  \"runArgs\": [\"--gpus\"],\n}":      {`"runArgs"`, `set "requests" and "limits"`},
+		`{"dockerComposeFile":"compose.yaml"}`:                   {`"dockerComposeFile"`, "run other services separately"},
+		`{"build":{"dockerfile":"Dockerfile","args":{"A":"1"}}}`: {`"build"`, `name it with "image"`},
+		`{"hostRequirements":{"cpus":4}}`:                        {`"hostRequirements"`, `set "requests" and "limits"`},
+		`{"image":"x","remoteUser":"node"}`:                      {`"remoteUser"`, `set "user"`},
+		`{"image":"x","containerEnv":{"A":"1"}}`:                 {`"containerEnv"`, `"pod_template"`},
+		`{"image":"x","customizations":{}}`:                      {"unknown field", "customizations"},
+		".devcontainer/devcontainer.json":                        {`".devcontainer/devcontainer.json" is a file path, not an image`, "name a prebuilt image instead"},
+		"/work/.devcontainer.json":                               {"is a file path"},
+		"devcontainer.json":                                      {"is a file path"},
+		"docker/Dockerfile":                                      {"is a file path"},
+		`{"image":"./compose.yaml"}`:                             {"is a file path"},
+	} {
+		_, err := m.kubeRegister(t.Context(), "bad", config)
+		if err == nil {
+			t.Errorf("accepted %s", config)
+			continue
+		}
+		for _, s := range want {
+			if !strings.Contains(err.Error(), s) {
+				t.Errorf("%s: %q does not say %q", config, err, s)
+			}
+		}
+	}
+	// The same words as cxz's own settings, and images that resemble files.
+	for _, config := range []string{
+		`{"build":{"dockerfile":".devcontainer/Dockerfile","context":"."}}`,
+		"registry.example:5000/team/node:24", "example.com/app@sha256:abc", "tools:v1.json",
+	} {
+		if _, err := parseKubeProject(config); err != nil {
+			t.Errorf("%s: %v", config, err)
+		}
+	}
+}
+
+func TestKubeStartRefusesDevcontainer(t *testing.T) {
+	m := kubeManager(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("asked the cluster: %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(500)
+	}))
+	ctx := t.Context()
+	features := `{"image":"x","features":{}}`
+	if _, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: "new", Config: features}); err == nil || !strings.Contains(err.Error(), `"features"`) {
+		t.Fatal(err)
+	}
+	if _, err := m.resolve(ctx, "new"); err == nil {
+		t.Fatal("a refused project was registered")
+	}
+	if _, err := m.kubeRegister(ctx, "web", "node:24"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: "web", Config: features}); err == nil || !strings.Contains(err.Error(), `"features"`) {
+		t.Fatal("an existing project's unsupported configuration was ignored", err)
+	}
+	// One an earlier manager registered with the path as its image.
+	old := &Project{ID: projectid.New(), Name: "old", RemoteWorkspace: KubernetesWorkspace, Kube: &KubeProject{Image: ".devcontainer/devcontainer.json"}}
+	old.Workspace = old.ID
+	if err := m.save(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: old.ID}); err == nil || !strings.Contains(err.Error(), "is a file path") {
+		t.Fatal(err)
+	}
+}
+
+func TestSharedEngineOnKubernetes(t *testing.T) {
+	m := kubeManager(t, nil)
+	ctx := t.Context()
+	dind := &api.EngineSpec{Mode: "dind", Image: "docker:29-dind"}
+	for name, call := range map[string]func() error{
+		"save":         func() error { _, err := m.SaveEngine(ctx, &api.SaveEngineInput{Spec: dind}); return err },
+		"save default": func() error { _, err := m.SaveEngine(ctx, &api.SaveEngineInput{}); return err },
+		"start":        func() error { _, err := m.StartEngine(ctx, &api.StartEngineInput{Spec: dind}); return err },
+		"start saved":  func() error { _, err := m.StartEngine(ctx, &api.StartEngineInput{}); return err },
+		"stop":         func() error { _, err := m.StopEngine(ctx, &api.Empty{}); return err },
+		"prune":        func() error { _, err := m.PruneEngine(ctx, &api.Empty{}); return err },
+		"status":       func() error { _, err := m.EngineStatus(ctx, &api.Empty{}); return err },
+		"info":         func() error { _, err := m.GetEngineInfo(ctx, &api.Empty{}); return err },
+	} {
+		err := call()
+		if status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "not available on Kubernetes") || !strings.Contains(err.Error(), "docker.mode to off") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := m.SaveEngine(ctx, &api.SaveEngineInput{Spec: &api.EngineSpec{Mode: "off"}}); err != nil {
+		t.Fatal("turning the engine off was refused", err)
 	}
 }

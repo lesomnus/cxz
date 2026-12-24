@@ -9,7 +9,8 @@ project's pod, as they are in Docker. The design record is
 
 The Kubernetes backend has its own project settings. A project is an image, a
 user, a volume size and resources; it is not a devcontainer, and nothing is
-translated from one.
+translated from one. [What a devcontainer has and this does not](#devcontainer-settings)
+is refused, not ignored.
 
 ## Install
 
@@ -142,6 +143,32 @@ sessions and terminals start there. Use a project alias or UUID to select a
 project, since this path is shared by every project. The API reports the
 container path in `status.remote_workspace`. Existing projects keep the
 workspace path saved with their sessions.
+
+### Devcontainer settings
+
+`--config` and the settings editor take the settings above and nothing else. A
+`devcontainer.json`'s contents are refused at `project add` or start when they
+ask for something a pod does not have, naming each property and what to do
+instead:
+
+| Property | Instead |
+|---|---|
+| `build` other than `dockerfile` and `context`, `dockerFile`, `context`, `features` | build an image with them, push it and name it with `image` |
+| `dockerComposeFile`, `service`, `runServices` | name one image; run other services in the cluster |
+| `initializeCommand`, `onCreateCommand`, `updateContentCommand`, `postCreateCommand`, `postStartCommand`, `postAttachCommand` | do the work in the image, or from a session |
+| `runArgs`, `privileged`, `capAdd`, `securityOpt`, `init`, `overrideCommand`, `appPort`, `workspaceMount`, `workspaceFolder` | remove it |
+| `mounts` | keep what the project needs in the workspace or the image |
+| `hostRequirements` | `requests` and `limits` |
+| `remoteUser`, `containerUser` | `user` |
+| `containerEnv`, `remoteEnv` | `env` on the runtime container, with `pod_template` |
+
+Any other unknown setting is refused by name. So is a file's path where an image
+belongs, such as `.devcontainer/devcontainer.json`: the manager does not read
+the file. `build` with only `dockerfile` and `context` is cxz's own setting, what
+[`cxz project build`](#building-images) builds from; it does not build on start.
+
+The shared [Docker engine](docker.md) is refused as well: `cxz docker` and the
+TUI's Docker actions say it is not available. Saving it as `off` is accepted.
 
 ## Pod templates
 
@@ -455,7 +482,8 @@ before these annotations existed is taken to speak the current protocol.
 
 - **No devcontainer.json.** An image is either prebuilt or
   [built](#building-images) from a Dockerfile; devcontainer features, Compose,
-  lifecycle hooks and a Docker engine inside projects are not available.
+  lifecycle hooks and a Docker engine inside projects are not available, and
+  [asking for one is refused](#devcontainer-settings).
 - **Conversation history needs the project running.** The manager cannot read a
   pod's volume, so it asks the project's runtime; a stopped project's history is
   not readable until it starts.
