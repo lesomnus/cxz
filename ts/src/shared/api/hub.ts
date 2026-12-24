@@ -1,0 +1,160 @@
+import type { RoutableConnection } from "./routable-connections.ts";
+
+// The routes a gateway with an `identity` block answers itself; see
+// docs/plans/hub.md. They belong to the hub's origin and never to a connection.
+
+export type SignInMethods = { token: boolean; oidc: boolean };
+
+/**
+ * How people sign in here. A gateway that does not know the question has only
+ * ever had the access token, whatever it answers with.
+ */
+export async function signInMethods(
+  origin: string,
+  signal?: AbortSignal,
+): Promise<SignInMethods> {
+  const tokenOnly = { token: true, oidc: false };
+  try {
+    const response = await fetch(`${origin}/auth/methods`, {
+      cache: "no-store",
+      signal,
+    });
+    if (!response.ok || !isJSON(response)) return tokenOnly;
+    const { token, oidc } = await response.json();
+    return token === true || oidc === true
+      ? { token: token === true, oidc: oidc === true }
+      : tokenOnly;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return tokenOnly;
+  }
+}
+
+/**
+ * Where signing in with the provider starts. It has to be navigated to: the
+ * page's form-action would stop a form at the redirect to the provider.
+ */
+export function providerSignIn(origin: string, page: string) {
+  return `${origin}/auth/oidc/login?return=${encodeURIComponent(page)}`;
+}
+
+/** Who is signed in to a hub of several people. */
+export type HubUser = {
+  id: string;
+  email: string;
+  name: string;
+  admin: boolean;
+};
+
+/** The user in an /auth/status answer; a gateway of one owner names nobody. */
+export async function hubUser(
+  response: Response,
+): Promise<HubUser | undefined> {
+  if (!isJSON(response)) return undefined;
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!body || typeof body !== "object") return undefined;
+  const { id, email, name, admin } = body as Record<string, unknown>;
+  if (typeof id !== "string" || !id) return undefined;
+  return {
+    id,
+    email: typeof email === "string" ? email : "",
+    name: typeof name === "string" ? name : "",
+    admin: admin === true,
+  };
+}
+
+export type HubNode = {
+  id: string;
+  name: string;
+  state: "pending" | "attached" | "detached";
+  date_created: string;
+  date_joined?: string;
+  date_last_attached?: string;
+  owner?: { id: string; email: string };
+};
+export type JoinToken = { join_token: string; expires: string };
+
+/** The rule the hub and the /c/@name path both hold a name to. */
+export const connectionName = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+export class HubError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export class HubNodes {
+  constructor(private readonly origin = "") {}
+
+  async list(all: boolean, signal?: AbortSignal): Promise<HubNode[]> {
+    const { nodes } = await this.ask<{ nodes: HubNode[] }>(
+      all ? "?all=true" : "",
+      { signal },
+    );
+    return nodes;
+  }
+  create(name: string) {
+    return this.ask<HubNode & JoinToken>("", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+  }
+  joinToken(id: string) {
+    return this.ask<JoinToken>(`/${encodeURIComponent(id)}/join-token`, {
+      method: "POST",
+    });
+  }
+  async remove(id: string) {
+    await this.request(`/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
+  private async ask<T>(path: string, init: RequestInit): Promise<T> {
+    return (await this.request(path, init)).json();
+  }
+  private async request(path: string, init: RequestInit) {
+    const response = await fetch(`${this.origin}/hub/nodes${path}`, {
+      cache: "no-store",
+      ...init,
+    });
+    if (!response.ok)
+      throw new HubError(
+        response.status,
+        (await response.text()).trim() || `HTTP ${response.status}`,
+      );
+    return response;
+  }
+}
+
+/** What to run on the machine, in order. Flags go before the hub's origin. */
+export function joinCommands(token: string, origin: string) {
+  return [`cxz web join --token ${token} ${origin}`, "cxz web up"];
+}
+
+const attachedTo = "attach://";
+
+/**
+ * Whether the connection list no longer says what the nodes do: a node joined
+ * since, or one was removed. A node that never joined is not a connection.
+ */
+export function listIsBehind(
+  own: readonly HubNode[],
+  connections: readonly RoutableConnection[],
+) {
+  const joined = own.filter((node) => node.state !== "pending");
+  const ids = new Set(joined.map((node) => node.id));
+  const listed = connections.flatMap(({ id, entry }) =>
+    id && entry?.target === attachedTo + id ? [id] : [],
+  );
+  return (
+    joined.some((node) => !listed.includes(node.id)) ||
+    listed.some((id) => !ids.has(id))
+  );
+}
+
+function isJSON(response: Response) {
+  return !!response.headers.get("content-type")?.includes("application/json");
+}

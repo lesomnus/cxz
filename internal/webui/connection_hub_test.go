@@ -304,7 +304,7 @@ func TestARemoteCannotSayItsOwnConnectionWasNotReached(t *testing.T) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
 	defer far.Close()
-	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Origin: far.URL}}, func(*remote) string { return "/c/far" })
+	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Origin: far.URL}}, func(connectioncatalog.Remote) string { return "/c/far" })
 	if err != nil {
 		t.Fatal(err)
 	}

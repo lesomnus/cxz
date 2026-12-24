@@ -1,0 +1,27 @@
+.page {
+  box-sizing: border-box;
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding: calc(4 * var(--ui-space)) calc(2 * var(--ui-space));
+  display: grid;
+  gap: calc(3 * var(--ui-space));
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--ui-space));
+  padding-inline: var(--ui-section-padding);
+}
+.welcome h1 {
+  margin: 0 0 var(--ui-space);
+  font-size: 1.4rem;
+}
+.welcome p {
+  margin: 0;
+  color: var(--ui-muted);
+}
+.footer {
+  display: flex;
+  gap: calc(2 * var(--ui-space));
+}

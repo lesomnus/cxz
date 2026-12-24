@@ -25,8 +25,10 @@ func (c Config) catalog() connectioncatalog.Hub {
 // resolve a bookmark and show that connection's sign-in page. Answering before
 // authentication is safe because a catalog row carries no credential -- not a
 // token, not a token path.
-func (c Config) listConnection(w http.ResponseWriter) {
-	items, err := c.catalog().List(context.Background())
+func (c Config) listConnection(w http.ResponseWriter) { writeCatalog(w, c.catalog()) }
+
+func writeCatalog(w http.ResponseWriter, catalog connectioncatalog.Catalog) {
+	items, err := catalog.List(context.Background())
 	if err != nil {
 		http.Error(w, "invalid connection catalogue", http.StatusInternalServerError)
 		return

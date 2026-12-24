@@ -331,6 +331,7 @@ cxz web up                          # create or reconfigure the background gatew
 cxz web down                        # remove the container; configuration and token stay
 cxz web status [--format table|json]
 cxz web serve                       # foreground, for developing cxz itself
+cxz web join [--token T | --token-file F] [--hub-ca-file F] [--print] HUB_ORIGIN
 ```
 
 `web up` with nothing configured writes `STATE/web.json` and `STATE/web-token`
@@ -339,7 +340,15 @@ so that path needs no certificate and no trust store. Serving any other address
 requires an `https` origin with `tls_cert` and `tls_key`; a plaintext gateway is
 refused on an address a network can reach.
 
-All four accept `--config`, and the three that serve also accept `--listen`,
+`web join` exchanges a hub's one-time join token for this gateway's attach
+credential, saves it in `STATE/web-hub-token` and sets `hub` in the web
+configuration. It restarts nothing; run `cxz web up` afterwards. The token is
+read from stdin unless a flag gives it. It works once and for minutes, so
+`--token` on a command line is acceptable. `--print` writes only the credential
+to stdout and changes nothing on this machine. See
+[attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).
+
+All of them accept `--config`, and `up` and `serve` also accept `--listen`,
 `--origin`, `--tls-cert`, `--tls-key` and `--access-token-file`, overriding
 `STATE/web.json`. `status` reads the file alone, since an override would
 describe something other than what is running. See [web.md](web.md) for

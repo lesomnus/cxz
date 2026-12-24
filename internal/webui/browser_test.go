@@ -62,6 +62,10 @@ func TestBrowserFixture(t *testing.T) {
 	if os.Getenv("CXZ_WEB_FIXTURE_PLAINTEXT") == "1" {
 		c = Config{Listen: "127.0.0.1:18082", Origin: "http://127.0.0.1:18082", Token: strings.Repeat("a", 32)}
 	}
+	// A hub of several people, with its one built-in administrator.
+	if os.Getenv("CXZ_WEB_FIXTURE_HUB") == "1" {
+		c = Config{Listen: "127.0.0.1:18083", Origin: "http://127.0.0.1:18083", Token: strings.Repeat("a", 32), Identity: &Identity{StateDir: t.TempDir(), TokenLogin: true}}
+	}
 	c.ConfigurationEditor = configeditor.Editor{
 		Root:    t.TempDir(),
 		Publish: func(context.Context, projectconfig.Spec) error { return nil },

@@ -1,0 +1,17 @@
+.provider {
+  display: flex;
+  width: 100%;
+  margin-top: 20px;
+  justify-content: center;
+  background: var(--shade-237);
+  color: var(--shade-22);
+}
+.provider:hover {
+  background: var(--shade-255);
+}
+/* Quieter than the way most people sign in. */
+:global(.login) .other,
+:global(.login) .other:hover {
+  background: none;
+  color: var(--muted);
+}

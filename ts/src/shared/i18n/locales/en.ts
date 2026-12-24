@@ -356,6 +356,50 @@ export const messages = {
     "The hub could not reach this connection's gateway.",
   "not attached": "not attached",
   unreachable: "unreachable",
+  "Sign in with SSO": "Sign in with SSO",
+  "Use the administrator token": "Use the administrator token",
+  "Administrator token": "Administrator token",
+  Administrator: "Administrator",
+  admin: "admin",
+  "Signed in as": "Signed in as",
+  "Add a node to get started": "Add a node to get started",
+  "A node is a machine of yours that runs cxz. It connects to this hub by itself, and only you can open it.":
+    "A node is a machine of yours that runs cxz. It connects to this hub by itself, and only you can open it.",
+  "Your nodes": "Your nodes",
+  "Machines you attached to this hub. Only you can open them.":
+    "Machines you attached to this hub. Only you can open them.",
+  "Everyone's nodes": "Everyone's nodes",
+  "Administrators can remove a node. Only its owner can open it.":
+    "Administrators can remove a node. Only its owner can open it.",
+  "Add node": "Add node",
+  "No nodes yet.": "No nodes yet.",
+  "New join token": "New join token",
+  "Make token": "Make token",
+  "Manage nodes": "Manage nodes",
+  "Remove node": "Remove node",
+  "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.":
+    "Remove {name}? Its connection ends now, and it has to be added and joined again to come back. Nothing on the machine is deleted.",
+  "{name} stays connected until the new token is used on the machine. Then the connection it has now ends, and a new one takes its place.":
+    "{name} stays connected until the new token is used on the machine. Then the connection it has now ends, and a new one takes its place.",
+  "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.":
+    "Use 1–40 lowercase letters, digits or hyphens, starting with a letter or digit.",
+  "Lowercase letters, digits and hyphens. It cannot be changed later.":
+    "Lowercase letters, digits and hyphens. It cannot be changed later.",
+  "Join {name}": "Join {name}",
+  "Run these on the machine, one after the other:":
+    "Run these on the machine, one after the other:",
+  "The token is shown once, here. It works one time, until:":
+    "The token is shown once, here. It works one time, until:",
+  "{name} is attached.": "{name} is attached.",
+  "Waiting for {name} to attach…": "Waiting for {name} to attach…",
+  "The token has expired. Close this and make a new join token.":
+    "The token has expired. Close this and make a new join token.",
+  "Last attached": "Last attached",
+  "not joined yet": "not joined yet",
+  attached: "attached",
+  "No machine has used its join token yet.":
+    "No machine has used its join token yet.",
+  Open: "Open",
   "This connection is unavailable.": "This connection is unavailable.",
   "Page not found": "Page not found",
   "{count} more files in Details": "{count} more files in Details",
@@ -850,6 +894,7 @@ export const messages = {
   Transport: "Transport",
   default: "default",
   "served this page": "served this page",
+  "through this hub": "through this hub",
   "Current model": "Current model",
   "Configured model": "Configured model",
   Environment: "Environment",

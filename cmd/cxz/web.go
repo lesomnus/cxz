@@ -42,6 +42,8 @@ func webServeFlags() flg.Flags {
 		// Written by the installer with the paths this container can see; see
 		// webconfig.WriteConnections.
 		stringFlag("connections-file", "Generated connections this gateway fronts", ""),
+		// Likewise; see webconfig.WriteIdentity.
+		stringFlag("identity-file", "Generated identity settings of a multi-user hub", ""),
 	)
 }
 
@@ -109,6 +111,7 @@ func webCommand() *xli.Command {
 		})},
 		{Name: "status", Brief: "Report the gateway container, its origin and whether it is current", Flags: flg.Flags{stringFlag("config", "Web JSON settings (default: STATE/web.json)", ""), &flg.String{Name: "format", Brief: "Output format: table or json", Default: remoteDefault("table")}}, Handler: onRun(webStatus)},
 		{Name: "serve", Brief: "Run the gateway in this terminal; for developing cxz itself", Flags: webServeFlags(), Handler: onRun(serveWeb(false))},
+		webJoinCommand(),
 		{Name: "config-editor", Brief: "Serve the web configuration editor on this installation host", Handler: onRun(serveConfigurationEditor)},
 	}
 	return group
@@ -143,6 +146,10 @@ func webUp(ctx context.Context, c *xli.Command) error {
 	}
 	if err = installer.InstallWeb(ctx, stateFrom(ctx), cfg, c.ErrWriter); err != nil {
 		return err
+	}
+	if !cfg.TokenLoginEnabled() {
+		fmt.Fprintf(c.Writer, "Open %s and sign in with your identity provider\n", cfg.Origin)
+		return nil
 	}
 	fmt.Fprintf(c.Writer, "Open %s and sign in with the token in %s\n", cfg.Origin, cfg.TokenFile)
 	return nil
@@ -220,6 +227,11 @@ func serveWeb(published bool) func(context.Context, *xli.Command) error {
 				return err
 			}
 			cfg.Connections = append(cfg.Connections, fronted...)
+		}
+		if path := flg.MustGet[string](c, "identity-file"); path != "" {
+			if cfg.Identity, err = webconfig.LoadIdentity(path); err != nil {
+				return err
+			}
 		}
 		config, err := cfg.Runtime()
 		if err != nil {

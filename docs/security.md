@@ -63,6 +63,43 @@ rather than a token rotation for everyone.
 Enrollment over ssh carries no secret: the key is generated on the client and
 stays there, and only a certificate request and a certificate cross the channel.
 
+### Several people on one web gateway
+
+A web gateway has one owner unless its configuration has an
+[`identity`](web.md#several-people-on-one-gateway) block. With one, it is a hub
+that people sign in to with an OpenID Connect provider:
+
+- **Administrators are owners.** They reach the hub's installation and every
+  connection in its configuration. The shared access token is one of them unless
+  `token_login` is off.
+- **Everybody else reaches neither**, whatever the route. They reach the
+  [nodes](web.md#attaching-your-own-machine-to-a-hub) they attached themselves,
+  and nobody else does, administrators included.
+- **The hub is the only barrier between its users.** A gateway attached to a hub
+  serves what arrives from it as its own owner and cannot tell people apart.
+  Whoever controls the hub's process or its host controls every gateway attached
+  to it. That an administrator cannot open your node is a rule the hub applies,
+  not something your node enforces. Attach only to a hub whose operator you would
+  give a shell on the machine.
+- **A join token lets its holder be your node**, once and within 15 minutes.
+  Somebody else using it gets no access to your machine. They would see what you
+  do in what you take for your machine, and the real one would be refused; then
+  make a new join token or remove the node.
+- **An attach credential is worth the same, until it is replaced.** It is in
+  `STATE/web-hub-token`, readable by its owner only. Whoever copies it can take
+  the node's place, not reach the node or anything else on the hub.
+- **The provider decides who has which email**, and `admins` and the allow lists
+  go by email. So a sign-in is refused unless the provider states that the
+  address is verified. `accept_unverified_email` drops that for a provider that
+  sends no `email_verified` claim at all: whatever address it sends then counts,
+  for administrators too. That is safe with a single-tenant provider whose
+  directory you control, where nobody can set their own address. It is not safe
+  with a provider that is shared with other organisations or open to sign-up:
+  anybody who can put an administrator's address on their account becomes one.
+- The hub's container can write to one directory, `state_dir`. It holds names,
+  emails and nodes, and of join tokens and attach credentials only the hashes.
+  It holds no provider secret or session. Sessions are in memory.
+
 ## Journals contain your source
 
 Raw journals hold everything the agent saw and did, including file contents it read

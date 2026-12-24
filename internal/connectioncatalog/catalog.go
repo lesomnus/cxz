@@ -36,6 +36,9 @@ type Catalog interface {
 	List(ctx context.Context) ([]*resource.Connection, error)
 }
 
+// DefaultAlias is what an installation that was never given a name is called.
+const DefaultAlias = "local"
+
 // Origin is the catalog of a gateway that serves exactly itself: the browser
 // got here somehow, and that is the one connection it has. Read-only, because
 // the origin a page was served from is not something the page may forget.
@@ -54,7 +57,7 @@ type Origin struct {
 func (o Origin) List(context.Context) ([]*resource.Connection, error) {
 	name := o.Alias
 	if name == "" {
-		name = "local"
+		name = DefaultAlias
 	}
 	id := o.ID
 	if id == uuid.Nil {
@@ -176,10 +179,16 @@ type Remote struct {
 	// Attach is a remote this gateway cannot dial: it dials in and is served
 	// over the connection it opened. It has no Origin.
 	Attach bool
+	// Node is an attached remote somebody registered on the hub. Its name is its
+	// owner's and not the hub's, so what tells it apart is its ID.
+	Node bool
 }
 
 // Target is what a row reports the remote is reached at.
 func (r Remote) Target() string {
+	if r.Node {
+		return "attach://" + r.ID.String()
+	}
 	if r.Attach {
 		return "attach://" + r.Name
 	}
@@ -192,6 +201,10 @@ func (r Remote) Target() string {
 type Hub struct {
 	Self    Origin
 	Remotes []Remote
+	// SignInOnly is a hub asked by somebody who may not use its own
+	// installation, or who is nobody yet. Its row then says "hub" instead of
+	// "origin": an origin to sign in at, not an installation behind it.
+	SignInOnly bool
 }
 
 func (h Hub) List(ctx context.Context) ([]*resource.Connection, error) {
@@ -202,6 +215,9 @@ func (h Hub) List(ctx context.Context) ([]*resource.Connection, error) {
 	taken := map[string]bool{}
 	for _, row := range out {
 		taken[row.GetName()] = true
+		if h.SignInOnly {
+			row.SetTransport("hub")
+		}
 	}
 	for _, r := range h.Remotes {
 		if r.Name == "" || taken[r.Name] {

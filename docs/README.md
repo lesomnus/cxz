@@ -66,6 +66,9 @@ The [mobile web plan](plans/mobile-web.md) records the VPN/HTTPS direction,
 proposed delivery scope, open decisions and acceptance scenarios. It references
 feature IDs; current support is tracked separately in the matrix above.
 
+The [hub plan](plans/hub.md) turns a web gateway into one that several people
+sign in to, each with their own nodes, in three phases.
+
 The [Project lifecycle API plan](plans/project-lifecycle-api.md) records the
 separation of the resource and container lifecycles, unfiltered registration
 visibility, and what replaced Up/Down/Recreate and project Purge: `Start`,

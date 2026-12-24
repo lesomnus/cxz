@@ -15,8 +15,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webui"
+	"github.com/tailscale/hujson"
 )
 
 type Config struct {
@@ -36,6 +38,9 @@ type Config struct {
 	// Hub is a gateway this one attaches to by dialing out, for when nothing
 	// can dial this one: it then appears there as a connection.
 	Hub *Hub `json:"hub,omitempty"`
+	// Identity is who may sign in to this gateway and what they reach, when
+	// that is more than its one owner.
+	Identity *Identity `json:"identity,omitempty"`
 }
 
 // Connection is another installation's gateway. The id is that installation's
@@ -97,6 +102,7 @@ func (c *Config) Resolve(base string) {
 	if c.Hub != nil {
 		paths = append(paths, &c.Hub.TokenFile, &c.Hub.CAFile)
 	}
+	paths = append(paths, c.Identity.paths()...)
 	for _, p := range paths {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(base, *p)
@@ -141,6 +147,9 @@ func (c Config) Runtime() (webui.Config, error) {
 	if v.Attach, err = c.Hub.target(); err != nil {
 		return v, err
 	}
+	if v.Identity, err = c.identity(); err != nil {
+		return v, err
+	}
 	if err = v.Validate(); err != nil {
 		return v, err
 	}
@@ -157,6 +166,20 @@ func (c Config) Runtime() (webui.Config, error) {
 	}
 	if c.Hub != nil {
 		paths = append(paths, c.Hub.TokenFile, c.Hub.CAFile)
+	}
+	if c.Identity != nil {
+		if c.Identity.OIDC != nil {
+			paths = append(paths, c.Identity.OIDC.ClientSecretFile)
+		}
+		// An installed gateway is given this directory whole and writable, so
+		// it must not be one that keeps anything else, such as this
+		// configuration's own.
+		for _, p := range paths {
+			if p != "" && Contains(c.Identity.StateDir, p) {
+				return v, fmt.Errorf("identity state_dir %s also holds %s; give the hub a directory of its own", c.Identity.StateDir, p)
+			}
+		}
+		paths = append(paths, c.Identity.StateDir)
 	}
 	for _, p := range paths {
 		if strings.ContainsAny(p, ",\n\r") {
@@ -179,18 +202,49 @@ func (h *Hub) target() (*attach.Target, error) {
 		return nil, fmt.Errorf("hub token: %w", err)
 	}
 	t := &attach.Target{Origin: origin, Token: token}
-	if h.CAFile != "" {
-		pem, err := os.ReadFile(h.CAFile)
-		if err != nil {
-			return nil, fmt.Errorf("hub CA: %w", err)
-		}
-		pool := x509.NewCertPool()
-		if !pool.AppendCertsFromPEM(pem) {
-			return nil, fmt.Errorf("hub CA: %s holds no PEM certificate", h.CAFile)
-		}
-		t.TLS = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	if t.TLS, err = HubTLS(h.CAFile); err != nil {
+		return nil, err
 	}
 	return t, nil
+}
+
+// HubTLS verifies a hub by the CA in a file, or, without one, by the system's:
+// nil.
+func HubTLS(caFile string) (*tls.Config, error) {
+	if caFile == "" {
+		return nil, nil
+	}
+	pem, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, fmt.Errorf("hub CA: %w", err)
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, fmt.Errorf("hub CA: %s holds no PEM certificate", caFile)
+	}
+	return &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}, nil
+}
+
+// SetHub replaces the hub in a configuration file and leaves the rest of the
+// file as it was written. The file has to be one [Load] takes.
+func SetHub(path string, h Hub) error {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	doc, err := hujson.Parse(body)
+	if err != nil {
+		return fmt.Errorf("web config: %w", err)
+	}
+	value, err := json.Marshal(h)
+	if err != nil {
+		return err
+	}
+	if err = doc.Patch([]byte(`[{"op":"add","path":"/hub","value":` + string(value) + `}]`)); err != nil {
+		return fmt.Errorf("web config: %w", err)
+	}
+	doc.Format()
+	return core.WriteFile(path, doc.Pack())
 }
 
 // ConnectionsPath is where the gateway container reads the connections it

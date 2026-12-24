@@ -378,7 +378,9 @@ container; `deploy/kubernetes/components/attach` shows the patch.
 and serves the UI files packaged in the image, browser authentication and an HTTP proxy to the Manager's Connect API. It mounts only the
 Manager state volume's `run` subdirectory, the token file, and the certificate
 and key when those are configured, all read-only; it receives no Docker socket
-and no database mount. Configured files must exist on both the command host and
+and no database mount. A gateway with an [`identity`](#several-people-on-one-gateway)
+also gets its `state_dir`, the only mount it can write to, and the provider's
+client secret, read-only. Configured files must exist on both the command host and
 the Docker engine host at the same absolute paths — a normal host-local Docker
 install satisfies this; remote engines need the files explicitly shared.
 
@@ -420,6 +422,121 @@ cxz web serve --config /path/to/web.json
 - Re-run `cxz web up` after changing configuration, renewing certificate files
   or rotating the token. It replaces/starts the web container. An invalid local
   certificate or token is rejected before stopping the old gateway.
+
+### Several people on one gateway
+
+By default a gateway has one owner, and its access token is all of it. An
+`identity` block in the JSON file makes it a hub that people sign in to as
+themselves, with an OpenID Connect provider:
+
+```json
+{
+  "listen": "192.0.2.10:7350",
+  "origin": "https://cxz.example.vpn:7350",
+  "tls_cert": "certificate.pem",
+  "tls_key": "private-key.pem",
+  "access_token_file": "web-token",
+  "identity": {
+    "state_dir": "hub",
+    "token_login": true,
+    "admins": ["alice@example.com"],
+    "oidc": {
+      "issuer": "https://login.example/tenant",
+      "client_id": "cxz",
+      "client_secret_file": "oidc-client-secret",
+      "scopes": ["openid", "email", "profile"],
+      "allowed_emails": [],
+      "allowed_domains": ["example.com"],
+      "accept_unverified_email": false
+    }
+  }
+}
+```
+
+The sign-in page then offers **Sign in with SSO**, and **Use the administrator
+token** under it when both are on. Either one returns to the address that was
+opened. A sign-in the provider or the hub refuses ends on a page that says why
+and links back to the sign-in page. The server writes that page and knows no
+language setting, so it is in English only. The profile menu shows who is signed
+in.
+
+Somebody who is not an administrator reaches only the
+[nodes](#attaching-your-own-machine-to-a-hub) they attached. Until there is one,
+the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
+
+- Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
+  client with the authorization code flow.
+- `state_dir` is required. It holds `hub.db`, the people who have signed in, and
+  must be a directory of its own.
+- `token_login` defaults to true. The access token then signs in one built-in
+  administrator. Turning it off requires `oidc`. `access_token_file` is required
+  either way.
+- `admins` are emails as the provider states them, read at sign-in. A change
+  takes effect with the next `cxz web up`, which also signs everybody out.
+- `allowed_emails` and `allowed_domains` admit whoever either one names. With
+  both empty, everybody the provider authenticates may sign in, so set one with
+  a provider that serves more than your organisation. An administrator has to be
+  admitted too. Domains match exactly, without their subdomains.
+- An email counts only when the provider sends `email_verified: true`. One that
+  sends no such claim, as Microsoft Entra ID may not, has its sign-ins refused,
+  and the gateway's log names this setting. `accept_unverified_email: true`
+  accepts them; read [when that is safe](security.md#several-people-on-one-web-gateway)
+  first. `email_verified: false` is refused either way.
+- An issuer uses `https`, or `http` on a loopback address.
+
+These settings are read from the file only; there are no flags for them. On
+Kubernetes the gateway takes them another way; see
+[Kubernetes](kubernetes.md#several-people-on-one-gateway).
+
+### Attaching your own machine to a hub
+
+On a hub that people sign in to, each person can attach the gateways of their own
+machines. Such a node is listed for and opened by its owner only. The machine
+dials the hub, so it needs no address the hub can reach.
+
+1. Sign in to the hub and choose **Add node**, under **Settings → Connections**
+   or on the page shown while you have none. A name is 1–40 lowercase letters,
+   digits or hyphens, and not one of yours or of the hub's connections already.
+
+2. On the machine, which has a Manager installed, run the two commands the hub
+   shows:
+
+   ```sh
+   cxz web join --token TOKEN https://cxz.example.vpn:7350
+   cxz web up
+   ```
+
+   The token is shown once, works once, and expires after 15 minutes. Without
+   `--token`, `join` asks for it, which keeps it out of the shell's history.
+
+   `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
+   configuration, which it creates if there is none. A hub with a private
+   certificate needs `--hub-ca-file`. Like the attachment itself, `join` connects
+   to the hub directly and ignores `HTTPS_PROXY`.
+
+3. The hub's page says when the node is attached, and **Open** goes to it. It is
+   one of your connections from then on, also at
+   `https://cxz.example.vpn:7350/c/@box/`.
+
+For a gateway on Kubernetes, `cxz web join --print` on any machine writes only
+the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
+
+**Settings → Connections** lists your nodes, whether each is attached, and when
+it last was. The menu of a node has:
+
+- **New join token**, to rotate the credential or replace a lost one, with the
+  same two commands. The old credential stops working, and its connection ends,
+  when the new token is used.
+- **Remove**. The node's connection and open streams end at once and it cannot
+  come back. The machine's gateway keeps trying until `hub` is taken out of its
+  configuration.
+
+An administrator also sees everybody's nodes there, with their owners, and can
+remove them but not open them. The same can be done over
+[HTTP](plans/hub.md#managing-them).
+
+Attaching hands the hub this machine's installation. Read
+[what that means](security.md#several-people-on-one-web-gateway) first.
 
 `cxz self-update` on the Manager host refreshes a running installed web container
 after the Manager, using the same image. `cxz use VERSION`, `cxz use @edge` and
@@ -472,7 +589,7 @@ this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
-| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry |
+| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; sign-in with an OpenID Connect provider is server only, its UI pending |
 
 There is no UI yet for permission policy selection, model catalog refresh/provenance,
 MCP/skills management and schema elicitation forms, installation/history/version
@@ -519,10 +636,27 @@ then refresh the web frontend. Projects do not need recreation for this listener
 change. A foreground `web serve` is refreshed by restarting that process.
 
 There is no REST conversation API. `/auth/login`, `/auth/status` and
-`/auth/logout` are browser-session endpoints. The first version has one
-installation-owner capability, not multi-user accounts or per-project ACLs.
+`/auth/logout` are browser-session endpoints, and `/auth/methods` says how to
+sign in. Without an `identity` block a gateway has one installation-owner
+capability, not multi-user accounts or per-project ACLs.
 The browser token therefore authorizes conversation reads and available actions
 across the connected Manager's projects. Do not distribute it to untrusted users.
+
+With an [`identity`](#several-people-on-one-gateway) a session belongs to a user:
+
+- An administrator has that same installation-owner capability, over the hub's
+  own installation and every connection in its configuration.
+- Anybody else is refused both, on every route and not only in the list. They
+  reach the UI's files, their own session and their own nodes. There are still
+  no per-project ACLs.
+- A node is its owner's only. An administrator can list and remove it, not open
+  it.
+- Everything that reaches a connection needs a session.
+- An attached gateway trusts its hub completely. It checks no user, so the hub's
+  routing is the only barrier between people whose gateways attach to one hub.
+- Ten wrong access tokens in a minute from one address close token sign-in to
+  that address until the minute is over. Behind a proxy all browsers have one
+  address and share that allowance. Signing in with the provider is unaffected.
 
 The token stays out of URLs and localStorage. Login creates a random, expiring
 server-side session. Logout/expiry cancels that session's active gateway

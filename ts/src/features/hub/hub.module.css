@@ -1,0 +1,102 @@
+.user {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: baseline;
+  column-gap: var(--ui-space);
+  min-width: 0;
+}
+.userName,
+.userEmail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.userEmail {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 0.8rem;
+  color: var(--ui-muted);
+}
+.badge {
+  color: var(--ui-muted);
+  font: 10px/1.3 var(--ui-font-mono);
+}
+
+.section {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space);
+  padding-inline: var(--ui-section-padding);
+}
+.heading h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.heading p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}
+.empty {
+  padding: var(--ui-space) var(--ui-section-padding);
+  color: var(--ui-muted);
+}
+.stateColumn {
+  width: 28%;
+}
+.dateColumn {
+  width: 26%;
+}
+.actionsColumn {
+  width: calc(var(--resource-table-control-size) + var(--ui-control-inset));
+}
+/* A link is a button of its own; in a cell it is the cell's text. */
+.section .name {
+  justify-content: flex-start;
+  justify-self: start;
+  max-width: 100%;
+  padding-inline: 0;
+  font-size: 1rem;
+  text-align: start;
+}
+
+.dialog {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+}
+.dialog p {
+  margin: 0;
+}
+.commands {
+  display: grid;
+  gap: var(--ui-space);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.command {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space);
+  padding: var(--ui-space) calc(1.5 * var(--ui-space));
+  border-radius: var(--ui-form-control-radius);
+  background: var(--ui-shade-17);
+}
+.command code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 12px/1.6 var(--ui-font-mono);
+}
+.hint {
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}

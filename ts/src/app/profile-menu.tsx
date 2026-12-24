@@ -1,9 +1,11 @@
 import { Icon } from "#src/shared/icons/icon.tsx";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ActionMenu } from "@lesomnus/nox";
 import { ResourceIcon } from "#src/shared/navigation/resource-icon.tsx";
 import { SidebarAccounts } from "#src/features/accounts/sidebar-accounts.tsx";
+import { HubUserLabel } from "#src/features/hub/hub-user-label.tsx";
+import { HubSession } from "./workspace-connections";
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { Session } from "#gen/cxz/session_pb";
 import { useResourceRoutes } from "#src/shared/navigation/resource-route.ts";
@@ -30,6 +32,7 @@ export function ProfileMenu({
   errors?: ClientErrors;
 }) {
   const { accountLocation } = useResourceRoutes();
+  const user = useContext(HubSession)?.user;
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -58,6 +61,7 @@ export function ProfileMenu({
             onOpenChange={setOpen}
             label={t("Profile")}
             placement="right"
+            header={user && <HubUserLabel user={user} />}
             gap={sidebarPopupGap}
             triggerClassName={`resource-link profile-trigger ${usageOpen ? "account-preview-open" : ""}`}
             triggerContent={

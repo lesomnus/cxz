@@ -205,7 +205,7 @@ func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
 // With nothing dialed in there is nothing to send a request over, so none is
 // attempted: the answer does not wait on a transport.
 func TestADetachedConnectionIsAnsweredWithoutARoundTrip(t *testing.T) {
-	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Attach: true}}, func(*remote) string { return "/c/far" })
+	h, err := newHub([]connectioncatalog.Remote{{Name: "far", Attach: true}}, func(connectioncatalog.Remote) string { return "/c/far" })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestADetachedConnectionIsAnsweredWithoutARoundTrip(t *testing.T) {
 	far.proxy.Transport, far.client.Transport = counted, counted
 
 	for name, answer := range map[string]func(http.ResponseWriter){
-		"status": far.signIn,
+		"status": func(w http.ResponseWriter) { far.signIn(w, nil) },
 		"proxy": func(w http.ResponseWriter) {
 			far.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/cxz.SessionService/List", strings.NewReader("{}")))
 		},
@@ -254,7 +254,7 @@ func TestOnlyTheHubsOwnSessionAnswers401AboutAConnection(t *testing.T) {
 
 	// An attached remote that refuses this gateway outright. The dialed one is
 	// TestAGatewayThatRefusesOurTokenIsNotTheBrowsersProblem.
-	refuses, err := newHub([]connectioncatalog.Remote{{Name: "far", Attach: true}}, func(*remote) string { return "/c/far" })
+	refuses, err := newHub([]connectioncatalog.Remote{{Name: "far", Attach: true}}, func(connectioncatalog.Remote) string { return "/c/far" })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +272,7 @@ func TestOnlyTheHubsOwnSessionAnswers401AboutAConnection(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusUnauthorized, Header: http.Header{}, Body: http.NoBody}, nil
 	})
 	w := httptest.NewRecorder()
-	far.signIn(w)
+	far.signIn(w, nil)
 	if w.Code != http.StatusBadGateway {
 		t.Fatalf("the remote's refusal reached the browser: %d %s", w.Code, w.Body)
 	}

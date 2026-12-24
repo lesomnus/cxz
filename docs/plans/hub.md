@@ -1,0 +1,260 @@
+# A hub of several people
+
+Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
+3 is the browser UI for both.
+
+A gateway that fronts other gateways ([web connections](web-connections.md)) is
+already a hub, for one owner: whoever signs in reaches everything behind it. The
+target is one hub for several people. Each signs in as themselves, registers
+their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
+
+| Phase | What it adds |
+| --- | --- |
+| 1. Identity | Who a session is, and what somebody who is not an administrator may not reach |
+| 2. Nodes | Each person's own nodes, joined with a one-time token and routed to their owner only |
+| 3. Browser | Signing in with a provider, and adding a node, from the UI |
+
+The whole of it is opt-in. A gateway whose configuration has no `identity` block
+has one owner and behaves as it did before.
+
+## Phase 1: identity
+
+### Who somebody is
+
+People sign in with one OpenID Connect provider. The shared access token stays,
+unless turned off, as the way in for the first administrator and for a day the
+provider is down.
+
+A user is an issuer and a subject. The email and name are what the provider last
+said; they identify nobody, but `admins`, `allowed_emails` and `allowed_domains`
+compare the email, so those lists are only as good as the provider's word for
+it.
+
+So `email_verified` has to be true. False is always refused. A token without the
+claim is refused too, unless `accept_unverified_email` is set: some providers,
+Microsoft Entra ID among them, may send none along with an address nobody
+proved. The option is for a single-tenant provider whose directory the operator
+controls.
+
+Users live in `internal/hubstore`, one SQLite file, `hub.db`, in the hub's
+`state_dir`. It is apart from the Manager's databases because the Manager has
+one owner and knows nothing of these people. Its schema is a list of steps; a
+later phase appends one.
+
+The access token is one built-in administrator, issuer `cxz:token` and subject
+`admin`. No provider can name that user, since an issuer is a URL.
+
+### Sessions
+
+A session is still an entry in the gateway's memory with the same cookie,
+twelve hours and cancellation of open streams. It now has a user. A restart
+signs everybody out. One person may hold 128 sessions and a hub 4096. Whether
+somebody is an administrator is read from the configuration when they sign in.
+
+### Signing in
+
+`GET /auth/oidc/login` leaves for the provider with state, nonce and PKCE, and
+`GET /auth/oidc/callback` comes back. What has to survive the trip is in a
+cookie of its own, sealed with a key made at startup, for ten minutes. That
+cookie is `SameSite=Lax`, because the provider returns the browser from another
+site. The session cookie stays `Strict`, so the browser does not send it on the
+navigation that follows the callback. That is why `return` accepts only pages of
+the UI, which need no session to load.
+
+payday ships a sign-in page (`auth/authoidc`), and it is not used: it mints
+`authsession`'s session and cookie, while here the session table is what
+cancels streams. The relying party is `go-oidc` and `x/oauth2` directly.
+
+The provider is asked about itself at the first sign-in, not at startup. While
+it does not answer, `/auth/oidc/login` is a 503 and the rest of the hub works.
+
+| Route | Answer |
+| --- | --- |
+| `GET /auth/methods` | `{"token": bool, "oidc": bool}`, before signing in |
+| `GET /auth/oidc/login?return=/path` | a redirect to the provider |
+| `GET /auth/oidc/callback` | a session and a redirect, or an HTML page saying why not, with a link back |
+| `GET /auth/status` | 401, or 200 with `id`, `email`, `name` and `admin` |
+
+### What each user reaches
+
+| | Nobody | User | Administrator |
+| --- | --- | --- | --- |
+| UI files, `/auth/*` | yes | yes | yes |
+| The hub's own installation | 401 | 403 | yes |
+| A connection in the configuration | 401 | 403 | yes |
+| Their own node | 401 | yes | yes |
+| Somebody else's node | 401 | 403 | 403 |
+| `ConnectionService/List` | the hub, as `hub` | the hub, as `hub`, and their nodes | the hub as `origin`, its connections, and their nodes |
+
+`transport: "hub"` says: an origin to sign in at, not an installation you can
+use. A document navigation under `/c/` that a user may not follow is answered
+with the hub's own page rather than 401, so that a bookmark can lead to signing
+in; those files are the same for everybody and come from the hub.
+
+`Payday-Identity` is derived from the user's id, and for a connection from the
+user, the connection and the identity it reports. Two people using one browser
+do not read each other's cache.
+
+### Invariants kept
+
+- A connection offered is a connection that resolves, now for each user.
+  `browserAuth.authorize` is the one decision, and both the list and routing ask
+  it.
+- A connection's credential never reaches a browser, and a row carries none.
+- `Host` and `Origin` are checked before anything else is looked at.
+- The Manager's schema and API are unchanged.
+
+### Invariants changed, with an `identity` block only
+
+- [web.md](../web.md) said the gateway is one installation-owner capability. A
+  session is now a user's, and only an administrator has that capability.
+- [web-connections.md](web-connections.md) said the list is the same for
+  everybody and is answered before login. Before login it is one row, and after
+  it is the user's own.
+- The same document let a path outside the known prefixes go to a connection
+  without a session. Everything that reaches a connection now needs one, asking
+  it for the list included.
+- The gateway container had no writable mount. It has one: `state_dir`.
+
+## Phase 2: nodes
+
+A node is a gateway somebody attached to the hub. It has an owner, a UUID, a
+name, and a credential of which the hub keeps the hash.
+
+### Joining
+
+1. The owner makes a node on the hub and gets a join token: 32 random bytes,
+   good once and for 15 minutes.
+2. `cxz web join` on the node's machine exchanges it at `POST /attach/join` for
+   the attach credential, another 32 random bytes.
+3. The gateway attaches with that credential as any attached gateway does
+   (`internal/attach`). The hub looks its hash up to know which node it is.
+
+The exchange is one transaction, so of several redeeming one token exactly one
+gets a credential. Whatever is wrong with a token, the answer is the same 401.
+Ten of those in a minute from one address get 429 until the minute is over,
+apart from the count for access tokens.
+
+Joining again is how a credential is rotated and how a lost one is replaced. A
+new join token ends the one before it. Redeeming it replaces the credential and
+drops the live attachment. Until then the old one keeps working, so asking for a
+token by mistake disconnects nobody.
+
+### Managing them
+
+JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*`.
+
+| Route | Answer |
+| --- | --- |
+| `GET /hub/nodes` | 200 `{"nodes": [...]}`, the caller's |
+| `GET /hub/nodes?all=true` | everybody's, each with `owner` (`id`, `email`); 403 unless an administrator |
+| `POST /hub/nodes` `{"name": "..."}` | 201, the node with `join_token` and `expires` |
+| `POST /hub/nodes/ID/join-token` | 200 `{"join_token", "expires"}`; the owner only |
+| `DELETE /hub/nodes/ID` | 204; the owner or an administrator |
+
+A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
+`date_last_attached` once there are any. `state` is `pending` until it first
+joins, then `attached` or `detached`. Errors are plain text: 400 for a name that
+cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
+that does not exist or is somebody else's.
+
+### Decisions
+
+- **A bearer credential, not a certificate.** It is what attaching already uses,
+  and TLS already proves the hub. A certificate would need an authority, renewal
+  and revocation on the hub to say what one row in a table says.
+- **A plain SHA-256 at rest.** The secrets are random, so there is nothing for a
+  slow hash to slow down.
+- **An administrator cannot open other people's nodes.** They can list and remove
+  them, which running a hub needs. Being let into every machine is not part of
+  that. It is a rule of the hub's routing, and not a protection from whoever
+  runs the hub; see [security](../security.md#several-people-on-one-web-gateway).
+- **Addressed by id, named per owner.** Two people may both have a `box`.
+  `/c/@box/` is looked for among the asker's own.
+- **Foreign is the same as absent**: 404 when managing, and 403 with the same
+  words under `/c/`. An administrator, who can list every node, gets 403 for
+  another's join token instead.
+- **JSON, not a proto service.** The Manager's API is unaware of people, and
+  these routes belong to the hub's sign-in. That can change when a second client
+  needs them.
+
+### Routing
+
+Without an `identity` block handles resolve as before, against the
+configuration (`scopeConnection`). With one, `browserAuth.scopeMember` reads the
+session first and resolves against that user's catalogue. A handle outside it
+stays on the path and is refused as an unknown one. This also changed phase 1's
+answer to an administrator for a connection that does not exist, from the file
+server's 404 to that same 403.
+
+The connections of the configuration are fixed at startup. Nodes are in a map
+beside them, behind a lock, loaded from `hub.db` and changed with it.
+
+Taking a credential away happens in the store first, and the attachment is
+dropped second. Attaching checks the credential again under the lock that
+dropping takes, so a gateway that is just attaching cannot slip in between.
+Streams through a dropped attachment end with it.
+
+### Limits
+
+- A node cannot be renamed. Remove it and make it again.
+- A name is checked against the configuration when the node is made. If the hub
+  or one of its connections is given that name later, the configured one wins
+  for whoever may reach both, and the node is missing from their list and
+  routing. It stays in `/hub/nodes`, where it can be removed.
+- Refusing somebody at sign-in does not remove their nodes. An administrator
+  does.
+
+## Phase 3: browser
+
+### Signing in
+
+A list whose only place to sign in is a `hub` row is a hub. The UI keeps that row
+apart from the connections (`useRouteHub` and `useRouteConnections` in
+`ts/src/app/router.tsx`): it is where to sign in, and never something to open,
+probe or put a project on. A gateway without `identity` has no such row and
+signs in as before.
+
+The sign-in page asks `/auth/methods`. With both ways on, the provider leads and
+the token is behind **Use the administrator token**. The provider is a link to
+`/auth/oidc/login?return=` with the address that was opened, because the page's
+`form-action 'self'` also covers the redirect to the provider and stops a form.
+
+An address that names a connection is not "not found" while nobody is signed in:
+the list is nobody's yet.
+
+### The list follows the person
+
+The list is asked for again after signing in or out, after a node joins and
+after one is removed. Only connections that changed are started or stopped, so a
+second node does not interrupt work on the first. A list that cannot be read
+leaves the known one.
+
+The hub pushes nothing. While the nodes are on screen the UI asks for them every
+5 seconds, and every 2 while somebody waits for a machine to join. A node that
+joined and is missing from the list makes it ask for the list once, not in a
+loop: a node whose name the configuration took stays missing.
+
+### Nodes
+
+**Settings → Connections** has the person's nodes, and for an administrator
+everybody's (`ts/src/features/hub`). The workspace needs a connection and
+managing nodes does not, so the same section is also a page of its own for
+somebody with no nodes, or with none that is attached.
+
+The token is told once, so its dialog closes only with its button, and stays
+when the node it is for attaches behind it. A new join token is made only after
+the dialog said what it will do. "Attached" after that means `date_joined`
+changed: until the machine joins again the node is still attached with the old
+credential.
+
+### Limits
+
+- The page a refused sign-in ends on is in English only, since the server knows no
+  language setting, and its link leads to `/` rather than to the address that was
+  opened. It never repeats what the provider or the address said.
+- Signing in as somebody else in another tab is noticed for the nodes, but the
+  name shown changes only with a reload.
+- The dev server signs in with token files. It answers `/auth/methods`, and
+  emulates neither a provider nor users and nodes. `npm run test:browser:hub`
+  runs the UI against a real hub.
