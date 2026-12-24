@@ -12,10 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
-	"github.com/goccy/go-yaml"
-	"github.com/goccy/go-yaml/parser"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
@@ -40,6 +37,8 @@ type KubeSettings struct {
 	Storage      string `json:"storage"`
 	StorageClass string `json:"storage_class"`
 	// Requests and Limits are container resources, e.g. {"cpu": "1", "memory": "2Gi"}.
+	// What is not named is not set on the container; a value, 0 included, is
+	// passed on as written.
 	Requests map[string]string `json:"requests,omitempty"`
 	Limits   map[string]string `json:"limits,omitempty"`
 	// ToolsImage carries the cxz that is copied into each project; it is the
@@ -64,11 +63,13 @@ type KubeSettings struct {
 type KubeProject struct {
 	// Built is the image this project's last build pushed, by digest. It
 	// takes precedence over Image.
-	Built    string            `json:"built,omitempty"`
-	Build    *ProjectBuild     `json:"build,omitempty"`
-	Image    string            `json:"image,omitempty"`
-	User     string            `json:"user,omitempty"`
-	Storage  string            `json:"storage,omitempty"`
+	Built   string        `json:"built,omitempty"`
+	Build   *ProjectBuild `json:"build,omitempty"`
+	Image   string        `json:"image,omitempty"`
+	User    string        `json:"user,omitempty"`
+	Storage string        `json:"storage,omitempty"`
+	// Requests and Limits each replace the installation's whole map: what it
+	// names and the project does not is gone. Absent or empty inherits it.
 	Requests map[string]string `json:"requests,omitempty"`
 	Limits   map[string]string `json:"limits,omitempty"`
 	// PodTemplates follow the installation's; PodTemplate, a PodTemplate's
@@ -86,6 +87,9 @@ func loadKubeSettings() (KubeSettings, error) {
 	}
 	if _, err := time.ParseDuration(s.ReadyTimeout); err != nil {
 		return s, fmt.Errorf("CXZ_KUBERNETES ready_timeout: %w", err)
+	}
+	if err := validResources(s.Requests, s.Limits); err != nil {
+		return s, fmt.Errorf("CXZ_KUBERNETES %w", err)
 	}
 	switch s.RuntimeRollout {
 	case "":
@@ -203,6 +207,10 @@ func (m *Manager) kubeProject(p *Project) (image, user, storage string, requests
 // The fixed mount path is a creation request. Older clients may still
 // supply a project name or an existing project reference.
 func (m *Manager) kubeRegister(ctx context.Context, handle, config string) (*Project, error) {
+	k, err := parseKubeProject(config)
+	if err != nil {
+		return nil, fmt.Errorf("project settings: %w", err)
+	}
 	name := "Workspace"
 	if handle != KubernetesWorkspace {
 		lock := m.projectLock(handle)
@@ -216,8 +224,7 @@ func (m *Manager) kubeRegister(ctx context.Context, handle, config string) (*Pro
 		}
 		name = handle
 	}
-	k, err := parseKubeProject(config)
-	if err != nil {
+	if err := m.kubeResourcesFit(k); err != nil {
 		return nil, fmt.Errorf("project settings: %w", err)
 	}
 	if err := validPodTemplate(k.PodTemplate); err != nil {
@@ -231,47 +238,6 @@ func (m *Manager) kubeRegister(ctx context.Context, handle, config string) (*Pro
 	// key so the public resource's unique workspace index can distinguish them.
 	p := &Project{ID: id, Workspace: id, Name: name, RemoteWorkspace: KubernetesWorkspace, Token: core.ID() + core.ID(), Kube: k}
 	return p, m.save(ctx, p)
-}
-
-func parseKubeProject(config string) (*KubeProject, error) {
-	k := &KubeProject{}
-	raw := []byte(strings.TrimSpace(config))
-	if len(raw) == 0 {
-		return k, nil
-	}
-	if raw[0] == '{' && json.Valid(raw) {
-		return k, json.Unmarshal(raw, k)
-	}
-	file, err := parser.ParseBytes(raw, 0)
-	if err != nil {
-		return nil, err
-	}
-	if len(file.Docs) > 1 {
-		return nil, fmt.Errorf("expected a single YAML document")
-	}
-	if len(file.Docs) == 0 || file.Docs[0].Body == nil {
-		return k, nil
-	}
-	var value any
-	if err := yaml.NodeToValue(file.Docs[0].Body, &value); err != nil {
-		return nil, err
-	}
-	switch value := value.(type) {
-	case string:
-		if strings.IndexFunc(value, unicode.IsSpace) < 0 {
-			k.Image = value
-			return k, nil
-		}
-	case map[string]any:
-		data, err := json.Marshal(value)
-		if err != nil {
-			return nil, err
-		}
-		decoder := json.NewDecoder(bytes.NewReader(data))
-		decoder.DisallowUnknownFields()
-		return k, decoder.Decode(k)
-	}
-	return nil, fmt.Errorf("expected a settings mapping or an image reference")
 }
 
 type kubePod struct {
@@ -423,6 +389,9 @@ func (m *Manager) kubeReadRuntime(ctx context.Context, p *Project) ([]byte, erro
 // once the runtime answers.
 func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 	image, user, storage, requests, limits := m.kubeProject(p)
+	if err := notAFile(image); err != nil {
+		return err
+	}
 	name := m.kubeResource(p)
 	labels := m.kubeLabels(p)
 	pvc := map[string]any{
@@ -479,6 +448,9 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 		}
 		obj, err := applyPodTemplates(m.kubePodObject(p, spec, image, user, requests, limits), templates)
 		if err != nil {
+			return err
+		}
+		if err = validPodResources(obj); err != nil {
 			return err
 		}
 		if err = m.kube.Apply(ctx, m.kube.Path("pods", name), obj, nil); err != nil {
@@ -807,6 +779,8 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (result 
 		if p, err = m.kubeRegister(ctx, name, r.Config); err != nil {
 			return nil, err
 		}
+	} else if _, err = parseKubeProject(r.Config); err != nil {
+		return nil, fmt.Errorf("project settings: %w", err)
 	}
 	lock := m.projectLock(p.ID)
 	lock.Lock()

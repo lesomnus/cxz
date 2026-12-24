@@ -9,7 +9,8 @@ project's pod, as they are in Docker. The design record is
 
 The Kubernetes backend has its own project settings. A project is an image, a
 user, a volume size and resources; it is not a devcontainer, and nothing is
-translated from one.
+translated from one. [What a devcontainer has and this does not](#devcontainer-settings)
+is refused, not ignored.
 
 ## Install
 
@@ -120,7 +121,8 @@ The `cxz-kubernetes` ConfigMap is how projects run:
   updated: `idle` replaces them once their sessions are idle, `manual` only
   reports them. See [Updates](#updates).
 - `requests` are what the scheduler places by; `limits` are the most a project
-  may use. Give requests for the usual load and limits for the peak.
+  may use. Give requests for the usual load and limits for the peak. See
+  [Resources](#resources).
 
 Restart the manager after changing it (`kubectl rollout restart
 deploy/cxz-manager`); projects take it on their next start.
@@ -142,6 +144,58 @@ sessions and terminals start there. Use a project alias or UUID to select a
 project, since this path is shared by every project. The API reports the
 container path in `status.remote_workspace`. Existing projects keep the
 workspace path saved with their sessions.
+
+### Resources
+
+`requests` and `limits` are maps from a resource to a Kubernetes quantity, such
+as `{"cpu": "500m", "memory": "2Gi"}`. Values are strings: quote whole numbers.
+
+| Written | Means |
+|---|---|
+| a project without `requests` (or `limits`), or with an empty map | the installation's map, whole |
+| a project with `requests` (or `limits`) | that map **instead of** the installation's, not merged with it: with `{"cpu": "500m", "memory": "1Gi"}` in the settings, a project's `requests: {cpu: "2"}` has no memory request. The two maps are independent, so its limits are still the installation's |
+| a resource in neither | not set on the container. cxz has no default of its own; Kubernetes takes a missing request from the limit, and a LimitRange in the namespace may fill either |
+| `"0"` | passed on as written. A request of 0 reserves nothing. A limit of 0 is less than any other request, so it is refused beside one; it is not the way to write "no limit" |
+| no limit | leave the resource out of `limits`. There is no word for it: `unlimited` is not a quantity. As an empty map inherits, a project cannot drop every limit an installation sets, only name others |
+
+A value that is not a quantity, a negative one, and a request above the limit
+for the same resource are refused when the project is added, with the values it
+inherits counted: a project limit below the installation's request has to come
+with a request of its own. In the installation's settings the same mistakes
+keep the manager from starting. The pod is checked again when it is created,
+after its [pod templates](#pod-templates), because the settings may have
+changed since.
+
+These settings are for Kubernetes only: a Docker installation ignores them. A
+Docker project's limits are whatever its devcontainer configuration gives the
+container, through `runArgs` or its Compose service, and there `--config` is
+the path of that configuration.
+
+### Devcontainer settings
+
+`--config` and the settings editor take the settings above and nothing else. A
+`devcontainer.json`'s contents are refused at `project add` or start when they
+ask for something a pod does not have, naming each property and what to do
+instead:
+
+| Property | Instead |
+|---|---|
+| `build` other than `dockerfile` and `context`, `dockerFile`, `context`, `features` | build an image with them, push it and name it with `image` |
+| `dockerComposeFile`, `service`, `runServices` | name one image; run other services in the cluster |
+| `initializeCommand`, `onCreateCommand`, `updateContentCommand`, `postCreateCommand`, `postStartCommand`, `postAttachCommand` | do the work in the image, or from a session |
+| `runArgs`, `privileged`, `capAdd`, `securityOpt`, `init`, `overrideCommand`, `appPort`, `workspaceMount`, `workspaceFolder` | remove it |
+| `mounts` | keep what the project needs in the workspace or the image |
+| `hostRequirements` | `requests` and `limits` |
+| `remoteUser`, `containerUser` | `user` |
+| `containerEnv`, `remoteEnv` | `env` on the runtime container, with `pod_template` |
+
+Any other unknown setting is refused by name. So is a file's path where an image
+belongs, such as `.devcontainer/devcontainer.json`: the manager does not read
+the file. `build` with only `dockerfile` and `context` is cxz's own setting, what
+[`cxz project build`](#building-images) builds from; it does not build on start.
+
+The shared [Docker engine](docker.md) is refused as well: `cxz docker` and the
+TUI's Docker actions say it is not available. Saving it as `off` is accepted.
 
 ## Pod templates
 
@@ -455,7 +509,8 @@ before these annotations existed is taken to speak the current protocol.
 
 - **No devcontainer.json.** An image is either prebuilt or
   [built](#building-images) from a Dockerfile; devcontainer features, Compose,
-  lifecycle hooks and a Docker engine inside projects are not available.
+  lifecycle hooks and a Docker engine inside projects are not available, and
+  [asking for one is refused](#devcontainer-settings).
 - **Conversation history needs the project running.** The manager cannot read a
   pod's volume, so it asks the project's runtime; a stopped project's history is
   not readable until it starts.

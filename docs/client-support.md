@@ -34,7 +34,7 @@ explained in the mobile plan; it remains Not implemented in the web column.
 | SES-03 | Partial: `session interrupt/stop/resume`; restart requires explicit stop then resume | Supported: lifecycle controls, `/stop`, `/restart`, detach; pending resume indicator | Not implemented |
 | SES-04 | Supported: `session erase --yes` | Supported: confirmed permanent erasure | Supported: confirmed single/bulk erasure; client-side stopped-session filtering |
 | PRJ-01 | Supported: `project add/up/down/recreate/purge` | Partial: provisioning through session creation; no complete project lifecycle menu | Not implemented |
-| PRJ-02 | Supported: host configuration, `devcontainer render/docker-compose` | Partial: consumes provisioning configuration; no template editor/render command | Not implemented |
+| PRJ-02 | Supported: host configuration, `devcontainer render/docker-compose`; on Kubernetes, `project add --config` takes [project settings](kubernetes.md#devcontainer-settings) and refuses devcontainer ones | Partial: consumes provisioning configuration; no template editor/render command | Not implemented |
 
 ## Conversation, input, and files
 

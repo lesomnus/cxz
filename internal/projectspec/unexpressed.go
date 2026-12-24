@@ -17,20 +17,20 @@ type Unexpressed struct {
 }
 
 var unexpressed = []Unexpressed{
-	{"build", "a Spec names a prebuilt image; building is the devcontainer CLI's job", "build and push the image, then name it with \"image\""},
-	{"dockerFile", "a Spec names a prebuilt image; building is the devcontainer CLI's job", "build and push the image, then name it with \"image\""},
-	{"context", "a Spec names a prebuilt image; building is the devcontainer CLI's job", "build and push the image, then name it with \"image\""},
+	{"build", "a project runs a prebuilt image; building is the devcontainer CLI's job", "build and push the image, then name it with \"image\""},
+	{"dockerFile", "a project runs a prebuilt image; building is the devcontainer CLI's job", "build and push the image, then name it with \"image\""},
+	{"context", "a project runs a prebuilt image; building is the devcontainer CLI's job", "build and push the image, then name it with \"image\""},
 	{"features", "features are installed by building an image", "bake the features into the image"},
-	{"dockerComposeFile", "a Spec is one container; Compose adds services, networks and build", "use an image-based devcontainer; run other services separately"},
-	{"service", "a Spec is one container; Compose adds services, networks and build", "use an image-based devcontainer; run other services separately"},
-	{"runServices", "a Spec is one container; Compose adds services, networks and build", "use an image-based devcontainer; run other services separately"},
+	{"dockerComposeFile", "a project is one container; Compose adds services, networks and build", "name one image with \"image\" and run other services separately"},
+	{"service", "a project is one container; Compose adds services, networks and build", "name one image with \"image\" and run other services separately"},
+	{"runServices", "a project is one container; Compose adds services, networks and build", "name one image with \"image\" and run other services separately"},
 	{"initializeCommand", "lifecycle hooks are run by the devcontainer CLI; the runtime starts as the container's command", "do the work in the image, or from a session"},
 	{"onCreateCommand", "lifecycle hooks are run by the devcontainer CLI; the runtime starts as the container's command", "do the work in the image, or from a session"},
 	{"updateContentCommand", "lifecycle hooks are run by the devcontainer CLI; the runtime starts as the container's command", "do the work in the image, or from a session"},
 	{"postCreateCommand", "lifecycle hooks are run by the devcontainer CLI; the runtime starts as the container's command", "do the work in the image, or from a session"},
 	{"postStartCommand", "lifecycle hooks are run by the devcontainer CLI; the runtime starts as the container's command", "do the work in the image, or from a session"},
 	{"postAttachCommand", "lifecycle hooks are run by the devcontainer CLI; the runtime starts as the container's command", "do the work in the image, or from a session"},
-	{"runArgs", "docker run arguments have no meaning outside Docker", "remove them; resources are declared separately (cxz#375)"},
+	{"runArgs", "docker run arguments have no meaning outside Docker", "remove them; for resources, set \"requests\" and \"limits\""},
 	{"privileged", "a privileged container is a property of the Docker host", "remove it"},
 	{"capAdd", "capabilities are a property of the Docker host", "remove it"},
 	{"securityOpt", "security options are a property of the Docker host", "remove it"},
@@ -39,7 +39,7 @@ var unexpressed = []Unexpressed{
 	{"mounts", "a project mount names a path or volume on the Docker host", "keep what the project needs in the workspace or the image"},
 	{"workspaceMount", "the workspace is provided by the backend", "remove it"},
 	{"appPort", "published ports belong to the Docker host", "remove it"},
-	{"hostRequirements", "resources are declared separately", "declare requests and limits as a project resource setting (cxz#375)"},
+	{"hostRequirements", "resources are declared separately", "set \"requests\" and \"limits\""},
 }
 
 // UnexpressedIn is every property of a devcontainer configuration that a Spec

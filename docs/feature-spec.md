@@ -21,7 +21,7 @@ linked guides explain existing behavior; correct these documents when code chang
 | SES-03 | Session lifecycle | Distinguish interrupting a turn, stopping an agent, resuming, confirmed restart, and client detach. Detach must leave server work running. Interactive clients show when a resume request is pending. |
 | SES-04 | Session removal | Stop retains data; Erase permanently deletes one session with confirmation. Clients decide visibility; there is no server archive/restore state. |
 | PRJ-01 | Project lifecycle | Register, provision, start, down, recreate and purge owned projects with explicit workspace, container and data consequences. |
-| PRJ-02 | Devcontainer configuration | Resolve project configuration, default templates and project-name variables; expose the effective rendered configuration. |
+| PRJ-02 | Devcontainer configuration | Resolve project configuration, default templates and project-name variables; expose the effective rendered configuration. A backend that cannot run part of a configuration refuses it, naming the part and an alternative, and never drops it silently. |
 
 ## Conversation, input, and files
 
@@ -81,7 +81,7 @@ linked guides explain existing behavior; correct these documents when code chang
 |---|---|---|
 | OPS-01 | Version identity | Identify client, Manager and available upstream versions/channels; do not present one component version as all components. |
 | OPS-02 | History budgets | Configure server display-history retention, the verbatim vendor stream budget, and the client rendering window separately; state when records are permanently pruned. Bound the vendor stream apart from the conversation so telemetry cannot evict what was said. |
-| OPS-03 | Docker maintenance | Inspect engine health/cache and explicitly activate, deactivate or clean unused build cache with the appropriate confirmations. |
+| OPS-03 | Docker maintenance | Inspect engine health/cache and explicitly activate, deactivate or clean unused build cache with the appropriate confirmations. A Kubernetes installation has no shared engine and says so. |
 | OPS-04 | Updates and recovery | Check and configure updates, switch channel/pin and recover via rollback; bound automatic runtime recovery retries, expose per-project retry state and allow explicit safe retry; report component-specific restart consequences. |
 | OPS-05 | Host configuration | Edit host settings/shared sources/file mappings and synchronize gh credentials or gitconfig without confusing client files with server files. |
 | OPS-06 | Diagnostics | Inspect session/project/Manager diagnostics and provisioning logs with source identity and bounded presentation. |

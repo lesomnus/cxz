@@ -339,3 +339,241 @@ func TestKubeBuildSettings(t *testing.T) {
 		t.Fatal("the registry credential is not where a build looks for it")
 	}
 }
+
+func TestKubeRegisterRefusesDevcontainer(t *testing.T) {
+	m := kubeManager(t, nil)
+	for config, want := range map[string][]string{
+		`{"image":"x","features":{},"postCreateCommand":"make"}`: {
+			`not supported by a Kubernetes project: "features"`, "bake the features into the image", `"postCreateCommand"`, "do the work in the image, or from a session"},
+		"image: x\nfeatures: {}":                                 {`"features"`, "bake the features into the image"},
+		"{\n  // comments\n  \"runArgs\": [\"--gpus\"],\n}":      {`"runArgs"`, `set "requests" and "limits"`},
+		`{"dockerComposeFile":"compose.yaml"}`:                   {`"dockerComposeFile"`, "run other services separately"},
+		`{"build":{"dockerfile":"Dockerfile","args":{"A":"1"}}}`: {`"build"`, `name it with "image"`},
+		`{"hostRequirements":{"cpus":4}}`:                        {`"hostRequirements"`, `set "requests" and "limits"`},
+		`{"image":"x","remoteUser":"node"}`:                      {`"remoteUser"`, `set "user"`},
+		`{"image":"x","containerEnv":{"A":"1"}}`:                 {`"containerEnv"`, `"pod_template"`},
+		`{"image":"x","customizations":{}}`:                      {"unknown field", "customizations"},
+		".devcontainer/devcontainer.json":                        {`".devcontainer/devcontainer.json" is a file path, not an image`, "name a prebuilt image instead"},
+		"/work/.devcontainer.json":                               {"is a file path"},
+		"devcontainer.json":                                      {"is a file path"},
+		"docker/Dockerfile":                                      {"is a file path"},
+		`{"image":"./compose.yaml"}`:                             {"is a file path"},
+	} {
+		_, err := m.kubeRegister(t.Context(), "bad", config)
+		if err == nil {
+			t.Errorf("accepted %s", config)
+			continue
+		}
+		for _, s := range want {
+			if !strings.Contains(err.Error(), s) {
+				t.Errorf("%s: %q does not say %q", config, err, s)
+			}
+		}
+	}
+	// The same words as cxz's own settings, and images that resemble files.
+	for _, config := range []string{
+		`{"build":{"dockerfile":".devcontainer/Dockerfile","context":"."}}`,
+		"registry.example:5000/team/node:24", "example.com/app@sha256:abc", "tools:v1.json",
+	} {
+		if _, err := parseKubeProject(config); err != nil {
+			t.Errorf("%s: %v", config, err)
+		}
+	}
+}
+
+func TestKubeStartRefusesDevcontainer(t *testing.T) {
+	m := kubeManager(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("asked the cluster: %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(500)
+	}))
+	ctx := t.Context()
+	features := `{"image":"x","features":{}}`
+	if _, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: "new", Config: features}); err == nil || !strings.Contains(err.Error(), `"features"`) {
+		t.Fatal(err)
+	}
+	if _, err := m.resolve(ctx, "new"); err == nil {
+		t.Fatal("a refused project was registered")
+	}
+	if _, err := m.kubeRegister(ctx, "web", "node:24"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: "web", Config: features}); err == nil || !strings.Contains(err.Error(), `"features"`) {
+		t.Fatal("an existing project's unsupported configuration was ignored", err)
+	}
+	// One an earlier manager registered with the path as its image.
+	old := &Project{ID: projectid.New(), Name: "old", RemoteWorkspace: KubernetesWorkspace, Kube: &KubeProject{Image: ".devcontainer/devcontainer.json"}}
+	old.Workspace = old.ID
+	if err := m.save(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: old.ID}); err == nil || !strings.Contains(err.Error(), "is a file path") {
+		t.Fatal(err)
+	}
+}
+
+func TestSharedEngineOnKubernetes(t *testing.T) {
+	m := kubeManager(t, nil)
+	ctx := t.Context()
+	dind := &api.EngineSpec{Mode: "dind", Image: "docker:29-dind"}
+	for name, call := range map[string]func() error{
+		"save":         func() error { _, err := m.SaveEngine(ctx, &api.SaveEngineInput{Spec: dind}); return err },
+		"save default": func() error { _, err := m.SaveEngine(ctx, &api.SaveEngineInput{}); return err },
+		"start":        func() error { _, err := m.StartEngine(ctx, &api.StartEngineInput{Spec: dind}); return err },
+		"start saved":  func() error { _, err := m.StartEngine(ctx, &api.StartEngineInput{}); return err },
+		"stop":         func() error { _, err := m.StopEngine(ctx, &api.Empty{}); return err },
+		"prune":        func() error { _, err := m.PruneEngine(ctx, &api.Empty{}); return err },
+		"status":       func() error { _, err := m.EngineStatus(ctx, &api.Empty{}); return err },
+		"info":         func() error { _, err := m.GetEngineInfo(ctx, &api.Empty{}); return err },
+	} {
+		err := call()
+		if status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "not available on Kubernetes") || !strings.Contains(err.Error(), "docker.mode to off") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := m.SaveEngine(ctx, &api.SaveEngineInput{Spec: &api.EngineSpec{Mode: "off"}}); err != nil {
+		t.Fatal("turning the engine off was refused", err)
+	}
+}
+
+func TestParseQuantity(t *testing.T) {
+	// The quantities apimachinery's ParseQuantity takes, and their order.
+	ordered := []string{"0", "1n", "1u", "1m", "0.5", "500.5m", "1", "1.5", "1k", "1Ki", "1e6", "1Mi", "1G", "1Gi", "1T", "1Ti", "1P", "1Pi", "1E", "1Ei"}
+	for i, s := range ordered {
+		v, ok := parseQuantity(s)
+		if !ok {
+			t.Fatalf("%q refused", s)
+		}
+		if i == 0 {
+			continue
+		}
+		if prev, _ := parseQuantity(ordered[i-1]); prev.Cmp(v) >= 0 {
+			t.Errorf("%s is not less than %s", ordered[i-1], s)
+		}
+	}
+	for a, b := range map[string]string{"1000m": "1", ".5": "500m", "1.": "1", "+2": "2", "1024Mi": "1Gi", "1E3": "1k", "1e-3": "1m", "00": "0"} {
+		x, xok := parseQuantity(a)
+		y, yok := parseQuantity(b)
+		if !xok || !yok || x.Cmp(y) != 0 {
+			t.Errorf("%s is not %s", a, b)
+		}
+	}
+	for _, s := range []string{"", " 1", "1 Gi", "1GB", "1gi", "2g", "1K", "1e", "unlimited", "-", ".", "1/2", "0x10", "1_000", "Inf", "1.2.3"} {
+		if _, ok := parseQuantity(s); ok {
+			t.Errorf("%q accepted", s)
+		}
+	}
+}
+
+func TestKubeResourceValidation(t *testing.T) {
+	m := kubeManager(t, nil)
+	m.kubeSettings.Requests = map[string]string{"cpu": "1", "memory": "2Gi"}
+	m.kubeSettings.Limits = map[string]string{"memory": "4Gi"}
+	for config, want := range map[string]string{
+		"requests: {memory: 2GB}":                       `requests.memory: "2GB" is not a Kubernetes quantity`,
+		"limits: {memory: unlimited}":                   "leave memory out to set none",
+		`limits: {cpu: "-1"}`:                           "is negative",
+		`{"requests":{"cpu":"2"},"limits":{"cpu":"1"}}`: "requests.cpu 2 is more than limits.cpu 1",
+		"limits: {memory: 1Gi}":                         "requests.memory 2Gi is more than limits.memory 1Gi; the requests are the installation's",
+		`limits: {memory: "0"}`:                         "requests.memory 2Gi is more than limits.memory 0",
+		"requests: {memory: 8Gi}":                       "requests.memory 8Gi is more than limits.memory 4Gi; the limits are the installation's",
+	} {
+		if _, err := m.kubeRegister(t.Context(), "bad", config); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", config, err)
+		}
+	}
+	for config, want := range map[string]string{
+		`{"requests": {"cpu": "lots"}}`:                                   "CXZ_KUBERNETES requests.cpu",
+		`{"requests": {"memory": "2Gi"}, "limits": {"memory": "2000Mi"}}`: "requests.memory 2Gi is more than limits.memory 2000Mi",
+		`{"requests": {"cpu": "1000m"}, "limits": {"cpu": "1"}}`:          "",
+	} {
+		t.Setenv("CXZ_KUBERNETES", config)
+		_, err := loadKubeSettings()
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v", config, err)
+		}
+	}
+}
+
+// What unset, 0 and a map of the project's own mean, as docs/kubernetes.md
+// says: through registration and the saved project to the pod.
+func TestKubeResourceSemantics(t *testing.T) {
+	m := kubeManager(t, nil)
+	m.kubeSettings.Requests = map[string]string{"cpu": "500m", "memory": "1Gi"}
+	m.kubeSettings.Limits = map[string]string{"memory": "4Gi"}
+	inherited := map[string]any{"requests": map[string]any{"cpu": "500m", "memory": "1Gi"}, "limits": map[string]any{"memory": "4Gi"}}
+	resources := func(config string) map[string]any {
+		t.Helper()
+		p, err := m.kubeRegister(t.Context(), KubernetesWorkspace, config)
+		if err != nil {
+			t.Fatal(config, err)
+		}
+		if p, err = m.resolve(t.Context(), p.ID); err != nil {
+			t.Fatal(err)
+		}
+		spec, err := m.kubeSpec(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		image, user, _, requests, limits := m.kubeProject(p)
+		pod, err := normalized(m.kubePodObject(p, spec, image, user, requests, limits))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return obj(named(obj(pod.(map[string]any), "spec")["containers"], "name", runtimeContainer), "resources")
+	}
+	for _, c := range []struct {
+		config string
+		want   map[string]any
+	}{
+		{"", inherited},
+		{"requests: {}\nlimits: {}", inherited},
+		{`{"requests":{},"limits":null}`, inherited},
+		// The project's map is the whole of it: the memory request is gone.
+		{`requests: {cpu: "2"}`, map[string]any{"requests": map[string]any{"cpu": "2"}, "limits": inherited["limits"]}},
+		{`limits: {cpu: "4"}`, map[string]any{"requests": inherited["requests"], "limits": map[string]any{"cpu": "4"}}},
+		{`requests: {cpu: "0"}`, map[string]any{"requests": map[string]any{"cpu": "0"}, "limits": inherited["limits"]}},
+		{`{"requests":{"cpu":"1"},"limits":{"memory":"0"}}`, map[string]any{"requests": map[string]any{"cpu": "1"}, "limits": map[string]any{"memory": "0"}}},
+	} {
+		if got := resources(c.config); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%q: %v, want %v", c.config, got, c.want)
+		}
+	}
+	m.kubeSettings.Requests, m.kubeSettings.Limits = nil, nil
+	if got := resources(""); len(got) != 0 {
+		t.Errorf("resources nobody set: %v", got)
+	}
+}
+
+func TestKubeStartChecksResources(t *testing.T) {
+	template := map[string]any{}
+	var created map[string]any
+	m := kubeManager(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/podtemplates/size"):
+			json.NewEncoder(w).Encode(map[string]any{"template": template})
+		case r.Method == "GET":
+			w.WriteHeader(404)
+			w.Write([]byte(`{"reason":"NotFound"}`))
+		case strings.Contains(r.URL.Path, "/pods/"):
+			json.NewDecoder(r.Body).Decode(&created)
+			http.Error(w, "enough", 500) // the test is over once a pod is asked for
+		default:
+			w.Write([]byte(`{}`))
+		}
+	}))
+	ctx := t.Context()
+	p, err := m.kubeRegister(ctx, "web", `{"limits":{"memory":"1Gi"},"pod_templates":["size"]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The installation's request grew after the project was added.
+	m.kubeSettings.Requests = map[string]string{"memory": "2Gi"}
+	if err = m.kubeUp(ctx, p); err == nil || !strings.Contains(err.Error(), "requests.memory 2Gi is more than limits.memory 1Gi") || created != nil {
+		t.Fatal(err, created)
+	}
+	// What counts is the pod after its templates, which may write numbers.
+	template["spec"] = map[string]any{"containers": []any{map[string]any{"name": "runtime", "resources": map[string]any{"requests": map[string]any{"memory": 1 << 30}}}}}
+	if err = m.kubeUp(ctx, p); err == nil || created == nil {
+		t.Fatal("resources a template corrected were refused", err)
+	}
+}

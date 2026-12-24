@@ -8,13 +8,30 @@ import (
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/engine"
 	"github.com/lesomnus/cxz/internal/versionpin"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func (m *Manager) dockerEngine() engine.Engine { return engine.Engine{Root: m.Root, Owner: m.Owner} }
 
+// noSharedEngine refuses the shared Docker engine on Kubernetes. There is no
+// Docker beside the manager to run it, and a pod could not reach it.
+func (m *Manager) noSharedEngine() error {
+	if m.kube == nil {
+		return nil
+	}
+	return status.Error(codes.FailedPrecondition, "the shared Docker engine is not available on Kubernetes: projects run as pods without one; set docker.mode to off, build images with cxz project build, and run other services in the cluster")
+}
+
 // SaveEngine writes the configuration without applying it. Connection settings
 // reach a project when it is recreated; engine changes need StartEngine.
 func (m *Manager) SaveEngine(ctx context.Context, r *api.SaveEngineInput) (*api.EngineReply, error) {
+	// Turning the engine off is how a person agrees with the refusal.
+	if engineSpec(r.Spec).Mode != "off" {
+		if err := m.noSharedEngine(); err != nil {
+			return nil, err
+		}
+	}
 	m.dockerMu.Lock()
 	defer m.dockerMu.Unlock()
 	e := m.dockerEngine()
@@ -31,6 +48,9 @@ func (m *Manager) SaveEngine(ctx context.Context, r *api.SaveEngineInput) (*api.
 // StartEngine saves and applies. An absent spec applies the one already saved,
 // which is how `cxz docker up` with nothing to publish works.
 func (m *Manager) StartEngine(ctx context.Context, r *api.StartEngineInput) (*api.EngineReply, error) {
+	if err := m.noSharedEngine(); err != nil {
+		return nil, err
+	}
 	m.dockerMu.Lock()
 	defer m.dockerMu.Unlock()
 	e := m.dockerEngine()
@@ -68,6 +88,9 @@ func (m *Manager) StartEngine(ctx context.Context, r *api.StartEngineInput) (*ap
 }
 
 func (m *Manager) StopEngine(ctx context.Context, _ *api.Empty) (*api.EngineReply, error) {
+	if err := m.noSharedEngine(); err != nil {
+		return nil, err
+	}
 	m.dockerMu.Lock()
 	defer m.dockerMu.Unlock()
 	if err := m.dockerEngine().Down(ctx); err != nil {
@@ -77,6 +100,9 @@ func (m *Manager) StopEngine(ctx context.Context, _ *api.Empty) (*api.EngineRepl
 }
 
 func (m *Manager) PruneEngine(ctx context.Context, _ *api.Empty) (*api.EngineReply, error) {
+	if err := m.noSharedEngine(); err != nil {
+		return nil, err
+	}
 	m.dockerMu.Lock()
 	defer m.dockerMu.Unlock()
 	text, err := m.dockerEngine().PruneBuildCache(ctx)
@@ -84,6 +110,9 @@ func (m *Manager) PruneEngine(ctx context.Context, _ *api.Empty) (*api.EngineRep
 }
 
 func (m *Manager) EngineStatus(ctx context.Context, _ *api.Empty) (*api.EngineReply, error) {
+	if err := m.noSharedEngine(); err != nil {
+		return nil, err
+	}
 	m.dockerMu.Lock()
 	defer m.dockerMu.Unlock()
 	status, err := m.dockerEngine().Status(ctx)
@@ -91,6 +120,9 @@ func (m *Manager) EngineStatus(ctx context.Context, _ *api.Empty) (*api.EngineRe
 }
 
 func (m *Manager) GetEngineInfo(ctx context.Context, _ *api.Empty) (*api.EngineInfo, error) {
+	if err := m.noSharedEngine(); err != nil {
+		return nil, err
+	}
 	m.dockerMu.Lock()
 	defer m.dockerMu.Unlock()
 	info, err := m.dockerEngine().Info(ctx)
