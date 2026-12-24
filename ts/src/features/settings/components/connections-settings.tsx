@@ -182,9 +182,9 @@ export function ConnectionsSettings({
                     {item.readOnly && (
                       <span
                         className={resourceTableStyles.identityDetail}
-                        title={t("served this page")}
+                        title={provenance(item)}
                       >
-                        {t("served this page")}
+                        {provenance(item)}
                       </span>
                     )}
                   </span>
@@ -212,4 +212,11 @@ export function ConnectionsSettings({
       )}
     </section>
   );
+}
+
+/** Why a row cannot be changed here: what it is to the gateway it came from. */
+function provenance(item: ConnectionEntry) {
+  return item.transport === "gateway"
+    ? t("through this hub")
+    : t("served this page");
 }

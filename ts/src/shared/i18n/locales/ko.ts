@@ -893,6 +893,7 @@ export const messages = {
   Transport: "전송",
   default: "기본",
   "served this page": "이 페이지를 제공",
+  "through this hub": "이 허브를 거쳐",
   "Current model": "현재 모델",
   "Configured model": "생성 시 모델",
   Environment: "환경",

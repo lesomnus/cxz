@@ -894,6 +894,7 @@ export const messages = {
   Transport: "Transport",
   default: "default",
   "served this page": "served this page",
+  "through this hub": "through this hub",
   "Current model": "Current model",
   "Configured model": "Configured model",
   Environment: "Environment",
