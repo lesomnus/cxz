@@ -94,10 +94,10 @@ explained in the mobile plan; it remains Not implemented in the web column.
 
 | ID | CLI | TUI | Web |
 |---|---|---|---|
-| OPS-01 | Supported: `version`, `use`, `self-update status/check` | Supported: Settings / `/settings` versions and channels | Not implemented |
+| OPS-01 | Supported: `version`, `use`, `self-update status/check` | Supported: Settings / `/settings` versions and channels | Partial: installed version, revision, channel and pin in [Settings / Installation](web-settings.md#installation) ([client](../ts/src/features/settings/components/installation-settings.tsx)); available upstream versions are not shown |
 | OPS-02 | Partial: host configuration; no equivalent interactive history budget controls | Supported: Settings server retention, vendor stream and client scroll budgets | Not implemented |
-| OPS-03 | Partial: `docker status/up/down/sync`; no dedicated cache-prune command | Supported: engine status, activation/deactivation and build-cache cleanup | Not implemented |
-| OPS-04 | Supported: update/use/manager commands; bounded runtime recovery, per-project status and `self-update retry --server --project`; host/platform restrictions apply | Partial: frontend update toggle/status; pin/switch/rollback and project recovery retry remain CLI | Not implemented |
+| OPS-03 | Partial: `docker status/up/down/sync`; no dedicated cache-prune command | Supported: engine status, activation/deactivation and build-cache cleanup | Supported: engine status, start with the saved settings, stop and build-cache cleanup in [Settings / Installation](web-settings.md#installation) ([client](../ts/src/features/settings/components/installation-settings.tsx)); mode, image and override are edited on the host |
+| OPS-04 | Supported: update/use/manager commands; bounded runtime recovery, per-project status and `self-update retry --server --project`; host/platform restrictions apply | Partial: frontend update toggle/status; pin/switch/rollback and project recovery retry remain CLI | Not implemented: shows the host commands only, by decision |
 | OPS-05 | Supported: `edit`, `config`, `github sync`, `gitconfig sync` on appropriate host | Not implemented: no host configuration/file-sync editor | Not implemented |
 | OPS-06 | Supported: Manager/project logs and doctor commands | Supported: `/logs` session/project reports | Not implemented |
 | OPS-07 | Supported: `project shell/exec` with required host Docker access | Supported: `/terminal` with required local Docker access; no persistence after detach | Supported: Ctrl+Backquote or title-bar button opens the project PTY; folding retains shell state, session change/sign-out closes it; [contract](web-terminal.md) |

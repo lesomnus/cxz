@@ -52,7 +52,7 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
 	resource.RegisterSessionServiceServer(g, f)
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
+	resource.RegisterInstallationServiceServer(g, fixtureInstallation{docker: &fixtureEngine{state: "running", cache: "2GB"}})
 	library := newNodeSkills(t)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
@@ -171,10 +171,57 @@ type fixtureAccounts struct {
 
 type fixtureInstallation struct {
 	resource.UnimplementedInstallationServiceServer
+	docker *fixtureEngine
+}
+
+// fixtureEngine is what the engine controls change.
+type fixtureEngine struct {
+	mu           sync.Mutex
+	state, cache string
 }
 
 func (fixtureInstallation) Version(context.Context, *resource.EngineRequest) (*resource.InstallationVersion, error) {
-	return resource.InstallationVersion_builder{ProjectBackend: proto.String("docker")}.Build(), nil
+	return resource.InstallationVersion_builder{
+		Version: proto.String("v9.8.7"), Revision: proto.String(strings.Repeat("abcd", 10)),
+		Pin: proto.String("v9.8.7"), ProjectBackend: proto.String("docker"),
+	}.Build(), nil
+}
+
+func (f fixtureInstallation) Engine(context.Context, *resource.EngineRequest) (*resource.EngineInfo, error) {
+	f.docker.mu.Lock()
+	defer f.docker.mu.Unlock()
+	info := resource.EngineInfo_builder{
+		Mode: resource.EngineMode_ENGINE_MODE_DIND.Enum(), State: proto.String(f.docker.state),
+		Image: proto.String("docker:dind"), ConfiguredImage: proto.String("docker:dind"),
+	}.Build()
+	if f.docker.state == "running" {
+		info.SetHealth("healthy")
+		info.SetBuildCache(f.docker.cache)
+		info.SetReclaimable(f.docker.cache)
+	}
+	return info, nil
+}
+
+func (f fixtureInstallation) StartEngine(_ context.Context, r *resource.StartEngineRequest) (*resource.EngineReply, error) {
+	if r.HasSpec() {
+		return nil, status.Error(codes.InvalidArgument, "the web must start the saved settings")
+	}
+	return f.engine("running", "2GB", "tcp://engine")
+}
+
+func (f fixtureInstallation) StopEngine(context.Context, *resource.EngineRequest) (*resource.EngineReply, error) {
+	return f.engine("not running", "2GB", "Docker engine removed; cache volume retained")
+}
+
+func (f fixtureInstallation) PruneEngine(context.Context, *resource.EngineRequest) (*resource.EngineReply, error) {
+	return f.engine("running", "0B", "ID\tSIZE\nTotal:\t2GB")
+}
+
+func (f fixtureInstallation) engine(state, cache, reply string) (*resource.EngineReply, error) {
+	f.docker.mu.Lock()
+	defer f.docker.mu.Unlock()
+	f.docker.state, f.docker.cache = state, cache
+	return resource.EngineReply_builder{Status: &reply}.Build(), nil
 }
 
 func (fixtureInstallation) Agents(context.Context, *resource.AgentsRequest) (*resource.AgentProfiles, error) {

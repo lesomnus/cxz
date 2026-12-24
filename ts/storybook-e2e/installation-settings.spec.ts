@@ -1,0 +1,51 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function open(page: Page, story: string) {
+  await page.goto(`/iframe.html?id=pages-settings--${story}&viewMode=story`);
+  const topic = page.locator('[data-settings-topic="installation"]');
+  await expect(topic).toBeVisible();
+  return {
+    topic,
+    engine: topic.getByRole("region", { name: "Docker engine", exact: true }),
+  };
+}
+
+test("the installation topic fits its panel and names a newer saved image", async ({
+  page,
+}, testInfo) => {
+  const { topic, engine } = await open(page, "installation");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Settings topics" })
+      .getByRole("button", { name: "Installation", exact: true }),
+  ).toHaveAttribute("aria-current", "location");
+  await expect(engine).toContainText("Image after a restart");
+  await topic.screenshot({ path: testInfo.outputPath("installation.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(engine).toBeVisible();
+  expect(
+    await topic.evaluate((node) => node.scrollWidth - node.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  await topic.screenshot({ path: testInfo.outputPath("narrow.png") });
+});
+
+test("an engine that is off cannot be started from the web", async ({
+  page,
+}) => {
+  const { engine } = await open(page, "installation-engine-off");
+  await expect(engine).toContainText("turned off in the settings of its host");
+  await expect(
+    engine.getByRole("button", { name: "Start", exact: true }),
+  ).toBeDisabled();
+});
+
+test("Kubernetes and a refused member get an explanation, not an error", async ({
+  page,
+}) => {
+  const kubernetes = await open(page, "installation-kubernetes");
+  await expect(kubernetes.engine).toContainText("Not available here");
+  await expect(kubernetes.topic.getByRole("alert")).toHaveCount(0);
+  const forbidden = await open(page, "installation-forbidden");
+  await expect(forbidden.topic).toContainText("Only an administrator");
+  await expect(forbidden.topic.getByRole("alert")).toHaveCount(0);
+});

@@ -56,6 +56,7 @@ import type { Session } from "#gen/cxz/session_pb";
 import { AuxiliarySettings } from "#src/features/auxiliary/auxiliary-settings.tsx";
 import { SkillsSettings } from "#src/features/skills/skills-settings.tsx";
 import { McpSettings } from "#src/features/mcp/mcp-settings.tsx";
+import { InstallationSettings } from "#src/features/settings/components/installation-settings.tsx";
 import { useSettingsNavigation } from "#src/features/settings/components/use-settings-navigation.ts";
 import {
   ConnectionsSettings,
@@ -666,6 +667,7 @@ export function SettingsPage({
             </section>
             <SkillsSettings key={`skills:${c.clientId}`} c={c} />
             <McpSettings key={`mcp:${c.clientId}`} c={c} />
+            <InstallationSettings key={`installation:${c.clientId}`} c={c} />
             <ConnectionsSettings
               key={c.clientId}
               c={c}

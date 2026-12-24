@@ -992,6 +992,60 @@ export const messages = {
     "업로드가 중단됐습니다. 이 칩을 제거하고 파일을 다시 선택하세요.",
   Name: "이름",
   Connections: "연결",
+  Installation: "설치",
+  "The server behind the selected connection, shared by everyone who uses it.":
+    "선택한 연결이 가리키는 서버입니다. 이 서버를 쓰는 모든 사람이 공유합니다.",
+  "Only an administrator of this hub can see and control its installation.":
+    "이 허브의 설치는 허브 관리자만 보고 제어할 수 있습니다.",
+  Version: "버전",
+  Revision: "리비전",
+  Channel: "채널",
+  "Pinned version": "고정된 버전",
+  "Not pinned": "고정 안 함",
+  "This installation does not report its version.":
+    "이 설치는 버전을 알려주지 않습니다.",
+  "On Kubernetes the version is the image tag of the manager's Deployment. Change it where the installation is declared.":
+    "Kubernetes에서는 매니저 Deployment의 이미지 태그가 버전입니다. 설치를 선언한 곳에서 바꾸세요.",
+  "Shows what is installed and its channel or pin.":
+    "설치된 버전과 채널 또는 고정 상태를 보여줍니다.",
+  "Switches now to a channel (@edge, @stable) or a version. It restarts the manager, this web page's server, projects and sessions, and interrupts running work.":
+    "채널(@edge, @stable)이나 특정 버전으로 바로 바꿉니다. 매니저, 이 웹 페이지의 서버, 프로젝트와 세션을 다시 시작하므로 진행 중인 작업이 중단됩니다.",
+  "Looks for a newer build on the channel without restarting anything.":
+    "다시 시작하지 않고 채널에 새 빌드가 있는지 확인합니다.",
+  "Updates the manager to that build once sessions are idle, instead of at the next daily check.":
+    "다음 일일 확인을 기다리지 않고, 세션이 유휴 상태가 되면 매니저를 그 빌드로 업데이트합니다.",
+  "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.":
+    "버전은 웹이 아니라 설치된 호스트에서 바꿉니다. 전환하면 진행 중인 작업이 중단되고 이 페이지의 서버도 교체되기 때문입니다.",
+  "Host commands": "호스트 명령",
+  "Docker engine": "Docker 엔진",
+  "Docker engine started.": "Docker 엔진을 시작했습니다.",
+  "Docker engine stopped.": "Docker 엔진을 중지했습니다.",
+  "Build cache cleaned.": "빌드 캐시를 정리했습니다.",
+  "Not available here: projects on Kubernetes run as pods, without a shared Docker engine.":
+    "여기서는 사용할 수 없습니다. Kubernetes의 프로젝트는 공유 Docker 엔진 없이 파드로 실행됩니다.",
+  "Not available here: this installation has no shared Docker engine.":
+    "여기서는 사용할 수 없습니다. 이 설치에는 공유 Docker 엔진이 없습니다.",
+  "This installation does not report its Docker engine.":
+    "이 설치는 Docker 엔진 상태를 알려주지 않습니다.",
+  "Stop Docker engine": "Docker 엔진 중지",
+  "Every project of this installation shares this engine. Docker builds and containers running in it are interrupted.":
+    "이 설치의 모든 프로젝트가 이 엔진을 함께 씁니다. 엔진에서 실행 중인 Docker 빌드와 컨테이너가 중단됩니다.",
+  "Images, volumes and build cache are kept. Starting a project starts the engine again while its mode is on.":
+    "이미지, 볼륨, 빌드 캐시는 유지됩니다. 모드가 켜져 있으면 프로젝트를 시작할 때 엔진도 다시 시작됩니다.",
+  "Clean build cache": "빌드 캐시 정리",
+  Clean: "정리",
+  "All unused build cache of the shared Docker engine is deleted, so the next builds in every project take longer. Images, containers and volumes are kept.":
+    "공유 Docker 엔진에서 사용하지 않는 빌드 캐시를 모두 삭제하므로, 모든 프로젝트의 다음 빌드가 오래 걸립니다. 이미지, 컨테이너, 볼륨은 유지됩니다.",
+  "Not running": "실행 중 아님",
+  Mode: "모드",
+  Image: "이미지",
+  "Image after a restart": "다시 시작한 뒤의 이미지",
+  "Build cache": "빌드 캐시",
+  Reclaimable: "회수 가능",
+  "The engine is turned off in the settings of its host.":
+    "호스트 설정에서 엔진이 꺼져 있습니다.",
+  "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
+    "모드, 이미지, 오버라이드는 설치된 호스트의 settings.jsonc에 있고 `cxz docker up`이 거기서 적용합니다. 여기서 저장해도 덮어쓰이므로 그 호스트에서 `cxz edit`로 바꾸세요.",
   "Installation files": "설치 설정 파일",
   "Compose override": "Compose 오버라이드",
   "Default devcontainer template": "기본 devcontainer 템플릿",

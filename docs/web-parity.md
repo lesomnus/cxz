@@ -109,8 +109,10 @@ card or force a scroll jump.
 ## Remaining TUI-only interfaces
 
 - An installation-wide default model. The web's is kept in each browser.
-- The shared Docker engine, history retention and version
-  maintenance settings.
+- Devcontainer registration, history retention and changing the version, channel
+  or automatic updates. The web shows the
+  [version and the shared Docker engine](web-settings.md#installation) and starts,
+  stops and cleans the engine; its mode, image and override stay on the host.
 - Session/Manager logs and debug recording.
 - MCP requested-schema forms and their dedicated accept/decline/cancel workflow.
 - Composer multicursor, line movement and line duplication shortcuts.

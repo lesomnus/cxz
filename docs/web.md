@@ -819,14 +819,15 @@ them, so the page offers neither action.
 | MCP servers | [Registrations](#managing-mcp-servers) with write-only secrets, defaults, per-project activation; connection state, logs and reconnect of each session |
 | Skills | The Manager's [skill library](#managing-skills): add, edit files, default, per-project activation and removal |
 | Settings | Browser-local JSON document, language/theme, editor fonts/indentation/palette, terminal behavior, voice input and sounds |
+| Installation | [Version, channel and pin](web-settings.md#installation) (read-only, with the host commands); shared Docker engine status, start, stop and build-cache cleanup |
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
 
-There is no UI yet for MCP schema elicitation forms,
-installation/history/version maintenance, logs/debug recording, multiple composer
-cursors or line move/duplicate shortcuts.
+There is no UI yet for MCP schema elicitation forms, history maintenance,
+changing the installed version or the Docker engine's settings, logs/debug
+recording, multiple composer cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's
 RPC availability is independent of which UI controls exist.
 
