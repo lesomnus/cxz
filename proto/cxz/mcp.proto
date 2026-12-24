@@ -59,12 +59,24 @@ message McpEntry {
   // Set only when this project decided for itself; absent means it inherits.
   bool override = 3;
   bool effective = 4;
+  // What server.env and server.headers define, by name and sorted. The values
+  // are not in any reply.
+  repeated string env_keys = 5;
+  repeated string header_keys = 6;
 }
-message McpServerList { repeated McpEntry entries = 1; string message = 2; }
+// keeps says that Put knows keep_env and keep_headers. A Manager from before
+// them ignores both and would drop the values, so a client must not edit there.
+message McpServerList { repeated McpEntry entries = 1; string message = 2; bool keeps = 3; }
 // ref scopes the view, as it does for the skills library. A registration is
 // installation-wide, so put and remove have nowhere to name a project.
 message McpServerListRequest { string in = 1; }
-message McpServerPutRequest { string id = 1; McpServer server = 2; }
+// keep_env and keep_headers name what stays as it is stored. A definition is
+// replaced whole, and whoever edits one cannot read the values it had; naming
+// one that is not stored is refused. A value given in server wins over keeping.
+message McpServerPutRequest {
+  string id = 1; McpServer server = 2;
+  repeated string keep_env = 3; repeated string keep_headers = 4;
+}
 message McpServerRemoveRequest { string id = 1; }
 message McpServerDefaultRequest { string id = 1; bool enabled = 2; }
 message McpServerEnableRequest { string id = 1; string in = 2; bool enabled = 3; }

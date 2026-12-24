@@ -46,6 +46,7 @@ func (s McpServerServer) Put(ctx context.Context, r *resource.McpServerPutReques
 	}
 	return mcpServersReply(s.shared.runtime.PutMcpServer(ctx, &api.PutMcpServerInput{
 		Id: r.GetId(), Server: server,
+		KeepEnv: r.GetKeepEnv(), KeepHeaders: r.GetKeepHeaders(),
 	}))
 }
 
@@ -150,11 +151,13 @@ func mcpServersReply(v *api.McpServersReply, err error) (*resource.McpServerList
 	if err != nil {
 		return nil, err
 	}
-	out := resource.McpServerList_builder{Message: &v.Message}
+	keeps := true
+	out := resource.McpServerList_builder{Message: &v.Message, Keeps: &keeps}
 	for _, e := range v.Entries {
 		out.Entries = append(out.Entries, resource.McpEntry_builder{
 			Id: &e.Id, Server: resourceMcpServer(e.Server),
 			Override: e.Override, Effective: &e.Effective,
+			EnvKeys: e.EnvKeys, HeaderKeys: e.HeaderKeys,
 		}.Build())
 	}
 	return out.Build(), nil
