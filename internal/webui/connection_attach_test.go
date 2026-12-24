@@ -240,6 +240,44 @@ func TestADetachedConnectionIsAnsweredWithoutARoundTrip(t *testing.T) {
 	}
 }
 
+// 401 about a connection means one thing to the browser: its session with this
+// gateway is gone. That holds with nothing attached, and no remote's own 401 may
+// take its place.
+func TestOnlyTheHubsOwnSessionAnswers401AboutAConnection(t *testing.T) {
+	f := newAttachFixture(t)
+	for name, session := range map[string]string{"no session": "", "a session from before a restart": strings.Repeat("0", 64)} {
+		code, body, header := f.ask(t, session, http.MethodGet, "/c/@far/auth/status", "")
+		if code != http.StatusUnauthorized || header.Get(connectionStateHeader) != "" {
+			t.Fatalf("%s: %d %q state %q", name, code, body, header.Get(connectionStateHeader))
+		}
+	}
+
+	// An attached remote that refuses this gateway outright. The dialed one is
+	// TestAGatewayThatRefusesOurTokenIsNotTheBrowsersProblem.
+	refuses, err := newHub([]connectioncatalog.Remote{{Name: "far", Attach: true}}, func(*remote) string { return "/c/far" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	far := refuses.find("far")
+	here, there := net.Pipe()
+	defer there.Close()
+	// A pipe holds nothing: what the hub opens the connection with has to be
+	// read for Attach to return.
+	go func() { _, _ = io.Copy(io.Discard, there) }()
+	if err = far.slot.Attach(here); err != nil {
+		t.Fatal(err)
+	}
+	defer far.slot.Close()
+	far.client.Transport = roundTrip(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusUnauthorized, Header: http.Header{}, Body: http.NoBody}, nil
+	})
+	w := httptest.NewRecorder()
+	far.signIn(w)
+	if w.Code != http.StatusBadGateway {
+		t.Fatalf("the remote's refusal reached the browser: %d %s", w.Code, w.Body)
+	}
+}
+
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

@@ -314,6 +314,11 @@ A response that came from the remote never carries the header. Neither state
 affects the other connections: **Back to sessions** leads to the ones that work,
 and `/setting/connection` marks the one that does not.
 
+A 401 about any connection is the browser's own session with the hub being gone,
+after a hub restart or expiry; the hub reports a remote's refusal as 502. A tab
+that learns of it while waiting shows the sign-in form, and signing in returns to
+the same address.
+
 A connection lost while in use keeps its page and loaded rows. Calls that fail
 report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
 by themselves. Over a plaintext origin subscriptions are WebSockets, whose refused

@@ -20,6 +20,19 @@ export function connectionState(
   return value === "detached" || value === "unreachable" ? value : undefined;
 }
 
+/**
+ * What an answer to a connection's /auth/status means. 401 is always about the
+ * browser's session with the hub, whichever connection was asked about: the
+ * hub signs in to the others itself and does not pass on a refusal of its own.
+ */
+export function probeOutcome(
+  response: Response,
+): "ready" | "signed-out" | ConnectionProblem {
+  if (response.status === 401) return "signed-out";
+  if (response.ok) return "ready";
+  return connectionState(response.headers) ?? "failed";
+}
+
 export function connectionProblemMessage(problem: ConnectionProblem) {
   switch (problem) {
     case "detached":

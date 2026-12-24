@@ -8,7 +8,7 @@ import {
 import { Connection } from "#src/shared/api/connection.ts";
 import {
   connectionProblemMessage,
-  connectionState,
+  probeOutcome,
   type ConnectionProblem,
 } from "#src/shared/api/connection-state.ts";
 import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
@@ -62,12 +62,33 @@ export function useConnectionClients(
     const subscriptions: (() => void)[] = [];
     const unavailable = new Map<string, ConnectionProblem>();
     const probing = new Set<string>();
+    // Counts lost sign-ins. An answer to a question asked before the last one
+    // is about a session that no longer exists.
+    let losses = 0;
     const detached = new DetachedProbes((handle) => {
       const target = entries.find((entry) => entry.handle === handle);
       if (target) void check(target);
     });
     const resume = () => detached.resume();
     setState(initial(entries));
+
+    function drop() {
+      detached.dispose();
+      for (const stop of subscriptions.splice(0)) stop();
+      for (const client of clients.values()) client.dispose();
+      clients.clear();
+      refreshAccounts.clear();
+      unavailable.clear();
+    }
+
+    // Every connection is reached with the one session the browser has with
+    // the hub, so losing it takes all of them. Left running, an inventory's
+    // next update would put the workspace back over the sign-in form.
+    function signedOut() {
+      losses++;
+      drop();
+      setState({ ...initial(entries), auth: "required" });
+    }
 
     function register(target: RoutableConnection, response: Response) {
       const client = new Connection(
@@ -116,7 +137,12 @@ export function useConnectionClients(
             });
         };
         const updateAccounts = (next: readonly Account[]) => {
-          if (signal.aborted || accounts === next) return;
+          if (
+            signal.aborted ||
+            clients.get(handle) !== client ||
+            accounts === next
+          )
+            return;
           accounts = next;
           publish();
         };
@@ -128,21 +154,21 @@ export function useConnectionClients(
     async function check(target: RoutableConnection) {
       if (probing.has(target.handle)) return;
       probing.add(target.handle);
+      const asked = losses;
       let problem: ConnectionProblem = "failed";
       try {
         const response = await status(target.baseUrl, signal);
         signal.throwIfAborted();
-        if (target === gateway && response.status === 401) {
-          setState({ ...initial(entries), auth: "required" });
-          return;
-        }
-        problem = connectionState(response.headers) ?? "failed";
+        if (asked !== losses) return;
+        const outcome = probeOutcome(response);
+        if (outcome === "signed-out") return signedOut();
+        if (outcome === "ready") return register(target, response);
+        problem = outcome;
         if (problem === "detached")
           detached.wait(target.handle, response.headers.get("retry-after"));
-        if (!response.ok) throw new Error(connectionProblemMessage(problem));
-        register(target, response);
+        throw new Error(connectionProblemMessage(problem));
       } catch (error) {
-        if (signal.aborted) return;
+        if (signal.aborted || asked !== losses) return;
         if (problem !== "detached") detached.stop(target.handle);
         // Being detached is a state the connection is in, not an error.
         if (
@@ -214,10 +240,8 @@ export function useConnectionClients(
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       document.removeEventListener("visibilitychange", resume);
-      detached.dispose();
       controller.abort();
-      for (const stop of subscriptions) stop();
-      for (const client of clients.values()) client.dispose();
+      drop();
     };
   }, [entries, gateway, authVersion]);
 

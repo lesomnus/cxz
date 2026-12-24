@@ -4,7 +4,11 @@ import { createConnectTransport } from "@connectrpc/connect-web";
 import { SessionService } from "#gen/cxz/session_svc_pb";
 import { ClientErrors } from "#src/shared/errors/client-errors.ts";
 import { diagnosticTransport } from "#src/shared/logs/rpc-diagnostics.ts";
-import { connectionState, explainConnectionError } from "./connection-state";
+import {
+  connectionState,
+  explainConnectionError,
+  probeOutcome,
+} from "./connection-state";
 
 it("reads only the states the hub defines", () => {
   const read = (value?: string) =>
@@ -15,6 +19,23 @@ it("reads only the states the hub defines", () => {
   expect(read("unreachable")).toBe("unreachable");
   expect(read("something-newer")).toBeUndefined();
   expect(read()).toBeUndefined();
+});
+
+it("takes a 401 about any connection as the browser's own sign-in being gone", () => {
+  const outcome = (status: number, state?: string) =>
+    probeOutcome(
+      new Response(null, {
+        status,
+        headers: state ? { "Cxz-Connection-State": state } : {},
+      }),
+    );
+  expect(outcome(401)).toBe("signed-out");
+  expect(outcome(204)).toBe("ready");
+  expect(outcome(503, "detached")).toBe("detached");
+  expect(outcome(502, "unreachable")).toBe("unreachable");
+  // The hub's own failed sign-in to a remote, and a 503 it said nothing about.
+  expect(outcome(502)).toBe("failed");
+  expect(outcome(503)).toBe("failed");
 });
 
 it("leaves errors that say nothing about the connection alone", () => {
