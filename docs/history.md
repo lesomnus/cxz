@@ -4,9 +4,15 @@ Every input, reply, tool call, approval and state change is appended to a durabl
 per-session **journal**. The journal is the record — the transcript you read is a
 rendering of it, and holds less.
 
+It lives in the session's own SQLite database, `conversation.db`, which that
+session's supervisor appends to. The recorded events are the source of truth. The
+rows the transcript is read from sit in the same file and are derived: they can be
+rebuilt from the events, never the other way round. A session that predates the
+database has an `events.jsonl` instead; it is converted once and not written again,
+and [storage maintenance](storage-maintenance.md) removes it later.
+
 Recovery after a crash or a container replacement is driven by the journal and the
-manifests beside it, both fsynced. SQLite holds projections and caches built from
-them; it is not the source of truth and not a backup.
+manifests beside it, both fsynced. Being on disk does not make either a backup.
 
 ## Response settings
 
@@ -90,7 +96,7 @@ does not resume from the middle of a message it cannot parse.
 | | Where | Default | What it bounds |
 |---|---|---|---|
 | **Vendor stream** | Manager | 20 MiB per session | The verbatim provider stream inside the journal |
-| **Server retention** | Manager | 100 MiB per session | Journal on disk |
+| **Server retention** | Manager | 100 MiB per session | The journal's events, as recorded |
 | **Client window** | TUI | 10 MiB or 200 turns | What one frontend holds in memory |
 
 They are unrelated. Trimming the client window does not delete anything; exceeding
@@ -141,6 +147,10 @@ in practice is most of what was over it — a safe idle check removes its oldest
 checkpoint at the last removed position. Checks run after completed turns and once a
 minute; a stopped session is checked when it resumes.
 
+The limit measures the recorded events, not the file. A trim deletes events and
+rebuilds the transcript rows from what is left, but it does not return pages to the
+filesystem, so `conversation.db` stays at the largest size it reached.
+
 Removal is on turn boundaries, so a conversation never loses half an exchange.
 Nothing is removed while a turn is in flight.
 
@@ -182,10 +192,10 @@ cxz session events ID [AFTER_SEQ]     # raw journal events
 /details                               # the latest full tool input and result
 ```
 
-The manager caches events as they stream and serves a page from SQLite when it holds
-128 contiguous events; a gap or a short final page goes to the project runtime.
-Journal reads are incremental — only complete appended records — so a session's
-history loading does not replay the whole file.
+The manager keeps no copy of the events. It reads a page straight from the session's
+own database, which works while the project is not running; a Kubernetes project is
+asked through its runtime instead. The transcript comes from rows the session reduced
+as it recorded, so loading a conversation does not replay it.
 
 ## Searching it
 
@@ -221,7 +231,8 @@ ordered by their newest match.
 events this installation stores, caught up before a search answers, and seeded in
 the background when it is new or was deleted. A conversation it has not reached
 is reported rather than left out silently: the summary counts them, and
-`--progress` names them. Nothing is authoritative except the journals.
+`--progress` names them. Nothing is authoritative except the events each
+session recorded.
 
 A session whose older events were trimmed says so beside its results. Finding
 nothing in it is not evidence that nothing was said. A message longer than the
@@ -248,23 +259,27 @@ on the surface a project container can reach.
 
 Back up the **state volumes** and your **workspace contents**.
 
-Journals and manifests are authoritative for runtime recovery. The resource
+Journals and manifests are authoritative for runtime recovery. A journal is a live
+SQLite database: recent commits can still be in the `conversation.db-wal` beside
+`conversation.db`, so keep the two together. The resource
 database also holds project and session metadata and audit history that cannot be
 rebuilt from journals — so back up all of it, not just transcripts. The
 conversation index (`conversations.db`) is the one file you may lose freely: it
-is derived, and it rebuilds itself from the events beside it.
+is derived, and it rebuilds itself from the events the sessions recorded.
 
 **Raw journals contain your source and may contain secrets.** Do not publish them.
 See [security](security.md).
 
-## Reduced state the manager keeps
+## Reduced state
 
 Some questions are about what is true now rather than what happened: the pending
 approvals, the background tasks of a run, the model catalog it published, and
 what was said across every conversation. Each is
-one record somewhere in a journal that may hold an entire conversation, so the
-manager keeps them reduced as events are applied and answers from that — one
-request, no scan.
+one record somewhere in a journal that may hold an entire conversation, so none is
+answered by reading it through. A session writes its pending approvals and background tasks,
+already reduced, beside its events as it records them; the latest catalog is found
+through an index over those events; and what was said is in the conversation index
+above — one request, no scan.
 
 A client that rebuilt them by reading the journal would pay for the conversation
 to find a record, and over a remote link that cost is the conversation's size,
