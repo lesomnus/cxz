@@ -55,7 +55,11 @@ type Server struct {
 	updateQueued map[string]string
 	maintenance  *maintenance.Runner
 	api.UnimplementedSessionsServer
-	mu                     sync.Mutex
+	mu sync.Mutex
+	// forks are the sources and client ids of the forks being copied, each with
+	// a channel closed when that fork is over. Guarded by mu, which the copy
+	// itself does not hold. See session_fork.go.
+	forks                  map[string]chan struct{}
 	projectionMu           sync.Mutex
 	projections            map[string]*sessionProjection
 	root, agent, configDir string
@@ -640,7 +644,9 @@ func (s *Server) Create(ctx context.Context, r *api.CreateRequest) (*api.Session
 	if s.manager != nil {
 		return s.manager.CreateSession(ctx, r)
 	}
-	s.mu.Lock()
+	if err := s.lockAfterFork(ctx, forkClient(r.ClientId)); err != nil {
+		return nil, err
+	}
 	defer s.mu.Unlock()
 	if r.ClientId == "" || r.Workspace == "" {
 		return nil, status.Error(codes.InvalidArgument, "workspace and client_id required")
@@ -802,7 +808,15 @@ func (s *Server) Get(ctx context.Context, r *api.SessionRef) (*api.Session, erro
 	return s.snapshot(ctx, m)
 }
 func (s *Server) command(ctx context.Context, id, op string, c core.Command) (*api.Receipt, error) {
-	s.mu.Lock()
+	// Waited for here rather than in the supervisor, because here the wait is
+	// not under the lock every other session's commands need.
+	var after []string
+	if supervisor.WaitsForFork(op) {
+		after = append(after, forkSource(id))
+	}
+	if err := s.lockAfterFork(ctx, after...); err != nil {
+		return nil, err
+	}
 	defer s.mu.Unlock()
 	return s.commandUnlocked(ctx, id, op, c)
 }
@@ -890,7 +904,10 @@ func (s *Server) Resume(ctx context.Context, r *api.Control) (*api.Session, erro
 	if s.manager != nil {
 		return s.manager.ResumeSession(ctx, r)
 	}
-	s.mu.Lock()
+	// A fork of a stopped session holds the lease its supervisor needs.
+	if err := s.lockAfterFork(ctx, forkSource(r.SessionId)); err != nil {
+		return nil, err
+	}
 	defer s.mu.Unlock()
 	m, e := s.manifest(ctx, r.SessionId)
 	if e != nil {

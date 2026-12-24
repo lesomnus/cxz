@@ -80,7 +80,9 @@ func (s *Server) ImportSession(ctx context.Context, target sessionarchive.Target
 	}
 	source := read.Session
 	id := importedID(source.ID, client)
-	s.mu.Lock()
+	if err = s.lockAfterFork(ctx, forkClient(client)); err != nil {
+		return nil, err
+	}
 	defer s.mu.Unlock()
 	// The same answer for the same request: a retry after a lost reply finds
 	// the child that was already made rather than making a second one.

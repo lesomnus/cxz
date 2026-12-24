@@ -9,6 +9,14 @@ import (
 	"testing"
 )
 
+func forkHistory(source, target, vendor string) (string, error) {
+	files, err := scanHistory(source, vendor)
+	if err != nil {
+		return "", err
+	}
+	return copyHistory(context.Background(), files, target, vendor, nil)
+}
+
 // A session profile accumulates every thread it has ever held, so a fork that
 // copied the folder whole handed its ancestors' threads to the next generation
 // and the pile only grew. These are the shapes seen on the installation: claude
@@ -63,7 +71,7 @@ func TestForkCopiesOnlyTheForkedConversation(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			native, err := copyHistory(context.Background(), source, target, tc.vendor)
+			native, err := forkHistory(source, target, tc.vendor)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -112,7 +120,7 @@ func TestForkRefusesWhenTheForkedTranscriptIsAbsent(t *testing.T) {
 	if err := os.WriteFile(path, []byte("x"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := copyHistory(context.Background(), source, target, "35478acd"); err == nil {
+	if _, err := forkHistory(source, target, "35478acd"); err == nil {
 		t.Fatal("a profile without the forked transcript was accepted")
 	}
 }

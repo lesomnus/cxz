@@ -455,6 +455,11 @@ func TestStartClearsAnImportThatWasKilled(t *testing.T) {
 			t.Fatal("arrived files of a killed import remain", name)
 		}
 	}
+	// Not removed: a session's supervisor outlives this server and may still be
+	// taking back a fork there. The fork's own retry clears what is left.
+	if _, err = os.Stat(core.Dir(root, strings.Repeat("b", 24))); err != nil {
+		t.Fatal("start touched an unfinished child:", err)
+	}
 }
 
 func ptr[T any](v T) *T { return &v }
