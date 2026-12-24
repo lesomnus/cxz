@@ -1,9 +1,7 @@
 # A hub of several people
 
-Status: phases 1 (identity) and 2 (nodes) are implemented on the server. There is
-no browser UI for either yet, so a person can sign in only by opening
-`/auth/oidc/login` themselves, and manage nodes only with HTTP requests. Phase 3
-is outlined here and not built.
+Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
+3 is the browser UI for both.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -209,18 +207,52 @@ Streams through a dropped attachment end with it.
 
 ## Phase 3: browser
 
-Two facts this phase starts from:
+### Signing in
 
-- The shipped UI drops every row whose transport is neither `gateway` nor
-  `origin` (`ts/src/shared/api/routable-connections.ts`). A signed-out hub is a
-  single `hub` row, so it shows no sign-in at all, for the token either. Until
-  this phase, open `/auth/oidc/login` directly.
-- `/auth/oidc/login` must be reached with a link or by setting `location`, not
-  with a form. The page's `form-action 'self'` also covers the redirect to the
-  provider, and stops it.
+A list whose only place to sign in is a `hub` row is a hub. The UI keeps that row
+apart from the connections (`useRouteHub` and `useRouteConnections` in
+`ts/src/app/router.tsx`): it is where to sign in, and never something to open,
+probe or put a project on. A gateway without `identity` has no such row and
+signs in as before.
 
-What it adds:
+The sign-in page asks `/auth/methods`. With both ways on, the provider leads and
+the token is behind **Use the administrator token**. The provider is a link to
+`/auth/oidc/login?return=` with the address that was opened, because the page's
+`form-action 'self'` also covers the redirect to the provider and stops a form.
 
-- Sign-in rendered from `/auth/methods`, on a list whose only row is `hub`.
-- Add nodes, showing the `cxz web join` command with the token that is told once;
-  rotate and remove them; show their state and who is signed in.
+An address that names a connection is not "not found" while nobody is signed in:
+the list is nobody's yet.
+
+### The list follows the person
+
+The list is asked for again after signing in or out, after a node joins and
+after one is removed. Only connections that changed are started or stopped, so a
+second node does not interrupt work on the first. A list that cannot be read
+leaves the known one.
+
+The hub pushes nothing. While the nodes are on screen the UI asks for them every
+5 seconds, and every 2 while somebody waits for a machine to join. A node that
+joined and is missing from the list makes it ask for the list once, not in a
+loop: a node whose name the configuration took stays missing.
+
+### Nodes
+
+**Settings → Connections** has the person's nodes, and for an administrator
+everybody's (`ts/src/features/hub`). The workspace needs a connection and
+managing nodes does not, so the same section is also a page of its own for
+somebody with no nodes, or with none that is attached.
+
+The token is told once, so its dialog closes only with its button, and stays
+when the node it is for attaches behind it. A new join token is made only after
+the dialog said what it will do. "Attached" after that means `date_joined`
+changed: until the machine joins again the node is still attached with the old
+credential.
+
+### Limits
+
+- A refused sign-in is the callback's plain page, with no link back to the hub.
+- Signing in as somebody else in another tab is noticed for the nodes, but the
+  name shown changes only with a reload.
+- The dev server signs in with token files. It answers `/auth/methods`, and
+  emulates neither a provider nor users and nodes. `npm run test:browser:hub`
+  runs the UI against a real hub.
