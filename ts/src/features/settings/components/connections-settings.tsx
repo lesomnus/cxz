@@ -18,6 +18,7 @@ import {
 } from "#src/shared/api/connections.ts";
 import { ConnectionScope } from "#src/shared/navigation/resource-route.ts";
 import { NodesSection } from "#src/features/hub/nodes-section.tsx";
+import { SkillsSection } from "#src/features/hub/skills-section.tsx";
 import {
   HubSession,
   WorkspaceConnectionAccess,
@@ -206,9 +207,14 @@ export function ConnectionsSettings({
         </Table>
       </TableSection>
       {user && (
-        <div className={styles.nodes}>
-          <NodesSection user={user} />
-        </div>
+        <>
+          <div className={styles.nodes}>
+            <NodesSection user={user} />
+          </div>
+          <div className={styles.nodes}>
+            <SkillsSection />
+          </div>
+        </>
       )}
     </section>
   );

@@ -1,0 +1,102 @@
+import { expect, test } from "@playwright/test";
+
+// A real hub and a real gateway attached to it, in front of a real skill library.
+// Only the Manager around that library is missing.
+test("a skill kept at the hub is on the node, and an edit there is not replaced", async ({
+  page,
+  request,
+}) => {
+  const held = async () => (await request.get("/fixture/skills")).json();
+  const skill = (name: string, text: string) => ({
+    name: "SKILL.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from(`---\nname: ${name}\ndescription: ${text}\n---\n`),
+  });
+  await page.goto("/setting/connection");
+  await page.getByLabel("Web access token").fill("a".repeat(32));
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  const section = page.getByRole("region", { name: "Your skills" });
+  await expect(section).toContainText("No skills yet.");
+
+  // From the page: only a browser sends a Secure cookie to a loopback address.
+  const node = await page.evaluate(async () => {
+    const made = await fetch("/hub/nodes", {
+      method: "POST",
+      body: JSON.stringify({ name: "box" }),
+    });
+    return made.json();
+  });
+  const joined = await request.post("/attach/join", {
+    headers: { Authorization: `Bearer ${node.join_token}` },
+  });
+  const { token } = await joined.json();
+  await request.post("/fixture/edit", {
+    form: { name: "notes", text: "from-the-box" },
+  });
+
+  // Added while the node is away, and there once it attaches.
+  const dialog = page.getByRole("dialog");
+  const add = async (text: string) => {
+    await section.getByRole("button", { name: "Add skill" }).click();
+    await dialog
+      .locator('input[type="file"]:not([webkitdirectory])')
+      .setInputFiles([skill("review", text)]);
+    await expect(dialog.getByRole("status")).toContainText("review · files: 1");
+  };
+  await add("one");
+  await dialog.getByRole("button", { name: "Add skill" }).click();
+  const mine = section.getByRole("table", { name: "Your skills" });
+  const review = mine.getByRole("row", { name: /review/ });
+  await expect(review).toContainText("box: once it attaches");
+  await request.post("/fixture/attach", { form: { credential: token } });
+  await expect(review.getByText("synced", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  expect(await held()).toEqual({
+    review: "one false",
+    notes: "from-the-box false",
+  });
+  await review.getByRole("switch").click();
+  await expect.poll(held).toMatchObject({ review: "one true" });
+
+  // What only the node has is taken up when asked to.
+  const local = section.getByRole("table", { name: "Skills on one node only" });
+  await local.getByRole("button", { name: "Controls for notes" }).click();
+  await page.getByRole("menuitem", { name: "Keep at the hub" }).click();
+  await expect(mine.getByRole("row", { name: /notes/ })).toContainText(
+    "synced",
+  );
+  await expect(local).toHaveCount(0);
+
+  // Edited on the node: told, not replaced, until somebody says so.
+  await request.post("/fixture/edit", {
+    form: { name: "review", text: "edited" },
+  });
+  const conflict = review.getByRole("button", { name: "box: changed there" });
+  await expect(conflict).toBeVisible({ timeout: 15_000 });
+  await add("two");
+  await expect(dialog).toContainText("The hub already has review");
+  await dialog.getByRole("button", { name: "Replace" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(conflict).toBeVisible();
+  expect(await held()).toMatchObject({ review: "edited true" });
+  await conflict.click();
+  await dialog.getByRole("button", { name: "Keep the node's" }).click();
+  await review.getByRole("button", { name: "box: keeps its own" }).click();
+  await dialog.getByRole("button", { name: "Use the hub's version" }).click();
+  await expect(review.getByText("synced", { exact: true })).toBeVisible();
+  expect(await held()).toMatchObject({ review: "two true" });
+  await expect(dialog).toHaveCount(0);
+
+  await review.getByRole("button", { name: "Controls for review" }).click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(review).toHaveCount(0);
+  await expect.poll(held).toEqual({ notes: "from-the-box false" });
+
+  // The other test of this hub starts without nodes.
+  await page.evaluate(
+    (id) => fetch(`/hub/nodes/${id}`, { method: "DELETE" }),
+    node.id,
+  );
+});
