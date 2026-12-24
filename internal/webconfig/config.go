@@ -15,8 +15,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webui"
+	"github.com/tailscale/hujson"
 )
 
 type Config struct {
@@ -200,18 +202,49 @@ func (h *Hub) target() (*attach.Target, error) {
 		return nil, fmt.Errorf("hub token: %w", err)
 	}
 	t := &attach.Target{Origin: origin, Token: token}
-	if h.CAFile != "" {
-		pem, err := os.ReadFile(h.CAFile)
-		if err != nil {
-			return nil, fmt.Errorf("hub CA: %w", err)
-		}
-		pool := x509.NewCertPool()
-		if !pool.AppendCertsFromPEM(pem) {
-			return nil, fmt.Errorf("hub CA: %s holds no PEM certificate", h.CAFile)
-		}
-		t.TLS = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	if t.TLS, err = HubTLS(h.CAFile); err != nil {
+		return nil, err
 	}
 	return t, nil
+}
+
+// HubTLS verifies a hub by the CA in a file, or, without one, by the system's:
+// nil.
+func HubTLS(caFile string) (*tls.Config, error) {
+	if caFile == "" {
+		return nil, nil
+	}
+	pem, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, fmt.Errorf("hub CA: %w", err)
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, fmt.Errorf("hub CA: %s holds no PEM certificate", caFile)
+	}
+	return &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}, nil
+}
+
+// SetHub replaces the hub in a configuration file and leaves the rest of the
+// file as it was written. The file has to be one [Load] takes.
+func SetHub(path string, h Hub) error {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	doc, err := hujson.Parse(body)
+	if err != nil {
+		return fmt.Errorf("web config: %w", err)
+	}
+	value, err := json.Marshal(h)
+	if err != nil {
+		return err
+	}
+	if err = doc.Patch([]byte(`[{"op":"add","path":"/hub","value":` + string(value) + `}]`)); err != nil {
+		return fmt.Errorf("web config: %w", err)
+	}
+	doc.Format()
+	return core.WriteFile(path, doc.Pack())
 }
 
 // ConnectionsPath is where the gateway container reads the connections it
