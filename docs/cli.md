@@ -111,6 +111,8 @@ cxz session interrupt ID
 cxz session resume ID
 cxz session stop ID
 cxz session events ID [AFTER_SEQ]
+cxz session export [-o FILE] [--force] ID
+cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
 ```
 
 `--account` is required from a script; interactive runs offer a picker. Sessions
@@ -124,6 +126,41 @@ waiting. See [sending while the agent works](tui.md#sending-while-the-agent-work
 
 Event streams reconnect by cursor. Mutations are never retried blindly; these APIs
 accept an idempotency key so retrying is your decision.
+
+### Moving a session
+
+`export` writes a settled session to a file and `import` makes a new, stopped
+session from it, in the same installation or another. Either side can be a
+remote connection, named the way any command names one:
+
+```sh
+cxz --endpoint office session export -o lamp.cxz-session lamp
+cxz --endpoint home session import --project web lamp.cxz-session
+
+cxz --endpoint office session export -o - lamp \
+  | cxz --endpoint home session import --project web -
+```
+
+The session and `--project` also accept `CONNECTION::NAME` in place of
+`--endpoint`. Without `-o` the file is `./ID.cxz-session`. An
+existing file is refused unless `--force` is given, and a file appears only once
+it is complete. `-` is standard output for `export` and standard input for
+`import`; a terminal is refused for both. Both stream, so the client never holds
+a whole conversation.
+
+`import` prints the new session's alias and ID. By default the session continues
+under the account it ran on, which is registered at the destination if it is
+missing there. `--account` names one of the destination's own accounts instead,
+of the same agent; it is needed when both installations use one alias for
+different provider accounts. A damaged or incomplete file is refused, and an
+import that fails or is interrupted leaves no session behind.
+
+**No login is carried.** The session continues under the destination's account,
+and whether a provider accepts another account resuming a transcript is
+**untested**. Kubernetes projects are **not supported yet**, in either direction.
+These two commands are not in the Windows client. See
+[moving a session](projects.md#moving-a-session-to-another-installation) for
+everything that is and is not carried.
 
 ## Conversation search
 

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionalias"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
@@ -59,6 +60,12 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 		return status.Error(codes.InvalidArgument, "an archive begins with where it is to be placed")
 	}
 	target := first.GetTarget()
+	if !target.HasProject() || !target.HasAccount() {
+		return status.Error(codes.InvalidArgument, "an archive is placed on a project and an account")
+	}
+	if err = s.ensureSnapshot(stream.Context()); err != nil {
+		return err
+	}
 	if alias := target.GetAlias(); alias != "" && !sessionalias.Valid(alias) {
 		return status.Error(codes.InvalidArgument, sessionalias.Rule)
 	}
@@ -66,25 +73,12 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if err != nil {
 		return err
 	}
+	if err = s.aliasIsFree(stream.Context(), target.GetAlias(), target.GetClientId()); err != nil {
+		return err
+	}
 	frames := rest(first, stream.Recv)
 	if s.shared.manager {
-		relay, ok := s.shared.runtime.(interface {
-			ImportArchive(context.Context, string, sessionarchive.Recv) (*api.Session, error)
-		})
-		if !ok {
-			return status.Error(codes.Unimplemented, "session import requires an updated Manager")
-		}
-		child, err := relay.ImportArchive(stream.Context(), projectid.String(project.GetId()), frames)
-		if err != nil {
-			return err
-		}
-		s.shared.mu.Lock()
-		defer s.shared.mu.Unlock()
-		saved, err := s.saveSession(stream.Context(), child, target.GetClientId(), target.GetAlias())
-		if err != nil {
-			return err
-		}
-		return stream.SendAndClose(saved)
+		return s.relayImport(stream, project, target, frames)
 	}
 	importer, ok := s.shared.runtime.(sessionarchive.Importer)
 	if !ok {
@@ -98,7 +92,7 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
-	if arriving != nil {
+	if comesWith(target.GetAccount(), arriving) {
 		if err = s.ensureAccount(stream.Context(), arriving.GetAlias(), arriving.GetAgent(), arriving.GetAuthBackend(), arriving.GetLoginIdentity()); err != nil {
 			return err
 		}
@@ -124,13 +118,172 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if err != nil {
 		return err
 	}
-	s.shared.mu.Lock()
-	defer s.shared.mu.Unlock()
-	saved, err := s.saveSession(stream.Context(), child, target.GetClientId(), target.GetAlias())
+	saved, err := s.publishImported(context.WithoutCancel(stream.Context()), child, target)
 	if err != nil {
 		return err
 	}
 	return stream.SendAndClose(saved)
+}
+
+// relayImport is the Manager's half. The references a client gives mean
+// something here and may not where the archive is going: a project runtime keeps
+// its own replica, knows only the accounts its sessions have run on, and gives
+// its sessions names of its own. So the placement is settled here, against the
+// authoritative rows, and what is sent on says it in the terms the two share.
+func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Archive, resource.Session], project *resource.Project, target *resource.ArchiveTarget, frames sessionarchive.Recv) error {
+	ctx := stream.Context()
+	relay, ok := s.shared.runtime.(interface {
+		ImportArchive(ctx context.Context, project, agent string, recv sessionarchive.Recv) (*api.Session, error)
+	})
+	if !ok {
+		return status.Error(codes.Unimplemented, "session import requires an updated Manager")
+	}
+	held, arriving, err := accountFrame(frames)
+	if err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	var header *resource.ArchiveHeader
+	for _, frame := range held {
+		if frame.WhichPart() == resource.Archive_Header_case {
+			header = frame.GetHeader()
+		}
+	}
+	agent, err := sessionarchive.Agent(header)
+	if err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	account, key, err := s.importAccount(ctx, target.GetAccount(), arriving)
+	if err != nil {
+		return err
+	}
+	create := account == nil
+	if create {
+		account = resource.Account_builder{Alias: arriving.GetAlias(), Name: arriving.GetName(), Desc: arriving.GetDesc(), Agent: arriving.GetAgent(), AuthBackend: arriving.GetAuthBackend(), LoginIdentity: arriving.GetLoginIdentity()}.Build()
+	}
+	if account.GetAgent() != agent {
+		return status.Errorf(codes.InvalidArgument, "account %s is for %s and this is a %s conversation", account.GetAlias(), account.GetAgent(), agent)
+	}
+	id := projectid.String(project.GetId())
+	name, client, backend := target.GetName(), target.GetClientId(), account.GetAuthBackend()
+	// No pin: a login is checked against the row kept here, and a replica
+	// holding an older one would refuse the archive over it.
+	placed := []*resource.Archive{resource.Archive_builder{Target: resource.ArchiveTarget_builder{
+		Project: projectRef(id), Account: accountRef(key), ClientId: &client, Name: &name,
+	}.Build()}.Build()}
+	for _, frame := range held {
+		switch frame.WhichPart() {
+		case resource.Archive_Target_case, resource.Archive_Account_case:
+			continue
+		}
+		placed = append(placed, frame)
+		if frame.WhichPart() == resource.Archive_Header_case {
+			placed = append(placed, resource.Archive_builder{Account: resource.ArchiveAccount_builder{
+				Alias: &key, Agent: &agent, AuthBackend: &backend,
+			}.Build()}.Build())
+		}
+	}
+	child, err := relay.ImportArchive(ctx, id, agent, replay(placed, frames))
+	if err != nil {
+		return err
+	}
+	// The session exists from here on, so it is published even to a caller who
+	// has stopped listening.
+	ctx = context.WithoutCancel(ctx)
+	if create {
+		// Only now, so that an import that fails does not leave an account
+		// nobody asked for by itself.
+		if err = s.adoptAccount(ctx, key, account); err != nil {
+			return err
+		}
+	}
+	saved, err := s.publishImported(ctx, child, target)
+	if err != nil {
+		return err
+	}
+	return stream.SendAndClose(saved)
+}
+
+// publishImported makes the session's record. A sweep looks at the runtime by
+// itself and may have made it a moment earlier, under a word of its choosing;
+// the alias that was asked for still wins.
+func (s SessionServer) publishImported(ctx context.Context, child *api.Session, target *resource.ArchiveTarget) (*resource.Session, error) {
+	s.shared.mu.Lock()
+	defer s.shared.mu.Unlock()
+	saved, err := s.saveSession(ctx, child, target.GetClientId(), target.GetAlias())
+	if err != nil || target.GetAlias() == "" || saved.GetAlias() == target.GetAlias() {
+		return saved, err
+	}
+	return s.Next().Session().Patch(projectionContext(ctx), resource.SessionPatchRequest_builder{Ref: sessionRef(child.Id), Alias: ptr(target.GetAlias()), DateUpdatedForce: ptr(true)}.Build())
+}
+
+// comesWith says whether a placement means the account an archive carries. A
+// client that means one of this installation's own names it by id, which an
+// archive cannot; a shared alias is then a coincidence and is not a reason to
+// compare the two.
+func comesWith(ref *resource.AccountRef, arriving *resource.ArchiveAccount) bool {
+	return arriving != nil && len(ref.GetId()) == 0 && ref.GetAlias() != "" && ref.GetAlias() == arriving.GetAlias()
+}
+
+// importAccount answers the account an archive is placed on and the profile key
+// its login is kept under. No account means that it is the one the archive
+// carries and that it does not exist here yet.
+func (s SessionServer) importAccount(ctx context.Context, ref *resource.AccountRef, arriving *resource.ArchiveAccount) (*resource.Account, string, error) {
+	account, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: ref, Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound && comesWith(ref, arriving) {
+		if err = accounts.Validate(arriving.GetAlias(), arriving.GetAgent()); err != nil {
+			return nil, "", status.Error(codes.InvalidArgument, err.Error())
+		}
+		if _, err = accounts.Resolve(arriving.GetAgent(), arriving.GetAuthBackend()); err != nil {
+			return nil, "", status.Error(codes.InvalidArgument, err.Error())
+		}
+		key, err := s.newAccountProfile(ctx, arriving.GetAlias())
+		return nil, key, err
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	if comesWith(ref, arriving) {
+		here, there := account.GetLoginIdentity(), arriving.GetLoginIdentity()
+		if here != "" && there != "" && here != there {
+			return nil, "", status.Error(codes.FailedPrecondition, "this connection's account "+account.GetAlias()+" is a different provider account from the one the session ran on; name the account to use here to continue under it")
+		}
+	}
+	key, err := s.accountProfile(ctx, account)
+	return account, key, err
+}
+
+// adoptAccount makes an archive's account exist here, pinned as it was where it
+// came from. A sweep may have found the session first and made the account from
+// its manifest, which says nothing of the pin; that one is pinned instead.
+func (s SessionServer) adoptAccount(ctx context.Context, key string, a *resource.Account) error {
+	pin := a.GetLoginIdentity()
+	_, err := s.Account().Add(ctx, resource.AccountAddRequest_builder{Alias: a.GetAlias(), Name: a.GetName(), Desc: a.GetDesc(), Agent: a.GetAgent(), AuthBackend: a.GetAuthBackend(), LoginIdentity: &pin}.Build())
+	if status.Code(err) != codes.AlreadyExists {
+		return err
+	}
+	s.shared.mu.Lock()
+	defer s.shared.mu.Unlock()
+	return s.ensureAccount(ctx, key, a.GetAgent(), a.GetAuthBackend(), pin)
+}
+
+// aliasIsFree refuses a name that is taken before a conversation is sent rather
+// than after it has been restored. The same request made again finds its own
+// session, which is not a conflict.
+func (s SessionServer) aliasIsFree(ctx context.Context, alias, client string) error {
+	if alias == "" {
+		return nil
+	}
+	v, err := s.Next().Session().Get(ctx, resource.SessionGetRequest_builder{Ref: resource.SessionRef_builder{Alias: &alias}.Build(), Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if client != "" && v.GetClientId() == client {
+		return nil
+	}
+	return status.Error(codes.AlreadyExists, "session alias is already in use")
 }
 
 // rest puts a frame already taken off the stream back in front of the ones

@@ -33,6 +33,7 @@ explained in the mobile plan; it remains Not implemented in the web column.
 | SES-02 | Partial: `project add/set`, creation-time session metadata; no standalone session rename command | Partial: session alias rename; no project metadata editor | Not implemented |
 | SES-03 | Partial: `session interrupt/stop/resume`; restart requires explicit stop then resume | Supported: lifecycle controls, `/stop`, `/restart`, detach; pending resume indicator | Not implemented |
 | SES-04 | Supported: `session erase --yes` | Supported: confirmed permanent erasure | Supported: confirmed single/bulk erasure; client-side stopped-session filtering |
+| SES-05 | Partial: `session export/import` on Linux, over any connection; Kubernetes projects are not supported yet and the Windows client has no `session` commands; [source](../cmd/cxz/session_archive.go) | Not available | Not available: the fork dialog says another connection cannot be chosen yet |
 | PRJ-01 | Supported: `project add/up/down/recreate/purge` | Partial: provisioning through session creation; no complete project lifecycle menu | Not implemented |
 | PRJ-02 | Supported: host configuration, `devcontainer render/docker-compose`; on Kubernetes, `project add --config` takes [project settings](kubernetes.md#devcontainer-settings) and refuses devcontainer ones | Partial: consumes provisioning configuration; no template editor/render command | Not implemented |
 

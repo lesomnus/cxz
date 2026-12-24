@@ -126,6 +126,8 @@ cxz session interrupt ID
 cxz session resume ID
 cxz session stop ID
 cxz session events ID [AFTER_SEQ]
+cxz session export [-o FILE] [--force] ID
+cxz session import --project PROJECT [--account ACCOUNT] FILE
 ```
 
 Event streams reconnect by cursor. Mutations are never blindly retried; session
@@ -136,6 +138,52 @@ APIs accept an idempotency key so you can retry them yourself safely.
 Inside an owned project, `cxz` and `cxz session ls` are scoped to that project
 only. No manager socket and no credential directory is mounted there — an agent
 cannot reach your other projects or accounts.
+
+## Moving a session to another installation
+
+```sh
+cxz --endpoint office session export -o lamp.cxz-session lamp
+cxz --endpoint home session import --project web lamp.cxz-session
+cxz --endpoint home                                  # open it, log in, check it
+cxz --endpoint office session erase --yes lamp       # then remove the original
+```
+
+Moving is a copy followed by a deliberate erase. Nothing is deleted for you, so a
+failed import costs nothing: the source is only read, and a damaged file, a lost
+connection or an interrupted command leaves no session at the destination. If
+the connection is lost after the whole file was sent, the session may have been
+made; look at the destination's sessions before importing again, because a second import
+makes a second session.
+
+The source has to be settled, as for a fork: no turn running, no pending approval
+or question, no queued message. Stopped sessions are fine and their project does
+not have to be running. The destination project does.
+
+| Carried | Not carried |
+|---|---|
+| The recorded conversation, with its sequence numbers, times and response references | The provider login |
+| The provider's transcript for this conversation, its subagents and the agent's memory files | Other conversations in the same profile |
+| Title, model, effort and permission mode | The alias; choose one with `--alias` or get a new one |
+| Which account it ran on: alias, name, agent, login type and which provider account it is pinned to | Attachments, workspace files, shared memory, tasks, and skill, MCP and auxiliary AI settings |
+
+**The login never leaves.** The session continues under the destination's
+account, which has to be logged in there: per session for Claude
+(`cxz account login --session SESSION ACCOUNT`, or the prompt the TUI and browser
+show on resume), once per installation for Codex. Whether a provider accepts
+another account resuming a transcript is **untested**.
+
+The file is not encrypted. It holds everything that was said, including anything
+secret that was typed or printed in the conversation, and is written readable by
+its owner only.
+
+The new session has an identity of its own. Where it came from is recorded in it:
+the source's session, run and project, and its installation. That is the
+`fork_boundary` event after the copied history, which `cxz session events` shows.
+
+**Kubernetes projects are not supported yet**: their sessions can be neither
+exported nor imported. The TUI and the browser cannot move a session either. Both
+installations need a Manager with this feature, and the destination project a
+runtime with it.
 
 ## Deleting a session
 

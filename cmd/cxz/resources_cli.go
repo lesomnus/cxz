@@ -77,7 +77,7 @@ func reorganizeCommands(root *xli.Command) {
 			keep = append(keep, c)
 		}
 	}
-	session.Commands = append(session.Commands, sessionEraseCommand())
+	session.Commands = append(session.Commands, sessionEraseCommand(), sessionExportCommand(), sessionImportCommand())
 	root.Commands = append(keep, project, session, manager)
 	root.Synop = "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nUse --format json on data commands for scripts. Ctrl-C detaches the TUI."
 	// Parent pointers are attached by xli later; traverse with explicit scope.

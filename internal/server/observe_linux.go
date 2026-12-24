@@ -34,6 +34,10 @@ func observeJournals(ctx context.Context, root string, changed func(string)) err
 	watches := map[int]string{}
 	pids := map[string]int{}
 	add := func(id string) {
+		// Files still arriving are not a session; its own directory follows.
+		if strings.HasPrefix(id, importStaging) {
+			return
+		}
 		path := filepath.Join(base, id)
 		wd, err := unix.InotifyAddWatch(fd, path, unix.IN_MODIFY|unix.IN_CLOSE_WRITE|unix.IN_MOVED_TO|unix.IN_CREATE|unix.IN_DELETE)
 		if err == nil {
@@ -103,7 +107,9 @@ func observeJournals(ctx context.Context, root string, changed func(string)) err
 				if wd == rootWD {
 					if name != "" && mask&unix.IN_ISDIR != 0 {
 						add(name)
-						dirty[name] = true
+						if !strings.HasPrefix(name, importStaging) {
+							dirty[name] = true
+						}
 					}
 					continue
 				}

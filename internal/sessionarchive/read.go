@@ -234,6 +234,14 @@ func (r *Read) Complete() error {
 	return nil
 }
 
+// Close lets go of the file an archive stopped in the middle of.
+func (r *Read) Close() {
+	if r.current != nil {
+		r.current.file.Close()
+		r.current = nil
+	}
+}
+
 func (r *Read) closeCurrent() error {
 	current := r.current
 	if current == nil {
