@@ -1,7 +1,10 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"io"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -76,7 +79,9 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if err = s.aliasIsFree(stream.Context(), target.GetAlias(), target.GetClientId()); err != nil {
 		return err
 	}
-	frames := rest(first, stream.Recv)
+	// Here, for every client: what the archive's trailer proves is proved again
+	// by whoever is about to restore it.
+	frames := sessionarchive.Verified(rest(first, stream.Recv))
 	if s.shared.manager {
 		return s.relayImport(stream, project, target, frames)
 	}
@@ -84,41 +89,59 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if !ok {
 		return status.Error(codes.Unimplemented, "session import requires an updated project runtime")
 	}
-	// The account the conversation was running on travels in front of the
-	// events, and is made to exist here before anything else reads them --
-	// saveSession would otherwise create it later, pinned to nothing, and leave
-	// its first login to claim whichever provider account it reached.
 	held, arriving, err := accountFrame(frames)
+	if err != nil {
+		return err
+	}
+	if err = s.clientIsFree(stream.Context(), project, target.GetClientId(), headerOf(held)); err != nil {
+		return err
+	}
+	frames = replay(held, frames)
+	account, key, err := s.importAccount(stream.Context(), target.GetAccount(), arriving)
+	if err != nil {
+		return err
+	}
+	agent, backend := account.GetAgent(), account.GetAuthBackend()
+	adopt := comesWith(target.GetAccount(), arriving)
+	if adopt {
+		if account == nil && key != arriving.GetAlias() {
+			return status.Error(codes.FailedPrecondition, "the account "+arriving.GetAlias()+" has another name here; name the account to use here to continue under it")
+		}
+		if account != nil && (agent != arriving.GetAgent() || backend != arriving.GetAuthBackend()) {
+			return status.Error(codes.FailedPrecondition, "account agent mismatch")
+		}
+		agent, backend = arriving.GetAgent(), arriving.GetAuthBackend()
+	}
+	resolved, err := accounts.Resolve(agent, backend)
+	if err != nil {
+		return status.Error(codes.FailedPrecondition, err.Error())
+	}
+	binding, err := resolved.Binding(projectid.String(project.GetId()), key)
 	if err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
-	if comesWith(target.GetAccount(), arriving) {
-		if err = s.ensureAccount(stream.Context(), arriving.GetAlias(), arriving.GetAgent(), arriving.GetAuthBackend(), arriving.GetLoginIdentity()); err != nil {
-			return err
-		}
-	}
-	frames = replay(held, frames)
-	account, err := s.Next().Account().Get(stream.Context(), resource.AccountGetRequest_builder{Ref: target.GetAccount(), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
-	if err != nil {
-		return err
-	}
-	key, err := s.accountProfile(stream.Context(), account)
-	if err != nil {
-		return err
-	}
-	binding, err := s.ensureBinding(stream.Context(), projectid.String(project.GetId()), key, account.GetAgent(), account.GetAuthBackend())
-	if err != nil {
-		return err
-	}
 	child, err := importer.ImportSession(stream.Context(), sessionarchive.Target{
 		ProjectID: projectid.String(project.GetId()), Workspace: project.GetWorkspace(),
-		Account: key, AuthBackend: account.GetAuthBackend(), AuthBinding: binding.GetBindingId(),
+		Account: key, AuthBackend: backend, AuthBinding: binding.ID,
 		ClientID: target.GetClientId(), Name: target.GetName(), Alias: target.GetAlias(),
 	}, frames)
 	if err != nil {
 		return err
 	}
-	saved, err := s.publishImported(context.WithoutCancel(stream.Context()), child, target)
+	ctx := context.WithoutCancel(stream.Context())
+	if adopt {
+		// Only now, so that an archive that is refused leaves no account and pins
+		// none, and before the session is published: saveSession would create the
+		// account pinned to nothing, and leave its first login to claim whichever
+		// provider account it reached.
+		s.shared.mu.Lock()
+		err = s.ensureAccount(ctx, key, agent, backend, arriving.GetLoginIdentity())
+		s.shared.mu.Unlock()
+		if err != nil {
+			return err
+		}
+	}
+	saved, err := s.publishImported(ctx, child, target)
 	if err != nil {
 		return err
 	}
@@ -140,17 +163,15 @@ func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Ar
 	}
 	held, arriving, err := accountFrame(frames)
 	if err != nil {
-		return status.Error(codes.InvalidArgument, err.Error())
+		return err
 	}
-	var header *resource.ArchiveHeader
-	for _, frame := range held {
-		if frame.WhichPart() == resource.Archive_Header_case {
-			header = frame.GetHeader()
-		}
-	}
+	header := headerOf(held)
 	agent, err := sessionarchive.Agent(header)
 	if err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if err = s.clientIsFree(ctx, project, target.GetClientId(), header); err != nil {
+		return err
 	}
 	account, key, err := s.importAccount(ctx, target.GetAccount(), arriving)
 	if err != nil {
@@ -182,7 +203,7 @@ func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Ar
 			}.Build()}.Build())
 		}
 	}
-	child, err := relay.ImportArchive(ctx, id, agent, replay(placed, frames))
+	child, err := relay.ImportArchive(ctx, id, agent, sessionarchive.Sealed(replay(placed, frames)))
 	if err != nil {
 		return err
 	}
@@ -286,6 +307,42 @@ func (s SessionServer) aliasIsFree(ctx context.Context, alias, client string) er
 	return status.Error(codes.AlreadyExists, "session alias is already in use")
 }
 
+// clientIsFree refuses a client id that belongs to a session this archive would
+// not become, before the conversation is sent. The runtime holding the sessions
+// decides it again; only here is it known that the id is another project's, or
+// a session's that has not started and that no runtime has heard of.
+func (s SessionServer) clientIsFree(ctx context.Context, project *resource.Project, client string, header *resource.ArchiveHeader) error {
+	if client == "" {
+		return status.Error(codes.InvalidArgument, "client_id required")
+	}
+	source, err := sessionarchive.Manifest(header)
+	if err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	v, err := s.Next().Session().Get(ctx, resource.SessionGetRequest_builder{Ref: resource.SessionRef_builder{ClientId: &client}.Build(), Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if v.GetRuntimeId() != sessionarchive.ChildID(source.ID, client) || !bytes.Equal(v.GetProject().GetId(), project.GetId()) {
+		return status.Error(codes.AlreadyExists, "client_id reused")
+	}
+	return nil
+}
+
+// headerOf finds the header among frames already taken; nil when it is not
+// there.
+func headerOf(held []*resource.Archive) *resource.ArchiveHeader {
+	for _, frame := range held {
+		if frame.WhichPart() == resource.Archive_Header_case {
+			return frame.GetHeader()
+		}
+	}
+	return nil
+}
+
 // rest puts a frame already taken off the stream back in front of the ones
 // still to come, so a reader downstream sees the archive whole.
 func rest(first *resource.Archive, next func() (*resource.Archive, error)) sessionarchive.Recv {
@@ -306,8 +363,11 @@ func accountFrame(next sessionarchive.Recv) ([]*resource.Archive, *resource.Arch
 	var held []*resource.Archive
 	for range 4 {
 		frame, err := next()
-		if err != nil {
+		if errors.Is(err, io.EOF) {
 			return held, nil, nil
+		}
+		if err != nil {
+			return nil, nil, err
 		}
 		held = append(held, frame)
 		switch frame.WhichPart() {

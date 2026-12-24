@@ -95,3 +95,34 @@ func TestArchiveFramesFitAConnection(t *testing.T) {
 		t.Fatal("frames of", largest, "bytes carrying", count, "of", len(events), "events")
 	}
 }
+
+func TestARequestIsNamedByTheArchiveAndItsPlacement(t *testing.T) {
+	source, session, events := sourceInstallation(t, "claude")
+	id := func(session core.Session, events []core.Event, placement ...string) string {
+		var frames []*resource.Archive
+		if err := sessionarchive.Write(context.Background(), source, session, supervisor.Replay(events), events, archivedAccount(), func(f *resource.Archive) error {
+			frames = append(frames, f)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return sessionarchive.RequestID(frames[0], frames[1], placement...)
+	}
+	first := id(session, events, "project", "name", "")
+	if first != id(session, events, "project", "name", "") {
+		t.Fatal("the same request has two names")
+	}
+	other := session
+	other.Installation = "elsewhere"
+	for what, got := range map[string]string{
+		"another project":      id(session, events, "project-two", "name", ""),
+		"an alias, not a name": id(session, events, "project", "", "name"),
+		"another installation": id(other, events, "project", "name", ""),
+		"a longer conversation": id(session, append(events, core.Event{SessionID: session.ID, Seq: uint64(len(events) + 1), Kind: "state", Text: "idle", RunID: "parent-run"}),
+			"project", "name", ""),
+	} {
+		if got == first {
+			t.Error("the same name was given to", what)
+		}
+	}
+}

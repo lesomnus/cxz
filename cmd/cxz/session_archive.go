@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -12,7 +13,6 @@ import (
 
 	"github.com/charmbracelet/x/term"
 	"github.com/lesomnus/cxz/internal/accounts"
-	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceclient"
@@ -258,7 +258,10 @@ func sessionImport(ctx context.Context, c *xli.Command) error {
 	} else if account.GetAlias() == "" {
 		return fmt.Errorf("the archive does not say which account it ran on; choose one with --account")
 	}
-	id, name, alias := core.ID(), flg.MustGet[string](c, "name"), flg.MustGet[string](c, "alias")
+	name, alias := flg.MustGet[string](c, "name"), flg.MustGet[string](c, "alias")
+	// The same command says the same id, so that one run again after its answer
+	// was lost is answered with the session it already made.
+	id := sessionarchive.RequestID(header, second, destination.Id, hex.EncodeToString(ref.GetId()), ref.GetAlias(), name, alias)
 	target := resource.Archive_builder{Target: resource.ArchiveTarget_builder{
 		Project: projectid.Ref(destination.Id), Account: ref, ClientId: &id, Name: &name, Alias: &alias,
 	}.Build()}.Build()
@@ -280,7 +283,7 @@ func sessionImport(ctx context.Context, c *xli.Command) error {
 		if sent {
 			// The whole archive was handed over, so a lost answer is not proof
 			// that nothing was made of it.
-			return fmt.Errorf("%w (if the connection was lost, look at the sessions there before importing again)", err)
+			return fmt.Errorf("%w (if the connection was lost, run the same command again: a session that was already made is answered, not made twice)", err)
 		}
 		return err
 	}
