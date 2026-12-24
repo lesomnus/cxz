@@ -73,6 +73,13 @@ func (s SessionServer) eraseSession(ctx context.Context, ref *resource.SessionRe
 			return nil, err
 		}
 	}
+	// A projection reads the runtime and saves what it read under snapshotMu.
+	// One that read before the purge must save before the row goes, or it adds
+	// the row back; one that starts after this no longer finds the session. Not
+	// held across the purge itself, which can wait on a project build while
+	// every other session operation waits on this lock.
+	s.shared.snapshotMu.Lock()
+	defer s.shared.snapshotMu.Unlock()
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
 	canonical := resource.SessionRef_builder{Id: v.GetId()}.Build()
