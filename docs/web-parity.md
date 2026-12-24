@@ -73,6 +73,10 @@ authentication store, search index, or memory library.
   separate from billing and account lifetime usage. Background work is refreshed
   only while its view is open and the tab is visible.
 
+- **Skills**: the Manager's skill library in Settings, with adding from a folder,
+  file editing, defaults, per-project activation and removal. A session's own
+  decision is made with the CLI. See [managing skills](web.md#managing-skills).
+
 ## Composer support
 
 The composer menu and local slash commands open shared memory, usage, background
@@ -98,7 +102,7 @@ card or force a scroll jump.
 ## Remaining TUI-only interfaces
 
 - An installation-wide default model. The web's is kept in each browser.
-- Docker/devcontainer, MCP and skills registration, history retention and version
+- Docker/devcontainer and MCP registration, history retention and version
   maintenance settings.
 - Session/Manager logs, MCP reconnection, and debug recording.
 - MCP requested-schema forms and their dedicated accept/decline/cancel workflow.

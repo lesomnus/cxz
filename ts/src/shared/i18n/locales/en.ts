@@ -1218,9 +1218,42 @@ export const messages = {
     "Agent Skills kept by this Manager, for its projects and sessions.",
   "MCP servers registered at this Manager, for its projects.":
     "MCP servers registered at this Manager, for its projects.",
-  "Skills cannot be managed here yet. Use cxz skill.":
-    "Skills cannot be managed here yet. Use cxz skill.",
   "MCP servers cannot be managed here yet. Use cxz mcp.":
     "MCP servers cannot be managed here yet. Use cxz mcp.",
+  "In a project": "In a project",
+  "In this project": "In this project",
+  "{name} in this project": "{name} in this project",
+  "Default (on)": "Default (on)",
+  "Default (off)": "Default (off)",
+  On: "On",
+  Off: "Off",
+  "Files of {name}": "Files of {name}",
+  "This skill was changed since you opened it. Copy what you need, then open it again.":
+    "This skill was changed since you opened it. Copy what you need, then open it again.",
+  "This skill is kept at the hub. Change it there.":
+    "This skill is kept at the hub. Change it there.",
+  "Sessions see a change from their next agent start.":
+    "Sessions see a change from their next agent start.",
+  "Sessions see a change from their next agent start. A running agent is never restarted.":
+    "Sessions see a change from their next agent start. A running agent is never restarted.",
+  "Discard changes": "Discard changes",
+  Library: "Library",
+  "This Manager does not offer its skills. Update cxz there.":
+    "This Manager does not offer its skills. Update cxz there.",
+  "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.":
+    "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.",
+  "View files": "View files",
+  "Edit files": "Edit files",
+  "A project follows the default until it decides for itself. A session may still decide otherwise, with cxz skill enable --session.":
+    "A project follows the default until it decides for itself. A session may still decide otherwise, with cxz skill enable --session.",
+  "{name} is in the library already. This replaces it whole.":
+    "{name} is in the library already. This replaces it whole.",
+  "Its name and description then reach every session here, unless a project or session decides otherwise.":
+    "Its name and description then reach every session here, unless a project or session decides otherwise.",
+  "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.":
+    "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.",
+  "kept at the hub": "kept at the hub",
+  "changed here, decide at the hub": "changed here, decide at the hub",
+  "differs from the hub's": "differs from the hub's",
 } as const;
 export type Message = keyof typeof messages;

@@ -6,6 +6,8 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   page,
   request,
 }) => {
+  // It waits for the hub to look at the node several times over.
+  test.setTimeout(60_000);
   const held = async () => (await request.get("/fixture/skills")).json();
   const skill = (name: string, text: string) => ({
     name: "SKILL.md",
@@ -93,6 +95,25 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   await dialog.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(review).toHaveCount(0);
   await expect.poll(held).toEqual({ notes: "from-the-box false" });
+
+  // On the node's own page, what the hub keeps is the hub's to change.
+  await add("three");
+  await dialog.getByRole("button", { name: "Add skill" }).click();
+  await expect(review.getByText("synced", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await request.post("/fixture/edit", { form: { name: "own", text: "mine" } });
+  await page.goto(`/setting/skill?conn=${node.id}`);
+  const library = page.getByRole("table", { name: "Skills", exact: true });
+  const kept = library.getByRole("row", { name: /review/ });
+  await expect(kept).toContainText("kept at the hub");
+  await expect(kept.getByRole("switch")).toBeDisabled();
+  await kept.getByRole("button", { name: "Controls for review" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["View files"]);
+  await page.keyboard.press("Escape");
+  await expect(
+    library.getByRole("row", { name: /own/ }).getByRole("switch"),
+  ).toBeEnabled();
 
   // The other test of this hub starts without nodes.
   await page.evaluate(

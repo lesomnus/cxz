@@ -1217,8 +1217,41 @@ export const messages = {
     "이 Manager가 보관하는 에이전트 스킬입니다. 이 Manager의 프로젝트와 세션에서 씁니다.",
   "MCP servers registered at this Manager, for its projects.":
     "이 Manager에 등록된 MCP 서버입니다. 이 Manager의 프로젝트에서 씁니다.",
-  "Skills cannot be managed here yet. Use cxz skill.":
-    "아직 여기에서 스킬을 관리할 수 없습니다. cxz skill을 사용하세요.",
   "MCP servers cannot be managed here yet. Use cxz mcp.":
     "아직 여기에서 MCP 서버를 관리할 수 없습니다. cxz mcp를 사용하세요.",
+  "In a project": "프로젝트별",
+  "In this project": "이 프로젝트에서",
+  "{name} in this project": "이 프로젝트의 {name}",
+  "Default (on)": "기본값 (켜짐)",
+  "Default (off)": "기본값 (꺼짐)",
+  On: "켜기",
+  Off: "끄기",
+  "Files of {name}": "{name}의 파일",
+  "This skill was changed since you opened it. Copy what you need, then open it again.":
+    "이 스킬을 연 뒤에 내용이 바뀌었습니다. 필요한 부분을 복사해 두고 다시 여세요.",
+  "This skill is kept at the hub. Change it there.":
+    "허브에 보관된 스킬입니다. 허브에서 바꾸세요.",
+  "Sessions see a change from their next agent start.":
+    "세션에는 다음 에이전트 시작부터 반영됩니다.",
+  "Sessions see a change from their next agent start. A running agent is never restarted.":
+    "세션에는 다음 에이전트 시작부터 반영됩니다. 실행 중인 에이전트를 다시 시작하지는 않습니다.",
+  "Discard changes": "변경 내용 버리기",
+  Library: "라이브러리",
+  "This Manager does not offer its skills. Update cxz there.":
+    "이 Manager는 스킬 관리를 제공하지 않습니다. 그곳의 cxz를 업데이트하세요.",
+  "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.":
+    "이 컴퓨터는 허브의 노드입니다. 허브에 보관된 스킬은 허브에서 켜고 끄고, 바꾸고, 제거합니다.",
+  "View files": "파일 보기",
+  "Edit files": "파일 편집",
+  "A project follows the default until it decides for itself. A session may still decide otherwise, with cxz skill enable --session.":
+    "프로젝트가 따로 정하지 않으면 기본값을 따릅니다. 세션은 cxz skill enable --session으로 다르게 정할 수 있습니다.",
+  "{name} is in the library already. This replaces it whole.":
+    "{name} 스킬이 라이브러리에 이미 있습니다. 통째로 바뀝니다.",
+  "Its name and description then reach every session here, unless a project or session decides otherwise.":
+    "프로젝트나 세션이 다르게 정하지 않으면, 이름과 설명이 이곳의 모든 세션에 전달됩니다.",
+  "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.":
+    "{name} 스킬을 제거할까요? 파일과 함께 프로젝트와 세션이 정한 설정도 삭제되며, 되돌릴 수 없습니다.",
+  "kept at the hub": "허브에 보관됨",
+  "changed here, decide at the hub": "여기서 바뀜, 허브에서 결정하세요",
+  "differs from the hub's": "허브의 내용과 다름",
 } satisfies LanguagePack;

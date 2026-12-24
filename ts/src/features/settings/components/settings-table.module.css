@@ -1,0 +1,37 @@
+.section {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+}
+.section + .section {
+  margin-top: calc(4 * var(--ui-space));
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space);
+  padding-inline: var(--ui-section-padding);
+}
+.heading > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.heading h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.heading p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}
+.empty {
+  padding: var(--ui-space) var(--ui-section-padding);
+  color: var(--ui-muted);
+}
+.decisionColumn {
+  width: 44%;
+}

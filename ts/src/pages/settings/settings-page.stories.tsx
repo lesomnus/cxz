@@ -7,6 +7,7 @@ import { createWorkspaceRouter, useWorkspaceRoute } from "#src/app/router.tsx";
 import { Workspace } from "#src/app/workspace-shell.tsx";
 import { WorkspaceView } from "#src/app/workspace-view.tsx";
 import { projectFixture } from "#src/storybook/project-fixture.ts";
+import { skillFixture } from "#src/storybook/skill-fixture.ts";
 import {
   ProjectListResponseSchema,
   ProjectWatchResponseSchema,
@@ -70,6 +71,7 @@ function Preview({
         account: request.account,
         profiles: request.profiles,
       }));
+    skillFixture(c, projects[0]!);
     const idle = (signal?: AbortSignal) =>
       new Promise<void>((resolve) => {
         if (signal?.aborted) resolve();
@@ -131,4 +133,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const General: Story = {};
 export const Editor: Story = { args: { topic: "editor" } };
+export const Skills: Story = { args: { topic: "skill" } };
 export const Connections: Story = { args: { topic: "connection" } };

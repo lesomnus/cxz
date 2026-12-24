@@ -592,6 +592,35 @@ attaches. [What a skill is](skills.md) does not change.
 Nobody else sees them, administrators included. A gateway without an `identity`
 block has no such section.
 
+## Managing skills
+
+**Settings → Skills** is the [skill library](skills.md) of the selected
+connection's Manager.
+
+- **Add skill** takes the skill's folder, or its files if it has no
+  subdirectories, by the same rules as [at a hub](#skills-on-every-node): a file
+  that begins with `#!` is made executable, and `.git` and what desktops leave in
+  folders is left out. One of the same name is replaced whole, after a notice.
+- **Default** is what projects see that have not decided for themselves. A new
+  skill is off.
+- **Edit files** in a row's menu opens its `SKILL.md` and other files in the
+  editor used elsewhere in Settings, where files can also be added, deleted and
+  made executable. **Save** replaces the contents as a whole. When the skill was
+  changed since it was opened, saving is refused and the draft stays.
+- **In a project** sets a skill on or off for one project, or back to the default.
+- **Remove** deletes the files and every decision about the skill.
+
+Changes reach a session at its next agent start; none restarts an agent. The list
+follows changes made elsewhere, such as with `cxz skill`, within a few seconds. A
+session's own decision is not shown, and is made with
+`cxz skill enable --session`.
+
+On a node opened through its hub, a skill the hub keeps is marked **kept at the
+hub**. Its default and contents are changed there, since the hub would undo a
+change made here; its files can be read, and projects still decide for
+themselves. A node's own gateway does not know which skills came from a hub and
+offers to change all of them.
+
 ## Choosing a model
 
 **Add session** has a model picker under the account. **Provider default** sends
@@ -637,13 +666,14 @@ reported beside the row, and the earlier choices stay.
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
 | Workspace editor | Wide-view Monaco file preview; explicit Connect embeds OpenVSCode in the project devcontainer |
 | Workspace shell | Ctrl+Backquote or toolbar toggle; retained terminal tabs, drag docking, resize, WebGL with fallback |
+| Skills | The Manager's [skill library](#managing-skills): add, edit files, default, per-project activation and removal |
 | Settings | Browser-local JSON document, language/theme, editor fonts/indentation/palette, terminal behavior, voice input and sounds |
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; sign-in with an OpenID Connect provider is server only, its UI pending |
 
-There is no UI yet for MCP/skills management and schema elicitation forms,
+There is no UI yet for MCP server management and schema elicitation forms,
 installation/history/version maintenance, logs/debug recording, multiple composer
 cursors, line move/duplicate shortcuts or multiple Manager connections.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's
