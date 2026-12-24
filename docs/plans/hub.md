@@ -1,7 +1,8 @@
 # A hub of several people
 
 Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
-3 is the browser UI for both.
+3 is the browser UI for both. Phase 4 has begun: skills are the first thing a
+person has at the hub rather than on each machine.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -13,6 +14,7 @@ their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
 | 1. Identity | Who a session is, and what somebody who is not an administrator may not reach |
 | 2. Nodes | Each person's own nodes, joined with a one-time token and routed to their owner only |
 | 3. Browser | Signing in with a provider, and adding a node, from the UI |
+| 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes; so far their skills |
 
 The whole of it is opt-in. A gateway whose configuration has no `identity` block
 has one owner and behaves as it did before.
@@ -258,3 +260,123 @@ credential.
 - The dev server signs in with token files. It answers `/auth/methods`, and
   emulates neither a provider nor users and nodes. `npm run test:browser:hub`
   runs the UI against a real hub.
+
+## Phase 4: state the hub owns
+
+A machine somebody attaches is a worker. What describes the person and not the
+machine should not have to be repeated on each one, nor be lost with one.
+
+**The rule: what belongs to a user is the hub's, kept in `hub.db` and mirrored
+onto their nodes. What belongs to a machine, or to work done on it, stays on the
+node.**
+
+| | Where | Why |
+| --- | --- | --- |
+| Skills | hub, mirrored | A person's way of working, the same everywhere |
+| Which project or session sees a skill | node | It is about work on that node |
+| Provider logins, account credentials | node | A secret; refresh tokens are never copied ([security](../security.md#credential-boundaries)) |
+| GitHub tokens | node | A secret |
+| The installation's PKI, client certificates, attach credential | node | They are that machine's identity |
+| Projects, sessions, journals, uploads | node | Work, next to the workspace it was done in |
+
+Moving another thing to the hub is a decision of its own, with this table. The
+connections of the configuration belong to the hub and not to a person, so
+nothing is mirrored onto them.
+
+### Skills
+
+A skill has an owner, a name unique among theirs, its files, a digest, whether it
+is on by default, and a revision. The hub owns the contents and the default. The
+digest is the node's own (`skillconfig.Digest`), so the two can be compared.
+
+For each node and skill the hub keeps what it last gave (`applied_digest`), what
+it last sent (`offered_digest`), what it found there in a conflict
+(`node_digest`), and a status.
+
+One worker for each attached node (`internal/webui/skill_mirror.go`) lists the
+node's skills and does what is missing. It follows no events, so a node that was
+away, an answer that was lost and a hub that restarted are one case. It runs when
+the node attaches, after each change its owner makes, and every minute. It is not
+part of accepting the attachment, and ends with it.
+
+| The hub has | The node holds | What happens |
+| --- | --- | --- |
+| a skill | nothing | it is added |
+| a skill | the same digest | it is recorded, and the default switched if it differs |
+| a skill | what the hub last gave or sent | it is replaced |
+| a skill | anything else | **conflict**: nothing is touched |
+| a removed skill | what the hub last gave or sent | it is erased |
+| a removed skill | anything else | **conflict**: nothing is touched |
+| nothing | a skill | it is the node's own, listed as such |
+
+What is sent is recorded before it is sent. A connection that ends in between
+would otherwise leave the hub's own contents on the node, to be taken for
+somebody's edit once the hub has a newer version. A replacement also carries the
+`date_updated` the node listed, so an edit made in that moment is not lost.
+
+### Calling a node
+
+The hub calls `cxz.SkillService` on the node's Manager with Connect, over the
+connection the node opened. The node serves whatever arrives there as its owner,
+so nothing changed on the node. Reading has 30 seconds and a change 2 minutes,
+because a Manager answers a change only after every running project got it.
+
+| The node | What happens |
+| --- | --- |
+| does not have the service | `needs_update`, and asked again every minute: a Manager can be updated without attaching again |
+| refuses a skill | `failed` with its words, and the others go on. The same one is sent again after 10 minutes, at a change, or when it attaches again |
+| does not answer | tried again after 5 seconds, then less often, up to a minute |
+
+### Managing them
+
+JSON on the hub's origin, as for nodes. Skills are looked for among the caller's
+own only, for administrators too.
+
+| Route | Answer |
+| --- | --- |
+| `GET /hub/skills` | 200 `{"skills": [...], "nodes": [...]}` |
+| `PUT /hub/skills/NAME` `{"files": [{"path", "data", "executable"}], "enabled"}` | 204; replaces the skill whole. `data` is base64. Without `enabled` a new one is off and one that is there stays as it is |
+| `PATCH /hub/skills/NAME` `{"enabled": bool}` | 204 |
+| `DELETE /hub/skills/NAME` | 204 |
+| `POST /hub/skills/NAME/resolve` `{"node": ID, "use": "hub" \| "node"}` | 204; 409 when there is no conflict there |
+| `POST /hub/skills/NAME/adopt` `{"node": ID}` | 204; 409 when the hub has one of that name, 503 when the node is not attached |
+
+Each skill has `nodes`, with a `status` for each node that has joined: `synced`,
+`pending`, `conflict`, `kept`, `failed` (with `error`), `needs_update`, or
+`detached` for one that gets it once it attaches. `erased` marks a skill that was
+removed and is still on the nodes listed. Each node has `local`, the skills only
+it holds, while it is attached. A gateway without `identity` has none of this.
+
+### Decisions
+
+- **Edited on the node means the owner decides, per node.** `use: "hub"` replaces
+  or erases what was found there; if it changed once more since, that is another
+  conflict. `use: "node"` stops bringing that skill to that node, and `use: "hub"`
+  takes that back.
+- **Deleted on the node is not a decision.** It is missing, and is added again.
+  Remove it at the hub, or switch it off for a project.
+- **Equal contents are the hub's**, whoever put them there. So removing a skill
+  at the hub also erases it from a node that had the same one before, or that it
+  was adopted from.
+- **Adopting takes the default along.** A skill that is on at the node is on
+  everywhere afterwards.
+- **A removed skill is remembered while a node may hold it**, without its files.
+  Making one of that name again continues the same row, so that a node which was
+  away the whole time is still known to hold the hub's old version. If the hub
+  never gave a node anything by that name, removing it leaves no conflict there.
+- **Removing a node touches nothing on the machine.** Its skills stay, and are
+  its own from then on.
+- **64 skills and 32 MiB for each person.** 64 is what one node's library takes,
+  so more could not be anywhere. One skill has the node's limits, 512 files and
+  2 MiB. The total is there because people share the hub's disk.
+
+### Limits
+
+- `Erase` takes no version, so an edit made between listing a node and erasing a
+  removed skill there is lost.
+- A node with skills of its own can run out of room in its 64. The skill it
+  refuses is `failed` with what the node said.
+- There is no way yet to send a node's edit to the hub in one step when the hub
+  has that skill already. Upload it, or remove it at the hub and adopt it.
+- The browser uploads, but does not show or download what the hub keeps, and
+  there is no `cxz` command for it.
