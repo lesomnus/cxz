@@ -24,6 +24,14 @@ type Target struct {
 	Token string
 	// TLS verifies the hub. Nil uses the system roots.
 	TLS *tls.Config
+	// Proxy returns the forward proxy to reach the hub through, or nil to dial
+	// it directly. It is given Origin. Nil uses the environment: HTTPS_PROXY,
+	// HTTP_PROXY and NO_PROXY, as net/http reads them.
+	Proxy func(*url.URL) (*url.URL, error)
+	// ProxyTLS verifies a proxy whose own scheme is https. It is apart from
+	// TLS, which may trust nothing but the hub's private CA. Nil uses the
+	// system roots.
+	ProxyTLS *tls.Config
 }
 
 // Dial opens one attachment: a connection to the hub, upgraded, on which this
@@ -39,8 +47,7 @@ func (t Target) Dial(ctx context.Context) (net.Conn, error) {
 		}
 		host = net.JoinHostPort(t.Origin.Hostname(), port)
 	}
-	d := net.Dialer{KeepAlive: pingAfter}
-	conn, err := d.DialContext(ctx, "tcp", host)
+	conn, err := t.reach(ctx, host)
 	if err != nil {
 		return nil, err
 	}

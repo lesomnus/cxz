@@ -329,6 +329,21 @@ not issue certificates or install them into any trust store.
   `Host` header, and the gateway's listen address must be reachable only by
   the proxy. See [Kubernetes](kubernetes.md).
 
+### Attaching to a hub through a forward proxy
+
+A gateway nothing can reach attaches to a hub by dialing out (`hub` in the web
+settings, or `--hub`). It honours `HTTPS_PROXY` and `NO_PROXY`, upper or lower
+case, from the gateway process's environment; `HTTP_PROXY` applies only to an
+`http` hub origin. The proxy is an `http://` or `https://` URL, optionally with
+`user:password@`, and must allow `CONNECT` to the hub. SOCKS proxies are
+refused rather than bypassed. As with other Go programs, a loopback hub is
+always dialed directly. The hub's `ca_file` does not apply to an `https://`
+proxy, which is verified with the system roots.
+
+`cxz web serve` reads the shell's environment. `cxz web up` does not copy it
+into the container it creates. On Kubernetes, set the variables on the `web`
+container; `deploy/kubernetes/components/attach` shows the patch.
+
 ## What `web up` creates
 
 `<manager-container>-web`, using the installed Manager's image, with Docker's
