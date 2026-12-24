@@ -267,6 +267,40 @@ func TestGatewayReattaches(t *testing.T) {
 	}
 }
 
+// Gone is told whichever end it was, and with nothing being asked over it.
+func TestTheEndOfAnAttachmentIsTold(t *testing.T) {
+	r := newRig(t, false)
+	ended := func(name string, gone <-chan struct{}) {
+		t.Helper()
+		select {
+		case <-gone:
+		case <-time.After(5 * time.Second):
+			t.Fatal("never told:", name)
+		}
+	}
+	ended("nothing attached", (&Slot{}).Gone())
+	r.waitAttached(t, 1)
+	for n, end := range []struct {
+		name string
+		by   func()
+	}{{"this side", r.slot.Close}, {"the gateway", func() { r.slot.current().Close() }}} {
+		gone := r.slot.Gone()
+		r.get(t, "/hello")
+		select {
+		case <-gone:
+			t.Fatal("told while attached")
+		case <-time.After(20 * time.Millisecond):
+		}
+		end.by()
+		ended(end.name, gone)
+		r.waitAttached(t, int32(n)+2)
+	}
+	gone := r.slot.Gone()
+	r.listen.Close()
+	r.served.Close()
+	ended("the gateway for good", gone)
+}
+
 func TestNotAttachedIsSaid(t *testing.T) {
 	r := newRig(t, false)
 	r.listen.Close()
