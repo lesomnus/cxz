@@ -22,7 +22,7 @@ type rpcStreamProxy struct{ rpc http.Handler }
 
 func (p *rpcStreamProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/rpc-stream")
-	if r.Method != http.MethodGet || r.Header.Get("Origin") == "" || r.URL.RawQuery != "" || !streamRPCPath.MatchString(path) {
+	if r.Method != http.MethodGet || !originChecked(r) || r.URL.RawQuery != "" || !streamRPCPath.MatchString(path) {
 		http.Error(w, "invalid RPC stream", http.StatusBadRequest)
 		return
 	}

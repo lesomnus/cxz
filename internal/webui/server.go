@@ -309,6 +309,15 @@ func attachedRequest(r *http.Request) bool {
 	return v
 }
 
+// originChecked reports a WebSocket upgrade whose origin was compared with the
+// one it has to come from. browserAuth refuses a wrong Origin but lets a GET
+// without any through, so here there has to be one. A request from the hub has
+// none, since the browser's is the hub's origin and not this gateway's: the hub
+// compared it, and forwards no upgrade that lacks it (see remote.ServeHTTP).
+func originChecked(r *http.Request) bool {
+	return attachedRequest(r) || r.Header.Get("Origin") != ""
+}
+
 func (a *browserAuth) wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

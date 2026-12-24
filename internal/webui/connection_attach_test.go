@@ -15,6 +15,8 @@ import (
 	"testing/fstest"
 	"time"
 
+	"google.golang.org/grpc"
+
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 )
@@ -27,6 +29,8 @@ const attachToken = "attach-0123456789abcdef0123456789"
 type attachFixture struct {
 	hub, remote string // origins
 	hubToken    string
+	remoteToken string
+	manager     grpc.ClientConnInterface // the remote's, to be set before start
 	start       func()
 }
 
@@ -46,7 +50,7 @@ func newAttachFixture(t *testing.T) *attachFixture {
 	if err := os.WriteFile(tokenFile, []byte(attachToken+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	f := &attachFixture{hubToken: "hub-0123456789abcdef0123456789abcd"}
+	f := &attachFixture{hubToken: "hub-0123456789abcdef0123456789abcd", remoteToken: "remote-0123456789abcdef0123456789ab"}
 
 	l := listenLoopback(t)
 	f.hub = "http://" + l.Addr().String()
@@ -76,9 +80,9 @@ func newAttachFixture(t *testing.T) *attachFixture {
 		go func() {
 			defer close(done)
 			err := Serve(ctx, Config{
-				Listen: rl.Addr().String(), Origin: f.remote, Token: "remote-0123456789abcdef0123456789ab",
+				Listen: rl.Addr().String(), Origin: f.remote, Token: f.remoteToken,
 				Attach: &attach.Target{Origin: hubURL, Token: attachToken},
-			}, nil, fstest.MapFS{"index.html": {Data: []byte("remote shell")}}, rpc)
+			}, f.manager, fstest.MapFS{"index.html": {Data: []byte("remote shell")}}, rpc)
 			if err != nil {
 				t.Errorf("remote: %v", err)
 			}
@@ -117,8 +121,13 @@ func (f *attachFixture) ask(t *testing.T, session, method, path, body string) (i
 
 func (f *attachFixture) signIn(t *testing.T) string {
 	t.Helper()
-	r, _ := http.NewRequest(http.MethodPost, f.hub+"/auth/login", strings.NewReader(`{"token":"`+f.hubToken+`"}`))
-	r.Header.Set("Origin", f.hub)
+	return signInAt(t, f.hub, f.hubToken)
+}
+
+func signInAt(t *testing.T, origin, token string) string {
+	t.Helper()
+	r, _ := http.NewRequest(http.MethodPost, origin+"/auth/login", strings.NewReader(`{"token":"`+token+`"}`))
+	r.Header.Set("Origin", origin)
 	r.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(r)
 	if err != nil {
@@ -130,7 +139,7 @@ func (f *attachFixture) signIn(t *testing.T) string {
 			return c.Value
 		}
 	}
-	t.Fatalf("no hub session: %d", res.StatusCode)
+	t.Fatalf("no session at %s: %d", origin, res.StatusCode)
 	return ""
 }
 

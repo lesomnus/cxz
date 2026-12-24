@@ -27,7 +27,7 @@ type loginFrame struct {
 func (p *loginProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	kind := strings.TrimPrefix(r.URL.Path, "/login/")
 	account, project, key := r.URL.Query().Get("account"), r.URL.Query().Get("project"), r.URL.Query().Get("key")
-	if r.Method != http.MethodGet || r.Header.Get("Origin") == "" || (kind != "session" && kind != "auxiliary") || len(account) == 0 || len(account) > 63 || len(key) > 1024 || (kind == "session" && (!terminalProjectID.MatchString(project) || key == "")) || (kind == "auxiliary" && (project != "" || key != "")) {
+	if r.Method != http.MethodGet || !originChecked(r) || (kind != "session" && kind != "auxiliary") || len(account) == 0 || len(account) > 63 || len(key) > 1024 || (kind == "session" && (!terminalProjectID.MatchString(project) || key == "")) || (kind == "auxiliary" && (project != "" || key != "")) {
 		http.Error(w, "invalid login connection", http.StatusBadRequest)
 		return
 	}

@@ -42,8 +42,8 @@ func (p *terminalProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, "/terminal/")
 	cols, ce := strconv.Atoi(r.URL.Query().Get("columns"))
 	rows, re := strconv.Atoi(r.URL.Query().Get("rows"))
-	// Require Origin even on GET upgrades. browserAuth has checked its exact value.
-	if r.Method != http.MethodGet || r.Header.Get("Origin") == "" || !terminalProjectID.MatchString(id) || ce != nil || re != nil || cols < 1 || cols > 500 || rows < 1 || rows > 100 {
+	// Require Origin even on GET upgrades.
+	if r.Method != http.MethodGet || !originChecked(r) || !terminalProjectID.MatchString(id) || ce != nil || re != nil || cols < 1 || cols > 500 || rows < 1 || rows > 100 {
 		http.Error(w, "invalid terminal connection", http.StatusBadRequest)
 		return
 	}

@@ -654,6 +654,8 @@ With an [`identity`](#several-people-on-one-gateway) a session belongs to a user
 - Everything that reaches a connection needs a session.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's
   routing is the only barrier between people whose gateways attach to one hub.
+  It checks no `Origin` either: the hub compares the browser's with its own, and
+  refuses a WebSocket for a connection that sends none.
 - Ten wrong access tokens in a minute from one address close token sign-in to
   that address until the minute is over. Behind a proxy all browsers have one
   address and share that allowance. Signing in with the provider is unaffected.
