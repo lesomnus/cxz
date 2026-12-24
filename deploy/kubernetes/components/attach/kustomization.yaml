@@ -5,7 +5,13 @@
 # hub as a connection; the hub's own sign-in is the one people use.
 #
 # The Secret cxz-hub holds the attach credential the hub issued for this
-# installation (key token). For a hub with a private certificate, add its CA
+# installation (key token). A hub people sign in to issues it in exchange for the
+# join token of a node, on any machine with cxz:
+#
+#   cxz web join --print https://cxz.example |
+#     kubectl -n NAMESPACE create secret generic cxz-hub --from-file=token=/dev/stdin
+#
+# which reads the join token from the terminal. For a hub with a private certificate, add its CA
 # as key ca.crt and append --hub-ca-file /hub/ca.crt. Set the hub's origin
 # below.
 #

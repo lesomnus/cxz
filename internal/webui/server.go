@@ -102,20 +102,27 @@ func (c Config) Validate() error {
 		return fmt.Errorf("web access token must contain at least 32 bytes")
 	}
 	if a := c.Attach; a != nil {
-		h := a.Origin
-		if h == nil || (h.Scheme != "https" && h.Scheme != "http") || h.Host == "" || h.User != nil || (h.Path != "" && h.Path != "/") || h.RawQuery != "" || h.Fragment != "" {
-			return fmt.Errorf("hub must be https://host[:port], or http://127.0.0.1[:port], without a path")
-		}
-		// The attach credential and everything served afterwards cross this
-		// connection; only a loopback hub may carry them in plaintext.
-		if h.Scheme == "http" && !Loopback(h.Hostname()) {
-			return fmt.Errorf("hub %q must use https; http is accepted only for a loopback address", h)
+		if err := ValidateHub(a.Origin); err != nil {
+			return err
 		}
 		if len(a.Token) < 32 {
 			return fmt.Errorf("hub attach token must contain at least 32 bytes")
 		}
 	}
 	return c.Identity.validate()
+}
+
+// ValidateHub reports an origin that is no hub a gateway may attach to.
+func ValidateHub(h *url.URL) error {
+	if h == nil || (h.Scheme != "https" && h.Scheme != "http") || h.Host == "" || h.User != nil || (h.Path != "" && h.Path != "/") || h.RawQuery != "" || h.Fragment != "" {
+		return fmt.Errorf("hub must be https://host[:port], or http://127.0.0.1[:port], without a path")
+	}
+	// The attach credential and everything served afterwards cross this
+	// connection; only a loopback hub may carry them in plaintext.
+	if h.Scheme == "http" && !Loopback(h.Hostname()) {
+		return fmt.Errorf("hub %q must use https; http is accepted only for a loopback address", h)
+	}
+	return nil
 }
 
 func (c Config) plaintext() bool { return c.Certificate == "" && c.Key == "" }
@@ -160,6 +167,9 @@ type browserAuth struct {
 // scoped is the connection a request was scoped to, when it is one this
 // gateway fronts.
 func (a *browserAuth) scoped(r *http.Request) *remote {
+	if found, ok := r.Context().Value(remoteKey{}).(*remote); ok {
+		return found
+	}
 	return a.hub.find(scopedConnection(r))
 }
 
@@ -209,7 +219,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 	}
 	mux.Handle(configeditor.Prefix, configuration)
 	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
-	fronted, err := newHub(c.Connections, func(r *remote) string {
+	fronted, err := newHub(c.Connections, func(r connectioncatalog.Remote) string {
 		return connectionPrefix + r.Name
 	})
 	if err != nil {
@@ -226,6 +236,11 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		if auth.members.store, err = hubstore.Open(context.Background(), v.StateDir); err != nil {
 			return nil, nil, err
 		}
+		if err = fronted.load(context.Background(), auth.members.store); err != nil {
+			_ = auth.members.store.Close()
+			return nil, nil, err
+		}
+		fronted.store = auth.members.store
 	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A path scoped to a connection this gateway fronts is that gateway's
@@ -233,7 +248,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		// arrived in the path, which is what lets a call this build does not
 		// know still reach an installation that does.
 		if scoped := auth.scoped(r); scoped != nil {
-			scoped.proxy.ServeHTTP(w, r)
+			scoped.ServeHTTP(w, r)
 			return
 		}
 		if pdweb.Rpc(r) {
@@ -242,12 +257,24 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		}
 		mux.ServeHTTP(w, r)
 	})
-	served := scopeConnection(c.catalog(), auth.wrap(handler))
+	wrapped := auth.wrap(handler)
+	served := scopeConnection(c.catalog(), wrapped)
+	if auth.members != nil {
+		served = auth.scopeMember(served, wrapped)
+	}
 	// A remote attaching is not a browser and has no session here: the
 	// credential it presents is checked before anything else is read.
 	entry := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == attach.Path && fronted.attachable() {
 			fronted.accept(w, r)
+			return
+		}
+		if r.URL.Path == attach.JoinPath {
+			if auth.members == nil {
+				http.Error(w, "this gateway takes no nodes", http.StatusNotFound)
+				return
+			}
+			auth.join(w, r)
 			return
 		}
 		served.ServeHTTP(w, r)
@@ -456,7 +483,8 @@ func (a *browserAuth) login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !a.mint(w, r, user) {
+	if refused := a.mint(w, r, user); refused != nil {
+		http.Error(w, refused.message, refused.status)
 		return
 	}
 	w.Header().Set("Payday-Identity", a.identityOf(user))
@@ -479,12 +507,11 @@ func (a *browserAuth) full(user hubstore.User) bool {
 }
 
 // mint gives the browser a new session in place of the one it had. When there
-// is none to give it answers why, and reports false.
-func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore.User) bool {
+// is none to give, it says why.
+func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore.User) *refusal {
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
-		http.Error(w, "session unavailable", 500)
-		return false
+		return &refusal{http.StatusInternalServerError, "session unavailable", err}
 	}
 	value := hex.EncodeToString(raw[:])
 	a.mu.Lock()
@@ -496,8 +523,7 @@ func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore
 	}
 	if a.full(user) {
 		a.mu.Unlock()
-		http.Error(w, "too many browser sessions; sign out or wait for expiry", 429)
-		return false
+		return &refusal{status: http.StatusTooManyRequests, message: "too many browser sessions; sign out or wait for expiry"}
 	}
 	if c, e := r.Cookie(cookieName); e == nil {
 		a.revoke(sha256.Sum256([]byte(c.Value)))
@@ -506,7 +532,7 @@ func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore
 	a.sessions[sha256.Sum256([]byte(value))] = browserSession{ctx: sessionCtx, cancel: cancel, user: user}
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: int(lifetime.Seconds())})
-	return true
+	return nil
 }
 
 // Browser cookies name renewable sessions. The cache instead names their

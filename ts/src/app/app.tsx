@@ -1,7 +1,6 @@
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import {
-  type FormEvent,
   type PropsWithChildren,
   Fragment,
   useMemo,
@@ -10,11 +9,16 @@ import {
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Provider } from "@lesomnus/payday/react";
-import { authenticate } from "#src/shared/api/connection.ts";
-import { Button } from "@lesomnus/nox";
 import { Workspace } from "./workspace-shell";
 import "#src/app/styles/style.css";
-import { useRouteConnections, useWorkspaceRoute } from "./router";
+import {
+  useRefreshConnections,
+  useRouteConnections,
+  useRouteHub,
+  useWorkspaceRoute,
+} from "./router";
+import { SignIn } from "./sign-in";
+import { HubNodesPage } from "./hub-nodes-page";
 import { LogsPage } from "#src/pages/logs/logs-page.tsx";
 import { RouteLink } from "#src/shared/navigation/route-link.tsx";
 import {
@@ -27,8 +31,10 @@ import {
   defaultConnection,
   resolveConnection,
 } from "#src/shared/api/routable-connections.ts";
+import { ConnectionProblemPage } from "./connection-problem-page";
 import { useConnectionClients } from "./connection-clients";
 import {
+  HubSession,
   WorkspaceConnectionAccess,
   WorkspaceInventoriesProvider,
 } from "./workspace-connections";
@@ -39,8 +45,12 @@ export function App({ children }: PropsWithChildren) {
   const entries = useRouteConnections();
   useLocale();
   const preferred = defaultConnection(entries);
-  const gateway = entries.find((entry) => entry.entry?.transport !== "gateway");
-  const access = useConnectionClients(entries, gateway);
+  const hub = useRouteHub();
+  const refreshConnections = useRefreshConnections();
+  // Where the browser signs in: the hub, or the installation serving this page.
+  const gateway =
+    hub ?? entries.find((entry) => entry.entry?.transport !== "gateway");
+  const access = useConnectionClients(entries, gateway, refreshConnections);
   const inventories = useMemo(
     () =>
       entries.flatMap(({ handle }) => {
@@ -50,9 +60,8 @@ export function App({ children }: PropsWithChildren) {
     [entries, access.catalogs],
   );
   const last = useRef<string>(undefined);
-  const [token, setToken] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [nodesHeld, setNodesHeld] = useState(false);
+  const page = useRouterState({ select: (state) => state.location.href });
   const hint = useRouterState({
     select: (state) => state.location.state.cxzConnection,
   });
@@ -104,21 +113,6 @@ export function App({ children }: PropsWithChildren) {
 
   const authOrigin = gateway?.baseUrl ?? location.origin;
 
-  async function login(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await authenticate(token, authOrigin);
-      setToken("");
-      setError("");
-      access.recheckAuth();
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function logout() {
     const r = await fetch(`${authOrigin}/auth/logout`, { method: "POST" });
     if (!r.ok) throw Error(t("Sign out failed"));
@@ -128,8 +122,15 @@ export function App({ children }: PropsWithChildren) {
       client.selection.clear();
       await client.forgetCachedTasks();
     }
+    await refreshConnections().catch(() => {});
     access.recheckAuth();
   }
+
+  const { user, recheckAuth } = access;
+  const session = useMemo(
+    () => user && { user, refreshConnections, signedOut: recheckAuth },
+    [user, refreshConnections, recheckAuth],
+  );
 
   if (!connection && route.resource === "logs")
     return (
@@ -142,30 +143,34 @@ export function App({ children }: PropsWithChildren) {
         <LogsPage />
       </div>
     );
-  if (route.conn && !explicit) return <NotFoundPage />;
+  // Until somebody signed in, a hub's list is not theirs and says nothing about
+  // the connection an address names.
+  if (route.conn && !explicit && !(hub && access.auth !== "ready"))
+    return <NotFoundPage />;
   if (access.auth === "required")
     return (
-      <main className="login">
-        <h1>cxz</h1>
-        <p>{t("Your projects, wherever you are.")}</p>
-        <form onSubmit={login}>
-          <label>
-            {t("Web access token")}
-            <input
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          <Button disabled={busy}>{t("Connect")}</Button>
-        </form>
-        <p role="alert">{error}</p>
-        <small>{gateway?.handle}</small>
-        <RouteLink to="/log">{t("Logs")}</RouteLink>
-      </main>
+      <SignIn
+        origin={authOrigin}
+        hub={!!hub}
+        handle={gateway?.handle}
+        page={page}
+        signedIn={async () => {
+          await refreshConnections();
+          access.recheckAuth();
+        }}
+      />
     );
+  const nodesPage = session && (
+    <HubSession value={session}>
+      <HubNodesPage
+        user={session.user}
+        empty={!entries.length}
+        logout={logout}
+        hold={setNodesHeld}
+      />
+    </HubSession>
+  );
+  if (nodesPage && nodesHeld) return nodesPage;
   if (
     access.auth === "checking" ||
     pending ||
@@ -176,28 +181,37 @@ export function App({ children }: PropsWithChildren) {
         {t("Loading…")}
       </main>
     );
+  if (
+    nodesPage &&
+    !connection &&
+    (!entries.length || route.settingsTopic === "connections")
+  )
+    return nodesPage;
   if (!connection || !target)
     return (
-      <main className="empty route-not-found">
-        <h1>{t("Cannot reach cxz")}</h1>
-        <small>{target?.handle}</small>
-        <RouteLink to="/session" search={{}}>
-          {t("Back to sessions")}
-        </RouteLink>
-        <RouteLink to="/log">{t("Logs")}</RouteLink>
-      </main>
+      <ConnectionProblemPage
+        key={target?.handle}
+        handle={target?.handle ?? gateway?.handle}
+        problem={(target && access.unavailable.get(target.handle)) ?? "failed"}
+        manage={!!user}
+        retry={async () => {
+          if (target) await access.retry(target.handle);
+        }}
+      />
     );
   return (
-    <WorkspaceInventoriesProvider value={inventories}>
-      <WorkspaceConnectionAccess value={access}>
-        <ConnectionScope value={target.handle}>
-          <Provider app={connection}>
-            <Workspace connection={connection} logout={logout}>
-              <Fragment key={connection.baseUrl}>{children}</Fragment>
-            </Workspace>
-          </Provider>
-        </ConnectionScope>
-      </WorkspaceConnectionAccess>
-    </WorkspaceInventoriesProvider>
+    <HubSession value={session}>
+      <WorkspaceInventoriesProvider value={inventories}>
+        <WorkspaceConnectionAccess value={access}>
+          <ConnectionScope value={target.handle}>
+            <Provider app={connection}>
+              <Workspace connection={connection} logout={logout}>
+                <Fragment key={connection.baseUrl}>{children}</Fragment>
+              </Workspace>
+            </Provider>
+          </ConnectionScope>
+        </WorkspaceConnectionAccess>
+      </WorkspaceInventoriesProvider>
+    </HubSession>
   );
 }

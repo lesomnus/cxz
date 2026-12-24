@@ -192,6 +192,14 @@ async function fixture({
 }
 
 describe("Vite against a real HTTP gateway", () => {
+  it("says that the token is how to sign in here, before anybody has", async () => {
+    const f = await fixture();
+    const response = await fetch(`${f.url}/auth/methods`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ token: true, oidc: false });
+    expect(f.calls).toEqual([]);
+  });
+
   it("carries live RPC bytes locally, preserves gateway auth and releases the upstream on close", async () => {
     const f = await fixture({ streamRPC: true });
     const socket = new WebSocket(

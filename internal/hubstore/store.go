@@ -1,5 +1,5 @@
 // Package hubstore is what a multi-user hub remembers: who has signed in to
-// it. It is the gateway's own file, apart from the Manager's databases, because
+// it, and the nodes they attached. It is the gateway's own file, apart from the Manager's databases, because
 // the Manager has one owner and knows nothing of the people a hub in front of
 // it serves.
 //
@@ -52,6 +52,26 @@ var migrations = [][]string{
 			date_last_seen DATETIME NOT NULL,
 			UNIQUE (issuer, subject)
 		)`,
+	},
+	{
+		// credential_hash is absent until the node has joined.
+		`CREATE TABLE nodes (
+			id TEXT PRIMARY KEY,
+			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			name TEXT NOT NULL,
+			credential_hash TEXT UNIQUE,
+			date_created DATETIME NOT NULL,
+			date_joined DATETIME,
+			date_last_attached DATETIME,
+			UNIQUE (owner, name)
+		)`,
+		`CREATE TABLE join_tokens (
+			hash TEXT PRIMARY KEY,
+			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+			date_expires DATETIME NOT NULL,
+			date_redeemed DATETIME
+		)`,
+		`CREATE INDEX join_tokens_node ON join_tokens(node)`,
 	},
 }
 

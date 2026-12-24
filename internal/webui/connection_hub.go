@@ -8,18 +8,43 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"log"
+	"maps"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/hubstore"
 )
+
+// connectionStateHeader says, on an answer this gateway makes itself because it
+// could not reach a connection's gateway, which of two situations that is. The
+// browser cannot read it out of a status: a 502 or 503 may equally be the
+// remote's own answer. A response the remote gave never carries it.
+const connectionStateHeader = "Cxz-Connection-State"
+
+const (
+	// connectionDetached is an attached connection whose gateway is not dialed
+	// in. That gateway dials again by itself, so asking again later is enough.
+	connectionDetached = "detached"
+	// connectionUnreachable is a gateway that was asked and did not answer.
+	connectionUnreachable = "unreachable"
+)
+
+// detachedRetryAfter is the Retry-After, in seconds, for a detached
+// connection. A gateway that lost its hub dials again at once and
+// then backs off from about a second.
+const detachedRetryAfter = "2"
 
 // hub fronts other gateways. The browser talks to this origin only, and each
 // remote installation's session -- its gateway's HttpOnly cookie -- is kept
@@ -31,7 +56,17 @@ import (
 // gateway's own session cookie goes upstream, and the upstream's `Set-Cookie`
 // is taken here instead of being passed on.
 type hub struct {
+	// remotes are the connections of the configuration, by name. They are what
+	// they were at startup.
 	remotes map[string]*remote
+	// nodes are the ones people registered, by id. They come and go.
+	mu    sync.RWMutex
+	nodes map[uuid.UUID]*remote
+	// changing orders what is done to the nodes in the store with the same done
+	// here, so that the two hold the same ones.
+	changing sync.Mutex
+	// store says whose an attach credential is, nil without an [Identity].
+	store *hubstore.Store
 }
 
 type remote struct {
@@ -44,12 +79,28 @@ type remote struct {
 	// else here differs between the two.
 	slot *attach.Slot
 
+	// owner is whose node this is, and joined whether it has ever joined; a
+	// connection of the configuration has neither. attaching orders attaching
+	// with taking the credential away.
+	owner     uuid.UUID
+	created   time.Time
+	joined    atomic.Bool
+	attaching sync.Mutex
+
 	mu     sync.Mutex
 	cookie string
 }
 
-func newHub(remotes []connectioncatalog.Remote, prefix func(*remote) string) (*hub, error) {
-	h := &hub{remotes: map[string]*remote{}}
+// key tells one remote from every other of this hub, whoever's they are.
+func (r *remote) key() string {
+	if r.Node {
+		return r.ID.String()
+	}
+	return r.Name
+}
+
+func newHub(remotes []connectioncatalog.Remote, prefix func(connectioncatalog.Remote) string) (*hub, error) {
+	h := &hub{remotes: map[string]*remote{}, nodes: map[uuid.UUID]*remote{}}
 	for _, r := range remotes {
 		if r.Name == "" {
 			continue
@@ -57,73 +108,85 @@ func newHub(remotes []connectioncatalog.Remote, prefix func(*remote) string) (*h
 		if _, exists := h.remotes[r.Name]; exists {
 			continue
 		}
-		entry := &remote{Remote: r, client: hubClient()}
-		if r.Attach {
-			if r.Origin != "" {
-				return nil, fmt.Errorf("connection %s: an attached connection dials in and has no origin", r.Name)
-			}
-			// The remote serves this connection as trusted, whatever it is
-			// called; the name only has to be a valid authority.
-			entry.target = &url.URL{Scheme: "http", Host: r.Name}
-			entry.slot = &attach.Slot{}
-			entry.client.Transport = entry.slot
-		} else {
-			target, err := url.Parse(r.Origin)
-			if err != nil || target.Scheme == "" || target.Host == "" || target.Path != "" {
-				return nil, fmt.Errorf("connection %s: origin must be scheme://host[:port] without a path", r.Name)
-			}
-			entry.target = target
-		}
-		target := entry.target
-		entry.proxy = &httputil.ReverseProxy{
-			Rewrite: func(p *httputil.ProxyRequest) {
-				p.Out.URL.Scheme = target.Scheme
-				p.Out.URL.Host = target.Host
-				p.Out.Host = target.Host
-				// The remote checks the exact origin it serves, and this is a
-				// request it is answering, not one the browser made to it. An
-				// attached remote checks no origin: the connection is the
-				// credential.
-				if r.Attach {
-					p.Out.Header.Del("Origin")
-				} else {
-					p.Out.Header.Set("Origin", r.Origin)
-				}
-				// The browser's cookie is this gateway's, and means nothing
-				// upstream. The remote's own session is what goes.
-				p.Out.Header.Del("Cookie")
-				p.Out.Header.Del("Authorization")
-				if cookie := entry.session(); cookie != "" {
-					p.Out.Header.Set("Cookie", cookie)
-				}
-			},
-			ModifyResponse: func(res *http.Response) error {
-				if set := res.Header.Values("Set-Cookie"); len(set) > 0 {
-					entry.take(set)
-					res.Header.Del("Set-Cookie")
-				}
-				// A redirect upstream points at a path without the connection
-				// prefix, and following it would leave the connection.
-				if location := res.Header.Get("Location"); strings.HasPrefix(location, "/") {
-					res.Header.Set("Location", prefix(entry)+location)
-				}
-				return nil
-			},
-			ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-				if r.Context().Err() != nil {
-					return
-				}
-				entry.unreachable(w, err)
-			},
-			// A call may be a long-lived stream and a body may be a large file.
-			FlushInterval: -1,
-		}
-		if entry.slot != nil {
-			entry.proxy.Transport = entry.slot
+		entry, err := newRemote(r, prefix(r))
+		if err != nil {
+			return nil, err
 		}
 		h.remotes[r.Name] = entry
 	}
 	return h, nil
+}
+
+// newRemote prepares one connection. prefix is the path it is reached under.
+func newRemote(r connectioncatalog.Remote, prefix string) (*remote, error) {
+	entry := &remote{Remote: r, client: hubClient()}
+	if r.Attach {
+		if r.Origin != "" {
+			return nil, fmt.Errorf("connection %s: an attached connection dials in and has no origin", r.Name)
+		}
+		// The remote serves this connection as trusted, whatever it is
+		// called; the name only has to be a valid authority.
+		entry.target = &url.URL{Scheme: "http", Host: r.Name}
+		entry.slot = &attach.Slot{}
+		entry.client.Transport = entry.slot
+	} else {
+		target, err := url.Parse(r.Origin)
+		if err != nil || target.Scheme == "" || target.Host == "" || target.Path != "" {
+			return nil, fmt.Errorf("connection %s: origin must be scheme://host[:port] without a path", r.Name)
+		}
+		entry.target = target
+	}
+	target := entry.target
+	entry.proxy = &httputil.ReverseProxy{
+		Rewrite: func(p *httputil.ProxyRequest) {
+			p.Out.URL.Scheme = target.Scheme
+			p.Out.URL.Host = target.Host
+			p.Out.Host = target.Host
+			// The remote checks the exact origin it serves, and this is a
+			// request it is answering, not one the browser made to it. An
+			// attached remote checks no origin: the connection is the
+			// credential.
+			if r.Attach {
+				p.Out.Header.Del("Origin")
+			} else {
+				p.Out.Header.Set("Origin", r.Origin)
+			}
+			// The browser's cookie is this gateway's, and means nothing
+			// upstream. The remote's own session is what goes.
+			p.Out.Header.Del("Cookie")
+			p.Out.Header.Del("Authorization")
+			if cookie := entry.session(); cookie != "" {
+				p.Out.Header.Set("Cookie", cookie)
+			}
+		},
+		ModifyResponse: func(res *http.Response) error {
+			if set := res.Header.Values("Set-Cookie"); len(set) > 0 {
+				entry.take(set)
+				res.Header.Del("Set-Cookie")
+			}
+			// Whether a connection was reached is this gateway's to say. A
+			// remote that is itself a hub says it of its own connections.
+			res.Header.Del(connectionStateHeader)
+			// A redirect upstream points at a path without the connection
+			// prefix, and following it would leave the connection.
+			if location := res.Header.Get("Location"); strings.HasPrefix(location, "/") {
+				res.Header.Set("Location", prefix+location)
+			}
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if r.Context().Err() != nil {
+				return
+			}
+			entry.unreachable(w, err)
+		},
+		// A call may be a long-lived stream and a body may be a large file.
+		FlushInterval: -1,
+	}
+	if entry.slot != nil {
+		entry.proxy.Transport = entry.slot
+	}
+	return entry, nil
 }
 
 func (h *hub) find(name string) *remote {
@@ -138,6 +201,9 @@ func (h *hub) find(name string) *remote {
 func (h *hub) attachable() bool {
 	if h == nil {
 		return false
+	}
+	if h.store != nil {
+		return true
 	}
 	for _, r := range h.remotes {
 		if r.slot != nil {
@@ -167,6 +233,16 @@ func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
 			found = entry
 		}
 	}
+	// Looked up whether or not one was found above, for the same reason.
+	if h.store != nil {
+		node, err := h.store.NodeByCredential(r.Context(), presented)
+		if err != nil && !errors.Is(err, hubstore.ErrNoNode) {
+			log.Printf("cxz web: %v", err)
+		}
+		if err == nil && found == nil {
+			found = h.node(node.ID)
+		}
+	}
 	if found == nil {
 		http.Error(w, "unknown attach credential", http.StatusUnauthorized)
 		return
@@ -175,31 +251,56 @@ func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	if err = found.slot.Attach(conn); err != nil {
-		log.Printf("cxz web: connection %s: attach: %v", found.Name, err)
+	if found.Node {
+		err = found.attachNode(r.Context(), h.store, presented, conn)
+	} else {
+		err = found.slot.Attach(conn)
+	}
+	if err != nil {
+		log.Printf("cxz web: connection %s: attach: %v", found.key(), err)
 		return
 	}
-	log.Printf("cxz web: connection %s attached from %s", found.Name, r.RemoteAddr)
+	log.Printf("cxz web: connection %s attached from %s", found.key(), r.RemoteAddr)
 }
 
 func (h *hub) close() {
 	if h == nil {
 		return
 	}
-	for _, r := range h.remotes {
-		if r.slot != nil {
-			r.slot.Close()
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for _, all := range []iter.Seq[*remote]{maps.Values(h.remotes), maps.Values(h.nodes)} {
+		for r := range all {
+			if r.slot != nil {
+				r.slot.Close()
+			}
 		}
 	}
 }
+
+// ServeHTTP answers a request scoped to this connection.
+func (r *remote) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	if r.detached() {
+		r.unreachable(w, attach.ErrNotAttached)
+		return
+	}
+	r.proxy.ServeHTTP(w, req)
+}
+
+// detached reports a connection that cannot be reached until its gateway dials
+// in. There is nothing to send a request over, so none is attempted.
+func (r *remote) detached() bool { return r.slot != nil && !r.slot.Attached() }
 
 // unreachable says why a remote did not answer. Not being attached is a state
 // the connection is in, not a failure of this gateway, and it is said so.
 func (r *remote) unreachable(w http.ResponseWriter, err error) {
 	if errors.Is(err, attach.ErrNotAttached) {
+		w.Header().Set(connectionStateHeader, connectionDetached)
+		w.Header().Set("Retry-After", detachedRetryAfter)
 		http.Error(w, "cxz connection "+r.Name+" is not attached", http.StatusServiceUnavailable)
 		return
 	}
+	w.Header().Set(connectionStateHeader, connectionUnreachable)
 	http.Error(w, "cxz connection "+r.Name+" is unreachable", http.StatusBadGateway)
 }
 
@@ -237,6 +338,10 @@ func (r *remote) forget() {
 // into the asking user's own partition of it.
 func (r *remote) signIn(w http.ResponseWriter, partition func(string) string) {
 	w.Header().Set("Cache-Control", "no-store")
+	if r.detached() {
+		r.unreachable(w, attach.ErrNotAttached)
+		return
+	}
 	status, header, err := r.ask(http.MethodGet, "/auth/status", nil, r.session())
 	if err != nil {
 		r.unreachable(w, err)
