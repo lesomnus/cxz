@@ -360,8 +360,8 @@ not issue certificates or install them into any trust store.
 
 A gateway nothing can reach attaches to a hub by dialing out (`hub` in the web
 settings, or `--hub`). It honours `HTTPS_PROXY` and `NO_PROXY`, upper or lower
-case, from the gateway process's environment; `HTTP_PROXY` applies only to an
-`http` hub origin. The proxy is an `http://` or `https://` URL, optionally with
+case, from the gateway process's environment, and `cxz web join` from its own.
+`HTTP_PROXY` applies only to an `http` hub origin. The proxy is an `http://` or `https://` URL, optionally with
 `user:password@`, and must allow `CONNECT` to the hub. SOCKS proxies are
 refused rather than bypassed. As with other Go programs, a loopback hub is
 always dialed directly. The hub's `ca_file` does not apply to an `https://`
@@ -511,8 +511,10 @@ dials the hub, so it needs no address the hub can reach.
 
    `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
    configuration, which it creates if there is none. A hub with a private
-   certificate needs `--hub-ca-file`. Like the attachment itself, `join` connects
-   to the hub directly and ignores `HTTPS_PROXY`.
+   certificate needs `--hub-ca-file`. `join` reaches the hub as the attachment
+   does, [through a forward proxy](#attaching-to-a-hub-through-a-forward-proxy)
+   if its shell has `HTTPS_PROXY`. `cxz web up` does not pass that on to the
+   gateway it creates, so a machine that can join may still not attach.
 
 3. The hub's page says when the node is attached, and **Open** goes to it. It is
    one of your connections from then on, also at

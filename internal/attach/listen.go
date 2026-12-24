@@ -39,33 +39,9 @@ type Target struct {
 func (t Target) Dial(ctx context.Context) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	host := t.Origin.Host
-	if t.Origin.Port() == "" {
-		port := "443"
-		if t.Origin.Scheme == "http" {
-			port = "80"
-		}
-		host = net.JoinHostPort(t.Origin.Hostname(), port)
-	}
-	conn, err := t.reach(ctx, host)
+	conn, err := t.open(ctx)
 	if err != nil {
 		return nil, err
-	}
-	if t.Origin.Scheme == "https" {
-		cfg := &tls.Config{}
-		if t.TLS != nil {
-			cfg = t.TLS.Clone()
-		}
-		cfg.ServerName = t.Origin.Hostname()
-		// An Upgrade is an HTTP/1.1 exchange. Offering h2 would let the hub
-		// choose it, and an HTTP/2 connection cannot be handed over.
-		cfg.NextProtos = []string{"http/1.1"}
-		tc := tls.Client(conn, cfg)
-		if err = tc.HandshakeContext(ctx); err != nil {
-			conn.Close()
-			return nil, err
-		}
-		conn = tc
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(deadline)
@@ -98,6 +74,39 @@ func (t Target) Dial(ctx context.Context) (net.Conn, error) {
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return hidden(conn, br), nil
+}
+
+// open connects to the hub, ready for an HTTP/1.1 request to its origin.
+func (t Target) open(ctx context.Context) (net.Conn, error) {
+	host := t.Origin.Host
+	if t.Origin.Port() == "" {
+		port := "443"
+		if t.Origin.Scheme == "http" {
+			port = "80"
+		}
+		host = net.JoinHostPort(t.Origin.Hostname(), port)
+	}
+	conn, err := t.reach(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	if t.Origin.Scheme == "https" {
+		cfg := &tls.Config{}
+		if t.TLS != nil {
+			cfg = t.TLS.Clone()
+		}
+		cfg.ServerName = t.Origin.Hostname()
+		// An Upgrade is an HTTP/1.1 exchange. Offering h2 would let the hub
+		// choose it, and an HTTP/2 connection cannot be handed over.
+		cfg.NextProtos = []string{"http/1.1"}
+		tc := tls.Client(conn, cfg)
+		if err = tc.HandshakeContext(ctx); err != nil {
+			conn.Close()
+			return nil, err
+		}
+		conn = tc
+	}
+	return conn, nil
 }
 
 // hidden returns conn with any bytes already buffered from it put back in
