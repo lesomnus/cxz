@@ -303,6 +303,11 @@ as a component, and has not been tried on a cluster. An overlay would need:
 One gateway writes that directory at a time, which the Deployment's single
 replica and `Recreate` strategy already ensure.
 
+The other way round, a gateway on a cluster can attach to such a hub with
+`deploy/kubernetes/components/attach`. `cxz web join --print` gets the credential
+for its Secret; see
+[attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).
+
 ## Building images
 
 cxz does not run an image builder or a registry, but it uses yours. Name both

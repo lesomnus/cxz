@@ -1,8 +1,9 @@
 # A hub of several people
 
-Status: phase 1 (identity) is implemented on the server. There is no browser UI
-for it yet, so a person can sign in only by opening `/auth/oidc/login`
-themselves. Phases 2 and 3 are outlined here and not built.
+Status: phases 1 (identity) and 2 (nodes) are implemented on the server. There is
+no browser UI for either yet, so a person can sign in only by opening
+`/auth/oidc/login` themselves, and manage nodes only with HTTP requests. Phase 3
+is outlined here and not built.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -83,7 +84,9 @@ it does not answer, `/auth/oidc/login` is a 503 and the rest of the hub works.
 | UI files, `/auth/*` | yes | yes | yes |
 | The hub's own installation | 401 | 403 | yes |
 | A connection in the configuration | 401 | 403 | yes |
-| `ConnectionService/List` | the hub, as `hub` | the hub, as `hub` | the hub as `origin`, and its connections |
+| Their own node | 401 | yes | yes |
+| Somebody else's node | 401 | 403 | 403 |
+| `ConnectionService/List` | the hub, as `hub` | the hub, as `hub`, and their nodes | the hub as `origin`, its connections, and their nodes |
 
 `transport: "hub"` says: an origin to sign in at, not an installation you can
 use. A document navigation under `/c/` that a user may not follow is answered
@@ -117,24 +120,92 @@ do not read each other's cache.
 
 ## Phase 2: nodes
 
-- A `nodes` table in `hub.db`: a UUID, an owner, a name that is unique per
-  owner, and the hash of the credential the node attaches with.
-- A signed-in user makes a join token: random, short-lived and good once. The
-  node exchanges it for a bearer credential, which the hub keeps only as a
-  hash. The node then attaches as a gateway does today (`internal/attach`).
-- A node is addressed by its UUID. Names are per owner, so `/c/@name` can only
-  be resolved for a known user, while `scopeConnection` resolves handles before
-  the session is read. Resolving a name has to happen after it.
-- `members.catalog` and `hub.remotes` are fixed at startup and read without a
-  lock. Nodes come and go while the hub runs, so both become one registry behind
-  a lock.
-- `authorize` answers for the owner. Nothing else in routing or in the list
-  decides, so a node appears in both by that one change.
-- Removing a node or its owner's access must also end streams already open.
+A node is a gateway somebody attached to the hub. It has an owner, a UUID, a
+name, and a credential of which the hub keeps the hash.
 
-**An attached node trusts its hub completely.** It serves whatever arrives over
-the connection it opened as its owner, so the hub's routing is the only thing
-between one person and another's node.
+### Joining
+
+1. The owner makes a node on the hub and gets a join token: 32 random bytes,
+   good once and for 15 minutes.
+2. `cxz web join` on the node's machine exchanges it at `POST /attach/join` for
+   the attach credential, another 32 random bytes.
+3. The gateway attaches with that credential as any attached gateway does
+   (`internal/attach`). The hub looks its hash up to know which node it is.
+
+The exchange is one transaction, so of several redeeming one token exactly one
+gets a credential. Whatever is wrong with a token, the answer is the same 401.
+Ten of those in a minute from one address get 429 until the minute is over,
+apart from the count for access tokens.
+
+Joining again is how a credential is rotated and how a lost one is replaced. A
+new join token ends the one before it. Redeeming it replaces the credential and
+drops the live attachment. Until then the old one keeps working, so asking for a
+token by mistake disconnects nobody.
+
+### Managing them
+
+JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*`.
+
+| Route | Answer |
+| --- | --- |
+| `GET /hub/nodes` | 200 `{"nodes": [...]}`, the caller's |
+| `GET /hub/nodes?all=true` | everybody's, each with `owner` (`id`, `email`); 403 unless an administrator |
+| `POST /hub/nodes` `{"name": "..."}` | 201, the node with `join_token` and `expires` |
+| `POST /hub/nodes/ID/join-token` | 200 `{"join_token", "expires"}`; the owner only |
+| `DELETE /hub/nodes/ID` | 204; the owner or an administrator |
+
+A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
+`date_last_attached` once there are any. `state` is `pending` until it first
+joins, then `attached` or `detached`. Errors are plain text: 400 for a name that
+cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
+that does not exist or is somebody else's.
+
+### Decisions
+
+- **A bearer credential, not a certificate.** It is what attaching already uses,
+  and TLS already proves the hub. A certificate would need an authority, renewal
+  and revocation on the hub to say what one row in a table says.
+- **A plain SHA-256 at rest.** The secrets are random, so there is nothing for a
+  slow hash to slow down.
+- **An administrator cannot open other people's nodes.** They can list and remove
+  them, which running a hub needs. Being let into every machine is not part of
+  that. It is a rule of the hub's routing, and not a protection from whoever
+  runs the hub; see [security](../security.md#several-people-on-one-web-gateway).
+- **Addressed by id, named per owner.** Two people may both have a `box`.
+  `/c/@box/` is looked for among the asker's own.
+- **Foreign is the same as absent**: 404 when managing, and 403 with the same
+  words under `/c/`. An administrator, who can list every node, gets 403 for
+  another's join token instead.
+- **JSON, not a proto service.** The Manager's API is unaware of people, and
+  these routes belong to the hub's sign-in. That can change when a second client
+  needs them.
+
+### Routing
+
+Without an `identity` block handles resolve as before, against the
+configuration (`scopeConnection`). With one, `browserAuth.scopeMember` reads the
+session first and resolves against that user's catalogue. A handle outside it
+stays on the path and is refused as an unknown one. This also changed phase 1's
+answer to an administrator for a connection that does not exist, from the file
+server's 404 to that same 403.
+
+The connections of the configuration are fixed at startup. Nodes are in a map
+beside them, behind a lock, loaded from `hub.db` and changed with it.
+
+Taking a credential away happens in the store first, and the attachment is
+dropped second. Attaching checks the credential again under the lock that
+dropping takes, so a gateway that is just attaching cannot slip in between.
+Streams through a dropped attachment end with it.
+
+### Limits
+
+- A node cannot be renamed. Remove it and make it again.
+- A name is checked against the configuration when the node is made. If the hub
+  or one of its connections is given that name later, the configured one wins
+  for whoever may reach both, and the node is missing from their list and
+  routing. It stays in `/hub/nodes`, where it can be removed.
+- Refusing somebody at sign-in does not remove their nodes. An administrator
+  does.
 
 ## Phase 3: browser
 
@@ -151,4 +222,5 @@ Two facts this phase starts from:
 What it adds:
 
 - Sign-in rendered from `/auth/methods`, on a list whose only row is `hub`.
-- Add, name and remove nodes; show who is signed in.
+- Add nodes, showing the `cxz web join` command with the token that is told once;
+  rotate and remove them; show their state and who is signed in.

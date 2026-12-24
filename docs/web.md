@@ -412,8 +412,9 @@ themselves, with an OpenID Connect provider:
 ```
 
 The server side of this is implemented; the browser UI is not. Until it is, open
-`/auth/oidc/login` by hand to sign in, and expect somebody who is not an
-administrator to find nothing to use. [The plan](plans/hub.md) has the phases.
+`/auth/oidc/login` by hand to sign in. Somebody who is not an administrator
+reaches only the [nodes](#attaching-your-own-machine-to-a-hub) they attached.
+[The plan](plans/hub.md) has the phases.
 
 - Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
   client with the authorization code flow.
@@ -438,6 +439,53 @@ administrator to find nothing to use. [The plan](plans/hub.md) has the phases.
 These settings are read from the file only; there are no flags for them. On
 Kubernetes the gateway takes them another way; see
 [Kubernetes](kubernetes.md#several-people-on-one-gateway).
+
+### Attaching your own machine to a hub
+
+On a hub that people sign in to, each person can attach the gateways of their own
+machines. Such a node is listed for and opened by its owner only. The machine
+dials the hub, so it needs no address the hub can reach.
+
+1. Make the node on the hub. There is no UI for it yet; signed in, run this in
+   the browser's console on the hub's page:
+
+   ```js
+   await (await fetch('/hub/nodes', {method: 'POST', body: JSON.stringify({name: 'box'})})).json()
+   ```
+
+   A name is 1–40 lowercase letters, digits or hyphens, and not one of yours or
+   of the hub's connections already. The answer has a `join_token`. It is shown
+   once, works once, and expires after 15 minutes.
+
+2. On the machine, which has a Manager installed, paste the token when asked:
+
+   ```sh
+   cxz web join https://cxz.example.vpn:7350
+   cxz web up
+   ```
+
+   `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
+   configuration, which it creates if there is none. A hub with a private
+   certificate needs `--hub-ca-file`. Like the attachment itself, `join` connects
+   to the hub directly and ignores `HTTPS_PROXY`.
+
+3. The node is at `https://cxz.example.vpn:7350/c/@box/`.
+
+For a gateway on Kubernetes, `cxz web join --print` on any machine writes only
+the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
+
+- **Rotate** the credential, or replace a lost one, with
+  `POST /hub/nodes/ID/join-token` and the same two commands. The old credential
+  stops working, and its connection ends, when the new token is used.
+- **Remove** a node with `DELETE /hub/nodes/ID`. Its connection and open streams
+  end at once and it cannot come back. The machine's gateway keeps trying until
+  `hub` is taken out of its configuration.
+- `GET /hub/nodes` lists yours, with their ids and whether they are attached. An
+  administrator sees everybody's with `?all=true` and can remove them, but
+  cannot open them.
+
+Attaching hands the hub this machine's installation. Read
+[what that means](security.md#several-people-on-one-web-gateway) first.
 
 `cxz self-update` on the Manager host refreshes a running installed web container
 after the Manager, using the same image. `cxz use VERSION`, `cxz use @edge` and
@@ -548,8 +596,10 @@ With an [`identity`](#several-people-on-one-gateway) a session belongs to a user
 - An administrator has that same installation-owner capability, over the hub's
   own installation and every connection in its configuration.
 - Anybody else is refused both, on every route and not only in the list. They
-  reach the UI's files and their own session, and nothing more until nodes of
-  their own exist. There are still no per-project ACLs.
+  reach the UI's files, their own session and their own nodes. There are still
+  no per-project ACLs.
+- A node is its owner's only. An administrator can list and remove it, not open
+  it.
 - Everything that reaches a connection needs a session.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's
   routing is the only barrier between people whose gateways attach to one hub.
