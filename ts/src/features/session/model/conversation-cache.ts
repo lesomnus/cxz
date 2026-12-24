@@ -6,6 +6,7 @@ import { SessionHistory, type HistoryPage } from "./session-history";
 import { alive, STREAM_STALL_MS } from "#src/shared/api/stream-deadline.ts";
 import { mergeEvents, pendingAfter } from "./journal";
 import { mergeMetadata } from "./session-metadata";
+import { isPermissionMode } from "./session-permission";
 import { advanceTurn, snapshotTurn, type TurnProgress } from "./turn-progress";
 import type { ConversationLoad } from "../conversation/conversation-loading";
 import type { TranscriptViewport } from "../conversation/virtual-messages";
@@ -28,6 +29,8 @@ export type ConversationSnapshot = {
   executionState: string;
   turn: TurnProgress;
   queued: string;
+  /** The saved policy; empty until a run has recorded one. */
+  permissionMode: string;
 };
 const empty = (): ConversationSnapshot => ({
   events: [],
@@ -39,6 +42,7 @@ const empty = (): ConversationSnapshot => ({
   executionState: "",
   turn: { runId: "", active: false },
   queued: "",
+  permissionMode: "",
 });
 export const eventBytes = (e: SessionEvent) => {
   const tool = e.toolSummary,
@@ -339,6 +343,7 @@ export class CachedConversation {
     if (e.kind === "state") patch.executionState = e.text;
     if (e.kind === "queued") patch.queued = e.text;
     if (e.kind === "input" && this.state.queued === e.text) patch.queued = "";
+    if (isPermissionMode(e)) patch.permissionMode = e.text;
     this.cursor = e.seq > this.cursor ? e.seq : this.cursor;
     if (this.cursor > this.latestSeq.current)
       this.latestSeq.current = this.cursor;
@@ -461,6 +466,9 @@ export class CachedConversation {
       let queued = catalogBehind
         ? this.state.queued
         : (session.status?.queued ?? "");
+      let permissionMode = catalogBehind
+        ? this.state.permissionMode
+        : (session.status?.permissionMode ?? "");
       // Get is a catalog snapshot and may trail the journal. Settle native
       // control events before exposing pending requests, rather than briefly
       // opening historical approvals while Events catches up. Transcript rows
@@ -483,6 +491,7 @@ export class CachedConversation {
           if (e.kind === "state") executionState = e.text;
           if (e.kind === "queued") queued = e.text;
           if (e.kind === "input" && e.text === queued) queued = "";
+          if (isPermissionMode(e)) permissionMode = e.text;
         }
         const next = page.events.at(-1)?.seq ?? after;
         if (next <= after) break;
@@ -512,6 +521,7 @@ export class CachedConversation {
         executionState,
         turn,
         queued,
+        permissionMode,
         loading: undefined,
         status: "Live",
       });

@@ -32,6 +32,9 @@ authentication store, search index, or memory library.
   account forks into another account. It needs the updated Manager and project
   runtime; the WASM sandbox has no accounts and does not simulate it. See
   [accounts](accounts.md#changing-a-sessions-account).
+  **Permissions** in the same menu shows the session's saved approval policy and
+  changes it between Ask and Full control, like the TUI's `/permission`. See
+  [permission modes](approvals.md#permission-modes).
 - **Accounts**: register isolated Codex or Claude authentication profiles and log
   in to a central Codex account. Claude credentials belong to each session.
   The panel shows agent logo, display name and alias. Its add button opens a
@@ -92,7 +95,6 @@ card or force a scroll jump.
 
 ## Remaining TUI-only interfaces
 
-- Permission-policy selection.
 - An installation-wide default model. The web's is kept in each browser.
 - Docker/devcontainer, MCP and skills registration, history retention and version
   maintenance settings.

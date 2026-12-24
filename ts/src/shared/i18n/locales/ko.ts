@@ -316,6 +316,25 @@ export const messages = {
   "Run ID": "실행 ID",
   "Provider session ID": "에이전트 세션 ID",
   "Permission mode": "권한 모드",
+  "Permissions: {mode}": "권한: {mode}",
+  Ask: "직접 확인",
+  "Full control": "모두 허용",
+  "Allow full control": "모두 허용하기",
+  "Saved mode: {mode}": "저장된 모드: {mode}",
+  "You allow or deny each request": "요청마다 직접 허용하거나 거절합니다",
+  "Requests are approved automatically": "요청을 자동으로 승인합니다",
+  "The permission mode change was not confirmed.":
+    "권한 모드가 바뀌었는지 확인하지 못했습니다.",
+  "Could not confirm the change. The session keeps its saved mode; check it before retrying.":
+    "변경을 확인하지 못했습니다. 세션은 저장된 모드를 그대로 씁니다. 다시 시도하기 전에 저장된 모드를 확인하세요.",
+  "Applies to this session only. The policy is saved with the session and stays in force while every client is closed.":
+    "이 세션에만 적용됩니다. 정책은 세션과 함께 저장되며, 모든 클라이언트를 닫아도 계속 적용됩니다.",
+  "The permission mode can only be changed while the session is running. Start or resume it first.":
+    "권한 모드는 세션이 실행 중일 때만 바꿀 수 있습니다. 먼저 세션을 시작하거나 재개하세요.",
+  "Tool, command, file and permission requests are approved without asking you, including any that are waiting now. A decision already sent cannot be taken back.":
+    "도구, 명령, 파일, 권한 요청을 묻지 않고 승인합니다. 지금 기다리는 요청도 포함됩니다. 이미 보낸 결정은 되돌릴 수 없습니다.",
+  "Questions and unknown request types always need a person, in either mode. The agent's own sandbox settings do not change.":
+    "질문과 알 수 없는 종류의 요청은 어느 모드에서든 항상 사람이 답해야 합니다. 에이전트 자체의 샌드박스 설정은 바뀌지 않습니다.",
   "Last event": "마지막 이벤트",
   "Pending approvals": "대기 중인 승인",
   "Remaining usage": "남은 사용량",

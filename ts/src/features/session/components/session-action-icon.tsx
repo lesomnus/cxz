@@ -10,6 +10,7 @@ export function SessionActionIcon({
     | "fork"
     | "erase"
     | "details"
+    | "permission"
     | "terminal"
     | "upload"
     | "folder";
