@@ -315,7 +315,31 @@ func (r *remote) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		r.unreachable(w, attach.ErrNotAttached)
 		return
 	}
+	answerWhileSent(w, req)
 	r.proxy.ServeHTTP(w, req)
+}
+
+// drainedBody is how much of a request nobody read net/http reads by itself to
+// keep an HTTP/1.1 connection in use. With more left it closes the connection.
+const drainedBody = 256 << 10
+
+// answerWhileSent lets a request be proxied whose answer starts before all of
+// it was sent on, as when a remote answers without reading it. An HTTP/1.1
+// server otherwise closes the request's body once the answer starts, and a
+// Transport still sending that body takes the whole call for failed and drops
+// the answer it was already giving.
+func answerWhileSent(w http.ResponseWriter, r *http.Request) {
+	// HTTP/2 always works this way, and there a Connection header would end
+	// more than this request.
+	if r.ProtoMajor != 1 || http.NewResponseController(w).EnableFullDuplex() != nil {
+		return
+	}
+	// The server does not say any more that it is going to close a connection
+	// for what is left of the body, and the client would send its next request
+	// on it.
+	if r.ContentLength < 0 || r.ContentLength > drainedBody {
+		w.Header().Set("Connection", "close")
+	}
 }
 
 // detached reports a connection that cannot be reached until its gateway dials
