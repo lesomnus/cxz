@@ -10,26 +10,33 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // How long one project runtime has to list its sessions in a sweep. Projects
 // are asked at once, so this is also about how long a sweep can take.
 var sessionSweepTimeout = 5 * time.Second
 
-// How long a running but unresponsive runtime keeps its sessions' last known
-// states. A loaded host makes a runtime miss a deadline for a while; that is
-// not its sessions stopping, and reporting it as such hides them from any view
-// that leaves out stopped sessions. A runtime silent for longer than this is
-// treated as gone.
+// How long a runtime that could not be asked keeps its sessions' last known
+// states. A loaded host makes a runtime miss a deadline, or Docker fail to say
+// where it is, for a while; that is not its sessions stopping, and reporting it
+// as such hides them from any view that leaves out stopped sessions. A runtime
+// silent for longer than this is treated as gone.
 var slowRuntimeGrace = 5 * time.Minute
+
+// runtimeAbsentError marks a failure to reach a runtime that is an observation:
+// its container or pod was looked for and is not there, or is not running.
+// Every other failure means only that the runtime could not be asked.
+type runtimeAbsentError struct{ err error }
+
+func (e *runtimeAbsentError) Error() string { return e.err.Error() }
+func (e *runtimeAbsentError) Unwrap() error { return e.err }
 
 type sweepAnswer struct {
 	project *Project
-	// slow: the container runs but its runtime missed the deadline.
-	slow bool
-	err  error
+	// unanswered is why the runtime did not list its sessions, if it did not.
+	unanswered error
+	// err fails the whole sweep.
+	err error
 }
 
 // Sessions asks every project runtime for its sessions, all at once.
@@ -53,6 +60,9 @@ func (m *Manager) Sessions(ctx context.Context) (*api.SessionList, error) {
 	if m.slowSince == nil {
 		m.slowSince = map[string]time.Time{}
 	}
+	if m.runtimeGone == nil {
+		m.runtimeGone = map[string]bool{}
+	}
 	now := time.Now()
 	out := &api.SessionList{}
 	for _, a := range answers {
@@ -60,17 +70,9 @@ func (m *Manager) Sessions(ctx context.Context) (*api.SessionList, error) {
 			return nil, a.err
 		}
 		p := a.project
-		if !a.slow {
-			delete(m.slowSince, p.ID)
-		} else {
-			since, seen := m.slowSince[p.ID]
-			if !seen {
-				since = now
-				m.slowSince[p.ID] = now
-			}
-			if now.Sub(since) >= slowRuntimeGrace {
-				interrupt(p)
-			}
+		m.noteSweep(p, a.unanswered, now)
+		if m.runtimeGone[p.ID] {
+			interrupt(p)
 		}
 		out.Sessions = append(out.Sessions, p.Sessions...)
 	}
@@ -82,6 +84,38 @@ func (m *Manager) Sessions(ctx context.Context) (*api.SessionList, error) {
 		}
 	}
 	return out, nil
+}
+
+// noteSweep decides whether a project's runtime is gone, from how it answered
+// this sweep and the ones before. Clients sweep often, so it logs changes
+// rather than every failure. The caller holds mu.
+func (m *Manager) noteSweep(p *Project, unanswered error, now time.Time) {
+	if unanswered == nil {
+		delete(m.slowSince, p.ID)
+		delete(m.runtimeGone, p.ID)
+		return
+	}
+	var absent *runtimeAbsentError
+	if errors.As(unanswered, &absent) {
+		delete(m.slowSince, p.ID)
+		if !m.runtimeGone[p.ID] {
+			fmt.Fprintf(os.Stderr, "project %s: no runtime is running; reporting its sessions as interrupted: %v\n", p.ID, unanswered)
+		}
+		m.runtimeGone[p.ID] = true
+		return
+	}
+	// A runtime already known to be gone stays gone: failing to look again is
+	// no reason to report its sessions as running.
+	since, seen := m.slowSince[p.ID]
+	if !seen {
+		since = now
+		m.slowSince[p.ID] = now
+		fmt.Fprintf(os.Stderr, "project %s: could not list the runtime's sessions; keeping their last known states for up to %s: %v\n", p.ID, slowRuntimeGrace, unanswered)
+	}
+	if !m.runtimeGone[p.ID] && now.Sub(since) >= slowRuntimeGrace {
+		fmt.Fprintf(os.Stderr, "project %s: runtime did not answer for %s; reporting its sessions as interrupted: %v\n", p.ID, now.Sub(since).Round(time.Second), unanswered)
+		m.runtimeGone[p.ID] = true
+	}
 }
 
 // sweepProject refreshes one project's sessions from its runtime. A project
@@ -110,16 +144,9 @@ func (m *Manager) sweepProject(ctx context.Context, p *Project) sweepAnswer {
 		if c != nil {
 			c.Close()
 		}
-		// client found the container running, so a deadline here is a runtime
-		// that is slow, not one that is gone.
-		if e != nil && ctx.Err() == nil && (errors.Is(e, context.DeadlineExceeded) || status.Code(e) == codes.DeadlineExceeded) {
-			fmt.Fprintf(os.Stderr, "project %s: runtime did not list its sessions within %s; keeping their last known states\n", p.ID, sessionSweepTimeout)
-			return sweepAnswer{project: p, slow: true}
-		}
 	}
 	if e != nil {
-		interrupt(p)
-		return sweepAnswer{project: p}
+		return sweepAnswer{project: p, unanswered: e}
 	}
 	for _, s := range list.Sessions {
 		s.ProjectId = p.ID
@@ -137,7 +164,7 @@ func (m *Manager) sweepProject(ctx context.Context, p *Project) sweepAnswer {
 	return sweepAnswer{project: p}
 }
 
-// interrupt reports what an unreachable runtime's sessions are: not running.
+// interrupt reports what a gone runtime's sessions are: not running.
 func interrupt(p *Project) {
 	for _, s := range p.Sessions {
 		if s.State != "stopped" && s.State != "failed" {
