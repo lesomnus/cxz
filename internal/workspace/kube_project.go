@@ -5,7 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"math/big"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -74,7 +78,18 @@ func decodeKubeProject(data []byte) (*KubeProject, error) {
 	if err := decoder.Decode(k); err != nil {
 		return nil, err
 	}
-	return k, notAFile(k.Image)
+	// A project is saved without its empty maps, so an empty one has always
+	// meant the installation's. Say so from the start.
+	if len(k.Requests) == 0 {
+		k.Requests = nil
+	}
+	if len(k.Limits) == 0 {
+		k.Limits = nil
+	}
+	if err := notAFile(k.Image); err != nil {
+		return nil, err
+	}
+	return k, validResources(k.Requests, k.Limits)
 }
 
 // devcontainerInstead are devcontainer properties a pod can express, under
@@ -139,4 +154,104 @@ func notAFile(image string) error {
 		return nil
 	}
 	return fmt.Errorf("%q is a file path, not an image: a Kubernetes project does not read a devcontainer configuration, Compose file or Dockerfile; name a prebuilt image instead, such as node:24, or give the project's settings as YAML or JSON", image)
+}
+
+// quantity is the syntax of a Kubernetes resource.Quantity.
+var quantity = regexp.MustCompile(`^([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+))(Ki|Mi|Gi|Ti|Pi|Ei|n|u|m|k|M|G|T|P|E|[eE][+-]?[0-9]{1,3})?$`)
+
+var quantityScale = map[string]*big.Rat{
+	"":  big.NewRat(1, 1),
+	"n": big.NewRat(1, 1e9), "u": big.NewRat(1, 1e6), "m": big.NewRat(1, 1e3),
+	"k": big.NewRat(1e3, 1), "M": big.NewRat(1e6, 1), "G": big.NewRat(1e9, 1),
+	"T": big.NewRat(1e12, 1), "P": big.NewRat(1e15, 1), "E": big.NewRat(1e18, 1),
+	"Ki": big.NewRat(1<<10, 1), "Mi": big.NewRat(1<<20, 1), "Gi": big.NewRat(1<<30, 1),
+	"Ti": big.NewRat(1<<40, 1), "Pi": big.NewRat(1<<50, 1), "Ei": big.NewRat(1<<60, 1),
+}
+
+// parseQuantity reads what the API server would, without carrying
+// k8s.io/apimachinery for it. It is stricter about what nobody means: a suffix
+// without a number and an exponent of four digits.
+func parseQuantity(s string) (*big.Rat, bool) {
+	m := quantity.FindStringSubmatch(s)
+	if m == nil {
+		return nil, false
+	}
+	number, suffix := m[1], m[2]
+	scale, named := quantityScale[suffix]
+	if !named {
+		number, scale = number+suffix, quantityScale[""]
+	}
+	v, ok := new(big.Rat).SetString(number)
+	if !ok {
+		return nil, false
+	}
+	return v.Mul(v, scale), true
+}
+
+// validResources is what the API server checks of a container's resources, so
+// that it is refused where it is written and not when a pod is made.
+func validResources(requests, limits map[string]string) error {
+	parsed := map[string]*big.Rat{}
+	for _, list := range []struct {
+		name   string
+		values map[string]string
+	}{{"requests", requests}, {"limits", limits}} {
+		for _, k := range slices.Sorted(maps.Keys(list.values)) {
+			name, s := list.name+"."+k, list.values[k]
+			v, ok := parseQuantity(s)
+			if !ok {
+				return fmt.Errorf("%s: %q is not a Kubernetes quantity, such as 500m or 2Gi; leave %s out to set none", name, s, k)
+			}
+			if v.Sign() < 0 {
+				return fmt.Errorf("%s: %q is negative", name, s)
+			}
+			parsed[name] = v
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(requests)) {
+		if limit := parsed["limits."+k]; limit != nil && parsed["requests."+k].Cmp(limit) > 0 {
+			return fmt.Errorf("requests.%s %s is more than limits.%s %s", k, requests[k], k, limits[k])
+		}
+	}
+	return nil
+}
+
+// kubeResourcesFit checks a new project's resources with what it inherits: a
+// limit of its own can be below the installation's request.
+func (m *Manager) kubeResourcesFit(k *KubeProject) error {
+	_, _, _, requests, limits := m.kubeProject(&Project{Kube: k})
+	err := validResources(requests, limits)
+	switch {
+	case err == nil:
+		return nil
+	case k.Requests == nil && k.Limits != nil:
+		return fmt.Errorf("%w; the requests are the installation's, so raise the limit or set the project's own requests", err)
+	case k.Limits == nil && k.Requests != nil:
+		return fmt.Errorf("%w; the limits are the installation's, so lower the request or set the project's own limits", err)
+	}
+	return err
+}
+
+// validPodResources checks the pod about to be made, its templates merged. The
+// installation's settings may have changed since the project was added.
+func validPodResources(pod map[string]any) error {
+	v, err := normalized(pod)
+	if err != nil {
+		return err
+	}
+	runtime := named(obj(v.(map[string]any), "spec")["containers"], "name", runtimeContainer)
+	resources := obj(runtime, "resources")
+	list := func(name string) map[string]string {
+		out := map[string]string{}
+		for k, v := range obj(resources, name) {
+			if v != nil { // a template may also write a number
+				out[k] = fmt.Sprint(v)
+			}
+		}
+		return out
+	}
+	if err = validResources(list("requests"), list("limits")); err != nil {
+		return fmt.Errorf("project resources: %w; they come from the project's settings, the installation's and pod templates", err)
+	}
+	return nil
 }

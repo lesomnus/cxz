@@ -37,6 +37,8 @@ type KubeSettings struct {
 	Storage      string `json:"storage"`
 	StorageClass string `json:"storage_class"`
 	// Requests and Limits are container resources, e.g. {"cpu": "1", "memory": "2Gi"}.
+	// What is not named is not set on the container; a value, 0 included, is
+	// passed on as written.
 	Requests map[string]string `json:"requests,omitempty"`
 	Limits   map[string]string `json:"limits,omitempty"`
 	// ToolsImage carries the cxz that is copied into each project; it is the
@@ -61,11 +63,13 @@ type KubeSettings struct {
 type KubeProject struct {
 	// Built is the image this project's last build pushed, by digest. It
 	// takes precedence over Image.
-	Built    string            `json:"built,omitempty"`
-	Build    *ProjectBuild     `json:"build,omitempty"`
-	Image    string            `json:"image,omitempty"`
-	User     string            `json:"user,omitempty"`
-	Storage  string            `json:"storage,omitempty"`
+	Built   string        `json:"built,omitempty"`
+	Build   *ProjectBuild `json:"build,omitempty"`
+	Image   string        `json:"image,omitempty"`
+	User    string        `json:"user,omitempty"`
+	Storage string        `json:"storage,omitempty"`
+	// Requests and Limits each replace the installation's whole map: what it
+	// names and the project does not is gone. Absent or empty inherits it.
 	Requests map[string]string `json:"requests,omitempty"`
 	Limits   map[string]string `json:"limits,omitempty"`
 	// PodTemplates follow the installation's; PodTemplate, a PodTemplate's
@@ -83,6 +87,9 @@ func loadKubeSettings() (KubeSettings, error) {
 	}
 	if _, err := time.ParseDuration(s.ReadyTimeout); err != nil {
 		return s, fmt.Errorf("CXZ_KUBERNETES ready_timeout: %w", err)
+	}
+	if err := validResources(s.Requests, s.Limits); err != nil {
+		return s, fmt.Errorf("CXZ_KUBERNETES %w", err)
 	}
 	switch s.RuntimeRollout {
 	case "":
@@ -216,6 +223,9 @@ func (m *Manager) kubeRegister(ctx context.Context, handle, config string) (*Pro
 			return nil, fmt.Errorf("expected /workspace, an existing project reference, or a Kubernetes project name")
 		}
 		name = handle
+	}
+	if err := m.kubeResourcesFit(k); err != nil {
+		return nil, fmt.Errorf("project settings: %w", err)
 	}
 	if err := validPodTemplate(k.PodTemplate); err != nil {
 		return nil, err
@@ -438,6 +448,9 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 		}
 		obj, err := applyPodTemplates(m.kubePodObject(p, spec, image, user, requests, limits), templates)
 		if err != nil {
+			return err
+		}
+		if err = validPodResources(obj); err != nil {
 			return err
 		}
 		if err = m.kube.Apply(ctx, m.kube.Path("pods", name), obj, nil); err != nil {

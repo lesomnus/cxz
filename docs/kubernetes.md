@@ -121,7 +121,8 @@ The `cxz-kubernetes` ConfigMap is how projects run:
   updated: `idle` replaces them once their sessions are idle, `manual` only
   reports them. See [Updates](#updates).
 - `requests` are what the scheduler places by; `limits` are the most a project
-  may use. Give requests for the usual load and limits for the peak.
+  may use. Give requests for the usual load and limits for the peak. See
+  [Resources](#resources).
 
 Restart the manager after changing it (`kubectl rollout restart
 deploy/cxz-manager`); projects take it on their next start.
@@ -143,6 +144,32 @@ sessions and terminals start there. Use a project alias or UUID to select a
 project, since this path is shared by every project. The API reports the
 container path in `status.remote_workspace`. Existing projects keep the
 workspace path saved with their sessions.
+
+### Resources
+
+`requests` and `limits` are maps from a resource to a Kubernetes quantity, such
+as `{"cpu": "500m", "memory": "2Gi"}`. Values are strings: quote whole numbers.
+
+| Written | Means |
+|---|---|
+| a project without `requests` (or `limits`), or with an empty map | the installation's map, whole |
+| a project with `requests` (or `limits`) | that map **instead of** the installation's, not merged with it: with `{"cpu": "500m", "memory": "1Gi"}` in the settings, a project's `requests: {cpu: "2"}` has no memory request. The two maps are independent, so its limits are still the installation's |
+| a resource in neither | not set on the container. cxz has no default of its own; Kubernetes takes a missing request from the limit, and a LimitRange in the namespace may fill either |
+| `"0"` | passed on as written. A request of 0 reserves nothing. A limit of 0 is less than any other request, so it is refused beside one; it is not the way to write "no limit" |
+| no limit | leave the resource out of `limits`. There is no word for it: `unlimited` is not a quantity. As an empty map inherits, a project cannot drop every limit an installation sets, only name others |
+
+A value that is not a quantity, a negative one, and a request above the limit
+for the same resource are refused when the project is added, with the values it
+inherits counted: a project limit below the installation's request has to come
+with a request of its own. In the installation's settings the same mistakes
+keep the manager from starting. The pod is checked again when it is created,
+after its [pod templates](#pod-templates), because the settings may have
+changed since.
+
+These settings are for Kubernetes only: a Docker installation ignores them. A
+Docker project's limits are whatever its devcontainer configuration gives the
+container, through `runArgs` or its Compose service, and there `--config` is
+the path of that configuration.
 
 ### Devcontainer settings
 
