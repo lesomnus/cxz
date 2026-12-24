@@ -42,6 +42,8 @@ func webServeFlags() flg.Flags {
 		// Written by the installer with the paths this container can see; see
 		// webconfig.WriteConnections.
 		stringFlag("connections-file", "Generated connections this gateway fronts", ""),
+		// Likewise; see webconfig.WriteIdentity.
+		stringFlag("identity-file", "Generated identity settings of a multi-user hub", ""),
 	)
 }
 
@@ -144,6 +146,10 @@ func webUp(ctx context.Context, c *xli.Command) error {
 	if err = installer.InstallWeb(ctx, stateFrom(ctx), cfg, c.ErrWriter); err != nil {
 		return err
 	}
+	if !cfg.TokenLoginEnabled() {
+		fmt.Fprintf(c.Writer, "Open %s and sign in with your identity provider\n", cfg.Origin)
+		return nil
+	}
 	fmt.Fprintf(c.Writer, "Open %s and sign in with the token in %s\n", cfg.Origin, cfg.TokenFile)
 	return nil
 }
@@ -220,6 +226,11 @@ func serveWeb(published bool) func(context.Context, *xli.Command) error {
 				return err
 			}
 			cfg.Connections = append(cfg.Connections, fronted...)
+		}
+		if path := flg.MustGet[string](c, "identity-file"); path != "" {
+			if cfg.Identity, err = webconfig.LoadIdentity(path); err != nil {
+				return err
+			}
 		}
 		config, err := cfg.Runtime()
 		if err != nil {

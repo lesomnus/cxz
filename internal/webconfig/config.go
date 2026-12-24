@@ -36,6 +36,9 @@ type Config struct {
 	// Hub is a gateway this one attaches to by dialing out, for when nothing
 	// can dial this one: it then appears there as a connection.
 	Hub *Hub `json:"hub,omitempty"`
+	// Identity is who may sign in to this gateway and what they reach, when
+	// that is more than its one owner.
+	Identity *Identity `json:"identity,omitempty"`
 }
 
 // Connection is another installation's gateway. The id is that installation's
@@ -97,6 +100,7 @@ func (c *Config) Resolve(base string) {
 	if c.Hub != nil {
 		paths = append(paths, &c.Hub.TokenFile, &c.Hub.CAFile)
 	}
+	paths = append(paths, c.Identity.paths()...)
 	for _, p := range paths {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(base, *p)
@@ -141,6 +145,9 @@ func (c Config) Runtime() (webui.Config, error) {
 	if v.Attach, err = c.Hub.target(); err != nil {
 		return v, err
 	}
+	if v.Identity, err = c.identity(); err != nil {
+		return v, err
+	}
 	if err = v.Validate(); err != nil {
 		return v, err
 	}
@@ -157,6 +164,20 @@ func (c Config) Runtime() (webui.Config, error) {
 	}
 	if c.Hub != nil {
 		paths = append(paths, c.Hub.TokenFile, c.Hub.CAFile)
+	}
+	if c.Identity != nil {
+		if c.Identity.OIDC != nil {
+			paths = append(paths, c.Identity.OIDC.ClientSecretFile)
+		}
+		// An installed gateway is given this directory whole and writable, so
+		// it must not be one that keeps anything else, such as this
+		// configuration's own.
+		for _, p := range paths {
+			if p != "" && Contains(c.Identity.StateDir, p) {
+				return v, fmt.Errorf("identity state_dir %s also holds %s; give the hub a directory of its own", c.Identity.StateDir, p)
+			}
+		}
+		paths = append(paths, c.Identity.StateDir)
 	}
 	for _, p := range paths {
 		if strings.ContainsAny(p, ",\n\r") {

@@ -18,6 +18,7 @@ import (
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/networkservices"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webconfig"
@@ -123,7 +124,7 @@ func findWeb(ctx context.Context, v transport.Installation) (dockerx.Container, 
 	return cs[0], true, nil
 }
 
-func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, connectionsFile string) ([]string, error) {
+func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, connectionsFile, identityFile string) ([]string, error) {
 	host, port, err := net.SplitHostPort(cfg.Listen)
 	if err != nil {
 		return nil, fmt.Errorf("web listen: %w", err)
@@ -145,8 +146,9 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	if host != "" {
 		publish = net.JoinHostPort(host, port) + ":7350"
 	}
-	// Host-owned 0600 keys need DAC_OVERRIDE for container root. All mounts and
-	// the root filesystem remain read-only; no other capabilities are granted.
+	// Host-owned 0600 keys need DAC_OVERRIDE for container root. The root
+	// filesystem and all mounts remain read-only, but for the state directory of
+	// a hub with identities; no other capabilities are granted.
 	args := []string{"run", "-d", "--name", v.Container + "-web", "--restart", "unless-stopped", "--label", "cxz.role=web", "--label", "cxz.owner=" + v.Owner, "--read-only", "--cap-drop=ALL", "--cap-add=DAC_OVERRIDE", "--security-opt=no-new-privileges", "--publish", publish, "--mount", "type=volume,source=" + v.StateVolume + ",target=/var/lib/cxz/run,volume-subpath=run,readonly"}
 	mounts := [][2]string{{cfg.TokenFile, "token"}}
 	if cfg.Certificate != "" {
@@ -174,9 +176,19 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 			args = append(args, "--mount", "type=bind,source="+h.CAFile+",target="+webconfig.HubCAPath+",readonly")
 		}
 	}
+	if i := cfg.Identity; i != nil {
+		args = append(args, "--mount", "type=bind,source="+i.StateDir+",target="+webconfig.IdentityStateDir)
+		if i.OIDC != nil {
+			args = append(args, "--mount", "type=bind,source="+i.OIDC.ClientSecretFile+",target="+webconfig.OIDCClientSecretPath+",readonly")
+		}
+		args = append(args, "--mount", "type=bind,source="+identityFile+",target="+webconfig.IdentityPath+",readonly")
+	}
 	args = append(args, v.Image, "--state", "/var/lib/cxz", "-x", "_web-serve", "--listen", "0.0.0.0:7350", "--origin", cfg.Origin, "--access-token-file", "/web/token")
 	if connectionsFile != "" {
 		args = append(args, "--connections-file", webconfig.ConnectionsPath)
+	}
+	if cfg.Identity != nil {
+		args = append(args, "--identity-file", webconfig.IdentityPath)
 	}
 	if cfg.ConnectionAlias != "" {
 		args = append(args, "--connection-alias", cfg.ConnectionAlias)
@@ -213,7 +225,20 @@ func replaceWeb(ctx context.Context, root string, v transport.Installation, cfg 
 	if err != nil {
 		return err
 	}
-	args, err := webArgs(v, cfg, dir, connections)
+	if cfg.Identity != nil {
+		if webconfig.Contains(cfg.Identity.StateDir, root) {
+			return fmt.Errorf("identity state_dir %s also holds this installation's state; give the hub a directory of its own", cfg.Identity.StateDir)
+		}
+		// Made here so that it exists to be mounted, and is the host user's.
+		if err = hubstore.Prepare(cfg.Identity.StateDir); err != nil {
+			return err
+		}
+	}
+	identity, err := webconfig.WriteIdentity(root, cfg.Identity)
+	if err != nil {
+		return err
+	}
+	args, err := webArgs(v, cfg, dir, connections, identity)
 	if err != nil {
 		return err
 	}

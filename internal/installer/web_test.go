@@ -42,7 +42,7 @@ func webFixture(t *testing.T) (transport.Installation, webconfig.Config, string)
 func TestWebContainerIsolation(t *testing.T) {
 	v, c, root := webFixture(t)
 	editorDir := filepath.Join(root, "configuration-editor")
-	args, err := webArgs(v, c, editorDir, "")
+	args, err := webArgs(v, c, editorDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,13 +62,13 @@ func TestWebContainerIsolation(t *testing.T) {
 		t.Fatalf("unexpected configuration editor mount: %s", joined)
 	}
 	c.Listen = "[::1]:7443"
-	args, err = webArgs(v, c, "", "")
+	args, err = webArgs(v, c, "", "", "")
 	if err != nil || !strings.Contains(strings.Join(args, " "), "[::1]:7443:7350") {
 		t.Fatalf("%v %v", args, err)
 	}
 	for _, bad := range []string{":0", ":65536", "localhost:7350", "7350"} {
 		c.Listen = bad
-		if _, err = webArgs(v, c, "", ""); err == nil {
+		if _, err = webArgs(v, c, "", "", ""); err == nil {
 			t.Fatalf("accepted %s", bad)
 		}
 	}
@@ -82,7 +82,7 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	v, c, _ := webFixture(t)
 	c.Certificate, c.Key = "", ""
 	c.Origin = "http://127.0.0.1:7350"
-	args, err := webArgs(v, c, "", "")
+	args, err := webArgs(v, c, "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	}
 	for _, exposed := range []string{"0.0.0.0:7350", "192.0.2.10:7350", ":7350"} {
 		c.Listen = exposed
-		if _, err = webArgs(v, c, "", ""); err == nil {
+		if _, err = webArgs(v, c, "", "", ""); err == nil {
 			t.Fatalf("published plaintext on %s", exposed)
 		}
 	}
@@ -225,7 +225,7 @@ func TestWebContainerReceivesTheConnectionsItFronts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, err := webArgs(v, c, "", generated)
+	args, err := webArgs(v, c, "", generated, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestWebContainerReceivesTheConnectionsItFronts(t *testing.T) {
 	if generated, err = webconfig.WriteConnections(root, nil); err != nil || generated != "" {
 		t.Fatalf("%q %v", generated, err)
 	}
-	if args, err = webArgs(v, c, "", generated); err != nil {
+	if args, err = webArgs(v, c, "", generated, ""); err != nil {
 		t.Fatal(err)
 	}
 	if joined = strings.Join(args, " "); strings.Contains(joined, "connections") {
@@ -281,7 +281,7 @@ func TestWebContainerReceivesItsHub(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.Hub = &webconfig.Hub{Origin: "https://cxz.example", TokenFile: token}
-	args, err := webArgs(v, c, "", "")
+	args, err := webArgs(v, c, "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,5 +296,105 @@ func TestWebContainerReceivesItsHub(t *testing.T) {
 	}
 	if strings.Contains(joined, "hub-ca") {
 		t.Fatalf("a CA was passed without one configured: %s", joined)
+	}
+}
+
+// The one thing an installed gateway may write is the hub's own directory. The
+// provider's secret is mounted like the token, and the settings it reads name
+// where both landed.
+func TestWebContainerReceivesItsIdentity(t *testing.T) {
+	v, c, root := webFixture(t)
+	secret := filepath.Join(root, "oidc-secret")
+	if err := os.WriteFile(secret, []byte("provider-secret"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Admins: []string{"alice@example.com"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret}}
+	generated, err := webconfig.WriteIdentity(root, c.Identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	args, err := webArgs(v, c, "", "", generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writable := 0
+	for i, arg := range args {
+		if arg != "--mount" || strings.HasSuffix(args[i+1], ",readonly") {
+			continue
+		}
+		writable++
+		if want := "type=bind,source=" + c.Identity.StateDir + ",target=/web/hub"; args[i+1] != want {
+			t.Fatalf("writable mount %s, want %s", args[i+1], want)
+		}
+	}
+	joined := strings.Join(args, " ")
+	if writable != 1 || !strings.Contains(joined, "--read-only") {
+		t.Fatalf("%d writable mounts: %s", writable, joined)
+	}
+	for _, want := range []string{
+		"source=" + secret + ",target=/web/oidc-client-secret,readonly",
+		"source=" + generated + ",target=/web/identity.json,readonly",
+		"--identity-file /web/identity.json",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing %q in %s", want, joined)
+		}
+	}
+	read, err := webconfig.LoadIdentity(generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.Issuer != "https://login.example" || read.Admins[0] != "alice@example.com" {
+		t.Fatalf("%+v %+v", read, read.OIDC)
+	}
+	if c.Identity.StateDir != filepath.Join(root, "hub") || c.Identity.OIDC.ClientSecretFile != secret {
+		t.Fatal("the host's own settings were rewritten")
+	}
+	body, _ := os.ReadFile(generated)
+	if strings.Contains(string(body), root) || strings.Contains(string(body), "provider-secret") {
+		t.Fatalf("the generated file leaks a secret or a host path: %s", body)
+	}
+
+	c.Identity = nil
+	if generated, err = webconfig.WriteIdentity(root, nil); err != nil || generated != "" {
+		t.Fatalf("%q %v", generated, err)
+	}
+	if _, err = os.Stat(filepath.Join(root, "web-identity.json")); !os.IsNotExist(err) {
+		t.Fatal("previous identity settings were left behind", err)
+	}
+	if args, err = webArgs(v, c, "", "", ""); err != nil || strings.Contains(strings.Join(args, " "), "identity") {
+		t.Fatalf("%v %v", args, err)
+	}
+}
+
+// Replacing the gateway prepares the directory it will write to, before the
+// one that is running is touched.
+func TestWebReplacementPreparesTheHubsDirectory(t *testing.T) {
+	for _, tc := range []struct {
+		name, dir string
+		ok        bool
+	}{{"its own", "hub", true}, {"the installation's", ".", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			v, c, root := webFixture(t)
+			log := fakeWebDocker(t, root)
+			c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, tc.dir)}
+			err := replaceWeb(t.Context(), root, v, c, io.Discard)
+			calls, _ := os.ReadFile(log)
+			if !tc.ok {
+				if err == nil || strings.Contains(string(calls), "stop ") {
+					t.Fatalf("%v %s", err, calls)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info, err := os.Stat(filepath.Join(root, "hub", "hub.db")); err != nil || info.Mode().Perm() != 0600 {
+				t.Fatal(info, err)
+			}
+			if !strings.Contains(string(calls), "target=/web/hub ") {
+				t.Fatalf("%s", calls)
+			}
+		})
 	}
 }
