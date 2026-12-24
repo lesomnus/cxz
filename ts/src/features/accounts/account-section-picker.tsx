@@ -5,7 +5,7 @@ import type { Session } from "#gen/cxz/session_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { DateTime, RelativeTime } from "#src/shared/components/date-time.tsx";
-import { sessionsForAccount } from "./account-data";
+import { accountOption, sessionsForAccount } from "./account-data";
 import { useAccountQuota } from "./use-account-quota";
 import styles from "./account-section-picker.module.css";
 
@@ -43,9 +43,7 @@ export function AccountSectionPicker({
               ]
             : []),
           ...accounts.map((account) => ({
-            value: account.alias,
-            label: account.name || account.alias,
-            description: account.alias,
+            ...accountOption(account),
             icon: <AgentBrand agent={account.agent} />,
             trailing: (
               <AccountUsage

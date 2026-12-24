@@ -303,6 +303,9 @@ func (m *model) accountNotice() string {
 		return "No registered accounts. Run cxz account add codex NAME, then cxz account login NAME."
 	}
 	a := m.accounts[m.accountIndex]
+	if a.GetRetired() {
+		return "Account: " + a.GetAlias() + " · retired (Tab changes)"
+	}
 	return "Account: " + a.GetAlias() + " · " + a.GetAgent() + " · " + a.GetAuthBackend() + " (Tab changes; Enter creates)"
 }
 func (m *model) loadAccounts() tea.Cmd {
@@ -2367,6 +2370,11 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, nil
 				}
 				a := m.accounts[m.accountIndex]
+				if a.GetRetired() {
+					m.input.SetValue(text)
+					m.notice = m.accountNotice()
+					return m, nil
+				}
 				kind, account := a.GetAgent(), a.GetAlias()
 				m.creating = false
 				m.input.Placeholder = "message"

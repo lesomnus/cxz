@@ -31,6 +31,7 @@ import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { AnchoredMenu } from "#src/shared/components/anchored-menu.tsx";
 import { listAccounts, sessionsForAccount } from "./account-data";
 import { useAccountQuota } from "./use-account-quota";
+import { t } from "#src/shared/i18n/i18n.ts";
 import styles from "./sidebar-accounts.module.css";
 import { sidebarPopupGap } from "#src/shared/navigation/sidebar-popup.ts";
 
@@ -276,7 +277,10 @@ function AccountItem({
       }
     >
       <MenuIcon icon={<AgentBrand agent={account.agent} />} />
-      <MenuItemLabel>{account.name || account.alias}</MenuItemLabel>
+      <MenuItemLabel>
+        {account.name || account.alias}
+        {account.retired && ` · ${t("Retired")}`}
+      </MenuItemLabel>
       <span
         className={styles.remaining}
         aria-label={
