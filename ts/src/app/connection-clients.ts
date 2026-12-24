@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Account } from "#gen/cxz/account_pb";
 import { listAccounts } from "#src/features/accounts/account-data.ts";
 import {
@@ -11,7 +17,12 @@ import {
   probeOutcome,
   type ConnectionProblem,
 } from "#src/shared/api/connection-state.ts";
-import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
+import {
+  isHub,
+  reconcileConnections,
+  type RoutableConnection,
+} from "#src/shared/api/routable-connections.ts";
+import { hubUser, type HubUser } from "#src/shared/api/hub.ts";
 import { recordClientError } from "#src/shared/logs/client-logs.ts";
 import { DetachedProbes } from "./detached-probes";
 import type { ConnectionInventory } from "./workspace-connections";
@@ -24,6 +35,8 @@ type Clients = {
   pending: ReadonlySet<string>;
   unavailable: ReadonlyMap<string, ConnectionProblem>;
   auth: "checking" | "required" | "ready" | "failed";
+  /** Who is signed in, on a hub of several people. */
+  user?: HubUser;
 };
 
 function initial(entries: readonly RoutableConnection[]): Clients {
@@ -47,38 +60,62 @@ async function status(baseUrl: string, signal: AbortSignal) {
 
 export function useConnectionClients(
   entries: readonly RoutableConnection[],
+  /** Where the browser signs in, which may be a hub and no connection itself. */
   gateway: RoutableConnection | undefined,
+  refreshConnections: () => Promise<void>,
 ) {
   const [state, setState] = useState(() => initial(entries));
   const [authVersion, setAuthVersion] = useState(0);
   const retryCheck =
     useRef<(handle: string) => Promise<void> | undefined>(undefined);
+  const reconcile =
+    useRef<(next: readonly RoutableConnection[]) => void>(undefined);
+  const latest = useRef({ entries, gateway, refreshConnections });
+  latest.current = { entries, gateway, refreshConnections };
+  // A list asked for again comes as new objects. Only another place to sign in
+  // starts everything over.
+  const authority =
+    gateway &&
+    JSON.stringify([
+      gateway.handle,
+      gateway.id,
+      gateway.baseUrl,
+      gateway.entry?.transport,
+    ]);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    let current = latest.current.entries;
+    const { gateway } = latest.current;
+    let established = !gateway;
+    let wasSignedOut = false;
     const clients = new Map<string, Connection>();
     const refreshAccounts = new Map<string, () => void>();
-    const subscriptions: (() => void)[] = [];
+    const subscriptions = new Map<string, () => void>();
     const unavailable = new Map<string, ConnectionProblem>();
-    const probing = new Set<string>();
+    const probing = new Set<RoutableConnection>();
     // Counts lost sign-ins. An answer to a question asked before the last one
     // is about a session that no longer exists.
     let losses = 0;
     const detached = new DetachedProbes((handle) => {
-      const target = entries.find((entry) => entry.handle === handle);
+      const target = current.find((entry) => entry.handle === handle);
       if (target) void check(target);
     });
     const resume = () => detached.resume();
-    setState(initial(entries));
+    setState(initial(current));
 
+    function release(handle: string) {
+      detached.stop(handle);
+      subscriptions.get(handle)?.();
+      subscriptions.delete(handle);
+      clients.get(handle)?.dispose();
+      clients.delete(handle);
+      refreshAccounts.delete(handle);
+      unavailable.delete(handle);
+    }
     function drop() {
-      detached.dispose();
-      for (const stop of subscriptions.splice(0)) stop();
-      for (const client of clients.values()) client.dispose();
-      clients.clear();
-      refreshAccounts.clear();
-      unavailable.clear();
+      for (const { handle } of current) release(handle);
     }
 
     // Every connection is reached with the one session the browser has with
@@ -86,8 +123,10 @@ export function useConnectionClients(
     // next update would put the workspace back over the sign-in form.
     function signedOut() {
       losses++;
+      established = false;
+      wasSignedOut = true;
       drop();
-      setState({ ...initial(entries), auth: "required" });
+      setState({ ...initial(current), auth: "required" });
     }
 
     function register(target: RoutableConnection, response: Response) {
@@ -120,55 +159,75 @@ export function useConnectionClients(
           };
         });
       };
-      subscriptions.push(client.inventory.subscribe(publish));
+      subscriptions.set(handle, client.inventory.subscribe(publish));
       publish();
 
-      if (entries.length > 1) {
-        const update = () => {
-          void client.reads
-            .read(
-              ACCOUNT_LIST_KEY,
-              ACCOUNT_INFO_TTL,
-              (signal) => listAccounts(client, signal),
-              signal,
-            )
-            .then(updateAccounts, () => {
-              if (!accounts) updateAccounts([]);
-            });
-        };
-        const updateAccounts = (next: readonly Account[]) => {
-          if (
-            signal.aborted ||
-            clients.get(handle) !== client ||
-            accounts === next
+      const update = () => {
+        void client.reads
+          .read(
+            ACCOUNT_LIST_KEY,
+            ACCOUNT_INFO_TTL,
+            (signal) => listAccounts(client, signal),
+            signal,
           )
-            return;
-          accounts = next;
-          publish();
-        };
-        refreshAccounts.set(handle, update);
-        update();
-      }
+          .then(updateAccounts, () => {
+            if (!accounts) updateAccounts([]);
+          });
+      };
+      const updateAccounts = (next: readonly Account[]) => {
+        if (
+          signal.aborted ||
+          clients.get(handle) !== client ||
+          accounts === next
+        )
+          return;
+        accounts = next;
+        publish();
+      };
+      refreshAccounts.set(handle, update);
+      if (current.length > 1) update();
     }
 
+    const relevant = (target: RoutableConnection) =>
+      target === gateway || current.includes(target);
+
     async function check(target: RoutableConnection) {
-      if (probing.has(target.handle)) return;
-      probing.add(target.handle);
+      if (probing.has(target)) return;
+      probing.add(target);
       const asked = losses;
       let problem: ConnectionProblem = "failed";
       try {
         const response = await status(target.baseUrl, signal);
         signal.throwIfAborted();
-        if (asked !== losses) return;
+        if (asked !== losses || !relevant(target)) return;
         const outcome = probeOutcome(response);
         if (outcome === "signed-out") return signedOut();
-        if (outcome === "ready") return register(target, response);
+        if (outcome === "ready") {
+          if (target.handle === gateway?.handle) {
+            const user = await hubUser(response);
+            signal.throwIfAborted();
+            if (asked !== losses) return;
+            established = true;
+            setState((state) => ({
+              ...state,
+              user,
+              auth: isHub(gateway) ? "ready" : state.auth,
+            }));
+            // Somebody signed in elsewhere in this browser. The list is from
+            // before, and nobody's.
+            if (wasSignedOut)
+              void latest.current.refreshConnections().catch(() => {});
+            wasSignedOut = false;
+            if (isHub(gateway)) return;
+          }
+          return register(target, response);
+        }
         problem = outcome;
         if (problem === "detached")
           detached.wait(target.handle, response.headers.get("retry-after"));
         throw new Error(connectionProblemMessage(problem));
       } catch (error) {
-        if (signal.aborted || asked !== losses) return;
+        if (signal.aborted || asked !== losses || !relevant(target)) return;
         if (problem !== "detached") detached.stop(target.handle);
         // Being detached is a state the connection is in, not an error.
         if (
@@ -187,11 +246,11 @@ export function useConnectionClients(
             ...state,
             pending,
             unavailable: new Map(unavailable),
-            auth: target === gateway ? "failed" : state.auth,
+            auth: target.handle === gateway?.handle ? "failed" : state.auth,
           };
         });
       } finally {
-        probing.delete(target.handle);
+        probing.delete(target);
       }
     }
 
@@ -203,15 +262,15 @@ export function useConnectionClients(
       )
         return;
       lastRefresh = Date.now();
-      if (gateway && !clients.has(gateway.handle)) {
+      if (gateway && !established) {
         void start();
         return;
       }
-      for (const target of entries) {
+      for (const target of current) {
         const client = clients.get(target.handle);
         if (client) {
           client.inventory.refresh();
-          refreshAccounts.get(target.handle)?.();
+          if (current.length > 1) refreshAccounts.get(target.handle)?.();
           void client.projectBackend.load(true);
         } else void check(target);
       }
@@ -220,15 +279,45 @@ export function useConnectionClients(
     async function start() {
       if (gateway) {
         await check(gateway);
-        if (signal.aborted || !clients.has(gateway.handle)) return;
+        if (signal.aborted || !established) return;
       } else {
         setState((state) => ({ ...state, auth: "ready" }));
       }
-      for (const target of entries) if (target !== gateway) void check(target);
+      for (const target of current)
+        if (target.handle !== gateway?.handle) void check(target);
     }
 
+    reconcile.current = (next) => {
+      const { connections, added, removed } = reconcileConnections(
+        current,
+        next,
+      );
+      current = connections;
+      if (!added.length && !removed.length) return;
+      for (const { handle } of removed) release(handle);
+      setState((state) => {
+        const catalogs = new Map(state.catalogs);
+        const pending = new Set(state.pending);
+        for (const { handle } of removed) {
+          catalogs.delete(handle);
+          pending.delete(handle);
+        }
+        for (const { handle } of added) pending.add(handle);
+        return {
+          ...state,
+          catalogs,
+          pending,
+          unavailable: new Map(unavailable),
+        };
+      });
+      // Which connection an account is on is a question only among several.
+      if (current.length > 1)
+        for (const update of refreshAccounts.values()) update();
+      if (established) for (const target of added) void check(target);
+    };
+
     retryCheck.current = (handle) => {
-      const target = entries.find((entry) => entry.handle === handle);
+      const target = current.find((entry) => entry.handle === handle);
       return target && !clients.has(handle) ? check(target) : undefined;
     };
     void start();
@@ -237,20 +326,25 @@ export function useConnectionClients(
     document.addEventListener("visibilitychange", resume);
     return () => {
       retryCheck.current = undefined;
+      reconcile.current = undefined;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       document.removeEventListener("visibilitychange", resume);
       controller.abort();
       drop();
     };
-  }, [entries, gateway, authVersion]);
+  }, [authority, authVersion]);
+  // Before the paint, so a connection that just joined is never seen as one
+  // that failed.
+  useLayoutEffect(() => reconcile.current?.(entries), [entries]);
+  const recheckAuth = useCallback(() => {
+    setState(initial(latest.current.entries));
+    setAuthVersion((version) => version + 1);
+  }, []);
 
   return {
     ...state,
     retry: (handle: string) => retryCheck.current?.(handle),
-    recheckAuth: () => {
-      setState(initial(entries));
-      setAuthVersion((version) => version + 1);
-    },
+    recheckAuth,
   };
 }

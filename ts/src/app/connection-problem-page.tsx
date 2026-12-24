@@ -12,10 +12,13 @@ import { RouteLink } from "#src/shared/navigation/route-link.tsx";
 export function ConnectionProblemPage({
   handle,
   problem,
+  manage = false,
   retry,
 }: {
   handle?: string;
   problem: ConnectionProblem;
+  /** The person may have to do something about a node of theirs. */
+  manage?: boolean;
   retry: () => Promise<void> | undefined;
 }) {
   useLocale();
@@ -63,6 +66,11 @@ export function ConnectionProblemPage({
       <RouteLink to="/session" search={{}}>
         {t("Back to sessions")}
       </RouteLink>
+      {manage && (
+        <RouteLink to="/setting/connection" search={{}}>
+          {t("Manage nodes")}
+        </RouteLink>
+      )}
       <RouteLink to="/log">{t("Logs")}</RouteLink>
     </main>
   );

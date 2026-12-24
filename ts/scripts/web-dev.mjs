@@ -355,6 +355,18 @@ export function devGatewayPlugin(input) {
           sessions.forget(route.connection.name);
           return next();
         }
+        // This server signs in with token files. Of a hub of several people it
+        // emulates neither the provider nor users and their nodes.
+        if (
+          req.method === "GET" &&
+          route.path === "/auth/methods" &&
+          !route.hub
+        ) {
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ token: true, oidc: false }));
+          return;
+        }
         if (req.method !== "GET" || route.path !== "/auth/status")
           return next();
         void (route.hub

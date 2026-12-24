@@ -17,7 +17,11 @@ import {
   list as savedConnections,
 } from "#src/shared/api/connections.ts";
 import { ConnectionScope } from "#src/shared/navigation/resource-route.ts";
-import { WorkspaceConnectionAccess } from "#src/app/workspace-connections.ts";
+import { NodesSection } from "#src/features/hub/nodes-section.tsx";
+import {
+  HubSession,
+  WorkspaceConnectionAccess,
+} from "#src/app/workspace-connections.ts";
 import { connectionProblemMessage } from "#src/shared/api/connection-state.ts";
 import { useRouteConnections } from "#src/app/router.tsx";
 import { InstallationFileMenu } from "./installation-files";
@@ -40,6 +44,7 @@ export function ConnectionsSettings({
   const [error, setError] = useState("");
   const scope = useContext(ConnectionScope);
   const access = useContext(WorkspaceConnectionAccess);
+  const user = useContext(HubSession)?.user;
   const problemLabel = (item: ConnectionEntry) => {
     const problem =
       item.transport === "gateway"
@@ -200,6 +205,11 @@ export function ConnectionsSettings({
           </TableBody>
         </Table>
       </TableSection>
+      {user && (
+        <div className={styles.nodes}>
+          <NodesSection user={user} />
+        </div>
+      )}
     </section>
   );
 }

@@ -18,10 +18,12 @@ if (import.meta.env.DEV) {
   const dispose = installReactPerformanceBudget();
   import.meta.hot?.dispose(dispose);
 }
+const catalog = webConnectionCatalog(location.origin);
 const router = createWorkspaceRouter({
   shell: App,
   view: WorkspaceView,
-  loadConnections: webConnectionCatalog(location.origin),
+  loadConnections: catalog.load,
+  refreshConnections: catalog.refresh,
 });
 createRoot(document.getElementById("root")!, {
   onUncaughtError: (error) => recordClientError(error, "Uncaught React error"),

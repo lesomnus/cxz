@@ -27,3 +27,7 @@
 .target {
   display: block;
 }
+
+.nodes {
+  margin-top: calc(4 * var(--ui-space));
+}
