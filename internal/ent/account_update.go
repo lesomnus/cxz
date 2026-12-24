@@ -91,6 +91,26 @@ func (_u *AccountUpdate) ClearLoginIdentity() *AccountUpdate {
 	return _u
 }
 
+// SetRetired sets the "retired" field.
+func (_u *AccountUpdate) SetRetired(v bool) *AccountUpdate {
+	_u.mutation.SetRetired(v)
+	return _u
+}
+
+// SetNillableRetired sets the "retired" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableRetired(v *bool) *AccountUpdate {
+	if v != nil {
+		_u.SetRetired(*v)
+	}
+	return _u
+}
+
+// ClearRetired clears the value of the "retired" field.
+func (_u *AccountUpdate) ClearRetired() *AccountUpdate {
+	_u.mutation.ClearRetired()
+	return _u
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_u *AccountUpdate) SetDateUpdated(v time.Time) *AccountUpdate {
 	_u.mutation.SetDateUpdated(v)
@@ -199,6 +219,18 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.LoginIdentityCleared() {
 		_spec.ClearField(entaccount.FieldLoginIdentity, field.TypeString)
 	}
+	if _u.mutation.ProfileKeyCleared() {
+		_spec.ClearField(entaccount.FieldProfileKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.Retired(); ok {
+		_spec.SetField(entaccount.FieldRetired, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldRetired); ok {
+		_spec.SetField(entaccount.FieldRetired, field.TypeBool, e)
+	}
+	if _u.mutation.RetiredCleared() {
+		_spec.ClearField(entaccount.FieldRetired, field.TypeBool)
+	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, value)
 	}
@@ -298,6 +330,26 @@ func (_u *AccountUpdateOne) SetNillableLoginIdentity(v *string) *AccountUpdateOn
 // ClearLoginIdentity clears the value of the "login_identity" field.
 func (_u *AccountUpdateOne) ClearLoginIdentity() *AccountUpdateOne {
 	_u.mutation.ClearLoginIdentity()
+	return _u
+}
+
+// SetRetired sets the "retired" field.
+func (_u *AccountUpdateOne) SetRetired(v bool) *AccountUpdateOne {
+	_u.mutation.SetRetired(v)
+	return _u
+}
+
+// SetNillableRetired sets the "retired" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableRetired(v *bool) *AccountUpdateOne {
+	if v != nil {
+		_u.SetRetired(*v)
+	}
+	return _u
+}
+
+// ClearRetired clears the value of the "retired" field.
+func (_u *AccountUpdateOne) ClearRetired() *AccountUpdateOne {
+	_u.mutation.ClearRetired()
 	return _u
 }
 
@@ -438,6 +490,18 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if _u.mutation.LoginIdentityCleared() {
 		_spec.ClearField(entaccount.FieldLoginIdentity, field.TypeString)
+	}
+	if _u.mutation.ProfileKeyCleared() {
+		_spec.ClearField(entaccount.FieldProfileKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.Retired(); ok {
+		_spec.SetField(entaccount.FieldRetired, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldRetired); ok {
+		_spec.SetField(entaccount.FieldRetired, field.TypeBool, e)
+	}
+	if _u.mutation.RetiredCleared() {
+		_spec.ClearField(entaccount.FieldRetired, field.TypeBool)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, value)

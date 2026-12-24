@@ -55,6 +55,10 @@ func (s AccountServer) Status(ctx context.Context, ref *resource.AccountRef) (*r
 	if err != nil {
 		return nil, err
 	}
+	if account.GetRetired() {
+		// What is saved is still said; only the way to a new login is closed.
+		out.CanLogin, out.Message = false, "Account retired. Restore it to log in."
+	}
 	return authStatus(out), nil
 }
 
@@ -138,6 +142,11 @@ func (s AccountServer) LoginInfo(ctx context.Context, ref *resource.AccountRef) 
 	if err != nil {
 		return nil, err
 	}
+	// A central login runs in the Manager's container, out of reach of these
+	// handlers, and this answer is what tells a client how to run it.
+	if err := inUse(account); err != nil {
+		return nil, err
+	}
 	key, err := s.accountProfile(ctx, account)
 	if err != nil {
 		return nil, err
@@ -181,6 +190,11 @@ func (s AccountServer) Add(ctx context.Context, r *resource.AccountAddRequest) (
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
+	if r.HasProfileKey() {
+		if err := accounts.ValidateProfileKey(r.GetProfileKey()); err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+	}
 	name := r.GetName()
 	if name == "" {
 		name = r.GetAlias()
@@ -190,8 +204,12 @@ func (s AccountServer) Add(ctx context.Context, r *resource.AccountAddRequest) (
 	}
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
-	key, err := s.newAccountProfile(ctx, r.GetAlias())
-	if err != nil {
+	key := r.GetProfileKey()
+	if r.HasProfileKey() {
+		if a, err := s.keyedAccount(ctx, key, r.GetAgent(), backend.Info().ID); a != nil || err != nil {
+			return a, err
+		}
+	} else if key, err = s.newAccountProfile(ctx, r.GetAlias()); err != nil {
 		return nil, err
 	}
 	driver, tx, err := dialect.BeginTx(ctx, entsql.OpenDB(dialect.SQLite, s.shared.db))
@@ -212,7 +230,7 @@ func (s AccountServer) Add(ctx context.Context, r *resource.AccountAddRequest) (
 	// Carried at creation rather than patched after it, so there is no moment
 	// where the account exists unpinned and a login could claim it.
 	identity := r.GetLoginIdentity()
-	a, err := store.Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, key), Alias: r.GetAlias(), Name: name, Desc: r.GetDesc(), Agent: r.GetAgent(), AuthBackend: backend.Info().ID, LoginIdentity: &identity}.Build())
+	a, err := store.Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, key), Alias: r.GetAlias(), Name: name, Desc: r.GetDesc(), Agent: r.GetAgent(), AuthBackend: backend.Info().ID, LoginIdentity: &identity, ProfileKey: &key, Retired: ptr(r.GetRetired())}.Build())
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +292,7 @@ func (s Layer) ensureAccount(ctx context.Context, alias, agent, backend string, 
 	}
 	v, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: runtimeAccountRef(alias), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
 	if status.Code(err) == codes.NotFound {
-		_, err = s.Next().Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, alias), Alias: alias, Name: alias, Agent: agent, AuthBackend: backend, LoginIdentity: &identity}.Build())
+		_, err = s.Next().Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, alias), Alias: alias, Name: alias, Agent: agent, AuthBackend: backend, LoginIdentity: &identity, ProfileKey: &alias}.Build())
 		return err
 	}
 	if err != nil {

@@ -82,6 +82,8 @@ type AccountAddRequest struct {
 	xxx_hidden_Agent         string                 `protobuf:"bytes,8,opt,name=agent"`
 	xxx_hidden_AuthBackend   string                 `protobuf:"bytes,9,opt,name=auth_backend,json=authBackend"`
 	xxx_hidden_LoginIdentity *string                `protobuf:"bytes,10,opt,name=login_identity,json=loginIdentity"`
+	xxx_hidden_ProfileKey    *string                `protobuf:"bytes,11,opt,name=profile_key,json=profileKey"`
+	xxx_hidden_Retired       bool                   `protobuf:"varint,12,opt,name=retired"`
 	xxx_hidden_DateCreated   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	XXX_raceDetectHookData   protoimpl.RaceDetectHookData
 	XXX_presence             [1]uint32
@@ -166,6 +168,23 @@ func (x *AccountAddRequest) GetLoginIdentity() string {
 	return ""
 }
 
+func (x *AccountAddRequest) GetProfileKey() string {
+	if x != nil {
+		if x.xxx_hidden_ProfileKey != nil {
+			return *x.xxx_hidden_ProfileKey
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *AccountAddRequest) GetRetired() bool {
+	if x != nil {
+		return x.xxx_hidden_Retired
+	}
+	return false
+}
+
 func (x *AccountAddRequest) GetDateCreated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateCreated
@@ -178,7 +197,7 @@ func (x *AccountAddRequest) SetId(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 10)
 }
 
 func (x *AccountAddRequest) SetAlias(v string) {
@@ -203,7 +222,17 @@ func (x *AccountAddRequest) SetAuthBackend(v string) {
 
 func (x *AccountAddRequest) SetLoginIdentity(v string) {
 	x.xxx_hidden_LoginIdentity = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 10)
+}
+
+func (x *AccountAddRequest) SetProfileKey(v string) {
+	x.xxx_hidden_ProfileKey = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 10)
+}
+
+func (x *AccountAddRequest) SetRetired(v bool) {
+	x.xxx_hidden_Retired = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 10)
 }
 
 func (x *AccountAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
@@ -224,6 +253,20 @@ func (x *AccountAddRequest) HasLoginIdentity() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
 }
 
+func (x *AccountAddRequest) HasProfileKey() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
+}
+
+func (x *AccountAddRequest) HasRetired() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
+}
+
 func (x *AccountAddRequest) HasDateCreated() bool {
 	if x == nil {
 		return false
@@ -241,6 +284,16 @@ func (x *AccountAddRequest) ClearLoginIdentity() {
 	x.xxx_hidden_LoginIdentity = nil
 }
 
+func (x *AccountAddRequest) ClearProfileKey() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	x.xxx_hidden_ProfileKey = nil
+}
+
+func (x *AccountAddRequest) ClearRetired() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
+	x.xxx_hidden_Retired = false
+}
+
 func (x *AccountAddRequest) ClearDateCreated() {
 	x.xxx_hidden_DateCreated = nil
 }
@@ -255,6 +308,8 @@ type AccountAddRequest_builder struct {
 	Agent         string
 	AuthBackend   string
 	LoginIdentity *string
+	ProfileKey    *string
+	Retired       *bool
 	DateCreated   *timestamppb.Timestamp
 }
 
@@ -263,7 +318,7 @@ func (b0 AccountAddRequest_builder) Build() *AccountAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 10)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Alias = b.Alias
@@ -272,8 +327,16 @@ func (b0 AccountAddRequest_builder) Build() *AccountAddRequest {
 	x.xxx_hidden_Agent = b.Agent
 	x.xxx_hidden_AuthBackend = b.AuthBackend
 	if b.LoginIdentity != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 10)
 		x.xxx_hidden_LoginIdentity = b.LoginIdentity
+	}
+	if b.ProfileKey != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 10)
+		x.xxx_hidden_ProfileKey = b.ProfileKey
+	}
+	if b.Retired != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 10)
+		x.xxx_hidden_Retired = *b.Retired
 	}
 	x.xxx_hidden_DateCreated = b.DateCreated
 	return m0
@@ -547,6 +610,8 @@ type AccountSelect struct {
 	xxx_hidden_Agent         bool                   `protobuf:"varint,8,opt,name=agent"`
 	xxx_hidden_AuthBackend   bool                   `protobuf:"varint,9,opt,name=auth_backend,json=authBackend"`
 	xxx_hidden_LoginIdentity bool                   `protobuf:"varint,10,opt,name=login_identity,json=loginIdentity"`
+	xxx_hidden_ProfileKey    bool                   `protobuf:"varint,11,opt,name=profile_key,json=profileKey"`
+	xxx_hidden_Retired       bool                   `protobuf:"varint,12,opt,name=retired"`
 	xxx_hidden_DateUpdated   bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased    bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated   bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
@@ -630,6 +695,20 @@ func (x *AccountSelect) GetLoginIdentity() bool {
 	return false
 }
 
+func (x *AccountSelect) GetProfileKey() bool {
+	if x != nil {
+		return x.xxx_hidden_ProfileKey
+	}
+	return false
+}
+
+func (x *AccountSelect) GetRetired() bool {
+	if x != nil {
+		return x.xxx_hidden_Retired
+	}
+	return false
+}
+
 func (x *AccountSelect) GetDateUpdated() bool {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -653,52 +732,62 @@ func (x *AccountSelect) GetDateCreated() bool {
 
 func (x *AccountSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 12)
 }
 
 func (x *AccountSelect) SetAlias(v bool) {
 	x.xxx_hidden_Alias = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 12)
 }
 
 func (x *AccountSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 12)
 }
 
 func (x *AccountSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 12)
 }
 
 func (x *AccountSelect) SetAgent(v bool) {
 	x.xxx_hidden_Agent = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 12)
 }
 
 func (x *AccountSelect) SetAuthBackend(v bool) {
 	x.xxx_hidden_AuthBackend = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 12)
 }
 
 func (x *AccountSelect) SetLoginIdentity(v bool) {
 	x.xxx_hidden_LoginIdentity = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 12)
+}
+
+func (x *AccountSelect) SetProfileKey(v bool) {
+	x.xxx_hidden_ProfileKey = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 12)
+}
+
+func (x *AccountSelect) SetRetired(v bool) {
+	x.xxx_hidden_Retired = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 12)
 }
 
 func (x *AccountSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 12)
 }
 
 func (x *AccountSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 12)
 }
 
 func (x *AccountSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 10)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 12)
 }
 
 func (x *AccountSelect) HasAll() bool {
@@ -750,25 +839,39 @@ func (x *AccountSelect) HasLoginIdentity() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
 }
 
-func (x *AccountSelect) HasDateUpdated() bool {
+func (x *AccountSelect) HasProfileKey() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
 }
 
-func (x *AccountSelect) HasDateErased() bool {
+func (x *AccountSelect) HasRetired() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
 }
 
-func (x *AccountSelect) HasDateCreated() bool {
+func (x *AccountSelect) HasDateUpdated() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 9)
+}
+
+func (x *AccountSelect) HasDateErased() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 10)
+}
+
+func (x *AccountSelect) HasDateCreated() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 11)
 }
 
 func (x *AccountSelect) ClearAll() {
@@ -806,18 +909,28 @@ func (x *AccountSelect) ClearLoginIdentity() {
 	x.xxx_hidden_LoginIdentity = false
 }
 
-func (x *AccountSelect) ClearDateUpdated() {
+func (x *AccountSelect) ClearProfileKey() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	x.xxx_hidden_ProfileKey = false
+}
+
+func (x *AccountSelect) ClearRetired() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
+	x.xxx_hidden_Retired = false
+}
+
+func (x *AccountSelect) ClearDateUpdated() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 9)
 	x.xxx_hidden_DateUpdated = false
 }
 
 func (x *AccountSelect) ClearDateErased() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 10)
 	x.xxx_hidden_DateErased = false
 }
 
 func (x *AccountSelect) ClearDateCreated() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 9)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 11)
 	x.xxx_hidden_DateCreated = false
 }
 
@@ -831,6 +944,8 @@ type AccountSelect_builder struct {
 	Agent         *bool
 	AuthBackend   *bool
 	LoginIdentity *bool
+	ProfileKey    *bool
+	Retired       *bool
 	DateUpdated   *bool
 	DateErased    *bool
 	DateCreated   *bool
@@ -841,43 +956,51 @@ func (b0 AccountSelect_builder) Build() *AccountSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 12)
 		x.xxx_hidden_All = *b.All
 	}
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 12)
 		x.xxx_hidden_Alias = *b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 12)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 12)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	if b.Agent != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 12)
 		x.xxx_hidden_Agent = *b.Agent
 	}
 	if b.AuthBackend != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 12)
 		x.xxx_hidden_AuthBackend = *b.AuthBackend
 	}
 	if b.LoginIdentity != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 12)
 		x.xxx_hidden_LoginIdentity = *b.LoginIdentity
 	}
+	if b.ProfileKey != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 12)
+		x.xxx_hidden_ProfileKey = *b.ProfileKey
+	}
+	if b.Retired != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 12)
+		x.xxx_hidden_Retired = *b.Retired
+	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 12)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 12)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 10)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 12)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	return m0
@@ -890,6 +1013,7 @@ type AccountPatchRequest struct {
 	xxx_hidden_Name             *string                `protobuf:"bytes,10,opt,name=name"`
 	xxx_hidden_Desc             *string                `protobuf:"bytes,12,opt,name=desc"`
 	xxx_hidden_LoginIdentity    *string                `protobuf:"bytes,20,opt,name=login_identity,json=loginIdentity"`
+	xxx_hidden_Retired          bool                   `protobuf:"varint,24,opt,name=retired"`
 	xxx_hidden_DateUpdated      *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateUpdatedForce bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
 	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
@@ -970,6 +1094,13 @@ func (x *AccountPatchRequest) GetLoginIdentity() string {
 	return ""
 }
 
+func (x *AccountPatchRequest) GetRetired() bool {
+	if x != nil {
+		return x.xxx_hidden_Retired
+	}
+	return false
+}
+
 func (x *AccountPatchRequest) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -990,22 +1121,27 @@ func (x *AccountPatchRequest) SetRef(v *AccountRef) {
 
 func (x *AccountPatchRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
 }
 
 func (x *AccountPatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
 }
 
 func (x *AccountPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
 }
 
 func (x *AccountPatchRequest) SetLoginIdentity(v string) {
 	x.xxx_hidden_LoginIdentity = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+}
+
+func (x *AccountPatchRequest) SetRetired(v bool) {
+	x.xxx_hidden_Retired = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 8)
 }
 
 func (x *AccountPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -1014,7 +1150,7 @@ func (x *AccountPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *AccountPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 8)
 }
 
 func (x *AccountPatchRequest) HasRef() bool {
@@ -1052,6 +1188,13 @@ func (x *AccountPatchRequest) HasLoginIdentity() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
 }
 
+func (x *AccountPatchRequest) HasRetired() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
 func (x *AccountPatchRequest) HasDateUpdated() bool {
 	if x == nil {
 		return false
@@ -1063,7 +1206,7 @@ func (x *AccountPatchRequest) HasDateUpdatedForce() bool {
 	if x == nil {
 		return false
 	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
 }
 
 func (x *AccountPatchRequest) ClearRef() {
@@ -1090,12 +1233,17 @@ func (x *AccountPatchRequest) ClearLoginIdentity() {
 	x.xxx_hidden_LoginIdentity = nil
 }
 
+func (x *AccountPatchRequest) ClearRetired() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_Retired = false
+}
+
 func (x *AccountPatchRequest) ClearDateUpdated() {
 	x.xxx_hidden_DateUpdated = nil
 }
 
 func (x *AccountPatchRequest) ClearDateUpdatedForce() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
 	x.xxx_hidden_DateUpdatedForce = false
 }
 
@@ -1107,6 +1255,7 @@ type AccountPatchRequest_builder struct {
 	Name          *string
 	Desc          *string
 	LoginIdentity *string
+	Retired       *bool
 	// The version this update requires the stored date_updated to be.
 	// It is a precondition, not a write: the update applies only if the row
 	// still holds this value, and the server stamps the new version itself.
@@ -1129,24 +1278,28 @@ func (b0 AccountPatchRequest_builder) Build() *AccountPatchRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	if b.LoginIdentity != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
 		x.xxx_hidden_LoginIdentity = b.LoginIdentity
+	}
+	if b.Retired != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 8)
+		x.xxx_hidden_Retired = *b.Retired
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 8)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	return m0
@@ -2658,7 +2811,7 @@ var File_cxz_account_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x17cxz/account_svc.g.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xab\x02\n" +
+	"\x17cxz/account_svc.g.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xe6\x02\n" +
 	"\x11AccountAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
@@ -2667,7 +2820,10 @@ const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"\x05agent\x18\b \x01(\tB\x05\xaa\x01\x02\b\x02R\x05agent\x12(\n" +
 	"\fauth_backend\x18\t \x01(\tB\x05\xaa\x01\x02\b\x02R\vauthBackend\x12%\n" +
 	"\x0elogin_identity\x18\n" +
-	" \x01(\tR\rloginIdentity\x12=\n" +
+	" \x01(\tR\rloginIdentity\x12\x1f\n" +
+	"\vprofile_key\x18\v \x01(\tR\n" +
+	"profileKey\x12\x18\n" +
+	"\aretired\x18\f \x01(\bR\aretired\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"b\n" +
 	"\x11AccountGetRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.AccountRefR\x03ref\x12*\n" +
@@ -2676,7 +2832,7 @@ const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"AccountRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05aliasB\x05\n" +
-	"\x03key\"\xa6\x02\n" +
+	"\x03key\"\xe1\x02\n" +
 	"\rAccountSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\bR\x05alias\x12\x12\n" +
@@ -2685,18 +2841,22 @@ const file_cxz_account_svc_g_proto_rawDesc = "" +
 	"\x05agent\x18\b \x01(\bR\x05agent\x12!\n" +
 	"\fauth_backend\x18\t \x01(\bR\vauthBackend\x12%\n" +
 	"\x0elogin_identity\x18\n" +
-	" \x01(\bR\rloginIdentity\x12!\n" +
+	" \x01(\bR\rloginIdentity\x12\x1f\n" +
+	"\vprofile_key\x18\v \x01(\bR\n" +
+	"profileKey\x12\x18\n" +
+	"\aretired\x18\f \x01(\bR\aretired\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
-	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\x8a\x02\n" +
+	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xa4\x02\n" +
 	"\x13AccountPatchRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.AccountRefR\x03ref\x12\x14\n" +
 	"\x05alias\x18\b \x01(\tR\x05alias\x12\x12\n" +
 	"\x04name\x18\n" +
 	" \x01(\tR\x04name\x12\x12\n" +
 	"\x04desc\x18\f \x01(\tR\x04desc\x12%\n" +
-	"\x0elogin_identity\x18\x14 \x01(\tR\rloginIdentity\x12=\n" +
+	"\x0elogin_identity\x18\x14 \x01(\tR\rloginIdentity\x12\x18\n" +
+	"\aretired\x18\x18 \x01(\bR\aretired\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"\\\n" +
 	"\x13AccountApplyRequest\x12!\n" +

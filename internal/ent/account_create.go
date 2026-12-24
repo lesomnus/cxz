@@ -67,6 +67,34 @@ func (_c *AccountCreate) SetNillableLoginIdentity(v *string) *AccountCreate {
 	return _c
 }
 
+// SetProfileKey sets the "profile_key" field.
+func (_c *AccountCreate) SetProfileKey(v string) *AccountCreate {
+	_c.mutation.SetProfileKey(v)
+	return _c
+}
+
+// SetNillableProfileKey sets the "profile_key" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableProfileKey(v *string) *AccountCreate {
+	if v != nil {
+		_c.SetProfileKey(*v)
+	}
+	return _c
+}
+
+// SetRetired sets the "retired" field.
+func (_c *AccountCreate) SetRetired(v bool) *AccountCreate {
+	_c.mutation.SetRetired(v)
+	return _c
+}
+
+// SetNillableRetired sets the "retired" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableRetired(v *bool) *AccountCreate {
+	if v != nil {
+		_c.SetRetired(*v)
+	}
+	return _c
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_c *AccountCreate) SetDateUpdated(v time.Time) *AccountCreate {
 	_c.mutation.SetDateUpdated(v)
@@ -146,6 +174,16 @@ func (_c *AccountCreate) defaults() {
 		if _, ok := _c.mutation.FieldExpr(entaccount.FieldLoginIdentity); !ok {
 			v := entaccount.DefaultLoginIdentity
 			_c.mutation.SetLoginIdentity(v)
+		}
+	}
+	if _, ok := _c.mutation.ProfileKey(); !ok {
+		v := entaccount.DefaultProfileKey
+		_c.mutation.SetProfileKey(v)
+	}
+	if _, ok := _c.mutation.Retired(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entaccount.FieldRetired); !ok {
+			v := entaccount.DefaultRetired
+			_c.mutation.SetRetired(v)
 		}
 	}
 }
@@ -247,6 +285,14 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.LoginIdentity(); ok {
 		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, value)
 		_node.LoginIdentity = value
+	}
+	if value, ok := _c.mutation.ProfileKey(); ok {
+		_spec.SetField(entaccount.FieldProfileKey, field.TypeString, value)
+		_node.ProfileKey = value
+	}
+	if value, ok := _c.mutation.Retired(); ok {
+		_spec.SetField(entaccount.FieldRetired, field.TypeBool, value)
+		_node.Retired = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(entaccount.FieldDateUpdated, field.TypeTime, value)

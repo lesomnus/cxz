@@ -102,6 +102,9 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if err != nil {
 		return err
 	}
+	if err := inUse(account); err != nil {
+		return err
+	}
 	key, err := s.accountProfile(stream.Context(), account)
 	if err != nil {
 		return err
@@ -240,6 +243,9 @@ func (s SessionServer) importAccount(ctx context.Context, ref *resource.AccountR
 		return nil, key, err
 	}
 	if err != nil {
+		return nil, "", err
+	}
+	if err := inUse(account); err != nil {
 		return nil, "", err
 	}
 	if comesWith(ref, arriving) {

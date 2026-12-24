@@ -37,6 +37,7 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 		return nil, status.Error(codes.InvalidArgument, "client_id required")
 	}
 	var accountID []byte
+	var account *resource.Account
 	backend := ""
 	if r.HasAccount() {
 		a, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: r.GetAccount(), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
@@ -49,6 +50,7 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 		r.SetAgent(a.GetAgent())
 		accountID = a.GetId()
 		backend = a.GetAuthBackend()
+		account = a
 	}
 	p, err := s.Next().Project().Get(ctx, resource.ProjectGetRequest_builder{Ref: r.GetProject(), Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())
 	if err != nil {
@@ -82,6 +84,11 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 		return old, nil
 	}
 	if status.Code(err) != codes.NotFound {
+		return nil, err
+	}
+	// Below the lookup, so that asking again for a session made before its
+	// account was retired still answers that session.
+	if err := inUse(account); err != nil {
 		return nil, err
 	}
 	alias, err := s.newSessionAlias(ctx)

@@ -17,6 +17,8 @@ func (e *Account) Proto() *resource.Account {
 	x.SetAgent(e.Agent)
 	x.SetAuthBackend(e.AuthBackend)
 	x.SetLoginIdentity(e.LoginIdentity)
+	x.SetProfileKey(e.ProfileKey)
+	x.SetRetired(e.Retired)
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	if e.DateErased != nil {
 		x.SetDateErased(timestamppb.New(*e.DateErased))

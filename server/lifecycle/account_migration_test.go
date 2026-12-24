@@ -32,7 +32,8 @@ func TestAccountMigrationAddsColumnsToAnExistingTable(t *testing.T) {
 		}
 	}
 	f := &fixture{p: &api.Project{Id: "project", Name: "workspace", Workspace: "/workspace", State: "running"}}
-	if _, err := Build(ctx, db, f, nil, Options{Manager: true}); err != nil {
+	stack, err := Build(ctx, db, f, nil, Options{Manager: true})
+	if err != nil {
 		t.Fatal("migration refused a database that predates the column:", err)
 	}
 	// An account that existed before the column is pinned to nothing, so its
@@ -44,4 +45,10 @@ func TestAccountMigrationAddsColumnsToAnExistingTable(t *testing.T) {
 	if identity != nil && *identity != "" {
 		t.Fatal("an account that predates the pin came out pinned", *identity)
 	}
+	// Its key is the alias it was registered under, and it is in use.
+	if a := wholeAccount(t, stack, "work1"); a.GetProfileKey() != "work1" || a.GetRetired() {
+		t.Fatal("an account of before the columns", a)
+	}
+	setRetired(t, stack, "work1", true)
+	setRetired(t, stack, "work1", false)
 }

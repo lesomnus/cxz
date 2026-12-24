@@ -85,6 +85,16 @@ func LoginIdentity(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldLoginIdentity, v))
 }
 
+// ProfileKey applies equality check predicate on the "profile_key" field. It's identical to ProfileKeyEQ.
+func ProfileKey(v string) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldProfileKey, v))
+}
+
+// Retired applies equality check predicate on the "retired" field. It's identical to RetiredEQ.
+func Retired(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldRetired, v))
+}
+
 // DateUpdated applies equality check predicate on the "date_updated" field. It's identical to DateUpdatedEQ.
 func DateUpdated(v time.Time) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldDateUpdated, v))
@@ -498,6 +508,101 @@ func LoginIdentityEqualFold(v string) predicate.Account {
 // LoginIdentityContainsFold applies the ContainsFold predicate on the "login_identity" field.
 func LoginIdentityContainsFold(v string) predicate.Account {
 	return predicate.Account(sql.FieldContainsFold(FieldLoginIdentity, v))
+}
+
+// ProfileKeyEQ applies the EQ predicate on the "profile_key" field.
+func ProfileKeyEQ(v string) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldProfileKey, v))
+}
+
+// ProfileKeyNEQ applies the NEQ predicate on the "profile_key" field.
+func ProfileKeyNEQ(v string) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldProfileKey, v))
+}
+
+// ProfileKeyIn applies the In predicate on the "profile_key" field.
+func ProfileKeyIn(vs ...string) predicate.Account {
+	return predicate.Account(sql.FieldIn(FieldProfileKey, vs...))
+}
+
+// ProfileKeyNotIn applies the NotIn predicate on the "profile_key" field.
+func ProfileKeyNotIn(vs ...string) predicate.Account {
+	return predicate.Account(sql.FieldNotIn(FieldProfileKey, vs...))
+}
+
+// ProfileKeyGT applies the GT predicate on the "profile_key" field.
+func ProfileKeyGT(v string) predicate.Account {
+	return predicate.Account(sql.FieldGT(FieldProfileKey, v))
+}
+
+// ProfileKeyGTE applies the GTE predicate on the "profile_key" field.
+func ProfileKeyGTE(v string) predicate.Account {
+	return predicate.Account(sql.FieldGTE(FieldProfileKey, v))
+}
+
+// ProfileKeyLT applies the LT predicate on the "profile_key" field.
+func ProfileKeyLT(v string) predicate.Account {
+	return predicate.Account(sql.FieldLT(FieldProfileKey, v))
+}
+
+// ProfileKeyLTE applies the LTE predicate on the "profile_key" field.
+func ProfileKeyLTE(v string) predicate.Account {
+	return predicate.Account(sql.FieldLTE(FieldProfileKey, v))
+}
+
+// ProfileKeyContains applies the Contains predicate on the "profile_key" field.
+func ProfileKeyContains(v string) predicate.Account {
+	return predicate.Account(sql.FieldContains(FieldProfileKey, v))
+}
+
+// ProfileKeyHasPrefix applies the HasPrefix predicate on the "profile_key" field.
+func ProfileKeyHasPrefix(v string) predicate.Account {
+	return predicate.Account(sql.FieldHasPrefix(FieldProfileKey, v))
+}
+
+// ProfileKeyHasSuffix applies the HasSuffix predicate on the "profile_key" field.
+func ProfileKeyHasSuffix(v string) predicate.Account {
+	return predicate.Account(sql.FieldHasSuffix(FieldProfileKey, v))
+}
+
+// ProfileKeyIsNil applies the IsNil predicate on the "profile_key" field.
+func ProfileKeyIsNil() predicate.Account {
+	return predicate.Account(sql.FieldIsNull(FieldProfileKey))
+}
+
+// ProfileKeyNotNil applies the NotNil predicate on the "profile_key" field.
+func ProfileKeyNotNil() predicate.Account {
+	return predicate.Account(sql.FieldNotNull(FieldProfileKey))
+}
+
+// ProfileKeyEqualFold applies the EqualFold predicate on the "profile_key" field.
+func ProfileKeyEqualFold(v string) predicate.Account {
+	return predicate.Account(sql.FieldEqualFold(FieldProfileKey, v))
+}
+
+// ProfileKeyContainsFold applies the ContainsFold predicate on the "profile_key" field.
+func ProfileKeyContainsFold(v string) predicate.Account {
+	return predicate.Account(sql.FieldContainsFold(FieldProfileKey, v))
+}
+
+// RetiredEQ applies the EQ predicate on the "retired" field.
+func RetiredEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldRetired, v))
+}
+
+// RetiredNEQ applies the NEQ predicate on the "retired" field.
+func RetiredNEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldRetired, v))
+}
+
+// RetiredIsNil applies the IsNil predicate on the "retired" field.
+func RetiredIsNil() predicate.Account {
+	return predicate.Account(sql.FieldIsNull(FieldRetired))
+}
+
+// RetiredNotNil applies the NotNil predicate on the "retired" field.
+func RetiredNotNil() predicate.Account {
+	return predicate.Account(sql.FieldNotNull(FieldRetired))
 }
 
 // DateUpdatedEQ applies the EQ predicate on the "date_updated" field.

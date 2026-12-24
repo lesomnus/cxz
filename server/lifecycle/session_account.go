@@ -57,6 +57,9 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 	if bytes.Equal(a.GetId(), v.GetAccount().GetId()) {
 		return v, nil
 	}
+	if err := inUse(a); err != nil {
+		return nil, err
+	}
 	if a.GetAgent() != v.GetAgent() {
 		return nil, status.Error(codes.InvalidArgument, "the account belongs to another agent")
 	}
