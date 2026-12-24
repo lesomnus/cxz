@@ -112,17 +112,24 @@ completes, `Esc` dismisses.
 |---|---|
 | `/help` | Shortcut help, locally, without prompting the agent |
 | `/view` | Select tool rows with `↑` `↓`; `Enter` opens a preview |
+| `/background` | The current run's background tasks: status, summaries and output paths |
 | `/details` | The latest full tool input and result |
 | `/approval` | The selected request's complete payload |
 | `/answer` | Reopen the pending question dialog |
 | `/usage` | Tokens, cost and elapsed time from the whole journal |
 | `/context` | The agent's own context report |
+| `/title`, `/title set TITLE` | Generate the session title, or set it yourself |
+| `/paste` | Preview the draft's pasted text, or attach it as a file |
+| `/@redact` | Insert a secret chip inside your message |
+| `/download PATH` | Save a container file to this machine's Downloads folder; `--cancel` stops it |
+| `/terminal` | Open the container shell below the conversation, or fold it |
 | `/compact` | Native compaction; needs an idle session, keeps the cxz journal |
 | `/permission full`, `/permission ask` | Saved approval policy |
 | `/logs`, `/logs project` | Diagnostics; `r` refreshes |
 | `/restart`, `/stop` | Restart or terminate this session's agent |
-| `/record` | Diagnostic recording status and path |
-| `/memory` | Retained agent memory |
+| `/record`, `/record status` | Start or stop a diagnostic recording; its status and path |
+| `/settings` | The same settings as `Ctrl+.` |
+| `/memory` | The project's shared memory |
 | `/summary`, `/suggest` | Auxiliary AI result and next-message suggestion |
 | `/model`, `/effort` | Provider catalog; `Alt+R` asks the provider again |
 
@@ -183,13 +190,14 @@ A tool call and its result share one row, and the marker changes in place:
 
 | | |
 |---|---|
-| `[ ]` | Requested or queued |
-| `[•]` | Running |
-| `[✓]` | Completed |
-| `[×]` | Failed, denied or cancelled |
+| `○` | Requested or queued |
+| `•` | Running |
+| `✓` | Completed |
+| `×` | Failed, denied, cancelled, stopped or interrupted |
+| `▫` | A background job that ended without saying how it went |
 
-`[•]` requires evidence — an approval, or the provider saying so. A Claude request
-on its own does not imply execution, so the row stays `[ ]` until something
+`•` requires evidence — an approval, or the provider saying so. A Claude request
+on its own does not imply execution, so the row stays `○` until something
 confirms it.
 
 File edits show paths and change counts, never file bodies: green `+N`, red `-N`.
