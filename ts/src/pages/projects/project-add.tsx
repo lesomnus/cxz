@@ -27,6 +27,7 @@ import { kubernetesWorkspace } from "#src/shared/api/project-id.ts";
 import { ConnectionIcon } from "#src/shared/components/connection-icon.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
+import { connectionProblemMessage } from "#src/shared/api/connection-state.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { useRouteConnections } from "#src/app/router.tsx";
@@ -79,11 +80,12 @@ export function ProjectAdd({
   const access = useContext(WorkspaceConnectionAccess);
   const runtime = useProjectBackend(connection);
   const backend = runtime.status === "ready" ? runtime.kind : undefined;
+  const problem = target && access?.unavailable.get(target.handle);
   const connectionError =
     runtime.status === "error"
       ? runtime.error
-      : target && access?.unavailable.has(target.handle)
-        ? t("Cannot reach cxz")
+      : problem && problem !== "detached"
+        ? connectionProblemMessage(problem)
         : "";
   const docker = backend === "docker";
   const kubernetes = backend === "kubernetes";
@@ -191,7 +193,11 @@ export function ProjectAdd({
                 />
               </FormField>
               {target && backend === undefined && !connectionError && (
-                <small role="status">{t("Loading…")}</small>
+                <small role="status">
+                  {problem === "detached"
+                    ? `${connectionProblemMessage(problem)} ${t("It reconnects on its own; waiting…")}`
+                    : t("Loading…")}
+                </small>
               )}
               {connectionError && target && (
                 <div className={styles.error}>

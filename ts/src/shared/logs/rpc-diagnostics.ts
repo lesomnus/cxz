@@ -15,6 +15,7 @@ import {
   type ErrorContext,
 } from "#src/shared/errors/client-errors.ts";
 
+import { explainConnectionError } from "#src/shared/api/connection-state.ts";
 import { notifyError } from "#src/shared/errors/error-notification.ts";
 import type { ErrorTarget } from "#src/shared/errors/error-origin.ts";
 
@@ -351,13 +352,15 @@ export function rpcDiagnostics(
                 message: "RPC stream ended",
                 details: { durationMs: Date.now() - started },
               });
-          } catch (error) {
+          } catch (cause) {
+            const error = explainConnectionError(cause);
             failed(error);
             throw error;
           }
         })(),
       };
-    } catch (error) {
+    } catch (cause) {
+      const error = explainConnectionError(cause);
       failed(error);
       throw error;
     }
