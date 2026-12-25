@@ -52,7 +52,7 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
 	resource.RegisterSessionServiceServer(g, f)
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, fixtureInstallation{docker: &fixtureEngine{state: "running", cache: "2GB"}})
+	resource.RegisterInstallationServiceServer(g, newFixtureInstallation())
 	library := newNodeSkills(t)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
@@ -148,7 +148,7 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	resource.RegisterAccountServiceServer(g, registered)
 	resource.RegisterSessionServiceServer(g, &browserFixture{assetRoot: t.TempDir()})
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
+	resource.RegisterInstallationServiceServer(g, newFixtureInstallation())
 	rpc := testManagerRPC(t, g)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
@@ -182,6 +182,10 @@ type fixtureAccounts struct {
 type fixtureInstallation struct {
 	resource.UnimplementedInstallationServiceServer
 	docker *fixtureEngine
+}
+
+func newFixtureInstallation() fixtureInstallation {
+	return fixtureInstallation{docker: &fixtureEngine{state: "running", cache: "2GB"}}
 }
 
 // fixtureEngine is what the engine controls change.

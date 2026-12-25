@@ -49,3 +49,30 @@ test("Kubernetes and a refused member get an explanation, not an error", async (
   await expect(forbidden.topic).toContainText("Only an administrator");
   await expect(forbidden.topic.getByRole("alert")).toHaveCount(0);
 });
+
+test("an installation that answers late does not move a reader who went on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { topic } = await open(page, "installation-arrives-late");
+  const topics = page.getByRole("navigation", { name: "Settings topics" });
+  const go = (name: string) =>
+    topics.getByRole("button", { name, exact: true });
+  await go("Editor").click();
+  await expect(go("Editor")).toHaveAttribute("aria-current", "location");
+  // As the scrollbar's thumb does: no gesture reaches the viewport itself.
+  await page
+    .locator("#settings-form .panel-scroll-content")
+    .first()
+    .evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+  await expect(go("Connections")).toHaveAttribute("aria-current", "location");
+  await expect(topic).toContainText("cxz self-update apply --server");
+  await expect(topic).toContainText("Running · healthy");
+  await expect(go("Connections")).toHaveAttribute("aria-current", "location");
+  await expect(
+    page.locator('[data-settings-topic="connections"]'),
+  ).toBeInViewport();
+});

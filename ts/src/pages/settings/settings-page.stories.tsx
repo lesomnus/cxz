@@ -66,7 +66,12 @@ function PreviewView() {
   );
 }
 type InstallationState = "docker" | "off" | "kubernetes" | "forbidden";
-function installation(c: Connection, state: InstallationState) {
+function installation(
+  c: Connection,
+  state: InstallationState,
+  delayMs: number,
+) {
+  const answered = () => new Promise((resolve) => setTimeout(resolve, delayMs));
   let running = state === "docker";
   let cached = true;
   const refuse = () => {
@@ -82,6 +87,7 @@ function installation(c: Connection, state: InstallationState) {
       );
   };
   c.installation.version = async () => {
+    if (delayMs) await answered();
     if (state === "forbidden") refuse();
     return create(InstallationVersionSchema, {
       version: "v0.4.0-12-g1a2b3c4d",
@@ -120,6 +126,7 @@ function installation(c: Connection, state: InstallationState) {
 function Preview({
   topic = "general",
   state = "docker",
+  delayMs = 0,
 }: {
   topic?:
     | "general"
@@ -130,12 +137,13 @@ function Preview({
     | "installation"
     | "connection";
   state?: InstallationState;
+  delayMs?: number;
 }) {
   const [fixture] = useState(() => {
     const fixture = projectFixture(false, false, 0);
     const { c, projects } = fixture;
     let auxiliary = create(AgentProfilesSchema);
-    installation(c, state);
+    installation(c, state, delayMs);
     c.installation.agents = async () => auxiliary;
     c.installation.saveAgents = async (request) =>
       (auxiliary = create(AgentProfilesSchema, {
@@ -208,6 +216,7 @@ export const Editor: Story = { args: { topic: "editor" } };
 export const Skills: Story = { args: { topic: "skill" } };
 export const McpServers: Story = { args: { topic: "mcp" } };
 export const Installation: Story = { args: { topic: "installation" } };
+export const InstallationArrivesLate: Story = { args: { delayMs: 700 } };
 export const InstallationEngineOff: Story = {
   args: { topic: "installation", state: "off" },
 };
