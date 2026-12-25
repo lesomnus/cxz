@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/core"
@@ -16,6 +17,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // provisionTail is the last thing the devcontainer CLI said before it gave up.
@@ -321,6 +324,11 @@ type upResult struct {
 func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, configPath string, existing bool) (upResult, error) {
 	var out upResult
 	cmd := exec.CommandContext(ctx, "devcontainer", m.upArgs(p, configFile, configPath, existing)...)
+	// The CLI runs Docker and Compose as children, and killing it alone leaves
+	// them building. Its group is asked first, so that they can clean up.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
+	cmd.WaitDelay = 3 * time.Second
 	cmd.Env = append(os.Environ(), provisionEnv("cxz-"+m.Owner[:12]+"-"+p.storageID())...)
 	var stdout bytes.Buffer
 	path := filepath.Join(m.Root, "projects", p.storageID(), "provision.log")
@@ -331,6 +339,12 @@ func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, co
 	cmd.Stdout = &stdout
 	cmd.Stderr = log
 	err = cmd.Run()
+	if ctx.Err() != nil && cmd.Process != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	if errors.Is(err, exec.ErrWaitDelay) && ctx.Err() == nil {
+		err = nil // It succeeded; something it left running holds its output.
+	}
 	log.Close()
 	if err != nil {
 		return out, fmt.Errorf("devcontainer up failed: %w%s", err, provisionTail(path))
