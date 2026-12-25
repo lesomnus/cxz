@@ -508,18 +508,32 @@ func (s *Server) recorded(ctx context.Context, m core.Session) (core.Snapshot, e
 	defer p.mu.Unlock()
 	return p.snapshot, nil
 }
+
+// halfBudget leaves a caller with a deadline half the time it has left. A
+// supervisor that does not answer takes all it is given, and the recorded state
+// that stands in for its answer is of no use to a caller with no time to save
+// it: the observer's every attempt at such a session failed. See cxz#397.
+func halfBudget(ctx context.Context) (context.Context, context.CancelFunc) {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, time.Until(deadline)/2)
+}
 func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, error) {
 	snap, err := s.recorded(ctx, m)
 	if err != nil {
 		return nil, err
 	}
 	var live core.Snapshot
-	err = supervisor.Call(ctx, s.root, m.ID, "status", nil, &live)
+	ask, cancel := halfBudget(ctx)
+	defer cancel()
+	err = supervisor.Call(ask, s.root, m.ID, "status", nil, &live)
 	if supervisor.Disconnected(err) {
 		// It was there and went away while being asked, as one does right
 		// after a Stop. Asking again says whether it is gone.
 		live = core.Snapshot{}
-		err = supervisor.Call(ctx, s.root, m.ID, "status", nil, &live)
+		err = supervisor.Call(ask, s.root, m.ID, "status", nil, &live)
 	}
 	if err == nil {
 		snap = live
@@ -845,7 +859,28 @@ func (s *Server) Get(ctx context.Context, r *api.SessionRef) (*api.Session, erro
 	}
 	return s.snapshot(ctx, m)
 }
+
+// commandPatience is how long a command waits for a session that is there and
+// does not answer, before its caller is told so.
+const commandPatience = 30 * time.Second
+
+// command asks a session's supervisor to do something, again if it does not
+// answer in time. The supervisor may have done it by then, or do it yet: it
+// records each command on disk before it answers, and one sync can take longer
+// than an answer may. It does a client_id once and answers a repeat with the
+// same receipt, so asking again is how to find out.
 func (s *Server) command(ctx context.Context, id, op string, c core.Command) (*api.Receipt, error) {
+	for end := time.Now().Add(commandPatience); ; {
+		receipt, err := s.commandOnce(ctx, id, op, c)
+		if status.Code(err) != codes.DeadlineExceeded || ctx.Err() != nil || !time.Now().Before(end) {
+			return receipt, err
+		}
+	}
+}
+
+// commandOnce holds mu for one answer and no longer, since every other session's
+// commands wait for it.
+func (s *Server) commandOnce(ctx context.Context, id, op string, c core.Command) (*api.Receipt, error) {
 	// Waited for here rather than in the supervisor, because here the wait is
 	// not under the lock every other session's commands need.
 	var after []string
@@ -868,6 +903,9 @@ func (s *Server) commandUnlocked(ctx context.Context, id, op string, c core.Comm
 			// No supervisor is listening: the session's agent is not running,
 			// which is a state to explain, not a socket error to relay.
 			return nil, status.Errorf(codes.FailedPrecondition, "session %s is not running; resume it first (cxz session resume %s)", id, id)
+		}
+		if supervisor.Unanswered(e) {
+			return nil, status.Errorf(codes.DeadlineExceeded, "session %s did not confirm the command in time, and may still carry it out", id)
 		}
 		return nil, status.Error(codes.FailedPrecondition, e.Error())
 	}

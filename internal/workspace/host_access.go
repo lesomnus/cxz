@@ -208,7 +208,9 @@ func (r *reach) localDriver(at, driver string, options map[string]string, value 
 	if network {
 		return
 	}
-	if strings.HasPrefix(device, "/dev/") {
+	// A project can itself be under /dev, as in /dev/shm, and its own files are
+	// not a device for that.
+	if _, out := r.outside(device); out && strings.HasPrefix(device, "/dev/") {
 		r.add(at, "gives access to a device of the host: "+quote(device), value)
 		return
 	}

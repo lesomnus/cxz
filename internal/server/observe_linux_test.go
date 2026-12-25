@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/testwait"
 )
 
 // observed runs the observer over one session directory and returns it.
@@ -46,13 +47,14 @@ func TestObserverRetriesAFailedProjection(t *testing.T) {
 		}
 		return nil
 	})
+	stuck := testwait.Context(t)
 	for i := range 2 {
 		select {
 		case got := <-calls:
 			if got != id {
 				t.Fatal("projected another session", got)
 			}
-		case <-time.After(5 * time.Second):
+		case <-stuck.Done():
 			t.Fatalf("attempt %d never came", i+1)
 		}
 	}
@@ -67,15 +69,31 @@ func TestObserverRetriesAFailedProjection(t *testing.T) {
 // A session that keeps failing while it keeps recording is what a loaded host
 // looks like, and retrying on every write would add to the load.
 func TestObserverBacksOffWhileASessionKeepsWriting(t *testing.T) {
-	var n atomic.Int32
-	dir, _ := observed(t, func(string) error { n.Add(1); return errors.New("never") })
-	// Attempts fall at 0, 0.5s and 1.5s, each up to a tick late.
-	for end := time.Now().Add(4 * projectionRetryFirst); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+	attempts := make(chan time.Time, 16)
+	dir, _ := observed(t, func(string) error { attempts <- time.Now(); return errors.New("never") })
+	// The intervals, and not how many attempts fit in a time: a busy host makes
+	// an attempt late but never early.
+	var at []time.Time
+	if !testwait.Until(t, func() bool {
 		if err := os.WriteFile(filepath.Join(dir, "session.json"), []byte("{}"), 0600); err != nil {
 			t.Fatal(err)
 		}
+		for {
+			select {
+			case v := <-attempts:
+				at = append(at, v)
+			default:
+				return len(at) >= 4
+			}
+		}
+	}) {
+		t.Fatal("a failing session stopped being tried after", len(at))
 	}
-	if got := n.Load(); got < 2 || got > 3 {
-		t.Fatal("attempts did not back off:", got)
+	want := projectionRetryFirst
+	for i := 1; i < 4; i++ {
+		if got := at[i].Sub(at[i-1]); got < want {
+			t.Fatalf("attempt %d came %v after the last, want at least %v", i+1, got, want)
+		}
+		want *= 2
 	}
 }

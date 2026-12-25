@@ -18,6 +18,7 @@ import (
 	"github.com/lesomnus/cxz/internal/taskapitest"
 	"github.com/lesomnus/cxz/internal/taskmcp"
 	"github.com/lesomnus/cxz/internal/taskmcptest"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc"
@@ -225,8 +226,7 @@ func (f *taskRouterFixture) TaskConnection(_ context.Context, project string) (*
 }
 
 func TestTaskManagerForwardsWithoutShadowStorage(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	f, child, childDB := taskStack(t)
 	listener := bufconn.Listen(1 << 20)
 	runtime := grpc.NewServer()
@@ -338,8 +338,7 @@ func TestTaskManagerForwardsWithoutShadowStorage(t *testing.T) {
 
 func TestTaskChangesOnlyErasureIsScoped(t *testing.T) {
 	f, stack, _ := taskStack(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	client := resource.NewTaskServiceClient(taskConn(t, stack))
 	own, err := client.Add(ctx, resource.TaskAddRequest_builder{Project: projectRef(f.p.Id), ClientId: "erased-own", Name: "Owned"}.Build())
 	if err != nil {

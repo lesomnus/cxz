@@ -343,6 +343,14 @@ func answerWhileSent(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// answeringWhileSent is answerWhileSent for a handler that proxies all it gets.
+func answeringWhileSent(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answerWhileSent(w, r)
+		next.ServeHTTP(w, r)
+	})
+}
+
 // detached reports a connection that cannot be reached until its gateway dials
 // in. There is nothing to send a request over, so none is attempted.
 func (r *remote) detached() bool { return r.slot != nil && !r.slot.Attached() }
