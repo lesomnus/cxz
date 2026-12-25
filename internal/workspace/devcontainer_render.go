@@ -27,7 +27,46 @@ func (m *Manager) RenderDevcontainer(ctx context.Context, r *api.RenderDevcontai
 	if err != nil {
 		return nil, err
 	}
-	return m.renderProjectDevcontainer(ctx, p)
+	if r.Brief {
+		out := &api.RenderDevcontainerReply{Project: p.ID, Name: p.Name, Workspace: p.Workspace}
+		m.standing(ctx, p, out)
+		return out, nil
+	}
+	out, err := m.renderProjectDevcontainer(ctx, p)
+	if err == nil {
+		m.standing(ctx, p, out)
+	}
+	return out, err
+}
+
+// standing adds whose configuration the project has and whether its container
+// was made with it, by the comparison that a start refuses on. What cannot be
+// told is left out: a start says why.
+func (m *Manager) standing(ctx context.Context, p *Project, out *api.RenderDevcontainerReply) {
+	if m.kube != nil {
+		return
+	}
+	own, err := configurationPath(p)
+	if err != nil {
+		return
+	}
+	template := own == ""
+	out.DefaultTemplate = &template
+	if p.ContainerID == "" || p.ConfigDigest == "" {
+		return
+	}
+	// Not the project's own directory, as in ask.
+	dir, err := os.MkdirTemp(filepath.Join(m.Root, "projects"), askPrefix)
+	if err != nil {
+		return
+	}
+	defer os.RemoveAll(dir)
+	now, err := m.render(ctx, p, dir)
+	if err != nil {
+		return
+	}
+	outdated := now.trust.Digest() != p.ConfigDigest
+	out.Outdated = &outdated
 }
 
 // resolveNearest accepts the directory the question was asked from, which is

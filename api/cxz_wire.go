@@ -6968,6 +6968,7 @@ func (x *SkillFiles) GetFiles() []*SkillFile {
 type RenderDevcontainerInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Handle        string                 `protobuf:"bytes,1,opt,name=handle,proto3" json:"handle,omitempty"`
+	Brief         bool                   `protobuf:"varint,2,opt,name=brief,proto3" json:"brief,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7007,6 +7008,13 @@ func (x *RenderDevcontainerInput) GetHandle() string {
 		return x.Handle
 	}
 	return ""
+}
+
+func (x *RenderDevcontainerInput) GetBrief() bool {
+	if x != nil {
+		return x.Brief
+	}
+	return false
 }
 
 type RenderedFile struct {
@@ -7078,14 +7086,16 @@ func (x *RenderedFile) GetData() []byte {
 }
 
 type RenderDevcontainerReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Workspace     string                 `protobuf:"bytes,3,opt,name=workspace,proto3" json:"workspace,omitempty"`
-	Note          string                 `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
-	Files         []*RenderedFile        `protobuf:"bytes,5,rep,name=files,proto3" json:"files,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Project         string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Workspace       string                 `protobuf:"bytes,3,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	Note            string                 `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	Files           []*RenderedFile        `protobuf:"bytes,5,rep,name=files,proto3" json:"files,omitempty"`
+	DefaultTemplate *bool                  `protobuf:"varint,6,opt,name=default_template,json=defaultTemplate,proto3,oneof" json:"default_template,omitempty"`
+	Outdated        *bool                  `protobuf:"varint,7,opt,name=outdated,proto3,oneof" json:"outdated,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RenderDevcontainerReply) Reset() {
@@ -7151,6 +7161,20 @@ func (x *RenderDevcontainerReply) GetFiles() []*RenderedFile {
 		return x.Files
 	}
 	return nil
+}
+
+func (x *RenderDevcontainerReply) GetDefaultTemplate() bool {
+	if x != nil && x.DefaultTemplate != nil {
+		return *x.DefaultTemplate
+	}
+	return false
+}
+
+func (x *RenderDevcontainerReply) GetOutdated() bool {
+	if x != nil && x.Outdated != nil {
+		return *x.Outdated
+	}
+	return false
 }
 
 type McpServer struct {
@@ -9077,20 +9101,25 @@ const file_cxz_proto_rawDesc = "" +
 	"SkillFiles\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06digest\x18\x02 \x01(\tR\x06digest\x12,\n" +
-	"\x05files\x18\x03 \x03(\v2\x16.cxz.runtime.SkillFileR\x05files\"1\n" +
+	"\x05files\x18\x03 \x03(\v2\x16.cxz.runtime.SkillFileR\x05files\"G\n" +
 	"\x17RenderDevcontainerInput\x12\x16\n" +
-	"\x06handle\x18\x01 \x01(\tR\x06handle\"b\n" +
+	"\x06handle\x18\x01 \x01(\tR\x06handle\x12\x14\n" +
+	"\x05brief\x18\x02 \x01(\bR\x05brief\"b\n" +
 	"\fRenderedFile\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12\x12\n" +
 	"\x04role\x18\x03 \x01(\tR\x04role\x12\x12\n" +
-	"\x04data\x18\x04 \x01(\fR\x04data\"\xaa\x01\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\"\x9d\x02\n" +
 	"\x17RenderDevcontainerReply\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1c\n" +
 	"\tworkspace\x18\x03 \x01(\tR\tworkspace\x12\x12\n" +
 	"\x04note\x18\x04 \x01(\tR\x04note\x12/\n" +
-	"\x05files\x18\x05 \x03(\v2\x19.cxz.runtime.RenderedFileR\x05files\"\xf3\x02\n" +
+	"\x05files\x18\x05 \x03(\v2\x19.cxz.runtime.RenderedFileR\x05files\x12.\n" +
+	"\x10default_template\x18\x06 \x01(\bH\x00R\x0fdefaultTemplate\x88\x01\x01\x12\x1f\n" +
+	"\boutdated\x18\a \x01(\bH\x01R\boutdated\x88\x01\x01B\x13\n" +
+	"\x11_default_templateB\v\n" +
+	"\t_outdated\"\xf3\x02\n" +
 	"\tMcpServer\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -9649,6 +9678,7 @@ func file_cxz_proto_init() {
 	}
 	file_cxz_proto_msgTypes[77].OneofWrappers = []any{}
 	file_cxz_proto_msgTypes[82].OneofWrappers = []any{}
+	file_cxz_proto_msgTypes[100].OneofWrappers = []any{}
 	file_cxz_proto_msgTypes[102].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

@@ -96,12 +96,13 @@ func (s InstallationServer) SaveDevcontainer(ctx context.Context, r *resource.Sa
 // registered workspace owns that directory -- a ref resolved here would have
 // to be the workspace already, which is the thing the caller is asking about.
 func (s InstallationServer) RenderDevcontainer(ctx context.Context, r *resource.RenderDevcontainerRequest) (*resource.RenderDevcontainerReply, error) {
-	out, err := s.shared.runtime.RenderDevcontainer(ctx, &api.RenderDevcontainerInput{Handle: r.GetHandle()})
+	out, err := s.shared.runtime.RenderDevcontainer(ctx, &api.RenderDevcontainerInput{Handle: r.GetHandle(), Brief: r.GetBrief()})
 	if err != nil {
 		return nil, err
 	}
 	reply := resource.RenderDevcontainerReply_builder{
 		Project: &out.Project, Name: &out.Name, Workspace: &out.Workspace, Note: &out.Note,
+		DefaultTemplate: out.DefaultTemplate, Outdated: out.Outdated,
 	}
 	for _, f := range out.Files {
 		reply.Files = append(reply.Files, resource.RenderedFile_builder{

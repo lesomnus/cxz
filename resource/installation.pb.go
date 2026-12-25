@@ -871,6 +871,7 @@ func (b0 InstallationReceipt_builder) Build() *InstallationReceipt {
 type RenderDevcontainerRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Handle      *string                `protobuf:"bytes,1,opt,name=handle"`
+	xxx_hidden_Brief       bool                   `protobuf:"varint,2,opt,name=brief"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -912,9 +913,21 @@ func (x *RenderDevcontainerRequest) GetHandle() string {
 	return ""
 }
 
+func (x *RenderDevcontainerRequest) GetBrief() bool {
+	if x != nil {
+		return x.xxx_hidden_Brief
+	}
+	return false
+}
+
 func (x *RenderDevcontainerRequest) SetHandle(v string) {
 	x.xxx_hidden_Handle = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *RenderDevcontainerRequest) SetBrief(v bool) {
+	x.xxx_hidden_Brief = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
 }
 
 func (x *RenderDevcontainerRequest) HasHandle() bool {
@@ -924,15 +937,30 @@ func (x *RenderDevcontainerRequest) HasHandle() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
 }
 
+func (x *RenderDevcontainerRequest) HasBrief() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
 func (x *RenderDevcontainerRequest) ClearHandle() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Handle = nil
+}
+
+func (x *RenderDevcontainerRequest) ClearBrief() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Brief = false
 }
 
 type RenderDevcontainerRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	Handle *string
+	// Only what the reply says of the project, without any file. A project that
+	// was never started has an answer to this too.
+	Brief *bool
 }
 
 func (b0 RenderDevcontainerRequest_builder) Build() *RenderDevcontainerRequest {
@@ -940,8 +968,12 @@ func (b0 RenderDevcontainerRequest_builder) Build() *RenderDevcontainerRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Handle != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
 		x.xxx_hidden_Handle = b.Handle
+	}
+	if b.Brief != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Brief = *b.Brief
 	}
 	return m0
 }
@@ -1126,16 +1158,18 @@ func (b0 RenderedFile_builder) Build() *RenderedFile {
 }
 
 type RenderDevcontainerReply struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Project     *string                `protobuf:"bytes,1,opt,name=project"`
-	xxx_hidden_Name        *string                `protobuf:"bytes,2,opt,name=name"`
-	xxx_hidden_Workspace   *string                `protobuf:"bytes,3,opt,name=workspace"`
-	xxx_hidden_Note        *string                `protobuf:"bytes,4,opt,name=note"`
-	xxx_hidden_Files       *[]*RenderedFile       `protobuf:"bytes,5,rep,name=files"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Project         *string                `protobuf:"bytes,1,opt,name=project"`
+	xxx_hidden_Name            *string                `protobuf:"bytes,2,opt,name=name"`
+	xxx_hidden_Workspace       *string                `protobuf:"bytes,3,opt,name=workspace"`
+	xxx_hidden_Note            *string                `protobuf:"bytes,4,opt,name=note"`
+	xxx_hidden_Files           *[]*RenderedFile       `protobuf:"bytes,5,rep,name=files"`
+	xxx_hidden_DefaultTemplate bool                   `protobuf:"varint,6,opt,name=default_template,json=defaultTemplate"`
+	xxx_hidden_Outdated        bool                   `protobuf:"varint,7,opt,name=outdated"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *RenderDevcontainerReply) Reset() {
@@ -1212,28 +1246,52 @@ func (x *RenderDevcontainerReply) GetFiles() []*RenderedFile {
 	return nil
 }
 
+func (x *RenderDevcontainerReply) GetDefaultTemplate() bool {
+	if x != nil {
+		return x.xxx_hidden_DefaultTemplate
+	}
+	return false
+}
+
+func (x *RenderDevcontainerReply) GetOutdated() bool {
+	if x != nil {
+		return x.xxx_hidden_Outdated
+	}
+	return false
+}
+
 func (x *RenderDevcontainerReply) SetProject(v string) {
 	x.xxx_hidden_Project = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
 }
 
 func (x *RenderDevcontainerReply) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
 }
 
 func (x *RenderDevcontainerReply) SetWorkspace(v string) {
 	x.xxx_hidden_Workspace = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
 }
 
 func (x *RenderDevcontainerReply) SetNote(v string) {
 	x.xxx_hidden_Note = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
 }
 
 func (x *RenderDevcontainerReply) SetFiles(v []*RenderedFile) {
 	x.xxx_hidden_Files = &v
+}
+
+func (x *RenderDevcontainerReply) SetDefaultTemplate(v bool) {
+	x.xxx_hidden_DefaultTemplate = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 7)
+}
+
+func (x *RenderDevcontainerReply) SetOutdated(v bool) {
+	x.xxx_hidden_Outdated = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
 }
 
 func (x *RenderDevcontainerReply) HasProject() bool {
@@ -1264,6 +1322,20 @@ func (x *RenderDevcontainerReply) HasNote() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
 }
 
+func (x *RenderDevcontainerReply) HasDefaultTemplate() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *RenderDevcontainerReply) HasOutdated() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
 func (x *RenderDevcontainerReply) ClearProject() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Project = nil
@@ -1284,6 +1356,16 @@ func (x *RenderDevcontainerReply) ClearNote() {
 	x.xxx_hidden_Note = nil
 }
 
+func (x *RenderDevcontainerReply) ClearDefaultTemplate() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_DefaultTemplate = false
+}
+
+func (x *RenderDevcontainerReply) ClearOutdated() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_Outdated = false
+}
+
 type RenderDevcontainerReply_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1294,6 +1376,16 @@ type RenderDevcontainerReply_builder struct {
 	// no Compose CLI to merge them with -- rather than failing the read.
 	Note  *string
 	Files []*RenderedFile
+	// Whether the project brings no configuration of its own, so that its next
+	// container is made from the installation's default template. Absent when that
+	// cannot be told, as with several files and none chosen, and from an older
+	// Manager.
+	DefaultTemplate *bool
+	// Whether the container was made with another configuration than the one there
+	// is now, of the project or of the installation, and has to be made again to
+	// take it. Absent when there is no container, when it cannot be told, and from
+	// an older Manager.
+	Outdated *bool
 }
 
 func (b0 RenderDevcontainerReply_builder) Build() *RenderDevcontainerReply {
@@ -1301,22 +1393,30 @@ func (b0 RenderDevcontainerReply_builder) Build() *RenderDevcontainerReply {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Project != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
 		x.xxx_hidden_Project = b.Project
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Workspace != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
 		x.xxx_hidden_Workspace = b.Workspace
 	}
 	if b.Note != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
 		x.xxx_hidden_Note = b.Note
 	}
 	x.xxx_hidden_Files = &b.Files
+	if b.DefaultTemplate != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 7)
+		x.xxx_hidden_DefaultTemplate = *b.DefaultTemplate
+	}
+	if b.Outdated != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		x.xxx_hidden_Outdated = *b.Outdated
+	}
 	return m0
 }
 
@@ -4658,20 +4758,23 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\x17SaveDevcontainerRequest\x12\x12\n" +
 	"\x04spec\x18\x01 \x01(\fR\x04spec\"-\n" +
 	"\x13InstallationReceipt\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\"3\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\"I\n" +
 	"\x19RenderDevcontainerRequest\x12\x16\n" +
-	"\x06handle\x18\x01 \x01(\tR\x06handle\"b\n" +
+	"\x06handle\x18\x01 \x01(\tR\x06handle\x12\x14\n" +
+	"\x05brief\x18\x02 \x01(\bR\x05brief\"b\n" +
 	"\fRenderedFile\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12\x12\n" +
 	"\x04role\x18\x03 \x01(\tR\x04role\x12\x12\n" +
-	"\x04data\x18\x04 \x01(\fR\x04data\"\xa2\x01\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\"\xe9\x01\n" +
 	"\x17RenderDevcontainerReply\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1c\n" +
 	"\tworkspace\x18\x03 \x01(\tR\tworkspace\x12\x12\n" +
 	"\x04note\x18\x04 \x01(\tR\x04note\x12'\n" +
-	"\x05files\x18\x05 \x03(\v2\x11.cxz.RenderedFileR\x05files\"\xf4\x01\n" +
+	"\x05files\x18\x05 \x03(\v2\x11.cxz.RenderedFileR\x05files\x12)\n" +
+	"\x10default_template\x18\x06 \x01(\bR\x0fdefaultTemplate\x12\x1a\n" +
+	"\boutdated\x18\a \x01(\bR\boutdated\"\xf4\x01\n" +
 	"\fAgentProfile\x12 \n" +
 	"\x04kind\x18\x01 \x01(\x0e2\f.cxz.AuxKindR\x04kind\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x18\n" +

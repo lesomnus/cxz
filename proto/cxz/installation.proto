@@ -102,7 +102,12 @@ message InstallationReceipt { string status = 1; }
 // is in effect -- so the manager walks up to the registered workspace that
 // owns it. Only a registered workspace matches, so walking up cannot widen the
 // answer, and the reply names the project it settled on.
-message RenderDevcontainerRequest { string handle = 1; }
+message RenderDevcontainerRequest {
+  string handle = 1;
+  // Only what the reply says of the project, without any file. A project that
+  // was never started has an answer to this too.
+  bool brief = 2;
+}
 
 // role is one line of prose, because the order of a merge is what a reader
 // needs and what a file name cannot say. source is a path on the manager host.
@@ -114,6 +119,16 @@ message RenderDevcontainerReply {
   // no Compose CLI to merge them with -- rather than failing the read.
   string note = 4;
   repeated RenderedFile files = 5;
+  // Whether the project brings no configuration of its own, so that its next
+  // container is made from the installation's default template. Absent when that
+  // cannot be told, as with several files and none chosen, and from an older
+  // Manager.
+  bool default_template = 6;
+  // Whether the container was made with another configuration than the one there
+  // is now, of the project or of the installation, and has to be made again to
+  // take it. Absent when there is no container, when it cannot be told, and from
+  // an older Manager.
+  bool outdated = 7;
 }
 
 // The kinds of task that can be done beside a session. A new kind is a value

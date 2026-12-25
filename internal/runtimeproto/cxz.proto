@@ -589,7 +589,7 @@ message SkillFiles { string name = 1; string digest = 2; repeated SkillFile file
 // walks up to the registered workspace that owns it. Only a registered
 // workspace matches, so walking up cannot widen the answer, and the reply
 // names the project it settled on.
-message RenderDevcontainerInput { string handle = 1; }
+message RenderDevcontainerInput { string handle = 1; bool brief = 2; }
 // role is one line of prose, because the order of a merge is what a reader
 // needs and what a file name cannot say. source is a path on the manager host.
 message RenderedFile { string name = 1; string source = 2; string role = 3; bytes data = 4; }
@@ -599,6 +599,9 @@ message RenderDevcontainerReply {
   // no Compose CLI to merge them with -- rather than failing the read.
   string note = 4;
   repeated RenderedFile files = 5;
+  // See the public contract.
+  optional bool default_template = 6;
+  optional bool outdated = 7;
 }
 
 // kind is stdio, http or builtin. env and headers hold explicit values and are

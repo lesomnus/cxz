@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 // The skill entities, as the runtime-shaped calls a CLI makes. A skill is
@@ -311,13 +312,19 @@ func (c *Client) SyncSkills(ctx context.Context, r *api.SyncSkillsInput, opts ..
 
 func (c *Client) RenderDevcontainer(ctx context.Context, r *api.RenderDevcontainerInput, opts ...grpc.CallOption) (*api.RenderDevcontainerReply, error) {
 	v, err := c.installation.RenderDevcontainer(ctx, resource.RenderDevcontainerRequest_builder{
-		Handle: &r.Handle,
+		Handle: &r.Handle, Brief: &r.Brief,
 	}.Build(), opts...)
 	if err != nil {
 		return nil, err
 	}
 	out := &api.RenderDevcontainerReply{
 		Project: v.GetProject(), Name: v.GetName(), Workspace: v.GetWorkspace(), Note: v.GetNote(),
+	}
+	if v.HasDefaultTemplate() {
+		out.DefaultTemplate = proto.Bool(v.GetDefaultTemplate())
+	}
+	if v.HasOutdated() {
+		out.Outdated = proto.Bool(v.GetOutdated())
 	}
 	for _, f := range v.GetFiles() {
 		out.Files = append(out.Files, &api.RenderedFile{
