@@ -174,8 +174,7 @@ account and later ones count toward the new one.
 
 Forking into another account is a fork followed by a switch of the child.
 
-Scripts must pass `--account` when creating a session. Interactive `session new`
-and the TUI's `n` offer a picker instead.
+`session new` requires `--account`. The TUI's `n` offers a picker instead.
 
 ## GitHub credentials
 
