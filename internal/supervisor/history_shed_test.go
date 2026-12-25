@@ -4,12 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 func shedFixture(t *testing.T) (*Supervisor, *sessionstore.Log, string) {
@@ -154,20 +155,113 @@ func TestDisabledRetentionShedsNothing(t *testing.T) {
 	}
 }
 
-// Nothing is touched while a turn is in flight.
-func TestNothingIsShedMidTurn(t *testing.T) {
+// keptStreams is, per input in order, whether the stream recorded after it is
+// still there.
+func keptStreams(events []core.Event) []bool {
+	var out []bool
+	for _, e := range events {
+		switch e.Kind {
+		case "input":
+			out = append(out, false)
+		case "raw":
+			out[len(out)-1] = len(e.Raw) > 0
+		}
+	}
+	return out
+}
+
+// A long turn does not hold the stream's budget open: what is over it goes while
+// the turn runs, except from that turn and the one before it. The conversation
+// waits for the boundary its own trim needs, however far over it is.
+func TestALongTurnShedsOlderStreams(t *testing.T) {
 	s, log, root := shedFixture(t)
-	shedTurns(s, 12, 200<<10)
+	shedTurns(s, 4, 600<<10)
 	s.event("input", "the next question", "", nil, nil)
-	s.snap.State = "working"
-	before := log.RawBytes()
+	s.event("state", "working", "", nil, nil)
+	s.event("raw", "", "", nil, []byte(`"`+strings.Repeat("x", 600<<10)+`"`))
+	// A message steered into the running turn does not begin another one.
+	s.event("input", "and one more thing", "", nil, nil)
+	s.event("raw", "", "", nil, []byte(`"`+strings.Repeat("x", 600<<10)+`"`))
+	if err := historypolicy.Save(root, historypolicy.Policy{MaxMiB: 1, RawMiB: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.retainHistory(root); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := keptStreams(log.All()), []bool{false, false, false, true, true, true}; !slices.Equal(got, want) {
+		t.Fatalf("streams kept %v, want %v", got, want)
+	}
+	if size, err := log.Size(); err != nil || size <= 1<<20 {
+		t.Fatal("fixture: the conversation is meant to be over its budget", size, err)
+	}
+	if log.All()[0].Kind == core.HistoryCheckpointKind {
+		t.Fatal("turns were removed while one was in flight")
+	}
+}
+
+// The last completed turn is protected from its beginning, not from the last
+// message steered into it.
+func TestASteeredTurnKeepsItsWholeStream(t *testing.T) {
+	s, log, root := shedFixture(t)
+	shedTurns(s, 1, 600<<10)
+	s.event("input", "question", "", nil, nil)
+	s.event("state", "working", "", nil, nil)
+	s.event("raw", "", "", nil, []byte(`"`+strings.Repeat("x", 600<<10)+`"`))
+	s.event("input", "steered", "", nil, nil)
+	s.event("raw", "", "", nil, []byte(`"`+strings.Repeat("x", 600<<10)+`"`))
+	s.event("turn_end", "completed", "", nil, nil)
+	s.event("state", "idle", "", nil, nil)
 	if err := historypolicy.Save(root, historypolicy.Policy{RawMiB: 1}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.retainHistory(root); err != nil {
 		t.Fatal(err)
 	}
-	if log.RawBytes() != before {
-		t.Fatal("shed while a turn was in flight")
+	if got, want := keptStreams(log.All()), []bool{false, true, true}; !slices.Equal(got, want) {
+		t.Fatalf("streams kept %v, want %v", got, want)
+	}
+}
+
+// The mutex is held for a bounded number of rewrites at a time. Until the shed
+// is finished, turns are not removed for bytes it is about to free.
+func TestALargeShedIsSpreadOverPasses(t *testing.T) {
+	s, log, root := shedFixture(t)
+	s.event("input", "prompt", "", nil, nil)
+	s.event("state", "working", "", nil, nil)
+	const rows = shedRows*2 + 500
+	stream := make([]core.Event, rows)
+	for i := range stream {
+		stream[i] = core.Event{SessionID: "session", RunID: "run", Kind: "raw", Raw: []byte(strings.Repeat("x", 1<<10))}
+	}
+	if _, err := log.AppendBatch(stream); err != nil {
+		t.Fatal(err)
+	}
+	s.event("turn_end", "completed", "", nil, nil)
+	s.event("state", "idle", "", nil, nil)
+	shedTurns(s, 1, 900<<10)
+	if err := historypolicy.Save(root, historypolicy.Policy{MaxMiB: 2, RawMiB: 1}); err != nil {
+		t.Fatal(err)
+	}
+	count := func() (empty, markers int) {
+		for _, e := range log.All() {
+			switch {
+			case e.Kind == core.HistoryCheckpointKind:
+				t.Fatal("turns were removed before the stream was shed")
+			case e.Kind == core.HistoryShedKind:
+				markers++
+			case e.Kind == "raw" && len(e.Raw) == 0:
+				empty++
+			}
+		}
+		return
+	}
+	for _, want := range []int{shedRows, shedRows * 2, rows} {
+		if err := s.retainHistory(root); err != nil {
+			t.Fatal(err)
+		}
+		empty, markers := count()
+		if empty != want || markers != 1 || (s.shedThrough != 0) != (want != rows) {
+			t.Fatal("pass", empty, want, markers, s.shedThrough)
+		}
 	}
 }

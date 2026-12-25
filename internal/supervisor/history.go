@@ -91,8 +91,9 @@ func makeHistoryCheckpoint(events []core.Event) (core.Event, error) {
 	return core.Event{SessionID: last.SessionID, RunID: last.RunID, Seq: last.Seq, TimeMS: last.TimeMS, Kind: core.HistoryCheckpointKind, Payload: payload}, err
 }
 
-// Called with the supervisor mutex held, only between turns. Unknown or active
-// background work postpones pruning; no provider file is opened or rewritten.
+// Called with the supervisor mutex held, during a turn as well as between turns:
+// each kind of removal checks what it needs. No provider file is opened or
+// rewritten.
 func (s *Supervisor) retainHistory(root string) error {
 	p, err := historypolicy.Load(root)
 	if err != nil {
@@ -100,18 +101,31 @@ func (s *Supervisor) retainHistory(root string) error {
 	}
 	limit, _, _ := p.Limits()
 	raw := p.RawLimit()
-	if limit == 0 && raw == 0 {
+	if raw == 0 {
+		s.shedThrough = 0
+	}
+	// The vendor stream goes first, and on its own budget. It is most of the
+	// bytes and none of the conversation, so shedding it is what keeps the
+	// trim below from being reached by telemetry. It needs no turn boundary:
+	// emptying a payload moves no replay point, and shedRaw leaves the recent
+	// turns alone. Waiting for idle is what let one long turn grow without end.
+	if raw > 0 && (s.shedThrough != 0 || s.log.RawBytes() > raw) {
+		more, err := s.shedRaw(raw)
+		// What is left to shed is still counted, and turns must not be removed
+		// for it.
+		if err != nil || more {
+			return err
+		}
+	}
+	if limit == 0 {
 		return nil
 	}
 	size, err := s.log.Size()
-	if err != nil {
+	if err != nil || size <= limit {
 		return err
 	}
-	overDisk := limit > 0 && size > limit
-	overRaw := raw > 0 && s.log.RawBytes() > raw
-	if !overDisk && !overRaw {
-		return nil
-	}
+	// Removing turns does need a boundary. Unknown or active background work
+	// postpones it.
 	if s.snap.State != "idle" || len(s.pending) > 0 || s.settingPending != "" || s.updateUnknown || s.updateBackground.Unavailable || len(s.updateTools) > 0 {
 		return nil
 	}
@@ -122,19 +136,6 @@ func (s *Supervisor) retainHistory(root string) error {
 		if task.Active {
 			return nil
 		}
-	}
-	// The vendor stream goes first, and on its own budget. It is most of the
-	// bytes and none of the conversation, so shedding it is what keeps the
-	// trim below from being reached by telemetry.
-	if overRaw {
-		if err = s.shedRaw(raw); err != nil {
-			return err
-		}
-		if size, err = s.log.Size(); err != nil || limit == 0 || size <= limit {
-			return err
-		}
-	} else if !overDisk {
-		return nil
 	}
 	events := s.log.All()
 	// Pick the earliest safe boundary that leaves at most 80% of the budget.
@@ -247,54 +248,88 @@ func (s *Supervisor) retainHistory(root string) error {
 	return nil
 }
 
+// shedRows bounds how many events one shedRaw call rewrites. The caller holds the
+// supervisor's mutex, so an approval or an interrupt waits for the whole call,
+// and the cost is per row, about 10-20us: 4 MiB of small deltas took 0.2s and a
+// budget lowered on a long session 0.8s.
+const shedRows = 2000
+
 // shedRaw empties vendor payloads oldest first, down to four fifths of the
 // budget, and never touches the turn in flight or the one before it: the most
 // recent turn's stream is what a person is looking at when they open the raw
-// view, and what reconstructs background work that may still be running.
-func (s *Supervisor) shedRaw(limit int64) error {
-	events := s.log.All()
-	lastInput := -1
-	for i, e := range events {
-		if e.Kind == "input" {
-			lastInput = i
-		}
-	}
-	var total int64
-	for _, e := range events {
-		if e.Kind == "raw" {
-			total += int64(len(e.Raw))
-		}
-	}
+// view. Between turns, the one before is the last that completed.
+//
+// It answers whether payloads it chose are still to be emptied; the caller comes
+// back for them with the mutex released in between.
+func (s *Supervisor) shedRaw(limit int64) (bool, error) {
 	target := limit * 8 / 10
-	through := uint64(0)
+	started := s.shedThrough != 0
+	if !started {
+		s.shedThrough = shedBoundary(s.log.All(), target)
+	} else if s.log.RawBytes() <= target {
+		// The budget was raised since.
+		s.shedThrough = 0
+	}
+	if s.shedThrough == 0 {
+		return false, nil
+	}
+	through := s.shedThrough
+	freed, more, err := s.log.Shed(through, shedRows)
+	if !more || err != nil {
+		s.shedThrough = 0
+	}
+	if err != nil {
+		return false, err
+	}
+	// Said once, for all of it, when the first of it is gone.
+	if !started && freed > 0 {
+		s.event(core.HistoryShedKind, "Vendor stream detail up to this point was removed by its own size limit; the conversation was kept.", "", core.HistoryBoundary{Through: through}, nil)
+	}
+	return more, nil
+}
+
+// shedBoundary is the last raw event to empty for the stream to fit target, or
+// zero when nothing outside the protected turns can be.
+func shedBoundary(events []core.Event, target int64) uint64 {
+	// A turn is bounded by the session's state, not by its input: a steered
+	// message is an input in the middle of a turn, and an answered question
+	// starts a turn without one.
+	previous, current, open := -1, -1, false
+	var total int64
 	for i, e := range events {
-		if lastInput >= 0 && i >= lastInput {
-			break
+		switch e.Kind {
+		case "raw":
+			total += int64(len(e.Raw))
+		case "input", "state":
+			switch {
+			case e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted"):
+				open = false
+			case !open && (e.Kind == "input" || e.Text == "working" || e.Text == "waiting_input"):
+				previous, current, open = current, i, true
+			}
 		}
-		if e.Kind != "raw" || len(e.Raw) == 0 {
-			continue
-		}
+	}
+	protected := current
+	if open && previous >= 0 {
+		protected = previous
+	}
+	if protected < 0 {
+		protected = len(events)
+	}
+	through := uint64(0)
+	for _, e := range events[:protected] {
 		if total <= target {
 			break
 		}
-		total -= int64(len(e.Raw))
-		through = e.Seq
+		if e.Kind == "raw" && len(e.Raw) > 0 {
+			total -= int64(len(e.Raw))
+			through = e.Seq
+		}
 	}
-	if through == 0 {
-		return nil
-	}
-	freed, err := s.log.Shed(through)
-	if err != nil {
-		return err
-	}
-	if freed == 0 {
-		return nil
-	}
-	s.event(core.HistoryShedKind, "Vendor stream detail up to this point was removed by its own size limit; the conversation was kept.", "", core.HistoryBoundary{Through: through}, nil)
-	return nil
+	return through
 }
 
-// Called under mu after completed turns and on the periodic idle check.
+// Called under mu after completed turns and on the periodic check.
 func (s *Supervisor) maintainHistory(root string) {
 	if err := s.retainHistory(root); err != nil {
 		fmt.Fprintln(os.Stderr, "history retention:", err)

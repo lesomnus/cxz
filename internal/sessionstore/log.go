@@ -126,36 +126,47 @@ func (l *Log) RawBytes() int64 {
 	return l.raw
 }
 
-// Shed empties the verbatim payload of every raw event at or below through and
-// answers with the bytes that are no longer stored.
+// Shed empties the verbatim payload of raw events at or below through, oldest
+// first and at most limit of them, because each is a row to rewrite while the
+// session waits. It answers with the bytes that are no longer stored and whether
+// payloads at or below through remain.
 //
 // It empties rather than deletes, for the reason the journal did: an event that
 // is gone and an event that was never recorded look the same to a reader, and
 // the sequence it occupied would become a hole in the numbering everything else
 // finds its place by. A raw event with nothing in it still says a turn produced
 // one.
-func (l *Log) Shed(through uint64) (int64, error) {
+func (l *Log) Shed(through uint64, limit int) (freed int64, more bool, err error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	var freed int64
+	var at []int
 	var shed []core.Event
-	for i := range l.events {
-		e := &l.events[i]
-		if e.Kind != "raw" || e.Seq > through || len(e.Raw) == 0 {
+	for i, e := range l.events {
+		if e.Seq > through {
+			break
+		}
+		if e.Kind != "raw" || len(e.Raw) == 0 {
 			continue
+		}
+		if len(shed) == limit {
+			more = true
+			break
 		}
 		freed += int64(len(e.Raw))
 		e.Raw = nil
-		shed = append(shed, *e)
+		at, shed = append(at, i), append(shed, e)
 	}
 	if freed == 0 {
-		return 0, nil
+		return 0, more, nil
 	}
 	if err := l.store.Replace(context.Background(), shed); err != nil {
-		return 0, err
+		return 0, true, err
+	}
+	for i, e := range shed {
+		l.events[at[i]] = e
 	}
 	l.raw -= freed
-	return freed, nil
+	return freed, more, nil
 }
 
 // Compact replaces everything up to and including the checkpoint with the

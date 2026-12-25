@@ -127,13 +127,15 @@ The journal keeps what the provider sent, byte for byte, beside what it meant.
 That record is worth having — it is what the raw context view reads and what a
 provider bug is diagnosed from — and it is also where the bytes are.
 
-When a session's stream passes its budget, a safe idle check **empties the oldest
+When a session's stream passes its budget, the next check **empties the oldest
 payloads down to roughly 80% of it**, and says so in the journal with a
-`history_shed` record. The events stay: a raw event with nothing in it still says
+`history_shed` record. This does not wait for the session to be idle, so a long
+turn does not hold it up; a large backlog is emptied in steps a few seconds apart. The events stay: a raw event with nothing in it still says
 that a turn produced a stream, where a removed one would be indistinguishable
 from a turn that never had one. The most recent turn is never shed — that is the
-one the raw view is usually opened on, and the one background work is
-reconstructed from.
+one the raw view is usually opened on — and while a turn is running, neither is
+the one before it. A session can therefore exceed the budget by what those two
+turns produced.
 
 What this costs is the raw view of older turns, which stops showing those events.
 What it buys is that the conversation is no longer what gets removed to make

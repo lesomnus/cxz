@@ -86,6 +86,9 @@ type Supervisor struct {
 	// poll that answers what the conversation already says records nothing.
 	// See latest.go.
 	latest map[string]string
+	// shedThrough is the last raw event of a shed that is not finished, or zero.
+	// See shedRaw.
+	shedThrough uint64
 	// forking is the fork being copied out of this session, or nil. The copy
 	// runs without mu, so this is what holds back the input that must come
 	// after it. See fork.go.
@@ -371,6 +374,9 @@ func Run(ctx context.Context, root, id string) error {
 			}
 			if s.codex == nil && (s.snap.State == "idle" || s.snap.State == "working" || s.snap.State == "waiting_input") {
 				s.readClaudeQuota()
+			}
+			if s.shedThrough != 0 {
+				s.maintainHistory(root)
 			}
 			s.mu.Unlock()
 		case <-quotaTick.C:
