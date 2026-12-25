@@ -697,11 +697,7 @@ func (m *Manager) containerCommand(ctx context.Context, args ...string) *exec.Cm
 	if m.kube == nil {
 		return exec.CommandContext(ctx, "docker", append([]string{"exec"}, args...)...)
 	}
-	self, err := os.Executable()
-	if err != nil {
-		self = "cxz"
-	}
-	return exec.CommandContext(ctx, self, append([]string{"_kube-exec"}, KubeExecArgs(args)...)...)
+	return kube.Command(ctx, KubeExecArgs(args)...)
 }
 
 // containerRun is dockerx.Run(ctx, "exec", args...) for the project's backend.
