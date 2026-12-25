@@ -464,11 +464,14 @@ func TestLifecycle(t *testing.T) {
 		if err = client.EnsureAccount(ctx, "test-claude-2", "claude"); err != nil {
 			t.Fatal(err)
 		}
-		ask := func(session *api.Session, text string) string {
+		// The answer, and the cursor after it. A session's own LastSeq moves with
+		// its state, not with every event, so right after an answer it can still
+		// be from before it, and a watch from there would answer with it again.
+		ask := func(session *api.Session, after uint64, text string) (string, uint64) {
 			t.Helper()
 			streamCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 			defer cancel()
-			stream, err := client.Watch(streamCtx, &api.WatchRequest{SessionId: session.Id, AfterSeq: session.LastSeq})
+			stream, err := client.Watch(streamCtx, &api.WatchRequest{SessionId: session.Id, AfterSeq: after})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -481,7 +484,7 @@ func TestLifecycle(t *testing.T) {
 					t.Fatal(err)
 				}
 				if event.Kind == "assistant" {
-					return event.Text
+					return event.Text, event.Seq
 				}
 			}
 		}
@@ -511,14 +514,15 @@ func TestLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if text := ask(started, "account-context"); !strings.HasPrefix(text, "profile="+alias+" ") {
+			text, seq := ask(started, started.LastSeq, "account-context")
+			if !strings.HasPrefix(text, "profile="+alias+" ") {
 				t.Fatal("agent did not run under the new account", text)
 			}
 			current, err := client.Get(ctx, &api.SessionRef{Id: child.Id})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if text := ask(current, "fork-context"); text != "inherited hello=true" {
+			if text, _ = ask(current, seq, "fork-context"); text != "inherited hello=true" {
 				t.Fatal("native conversation did not follow the account", text)
 			}
 			return current
