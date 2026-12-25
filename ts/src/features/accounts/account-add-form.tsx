@@ -130,7 +130,7 @@ export function AccountAddForm({
                 id={`${id}-alias`}
                 autoFocus
                 required
-                pattern="[a-z][a-z0-9-]{0,62}"
+                pattern="[a-z][a-z0-9\-]{0,62}"
                 maxLength={63}
                 value={alias}
                 onChange={(event) => setAlias(event.target.value)}
