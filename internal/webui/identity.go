@@ -111,6 +111,14 @@ type members struct {
 	catalog  connectioncatalog.Hub
 	failures failures
 	joins    failures
+	tokens   failures
+	uses     tokenUses
+}
+
+// administers reports somebody the configuration makes an administrator. That
+// holds for whoever it is that signed in with the address their provider gave.
+func (m *members) administers(u hubstore.User) bool {
+	return u.Issuer == hubstore.TokenIssuer || listed(m.config.Admins, u.Email)
 }
 
 // authorize decides whether a user may reach a connection this hub fronts. It
@@ -240,6 +248,13 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveNodes(w, r, session.user)
 			return
+		case path == accessTokensPath || strings.HasPrefix(path, accessTokensPath+"/"):
+			if !signedIn {
+				http.Error(w, "sign in required", http.StatusUnauthorized)
+				return
+			}
+			a.serveAccessTokens(w, r, session.user)
+			return
 		case path == skillsPath || strings.HasPrefix(path, skillsPath+"/"):
 			if !signedIn {
 				http.Error(w, "sign in required", http.StatusUnauthorized)
@@ -348,13 +363,15 @@ func writeJSON(w http.ResponseWriter, v any) {
 	}
 }
 
-// failures slows guessing at the access token: an address that keeps getting
+// failures slows guessing at a credential: an address that keeps getting
 // it wrong is not listened to until the minute is over. Behind a proxy every
 // browser has the proxy's address, and shares its allowance.
 type failures struct {
 	mu    sync.Mutex
 	since time.Time
 	count map[string]int
+	// seen are the ones added once already; see [failures.addOnce].
+	seen map[[32]byte]bool
 }
 
 const (
@@ -371,8 +388,27 @@ func (f *failures) blocked(r *http.Request) bool {
 func (f *failures) add(r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.addLocked(r)
+}
+
+// addOnce counts a credential the first time only that it is wrong: showing the
+// same one again is no guess.
+func (f *failures) addOnce(r *http.Request, credential string) {
+	key := sha256.Sum256([]byte(address(r) + "\x00" + credential))
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if time.Since(f.since) < time.Minute && f.seen[key] {
+		return
+	}
+	f.addLocked(r)
+	if len(f.seen) < failuresPerMinute*failureAddresses {
+		f.seen[key] = true
+	}
+}
+
+func (f *failures) addLocked(r *http.Request) {
 	if time.Since(f.since) >= time.Minute {
-		f.since, f.count = time.Now(), map[string]int{}
+		f.since, f.count, f.seen = time.Now(), map[string]int{}, map[[32]byte]bool{}
 	}
 	key := address(r)
 	if _, known := f.count[key]; known || len(f.count) < failureAddresses {

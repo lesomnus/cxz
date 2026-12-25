@@ -166,8 +166,12 @@ func (a *browserAuth) signedIn(r *http.Request) bool {
 	return ok
 }
 
-// sessionOf is the live session a request carries.
+// sessionOf is the live session a request carries, or what its access token is
+// good for.
 func (a *browserAuth) sessionOf(r *http.Request) (browserSession, bool) {
+	if s, ok := tokenSession(r); ok {
+		return s, true
+	}
 	c, err := r.Cookie(cookieName)
 	if err != nil {
 		return browserSession{}, false
@@ -245,7 +249,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 	wrapped := auth.wrap(handler)
 	served := scopeConnection(c.catalog(), wrapped)
 	if auth.members != nil {
-		served = auth.scopeMember(served, wrapped)
+		served = auth.byAccessToken(auth.scopeMember(served, wrapped))
 	}
 	// A remote attaching is not a browser and has no session here: the
 	// credential it presents is checked before anything else is read.
@@ -272,6 +276,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		}
 		auth.mu.Unlock()
 		if auth.members != nil {
+			auth.members.uses.end(func(*tokenUse) bool { return true })
 			_ = auth.members.store.Close()
 		}
 	}, nil
@@ -324,12 +329,13 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 		// A request from the hub has none to bind: the browser's origin is the
 		// hub's, and the hub checked it.
 		attached := attachedRequest(r)
-		u, _ := url.Parse(a.origin)
-		if !attached && (r.Host != u.Host || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != a.origin)) {
+		if !attached && !a.fromOrigin(r) {
 			http.Error(w, "origin refused", http.StatusForbidden)
 			return
 		}
-		if !attached && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Origin") != a.origin {
+		// Nor has a program that shows an access token; see byAccessToken.
+		_, program := tokenSession(r)
+		if !attached && !program && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Origin") != a.origin {
 			http.Error(w, "origin required", http.StatusForbidden)
 			return
 		}
