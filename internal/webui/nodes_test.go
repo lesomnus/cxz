@@ -99,8 +99,8 @@ func (f *nodesFixture) join(t *testing.T, token string) attach.Joined {
 func (f *nodesFixture) gateway(t *testing.T, name, credential string) (stop func()) {
 	t.Helper()
 	return attachGateway(t, f.url, name, credential, f.manager, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.Contains(r.URL.Path, "SkillService") {
-			// A Manager without the service: what the hub asks by itself is not
+		if strings.Contains(r.URL.Path, "SkillService") || strings.Contains(r.URL.Path, "AccountService") {
+			// A Manager without the services: what the hub asks by itself is not
 			// what these tests are about.
 			http.NotFound(w, r)
 			return

@@ -401,7 +401,7 @@ func TestSuspendingSomebodyStopsTheirSkills(t *testing.T) {
 	select {
 	case <-entered:
 		t.Fatal("another was brought")
-	case <-time.After(5 * skillInterval):
+	case <-time.After(5 * mirrorInterval):
 	}
 	box.holds(t, map[string]string{})
 

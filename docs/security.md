@@ -140,9 +140,18 @@ that people sign in to with an OpenID Connect provider:
   Only its owner can manage a skill; administrators have no access to anybody
   else's.
   What was edited on a node is not overwritten without its owner's say.
+- **It does the same with [accounts](accounts.md#accounts-kept-at-a-hub)**, and
+  only with what describes them. It adds, renames, pins and retires them on their
+  owner's nodes. It never erases one, never logs one in or out, and never asks for
+  or receives a credential; it asks whether there is a login, and is told yes or
+  no. Whoever gets into somebody's hub account can take their accounts out of use
+  on every machine, which can be undone, and clear the pin, after which a login
+  may reach another provider account unnoticed.
 - The hub's container can write to one directory, `state_dir`. It holds names,
-  emails, whether the provider called them verified, nodes and the contents of
-  skills, and of join tokens, attach credentials and access tokens only the hashes. Do not put
+  emails, whether the provider called them verified, nodes, the contents of
+  skills, and what describes accounts, with the opaque token that tells one
+  provider account from another, and of join tokens, attach credentials and
+  access tokens only the hashes. Do not put
   a secret in a skill. It holds no provider secret or session, and no login of a
   node ever comes to it. Sessions are in memory.
 

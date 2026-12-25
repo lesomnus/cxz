@@ -159,6 +159,7 @@ func TestWhatAnAccessTokenReaches(t *testing.T) {
 		{"making a node", http.MethodPost, nodesPath, alice, nil, 403, "use the browser"},
 		{"removing a node", http.MethodDelete, nodesPath + "/" + node.ID, alice, nil, 403, "use the browser"},
 		{"skills", http.MethodGet, skillsPath, alice, nil, 403, "use the browser"},
+		{"accounts", http.MethodGet, accountsPath, alice, nil, 403, "use the browser"},
 		{"a file", http.MethodPost, "/c/@box/attachments/x", alice, nil, 403, "use the browser"},
 		{"a nested connection", http.MethodPost, "/c/@box/c/@far" + listRPC, alice, nil, 403, "use the browser"},
 		{"no call", http.MethodPost, scoped, alice, []string{"Connect-Protocol-Version", ""}, 403, "use the browser"},
