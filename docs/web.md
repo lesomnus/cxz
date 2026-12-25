@@ -549,7 +549,7 @@ it last was. The menu of a node has:
   when the new token is used.
 - **Remove**. The node's connection and open streams end at once and it cannot
   come back. The machine's gateway keeps trying until `hub` is taken out of its
-  configuration.
+  configuration. The hub's log says which user removed which node, by their ids.
 
 A node that logs `this node is suspended` belongs to somebody the hub no longer
 admits. It keeps trying, and needs nothing done once they are admitted again.
