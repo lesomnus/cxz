@@ -506,6 +506,11 @@ message HistoryPolicy {
   repeated RecordCategory effective = 7;
   // Answered only, by a save.
   repeated RetentionTarget targets = 8;
+  // The limits per category are for sessions recorded before there were any, too:
+  // what those hold over them is removed for good. A person says so when they save
+  // limits, once; a save without it does not take it back. Until then max_mib and
+  // raw_mib are the only limits of such a session.
+  bool apply_to_existing = 9;
 }
 
 // RecordCategory is what one category of a session's records is given. The

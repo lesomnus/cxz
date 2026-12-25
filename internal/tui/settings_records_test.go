@@ -52,7 +52,7 @@ func TestRecordLimitsAreSetAfterAConfirmation(t *testing.T) {
 		t.Fatal(s)
 	}
 	press(tea.KeyDown, tea.KeyEnter)
-	if s := ansi.Strip(m.View()); !strings.Contains(s, "64 MiB per session?") || !strings.Contains(s, "permanently removed") {
+	if s := ansi.Strip(m.View()); !strings.Contains(s, "64 MiB per session?") || !strings.Contains(s, "Sessions from before") {
 		t.Fatal(s)
 	}
 	if cmd := press(tea.KeyEnter); cmd != nil || len(c.policy.Categories) != 0 {
@@ -63,7 +63,7 @@ func TestRecordLimitsAreSetAfterAConfirmation(t *testing.T) {
 		t.Fatal("not saved")
 	}
 	m.Update(cmd())
-	if v := c.policy.Categories[historypolicy.CategoryWorkDetail]; v.MiB == nil || *v.MiB != 64 || len(c.policy.Categories) != 1 {
+	if v := c.policy.Categories[historypolicy.CategoryWorkDetail]; v.MiB == nil || *v.MiB != 64 || len(c.policy.Categories) != 1 || !c.policy.ApplyToExisting {
 		t.Fatal(c.policy)
 	}
 	s := ansi.Strip(m.View())
@@ -72,6 +72,11 @@ func TestRecordLimitsAreSetAfterAConfirmation(t *testing.T) {
 			t.Fatal(want, s)
 		}
 	}
+	press(tea.KeyEnter)
+	if s := ansi.Strip(m.View()); strings.Contains(s, "Sessions from before") {
+		t.Fatal("asked again for what was settled", s)
+	}
+	press(tea.KeyEsc)
 	press(tea.KeyEsc)
 	if m.settingsPage == nil || m.settingsPage.records != nil {
 		t.Fatal("did not go back")

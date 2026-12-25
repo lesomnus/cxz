@@ -92,6 +92,11 @@ func (s *Store) upgrade(ctx context.Context) error {
 			return err
 		}
 	}
+	// What this session holds was recorded under one limit for all of it, and an
+	// upgrade is no reason to remove any.
+	if _, err = tx.ExecContext(ctx, markOverall); err != nil {
+		return err
+	}
 	if err = generation(ctx, tx); err != nil {
 		return err
 	}

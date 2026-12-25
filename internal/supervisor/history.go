@@ -141,6 +141,9 @@ func (s *Supervisor) retainHistory(root string) error {
 		s.retaining = false
 		return nil
 	}
+	if s.log.Overall() {
+		return s.retainOverall(old)
+	}
 	// Every category gives up its own first. None of it moves a replay point, so
 	// it needs no turn boundary; waiting for one is what let a single long turn
 	// grow without end, and one budget for all of it is what made the conversation
@@ -181,6 +184,80 @@ func (s *Supervisor) retainHistory(root string) error {
 	if spoken.fits(10) && ended.fits(10) {
 		return nil
 	}
+	most, _ := p.Keys(historypolicy.CategoryControl)
+	return s.removeTurns(most, func(e core.Event) bool {
+		switch sessionstore.CategoryOf(e) {
+		case historypolicy.CategoryConversation:
+			spoken.bytes -= sessionstore.Size(e)
+			spoken.events--
+		case historypolicy.CategoryControl:
+			spoken.bytes -= sessionstore.Size(e)
+		case historypolicy.CategoryTurnMetrics:
+			ended.bytes -= sessionstore.Size(e)
+			ended.events--
+		}
+		return spoken.fits(8) && ended.fits(8)
+	})
+}
+
+// retainOverall keeps a session from before the limits per category as it was
+// kept then: the provider's lines are emptied over their limit, and the oldest
+// turns go when everything together is over the other. Nothing else is removed,
+// however much of one kind there is.
+func (s *Supervisor) retainOverall(p historypolicy.Policy) error {
+	ctx := context.Background()
+	s.retaining = false
+	raw := p.RawLimit()
+	if raw == 0 {
+		s.emptying = 0
+	} else {
+		target := raw * 8 / 10
+		started := s.emptying != 0
+		if !started && s.log.RawBytes() > raw {
+			s.emptying = s.log.RawThrough(settledBefore(s.log.Outline()), target)
+		} else if started && s.log.RawBytes() <= target {
+			// The limit was raised since.
+			s.emptying = 0
+		}
+		if through := s.emptying; through != 0 {
+			freed, more, err := s.log.EmptyRaw(ctx, through, retainRows)
+			s.retaining = more && err == nil
+			if !s.retaining {
+				s.emptying = 0
+			}
+			if err != nil {
+				return err
+			}
+			// Said once, for all of it, when the first of it is gone.
+			if !started && freed > 0 {
+				s.event(core.HistoryShedKind, "Vendor stream detail up to this point was removed by its own size limit; the conversation was kept.", "", core.HistoryBoundary{Through: through}, nil)
+			}
+			if more {
+				// What is left to empty is still counted, and turns must not be
+				// removed for it.
+				return nil
+			}
+		}
+	}
+	limit, _, _ := p.Limits()
+	size, err := s.log.Stored(ctx)
+	if err != nil || limit == 0 || size <= limit {
+		return err
+	}
+	for range s.log.Outline() {
+		size++
+	}
+	return s.removeTurns(0, func(e core.Event) bool {
+		b, _ := json.Marshal(e)
+		size -= int64(len(b) + 1)
+		return size <= limit*8/10
+	})
+}
+
+// removeTurns removes the oldest completed turns through the first at whose end
+// enough says that what is left is little enough. It is given every record on the
+// way there. The checkpoint holds the last most receipts, or all for zero.
+func (s *Supervisor) removeTurns(most int, enough func(core.Event) bool) error {
 	// Removing turns does need a boundary. Unknown or active background work
 	// postpones it.
 	if s.snap.State != "idle" || len(s.pending) > 0 || s.settingPending != "" || s.updateUnknown || s.updateBackground.Unavailable || len(s.updateTools) > 0 {
@@ -212,7 +289,7 @@ func (s *Supervisor) retainHistory(root string) error {
 	run := ""
 	var background agentview.BackgroundState
 	found := errors.New("found")
-	err = s.log.Store().Walk(context.Background(), 0, lastInput, func(e core.Event) error {
+	err := s.log.Store().Walk(context.Background(), 0, lastInput, func(e core.Event) error {
 		if e.Seq == lastInput {
 			return found
 		}
@@ -243,17 +320,7 @@ func (s *Supervisor) retainHistory(root string) error {
 			background.Apply(e.Payload)
 		}
 
-		switch sessionstore.CategoryOf(e) {
-		case historypolicy.CategoryConversation:
-			spoken.bytes -= sessionstore.Size(e)
-			spoken.events--
-		case historypolicy.CategoryControl:
-			spoken.bytes -= sessionstore.Size(e)
-		case historypolicy.CategoryTurnMetrics:
-			ended.bytes -= sessionstore.Size(e)
-			ended.events--
-		}
-		if e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted") && spoken.fits(8) && ended.fits(8) && len(pending) == 0 {
+		if enough(e) && e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted") && len(pending) == 0 {
 			active := false
 			for _, task := range background.Tasks {
 				active = active || task.Active
@@ -271,7 +338,6 @@ func (s *Supervisor) retainHistory(root string) error {
 	if cut.Seq == 0 {
 		return nil
 	}
-	most, _ := p.Keys(historypolicy.CategoryControl)
 	checkpoint, err := kept.checkpoint(cut, most)
 	if err != nil {
 		return err

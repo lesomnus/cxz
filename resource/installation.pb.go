@@ -2000,19 +2000,20 @@ func (b0 RetentionRequest_builder) Build() *RetentionRequest {
 // disabled turns removal off entirely; zero in a budget means the default. Both
 // budgets are per session.
 type HistoryPolicy struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Disabled    bool                   `protobuf:"varint,1,opt,name=disabled"`
-	xxx_hidden_MaxMib      int32                  `protobuf:"varint,2,opt,name=max_mib,json=maxMib"`
-	xxx_hidden_RawMib      int32                  `protobuf:"varint,3,opt,name=raw_mib,json=rawMib"`
-	xxx_hidden_WindowMib   int32                  `protobuf:"varint,4,opt,name=window_mib,json=windowMib"`
-	xxx_hidden_WindowTurns int32                  `protobuf:"varint,5,opt,name=window_turns,json=windowTurns"`
-	xxx_hidden_Records     *RecordCategories      `protobuf:"bytes,6,opt,name=records"`
-	xxx_hidden_Effective   *[]*RecordCategory     `protobuf:"bytes,7,rep,name=effective"`
-	xxx_hidden_Targets     *[]*RetentionTarget    `protobuf:"bytes,8,rep,name=targets"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Disabled        bool                   `protobuf:"varint,1,opt,name=disabled"`
+	xxx_hidden_MaxMib          int32                  `protobuf:"varint,2,opt,name=max_mib,json=maxMib"`
+	xxx_hidden_RawMib          int32                  `protobuf:"varint,3,opt,name=raw_mib,json=rawMib"`
+	xxx_hidden_WindowMib       int32                  `protobuf:"varint,4,opt,name=window_mib,json=windowMib"`
+	xxx_hidden_WindowTurns     int32                  `protobuf:"varint,5,opt,name=window_turns,json=windowTurns"`
+	xxx_hidden_Records         *RecordCategories      `protobuf:"bytes,6,opt,name=records"`
+	xxx_hidden_Effective       *[]*RecordCategory     `protobuf:"bytes,7,rep,name=effective"`
+	xxx_hidden_Targets         *[]*RetentionTarget    `protobuf:"bytes,8,rep,name=targets"`
+	xxx_hidden_ApplyToExisting bool                   `protobuf:"varint,9,opt,name=apply_to_existing,json=applyToExisting"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *HistoryPolicy) Reset() {
@@ -2100,29 +2101,36 @@ func (x *HistoryPolicy) GetTargets() []*RetentionTarget {
 	return nil
 }
 
+func (x *HistoryPolicy) GetApplyToExisting() bool {
+	if x != nil {
+		return x.xxx_hidden_ApplyToExisting
+	}
+	return false
+}
+
 func (x *HistoryPolicy) SetDisabled(v bool) {
 	x.xxx_hidden_Disabled = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 9)
 }
 
 func (x *HistoryPolicy) SetMaxMib(v int32) {
 	x.xxx_hidden_MaxMib = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 9)
 }
 
 func (x *HistoryPolicy) SetRawMib(v int32) {
 	x.xxx_hidden_RawMib = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 9)
 }
 
 func (x *HistoryPolicy) SetWindowMib(v int32) {
 	x.xxx_hidden_WindowMib = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 9)
 }
 
 func (x *HistoryPolicy) SetWindowTurns(v int32) {
 	x.xxx_hidden_WindowTurns = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 9)
 }
 
 func (x *HistoryPolicy) SetRecords(v *RecordCategories) {
@@ -2135,6 +2143,11 @@ func (x *HistoryPolicy) SetEffective(v []*RecordCategory) {
 
 func (x *HistoryPolicy) SetTargets(v []*RetentionTarget) {
 	x.xxx_hidden_Targets = &v
+}
+
+func (x *HistoryPolicy) SetApplyToExisting(v bool) {
+	x.xxx_hidden_ApplyToExisting = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 9)
 }
 
 func (x *HistoryPolicy) HasDisabled() bool {
@@ -2179,6 +2192,13 @@ func (x *HistoryPolicy) HasRecords() bool {
 	return x.xxx_hidden_Records != nil
 }
 
+func (x *HistoryPolicy) HasApplyToExisting() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
+}
+
 func (x *HistoryPolicy) ClearDisabled() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Disabled = false
@@ -2208,6 +2228,11 @@ func (x *HistoryPolicy) ClearRecords() {
 	x.xxx_hidden_Records = nil
 }
 
+func (x *HistoryPolicy) ClearApplyToExisting() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
+	x.xxx_hidden_ApplyToExisting = false
+}
+
 type HistoryPolicy_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -2224,6 +2249,11 @@ type HistoryPolicy_builder struct {
 	Effective []*RecordCategory
 	// Answered only, by a save.
 	Targets []*RetentionTarget
+	// The limits per category are for sessions recorded before there were any, too:
+	// what those hold over them is removed for good. A person says so when they save
+	// limits, once; a save without it does not take it back. Until then max_mib and
+	// raw_mib are the only limits of such a session.
+	ApplyToExisting *bool
 }
 
 func (b0 HistoryPolicy_builder) Build() *HistoryPolicy {
@@ -2231,28 +2261,32 @@ func (b0 HistoryPolicy_builder) Build() *HistoryPolicy {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Disabled != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 9)
 		x.xxx_hidden_Disabled = *b.Disabled
 	}
 	if b.MaxMib != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 9)
 		x.xxx_hidden_MaxMib = *b.MaxMib
 	}
 	if b.RawMib != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 9)
 		x.xxx_hidden_RawMib = *b.RawMib
 	}
 	if b.WindowMib != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 9)
 		x.xxx_hidden_WindowMib = *b.WindowMib
 	}
 	if b.WindowTurns != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 9)
 		x.xxx_hidden_WindowTurns = *b.WindowTurns
 	}
 	x.xxx_hidden_Records = b.Records
 	x.xxx_hidden_Effective = &b.Effective
 	x.xxx_hidden_Targets = &b.Targets
+	if b.ApplyToExisting != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 9)
+		x.xxx_hidden_ApplyToExisting = *b.ApplyToExisting
+	}
 	return m0
 }
 
@@ -4657,7 +4691,7 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x14\n" +
 	"\x05owner\x18\x04 \x01(\tR\x05owner\x12\x18\n" +
 	"\aaccount\x18\x05 \x01(\tR\aaccount\"\x12\n" +
-	"\x10RetentionRequest\"\xb3\x02\n" +
+	"\x10RetentionRequest\"\xdf\x02\n" +
 	"\rHistoryPolicy\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12\x17\n" +
 	"\amax_mib\x18\x02 \x01(\x05R\x06maxMib\x12\x17\n" +
@@ -4667,7 +4701,8 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\fwindow_turns\x18\x05 \x01(\x05R\vwindowTurns\x12/\n" +
 	"\arecords\x18\x06 \x01(\v2\x15.cxz.RecordCategoriesR\arecords\x121\n" +
 	"\teffective\x18\a \x03(\v2\x13.cxz.RecordCategoryR\teffective\x12.\n" +
-	"\atargets\x18\b \x03(\v2\x14.cxz.RetentionTargetR\atargets\"\x98\x01\n" +
+	"\atargets\x18\b \x03(\v2\x14.cxz.RetentionTargetR\atargets\x12*\n" +
+	"\x11apply_to_existing\x18\t \x01(\bR\x0fapplyToExisting\"\x98\x01\n" +
 	"\x0eRecordCategory\x12\x1a\n" +
 	"\bcategory\x18\x01 \x01(\tR\bcategory\x12\x18\n" +
 	"\astorage\x18\x02 \x01(\tR\astorage\x12\x12\n" +

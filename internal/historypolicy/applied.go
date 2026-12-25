@@ -11,6 +11,9 @@ const AppliedKind = "record_policy"
 // has recorded under.
 type Applied struct {
 	Generation int `json:"generation"`
+	// Overall is that the session is from before its limits and is kept without
+	// them. See Policy.ApplyToExisting.
+	Overall bool `json:"overall,omitempty"`
 	RecordPolicy
 }
 

@@ -16,7 +16,7 @@ func FromPolicy(p historypolicy.Policy) *api.HistoryPolicy {
 	v := &api.HistoryPolicy{
 		Disabled: p.Disabled, MaxMib: int32(p.MaxMiB), RawMib: int32(p.RawMiB),
 		WindowMib: int32(p.WindowMiB), WindowTurns: int32(p.WindowTurns),
-		Records: &api.RecordCategories{},
+		Records: &api.RecordCategories{}, ApplyToExisting: p.ApplyToExisting,
 	}
 	for _, c := range historypolicy.Categories {
 		if set, ok := p.Categories[c]; ok {
@@ -54,7 +54,7 @@ func ToPolicy(v *api.HistoryPolicy, stored historypolicy.Policy) historypolicy.P
 	p := historypolicy.Policy{
 		Disabled: v.GetDisabled(), MaxMiB: int(v.GetMaxMib()), RawMiB: int(v.GetRawMib()),
 		WindowMiB: int(v.GetWindowMib()), WindowTurns: int(v.GetWindowTurns()),
-		Categories: stored.Categories,
+		Categories: stored.Categories, ApplyToExisting: stored.ApplyToExisting || v.GetApplyToExisting(),
 	}
 	if v.GetRecords() == nil {
 		return p

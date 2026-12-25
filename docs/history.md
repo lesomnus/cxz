@@ -139,7 +139,8 @@ Where lines or whole records were removed, a `history_shed` record says which
 category, through which sequence, and how many records and bytes in total. The search
 index drops what a session no longer holds the next time it is caught up.
 
-The limits are set for the installation, not per project or session: in the TUI under
+The limits are set for the installation, not per project or session (for sessions
+from before an upgrade see [below](#the-files-format-and-going-back)): in the TUI under
 Settings → What a session records, on the web under Settings → Session records. Both
 confirm a change first. A save goes to every running project at once and names each
 that did not take it: a stopped one takes it when it starts, and one whose runtime is
@@ -161,10 +162,20 @@ The older settings still work. `max_mib` (default 100) scales the limits above a
 never takes the conversation below 64 MiB; `raw_mib` (default 20) is the limit of
 `provider_stream`; turning removal off turns off every line of the table.
 
-Upgrading from a version with one limit for everything applies these limits to
-existing sessions at their next check: a session with more than 32 MiB of tool
-contents loses the oldest of them. Set a larger limit, or turn removal off, before
-upgrading to keep them.
+**An upgrade removes nothing.** A session recorded before there were limits per
+category goes on being kept by the rule it had: `raw_mib` for the provider's lines,
+which are emptied oldest first, and `max_mib` for everything together, over which the
+oldest completed turns go. However much of one category it holds, none of the limits
+in the table is applied to it. New sessions have them from the start, and so does a
+fork or an import, which is a new session; the one it was made from stays whole.
+
+That ends when a person saves the limits in the settings. The confirmation says that
+sessions from before are included and that what they hold over a limit is permanently
+removed, the oldest first; it does not say how much, because finding out means
+reading every one of them. The save is recorded in `history-policy.json` as
+`"apply_to_existing": true` and goes for every session, also one that is upgraded
+later. It is asked once and cannot be taken back. Limits written into the file by
+hand, or saved by an older client, do not include sessions from before.
 
 ### The file's format, and going back
 

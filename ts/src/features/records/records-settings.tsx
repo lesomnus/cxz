@@ -186,8 +186,17 @@ export function RecordsSettings({ c }: { c: Connection }) {
               ? t(
                   "Records over this limit are permanently removed from every session, the oldest first.",
                 )
-              : t("Nothing that is recorded now is removed by this.")}
+              : policy.applyToExisting || policy.disabled
+                ? t("Nothing that is recorded now is removed by this.")
+                : t("This limit itself removes nothing that is recorded now.")}
           </p>
+          {!policy.applyToExisting && (
+            <p>
+              {t(
+                "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
+              )}
+            </p>
+          )}
         </ConfirmationDialog>
       )}
     </SettingsTopicSection>

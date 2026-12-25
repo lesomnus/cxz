@@ -91,6 +91,9 @@ type Supervisor struct {
 	recording recording
 	// retaining is whether a category's removal is not finished. See history.go.
 	retaining bool
+	// emptying is the last record a pass over a session from before the limits
+	// per category still has to empty.
+	emptying uint64
 	// forking is the fork being copied out of this session, or nil. The copy
 	// runs without mu, so this is what holds back the input that must come
 	// after it. See fork.go.

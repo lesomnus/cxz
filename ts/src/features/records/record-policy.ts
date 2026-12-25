@@ -99,6 +99,8 @@ export function withRecordChoice(
   // Answers, not settings.
   next.effective = [];
   next.targets = [];
+  // The dialog said so.
+  next.applyToExisting = true;
   next.records ??= create(RecordCategoriesSchema);
   let item = find(next.records.items, category);
   if (!item) {

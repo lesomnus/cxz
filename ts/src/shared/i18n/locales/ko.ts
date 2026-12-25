@@ -1508,4 +1508,8 @@ export const messages = {
   "{name}: not applied. {message}": "{name}: 적용하지 못했습니다. {message}",
   "Stopped projects that take it when they start: {count}":
     "시작할 때 적용할 중지된 프로젝트: {count}",
+  "This limit itself removes nothing that is recorded now.":
+    "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
+  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
+    "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
 } satisfies LanguagePack;

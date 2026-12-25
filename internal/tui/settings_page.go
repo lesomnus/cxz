@@ -415,6 +415,9 @@ func (m *model) settingsConfirmation() ([]string, int, int) {
 			n, _, _ := p.info.History.Limits()
 			next := nextHistoryChoice(int(n)/(1<<20), []int{25, 50, 100, 250, 500, 0})
 			text = fmt.Sprintf("Set server history to %d MiB per session? It is divided over what a session records, except where a limit of its own is set, and the oldest of each is permanently removed over its share. The conversation keeps at least 64 MiB. Provider context is preserved.", next)
+			if !p.info.History.ApplyToExisting {
+				text += " In a session from before cxz had those limits, the oldest completed turns are permanently removed when all it holds is over this."
+			}
 			if next == 0 {
 				text = "Disable automatic display-history pruning on this server? Previously removed records cannot be restored."
 			}

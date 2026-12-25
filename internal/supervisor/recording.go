@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -31,7 +32,8 @@ func (r *recording) restore(e core.Event) {
 		return
 	}
 	r.generation = applied.Generation
-	r.noted, _ = json.Marshal(applied.RecordPolicy)
+	applied.Generation = 0
+	r.noted, _ = json.Marshal(applied)
 }
 
 // applyRecording takes the installation's policy for what is recorded from here
@@ -47,15 +49,22 @@ func (s *Supervisor) applyRecording(root string) {
 		}
 		p = historypolicy.Policy{}
 	}
+	if err == nil && p.ApplyToExisting && !p.Disabled && s.log.Overall() {
+		if err := s.log.LimitCategories(context.Background()); err != nil {
+			fmt.Fprintln(os.Stderr, "history policy:", err)
+		}
+	}
 	next := p.Records().InForce()
 	s.recording.policy = &next
-	b, err := json.Marshal(next)
+	applied := historypolicy.Applied{RecordPolicy: next, Overall: s.log.Overall()}
+	b, err := json.Marshal(applied)
 	if err != nil || bytes.Equal(b, s.recording.noted) {
 		return
 	}
 	s.recording.noted = b
 	s.recording.generation++
-	s.event(historypolicy.AppliedKind, "", "", historypolicy.Applied{Generation: s.recording.generation, RecordPolicy: next}, nil)
+	applied.Generation = s.recording.generation
+	s.event(historypolicy.AppliedKind, "", "", applied, nil)
 }
 
 // recordRaw records one line as the provider sent it, unless its category is

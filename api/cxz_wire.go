@@ -5606,17 +5606,18 @@ func (x *SessionEraseReply) GetRetained() []string {
 }
 
 type HistoryPolicy struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Disabled      bool                   `protobuf:"varint,1,opt,name=disabled,proto3" json:"disabled,omitempty"`
-	MaxMib        int32                  `protobuf:"varint,2,opt,name=max_mib,json=maxMib,proto3" json:"max_mib,omitempty"`
-	RawMib        int32                  `protobuf:"varint,3,opt,name=raw_mib,json=rawMib,proto3" json:"raw_mib,omitempty"`
-	WindowMib     int32                  `protobuf:"varint,4,opt,name=window_mib,json=windowMib,proto3" json:"window_mib,omitempty"`
-	WindowTurns   int32                  `protobuf:"varint,5,opt,name=window_turns,json=windowTurns,proto3" json:"window_turns,omitempty"`
-	Records       *RecordCategories      `protobuf:"bytes,6,opt,name=records,proto3" json:"records,omitempty"`
-	Effective     []*RecordCategory      `protobuf:"bytes,7,rep,name=effective,proto3" json:"effective,omitempty"`
-	Targets       []*RetentionTarget     `protobuf:"bytes,8,rep,name=targets,proto3" json:"targets,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Disabled        bool                   `protobuf:"varint,1,opt,name=disabled,proto3" json:"disabled,omitempty"`
+	MaxMib          int32                  `protobuf:"varint,2,opt,name=max_mib,json=maxMib,proto3" json:"max_mib,omitempty"`
+	RawMib          int32                  `protobuf:"varint,3,opt,name=raw_mib,json=rawMib,proto3" json:"raw_mib,omitempty"`
+	WindowMib       int32                  `protobuf:"varint,4,opt,name=window_mib,json=windowMib,proto3" json:"window_mib,omitempty"`
+	WindowTurns     int32                  `protobuf:"varint,5,opt,name=window_turns,json=windowTurns,proto3" json:"window_turns,omitempty"`
+	Records         *RecordCategories      `protobuf:"bytes,6,opt,name=records,proto3" json:"records,omitempty"`
+	Effective       []*RecordCategory      `protobuf:"bytes,7,rep,name=effective,proto3" json:"effective,omitempty"`
+	Targets         []*RetentionTarget     `protobuf:"bytes,8,rep,name=targets,proto3" json:"targets,omitempty"`
+	ApplyToExisting bool                   `protobuf:"varint,9,opt,name=apply_to_existing,json=applyToExisting,proto3" json:"apply_to_existing,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *HistoryPolicy) Reset() {
@@ -5703,6 +5704,13 @@ func (x *HistoryPolicy) GetTargets() []*RetentionTarget {
 		return x.Targets
 	}
 	return nil
+}
+
+func (x *HistoryPolicy) GetApplyToExisting() bool {
+	if x != nil {
+		return x.ApplyToExisting
+	}
+	return false
 }
 
 type RecordCategory struct {
@@ -8962,7 +8970,7 @@ const file_cxz_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
 	"\adry_run\x18\x02 \x01(\bR\x06dryRun\x129\n" +
 	"\atargets\x18\x03 \x03(\v2\x1f.cxz.runtime.SessionEraseTargetR\atargets\x12\x1a\n" +
-	"\bretained\x18\x04 \x03(\tR\bretained\"\xcb\x02\n" +
+	"\bretained\x18\x04 \x03(\tR\bretained\"\xf7\x02\n" +
 	"\rHistoryPolicy\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12\x17\n" +
 	"\amax_mib\x18\x02 \x01(\x05R\x06maxMib\x12\x17\n" +
@@ -8972,7 +8980,8 @@ const file_cxz_proto_rawDesc = "" +
 	"\fwindow_turns\x18\x05 \x01(\x05R\vwindowTurns\x127\n" +
 	"\arecords\x18\x06 \x01(\v2\x1d.cxz.runtime.RecordCategoriesR\arecords\x129\n" +
 	"\teffective\x18\a \x03(\v2\x1b.cxz.runtime.RecordCategoryR\teffective\x126\n" +
-	"\atargets\x18\b \x03(\v2\x1c.cxz.runtime.RetentionTargetR\atargets\"\xc3\x01\n" +
+	"\atargets\x18\b \x03(\v2\x1c.cxz.runtime.RetentionTargetR\atargets\x12*\n" +
+	"\x11apply_to_existing\x18\t \x01(\bR\x0fapplyToExisting\"\xc3\x01\n" +
 	"\x0eRecordCategory\x12\x1a\n" +
 	"\bcategory\x18\x01 \x01(\tR\bcategory\x12\x18\n" +
 	"\astorage\x18\x02 \x01(\tR\astorage\x12\x12\n" +

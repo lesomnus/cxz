@@ -24,6 +24,11 @@ type Policy struct {
 	// Categories is what the installation set for one category or another. What
 	// it did not set is converted from the budgets above; see Records.
 	Categories map[Category]CategoryPolicy `json:"categories,omitempty"`
+	// ApplyToExisting is a person's word that the limits per category are for the
+	// sessions recorded before there were any, too. Until then those are kept by
+	// MaxMiB and RawMiB as they always were: an update must not remove what a
+	// session holds. It is not taken back, because what it removed is gone.
+	ApplyToExisting bool `json:"apply_to_existing,omitempty"`
 }
 
 // Records is the policy in force per category: what was set for it, over what

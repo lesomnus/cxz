@@ -50,7 +50,7 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
 	resource.RegisterSessionServiceServer(g, f)
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
+	resource.RegisterInstallationServiceServer(g, fixtureInstallation{policies: t.TempDir()})
 	library := newNodeSkills(t)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
@@ -146,7 +146,7 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	resource.RegisterAccountServiceServer(g, registered)
 	resource.RegisterSessionServiceServer(g, &browserFixture{assetRoot: t.TempDir()})
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
+	resource.RegisterInstallationServiceServer(g, fixtureInstallation{policies: t.TempDir()})
 	rpc := testManagerRPC(t, g)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
@@ -179,6 +179,8 @@ type fixtureAccounts struct {
 
 type fixtureInstallation struct {
 	resource.UnimplementedInstallationServiceServer
+	// policies is where the record limits are kept; see browser_records_test.go.
+	policies string
 }
 
 func (fixtureInstallation) Version(context.Context, *resource.EngineRequest) (*resource.InstallationVersion, error) {

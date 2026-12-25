@@ -28,7 +28,12 @@ const policy = () =>
 test("one kind of record is set and nothing else changes", () => {
   const before = policy();
   const next = withRecordChoice(before, "work_detail", "8");
-  expect(next).toMatchObject({ maxMib: 50, windowTurns: 7 });
+  expect(next).toMatchObject({
+    maxMib: 50,
+    windowTurns: 7,
+    applyToExisting: true,
+  });
+  expect(before.applyToExisting).toBe(false);
   expect(next.effective).toEqual([]);
   expect(next.records?.items).toMatchObject([
     { category: "work_diff", mib: 0, events: 9 },

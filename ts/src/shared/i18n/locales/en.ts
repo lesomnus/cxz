@@ -1511,5 +1511,9 @@ export const messages = {
   "{name}: not applied. {message}": "{name}: not applied. {message}",
   "Stopped projects that take it when they start: {count}":
     "Stopped projects that take it when they start: {count}",
+  "This limit itself removes nothing that is recorded now.":
+    "This limit itself removes nothing that is recorded now.",
+  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
+    "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
 } as const;
 export type Message = keyof typeof messages;

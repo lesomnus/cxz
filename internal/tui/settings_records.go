@@ -105,6 +105,10 @@ func (m *model) nextRecord() (*api.HistoryPolicy, string) {
 	if p.info.History.Disabled {
 		text += " Removal is off on this server, so no limit applies until it is on."
 	}
+	if !p.info.History.ApplyToExisting {
+		next.ApplyToExisting = true
+		text += " Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it."
+	}
 	return historywire.FromPolicy(next), text
 }
 

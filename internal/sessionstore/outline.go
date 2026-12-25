@@ -17,6 +17,8 @@ import (
 type entry struct {
 	seq  uint64
 	size int64
+	// raw is how much of it is a provider's line, verbatim.
+	raw  int64
 	kind string
 	// text is what a state record says, and nothing for any other: how a turn
 	// begins and ends is read from it.
@@ -32,7 +34,7 @@ type entry struct {
 func shared(s string) string { return unique.Make(s).Value() }
 
 func outline(e core.Event) entry {
-	v := entry{seq: e.Seq, size: Size(e), kind: shared(e.Kind), run: shared(e.RunID), request: shared(e.RequestID), category: CategoryOf(e), question: question(e)}
+	v := entry{seq: e.Seq, size: Size(e), raw: int64(len(e.Raw)), kind: shared(e.Kind), run: shared(e.RunID), request: shared(e.RequestID), category: CategoryOf(e), question: question(e)}
 	if e.Kind == "state" {
 		v.text = shared(e.Text)
 	}

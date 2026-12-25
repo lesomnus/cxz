@@ -24,6 +24,7 @@ type Log struct {
 	mu      sync.Mutex
 	path    string
 	entries []entry
+	overall bool
 	// account is what those records take up, by category. See usage.go.
 	account account
 }
@@ -46,7 +47,10 @@ func OpenLog(ctx context.Context, dir, session string, visit ...func(core.Event)
 		return nil, err
 	}
 	l := &Log{store: store, path: Path(dir), account: newAccount()}
-	if err = store.backfillBackgroundOrder(ctx); err == nil {
+	if l.overall, err = store.overall(ctx); err == nil {
+		err = store.backfillBackgroundOrder(ctx)
+	}
+	if err == nil {
 		err = store.Walk(ctx, 0, math.MaxUint64, func(e core.Event) error {
 			for _, f := range visit {
 				f(e)
