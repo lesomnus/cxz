@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 )
 
 type model struct {
@@ -972,6 +973,17 @@ func (m *model) render() {
 			}
 		}
 	}
+}
+
+// pickerLabel keeps a name on the one row it is given: a control character in
+// it, a line break included, becomes a space.
+func pickerLabel(value string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, value)
 }
 
 // Agent/tool output is untrusted terminal data, not terminal instructions.
