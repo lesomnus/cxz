@@ -12,6 +12,7 @@ import {
 } from "#gen/cxz/project_svc_pb";
 import { SessionSchema, SessionEventSchema } from "#gen/cxz/session_pb";
 import { AccountService } from "#gen/cxz/account_svc_pb";
+import { InstallationService } from "#gen/cxz/installation_pb";
 import { AuthBindingService } from "#gen/cxz/auth_binding_svc_pb";
 import { Connection } from "#src/shared/api/connection.ts";
 import {
@@ -34,6 +35,7 @@ export function projectFixture(
     | "project-control"
     | "refresh" = "",
   refreshDelayMs = 0,
+  projectBackend = "docker",
 ) {
   const now = Date.now();
   const projects = ["Web workspace", "API workspace"].map((name, i) =>
@@ -123,6 +125,7 @@ export function projectFixture(
     project?: string;
     session?: string;
     dryRun?: boolean;
+    config?: string;
     confirmed?: boolean;
     signal: AbortSignal;
   }[] = [];
@@ -183,7 +186,75 @@ export function projectFixture(
         };
       },
     });
+    router.service(InstallationService, {
+      version: () => ({ projectBackend }),
+      // The list internal/workspace answers with for a Compose devcontainer.
+      renderDevcontainer: (request) => {
+        const project = projects.find((p) => projectId(p) === request.handle);
+        if (!project)
+          throw new ConnectError("project not found", Code.NotFound);
+        const file = (
+          name: string,
+          source: string,
+          role: string,
+          text: string,
+        ) => ({ name, source, role, data: new TextEncoder().encode(text) });
+        const state = `/state/projects/${projectId(project)}`;
+        const config = project.config || ".devcontainer/devcontainer.json";
+        return {
+          project: projectId(project),
+          name: project.name,
+          workspace: project.workspace,
+          files: [
+            file(
+              "devcontainer.json",
+              `${state}/devcontainer.json`,
+              "what cxz passed to the devcontainer CLI: the project's own configuration plus cxz's environment, mounts and startup hook",
+              '{\n  "service": "dev",\n  "dockerComposeFile": ["docker-compose.yaml", "compose.json"]\n}\n',
+            ),
+            file(
+              "source/devcontainer.json",
+              `${project.workspace}/${config}`,
+              "the project's own configuration, as discovery finds it now",
+              '{\n  "service": "dev",\n  "dockerComposeFile": "docker-compose.yaml"\n}\n',
+            ),
+            file(
+              "compose/01-docker-compose.yaml",
+              `${project.workspace}/.devcontainer/docker-compose.yaml`,
+              "a Compose file from the project's devcontainer",
+              "services:\n  dev:\n    image: node:24\n",
+            ),
+            file(
+              "compose/resolved.yaml",
+              "docker compose config",
+              "the merge of the files above, as Compose resolves it: the values that actually take effect",
+              "name: cxz-web\nservices:\n  dev:\n    image: node:24\n    environment:\n      CXZ_STATE: /cxz/state\n",
+            ),
+          ],
+        };
+      },
+    });
     router.service(ProjectService, {
+      async *paths(request) {
+        const entry = (name: string, directory = false) => ({
+          name,
+          directory,
+        });
+        const entries = {
+          "/workspace/": [entry(".devcontainer", true), entry("README.md")],
+          "/workspace/.devcontainer/": [
+            entry("devcontainer.json"),
+            entry("docker-compose.yaml"),
+            entry("gpu", true),
+            entry("scripts", true),
+          ],
+          "/workspace/.devcontainer/gpu/": [entry("devcontainer.json")],
+          "/workspace/.devcontainer/scripts/": [entry("setup.sh")],
+        }[request.path];
+        if (!entries)
+          throw new ConnectError("directory not found", Code.NotFound);
+        yield { entries };
+      },
       // A configuration that asks for something dangerous is refused until the
       // start says yes to it, the way internal/configtrust refuses it.
       start: (request, context) => {
@@ -201,6 +272,7 @@ export function projectFixture(
             ? "project.start.trusted"
             : "project.start",
           project: projectId(projects[index]!),
+          config: request.config,
           signal: context.signal,
         });
         if (failure === "trust" && !request.trustConfig) {
@@ -235,6 +307,7 @@ export function projectFixture(
           throw error;
         }
         const updated = clone(ProjectSchema, projects[index]!);
+        if (request.config) updated.config = request.config;
         updated.status!.containerState = ContainerState.RUNNING;
         updated.status!.containerId ||= `container-${index + 1}`;
         updated.status!.containerName ||= `cxz-${updated.alias}-devcontainer`;

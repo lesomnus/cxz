@@ -8,6 +8,7 @@ import { Workspace } from "#src/app/workspace-shell.tsx";
 import { WorkspaceView } from "#src/app/workspace-view.tsx";
 import { mcpFixture } from "#src/storybook/mcp-fixture.ts";
 import { projectFixture } from "#src/storybook/project-fixture.ts";
+import { recordsFixture } from "#src/storybook/records-fixture.ts";
 import { skillFixture } from "#src/storybook/skill-fixture.ts";
 import {
   ProjectListResponseSchema,
@@ -18,7 +19,15 @@ import {
   SessionWatchResponseSchema,
 } from "#gen/cxz/session_svc_pb";
 import { ConnectionSchema } from "#gen/cxz/connection_pb";
-import { AgentProfilesSchema } from "#gen/cxz/installation_pb";
+import {
+  AgentProfilesSchema,
+  EngineInfoSchema,
+  EngineMode,
+  EngineReplySchema,
+  InstallationVersionSchema,
+} from "#gen/cxz/installation_pb";
+import { Code, ConnectError } from "@connectrpc/connect";
+import type { Connection } from "#src/shared/api/connection.ts";
 import { SettingsPage } from "./settings-page";
 import { WorkspaceContext } from "#src/app/workspace-context.tsx";
 import { LocaleProvider } from "#src/shared/i18n/i18n-react.tsx";
@@ -57,15 +66,86 @@ function PreviewView() {
     <WorkspaceView />
   );
 }
+type InstallationState = "docker" | "off" | "kubernetes" | "forbidden";
+function installation(
+  c: Connection,
+  state: InstallationState,
+  delayMs: number,
+) {
+  const answered = () => new Promise((resolve) => setTimeout(resolve, delayMs));
+  let running = state === "docker";
+  let cached = true;
+  const refuse = () => {
+    if (state === "forbidden")
+      throw new ConnectError(
+        "only an administrator of this hub may use its installation",
+        Code.PermissionDenied,
+      );
+    if (state === "kubernetes")
+      throw new ConnectError(
+        "the shared Docker engine is not available on Kubernetes",
+        Code.FailedPrecondition,
+      );
+  };
+  c.installation.version = async () => {
+    if (delayMs) await answered();
+    if (state === "forbidden") refuse();
+    return create(InstallationVersionSchema, {
+      version: "v0.4.0-12-g1a2b3c4d",
+      revision: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+      channel: "edge",
+      projectBackend: state === "kubernetes" ? "kubernetes" : "docker",
+    });
+  };
+  c.installation.engine = async () => {
+    refuse();
+    return create(EngineInfoSchema, {
+      mode: state === "off" ? EngineMode.OFF : EngineMode.DIND,
+      state: running ? "running" : "not running",
+      health: running ? "healthy" : "",
+      image: "docker:28-dind",
+      configuredImage: "docker:29-dind",
+      buildCache: running ? (cached ? "4.2GB" : "0B") : "",
+      reclaimable: running ? (cached ? "3.1GB" : "0B") : "",
+    });
+  };
+  c.installation.startEngine = async () => {
+    running = true;
+    return create(EngineReplySchema);
+  };
+  c.installation.stopEngine = async () => {
+    running = false;
+    return create(EngineReplySchema);
+  };
+  c.installation.pruneEngine = async () => {
+    cached = false;
+    return create(EngineReplySchema, {
+      status: "ID  SIZE\nabc  3.1GB\nTotal reclaimed space: 3.1GB",
+    });
+  };
+}
 function Preview({
   topic = "general",
+  state = "docker",
+  delayMs = 0,
 }: {
-  topic?: "general" | "editor" | "auxiliary" | "skill" | "mcp" | "connection";
+  topic?:
+    | "general"
+    | "editor"
+    | "auxiliary"
+    | "skill"
+    | "mcp"
+    | "record"
+    | "installation"
+    | "connection";
+  state?: InstallationState;
+  delayMs?: number;
 }) {
   const [fixture] = useState(() => {
     const fixture = projectFixture(false, false, 0);
     const { c, projects } = fixture;
     let auxiliary = create(AgentProfilesSchema);
+    installation(c, state, delayMs);
     c.installation.agents = async () => auxiliary;
     c.installation.saveAgents = async (request) =>
       (auxiliary = create(AgentProfilesSchema, {
@@ -74,6 +154,7 @@ function Preview({
       }));
     skillFixture(c, projects[0]!);
     mcpFixture(c);
+    recordsFixture(c);
     const idle = (signal?: AbortSignal) =>
       new Promise<void>((resolve) => {
         if (signal?.aborted) resolve();
@@ -137,4 +218,16 @@ export const General: Story = {};
 export const Editor: Story = { args: { topic: "editor" } };
 export const Skills: Story = { args: { topic: "skill" } };
 export const McpServers: Story = { args: { topic: "mcp" } };
+export const SessionRecords: Story = { args: { topic: "record" } };
+export const Installation: Story = { args: { topic: "installation" } };
+export const InstallationArrivesLate: Story = { args: { delayMs: 700 } };
+export const InstallationEngineOff: Story = {
+  args: { topic: "installation", state: "off" },
+};
+export const InstallationKubernetes: Story = {
+  args: { topic: "installation", state: "kubernetes" },
+};
+export const InstallationForbidden: Story = {
+  args: { topic: "installation", state: "forbidden" },
+};
 export const Connections: Story = { args: { topic: "connection" } };

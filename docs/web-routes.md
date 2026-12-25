@@ -22,6 +22,8 @@ and prefer a resource's alias, with its UUID as a fallback.
 | Auxiliary AI          | `/setting/auxiliary`                                   |
 | Skills                | `/setting/skill`                                       |
 | MCP servers           | `/setting/mcp`                                         |
+| Session records       | `/setting/record`                                      |
+| Installation          | `/setting/installation`                                |
 
 Generated links add `conn` when the same reference appears in more than one
 connection. The value accepts a connection's `@alias` or UUID. Browsers encode

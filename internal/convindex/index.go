@@ -75,6 +75,10 @@ func Open(ctx context.Context, root string) (*Index, error) {
 		}
 	}
 	i := &Index{db: db}
+	if err = i.addRetained(ctx); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err = i.migrateProjectIDs(ctx); err != nil {
 		db.Close()
 		return nil, err
@@ -223,6 +227,82 @@ func (i *Index) Ingest(ctx context.Context, s Session, events []core.Event, from
 	_, err = tx.ExecContext(ctx, "UPDATE sessions SET cursor_seq=?, first_ms=?, last_ms=?, trimmed=?, indexed_ms=? WHERE session=?",
 		cursor, first, last, trimmed, time.Now().UnixMilli(), s.ID)
 	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// addRetained gives an index made before there was one the column that says what
+// removals it has followed.
+func (i *Index) addRetained(ctx context.Context) error {
+	var n int
+	if err := i.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('sessions') WHERE name='retained'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := i.db.ExecContext(ctx, `ALTER TABLE sessions ADD COLUMN retained TEXT NOT NULL DEFAULT ''`)
+	return err
+}
+
+// Retained is the mark the last Follow left on a session.
+func (i *Index) Retained(ctx context.Context, session string) (string, error) {
+	var mark string
+	err := i.db.QueryRowContext(ctx, "SELECT retained FROM sessions WHERE session=?", session).Scan(&mark)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return mark, err
+}
+
+// Follow removes from the index what a session no longer holds: everything below
+// floor, and of the tools' records what stored does not answer for any more. A
+// copy that outlives what it was copied from would keep answering with it.
+//
+// mark says which removals this followed. It is written with the removal, so one
+// that was interrupted is done again.
+func (i *Index) Follow(ctx context.Context, session, mark string, floor uint64, stored func(seq uint64) (core.Event, bool, error)) error {
+	rows, err := i.db.QueryContext(ctx, "SELECT seq FROM messages WHERE session=? AND seq>=? AND kind LIKE 'tool_%'", session, floor)
+	if err != nil {
+		return err
+	}
+	var seqs []uint64
+	for rows.Next() {
+		var seq uint64
+		if err = rows.Scan(&seq); err != nil {
+			rows.Close()
+			return err
+		}
+		seqs = append(seqs, seq)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	tx, err := i.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "DELETE FROM messages WHERE session=? AND seq<?", session, floor); err != nil {
+		return err
+	}
+	for _, seq := range seqs {
+		e, ok, err := stored(seq)
+		if err != nil {
+			return err
+		}
+		text, cut := Text(e)
+		switch {
+		case !ok || strings.TrimSpace(text) == "":
+			_, err = tx.ExecContext(ctx, "DELETE FROM messages WHERE session=? AND seq=?", session, seq)
+		case len(e.Missing) > 0:
+			_, err = tx.ExecContext(ctx, "UPDATE messages SET text=?, cut=? WHERE session=? AND seq=?", text, boolInt(cut), session, seq)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if _, err = tx.ExecContext(ctx, "UPDATE sessions SET retained=?, trimmed=MAX(trimmed,?) WHERE session=?", mark, boolInt(floor > 0), session); err != nil {
 		return err
 	}
 	return tx.Commit()

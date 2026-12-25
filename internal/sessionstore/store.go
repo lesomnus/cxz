@@ -1,7 +1,7 @@
 // Package sessionstore is one session's conversation, in one file the session
-// owns. The journal is still the truth while this is derived; see
-// docs/plans/session-conversation-store.md for the stages and what each one
-// moves.
+// owns. The events in it are the record; every other table is derived from them
+// in the same file. The JSONL journal it replaced is converted once and not
+// written again. See docs/plans/session-conversation-store.md.
 //
 // The tables are the ones `internal/transcripthistory` already builds, with the
 // same names and the same columns, `session_id` included even though a file
@@ -38,7 +38,10 @@ const Name = "conversation.db"
 // Generation 2 is the same shape with a different meaning: the journal is no
 // longer written, so this file is the record rather than a copy of one. Nothing
 // in it had to change, which is why this moves with no DDL behind it.
-const Schema = 2
+//
+// Generation 3 keeps what a restart needs by key, beside the events rather than
+// inside the checkpoint. See upgrade.go.
+const Schema = 3
 
 // Compat is the lowest schema generation that may still write this file. It
 // moves only when a change means something different rather than adding to it,
@@ -50,7 +53,10 @@ const Schema = 2
 // from the journal -- which erases every conversation recorded since the
 // journal stopped. Refusing to record is the lesser loss, and it says so.
 // See cxz#278.
-const Compat = 2
+//
+// It moves to 3 with the control table, for the same reason: an older build would
+// go on from a checkpoint without its receipts and settings.
+const Compat = 3
 
 // Durability says whether this file is the truth. It is, now that the journal
 // is no longer written: there is nothing left to rebuild it from, so every
@@ -73,6 +79,8 @@ type Store struct {
 	// background is each run's background tasks, folded as they are appended
 	// and kept in the meta table beside the records.
 	background map[string]*agentview.BackgroundState
+	// upgraded is whether opening the file is what brought it to this shape.
+	upgraded bool
 }
 
 func (s *Store) DB() *sql.DB { return s.db }
@@ -87,6 +95,11 @@ var meta = append([]string{
 	`CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 	// The events a session recorded, in the shape the reading projection reads.
 	`CREATE TABLE IF NOT EXISTS events(session_id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session_id,seq))`,
+	// What a restart needs of the turns that were removed, by what it says: each
+	// setting, each command's receipt, each run's background work.
+	`CREATE TABLE IF NOT EXISTS control(session_id TEXT NOT NULL, key TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session_id,key))`,
+	// The records an upgrade rewrote, as they were.
+	`CREATE TABLE IF NOT EXISTS replaced(session_id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session_id,seq))`,
 	// And the projection's own tables, so that a store is the whole shape as
 	// soon as it exists: a reader of a conversation with no events yet would
 	// otherwise find no tables to read.
@@ -128,8 +141,9 @@ func Open(ctx context.Context, path, session string, write bool) (*Store, error)
 		return nil, err
 	}
 	if compat > Schema {
+		writer := s.writer(ctx)
 		db.Close()
-		return nil, fmt.Errorf("conversation %s was recorded by a newer cxz (compat %d, this build understands %d)", session, compat, Schema)
+		return nil, newer(session, writer, compat)
 	}
 	if schema == 0 {
 		if err = s.stamp(ctx); err != nil {
@@ -137,11 +151,17 @@ func Open(ctx context.Context, path, session string, write bool) (*Store, error)
 			return nil, err
 		}
 	} else if schema < Schema {
-		// The owner migrates, once, when it opens the file to write. Only the
-		// generation moves: the rows are already in the shape this build reads,
-		// and rewriting `rows_format` here would claim a reduction this build
-		// has not actually performed.
-		if err = s.generation(ctx); err != nil {
+		// The owner migrates, once, when it opens the file to write. Rewriting
+		// `rows_format` here would claim a reduction this build has not actually
+		// performed.
+		if err = s.upgrade(ctx); err != nil {
+			db.Close()
+			return nil, err
+		}
+		s.upgraded = true
+	}
+	if s.writer(ctx) != Version {
+		if _, err = db.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES('writer',?)`, Version); err != nil {
 			db.Close()
 			return nil, err
 		}
@@ -160,9 +180,9 @@ func (s *Store) number(ctx context.Context, key string) (int, error) {
 
 // generation records that this file is now read and written by a newer cxz,
 // and that an older one must not write it.
-func (s *Store) generation(ctx context.Context) error {
+func generation(ctx context.Context, tx *sql.Tx) error {
 	for key, value := range map[string]int{"schema": Schema, "compat": Compat} {
-		if _, err := s.db.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES(?,?)`, key, fmt.Sprint(value)); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES(?,?)`, key, fmt.Sprint(value)); err != nil {
 			return err
 		}
 	}
@@ -209,11 +229,7 @@ func (s *Store) Append(ctx context.Context, events []core.Event) error {
 	}
 	defer tx.Rollback()
 	for _, e := range events {
-		b, err := json.Marshal(e)
-		if err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO events VALUES(?,?,?)`, s.session, e.Seq, b); err != nil {
+		if err = s.put(ctx, tx, e); err != nil {
 			return err
 		}
 	}
@@ -435,7 +451,14 @@ func (s *Store) EachOfKind(ctx context.Context, kind string) ([]core.Event, erro
 }
 
 func (s *Store) records(ctx context.Context, query string, args ...any) ([]core.Event, error) {
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	// One transaction, so that a checkpoint is read with its own control records
+	// while the session goes on.
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -457,7 +480,16 @@ func (s *Store) records(ctx context.Context, query string, args ...any) ([]core.
 		}
 		out = append(out, e)
 	}
-	return out, rows.Err()
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	for i := range out {
+		if err = s.whole(ctx, tx, &out[i]); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // Trim makes the store hold what the journal holds after a compaction: the
@@ -468,19 +500,19 @@ func (s *Store) records(ctx context.Context, query string, args ...any) ([]core.
 func (s *Store) Trim(ctx context.Context, checkpoint core.Event) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	b, err := json.Marshal(checkpoint)
-	if err != nil {
-		return err
-	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	// What an upgrade kept of the record this one stands in for goes with it.
+	if _, err = tx.ExecContext(ctx, `DELETE FROM replaced`); err != nil {
+		return err
+	}
 	if _, err = tx.ExecContext(ctx, `DELETE FROM events WHERE session_id=? AND seq<?`, s.session, checkpoint.Seq); err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO events VALUES(?,?,?)`, s.session, checkpoint.Seq, b); err != nil {
+	if err = s.put(ctx, tx, checkpoint); err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {
@@ -496,31 +528,12 @@ func (s *Store) Events(ctx context.Context) ([]core.Event, error) {
 	return s.records(ctx, `SELECT data FROM events WHERE session_id=? ORDER BY seq`, s.session)
 }
 
-// Bytes is how much conversation is stored: the events of this session as
-// recorded, which is the same count the journal's file size used to give and
-// the same one a retention policy picks its cut against.
-//
-// It is deliberately not the file, and not the pages in use either. A delete
-// does not return pages to the filesystem, so the file stays at its high-water
-// mark -- but the pages in use do not come back down to the conversation
-// either: they carry the index, the derived transcript projection, and the
-// overflow pages of blobs that are still stored. On a 79MB conversation they
-// read 143MB, so a policy with a 100MiB budget trimmed, measured no
-// improvement, and trimmed again every turn. See cxz#286.
-//
-// SQLite answers length() on a blob out of the record header, so this does not
-// read the conversation to measure it.
-func (s *Store) Bytes(ctx context.Context) (int64, error) {
-	var total int64
-	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(data)),0) FROM events WHERE session_id=?`, s.session).Scan(&total)
-	return total, err
-}
-
-// Replace rewrites events that are already stored, keeping their sequence. It
-// is how a payload is shed: the record stays where it was and says what it was,
-// with the verbatim bytes gone.
-func (s *Store) Replace(ctx context.Context, events []core.Event) error {
-	if len(events) == 0 {
+// Rewrite removes records and rewrites others in place, keeping their sequence,
+// in one transaction with the rows derived from them. Rows are not rebuilt: a
+// removed record takes its own row with it, and a rewritten one carries what its
+// row says.
+func (s *Store) Rewrite(ctx context.Context, remove []uint64, replace []core.Event) error {
+	if len(remove)+len(replace) == 0 {
 		return nil
 	}
 	s.mu.Lock()
@@ -530,7 +543,20 @@ func (s *Store) Replace(ctx context.Context, events []core.Event) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, e := range events {
+	var rows int64
+	for _, seq := range remove {
+		for _, table := range []string{"events", "transcript_records", "transcript_rows"} {
+			r, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE session_id=? AND seq=?`, s.session, seq)
+			if err != nil {
+				return err
+			}
+			if table == "transcript_rows" {
+				n, _ := r.RowsAffected()
+				rows += n
+			}
+		}
+	}
+	for _, e := range replace {
 		b, err := json.Marshal(e)
 		if err != nil {
 			return err
@@ -539,7 +565,18 @@ func (s *Store) Replace(ctx context.Context, events []core.Event) error {
 			return err
 		}
 	}
-	return tx.Commit()
+	// The first record moving is how the projection recognizes a trim, and
+	// rebuilds. This is not one.
+	if _, err = tx.ExecContext(ctx, `UPDATE transcript_state SET first=(SELECT COALESCE(MIN(seq),0) FROM events WHERE session_id=?) WHERE session_id=?`, s.session, s.session); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	if rows > 0 {
+		s.cache.Drop()
+	}
+	return nil
 }
 
 // Recent is the tail of a conversation: the last limit records, in order. It is

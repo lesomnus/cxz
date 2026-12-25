@@ -98,6 +98,8 @@ test.each([
   ["/setting/auxiliary", "auxiliary"],
   ["/setting/skill", "skills"],
   ["/setting/mcp", "mcp"],
+  ["/setting/record", "records"],
+  ["/setting/installation", "installation"],
 ])("%s is a settings topic", async (path, topic) => {
   const history = createMemoryHistory({ initialEntries: [path] });
   const router = createWorkspaceRouter(

@@ -1,7 +1,7 @@
 # Web conversation history
 
-The native journal remains the source of truth. The web transcript reads a
-separate projection so scrolling does not require downloading provider protocol
+The events a session records are the source of truth. The web transcript reads
+rows derived from them, kept in the same database, so scrolling does not require downloading provider protocol
 traffic or tool output. Live `Events` still delivers every native event.
 
 `SessionService.Transcript` counts readable rows. Without a cursor it returns the
@@ -37,12 +37,17 @@ its run. Retention can make a previously visible row unavailable. Opening a
 preview loads these records; closing or replacing it aborts an outstanding read.
 Historical tool bodies do not fill the transcript cache.
 
-The project runtime lazily maintains disposable SQLite indexes over its original
-event table. Row versions preserve snapshot consistency. Ordinary updates index
-only a suffix; retention, cache backfills and outdated projection formats rebuild
-the affected session from retained original records. Upgrading the summary
-format does not require recreating a project. A host
-can use its retained cache while a project is unavailable. The browser switches
+A tool's records can outlive their contents: a storage limit removes the output of
+old work before the fact that it was done. `EventDetails` then returns the record
+with `unavailable` entries, and the preview says what was removed, how large it was
+and when, rather than showing an empty output.
+
+A session's supervisor reduces the rows as it records, beside the events in the
+session's own database. Row versions preserve snapshot consistency. Ordinary updates
+index only a suffix; retention and outdated projection formats rebuild the affected
+session from retained original records. Upgrading the summary
+format does not require recreating a project. The
+manager reads the same file while a project is not running. The browser switches
 to native `History` paging only when the selected runtime reports
 `Unimplemented`. Its native stream resumes at the summary's snapshot fence, not
 at the last visible row. Reconnects replay native updates, including results whose

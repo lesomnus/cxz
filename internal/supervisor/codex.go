@@ -292,7 +292,7 @@ func (c *codexProtocol) consume(raw []byte) {
 		}
 	case "item/started":
 		if p.Item.Type == "commandExecution" || p.Item.Type == "fileChange" || p.Item.Type == "mcpToolCall" {
-			s.event("tool_call", p.Item.Command, p.Item.ID, v.Params, nil)
+			s.event("tool_call", p.Item.Command, p.Item.ID, recordedItem(v.Params, ""), nil)
 		}
 		if p.Item.Type == "commandExecution" {
 			c.readBackground(time.Now(), true)
@@ -322,7 +322,7 @@ func (c *codexProtocol) consume(raw []byte) {
 				}
 			}
 		} else if p.Item.Type == "commandExecution" || p.Item.Type == "fileChange" || p.Item.Type == "mcpToolCall" {
-			s.event("tool_result", p.Item.Output, p.Item.ID, withoutOutput(v.Params, p.Item.Output), nil)
+			s.event("tool_result", p.Item.Output, p.Item.ID, recordedItem(v.Params, p.Item.Output), nil)
 		}
 		if p.Item.Type == "commandExecution" {
 			c.readBackground(time.Now(), true)
@@ -342,22 +342,24 @@ func (c *codexProtocol) consume(raw []byte) {
 	}
 }
 
-// withoutOutput is a completed item's params without the output the event
-// already carries as its text, which is the copy readers fall back to. Params
-// that do not hold that same output are recorded as they came.
-func withoutOutput(params json.RawMessage, output string) json.RawMessage {
-	if output == "" {
-		return params
-	}
+// recordedItem is an item's params without what is recorded elsewhere: the
+// output the event already carries as its text, which is the copy readers fall
+// back to, and the actions Codex parsed out of the command beside them. Params
+// that hold neither are recorded as they came.
+func recordedItem(params json.RawMessage, output string) json.RawMessage {
 	var root, item map[string]json.RawMessage
 	if json.Unmarshal(params, &root) != nil || json.Unmarshal(root["item"], &item) != nil {
 		return params
 	}
+	had := len(item)
+	delete(item, "commandActions")
 	var recorded string
-	if json.Unmarshal(item["aggregatedOutput"], &recorded) != nil || recorded != output {
+	if output != "" && json.Unmarshal(item["aggregatedOutput"], &recorded) == nil && recorded == output {
+		delete(item, "aggregatedOutput")
+	}
+	if len(item) == had {
 		return params
 	}
-	delete(item, "aggregatedOutput")
 	var err error
 	if root["item"], err = json.Marshal(item); err != nil {
 		return params

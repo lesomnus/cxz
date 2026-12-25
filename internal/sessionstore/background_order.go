@@ -3,15 +3,16 @@ package sessionstore
 import (
 	"context"
 	"encoding/json"
+	"math"
 
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/eventview"
 )
 
-// Startup already reads these events. Recover timing, ordering and legacy Codex
+// Recover timing, ordering and legacy Codex
 // command fields once, without replaying history on every Background RPC.
-func (s *Store) backfillBackgroundOrder(ctx context.Context, events []core.Event) error {
+func (s *Store) backfillBackgroundOrder(ctx context.Context) error {
 	version, err := s.number(ctx, "background_order")
 	if err != nil || version >= 3 {
 		return err
@@ -43,7 +44,11 @@ func (s *Store) backfillBackgroundOrder(ctx context.Context, events []core.Event
 			replay[e.RunID].ApplyAt(v.Payload, e.Seq, e.TimeMS)
 		}
 	}
-	visit(events)
+	if len(s.background) > 0 {
+		if err = s.Walk(ctx, 0, math.MaxUint64, func(e core.Event) error { visit([]core.Event{e}); return nil }); err != nil {
+			return err
+		}
+	}
 	for run, state := range s.background {
 		if state == nil || replay[run] == nil {
 			continue
