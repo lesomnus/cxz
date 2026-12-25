@@ -49,7 +49,13 @@ func messages(ctx context.Context, r io.Reader) <-chan wireMessage {
 
 // Bridge reconnects on the next request after a runtime interruption. Only the
 // MCP handshake is replayed. In-flight calls fail with an unknown-outcome error.
-func Bridge(ctx context.Context, root, session, server string, in io.Reader, out io.Writer) error {
+//
+// in and out are the bridge's, and closed when it returns: nobody reads the one
+// or writes the other after that, and a peer that is not told waits forever. As
+// a process it told its peer by exiting. See cxz#465.
+func Bridge(ctx context.Context, root, session, server string, in io.ReadCloser, out io.WriteCloser) error {
+	defer in.Close()
+	defer out.Close()
 	if !sessionID(session) || mcpconfig.ValidateID(server) != nil {
 		return fmt.Errorf("invalid MCP bridge identity")
 	}
