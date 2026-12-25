@@ -2,8 +2,8 @@
 
 Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
 3 is the browser UI for both. Phase 4 has begun: skills are the first thing a
-person has at the hub rather than on each machine. Phase 5 is the CLI and the TUI
-using a node through the hub.
+person has at the hub rather than on each machine, and accounts the second. Phase 5
+is the CLI and the TUI using a node through the hub.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -15,7 +15,7 @@ their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
 | 1. Identity | Who a session is, and what somebody who is not an administrator may not reach |
 | 2. Nodes | Each person's own nodes, joined with a one-time token and routed to their owner only |
 | 3. Browser | Signing in with a provider, and adding a node, from the UI |
-| 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes; so far their skills |
+| 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes: their skills and accounts |
 | 5. Command line | Personal access tokens, and `hub://` as a connection of the CLI and the TUI |
 
 The whole of it is opt-in. A gateway whose configuration has no `identity` block
@@ -88,7 +88,7 @@ off the allow lists kept their nodes attached. Now such a person is
 refuses a sign-in whose ID token is valid. For somebody who would not get in:
 
 - their sessions end, with the streams open under them;
-- their nodes' attachments are dropped, which also ends bringing them skills;
+- their nodes' attachments are dropped, which also ends bringing them anything;
 - attaching and joining are answered with 403 and the reason goes to the log. The
   attach credential and a join token that is out stay good and are not used up;
 - an administrator sees their nodes as `suspended` and can remove them.
@@ -209,7 +209,7 @@ that does not exist or is somebody else's.
 Renaming holds a name to the same rule as making a node does. It changes the
 name in `hub.db` and on the entry the hub routes by, which stays the same one:
 the credential, a join token that is out, the attachment, requests under way and
-the worker that brings it skills all go on. The node is not told, and learns its
+the worker that brings it things all go on. The node is not told, and learns its
 name only when it joins.
 
 ### Decisions
@@ -329,6 +329,8 @@ node.**
 | | Where | Why |
 | --- | --- | --- |
 | Skills | hub, mirrored | A person's way of working, the same everywhere |
+| What describes an account: key, alias, name, description, agent, backend, pin | hub, mirrored | It is one account wherever it is used |
+| Whether an account is used on a node | hub | It has to outlive attaching again |
 | Which project or session sees a skill | node | It is about work on that node |
 | Provider logins, account credentials | node | A secret; refresh tokens are never copied ([security](../security.md#credential-boundaries)) |
 | GitHub tokens | node | A secret |
@@ -349,8 +351,9 @@ For each node and skill the hub keeps what it last gave (`applied_digest`), what
 it last sent (`offered_digest`), what it found there in a conflict
 (`node_digest`), and a status.
 
-One worker for each attached node (`internal/webui/skill_mirror.go`) lists the
-node's skills and does what is missing. It follows no events, so a node that was
+One worker for each attached node (`internal/webui/mirror.go`), which brings
+accounts as well, lists the node's skills and does what is missing
+(`skill_mirror.go`). It follows no events, so a node that was
 away, an answer that was lost and a hub that restarted are one case. It runs when
 the node attaches, after each change its owner makes, and every minute. It is not
 part of accepting the attachment, and ends with it.
@@ -447,36 +450,124 @@ in their browser, which asks `ConversationStats` of each connection it can open
   is away costs its own row, not the answer.
 - Totals of one account over several nodes rest on `profile_key`. The statistics
   do not carry it; the browser reads it from each node's `Account.List` and asks
-  for that account's usage by id. Once the hub gives accounts their keys, below,
-  more of them become one row and nothing here changes.
+  for that account's usage by id. An account the hub keeps, below, has the
+  same key everywhere and so is one row.
 - A node's id is made by the hub when the node is, and is not one the machine
   knows itself by. So the hub's own installation attached a second time as a node
   is counted twice. Telling needs an installation id that a Manager reports.
 
-### Accounts, not yet
+### Accounts
 
-The hub does not own accounts so far. What a node's Manager lacked for it is
-there now ([accounts](../accounts.md#the-same-account-on-several-installations)),
-and nothing at the hub uses it yet. Refs cxz#405, cxz#433.
+What describes an account is the hub's, and the account is the same one, with the
+same UUID, on every node of its owner. Its logins are each node's own. Refs
+cxz#405, cxz#433.
 
-| On the node | What the hub is to do with it |
+An account at the hub has a **profile key**
+([accounts](../accounts.md#the-same-account-on-several-installations)), alias,
+name, description, agent, backend, the pin of the provider account if one is
+known, a revision, and the time it was removed. The hub makes the key, as `hub-`
+and 32 hex digits, and it never changes. It is not made from the alias, because a
+node uses the first alias of an account of its own as that account's key.
+
+For each node and account the hub keeps what it last gave and what it last sent,
+as for skills, but as the values and not a digest, so that a conflict can say what
+the node has. Beside that is `excluded`, which its owner says and the worker never
+changes. The worker is the one for skills (`internal/webui/account_mirror.go`):
+accounts go first in each pass, and what one kind runs into does not stop the
+other.
+
+| The hub has | The node has under that key | What happens |
+| --- | --- | --- |
+| an account | nothing | added with the key |
+| an account | the same | recorded |
+| an account | what the hub last gave or sent | what differs is patched, with the `date_updated` that was listed |
+| an account | anything else | **conflict** `changed`: nothing is touched |
+| an account | an account of another agent or backend | **conflict** `kind`: the two can never be one |
+| an account whose alias another account of the node's own has | either | **conflict** `alias`: nothing is touched, and it goes on by itself once either is renamed |
+| a removed or excluded account | what the hub gave | retired |
+| a removed or excluded account | nothing | nothing |
+| a removed account | something the hub never gave, or was changed | left alone; the latter is a conflict |
+| nothing | an account | the node's own, listed as such |
+
+**The hub never calls `Erase`**, which takes every session of the account with it.
+Its client for nodes has no such call, nor one to log in or out.
+
+#### The pin
+
+`login_identity` says which provider account a login has to reach. The first login
+on any node sets it there, and the hub takes it up when it knows of none. The next
+nodes have it before their first login, which is then held to it. A node with
+another pin than the hub's is a conflict: two provider accounts under one name.
+`unpin` at the hub clears it on every node, and the next login anywhere says which
+it is. Unpinning on a node only is an edit made there, and so a conflict. The API
+says only whether there is a pin.
+
+#### Calling a node
+
+The hub calls `cxz.AccountService`: `List`, `Add`, `Patch` and, for display only,
+`Status`. A Manager from before profile keys ignores the key and makes an account
+of its own, which nobody could take away again but with its sessions. So one that
+lists an account without a key is `needs_update`. One that lists none is first
+asked to add an account that any version refuses: a key that is no key, and a name
+that is no name. A version that knows of keys refuses the key. It is asked again
+every minute, as for skills.
+
+#### Managing them
+
+| Route | Answer |
 | --- | --- |
-| `Account.Add` takes `profile_key`, and `Get` and `List` return it | Choose the key once, and give every node the same one. The account then has one UUID everywhere, and adding it again after a lost answer does no harm |
-| `Account.retired`, by `Patch` | Say that an account is no longer in its owner's set. **Never `Erase`**, which takes every session of the account with it; that stays the decision of whoever uses the machine |
-| `login_identity`, there before | Bring the pin along, so that the first login on a new node is already held to the right provider account |
+| `GET /hub/accounts` | 200 `{"accounts": [...], "nodes": [...]}` |
+| `POST /hub/accounts` `{"agent", "alias", "name", "description", "auth_backend"}` | 201 `{"key"}`; without a backend it is the agent's default one, as on a node |
+| `PATCH /hub/accounts/KEY` `{"alias", "name", "description", "unpin": true}` | 204; any of them, for a removed account too |
+| `DELETE /hub/accounts/KEY` | 204 |
+| `POST /hub/accounts/KEY/restore` | 204 |
+| `POST /hub/accounts/KEY/exclude` `{"node": ID, "excluded": bool}` | 204 |
+| `POST /hub/accounts/KEY/resolve` `{"node": ID, "use": "hub" \| "node"}` | 204; 409 when there is no conflict, and for `hub` when it is about an alias or another agent |
+| `POST /hub/accounts/KEY/adopt` `{"node": ID}` | 204; 409 when the hub has it, its alias is taken or the node needs an update, 503 when it is not attached |
 
-Logins stay on the node, as the table above has it. The hub part can reuse the
-worker for skills: list, compare, do what is missing. It has to mind:
+Another person's account or node is a 404, for administrators too. Each account
+has `nodes`, with a `status` as for skills or `retired` or `excluded`; `login`
+(`ready`, `login_required`, `session_scoped`, `busy`) while the node is attached
+and has the account in use; and for a conflict its `reason` and what the node has,
+`held`. An account that was just brought is `pending` until the node was asked about
+its login as well.
 
-- A node's Manager from before this ignores the key and makes an account of its
-  own. Its answer has no `profile_key`; that node is `needs_update`.
-- `FailedPrecondition` on `Add` is a key of another agent or backend and does not
-  go away. `AlreadyExists` is an alias that an account of the node's own has.
-- Keys must start with a letter, so a bare UUID will not do.
-- An account registered before the hub had it keeps its key. Adopting it takes
-  that key to the hub, rather than giving the account a new one.
-- Removed accounts have to be remembered at the hub: a node erases without a
-  trace and keeps no tombstone.
+#### Decisions
+
+- **Removed means retired, and remembered.** `erased` marks such an account. It
+  can be restored, and is then the same account everywhere. Its alias stays its
+  own, since it still has it on the nodes: to use that for a new account, rename
+  the removed one first. The 128 removed last are remembered. What nodes hold of
+  an older one is their own again.
+- **Excluding is not removing.** It is kept for the node whether or not that is
+  attached, and only changes whether the account is in use there. Its other
+  details still follow the hub.
+- **Adopting changes nothing on the node.** The key it has becomes the hub's, so
+  its UUID, sessions and login stay, and other nodes get an account with the same
+  UUID. One that is retired there is excluded there, and in use elsewhere.
+- **The same key on two nodes is one account.** Two nodes that each registered
+  `work` gave it the same key without knowing. Adopting it from one makes the
+  other's the hub's too if they agree on alias, name and description and do not
+  name two provider accounts, and is a conflict otherwise.
+- **Erased on the node is not a decision**, as for skills: it is added again.
+  Exclude it there.
+- **Retired on the node by hand is one**, and so a conflict. Excluding it there
+  settles that.
+- **64 accounts in use for each person.** A node has no limit of its own; this one
+  is there because people share the hub.
+
+#### Limits
+
+- A pin, a login state and an edit made on a node are noticed within a minute, not
+  at once.
+- Two of the hub's accounts that trade aliases while a node is away wait for each
+  other there (`failed`, saying so). Give one a third alias first.
+- Using the hub's version where the node was bound to another provider account
+  leaves the login that is there. The next login has to be the right one.
+- An AI task that was set up with an account goes on after it is retired, as on
+  any node.
+- There is no `cxz` command for it, and logging in is done in the node's own UI or
+  with its `cxz account login`.
 
 ## Phase 5: command line
 
@@ -513,7 +604,7 @@ and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
 | `POST /c/HANDLE/cxz.*Service/*`, `payday.*` | a call to a connection |
 | `POST /cxz.*Service/*`, `payday.*` | a call to the hub's own installation |
 | Terminals, logins and editors: `ProjectService/Terminal`, `SessionLogin`, `AuxiliaryLogin`, `Editor`, `EditorTunnel` | 403 |
-| Everything else, among it the UI, `/auth/*`, files, and changing nodes, skills or tokens | 403 |
+| Everything else, among it the UI, `/auth/*`, files, and changing nodes, skills, accounts or tokens | 403 |
 
 What the caller may reach is the [same table](#what-each-user-reaches) as in the
 browser. The list is of what is accepted, so a route added to the hub is refused

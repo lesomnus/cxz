@@ -92,7 +92,7 @@ func TestBrowserFixture(t *testing.T) {
 	}
 	defer stop()
 	if c.Identity != nil {
-		skillInterval = 500 * time.Millisecond
+		mirrorInterval = 500 * time.Millisecond
 		h = fixtureNodes(t, c.Origin, h)
 	}
 	s := httptest.NewUnstartedServer(h)
@@ -133,18 +133,19 @@ func fixtureSuspended(t *testing.T, dir string) {
 }
 
 // fixtureNodes adds the machines a browser cannot be: a gateway attached with a
-// credential, and an edit of a skill made on it.
+// credential, and what is done to skills and accounts on it.
 func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	at, err := url.Parse(origin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	library := newNodeSkills(t)
+	registered := newNodeAccounts(t)
 	g := grpc.NewServer()
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
 	resource.RegisterProjectServiceServer(g, &fixtureProjects{})
-	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
+	resource.RegisterAccountServiceServer(g, registered)
 	resource.RegisterSessionServiceServer(g, &browserFixture{assetRoot: t.TempDir()})
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
 	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
@@ -156,6 +157,15 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	})
 	mux.HandleFunc("POST /fixture/edit", func(_ http.ResponseWriter, r *http.Request) {
 		library.edit(t, r.FormValue("name"), r.FormValue("text"))
+	})
+	mux.HandleFunc("POST /fixture/register", func(_ http.ResponseWriter, r *http.Request) {
+		registered.register(t, r.FormValue("agent"), r.FormValue("alias"), r.FormValue("name"))
+	})
+	mux.HandleFunc("POST /fixture/rename", func(_ http.ResponseWriter, r *http.Request) {
+		registered.edit(t, r.FormValue("alias"), resource.AccountPatchRequest_builder{Name: proto.String(r.FormValue("name"))})
+	})
+	mux.HandleFunc("GET /fixture/accounts", func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(registered.has(t))
 	})
 	mux.HandleFunc("GET /fixture/skills", func(w http.ResponseWriter, _ *http.Request) {
 		_ = json.NewEncoder(w).Encode(library.has(t))

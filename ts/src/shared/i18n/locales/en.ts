@@ -448,6 +448,57 @@ export const messages = {
   "Run this where you use it, and paste the token:":
     "Run this where you use it, and paste the token:",
   "It works until:": "It works until:",
+  "Your accounts": "Your accounts",
+  "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.":
+    "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.",
+  "Add account": "Add account",
+  "Edit account": "Edit account",
+  "Remove account": "Remove account",
+  "No accounts yet.": "No accounts yet.",
+  "Unpin provider account": "Unpin provider account",
+  "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.":
+    "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.",
+  "Accounts on one node only": "Accounts on one node only",
+  "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.":
+    "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.",
+  "Remove {name}? It is retired on every node of yours: nothing new can use it, while its sessions and logins there stay. You can restore it. A node where it was changed keeps using it.":
+    "Remove {name}? It is retired on every node of yours: nothing new can use it, while its sessions and logins there stay. You can restore it. A node where it was changed keeps using it.",
+  "Every node of yours that has it follows.":
+    "Every node of yours that has it follows.",
+  "Every node of yours gets it. Logging in is done on each node: no login passes through the hub.":
+    "Every node of yours gets it. Logging in is done on each node: no login passes through the hub.",
+  "Use 1–63 lowercase letters, digits or hyphens, starting with a letter.":
+    "Use 1–63 lowercase letters, digits or hyphens, starting with a letter.",
+  retired: "retired",
+  "not used there": "not used there",
+  "its alias is taken there": "its alias is taken there",
+  "another agent's account there": "another agent's account there",
+  "logged in": "logged in",
+  "needs a login there": "needs a login there",
+  "each session logs in": "each session logs in",
+  "login in progress": "login in progress",
+  "On the node: {alias} · {name}": "On the node: {alias} · {name}",
+  "bound to a provider account": "bound to a provider account",
+  "Retire it there": "Retire it there",
+  "Use it on this node": "Use it on this node",
+  "Do not use it on this node": "Do not use it on this node",
+  "{node} goes its own way with the account {name}, and the hub leaves it alone.":
+    "{node} goes its own way with the account {name}, and the hub leaves it alone.",
+  "Another account on {node} is called {name}, and the hub does not rename it. Rename either of them, or do not use this one there.":
+    "Another account on {node} is called {name}, and the hub does not rename it. Rename either of them, or do not use this one there.",
+  "{node} has another agent's account under the same profile key as {name}. The two cannot be one account.":
+    "{node} has another agent's account under the same profile key as {name}. The two cannot be one account.",
+  "{name} was removed from the hub, but the account was changed on {node}, so it is still in use there.":
+    "{name} was removed from the hub, but the account was changed on {node}, so it is still in use there.",
+  "The account {name} is not as the hub gave it to {node}, so it was not replaced. If it is bound to another provider account there, using the hub's version means logging in again.":
+    "The account {name} is not as the hub gave it to {node}, so it was not replaced. If it is bound to another provider account there, using the hub's version means logging in again.",
+  "{name} was removed from the hub. On {node} it is retired once the node knows: its sessions stay, and nothing new can use it.":
+    "{name} was removed from the hub. On {node} it is retired once the node knows: its sessions stay, and nothing new can use it.",
+  "{name} is not to be used on {node}. If the node has it, it is retired there, with its sessions kept.":
+    "{name} is not to be used on {node}. If the node has it, it is retired there, with its sessions kept.",
+  "Not using {name} on {node} retires it there. Its sessions stay, nothing new can use it, and other nodes are not affected.":
+    "Not using {name} on {node} retires it there. Its sessions stay, nothing new can use it, and other nodes are not affected.",
+  Restore: "Restore",
   "Your skills": "Your skills",
   "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
     "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.",
