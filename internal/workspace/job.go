@@ -54,12 +54,13 @@ func (m *Manager) checkpoint(ctx context.Context, p *Project, step string) error
 // A runtime that answers proves the container runs, the network is attached,
 // the token works and the runtime serves -- every step up to `runtime-ready`.
 // `session` is the only step after it, so a failure there is still true: the
-// session the caller asked for does not exist. That one stays.
+// session the caller asked for does not exist. That one stays, and so does an
+// image build that failed: the runtime that answers is on the previous image.
 func (p *Project) settle() bool {
 	if p.Error == "" && p.Job.State != "failed" && p.Job.State != "interrupted" {
 		return false
 	}
-	if p.Job.Step == "session" {
+	if p.Job.Step == "session" || p.Job.Step == "build" {
 		return false
 	}
 	p.Error = ""

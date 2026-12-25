@@ -2,6 +2,9 @@ package lifecycle
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"runtime/debug"
 	"time"
 
 	"github.com/lesomnus/cxz/api"
@@ -43,7 +46,44 @@ func (s SessionServer) awaitFirstRun(ctx context.Context, v *resource.Session, h
 	return v, nil
 }
 
-func (s SessionServer) Start(ctx context.Context, r *resource.SessionControl) (_ *resource.Session, result error) {
+// sessionStartLimit bounds a start whose caller is not timing it. The runtime's
+// own limit is the same and starts later, so it is the one that reports.
+const sessionStartLimit = 31 * time.Minute
+
+// Start runs to its end even if the caller leaves: a first start downloads the
+// agent CLI, and a browser tab that closed used to fail the session halfway.
+// The caller only waits for the answer.
+func (s SessionServer) Start(ctx context.Context, r *resource.SessionControl) (*resource.Session, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, status.FromContextError(err).Err()
+	}
+	type answer struct {
+		v   *resource.Session
+		err error
+	}
+	done := make(chan answer, 1)
+	go func() {
+		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), sessionStartLimit)
+		defer cancel()
+		defer func() {
+			// Off the call's goroutine nothing else would catch it.
+			if v := recover(); v != nil {
+				fmt.Fprintf(os.Stderr, "session start: panic: %v\n%s", v, debug.Stack())
+				done <- answer{err: status.Error(codes.Internal, "internal error")}
+			}
+		}()
+		v, err := s.start(work, r)
+		done <- answer{v, err}
+	}()
+	select {
+	case a := <-done:
+		return a.v, a.err
+	case <-ctx.Done():
+		return nil, status.FromContextError(ctx.Err()).Err()
+	}
+}
+
+func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_ *resource.Session, result error) {
 	s.shared.transition.RLock()
 	defer s.shared.transition.RUnlock()
 	if err := s.effect(); err != nil {

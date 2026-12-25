@@ -16,6 +16,7 @@ import (
 	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/wisp"
+	"google.golang.org/grpc/codes"
 )
 
 // RemoveProject never follows workspace or user-configured mount paths. Only
@@ -55,6 +56,9 @@ func (m *Manager) removeProject(ctx context.Context, id string, sessions []strin
 	// read from its record below and the archived ones arrive as an argument.
 	forget := append([]string(nil), sessions...)
 	defer func() { m.forgetConversations(ctx, id, forget) }()
+	if err := m.interruptProvisioning(ctx, id, &interruption{codes.Aborted, "interrupted because the project is being erased", "interrupted"}); err != nil {
+		return err
+	}
 	lock := m.projectLock(id)
 	lock.Lock()
 	defer lock.Unlock()

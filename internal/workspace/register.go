@@ -72,6 +72,12 @@ func (m *Manager) CreateSession(ctx context.Context, r *api.CreateRequest) (*api
 	if r.Agent == "" {
 		r.Agent = "claude"
 	}
+	// Preparing the CLI can be a download of hundreds of megabytes.
+	ctx, _, end, err := m.begin(ctx, sessionLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer end()
 	p, err := m.resolve(ctx, r.Workspace)
 	if err != nil {
 		return nil, err

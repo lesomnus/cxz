@@ -54,6 +54,27 @@ image build, hooks, agent installation, runtime readiness — with long steps
 repeating every ten seconds. It is stage reporting, not a percentage. `--format
 json` keeps stdout clean.
 
+A start belongs to the Manager once it is accepted. Closing the browser tab,
+pressing `Ctrl+C` or reaching the client's own deadline ends the waiting and not
+the start: it runs to its end, and the project then shows that it runs, or the
+reason it failed. The same holds for replacing a container after an image build
+on Kubernetes, and for `stop`, `down` and starting a session.
+
+- Asking again while a start runs joins it, and both get its answer. A start that
+  asks for something else (another configuration, agent or trust answer) waits
+  its turn.
+- `cxz project stop` and `cxz down` interrupt a start or image build that is
+  running, then stop or remove what it had made. So does erasing the project.
+- A start or image build is given up after two hours, a stop or removal after
+  fifteen minutes, and a session's start after thirty minutes.
+- An automatic update waits for a start that is running. If the Manager itself
+  stops, it interrupts the start and records the project as `interrupted`; start
+  it again.
+
+`recreate` is a removal followed by a start, and the client asks for the second.
+A client that leaves during the removal leaves the project without a container;
+start it to finish.
+
 ## One live session per project
 
 A project runs one agent at a time. Stop the current session (`s` in the project

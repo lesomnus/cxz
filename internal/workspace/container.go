@@ -158,6 +158,11 @@ func (m *Manager) recordFailure(ctx context.Context, p *Project, err *error) {
 		return
 	}
 	p.Job.State = "failed"
+	if why := interruptedBy(ctx); why != nil {
+		// The command that was cancelled says only that it was killed.
+		*err = &interruption{why.code, fmt.Sprintf("%s during %s; start the project again to retry (prompts are never resent)", why.message, p.Job.Step), why.state}
+		p.Job.State = why.state
+	}
 	p.Job.UpdatedAt = time.Now().UnixMilli()
 	p.Error = (*err).Error()
 	if e := m.save(context.WithoutCancel(ctx), p); e != nil {
@@ -303,23 +308,22 @@ func containerName(p *Project, inventory []dockerx.Container, lookErr error) str
 // what they run once the project is settled.
 
 func (m *Manager) StopContainer(ctx context.Context, r *api.ProjectRequest) (*api.Receipt, error) {
-	return m.containerOp(ctx, r, (*Manager).stopContainer, "stopped")
+	return m.containerOp(ctx, r, "stop", (*Manager).stopContainer, "stopped")
 }
 
-func (m *Manager) containerOp(ctx context.Context, r *api.ProjectRequest, op func(*Manager, context.Context, *Project) error, status string) (*api.Receipt, error) {
+// containerOp does not wait for a start or a build that is running: asking for
+// the container to stop or go is how a person ends one, now that leaving it
+// does not.
+func (m *Manager) containerOp(ctx context.Context, r *api.ProjectRequest, name string, op func(*Manager, context.Context, *Project) error, status string) (*api.Receipt, error) {
 	p, err := m.resolve(ctx, r.Workspace)
 	if err != nil {
 		return nil, err
 	}
-	lock := m.projectLock(p.ID)
-	lock.Lock()
-	defer lock.Unlock()
-	// Under the lock, because the project may have moved while it was waiting.
-	if p, err = m.resolve(ctx, p.ID); err != nil {
-		return nil, err
-	}
-	if err = op(m, ctx, p); err != nil {
-		return nil, err
-	}
-	return &api.Receipt{ClientId: r.ClientId, Status: status}, nil
+	why := &interruption{codes.Aborted, "interrupted by a request to " + name + " the container", "interrupted"}
+	return m.operate(ctx, r, p.ID, operationKind{name: name, limit: containerLimit}, why, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		if err := op(m, ctx, p); err != nil {
+			return nil, err
+		}
+		return &api.Receipt{Status: status}, nil
+	})
 }

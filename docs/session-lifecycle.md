@@ -12,6 +12,9 @@ manifest and launches the supervisor. It returns after the runtime leaves its
 initial starting state. Starting a stopped session uses the existing runtime
 manifest. `Resume` remains available and delegates to the same implementation.
 Neither RPC starts the project container; use `ProjectService.Start` for that.
+A caller that leaves, or whose deadline passes, ends its wait and not the start;
+the session's state then says how it ended. See
+[projects](projects.md) for the limits.
 
 The creation `client_id` identifies the durable session and makes Add retries
 converge on that record. A different creation request reusing the key is rejected.
