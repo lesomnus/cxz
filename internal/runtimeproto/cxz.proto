@@ -122,6 +122,13 @@ service Sessions {
   // already resolved. Resolving before the push is what keeps a library the
   // installation shares from arriving everywhere.
   rpc SyncSkills(SyncSkillsInput) returns (Receipt);
+  // Whether Claude sessions are given what the project's repository keeps for
+  // Claude, by default and per project.
+  rpc GetRepositoryInstructions(Empty) returns (RepositoryInstructions);
+  rpc SetRepositoryInstructions(RepositoryInstructionsInput) returns (RepositoryInstructions);
+  // What the repository has for a session, or for a project's sessions that
+  // decided nothing. A manager asks the project's container, which has the files.
+  rpc InspectRepository(SkillsInput) returns (RepositoryContents);
   // What a project actually runs under, read back from what provisioning
   // wrote. Not a second render: a second renderer is a second answer, and the
   // one that is easy to look at is the one that would drift from the one that
@@ -555,11 +562,36 @@ message SkillEntry {
   // Set only when the session in view decided for itself.
   optional bool session_override = 5;
   string digest = 6;
+  bool hub = 7;
 }
 message SkillsReply { repeated SkillEntry entries = 1; }
+message RepositoryDecision { string project = 1; bool enabled = 2; }
+message RepositoryInstructions { bool enabled = 1; repeated RepositoryDecision projects = 2; }
+// Without a project it is the installation's default; without enabled the
+// project follows that again.
+message RepositoryInstructionsInput { string project = 1; optional bool enabled = 2; }
+message RepositoryItem {
+  // "instructions", "skill", "command" or "agent".
+  string kind = 1; string name = 2; string description = 3;
+  // Relative to the workspace.
+  string path = 4;
+  // What has the name instead, when this one is not given to the session.
+  string shadowed_by = 5;
+  // Why it is not given, or not whole.
+  string note = 6;
+  bool delivered = 7;
+}
+message RepositoryContents {
+  // "on", "off", "agent" when the agent reads the repository itself, or
+  // "unavailable" when the project is not running or its runtime is older.
+  string state = 1;
+  repeated RepositoryItem items = 2;
+}
 message SkillRecord {
   string id = 1; string name = 2; string description = 3; string digest = 4;
   bool enabled = 5; int64 created_ms = 6; int64 updated_ms = 7;
+  // A hub brought it and keeps it.
+  bool hub = 8;
 }
 // project is set on a session's decision too: the session's own project.
 message SkillActivationRecord {
@@ -568,7 +600,7 @@ message SkillActivationRecord {
 }
 message SkillRecords { repeated SkillRecord skills = 1; repeated SkillActivationRecord activations = 2; }
 message SkillPutReply { SkillRecord skill = 1; bool created = 2; }
-message SkillEnabledInput { string name = 1; bool enabled = 2; }
+message SkillEnabledInput { string name = 1; bool enabled = 2; optional bool hub = 3; }
 message SkillNameInput { string name = 1; }
 // A session's decision is made within its project, which the manager knows:
 // project may be left empty when session is set.
@@ -583,7 +615,7 @@ message SyncSkillsInput { bytes bundle = 1; bytes plan = 2; }
 // A file of a skill: path is relative to the skill's directory, slash-separated.
 message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
 // Replaces the skill whole.
-message SkillPutInput { string name = 1; repeated SkillFile files = 2; }
+message SkillPutInput { string name = 1; repeated SkillFile files = 2; bool hub = 3; }
 message SkillGetInput { string name = 1; }
 message SkillFiles { string name = 1; string digest = 2; repeated SkillFile files = 3; }
 

@@ -748,6 +748,11 @@ connection's Manager.
   changed since it was opened, saving is refused and the draft stays.
 - **In a project** sets a skill on or off for one project, or back to the default.
 - **Remove** deletes the files and every decision about the skill.
+- **From the repository** is whether Claude is given
+  [what a project's repository has](skills.md#what-the-repository-has), by default
+  and in one project. While that project runs, it lists what there is, and why any
+  of it is left out: one that is **Shadowed** has the name of a skill or file of
+  yours.
 
 Changes reach a session at its next agent start; none restarts an agent. The list
 follows changes made elsewhere, such as with `cxz skill`, within a few seconds. A
@@ -757,8 +762,8 @@ session's own decision is not shown, and is made with
 On a node opened through its hub, a skill the hub keeps is marked **kept at the
 hub**. Its default and contents are changed there, since the hub would undo a
 change made here; its files can be read, and projects still decide for
-themselves. A node's own gateway does not know which skills came from a hub and
-offers to change all of them.
+themselves. A node's own gateway marks a skill that a hub brought, but does not know
+whether the hub still keeps it and offers to change all of them.
 
 ## Managing MCP servers
 

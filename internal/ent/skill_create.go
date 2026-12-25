@@ -47,6 +47,20 @@ func (_c *SkillCreate) SetEnabled(v bool) *SkillCreate {
 	return _c
 }
 
+// SetHub sets the "hub" field.
+func (_c *SkillCreate) SetHub(v bool) *SkillCreate {
+	_c.mutation.SetHub(v)
+	return _c
+}
+
+// SetNillableHub sets the "hub" field if the given value is not nil.
+func (_c *SkillCreate) SetNillableHub(v *bool) *SkillCreate {
+	if v != nil {
+		_c.SetHub(*v)
+	}
+	return _c
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_c *SkillCreate) SetDateUpdated(v time.Time) *SkillCreate {
 	_c.mutation.SetDateUpdated(v)
@@ -94,6 +108,7 @@ func (_c *SkillCreate) Mutation() *SkillMutation {
 
 // Save creates the Skill in the database.
 func (_c *SkillCreate) Save(ctx context.Context) (*Skill, error) {
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -116,6 +131,16 @@ func (_c *SkillCreate) Exec(ctx context.Context) error {
 func (_c *SkillCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_c *SkillCreate) defaults() {
+	if _, ok := _c.mutation.Hub(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entskill.FieldHub); !ok {
+			v := entskill.DefaultHub
+			_c.mutation.SetHub(v)
+		}
 	}
 }
 
@@ -206,6 +231,10 @@ func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
 		_spec.SetField(entskill.FieldEnabled, field.TypeBool, value)
 		_node.Enabled = value
 	}
+	if value, ok := _c.mutation.Hub(); ok {
+		_spec.SetField(entskill.FieldHub, field.TypeBool, value)
+		_node.Hub = value
+	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
@@ -265,6 +294,7 @@ func (_c *SkillCreateBulk) Save(ctx context.Context) ([]*Skill, error) {
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
+			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*SkillMutation)
 				if !ok {

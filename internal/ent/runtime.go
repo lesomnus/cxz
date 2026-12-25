@@ -9,6 +9,7 @@ import (
 	entproject "github.com/lesomnus/cxz/internal/ent/project"
 	"github.com/lesomnus/cxz/internal/ent/schema"
 	entsession "github.com/lesomnus/cxz/internal/ent/session"
+	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/lesomnus/cxz/resource"
 
 	"github.com/protobuf-orm/ent/schema/field"
@@ -54,4 +55,10 @@ func init() {
 	// sessionDescStatus is the schema descriptor for status field.
 	sessionDescStatus := sessionFields[11].Descriptor()
 	entsession.ValueScanner.Status = sessionDescStatus.ValueScanner.(field.TypeValueScanner[*resource.SessionStatus])
+	skillFields := schema.Skill{}.Fields()
+	_ = skillFields
+	// skillDescHub is the schema descriptor for hub field.
+	skillDescHub := skillFields[5].Descriptor()
+	// entskill.DefaultHub holds the default value on creation for the hub field.
+	entskill.DefaultHub = skillDescHub.Default.(bool)
 }

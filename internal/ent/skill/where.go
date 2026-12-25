@@ -75,6 +75,11 @@ func Enabled(v bool) predicate.Skill {
 	return predicate.Skill(sql.FieldEQ(FieldEnabled, v))
 }
 
+// Hub applies equality check predicate on the "hub" field. It's identical to HubEQ.
+func Hub(v bool) predicate.Skill {
+	return predicate.Skill(sql.FieldEQ(FieldHub, v))
+}
+
 // DateUpdated applies equality check predicate on the "date_updated" field. It's identical to DateUpdatedEQ.
 func DateUpdated(v time.Time) predicate.Skill {
 	return predicate.Skill(sql.FieldEQ(FieldDateUpdated, v))
@@ -293,6 +298,26 @@ func EnabledEQ(v bool) predicate.Skill {
 // EnabledNEQ applies the NEQ predicate on the "enabled" field.
 func EnabledNEQ(v bool) predicate.Skill {
 	return predicate.Skill(sql.FieldNEQ(FieldEnabled, v))
+}
+
+// HubEQ applies the EQ predicate on the "hub" field.
+func HubEQ(v bool) predicate.Skill {
+	return predicate.Skill(sql.FieldEQ(FieldHub, v))
+}
+
+// HubNEQ applies the NEQ predicate on the "hub" field.
+func HubNEQ(v bool) predicate.Skill {
+	return predicate.Skill(sql.FieldNEQ(FieldHub, v))
+}
+
+// HubIsNil applies the IsNil predicate on the "hub" field.
+func HubIsNil() predicate.Skill {
+	return predicate.Skill(sql.FieldIsNull(FieldHub))
+}
+
+// HubNotNil applies the NotNil predicate on the "hub" field.
+func HubNotNil() predicate.Skill {
+	return predicate.Skill(sql.FieldNotNull(FieldHub))
 }
 
 // DateUpdatedEQ applies the EQ predicate on the "date_updated" field.

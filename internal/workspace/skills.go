@@ -55,7 +55,7 @@ func (m *Manager) skillScope(ctx context.Context, project, session string) (skil
 }
 
 func skillRecord(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated}
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, CreatedMs: s.Created, UpdatedMs: s.Updated}
 }
 
 func activationRecord(a skillconfig.Activation) *api.SkillActivationRecord {
@@ -88,6 +88,9 @@ func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.Skil
 	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
 		s, c, err := skillconfig.Put(m.Root, r.Name, files)
 		created = c
+		if err == nil && r.Hub {
+			s, err = skillconfig.SetHub(m.Root, r.Name, true)
+		}
 		return s, err
 	})
 	if err != nil {
@@ -98,7 +101,11 @@ func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.Skil
 
 func (m *Manager) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
 	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
-		return skillconfig.SetEnabled(m.Root, r.Name, r.Enabled)
+		s, err := skillconfig.SetEnabled(m.Root, r.Name, r.Enabled)
+		if err == nil && r.Hub != nil {
+			s, err = skillconfig.SetHub(m.Root, r.Name, *r.Hub)
+		}
+		return s, err
 	})
 	if err != nil {
 		return nil, err
@@ -188,7 +195,7 @@ func (m *Manager) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.S
 	out := &api.SkillsReply{}
 	for _, e := range listing.Entries {
 		out.Entries = append(out.Entries, &api.SkillEntry{
-			Name: e.Name, Description: e.Description, Digest: e.Digest,
+			Name: e.Name, Description: e.Description, Digest: e.Digest, Hub: e.Hub,
 			Override: e.Override, SessionOverride: e.SessionOverride, Effective: e.Effective,
 		})
 	}

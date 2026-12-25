@@ -19,27 +19,30 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InstallationService_SaveEngine_FullMethodName         = "/cxz.InstallationService/SaveEngine"
-	InstallationService_StartEngine_FullMethodName        = "/cxz.InstallationService/StartEngine"
-	InstallationService_StopEngine_FullMethodName         = "/cxz.InstallationService/StopEngine"
-	InstallationService_PruneEngine_FullMethodName        = "/cxz.InstallationService/PruneEngine"
-	InstallationService_EngineStatus_FullMethodName       = "/cxz.InstallationService/EngineStatus"
-	InstallationService_Engine_FullMethodName             = "/cxz.InstallationService/Engine"
-	InstallationService_Version_FullMethodName            = "/cxz.InstallationService/Version"
-	InstallationService_Retention_FullMethodName          = "/cxz.InstallationService/Retention"
-	InstallationService_SaveRetention_FullMethodName      = "/cxz.InstallationService/SaveRetention"
-	InstallationService_Agents_FullMethodName             = "/cxz.InstallationService/Agents"
-	InstallationService_SaveAgents_FullMethodName         = "/cxz.InstallationService/SaveAgents"
-	InstallationService_ModelDefaults_FullMethodName      = "/cxz.InstallationService/ModelDefaults"
-	InstallationService_SaveModelDefault_FullMethodName   = "/cxz.InstallationService/SaveModelDefault"
-	InstallationService_SaveDevcontainer_FullMethodName   = "/cxz.InstallationService/SaveDevcontainer"
-	InstallationService_SaveSharedFiles_FullMethodName    = "/cxz.InstallationService/SaveSharedFiles"
-	InstallationService_SaveSkills_FullMethodName         = "/cxz.InstallationService/SaveSkills"
-	InstallationService_SaveMcpServers_FullMethodName     = "/cxz.InstallationService/SaveMcpServers"
-	InstallationService_RenderDevcontainer_FullMethodName = "/cxz.InstallationService/RenderDevcontainer"
-	InstallationService_Diagnostics_FullMethodName        = "/cxz.InstallationService/Diagnostics"
-	InstallationService_Capture_FullMethodName            = "/cxz.InstallationService/Capture"
-	InstallationService_ForeignContainers_FullMethodName  = "/cxz.InstallationService/ForeignContainers"
+	InstallationService_SaveEngine_FullMethodName                 = "/cxz.InstallationService/SaveEngine"
+	InstallationService_StartEngine_FullMethodName                = "/cxz.InstallationService/StartEngine"
+	InstallationService_StopEngine_FullMethodName                 = "/cxz.InstallationService/StopEngine"
+	InstallationService_PruneEngine_FullMethodName                = "/cxz.InstallationService/PruneEngine"
+	InstallationService_EngineStatus_FullMethodName               = "/cxz.InstallationService/EngineStatus"
+	InstallationService_Engine_FullMethodName                     = "/cxz.InstallationService/Engine"
+	InstallationService_Version_FullMethodName                    = "/cxz.InstallationService/Version"
+	InstallationService_Retention_FullMethodName                  = "/cxz.InstallationService/Retention"
+	InstallationService_SaveRetention_FullMethodName              = "/cxz.InstallationService/SaveRetention"
+	InstallationService_Agents_FullMethodName                     = "/cxz.InstallationService/Agents"
+	InstallationService_SaveAgents_FullMethodName                 = "/cxz.InstallationService/SaveAgents"
+	InstallationService_ModelDefaults_FullMethodName              = "/cxz.InstallationService/ModelDefaults"
+	InstallationService_SaveModelDefault_FullMethodName           = "/cxz.InstallationService/SaveModelDefault"
+	InstallationService_SaveDevcontainer_FullMethodName           = "/cxz.InstallationService/SaveDevcontainer"
+	InstallationService_SaveSharedFiles_FullMethodName            = "/cxz.InstallationService/SaveSharedFiles"
+	InstallationService_SaveSkills_FullMethodName                 = "/cxz.InstallationService/SaveSkills"
+	InstallationService_SaveMcpServers_FullMethodName             = "/cxz.InstallationService/SaveMcpServers"
+	InstallationService_RepositoryInstructions_FullMethodName     = "/cxz.InstallationService/RepositoryInstructions"
+	InstallationService_SaveRepositoryInstructions_FullMethodName = "/cxz.InstallationService/SaveRepositoryInstructions"
+	InstallationService_InspectRepository_FullMethodName          = "/cxz.InstallationService/InspectRepository"
+	InstallationService_RenderDevcontainer_FullMethodName         = "/cxz.InstallationService/RenderDevcontainer"
+	InstallationService_Diagnostics_FullMethodName                = "/cxz.InstallationService/Diagnostics"
+	InstallationService_Capture_FullMethodName                    = "/cxz.InstallationService/Capture"
+	InstallationService_ForeignContainers_FullMethodName          = "/cxz.InstallationService/ForeignContainers"
 )
 
 // InstallationServiceClient is the client API for InstallationService service.
@@ -97,6 +100,13 @@ type InstallationServiceClient interface {
 	// A project's runtime answers these; a manager is the side that calls them.
 	SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
+	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
+	// agents the project's repository has: the default, and what each project
+	// decided. It lands at the next agent start. See docs/skills.md.
+	RepositoryInstructions(ctx context.Context, in *RepositoryInstructionsRequest, opts ...grpc.CallOption) (*RepositoryInstructionsPolicy, error)
+	SaveRepositoryInstructions(ctx context.Context, in *SaveRepositoryInstructionsRequest, opts ...grpc.CallOption) (*RepositoryInstructionsPolicy, error)
+	// What of it a project's or a session's next agent start would be given.
+	InspectRepository(ctx context.Context, in *InspectRepositoryRequest, opts ...grpc.CallOption) (*RepositoryContents, error)
 	// What a handle's devcontainer configuration renders to, merge order
 	// included. Read only.
 	RenderDevcontainer(ctx context.Context, in *RenderDevcontainerRequest, opts ...grpc.CallOption) (*RenderDevcontainerReply, error)
@@ -287,6 +297,36 @@ func (c *installationServiceClient) SaveMcpServers(ctx context.Context, in *Save
 	return out, nil
 }
 
+func (c *installationServiceClient) RepositoryInstructions(ctx context.Context, in *RepositoryInstructionsRequest, opts ...grpc.CallOption) (*RepositoryInstructionsPolicy, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepositoryInstructionsPolicy)
+	err := c.cc.Invoke(ctx, InstallationService_RepositoryInstructions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) SaveRepositoryInstructions(ctx context.Context, in *SaveRepositoryInstructionsRequest, opts ...grpc.CallOption) (*RepositoryInstructionsPolicy, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepositoryInstructionsPolicy)
+	err := c.cc.Invoke(ctx, InstallationService_SaveRepositoryInstructions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) InspectRepository(ctx context.Context, in *InspectRepositoryRequest, opts ...grpc.CallOption) (*RepositoryContents, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepositoryContents)
+	err := c.cc.Invoke(ctx, InstallationService_InspectRepository_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *installationServiceClient) RenderDevcontainer(ctx context.Context, in *RenderDevcontainerRequest, opts ...grpc.CallOption) (*RenderDevcontainerReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RenderDevcontainerReply)
@@ -382,6 +422,13 @@ type InstallationServiceServer interface {
 	// A project's runtime answers these; a manager is the side that calls them.
 	SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error)
 	SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error)
+	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
+	// agents the project's repository has: the default, and what each project
+	// decided. It lands at the next agent start. See docs/skills.md.
+	RepositoryInstructions(context.Context, *RepositoryInstructionsRequest) (*RepositoryInstructionsPolicy, error)
+	SaveRepositoryInstructions(context.Context, *SaveRepositoryInstructionsRequest) (*RepositoryInstructionsPolicy, error)
+	// What of it a project's or a session's next agent start would be given.
+	InspectRepository(context.Context, *InspectRepositoryRequest) (*RepositoryContents, error)
 	// What a handle's devcontainer configuration renders to, merge order
 	// included. Read only.
 	RenderDevcontainer(context.Context, *RenderDevcontainerRequest) (*RenderDevcontainerReply, error)
@@ -452,6 +499,15 @@ func (UnimplementedInstallationServiceServer) SaveSkills(context.Context, *SaveS
 }
 func (UnimplementedInstallationServiceServer) SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveMcpServers not implemented")
+}
+func (UnimplementedInstallationServiceServer) RepositoryInstructions(context.Context, *RepositoryInstructionsRequest) (*RepositoryInstructionsPolicy, error) {
+	return nil, status.Error(codes.Unimplemented, "method RepositoryInstructions not implemented")
+}
+func (UnimplementedInstallationServiceServer) SaveRepositoryInstructions(context.Context, *SaveRepositoryInstructionsRequest) (*RepositoryInstructionsPolicy, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveRepositoryInstructions not implemented")
+}
+func (UnimplementedInstallationServiceServer) InspectRepository(context.Context, *InspectRepositoryRequest) (*RepositoryContents, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectRepository not implemented")
 }
 func (UnimplementedInstallationServiceServer) RenderDevcontainer(context.Context, *RenderDevcontainerRequest) (*RenderDevcontainerReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method RenderDevcontainer not implemented")
@@ -792,6 +848,60 @@ func _InstallationService_SaveMcpServers_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstallationService_RepositoryInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RepositoryInstructionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).RepositoryInstructions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_RepositoryInstructions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).RepositoryInstructions(ctx, req.(*RepositoryInstructionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_SaveRepositoryInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveRepositoryInstructionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).SaveRepositoryInstructions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_SaveRepositoryInstructions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).SaveRepositoryInstructions(ctx, req.(*SaveRepositoryInstructionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_InspectRepository_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectRepositoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).InspectRepository(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_InspectRepository_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).InspectRepository(ctx, req.(*InspectRepositoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _InstallationService_RenderDevcontainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RenderDevcontainerRequest)
 	if err := dec(in); err != nil {
@@ -938,6 +1048,18 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveMcpServers",
 			Handler:    _InstallationService_SaveMcpServers_Handler,
+		},
+		{
+			MethodName: "RepositoryInstructions",
+			Handler:    _InstallationService_RepositoryInstructions_Handler,
+		},
+		{
+			MethodName: "SaveRepositoryInstructions",
+			Handler:    _InstallationService_SaveRepositoryInstructions_Handler,
+		},
+		{
+			MethodName: "InspectRepository",
+			Handler:    _InstallationService_InspectRepository_Handler,
 		},
 		{
 			MethodName: "RenderDevcontainer",

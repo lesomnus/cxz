@@ -98,7 +98,7 @@ func millis(ms int64) *timestamppb.Timestamp {
 
 func skillOf(r *api.SkillRecord) *resource.Skill {
 	return resource.Skill_builder{
-		Id: uuidBytes(r.Id), Name: r.Name, Desc: r.Description, Digest: r.Digest, Enabled: r.Enabled,
+		Id: uuidBytes(r.Id), Name: r.Name, Desc: r.Description, Digest: r.Digest, Enabled: r.Enabled, Hub: r.Hub,
 		DateCreated: millis(r.CreatedMs), DateUpdated: millis(r.UpdatedMs),
 	}.Build()
 }
@@ -174,7 +174,7 @@ func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 	if _, err := s.skill(ctx, resource.SkillRef_builder{Name: proto.String(r.GetName())}.Build()); err == nil {
 		return nil, status.Errorf(codes.AlreadyExists, "%s is already in the library; replace it with Patch", r.GetName())
 	}
-	out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: r.GetName(), Files: skillFiles(r.GetFiles())})
+	out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: r.GetName(), Files: skillFiles(r.GetFiles()), Hub: r.GetHub()})
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -213,14 +213,21 @@ func (s SkillServer) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 		return nil, err
 	}
 	if len(r.GetFiles()) > 0 {
-		out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: rec.Name, Files: skillFiles(r.GetFiles())})
+		out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: rec.Name, Files: skillFiles(r.GetFiles()), Hub: r.GetHub()})
 		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 		rec = out.Skill
 	}
-	if r.HasEnabled() {
-		if rec, err = s.shared.runtime.SetSkillEnabled(ctx, &api.SkillEnabledInput{Name: rec.Name, Enabled: r.GetEnabled()}); err != nil {
+	if r.HasEnabled() || r.HasHub() {
+		in := &api.SkillEnabledInput{Name: rec.Name, Enabled: rec.Enabled}
+		if r.HasEnabled() {
+			in.Enabled = r.GetEnabled()
+		}
+		if r.HasHub() {
+			in.Hub = proto.Bool(r.GetHub())
+		}
+		if rec, err = s.shared.runtime.SetSkillEnabled(ctx, in); err != nil {
 			return nil, err
 		}
 	}

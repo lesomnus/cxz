@@ -20,6 +20,7 @@ type Mutation struct {
 	desc          *string
 	digest        *string
 	enabled       *bool
+	hub           *bool
 	date_updated  *time.Time
 	date_erased   *time.Time
 	date_created  *time.Time
@@ -122,6 +123,42 @@ func (m *Mutation) Enabled() (r bool, exists bool) {
 func (m *Mutation) ResetEnabled() {
 	m.enabled = nil
 	delete(m.exprs, FieldEnabled)
+}
+
+// SetHub sets the "hub" field.
+func (m *Mutation) SetHub(b bool) {
+	m.hub = &b
+	delete(m.clearedFields, FieldHub)
+	delete(m.exprs, FieldHub)
+}
+
+// Hub returns the value of the "hub" field in the mutation.
+func (m *Mutation) Hub() (r bool, exists bool) {
+	v := m.hub
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearHub clears the value of the "hub" field.
+func (m *Mutation) ClearHub() {
+	m.hub = nil
+	delete(m.exprs, FieldHub)
+	m.clearedFields[FieldHub] = struct{}{}
+}
+
+// HubCleared returns if the "hub" field was cleared in this mutation.
+func (m *Mutation) HubCleared() bool {
+	_, ok := m.clearedFields[FieldHub]
+	return ok
+}
+
+// ResetHub resets all changes to the "hub" field.
+func (m *Mutation) ResetHub() {
+	m.hub = nil
+	delete(m.clearedFields, FieldHub)
+	delete(m.exprs, FieldHub)
 }
 
 // SetDateUpdated sets the "date_updated" field.
@@ -248,7 +285,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.name != nil {
 		fields = append(fields, FieldName)
 	}
@@ -260,6 +297,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.enabled != nil || m.exprs[FieldEnabled] != nil {
 		fields = append(fields, FieldEnabled)
+	}
+	if m.hub != nil || m.exprs[FieldHub] != nil {
+		fields = append(fields, FieldHub)
 	}
 	if m.date_updated != nil || m.exprs[FieldDateUpdated] != nil {
 		fields = append(fields, FieldDateUpdated)
@@ -292,6 +332,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.Digest()
 	case FieldEnabled:
 		return m.Enabled()
+	case FieldHub:
+		return m.Hub()
 	case FieldDateUpdated:
 		return m.DateUpdated()
 	case FieldDateErased:
@@ -357,6 +399,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetEnabled(v)
 		return nil
+	case FieldHub:
+		v, ok := value.(bool)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHub(v)
+		return nil
 	case FieldDateUpdated:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -417,6 +469,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetDigest()
 	case FieldEnabled:
 		m.ResetEnabled()
+	case FieldHub:
+		m.ResetHub()
 	case FieldDateUpdated:
 		m.ResetDateUpdated()
 	case FieldDateErased:
@@ -453,6 +507,9 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldEnabled]; ok {
 		fields = append(fields, FieldEnabled)
 	}
+	if _, ok := m.exprs[FieldHub]; ok {
+		fields = append(fields, FieldHub)
+	}
 	if _, ok := m.exprs[FieldDateUpdated]; ok {
 		fields = append(fields, FieldDateUpdated)
 	}
@@ -488,6 +545,9 @@ func (m *Mutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *Mutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(FieldHub) {
+		fields = append(fields, FieldHub)
+	}
 	if m.FieldCleared(FieldDateErased) {
 		fields = append(fields, FieldDateErased)
 	}
@@ -508,6 +568,9 @@ func (m *Mutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *Mutation) ClearField(name string) error {
 	switch name {
+	case FieldHub:
+		m.ClearHub()
+		return nil
 	case FieldDateErased:
 		m.ClearDateErased()
 		return nil
@@ -533,6 +596,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldEnabled:
 		m.ResetEnabled()
+		return nil
+	case FieldHub:
+		m.ResetHub()
 		return nil
 	case FieldDateUpdated:
 		m.ResetDateUpdated()

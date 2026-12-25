@@ -63,6 +63,13 @@ service InstallationService {
   // A project's runtime answers these; a manager is the side that calls them.
   rpc SaveSkills(SaveSkillsRequest) returns (InstallationReceipt);
   rpc SaveMcpServers(SaveMcpServersRequest) returns (InstallationReceipt);
+  // Whether Claude sessions are given the CLAUDE.md, skills, commands and
+  // agents the project's repository has: the default, and what each project
+  // decided. It lands at the next agent start. See docs/skills.md.
+  rpc RepositoryInstructions(RepositoryInstructionsRequest) returns (RepositoryInstructionsPolicy);
+  rpc SaveRepositoryInstructions(SaveRepositoryInstructionsRequest) returns (RepositoryInstructionsPolicy);
+  // What of it a project's or a session's next agent start would be given.
+  rpc InspectRepository(InspectRepositoryRequest) returns (RepositoryContents);
   // What a handle's devcontainer configuration renders to, merge order
   // included. Read only.
   rpc RenderDevcontainer(RenderDevcontainerRequest) returns (RenderDevcontainerReply);
@@ -81,6 +88,38 @@ service InstallationService {
 // request: the request is what carries it, which is what keeps a resource from
 // being its own request.
 message SaveRetentionRequest { HistoryPolicy retention = 1; }
+
+message RepositoryInstructionsRequest {}
+message RepositoryInstructionsPolicy {
+  message Decision { bytes project = 1; bool enabled = 2; }
+  bool enabled = 1;
+  // Only the projects that decided for themselves.
+  repeated Decision projects = 2;
+}
+// Without a project it is the default. Without enabled the project follows the
+// default again. A project here is the bytes of its id.
+message SaveRepositoryInstructionsRequest { bytes project = 1; bool enabled = 2; }
+// session is the runtime's id, and wins over project.
+message InspectRepositoryRequest { bytes project = 1; string session = 2; }
+message RepositoryContents {
+  message Item {
+    // "instructions", "skill", "command" or "agent".
+    string kind = 1;
+    string name = 2;
+    string description = 3;
+    // Relative to the workspace.
+    string path = 4;
+    // What has the name instead, when this one is not given.
+    string shadowed_by = 5;
+    // Why it is not given, or not whole.
+    string note = 6;
+    bool delivered = 7;
+  }
+  // "on", "off", "agent" when the agent reads the repository itself, or
+  // "unavailable" when the project is not running or its runtime is older.
+  string state = 1;
+  repeated Item items = 2;
+}
 
 message ForeignContainersRequest {}
 

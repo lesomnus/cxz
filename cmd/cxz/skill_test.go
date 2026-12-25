@@ -142,3 +142,49 @@ func TestPrintedStateSaysWhoseDecisionItIs(t *testing.T) {
 		}
 	}
 }
+
+func (s *skillSink) Projects(context.Context, *api.Empty, ...grpc.CallOption) (*api.ProjectList, error) {
+	return &api.ProjectList{Projects: []*api.Project{{Id: "P", Name: "web"}}}, nil
+}
+func (s *skillSink) GetRepositoryInstructions(context.Context, *api.Empty, ...grpc.CallOption) (*api.RepositoryInstructions, error) {
+	return &api.RepositoryInstructions{Enabled: true}, nil
+}
+func (s *skillSink) SetRepositoryInstructions(_ context.Context, r *api.RepositoryInstructionsInput, _ ...grpc.CallOption) (*api.RepositoryInstructions, error) {
+	out := &api.RepositoryInstructions{Enabled: r.Project != "" || r.GetEnabled()}
+	if r.Project != "" && r.Enabled != nil {
+		out.Projects = []*api.RepositoryDecision{{Project: r.Project, Enabled: *r.Enabled}}
+	}
+	return out, nil
+}
+
+func TestRepositoryInstructionsAreSet(t *testing.T) {
+	for _, tc := range []struct{ project, choice, want string }{
+		{"", "", "default on"},
+		{"", "off", "default off"},
+		{"P", "off", "web off (project)"},
+		{"P", "inherit", "web on (inherited)"},
+		{"", "inherit", ""},
+		{"", "maybe", ""},
+	} {
+		var out bytes.Buffer
+		err := setRepository(t.Context(), &out, &skillSink{}, tc.project, tc.choice)
+		if got := strings.Join(strings.Fields(out.String()), " "); (err != nil) != (tc.want == "") || !strings.HasPrefix(got, tc.want) {
+			t.Errorf("%q %q: %q %v", tc.project, tc.choice, got, err)
+		}
+	}
+}
+
+func TestWhatTheRepositoryHasIsPrinted(t *testing.T) {
+	var out bytes.Buffer
+	printRepository(&out, &api.RepositoryContents{State: "on", Items: []*api.RepositoryItem{
+		{Kind: "skill", Name: "deploy", Description: "Deploys.", Delivered: true},
+		{Kind: "skill", Name: "review", Description: "Reviews.", ShadowedBy: "library"},
+		{Kind: "agent", Name: "scout", Note: "outside"},
+	}})
+	got := strings.Join(strings.Fields(out.String()), " ")
+	for _, want := range []string{"deploy on skill Deploys.", "review shadowed skill by the skill in the library", "scout off agent it leads outside the workspace"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %s", want, got)
+		}
+	}
+}

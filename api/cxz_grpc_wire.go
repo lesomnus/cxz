@@ -19,85 +19,88 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Sessions_Devcontainer_FullMethodName           = "/cxz.runtime.Sessions/Devcontainer"
-	Sessions_SaveEngine_FullMethodName             = "/cxz.runtime.Sessions/SaveEngine"
-	Sessions_StartEngine_FullMethodName            = "/cxz.runtime.Sessions/StartEngine"
-	Sessions_StopEngine_FullMethodName             = "/cxz.runtime.Sessions/StopEngine"
-	Sessions_PruneEngine_FullMethodName            = "/cxz.runtime.Sessions/PruneEngine"
-	Sessions_EngineStatus_FullMethodName           = "/cxz.runtime.Sessions/EngineStatus"
-	Sessions_GetEngineInfo_FullMethodName          = "/cxz.runtime.Sessions/GetEngineInfo"
-	Sessions_GetInstallationVersion_FullMethodName = "/cxz.runtime.Sessions/GetInstallationVersion"
-	Sessions_GetModelDefaults_FullMethodName       = "/cxz.runtime.Sessions/GetModelDefaults"
-	Sessions_SetModelDefault_FullMethodName        = "/cxz.runtime.Sessions/SetModelDefault"
-	Sessions_FileMappings_FullMethodName           = "/cxz.runtime.Sessions/FileMappings"
-	Sessions_Create_FullMethodName                 = "/cxz.runtime.Sessions/Create"
-	Sessions_ForkSession_FullMethodName            = "/cxz.runtime.Sessions/ForkSession"
-	Sessions_SwitchSessionAccount_FullMethodName   = "/cxz.runtime.Sessions/SwitchSessionAccount"
-	Sessions_List_FullMethodName                   = "/cxz.runtime.Sessions/List"
-	Sessions_Get_FullMethodName                    = "/cxz.runtime.Sessions/Get"
-	Sessions_CopyMemory_FullMethodName             = "/cxz.runtime.Sessions/CopyMemory"
-	Sessions_Memory_FullMethodName                 = "/cxz.runtime.Sessions/Memory"
-	Sessions_Logs_FullMethodName                   = "/cxz.runtime.Sessions/Logs"
-	Sessions_SessionStorage_FullMethodName         = "/cxz.runtime.Sessions/SessionStorage"
-	Sessions_Permission_FullMethodName             = "/cxz.runtime.Sessions/Permission"
-	Sessions_Send_FullMethodName                   = "/cxz.runtime.Sessions/Send"
-	Sessions_Attach_FullMethodName                 = "/cxz.runtime.Sessions/Attach"
-	Sessions_Activity_FullMethodName               = "/cxz.runtime.Sessions/Activity"
-	Sessions_UpdateAgent_FullMethodName            = "/cxz.runtime.Sessions/UpdateAgent"
-	Sessions_Reply_FullMethodName                  = "/cxz.runtime.Sessions/Reply"
-	Sessions_Interrupt_FullMethodName              = "/cxz.runtime.Sessions/Interrupt"
-	Sessions_Resume_FullMethodName                 = "/cxz.runtime.Sessions/Resume"
-	Sessions_Stop_FullMethodName                   = "/cxz.runtime.Sessions/Stop"
-	Sessions_Watch_FullMethodName                  = "/cxz.runtime.Sessions/Watch"
-	Sessions_History_FullMethodName                = "/cxz.runtime.Sessions/History"
-	Sessions_Transcript_FullMethodName             = "/cxz.runtime.Sessions/Transcript"
-	Sessions_Rows_FullMethodName                   = "/cxz.runtime.Sessions/Rows"
-	Sessions_EventDetails_FullMethodName           = "/cxz.runtime.Sessions/EventDetails"
-	Sessions_Background_FullMethodName             = "/cxz.runtime.Sessions/Background"
-	Sessions_Models_FullMethodName                 = "/cxz.runtime.Sessions/Models"
-	Sessions_Search_FullMethodName                 = "/cxz.runtime.Sessions/Search"
-	Sessions_Projects_FullMethodName               = "/cxz.runtime.Sessions/Projects"
-	Sessions_StartContainer_FullMethodName         = "/cxz.runtime.Sessions/StartContainer"
-	Sessions_BuildProject_FullMethodName           = "/cxz.runtime.Sessions/BuildProject"
-	Sessions_StopContainer_FullMethodName          = "/cxz.runtime.Sessions/StopContainer"
-	Sessions_RemoveContainer_FullMethodName        = "/cxz.runtime.Sessions/RemoveContainer"
-	Sessions_AuxRun_FullMethodName                 = "/cxz.runtime.Sessions/AuxRun"
-	Sessions_AuxCancel_FullMethodName              = "/cxz.runtime.Sessions/AuxCancel"
-	Sessions_AuxStatus_FullMethodName              = "/cxz.runtime.Sessions/AuxStatus"
-	Sessions_AuxEvents_FullMethodName              = "/cxz.runtime.Sessions/AuxEvents"
-	Sessions_AuxPrefer_FullMethodName              = "/cxz.runtime.Sessions/AuxPrefer"
-	Sessions_AuxForget_FullMethodName              = "/cxz.runtime.Sessions/AuxForget"
-	Sessions_AuxConfig_FullMethodName              = "/cxz.runtime.Sessions/AuxConfig"
-	Sessions_AuxSetConfig_FullMethodName           = "/cxz.runtime.Sessions/AuxSetConfig"
-	Sessions_AuxModels_FullMethodName              = "/cxz.runtime.Sessions/AuxModels"
-	Sessions_AuxLoginInfo_FullMethodName           = "/cxz.runtime.Sessions/AuxLoginInfo"
-	Sessions_EraseSession_FullMethodName           = "/cxz.runtime.Sessions/EraseSession"
-	Sessions_GetHistoryPolicy_FullMethodName       = "/cxz.runtime.Sessions/GetHistoryPolicy"
-	Sessions_SetHistoryPolicy_FullMethodName       = "/cxz.runtime.Sessions/SetHistoryPolicy"
-	Sessions_GetHistoryFloor_FullMethodName        = "/cxz.runtime.Sessions/GetHistoryFloor"
-	Sessions_PutSecretFile_FullMethodName          = "/cxz.runtime.Sessions/PutSecretFile"
-	Sessions_DeleteSecretFile_FullMethodName       = "/cxz.runtime.Sessions/DeleteSecretFile"
-	Sessions_ListSkills_FullMethodName             = "/cxz.runtime.Sessions/ListSkills"
-	Sessions_PutSkill_FullMethodName               = "/cxz.runtime.Sessions/PutSkill"
-	Sessions_SetSkillEnabled_FullMethodName        = "/cxz.runtime.Sessions/SetSkillEnabled"
-	Sessions_EraseSkill_FullMethodName             = "/cxz.runtime.Sessions/EraseSkill"
-	Sessions_GetSkill_FullMethodName               = "/cxz.runtime.Sessions/GetSkill"
-	Sessions_SetSkillActivation_FullMethodName     = "/cxz.runtime.Sessions/SetSkillActivation"
-	Sessions_PatchSkillActivation_FullMethodName   = "/cxz.runtime.Sessions/PatchSkillActivation"
-	Sessions_EraseSkillActivation_FullMethodName   = "/cxz.runtime.Sessions/EraseSkillActivation"
-	Sessions_ResolveSkills_FullMethodName          = "/cxz.runtime.Sessions/ResolveSkills"
-	Sessions_SyncSkills_FullMethodName             = "/cxz.runtime.Sessions/SyncSkills"
-	Sessions_RenderDevcontainer_FullMethodName     = "/cxz.runtime.Sessions/RenderDevcontainer"
-	Sessions_GetMcpServers_FullMethodName          = "/cxz.runtime.Sessions/GetMcpServers"
-	Sessions_PutMcpServer_FullMethodName           = "/cxz.runtime.Sessions/PutMcpServer"
-	Sessions_RemoveMcpServer_FullMethodName        = "/cxz.runtime.Sessions/RemoveMcpServer"
-	Sessions_SetMcpServerDefault_FullMethodName    = "/cxz.runtime.Sessions/SetMcpServerDefault"
-	Sessions_SetProjectMcpServer_FullMethodName    = "/cxz.runtime.Sessions/SetProjectMcpServer"
-	Sessions_ClearProjectMcpServer_FullMethodName  = "/cxz.runtime.Sessions/ClearProjectMcpServer"
-	Sessions_McpSessions_FullMethodName            = "/cxz.runtime.Sessions/McpSessions"
-	Sessions_SyncMcpServers_FullMethodName         = "/cxz.runtime.Sessions/SyncMcpServers"
-	Sessions_McpLogs_FullMethodName                = "/cxz.runtime.Sessions/McpLogs"
-	Sessions_RestartMcp_FullMethodName             = "/cxz.runtime.Sessions/RestartMcp"
+	Sessions_Devcontainer_FullMethodName              = "/cxz.runtime.Sessions/Devcontainer"
+	Sessions_SaveEngine_FullMethodName                = "/cxz.runtime.Sessions/SaveEngine"
+	Sessions_StartEngine_FullMethodName               = "/cxz.runtime.Sessions/StartEngine"
+	Sessions_StopEngine_FullMethodName                = "/cxz.runtime.Sessions/StopEngine"
+	Sessions_PruneEngine_FullMethodName               = "/cxz.runtime.Sessions/PruneEngine"
+	Sessions_EngineStatus_FullMethodName              = "/cxz.runtime.Sessions/EngineStatus"
+	Sessions_GetEngineInfo_FullMethodName             = "/cxz.runtime.Sessions/GetEngineInfo"
+	Sessions_GetInstallationVersion_FullMethodName    = "/cxz.runtime.Sessions/GetInstallationVersion"
+	Sessions_GetModelDefaults_FullMethodName          = "/cxz.runtime.Sessions/GetModelDefaults"
+	Sessions_SetModelDefault_FullMethodName           = "/cxz.runtime.Sessions/SetModelDefault"
+	Sessions_FileMappings_FullMethodName              = "/cxz.runtime.Sessions/FileMappings"
+	Sessions_Create_FullMethodName                    = "/cxz.runtime.Sessions/Create"
+	Sessions_ForkSession_FullMethodName               = "/cxz.runtime.Sessions/ForkSession"
+	Sessions_SwitchSessionAccount_FullMethodName      = "/cxz.runtime.Sessions/SwitchSessionAccount"
+	Sessions_List_FullMethodName                      = "/cxz.runtime.Sessions/List"
+	Sessions_Get_FullMethodName                       = "/cxz.runtime.Sessions/Get"
+	Sessions_CopyMemory_FullMethodName                = "/cxz.runtime.Sessions/CopyMemory"
+	Sessions_Memory_FullMethodName                    = "/cxz.runtime.Sessions/Memory"
+	Sessions_Logs_FullMethodName                      = "/cxz.runtime.Sessions/Logs"
+	Sessions_SessionStorage_FullMethodName            = "/cxz.runtime.Sessions/SessionStorage"
+	Sessions_Permission_FullMethodName                = "/cxz.runtime.Sessions/Permission"
+	Sessions_Send_FullMethodName                      = "/cxz.runtime.Sessions/Send"
+	Sessions_Attach_FullMethodName                    = "/cxz.runtime.Sessions/Attach"
+	Sessions_Activity_FullMethodName                  = "/cxz.runtime.Sessions/Activity"
+	Sessions_UpdateAgent_FullMethodName               = "/cxz.runtime.Sessions/UpdateAgent"
+	Sessions_Reply_FullMethodName                     = "/cxz.runtime.Sessions/Reply"
+	Sessions_Interrupt_FullMethodName                 = "/cxz.runtime.Sessions/Interrupt"
+	Sessions_Resume_FullMethodName                    = "/cxz.runtime.Sessions/Resume"
+	Sessions_Stop_FullMethodName                      = "/cxz.runtime.Sessions/Stop"
+	Sessions_Watch_FullMethodName                     = "/cxz.runtime.Sessions/Watch"
+	Sessions_History_FullMethodName                   = "/cxz.runtime.Sessions/History"
+	Sessions_Transcript_FullMethodName                = "/cxz.runtime.Sessions/Transcript"
+	Sessions_Rows_FullMethodName                      = "/cxz.runtime.Sessions/Rows"
+	Sessions_EventDetails_FullMethodName              = "/cxz.runtime.Sessions/EventDetails"
+	Sessions_Background_FullMethodName                = "/cxz.runtime.Sessions/Background"
+	Sessions_Models_FullMethodName                    = "/cxz.runtime.Sessions/Models"
+	Sessions_Search_FullMethodName                    = "/cxz.runtime.Sessions/Search"
+	Sessions_Projects_FullMethodName                  = "/cxz.runtime.Sessions/Projects"
+	Sessions_StartContainer_FullMethodName            = "/cxz.runtime.Sessions/StartContainer"
+	Sessions_BuildProject_FullMethodName              = "/cxz.runtime.Sessions/BuildProject"
+	Sessions_StopContainer_FullMethodName             = "/cxz.runtime.Sessions/StopContainer"
+	Sessions_RemoveContainer_FullMethodName           = "/cxz.runtime.Sessions/RemoveContainer"
+	Sessions_AuxRun_FullMethodName                    = "/cxz.runtime.Sessions/AuxRun"
+	Sessions_AuxCancel_FullMethodName                 = "/cxz.runtime.Sessions/AuxCancel"
+	Sessions_AuxStatus_FullMethodName                 = "/cxz.runtime.Sessions/AuxStatus"
+	Sessions_AuxEvents_FullMethodName                 = "/cxz.runtime.Sessions/AuxEvents"
+	Sessions_AuxPrefer_FullMethodName                 = "/cxz.runtime.Sessions/AuxPrefer"
+	Sessions_AuxForget_FullMethodName                 = "/cxz.runtime.Sessions/AuxForget"
+	Sessions_AuxConfig_FullMethodName                 = "/cxz.runtime.Sessions/AuxConfig"
+	Sessions_AuxSetConfig_FullMethodName              = "/cxz.runtime.Sessions/AuxSetConfig"
+	Sessions_AuxModels_FullMethodName                 = "/cxz.runtime.Sessions/AuxModels"
+	Sessions_AuxLoginInfo_FullMethodName              = "/cxz.runtime.Sessions/AuxLoginInfo"
+	Sessions_EraseSession_FullMethodName              = "/cxz.runtime.Sessions/EraseSession"
+	Sessions_GetHistoryPolicy_FullMethodName          = "/cxz.runtime.Sessions/GetHistoryPolicy"
+	Sessions_SetHistoryPolicy_FullMethodName          = "/cxz.runtime.Sessions/SetHistoryPolicy"
+	Sessions_GetHistoryFloor_FullMethodName           = "/cxz.runtime.Sessions/GetHistoryFloor"
+	Sessions_PutSecretFile_FullMethodName             = "/cxz.runtime.Sessions/PutSecretFile"
+	Sessions_DeleteSecretFile_FullMethodName          = "/cxz.runtime.Sessions/DeleteSecretFile"
+	Sessions_ListSkills_FullMethodName                = "/cxz.runtime.Sessions/ListSkills"
+	Sessions_PutSkill_FullMethodName                  = "/cxz.runtime.Sessions/PutSkill"
+	Sessions_SetSkillEnabled_FullMethodName           = "/cxz.runtime.Sessions/SetSkillEnabled"
+	Sessions_EraseSkill_FullMethodName                = "/cxz.runtime.Sessions/EraseSkill"
+	Sessions_GetSkill_FullMethodName                  = "/cxz.runtime.Sessions/GetSkill"
+	Sessions_SetSkillActivation_FullMethodName        = "/cxz.runtime.Sessions/SetSkillActivation"
+	Sessions_PatchSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/PatchSkillActivation"
+	Sessions_EraseSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/EraseSkillActivation"
+	Sessions_ResolveSkills_FullMethodName             = "/cxz.runtime.Sessions/ResolveSkills"
+	Sessions_SyncSkills_FullMethodName                = "/cxz.runtime.Sessions/SyncSkills"
+	Sessions_GetRepositoryInstructions_FullMethodName = "/cxz.runtime.Sessions/GetRepositoryInstructions"
+	Sessions_SetRepositoryInstructions_FullMethodName = "/cxz.runtime.Sessions/SetRepositoryInstructions"
+	Sessions_InspectRepository_FullMethodName         = "/cxz.runtime.Sessions/InspectRepository"
+	Sessions_RenderDevcontainer_FullMethodName        = "/cxz.runtime.Sessions/RenderDevcontainer"
+	Sessions_GetMcpServers_FullMethodName             = "/cxz.runtime.Sessions/GetMcpServers"
+	Sessions_PutMcpServer_FullMethodName              = "/cxz.runtime.Sessions/PutMcpServer"
+	Sessions_RemoveMcpServer_FullMethodName           = "/cxz.runtime.Sessions/RemoveMcpServer"
+	Sessions_SetMcpServerDefault_FullMethodName       = "/cxz.runtime.Sessions/SetMcpServerDefault"
+	Sessions_SetProjectMcpServer_FullMethodName       = "/cxz.runtime.Sessions/SetProjectMcpServer"
+	Sessions_ClearProjectMcpServer_FullMethodName     = "/cxz.runtime.Sessions/ClearProjectMcpServer"
+	Sessions_McpSessions_FullMethodName               = "/cxz.runtime.Sessions/McpSessions"
+	Sessions_SyncMcpServers_FullMethodName            = "/cxz.runtime.Sessions/SyncMcpServers"
+	Sessions_McpLogs_FullMethodName                   = "/cxz.runtime.Sessions/McpLogs"
+	Sessions_RestartMcp_FullMethodName                = "/cxz.runtime.Sessions/RestartMcp"
 )
 
 // SessionsClient is the client API for Sessions service.
@@ -172,6 +175,9 @@ type SessionsClient interface {
 	EraseSkillActivation(ctx context.Context, in *SkillActivationEraseInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	ResolveSkills(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*SkillsReply, error)
 	SyncSkills(ctx context.Context, in *SyncSkillsInput, opts ...grpc.CallOption) (*Receipt, error)
+	GetRepositoryInstructions(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*RepositoryInstructions, error)
+	SetRepositoryInstructions(ctx context.Context, in *RepositoryInstructionsInput, opts ...grpc.CallOption) (*RepositoryInstructions, error)
+	InspectRepository(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*RepositoryContents, error)
 	RenderDevcontainer(ctx context.Context, in *RenderDevcontainerInput, opts ...grpc.CallOption) (*RenderDevcontainerReply, error)
 	GetMcpServers(ctx context.Context, in *McpServersInput, opts ...grpc.CallOption) (*McpServersReply, error)
 	PutMcpServer(ctx context.Context, in *PutMcpServerInput, opts ...grpc.CallOption) (*McpServersReply, error)
@@ -909,6 +915,36 @@ func (c *sessionsClient) SyncSkills(ctx context.Context, in *SyncSkillsInput, op
 	return out, nil
 }
 
+func (c *sessionsClient) GetRepositoryInstructions(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*RepositoryInstructions, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepositoryInstructions)
+	err := c.cc.Invoke(ctx, Sessions_GetRepositoryInstructions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) SetRepositoryInstructions(ctx context.Context, in *RepositoryInstructionsInput, opts ...grpc.CallOption) (*RepositoryInstructions, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepositoryInstructions)
+	err := c.cc.Invoke(ctx, Sessions_SetRepositoryInstructions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) InspectRepository(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*RepositoryContents, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepositoryContents)
+	err := c.cc.Invoke(ctx, Sessions_InspectRepository_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionsClient) RenderDevcontainer(ctx context.Context, in *RenderDevcontainerInput, opts ...grpc.CallOption) (*RenderDevcontainerReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RenderDevcontainerReply)
@@ -1091,6 +1127,9 @@ type SessionsServer interface {
 	EraseSkillActivation(context.Context, *SkillActivationEraseInput) (*SkillActivationRecord, error)
 	ResolveSkills(context.Context, *SkillsInput) (*SkillsReply, error)
 	SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error)
+	GetRepositoryInstructions(context.Context, *Empty) (*RepositoryInstructions, error)
+	SetRepositoryInstructions(context.Context, *RepositoryInstructionsInput) (*RepositoryInstructions, error)
+	InspectRepository(context.Context, *SkillsInput) (*RepositoryContents, error)
 	RenderDevcontainer(context.Context, *RenderDevcontainerInput) (*RenderDevcontainerReply, error)
 	GetMcpServers(context.Context, *McpServersInput) (*McpServersReply, error)
 	PutMcpServer(context.Context, *PutMcpServerInput) (*McpServersReply, error)
@@ -1315,6 +1354,15 @@ func (UnimplementedSessionsServer) ResolveSkills(context.Context, *SkillsInput) 
 }
 func (UnimplementedSessionsServer) SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SyncSkills not implemented")
+}
+func (UnimplementedSessionsServer) GetRepositoryInstructions(context.Context, *Empty) (*RepositoryInstructions, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRepositoryInstructions not implemented")
+}
+func (UnimplementedSessionsServer) SetRepositoryInstructions(context.Context, *RepositoryInstructionsInput) (*RepositoryInstructions, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetRepositoryInstructions not implemented")
+}
+func (UnimplementedSessionsServer) InspectRepository(context.Context, *SkillsInput) (*RepositoryContents, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectRepository not implemented")
 }
 func (UnimplementedSessionsServer) RenderDevcontainer(context.Context, *RenderDevcontainerInput) (*RenderDevcontainerReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method RenderDevcontainer not implemented")
@@ -2566,6 +2614,60 @@ func _Sessions_SyncSkills_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Sessions_GetRepositoryInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).GetRepositoryInstructions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_GetRepositoryInstructions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).GetRepositoryInstructions(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_SetRepositoryInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RepositoryInstructionsInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).SetRepositoryInstructions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_SetRepositoryInstructions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).SetRepositoryInstructions(ctx, req.(*RepositoryInstructionsInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_InspectRepository_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillsInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).InspectRepository(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_InspectRepository_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).InspectRepository(ctx, req.(*SkillsInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Sessions_RenderDevcontainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RenderDevcontainerInput)
 	if err := dec(in); err != nil {
@@ -3026,6 +3128,18 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SyncSkills",
 			Handler:    _Sessions_SyncSkills_Handler,
+		},
+		{
+			MethodName: "GetRepositoryInstructions",
+			Handler:    _Sessions_GetRepositoryInstructions_Handler,
+		},
+		{
+			MethodName: "SetRepositoryInstructions",
+			Handler:    _Sessions_SetRepositoryInstructions_Handler,
+		},
+		{
+			MethodName: "InspectRepository",
+			Handler:    _Sessions_InspectRepository_Handler,
 		},
 		{
 			MethodName: "RenderDevcontainer",
