@@ -104,6 +104,19 @@ describe("one tool's records", () => {
     );
   });
 
+  it("reads an output recorded only as the result's text", () => {
+    const once = event(
+      5,
+      "tool_result",
+      "exec-1",
+      { item: { type: "commandExecution", status: "completed", exitCode: 0 } },
+      "## branch\n",
+    );
+    const activity = activityFromRecords([call, once]);
+    expect(toolOutput(activity)).toBe("## branch\n");
+    expect(toolState(activity, "codex")).toBe("completed");
+  });
+
   it("pairs an approval with its resolution and ignores a question", () => {
     const question = event(
       4,
