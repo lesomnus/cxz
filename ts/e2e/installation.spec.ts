@@ -13,6 +13,8 @@ test("the installation shows its version and controls its Docker engine", async 
   baseURL,
   page,
 }) => {
+  // Without the host's own settings on the page, it says where they are.
+  await page.route("**/host/", (route) => route.fulfill({ status: 404 }));
   const calls: { method: string; body: unknown }[] = [];
   page.on("request", (request) => {
     const method =

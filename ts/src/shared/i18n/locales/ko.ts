@@ -1046,6 +1046,34 @@ export const messages = {
     "호스트 설정에서 엔진이 꺼져 있습니다.",
   "Changes from the web": "웹에서 변경",
   "Changing host settings": "호스트 설정 변경",
+  "Engine settings": "엔진 설정",
+  "Edits docker.mode, docker.image and docker.compose.":
+    "docker.mode, docker.image, docker.compose를 편집합니다.",
+  "Applies them. Other settings than before restart the engine and end what runs in it.":
+    "설정을 적용합니다. 이전과 다르면 엔진이 다시 시작되고 그 안에서 실행 중인 작업이 종료됩니다.",
+  "What this installation's host has saved for the Docker engine above. The engine itself keeps what was applied last.":
+    "위 Docker 엔진에 대해 이 설치의 호스트에 저장된 설정입니다. 엔진은 마지막으로 적용한 설정을 유지합니다.",
+  "{image} (default)": "{image} (기본값)",
+  Override: "오버라이드",
+  "Edited on the host": "호스트에서 편집",
+  Set: "설정됨",
+  "Edit engine settings": "엔진 설정 편집",
+  "Apply to the engine": "엔진에 적용",
+  "Saved on the host. The engine is unchanged yet.":
+    "호스트에 저장했습니다. 엔진에는 아직 적용되지 않았습니다.",
+  "Turn off": "끄기",
+  "Restart and apply": "다시 시작하고 적용",
+  "Engine settings applied.": "엔진 설정을 적용했습니다.",
+  "The shared engine is removed. Docker builds and containers of every project running in it end now, and projects have no Docker until it is turned on again.":
+    "공유 엔진을 제거합니다. 엔진에서 실행 중인 모든 프로젝트의 Docker 빌드와 컨테이너가 바로 종료되고, 다시 켤 때까지 프로젝트에서 Docker를 쓸 수 없습니다.",
+  "If the settings differ from the running engine's, it is restarted: Docker builds and containers of every project running in it end now. A new image is pulled first.":
+    "실행 중인 엔진과 설정이 다르면 엔진을 다시 시작합니다. 엔진에서 실행 중인 모든 프로젝트의 Docker 빌드와 컨테이너가 바로 종료됩니다. 새 이미지는 먼저 내려받습니다.",
+  "Agents keep running. Images, volumes and build cache are kept.":
+    "에이전트는 계속 실행됩니다. 이미지, 볼륨, 빌드 캐시는 유지됩니다.",
+  "The engine runs privileged on the host. Use only an image you trust with that.":
+    "엔진은 호스트에서 특권 모드로 실행됩니다. 그 권한을 맡길 수 있는 이미지만 사용하세요.",
+  "Compose override of services.dind": "services.dind의 Compose 오버라이드",
+  "Changed on the host only: {options}.": "호스트에서만 변경 가능: {options}.",
   Allowed: "허용",
   "Host helper": "호스트 도우미",
   "Older version": "이전 버전",

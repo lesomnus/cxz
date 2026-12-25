@@ -67,6 +67,27 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Engine settings
+
+What the host has saved for the [shared Docker engine](docker.md#the-shared-docker-engine),
+apart from the state of the engine that runs: `docker.mode`, `docker.image` and the
+`services.dind` override of `docker.compose` in `settings.jsonc`.
+
+- With changes allowed, **Edit engine settings** saves them there, comments
+  included. The engine is unchanged by that, and so is what the Manager has:
+  projects keep starting with what was applied last.
+- **Apply to the engine** does what `cxz docker up` does, or turns the engine off.
+  Other settings than before restart it, which ends every project's Docker builds
+  and containers in it. The page says so first, and the host refuses it for a
+  running engine unless that was agreed to. Agents keep running.
+- Of the override, `volumes`, `devices`, `cap_add`, `security_opt`, `sysctls` and
+  `command` are changed on the host only, since they give the engine more of the
+  host. So is an override that is a file outside the state directory. The engine
+  is privileged, so an image is trusted with the host as well.
+- What the override says is read, like a shared file, only with changes allowed,
+  since its `environment` may hold a credential.
+- Clearing the override stops using its file and does not delete it.
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 

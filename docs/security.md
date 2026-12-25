@@ -173,6 +173,9 @@ not logged.
 The [installation file editor](web-settings.md#installation-files) and the
 Docker engine's start, stop and cleanup are older than this setting and do not
 depend on it. Saving files with the editor is logged the same way.
+The Manager's calls behind them take engine settings too, from any session that
+may start the engine, without the limits of the
+[engine settings](web-settings.md#engine-settings) page.
 
 ## Journals contain your source
 

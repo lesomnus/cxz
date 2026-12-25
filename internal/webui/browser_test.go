@@ -117,8 +117,14 @@ func TestBrowserFixture(t *testing.T) {
 
 // fixtureHost is the host helper that `cxz web config-editor` runs, over a
 // directory of the test's own.
-func fixtureHost(*testing.T) http.Handler {
-	return hostadmin.Topics{}
+func fixtureHost(t *testing.T) http.Handler {
+	return hostadmin.Topics{
+		"engine": hostadmin.Engine{
+			Root:    t.TempDir(),
+			Publish: func(context.Context, string) error { return nil },
+			Running: func(context.Context) (bool, error) { return true, nil },
+		},
+	}
 }
 
 // fixtureSuspended leaves somebody in the hub's store who came by a provider the

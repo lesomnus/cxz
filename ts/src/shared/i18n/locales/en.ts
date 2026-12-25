@@ -1047,6 +1047,35 @@ export const messages = {
     "The engine is turned off in the settings of its host.",
   "Changes from the web": "Changes from the web",
   "Changing host settings": "Changing host settings",
+  "Engine settings": "Engine settings",
+  "Edits docker.mode, docker.image and docker.compose.":
+    "Edits docker.mode, docker.image and docker.compose.",
+  "Applies them. Other settings than before restart the engine and end what runs in it.":
+    "Applies them. Other settings than before restart the engine and end what runs in it.",
+  "What this installation's host has saved for the Docker engine above. The engine itself keeps what was applied last.":
+    "What this installation's host has saved for the Docker engine above. The engine itself keeps what was applied last.",
+  "{image} (default)": "{image} (default)",
+  Override: "Override",
+  "Edited on the host": "Edited on the host",
+  Set: "Set",
+  "Edit engine settings": "Edit engine settings",
+  "Apply to the engine": "Apply to the engine",
+  "Saved on the host. The engine is unchanged yet.":
+    "Saved on the host. The engine is unchanged yet.",
+  "Turn off": "Turn off",
+  "Restart and apply": "Restart and apply",
+  "Engine settings applied.": "Engine settings applied.",
+  "The shared engine is removed. Docker builds and containers of every project running in it end now, and projects have no Docker until it is turned on again.":
+    "The shared engine is removed. Docker builds and containers of every project running in it end now, and projects have no Docker until it is turned on again.",
+  "If the settings differ from the running engine's, it is restarted: Docker builds and containers of every project running in it end now. A new image is pulled first.":
+    "If the settings differ from the running engine's, it is restarted: Docker builds and containers of every project running in it end now. A new image is pulled first.",
+  "Agents keep running. Images, volumes and build cache are kept.":
+    "Agents keep running. Images, volumes and build cache are kept.",
+  "The engine runs privileged on the host. Use only an image you trust with that.":
+    "The engine runs privileged on the host. Use only an image you trust with that.",
+  "Compose override of services.dind": "Compose override of services.dind",
+  "Changed on the host only: {options}.":
+    "Changed on the host only: {options}.",
   Allowed: "Allowed",
   "Host helper": "Host helper",
   "Older version": "Older version",

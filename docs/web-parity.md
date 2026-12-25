@@ -87,6 +87,9 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Engine settings**: edit the shared engine's mode, image and override, and
+  apply them after confirming what that interrupts. Options that reach more of the
+  host are edited there.
 
 ## Composer support
 
