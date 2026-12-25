@@ -72,7 +72,7 @@ cxz project start PROJECT           # start the container it already has
 cxz project remove PROJECT          # remove the container, keep everything else
 cxz project erase --yes PROJECT        # delete this project and its owned data
 cxz project ls                      # owned and foreign projects
-cxz project logs PROJECT            # provisioning output
+cxz project logs PROJECT            # provisioning output; alias, name, path or ID
 cxz project shell PROJECT
 cxz project exec PROJECT -- COMMAND...
 ```
