@@ -1,6 +1,8 @@
 import { ActivityHeatmap } from "@lesomnus/nox";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ConversationStatsReply } from "#gen/cxz/session_svc_pb";
+import { t } from "#src/shared/i18n/i18n.ts";
+import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import {
   usageActivityDays,
   usageActivityRange,
@@ -27,6 +29,7 @@ export function UsageActivity({
   animate?: boolean;
   today?: string;
 }) {
+  const { locale } = useLocale();
   const element = useRef<HTMLElement>(null);
   const previous = useRef(
     new Map<string, { signature: string; color: string }>(),
@@ -37,9 +40,12 @@ export function UsageActivity({
         stats ?? { ...usageActivityRange(weeks, toMs), days: [] },
       ).map((day) => ({
         ...day,
-        label: `${day.date} (UTC): ${day.values?.finishedTurns ?? 0n} finished turns`,
+        label: t("{date} (UTC): {count} finished turns", {
+          date: day.date,
+          count: String(day.values?.finishedTurns ?? 0n),
+        }),
       })),
-    [stats, weeks, toMs],
+    [stats, weeks, toMs, locale],
   );
   useLayoutEffect(() => {
     const root = element.current;
@@ -117,8 +123,8 @@ export function UsageActivity({
       selectedDate={selectedDate}
       onSelect={onSelect}
       onWeeksChange={onWeeksChange}
-      moreLabel="More turns"
-      legendLabel="Color intensity: finished turns per day"
+      moreLabel={t("More turns")}
+      legendLabel={t("Color intensity: finished turns per day")}
     />
   );
 }

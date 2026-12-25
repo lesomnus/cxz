@@ -1,8 +1,9 @@
 # Conversation statistics API
 
 `cxz.SessionService/ConversationStats` is a read-only typed gRPC API, also
-available through the existing Connect web transport. No CLI/TUI/web screen is
-added. It does not start an agent or generate an auxiliary AI task.
+available through the existing Connect web transport. The web client shows it for
+an account, project or session, and adds it up
+[over all connections](web.md#usage-of-all-connections). It does not start an agent or generate an auxiliary AI task.
 
 Request:
 - `session`: SessionRef (UUID, alias, or runtime ID), for one session resolved by the API.

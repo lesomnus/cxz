@@ -144,6 +144,9 @@ const accountsRoute = createRoute({
   getParentRoute: () => resourceRoutes,
   path: "account",
   staticData: { resource: "accounts" },
+  validateSearch: (s: Record<string, unknown>): { scope?: "all" } => ({
+    scope: s.scope === "all" ? "all" : undefined,
+  }),
 });
 const accountRoute = createRoute({
   getParentRoute: () => resourceRoutes,
@@ -475,6 +478,7 @@ export function useWorkspaceRoute() {
     session: sessionRoute.useParams({ shouldThrow: false })?.sessionId ?? "",
     seq: sessionRoute.useSearch({ shouldThrow: false })?.seq,
     account: accountRoute.useParams({ shouldThrow: false })?.accountId ?? "",
+    accountScope: accountsRoute.useSearch({ shouldThrow: false })?.scope,
     project: projectRoute.useParams({ shouldThrow: false })?.projectId,
     tasks: {
       assignee: taskFilters?.assignee,
