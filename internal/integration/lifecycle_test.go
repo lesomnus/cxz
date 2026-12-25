@@ -147,6 +147,20 @@ func TestLifecycle(t *testing.T) {
 			t.Fatalf("mapped instructions not handed to the agent for %s: %v %s", key, err, data)
 		}
 	}
+	repository := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(work, "CLAUDE.md"), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkRepository := func(key, want string) {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(accounts.Dir(accounts.SessionRoot(state, key), "test-claude"), "delivery", "instructions.md"))
+		if err != nil || strings.Count(string(data), "REPOSITORY-") != 1 || !strings.Contains(string(data), want) {
+			t.Fatalf("not handed %s of the repository: %v %.2000s", want, err, data[max(0, len(data)-2000):])
+		}
+	}
+	repository("REPOSITORY-FIRST\n")
 	if e = client.EnsureAccount(ctx, "test-claude", "claude"); e != nil {
 		t.Fatal(e)
 	}
@@ -184,6 +198,7 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal("login retry replaced the registered session", s)
 	}
 	checkInstructions(create.ClientId, initialInstructions)
+	checkRepository(create.ClientId, "REPOSITORY-FIRST")
 	binding := s.AuthBinding
 	// Exercise generated Payday maintenance RPCs through the real runtime and
 	// fixture supervisor. An ineligible update must not restart this run.
@@ -724,11 +739,19 @@ func TestLifecycle(t *testing.T) {
 	json.Unmarshal(b, &p)
 	syscall.Kill(p["supervisor"], syscall.SIGKILL)
 	await("interrupted")
+	// As when an idle project's pod was deleted and is started by using it: a
+	// new runtime over the same volume, which is asked to resume. What it hands
+	// the agent is what the repository has by then.
+	killDaemon()
+	checkRepository(create.ClientId, "REPOSITORY-FIRST")
+	repository("REPOSITORY-SECOND\n")
+	start()
 	s, e = client.Resume(ctx, &api.Control{SessionId: id, RunId: old.RunId, ClientId: core.ID()})
 	if e != nil {
 		t.Fatal(e)
 	}
 	checkInstructions(create.ClientId, "updated instructions")
+	checkRepository(create.ClientId, "REPOSITORY-SECOND")
 	if s.RunId == old.RunId || s.VendorId != old.VendorId || len(s.Pending) != 0 || s.Model != "fixture-model" || s.Account != "test-claude" {
 		t.Fatalf("bad resumed snapshot: %v", s)
 	}

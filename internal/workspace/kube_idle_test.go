@@ -2,7 +2,11 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -10,8 +14,13 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
+	"github.com/lesomnus/cxz/internal/projectspec"
+	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/resource"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestParseIdleStop(t *testing.T) {
@@ -114,6 +123,84 @@ func TestKubeSleepsAndWakes(t *testing.T) {
 	}
 	if v := seen(t, m); v.State != "running" || v.ProvisionStep != "ready" {
 		t.Fatal(v)
+	}
+}
+
+// wokenRuntime is a runtime of a pod that was just started: its session is there
+// and has no agent.
+type wokenRuntime struct {
+	resource.UnimplementedSessionServiceServer
+	resource.UnimplementedInstallationServiceServer
+	mu    sync.Mutex
+	calls []string
+}
+
+func (r *wokenRuntime) called(s string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.calls = append(r.calls, s)
+}
+
+func (r *wokenRuntime) Get(_ context.Context, _ *resource.SessionGetRequest) (*resource.Session, error) {
+	return wokenSession("r1", "stopped"), nil
+}
+
+func (r *wokenRuntime) Resume(_ context.Context, in *resource.SessionControl) (*resource.Session, error) {
+	r.called("resume " + in.GetRunId())
+	return wokenSession("r2", "starting"), nil
+}
+
+func (r *wokenRuntime) SaveSkills(_ context.Context, in *resource.SaveSkillsRequest) (*resource.InstallationReceipt, error) {
+	var p skillconfig.Plan
+	if err := json.Unmarshal(in.GetPlan(), &p); err != nil {
+		return nil, err
+	}
+	r.called(fmt.Sprint("repository ", !p.RepositoryOff))
+	return &resource.InstallationReceipt{}, nil
+}
+
+func wokenSession(run, state string) *resource.Session {
+	return resource.Session_builder{RuntimeId: "s1", Status: resource.SessionStatus_builder{RunId: run, State: state}.Build()}.Build()
+}
+
+// A session that is woken starts its agent as any resume does, which reads the
+// repository again (TestLifecycle), and is told before what was decided about the
+// repository while it slept.
+func TestKubeWakeDeliversBeforeItResumes(t *testing.T) {
+	const ip = "127.73.48.1"
+	l, err := net.Listen("tcp", fmt.Sprintf("%s:%d", ip, projectspec.Port))
+	if err != nil {
+		t.Skip("no loopback address of its own:", err)
+	}
+	runtime, g := &wokenRuntime{}, grpc.NewServer()
+	resource.RegisterSessionServiceServer(g, runtime)
+	resource.RegisterInstallationServiceServer(g, runtime)
+	go g.Serve(l)
+	t.Cleanup(g.Stop)
+
+	m, f, p := startedProject(t, "")
+	f.created = func(name string) map[string]any {
+		s := readyStatus(name)
+		s["podIP"] = ip
+		return s
+	}
+	if err := m.kubeDeletePod(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	p.Asleep = &KubeSleep{Sessions: map[string]string{"s1": "r1"}}
+	if err := m.save(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.SetRepositoryInstructions(t.Context(), &api.RepositoryInstructionsInput{Project: p.ID, Enabled: proto.Bool(false)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.kubeWake(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	runtime.mu.Lock()
+	defer runtime.mu.Unlock()
+	if !slices.Equal(runtime.calls, []string{"repository false", "resume r1"}) {
+		t.Fatal(runtime.calls)
 	}
 }
 
