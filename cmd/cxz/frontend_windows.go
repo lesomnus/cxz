@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"runtime"
 
+	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/tui"
@@ -21,7 +22,7 @@ func newRoot(state string) *xli.Command {
 	})}
 	plain := false
 	session := &xli.Command{Name: "session", Brief: "List agent conversation sessions", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) }), Commands: xli.Commands{sessionListCommand()}}
-	root.Commands = xli.Commands{session, connectionCommand(), hubCommand(), aiCommand(), mcpCommand(), skillCommand(), editCommand(), devcontainerCommand(), selfUpdateCommand(), useCommand(), selfInstallCommand(), integrationCommand(),
+	root.Commands = xli.Commands{chatCommand(), session, connectionCommand(), hubCommand(), aiCommand(), mcpCommand(), skillCommand(), editCommand(), devcontainerCommand(), selfUpdateCommand(), useCommand(), selfInstallCommand(), integrationCommand(),
 		{Name: "terminal-info", Brief: "Print terminal environment and palette codes", Flags: flg.Flags{&flg.Switch{Name: "plain", Brief: "Print a text report", Default: &plain}}, Handler: xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
 			return tui.RunTerminalInfo(ctx, c.ReadCloser, c.Writer, true)
 		})},
@@ -46,4 +47,7 @@ func withConnection(fn clientFunc) xli.Handler { return withRemote(fn) }
 func hasLocalInstallation(string) bool         { return false }
 func connectLocal(string) (*resourceclient.Client, func(), error) {
 	return nil, nil, fmt.Errorf("there is no cxz installation on Windows; use --endpoint or a configured connection")
+}
+func localTUI(ctx context.Context, client api.SessionsClient, _ *xli.Command, selected string) error {
+	return tui.RunSelected(ctx, client, selected)
 }

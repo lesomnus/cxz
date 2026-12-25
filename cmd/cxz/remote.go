@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -19,13 +20,15 @@ import (
 	"github.com/lesomnus/cxz/internal/tui"
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"github.com/lesomnus/xli/flg"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func remoteFlags() flg.Flags {
 	return flg.Flags{
 		&flg.String{Name: "endpoint", Brief: "Remote connection name or endpoint (or CXZ_ENDPOINT)", Default: remoteDefault(os.Getenv("CXZ_ENDPOINT"))},
 		&flg.String{Name: "token-file", Brief: "TCP bearer token file (or CXZ_TOKEN_FILE)", Default: remoteDefault(os.Getenv("CXZ_TOKEN_FILE"))},
-		&flg.String{Name: "session", Brief: "Initially selected remote session ID or alias", Default: remoteDefault("")},
+		&flg.String{Name: "session", Brief: "Session the TUI opens on: ID, alias or CONNECTION::SESSION", Default: remoteDefault("")},
 		&flg.Switch{Name: "no-enroll", Brief: "Do not obtain or renew a client certificate over an SSH connection", Default: remoteSwitch(false)},
 	}
 }
@@ -38,6 +41,9 @@ type remoteOptions struct {
 	// over ssh. The automatic path writes durable credentials on a host, so
 	// there has to be a way to say no without editing configuration.
 	noEnroll bool
+	// locate looks for a session named without a connection in all of them,
+	// where it would otherwise be the default connection's.
+	locate bool
 }
 
 func runRemote(ctx context.Context, state string, o remoteOptions) error {
@@ -170,8 +176,20 @@ func runConfigured(ctx context.Context, state string, cfg settings.Config, selec
 	defer client.Close()
 	ctx = settings.With(ctx, cfg)
 	ctx = tui.WithRecordingDirectory(ctx, filepath.Join(state, "recordings"))
-	if session != "" && !strings.Contains(session, "::") {
+	if o.locate {
+		var err error
+		if session, err = locateSession(ctx, client, selected, cfg.Connections.Names(), session); err != nil {
+			return err
+		}
+	} else if session != "" && !strings.Contains(session, "::") {
 		session = multiclient.Scope(selected, session)
 	}
-	return tui.RunSelected(ctx, client, session)
+	err := tui.RunSelected(ctx, client, session)
+	if session != "" && status.Code(err) == codes.Unavailable {
+		// Why it could not be reached is known to the connection, not the call.
+		if reason := client.ConnectionError(session); reason != "" {
+			return errors.New(reason)
+		}
+	}
+	return err
 }
