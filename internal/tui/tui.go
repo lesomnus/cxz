@@ -347,16 +347,36 @@ func Run(ctx context.Context, c api.SessionsClient) error {
 func RunSelected(ctx context.Context, c api.SessionsClient, id string) error {
 	var project *api.Project
 	if id != "" {
-		check, cancel := context.WithTimeout(ctx, 15*time.Second)
-		defer cancel()
-		s, err := c.Get(check, &api.SessionRef{Id: id})
-		if err != nil {
+		var err error
+		if project, id, err = Locate(ctx, c, id); err != nil {
 			return err
 		}
-		id = s.Id
-		project = &api.Project{Id: s.ProjectId, Name: s.ProjectName, Alias: s.ProjectAlias, Workspace: s.Workspace}
 	}
 	return RunProject(ctx, c, project, id, nil)
+}
+
+// Locate finds the session a person named, by its alias or ID, and the project
+// it is in. The TUI knows sessions by ID alone, so a name has to come through
+// here before [RunProject].
+func Locate(ctx context.Context, c api.SessionsClient, name string) (*api.Project, string, error) {
+	check, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	s, err := c.Get(check, &api.SessionRef{Id: name})
+	if status.Code(err) == codes.NotFound {
+		return nil, "", fmt.Errorf("no session %q; list them with cxz session ls", name)
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	return &api.Project{Id: s.ProjectId, Name: s.ProjectName, Alias: s.ProjectAlias, Workspace: s.Workspace}, s.Id, nil
+}
+
+type positionKey struct{}
+
+// WithPosition opens the selected session at a journal sequence, such as the one
+// a search result names, instead of at its newest message.
+func WithPosition(ctx context.Context, seq uint64) context.Context {
+	return context.WithValue(ctx, positionKey{}, seq)
 }
 
 func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project, id string, create ProjectCreator, login ...AccountLogin) error {
@@ -369,6 +389,9 @@ func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project,
 		if pin.Ready {
 			m.pinGeneration = pin.Generation
 		}
+	}
+	if seq, ok := ctx.Value(positionKey{}).(uint64); ok && id != "" {
+		m.autoRestorePosition = float64(seq)
 	}
 	m.autoStarted = time.Now()
 	var restore cxzupdate.Resume
@@ -964,14 +987,34 @@ func (m *model) render() {
 		// otherwise stop partway down the screen.
 		m.view.SetYOffset(m.view.YOffset)
 	}
-	if m.autoRestorePosition > 0 && len(m.historyPositions) > 0 && m.historyPositions[0] <= m.autoRestorePosition {
-		for i, pos := range m.historyPositions {
-			if pos >= m.autoRestorePosition {
-				m.view.SetYOffset(i)
-				m.autoRestorePosition = 0
-				break
-			}
+	m.restorePosition(s.Id)
+}
+
+// restorePosition scrolls to the position that was asked for, once enough of the
+// conversation is loaded to say where that is. A position need not be a row's
+// own: records between rows are not drawn, the oldest may have been removed, and
+// the last ones may be bookkeeping. The nearest row after it stands in for it,
+// and the end of the conversation where there is none.
+func (m *model) restorePosition(id string) {
+	if m.autoRestorePosition <= 0 || len(m.historyPositions) == 0 {
+		return
+	}
+	w := m.historyWindow(id)
+	loaded := len(m.rows[id]) > 0 && !m.historyOpening[id]
+	oldest := loaded && m.historyStart[id] <= w.floor
+	if m.historyPositions[0] > m.autoRestorePosition && !oldest {
+		return
+	}
+	for i, pos := range m.historyPositions {
+		if pos >= m.autoRestorePosition {
+			m.view.SetYOffset(i)
+			m.autoRestorePosition = 0
+			return
 		}
+	}
+	if loaded && !w.detached {
+		m.view.GotoBottom()
+		m.autoRestorePosition = 0
 	}
 }
 

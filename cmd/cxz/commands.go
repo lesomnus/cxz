@@ -206,7 +206,7 @@ func newRoot(state string) *xli.Command {
 			}
 			return next(context.WithValue(ctx, stateKey{}, path))
 		}), withClient(func(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
-			return localTUI(ctx, client, c, "")
+			return localTUI(ctx, client, c, flg.MustGet[string](c, "session"))
 		})),
 	}
 	root.Commands = xli.Commands{
