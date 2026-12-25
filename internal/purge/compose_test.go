@@ -110,6 +110,18 @@ func TestComposeResourcesOfThisInstallationOnly(t *testing.T) {
 	}
 }
 
+func TestAShortOwnerOwnsNoComposeProject(t *testing.T) {
+	for _, owner := range []string{"", "1234567890a"} {
+		name := "cxz-" + owner + "-" + testProject
+		if ownCompose(name, owner) || composeGroup("network", name+"_default", map[string]string{composeProject: name}, owner) != "" {
+			t.Errorf("%q owns %s", owner, name)
+		}
+	}
+	if owner := testOwner[:12]; !ownCompose(projectid.ComposeName(owner, testProject), owner) {
+		t.Error("an owner just long enough was refused")
+	}
+}
+
 func TestSharedCacheInUseElsewhereIsKept(t *testing.T) {
 	root, f := setup(t)
 	mine := projectid.ComposeName(testOwner, testProject)

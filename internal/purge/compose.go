@@ -31,6 +31,9 @@ var defaultVolumes = map[string]struct {
 // ownCompose reports a Compose project that this installation named: its owner's
 // prefix and then a project ID, nothing looser.
 func ownCompose(name, owner string) bool {
+	if len(owner) < 12 {
+		return false // no prefix that would be this installation's alone
+	}
 	id, ok := strings.CutPrefix(name, projectid.ComposeName(owner, ""))
 	if !ok {
 		return false
