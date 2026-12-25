@@ -11,6 +11,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/enroll"
+	"github.com/lesomnus/cxz/internal/hubclient"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -47,9 +48,21 @@ func connectionTransport(state, name, target string) (scheme, detail string) {
 		}
 	case "tcp":
 		return "tcp", "plaintext; token"
+	case "hub":
+		if _, err := hubclient.Find(state, e.Address); err != nil {
+			return "hub", "not logged in; cxz hub login"
+		}
+		return "hub", ""
 	default:
 		return e.Scheme, ""
 	}
+}
+
+// clientConnection is a gRPC connection, whatever carries it. A hub is reached
+// with calls that gRPC's own client does not make.
+type clientConnection interface {
+	grpc.ClientConnInterface
+	io.Closer
 }
 
 // opened is a reached connection: the calls, where a file body for the same
@@ -61,7 +74,7 @@ func connectionTransport(state, name, target string) (scheme, detail string) {
 // host that is not serving the session.
 type opened struct {
 	Scheme string
-	Conn   *grpc.ClientConn
+	Conn   clientConnection
 	Data   transport.Endpoint
 	Cred   transport.Credential
 }
@@ -251,7 +264,7 @@ func checkRelay(ctx context.Context, address, identity string, out io.Writer) er
 // reach is the one request that decides whether a transport works. The remote
 // surface is the same either way, so any call proves it; List is the one the
 // client makes first anyway.
-func reach(ctx context.Context, conn *grpc.ClientConn) error {
+func reach(ctx context.Context, conn grpc.ClientConnInterface) error {
 	call, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	_, err := resourceclient.New(conn).List(call, &api.Empty{})

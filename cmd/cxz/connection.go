@@ -41,7 +41,9 @@ func connectionSettings(c *xli.Command) (settings.Config, string, error) {
 	cfg, err := settings.Load(state)
 	return cfg, state, err
 }
-func connectionList(_ context.Context, c *xli.Command, _ xli.Next) error {
+
+// listFormat is the format asked of a command, or of the whole before its name.
+func listFormat(c *xli.Command) (string, error) {
 	format := "table"
 	for cur := c; cur != nil; {
 		if v, set := flg.Get[string](cur, "format"); set {
@@ -54,7 +56,14 @@ func connectionList(_ context.Context, c *xli.Command, _ xli.Next) error {
 		cur = cur.Parent()
 	}
 	if format != "table" && format != "json" {
-		return fmt.Errorf("format must be table or json")
+		return "", fmt.Errorf("format must be table or json")
+	}
+	return format, nil
+}
+func connectionList(_ context.Context, c *xli.Command, _ xli.Next) error {
+	format, err := listFormat(c)
+	if err != nil {
+		return err
 	}
 	cfg, state, err := connectionSettings(c)
 	if err != nil {

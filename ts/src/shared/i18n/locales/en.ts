@@ -429,6 +429,28 @@ export const messages = {
   "No machine has used its join token yet.":
     "No machine has used its join token yet.",
   Open: "Open",
+  "Access tokens": "Access tokens",
+  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
+    "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.",
+  "New token": "New token",
+  "New access token": "New access token",
+  "No access tokens yet.": "No access tokens yet.",
+  "Last used": "Last used",
+  Expires: "Expires",
+  expired: "expired",
+  Revoke: "Revoke",
+  "Revoke access token": "Revoke access token",
+  "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
+    "Revoke {name}? Whatever uses it is cut off now and needs a new token.",
+  "Give the token a name.": "Give the token a name.",
+  "Choose from 1 to {most} days.": "Choose from 1 to {most} days.",
+  "Where it is used, such as my laptop": "Where it is used, such as my laptop",
+  "Days until it expires": "Days until it expires",
+  "Copy the token now. It is shown once, here.":
+    "Copy the token now. It is shown once, here.",
+  "Run this where you use it, and paste the token:":
+    "Run this where you use it, and paste the token:",
+  "It works until:": "It works until:",
   "Your skills": "Your skills",
   "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
     "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.",
@@ -1221,6 +1243,46 @@ export const messages = {
   "Conversation: {value}": "Conversation: {value}",
   "Provider transcripts: {value}": "Provider transcripts: {value}",
   "Agent files: {value}": "Agent files: {value}",
+  "All connections": "All connections",
+  Scope: "Scope",
+  "Usage toolbar": "Usage toolbar",
+  "Usage of all connections": "Usage of all connections",
+  "Usage by connection": "Usage by connection",
+  "Usage by account": "Usage by account",
+  "Conversation usage": "Conversation usage",
+  "Recent 30 days": "Recent 30 days",
+  "Daily statistics": "Daily statistics",
+  "Input tokens": "Input tokens",
+  "Output tokens": "Output tokens",
+  "Finished turns": "Finished turns",
+  "Token reports": "Token reports",
+  "Cost reports": "Cost reports",
+  "Reported cost": "Reported cost",
+  "Turns with reported token usage.": "Turns with reported token usage.",
+  "Turns with a reported cost.": "Turns with a reported cost.",
+  "Not reported": "Not reported",
+  "More turns": "More turns",
+  "Color intensity: finished turns per day":
+    "Color intensity: finished turns per day",
+  "{date} (UTC): {count} finished turns":
+    "{date} (UTC): {count} finished turns",
+  "Partial total: {count} of {total} connections. Not counted: {names}.":
+    "Partial total: {count} of {total} connections. Not counted: {names}.",
+  "Still waiting for: {names}.": "Still waiting for: {names}.",
+  "Daily activity is without {name}: {reason}":
+    "Daily activity is without {name}: {reason}",
+  "The same installation, counted once": "The same installation, counted once",
+  "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.":
+    "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.",
+  "Accounts of {name} are unavailable: {reason}":
+    "Accounts of {name} are unavailable: {reason}",
+  "Partial, without {names}": "Partial, without {names}",
+  "Unavailable: {reason}": "Unavailable: {reason}",
+  "No answer within {seconds} seconds.": "No answer within {seconds} seconds.",
+  "This version of cxz does not report usage. Update it.":
+    "This version of cxz does not report usage. Update it.",
+  "Refused: {reason}": "Refused: {reason}",
+  "The answer has no usage in it.": "The answer has no usage in it.",
   Skills: "Skills",
   Skill: "Skill",
   "Skill activation": "Skill activation",
@@ -1326,5 +1388,23 @@ export const messages = {
     "A project follows the default until it decides for itself. All of its sessions and agents have the same servers.",
   "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
     "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.",
+  Starting: "Starting",
+  "The project is being started, which can take minutes.":
+    "The project is being started, which can take minutes.",
+  "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.":
+    "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.",
+  "{name} is gone": "{name} is gone",
+  "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.":
+    "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.",
+  "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.":
+    "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.",
+  "If the hub refuses you, its administrator no longer admits this account.":
+    "If the hub refuses you, its administrator no longer admits this account.",
+  "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
+    "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:",
+  "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
+    "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.",
+  "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
+    "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.",
 } as const;
 export type Message = keyof typeof messages;

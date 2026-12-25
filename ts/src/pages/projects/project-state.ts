@@ -23,3 +23,10 @@ export const containerStateName = (
 ): (typeof names)[ContainerState] => names[state] ?? "Unknown";
 export const running = (project: Project) =>
   containerState(project) === ContainerState.RUNNING;
+/**
+ * Being prepared right now: an image, the container or what runs in it. The
+ * container's own state says "none" or "stopped" for most of that time. A
+ * Manager that is restarted meanwhile records it as interrupted, so this ends.
+ */
+export const starting = (project: Project) =>
+  project.status?.provisionState === "running";

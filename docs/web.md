@@ -315,14 +315,50 @@ affects the other connections: **Back to sessions** leads to the ones that work,
 and `/setting/connection` marks the one that does not.
 
 A 401 about any connection is the browser's own session with the hub being gone,
-after a hub restart or expiry; the hub reports a remote's refusal as 502. A tab
-that learns of it while waiting shows the sign-in form, and signing in returns to
-the same address.
+after a hub restart or expiry; the hub reports a remote's refusal as 502. An open
+page whose calls or subscriptions get one asks `/auth/status` once, and shows the
+sign-in form if that says the same. Signing in returns to the same address.
+Message and answer drafts are in the tab's session storage and are there again;
+so is a paste, but an attachment that was still uploading has to be added again.
+Text in other open forms and dialogs, and open terminals, are lost.
+
+A person's node that is removed while they have it open is refused with 403. The
+page then asks for the list again, and if the node is not on it says that it is
+gone and offers the remaining nodes. Somebody who is suspended loses their session
+instead, so they see the sign-in form, and the reason when they try it.
 
 A connection lost while in use keeps its page and loaded rows. Calls that fail
 report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
 by themselves. Over a plaintext origin subscriptions are WebSockets, whose refused
 handshake a browser cannot read, so those report only that the stream failed.
+
+### Usage of all connections
+
+With more than one connection, **Accounts** has a scope beside its toolbar: the
+connection it shows, or **All connections** (`/account?scope=all`). The second is
+one usage report over every connection, with a row for each connection and each
+account. It covers what the report of one account does: the recent 30 days, a day,
+and the calendar, in tokens, turns and reported cost. There is no total of time,
+because `ConversationStats` reports none.
+
+The browser adds it up. It asks each connection for its own
+[statistics](conversation-stats.md) at once, over the same interval, and shows
+each answer as it comes.
+
+- A connection that is not attached, cannot be reached, refuses, has no usage
+  store or is too old for the call is **unavailable**, with the reason in its
+  row. It is not a zero, and the total says it is partial and who is missing. So
+  is one that gives no answer in 20 seconds; the others do not wait for it.
+- Two rows of the list with one id are one installation and are counted once.
+  Rows with ids of their own cannot be told to be the same machine: one that is
+  both dialed and attached as somebody's node counts twice.
+- Accounts of several connections are one row only when they have the same
+  [profile key](accounts.md#the-same-account-on-several-installations), agent and
+  backend, and no two of their logins are pinned to different provider accounts.
+  Any other account is listed for each connection. A key defaults to the alias,
+  so two accounts that share one and are not pinned are taken for the same.
+- **Refresh** asks everything again, unavailable connections included. Nothing is
+  asked in the background; answers are kept for a minute, as in the other reports.
 
 ## Reaching it from another machine
 
@@ -343,6 +379,14 @@ Two ways, and the first needs nothing new:
   "tls_key": "/absolute/path/to/private-key.pem",
   "access_token_file": "web-token"
 }
+```
+
+`cxz web up` creates the token only together with the default `web.json`. When you
+write the file yourself, name one with `access_token_file`, which has no default,
+and create it: 32–4096 characters on one line, here beside the file.
+
+```sh
+(umask 077; openssl rand -hex 32 > web-token)
 ```
 
 Use a certificate for that exact hostname. `0.0.0.0:7350` listens on every
@@ -475,7 +519,7 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
 - Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
   client with the authorization code flow.
 - `state_dir` is required. It holds `hub.db`, the people who have signed in, their nodes
-  and their skills, and must be a directory of its own.
+  their skills and the hashes of their access tokens, and must be a directory of its own.
 - `token_login` defaults to true. The access token then signs in one built-in
   administrator. Turning it off requires `oidc`. `access_token_file` is required
   either way.
@@ -534,8 +578,10 @@ dials the hub, so it needs no address the hub can reach.
    `--token`, `join` asks for it, which keeps it out of the shell's history.
 
    `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
-   configuration, which it creates if there is none. A hub with a private
-   certificate needs `--hub-ca-file`. `join` reaches the hub as the attachment
+   configuration, which it creates if there is none. A hub whose certificate
+   comes from a private CA needs `--hub-ca-file CA.pem` before its address, with
+   that CA's certificate on this machine; without it `join` says the CA is not
+   trusted, and the token is not used up. `join` reaches the hub as the attachment
    does, [through a forward proxy](#attaching-to-a-hub-through-a-forward-proxy)
    if its shell has `HTTPS_PROXY`. `cxz web up` does not pass that on to the
    gateway it creates, so a machine that can join may still not attach.
@@ -621,6 +667,33 @@ attaches. [What a skill is](skills.md) does not change.
 
 Nobody else sees them, administrators included. A gateway without an `identity`
 block has no such section.
+
+### Using your nodes from the command line
+
+The CLI and the TUI can use your nodes through the hub. The machine they run on
+needs the hub's address and an access token, and no route to the node and no
+certificate for it.
+
+1. Under **Settings → Connections → Access tokens**, choose **New token**, name it
+   after where you will use it, and say for how many days it is good: 90 unless
+   you change it, 365 at most. Copy it; it is shown once.
+2. On the other machine:
+
+   ```sh
+   cxz hub login https://cxz.example      # asks for the token
+   cxz hub nodes
+   cxz --endpoint hub://cxz.example/box   # the TUI on that node
+   ```
+
+The [CLI reference](cli.md#a-hub) has what works and how to make a node a named
+connection. Terminals, agent logins and editors do not work with a token; open
+the node in the browser for those.
+
+The list shows when each token was last used and when it ends. **Revoke** cuts off
+whatever uses one, open streams included. Make one for each machine, so that
+losing one is one revocation. Read [what a token can do](security.md#several-people-on-one-web-gateway)
+before putting it anywhere. Over HTTP, this is
+[`/hub/tokens`](plans/hub.md#access-tokens).
 
 ## Managing skills
 
@@ -716,7 +789,7 @@ reported beside the row, and the earlier choices stay.
 | Approval | Allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
 | MCP requests | Basic request display; schema-based elicitation forms still require the TUI |
-| Model and usage | [Starting model](#choosing-a-model) for a new session, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics |
+| Model and usage | [Starting model](#choosing-a-model) for a new session, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |
 | Work status | Active sessions, pending requests, provider background-task reports |
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
 | Workspace editor | Wide-view Monaco file preview; explicit Connect embeds OpenVSCode in the project devcontainer |
@@ -727,11 +800,11 @@ reported beside the row, and the earlier choices stay.
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
-| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; sign-in with an OpenID Connect provider is server only, its UI pending |
+| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
 
 There is no UI yet for MCP schema elicitation forms,
 installation/history/version maintenance, logs/debug recording, multiple composer
-cursors, line move/duplicate shortcuts or multiple Manager connections.
+cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's
 RPC availability is independent of which UI controls exist.
 
@@ -789,7 +862,11 @@ With an [`identity`](#several-people-on-one-gateway) a session belongs to a user
   no per-project ACLs.
 - A node is its owner's only. An administrator can list and remove it, not open
   or rename it.
-- Everything that reaches a connection needs a session.
+- Everything that reaches a connection needs a session, or a personal
+  [access token](#using-your-nodes-from-the-command-line) of the user's. A token
+  needs no `Origin` and is accepted for
+  [a short list of routes](plans/hub.md#what-a-token-is-accepted-for) only, never
+  in a URL.
 - Somebody the configuration no longer admits is suspended: their sessions end
   and their nodes are refused, and nothing is deleted.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's

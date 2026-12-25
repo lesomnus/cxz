@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -78,15 +80,7 @@ func (t Target) Dial(ctx context.Context) (net.Conn, error) {
 
 // open connects to the hub, ready for an HTTP/1.1 request to its origin.
 func (t Target) open(ctx context.Context) (net.Conn, error) {
-	host := t.Origin.Host
-	if t.Origin.Port() == "" {
-		port := "443"
-		if t.Origin.Scheme == "http" {
-			port = "80"
-		}
-		host = net.JoinHostPort(t.Origin.Hostname(), port)
-	}
-	conn, err := t.reach(ctx, host)
+	conn, err := t.reach(ctx, t.address())
 	if err != nil {
 		return nil, err
 	}
@@ -102,6 +96,9 @@ func (t Target) open(ctx context.Context) (net.Conn, error) {
 		tc := tls.Client(conn, cfg)
 		if err = tc.HandshakeContext(ctx); err != nil {
 			conn.Close()
+			if unknown := (x509.UnknownAuthorityError{}); errors.As(err, &unknown) {
+				err = fmt.Errorf("%w: %w", ErrHubUntrusted, err)
+			}
 			return nil, err
 		}
 		conn = tc

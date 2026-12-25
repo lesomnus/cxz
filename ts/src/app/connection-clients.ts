@@ -23,6 +23,11 @@ import {
   type RoutableConnection,
 } from "#src/shared/api/routable-connections.ts";
 import { hubUser, type HubUser } from "#src/shared/api/hub.ts";
+import {
+  onRefusal,
+  RefusalChecks,
+  refusedConnection,
+} from "#src/shared/api/refusals.ts";
 import { recordClientError } from "#src/shared/logs/client-logs.ts";
 import { DetachedProbes } from "./detached-probes";
 import type { ConnectionInventory } from "./workspace-connections";
@@ -35,6 +40,10 @@ type Clients = {
   pending: ReadonlySet<string>;
   unavailable: ReadonlyMap<string, ConnectionProblem>;
   auth: "checking" | "required" | "ready" | "failed";
+  /** Signing in is asked for because a session ended while the page was open. */
+  ended: boolean;
+  /** A connection that was open here and that the hub no longer lists. */
+  removed?: RoutableConnection;
   /** Who is signed in, on a hub of several people. */
   user?: HubUser;
 };
@@ -45,6 +54,7 @@ function initial(entries: readonly RoutableConnection[]): Clients {
     pending: new Set(entries.map((entry) => entry.handle)),
     unavailable: new Map(),
     auth: "checking",
+    ended: false,
   };
 }
 
@@ -70,6 +80,7 @@ export function useConnectionClients(
     useRef<(handle: string) => Promise<void> | undefined>(undefined);
   const reconcile =
     useRef<(next: readonly RoutableConnection[]) => void>(undefined);
+  const askSession = useRef<() => void>(undefined);
   const latest = useRef({ entries, gateway, refreshConnections });
   latest.current = { entries, gateway, refreshConnections };
   // A list asked for again comes as new objects. Only another place to sign in
@@ -98,6 +109,10 @@ export function useConnectionClients(
     // Counts lost sign-ins. An answer to a question asked before the last one
     // is about a session that no longer exists.
     let losses = 0;
+    const checks = new RefusalChecks();
+    // Connections the hub refused as such. One of these that leaves the list
+    // was taken away, rather than replaced by another list.
+    const refused = new Set<string>();
     const detached = new DetachedProbes((handle) => {
       const target = current.find((entry) => entry.handle === handle);
       if (target) void check(target);
@@ -123,11 +138,47 @@ export function useConnectionClients(
     // next update would put the workspace back over the sign-in form.
     function signedOut() {
       losses++;
+      const ended = established;
       established = false;
       wasSignedOut = true;
       drop();
-      setState({ ...initial(current), auth: "required" });
+      setState((state) => ({
+        ...initial(current),
+        auth: "required",
+        ended: ended || state.ended,
+      }));
     }
+
+    // A call or a subscription was refused for want of a session. The same
+    // question the page starts with settles whether it is gone.
+    function confirmSession() {
+      const target = gateway ?? current[0];
+      if (!target || !established) return;
+      const asked = losses;
+      void checks.run("session", async () => {
+        const response = await status(target.baseUrl, signal);
+        if (signal.aborted || asked !== losses) return false;
+        const outcome = probeOutcome(response);
+        if (outcome === "signed-out") signedOut();
+        return outcome === "ready";
+      });
+    }
+
+    // The hub refused a connection it listed before: it is asked for the list
+    // again, and [reconcile] sees whether the connection is still on it.
+    function confirmListed({ handle }: RoutableConnection) {
+      refused.add(handle);
+      void checks.run(handle, async () => {
+        await latest.current.refreshConnections();
+        return true;
+      });
+    }
+    const stopRefusals = onRefusal(({ status, url }) => {
+      if (status === 401) return confirmSession();
+      const target = refusedConnection(current, url);
+      if (target) confirmListed(target);
+    });
+    askSession.current = confirmSession;
 
     function register(target: RoutableConnection, response: Response) {
       const client = new Connection(
@@ -202,7 +253,13 @@ export function useConnectionClients(
         if (asked !== losses || !relevant(target)) return;
         const outcome = probeOutcome(response);
         if (outcome === "signed-out") return signedOut();
+        if (
+          (response.status === 403 || response.status === 404) &&
+          target.handle !== gateway?.handle
+        )
+          confirmListed(target);
         if (outcome === "ready") {
+          refused.delete(target.handle);
           if (target.handle === gateway?.handle) {
             const user = await hubUser(response);
             signal.throwIfAborted();
@@ -295,6 +352,14 @@ export function useConnectionClients(
       current = connections;
       if (!added.length && !removed.length) return;
       for (const { handle } of removed) release(handle);
+      const gone = removed.find(
+        ({ handle, id }) =>
+          refused.has(handle) &&
+          !current.some((entry) =>
+            id ? entry.id === id : entry.handle === handle,
+          ),
+      );
+      for (const { handle } of removed) refused.delete(handle);
       setState((state) => {
         const catalogs = new Map(state.catalogs);
         const pending = new Set(state.pending);
@@ -308,6 +373,7 @@ export function useConnectionClients(
           catalogs,
           pending,
           unavailable: new Map(unavailable),
+          removed: gone ?? state.removed,
         };
       });
       // Which connection an account is on is a question only among several.
@@ -327,6 +393,8 @@ export function useConnectionClients(
     return () => {
       retryCheck.current = undefined;
       reconcile.current = undefined;
+      askSession.current = undefined;
+      stopRefusals();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       document.removeEventListener("visibilitychange", resume);
@@ -342,8 +410,16 @@ export function useConnectionClients(
     setAuthVersion((version) => version + 1);
   }, []);
 
+  const confirmSession = useCallback(() => askSession.current?.(), []);
+  const forgetRemoved = useCallback(
+    () => setState((state) => ({ ...state, removed: undefined })),
+    [],
+  );
+
   return {
     ...state,
+    confirmSession,
+    forgetRemoved,
     retry: (handle: string) => retryCheck.current?.(handle),
     recheckAuth,
   };

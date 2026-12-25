@@ -21,6 +21,8 @@
   //     "target": "tcp://home-vpn:7349",
   //     "token_file": "${STATE}/tokens/home"
   //   },
+  //   "box": { "target": "hub://cxz.example/box" },
+  // hub:// is a node of yours on a hub; cxz hub login first, and cxz hub nodes lists them.
   // local:// discovers the local Linux installation; unix:// uses a direct socket.
   // ${STATE} is this client's state directory. Relative token paths also use it.
   // TCP needs cxz expose on the host; use a trusted VPN or tunnel. SSH needs neither.

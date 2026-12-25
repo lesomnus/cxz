@@ -1,0 +1,324 @@
+//go:build !windows
+
+package hubclient
+
+import (
+	"context"
+	"encoding/pem"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/lesomnus/cxz/internal/transport"
+	"github.com/lesomnus/cxz/internal/webui"
+	"github.com/lesomnus/cxz/resource"
+)
+
+const token = "cxzp_0123456789"
+
+func TestLoginsAreKeptPrivately(t *testing.T) {
+	state := filepath.Join(t.TempDir(), "state")
+	if all, err := Logins(state); err != nil || len(all) != 0 {
+		t.Fatal(all, err)
+	}
+	if ok, err := Forget(state, "https://a.example"); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	for _, l := range []Login{{Origin: "https://b.example", Token: "1"}, {Origin: "https://a.example", Token: "2"}, {Origin: "https://b.example", Token: "3", CAFile: "/ca"}} {
+		if err := Save(state, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := Logins(state)
+	if err != nil || len(all) != 2 || all[0].Origin != "https://a.example" || all[1].Token != "3" || all[1].CAFile != "/ca" {
+		t.Fatalf("%+v %v", all, err)
+	}
+	if info, _ := os.Stat(filepath.Join(state, loginsName)); info.Mode().Perm() != 0600 {
+		t.Fatal(info.Mode())
+	}
+	if l, err := Find(state, "B.example:443"); err != nil || l.Token != "3" {
+		t.Fatal(l, err)
+	}
+	if _, err := Find(state, "c.example"); !errors.Is(err, ErrNoLogin) {
+		t.Fatal(err)
+	}
+	for _, origin := range []string{"https://a.example", "https://b.example"} {
+		if ok, err := Forget(state, origin); !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+	}
+	if _, err = os.Stat(filepath.Join(state, loginsName)); !os.IsNotExist(err) {
+		t.Fatal("an empty file of logins stayed", err)
+	}
+	// What is unreadable is not quoted.
+	os.WriteFile(filepath.Join(state, loginsName), []byte(`{"hubs":[{"token":"`+token+`"`), 0600)
+	if _, err = Logins(state); err == nil || strings.Contains(err.Error(), token) {
+		t.Fatal(err)
+	}
+}
+
+func TestParseOrigin(t *testing.T) {
+	for raw, want := range map[string]string{
+		"https://Hub.Example":        "https://hub.example",
+		"https://hub.example:443/":   "https://hub.example",
+		"https://hub.example:8443":   "https://hub.example:8443",
+		"http://127.0.0.1:80":        "http://127.0.0.1",
+		"http://hub.example":         "",
+		"hub.example":                "",
+		"https://hub.example/x":      "",
+		"https://user:p@hub.example": "",
+		"https://hub.example?x=1":    "",
+	} {
+		if got, err := ParseOrigin(raw); got != want || (err == nil) != (want != "") {
+			t.Errorf("%s: %q %v", raw, got, err)
+		}
+	}
+}
+
+// node is a Manager as a hub reaches one, with what a call may do.
+type node struct {
+	resource.UnimplementedSessionServiceServer
+	ended chan struct{}
+}
+
+func (n *node) Get(_ context.Context, r *resource.SessionGetRequest) (*resource.Session, error) {
+	switch r.GetRef().GetRuntimeId() {
+	case "big":
+		return resource.Session_builder{Name: strings.Repeat("x", 6<<20)}.Build(), nil
+	case "detailed":
+		s, _ := status.New(codes.FailedPrecondition, "not now").WithDetails(&errdetails.ErrorInfo{Reason: "BUSY"})
+		return nil, s.Err()
+	}
+	return resource.Session_builder{RuntimeId: r.GetRef().GetRuntimeId()}.Build(), nil
+}
+
+func (n *node) Events(r *resource.SessionEventsRequest, s grpc.ServerStreamingServer[resource.SessionEvent]) error {
+	switch r.GetRef().GetRuntimeId() {
+	case "refused":
+		return status.Error(codes.NotFound, "no such session")
+	case "silent":
+		<-s.Context().Done()
+		close(n.ended)
+		return s.Context().Err()
+	}
+	for seq := range uint64(3) {
+		if err := s.Send(resource.SessionEvent_builder{Seq: seq}.Build()); err != nil {
+			return err
+		}
+	}
+	if r.GetRef().GetRuntimeId() == "broken" {
+		return status.Error(codes.DataLoss, "journal ends")
+	}
+	return nil
+}
+
+// serve is a hub's answer for one node, box, to somebody with the token.
+func serve(t *testing.T) (*node, Login) {
+	t.Helper()
+	root, err := os.MkdirTemp("", "cxz-hubclient-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(root) })
+	if err = os.Mkdir(filepath.Join(root, "run"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	n := &node{ended: make(chan struct{})}
+	g := grpc.NewServer()
+	resource.RegisterSessionServiceServer(g, n)
+	stop, err := transport.StartConnect(t.Context(), root, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(stop)
+	manager, closeProxy := webui.ManagerProxy(root)
+	t.Cleanup(closeProxy)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+token || r.Header.Get("Cookie") != "" || r.Header.Get("Origin") != "" {
+			http.Error(w, "access token refused", http.StatusUnauthorized)
+			return
+		}
+		http.StripPrefix("/c/@box", manager).ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+	return n, Login{Origin: server.URL, Token: token}
+}
+
+func (l Login) sessions(t *testing.T) resource.SessionServiceClient {
+	t.Helper()
+	conn, err := l.Dial("box")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return resource.NewSessionServiceClient(conn)
+}
+
+func ref(id string) *resource.SessionRef {
+	return resource.SessionRef_builder{RuntimeId: &id}.Build()
+}
+
+func TestCallsReachTheNode(t *testing.T) {
+	_, login := serve(t)
+	client := login.sessions(t)
+	get := func(id string) (*resource.Session, error) {
+		return client.Get(t.Context(), resource.SessionGetRequest_builder{Ref: ref(id)}.Build())
+	}
+	if s, err := get("one"); err != nil || s.GetRuntimeId() != "one" {
+		t.Fatal(s, err)
+	}
+	if s, err := get("big"); err != nil || len(s.GetName()) != 6<<20 {
+		t.Fatal(err)
+	}
+	_, err := get("detailed")
+	s := status.Convert(err)
+	if s.Code() != codes.FailedPrecondition || s.Message() != "not now" || len(s.Details()) != 1 || s.Details()[0].(*errdetails.ErrorInfo).Reason != "BUSY" {
+		t.Fatalf("%v %v", err, s.Details())
+	}
+	if _, err = client.List(t.Context(), &resource.SessionListRequest{}); status.Code(err) != codes.Unimplemented {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err = client.Get(ctx, resource.SessionGetRequest_builder{Ref: ref("one")}.Build()); status.Code(err) != codes.Canceled {
+		t.Fatal(err)
+	}
+}
+
+func TestStreamsReachTheNode(t *testing.T) {
+	n, login := serve(t)
+	client := login.sessions(t)
+	for _, tc := range []struct {
+		id   string
+		n    int
+		code codes.Code
+	}{{"whole", 3, codes.OK}, {"broken", 3, codes.DataLoss}, {"refused", 0, codes.NotFound}} {
+		s, err := client.Events(t.Context(), resource.SessionEventsRequest_builder{Ref: ref(tc.id)}.Build())
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0
+		for {
+			var e *resource.SessionEvent
+			if e, err = s.Recv(); err != nil {
+				break
+			}
+			if e.GetSeq() != uint64(got) {
+				t.Fatal(e)
+			}
+			got++
+		}
+		if got != tc.n || (tc.code == codes.OK && err != io.EOF) || (tc.code != codes.OK && status.Code(err) != tc.code) {
+			t.Fatalf("%s: %d %v", tc.id, got, err)
+		}
+	}
+
+	// One that says nothing opens, and ends here when it is given up.
+	ctx, cancel := context.WithCancel(t.Context())
+	s, err := client.Events(ctx, resource.SessionEventsRequest_builder{Ref: ref("silent")}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(50*time.Millisecond, cancel)
+	if _, err = s.Recv(); status.Code(err) != codes.Canceled {
+		t.Fatal(err)
+	}
+	select {
+	case <-n.ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the node goes on")
+	}
+}
+
+func TestSendingAStreamIsRefused(t *testing.T) {
+	_, login := serve(t)
+	if _, err := login.sessions(t).Import(t.Context()); status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "through a hub") {
+		t.Fatal(err)
+	}
+}
+
+// What the hub itself refuses is told in its words, and the token goes nowhere
+// else.
+func TestWhatTheHubRefuses(t *testing.T) {
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Errorf("%s was asked with %q", r.URL, r.Header.Get("Authorization"))
+	}))
+	defer elsewhere.Close()
+	var answer http.HandlerFunc
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { answer(w, r) }))
+	defer server.Close()
+	login := Login{Origin: server.URL, Token: token}
+	for _, tc := range []struct {
+		name   string
+		answer http.HandlerFunc
+		code   codes.Code
+		says   string
+	}{
+		{"revoked", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "it was revoked", 401) }, codes.Unauthenticated, "it was revoked; make a token"},
+		{"not theirs", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "not yours", 403) }, codes.PermissionDenied, "not yours"},
+		{"detached", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "not attached", 503) }, codes.Unavailable, "not attached"},
+		{"control characters", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "a\x1b[2Jb", 403) }, codes.PermissionDenied, "a [2Jb"},
+		{"a page", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(502)
+			_, _ = io.WriteString(w, "<html>")
+		}, codes.Unavailable, "Bad Gateway"},
+		{"elsewhere", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, elsewhere.URL, http.StatusTemporaryRedirect)
+		}, codes.Unknown, "Temporary Redirect"},
+	} {
+		answer = tc.answer
+		client := login.sessions(t)
+		_, err := client.Get(t.Context(), resource.SessionGetRequest_builder{Ref: ref("x")}.Build())
+		if status.Code(err) != tc.code || !strings.Contains(err.Error(), tc.says) || strings.Contains(err.Error(), token) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+		s, err := client.Events(t.Context(), resource.SessionEventsRequest_builder{Ref: ref("x")}.Build())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = s.Recv(); status.Code(err) != tc.code || !strings.Contains(err.Error(), tc.says) {
+			t.Errorf("%s, as a stream: %v", tc.name, err)
+		}
+		if _, err = login.Nodes(t.Context()); err == nil || !strings.Contains(err.Error(), tc.says) {
+			t.Errorf("%s, listing: %v", tc.name, err)
+		}
+	}
+	// A gateway of one person answers any path with its page.
+	answer = func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "<html></html>") }
+	if _, err := login.Nodes(t.Context()); err == nil || !strings.Contains(err.Error(), "not a hub") {
+		t.Fatal(err)
+	}
+	server.Close()
+	if _, err := login.Nodes(t.Context()); err == nil || !strings.Contains(err.Error(), "reach hub") {
+		t.Fatal(err)
+	}
+}
+
+func TestAHubWithAPrivateCertificate(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"nodes":[{"id":"1","name":"box","state":"attached"}]}`)
+	}))
+	defer server.Close()
+	login := Login{Origin: server.URL, Token: token}
+	if _, err := login.Nodes(t.Context()); err == nil {
+		t.Fatal("an unknown certificate was accepted")
+	}
+	login.CAFile = filepath.Join(t.TempDir(), "ca.pem")
+	os.WriteFile(login.CAFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0600)
+	if nodes, err := login.Nodes(t.Context()); err != nil || len(nodes) != 1 || nodes[0].Name != "box" {
+		t.Fatal(nodes, err)
+	}
+}

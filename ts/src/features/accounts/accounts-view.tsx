@@ -1,6 +1,6 @@
 import { ToolbarIconButton } from "#src/shared/components/toolbar-icon-button.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "#gen/cxz/session_pb";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
@@ -29,6 +29,7 @@ export function AccountsView({
   sessions = [],
   projects = [],
   sessionsLoading = false,
+  toolbar,
 }: {
   c: Connection;
   selected?: string;
@@ -36,6 +37,7 @@ export function AccountsView({
   sessions?: Session[];
   projects?: Project[];
   sessionsLoading?: boolean;
+  toolbar?: ReactNode;
 }) {
   const accounts = useRemote((signal) => listAccounts(c, signal), [c], {
     cache: { store: c.reads, key: ACCOUNT_LIST_KEY, ttl: ACCOUNT_INFO_TTL },
@@ -67,7 +69,9 @@ export function AccountsView({
               onClick={() => setAdding(true)}
             />
           }
-        />
+        >
+          {toolbar}
+        </ResourceToolbar>
         <div className={`${resourceStyles.body} ${pageStyles.contentPadding}`}>
           <ResourceLayout ref={content}>
             {accounts.loading && !accounts.data && (

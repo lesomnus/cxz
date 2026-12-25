@@ -11,6 +11,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/hubclient"
 	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -18,7 +19,6 @@ import (
 	"github.com/lesomnus/cxz/internal/tui"
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"github.com/lesomnus/xli/flg"
-	"google.golang.org/grpc"
 )
 
 func remoteFlags() flg.Flags {
@@ -97,7 +97,7 @@ func runRemote(ctx context.Context, state string, o remoteOptions) error {
 	ctx = settings.With(ctx, cfg)
 	ctx = tui.WithRecordingDirectory(ctx, filepath.Join(state, "recordings"))
 	ctx = transport.WithScheme(ctx, e.Scheme)
-	if e.Scheme == "ssh" || e.Scheme == "tcp" {
+	if e.Scheme == "ssh" || e.Scheme == "tcp" || e.Scheme == "hub" {
 		ctx = transport.WithRemote(ctx)
 	}
 	return tui.RunSelected(ctx, client, session)
@@ -105,7 +105,8 @@ func runRemote(ctx context.Context, state string, o remoteOptions) error {
 
 // local:// follows the installation descriptor, since an installed manager's
 // socket is inside Docker rather than necessarily exposed on the host.
-func dialConnection(state, endpoint, token string) (*grpc.ClientConn, error) {
+// hub:// goes by the login this client keeps for the hub.
+func dialConnection(state, endpoint, token string) (clientConnection, error) {
 	e, err := transport.ParseEndpoint(endpoint)
 	if err != nil {
 		return nil, err
@@ -115,6 +116,13 @@ func dialConnection(state, endpoint, token string) (*grpc.ClientConn, error) {
 			state = e.Address
 		}
 		return transport.Dial(state)
+	}
+	if e.Scheme == "hub" {
+		login, err := hubclient.Find(state, e.Address)
+		if err != nil {
+			return nil, err
+		}
+		return login.Dial(e.Node)
 	}
 	return transport.DialEndpoint(endpoint, token, nil)
 }
@@ -132,7 +140,7 @@ func configuredSources(ctx context.Context, state string, cfg settings.Config, o
 			// used. An enrolled SSH entry reaches a relay rather than ssh, and
 			// the address it reached is the one openConnection resolved.
 			client := resourceclient.New(v.Conn, transport.AttachmentClient(state, v.Data, v.Cred))
-			return client, uploadConnection{ClientConn: v.Conn, client: client}, nil
+			return client, uploadConnection{clientConnection: v.Conn, client: client}, nil
 		}
 		// The scheme is what this client will use, decided from what it holds
 		// rather than from the target alone, so an enrolled ssh connection is
@@ -143,17 +151,17 @@ func configuredSources(ctx context.Context, state string, cfg settings.Config, o
 		if scheme == "" {
 			scheme = endpoint.Scheme
 		}
-		sources = append(sources, multiclient.Source{Name: name, Scheme: scheme, Remote: scheme == "ssh" || scheme == "tcp" || scheme == "mtls", Open: open})
+		sources = append(sources, multiclient.Source{Name: name, Scheme: scheme, Remote: scheme == "ssh" || scheme == "tcp" || scheme == "mtls" || scheme == "hub", Open: open})
 	}
 	return sources
 }
 
 type uploadConnection struct {
-	*grpc.ClientConn
+	clientConnection
 	client *resourceclient.Client
 }
 
-func (c uploadConnection) Close() error { c.client.Close(); return c.ClientConn.Close() }
+func (c uploadConnection) Close() error { c.client.Close(); return c.clientConnection.Close() }
 func runConfigured(ctx context.Context, state string, cfg settings.Config, selected, session string, o remoteOptions) error {
 	if selected == "" {
 		selected = cfg.Connections.DefaultName()

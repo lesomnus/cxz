@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@lesomnus/nox";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { gatewayFetch } from "#src/shared/api/refusals.ts";
 import { fileBytes, openFile } from "#src/shared/editor/file-draft.ts";
 import {
   type FileSet,
@@ -40,7 +41,7 @@ async function request<T>(
   kind: Kind,
   init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(
+  const response = await gatewayFetch(
     `${c.baseUrl.replace(/\/$/, "")}/configuration/${kind}`,
     { cache: "no-store", ...init },
   );

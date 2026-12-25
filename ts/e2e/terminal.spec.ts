@@ -253,3 +253,31 @@ test("WebGL works under production CSP and context loss keeps the PTY alive", as
   await expect(panel).toContainText("after-loss:webgl");
   expect(errors).toEqual([]);
 });
+
+test("a paste over the terminal's limit is refused, and the shell goes on", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await disableTerminalWebGL(page);
+  await page.goto("/");
+  await page.getByLabel("Web access token").fill("a".repeat(32));
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await page
+    .getByRole("link", { name: /demo-chat/ })
+    .first()
+    .click();
+  await page.keyboard.press("Control+Backquote");
+  const panel = page.getByRole("region", { name: "Workspace terminal" });
+  const input = panel.locator(".xterm-helper-textarea");
+  await expect(panel).toContainText("fixture$");
+  await page.evaluate(() =>
+    navigator.clipboard.writeText("x".repeat((1 << 20) + 1)),
+  );
+  await input.press("Control+v");
+  await expect(panel).toContainText("Not pasted: the terminal takes at most");
+  await expect(panel.getByRole("button", { name: "Reconnect" })).toHaveCount(0);
+  await input.pressSequentially("echo still-$((40+2))");
+  await input.press("Enter");
+  await expect(panel).toContainText("still-42");
+});

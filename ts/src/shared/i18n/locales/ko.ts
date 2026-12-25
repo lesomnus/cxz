@@ -442,6 +442,28 @@ export const messages = {
   "No machine has used its join token yet.":
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",
+  "Access tokens": "액세스 토큰",
+  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
+    "다른 컴퓨터의 cxz가 이 허브를 거쳐 내 노드를 쓸 수 있게 합니다. 토큰으로는 내 모든 노드에서 내가 할 수 있는 일을 할 수 있지만, 터미널과 편집기는 열 수 없습니다.",
+  "New token": "새 토큰",
+  "New access token": "새 액세스 토큰",
+  "No access tokens yet.": "아직 액세스 토큰이 없습니다.",
+  "Last used": "마지막 사용",
+  Expires: "만료",
+  expired: "만료됨",
+  Revoke: "폐기",
+  "Revoke access token": "액세스 토큰 폐기",
+  "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
+    "{name} 토큰을 폐기할까요? 이 토큰을 쓰는 연결은 바로 끊기며, 다시 쓰려면 새 토큰이 필요합니다.",
+  "Give the token a name.": "토큰 이름을 입력하세요.",
+  "Choose from 1 to {most} days.": "1~{most}일 중에서 정하세요.",
+  "Where it is used, such as my laptop": "쓰는 곳. 예: 내 노트북",
+  "Days until it expires": "만료까지 남은 일수",
+  "Copy the token now. It is shown once, here.":
+    "지금 토큰을 복사하세요. 여기서 한 번만 표시됩니다.",
+  "Run this where you use it, and paste the token:":
+    "토큰을 쓸 곳에서 다음 명령을 실행하고 토큰을 붙여 넣으세요.",
+  "It works until:": "만료 시각:",
   "Your skills": "내 스킬",
   "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
     "이 허브에 보관하고 내 모든 노드에 전달합니다. 세션에는 다음 시작부터 적용됩니다.",
@@ -1220,6 +1242,44 @@ export const messages = {
   "Conversation: {value}": "대화: {value}",
   "Provider transcripts: {value}": "공급자 전사: {value}",
   "Agent files: {value}": "에이전트 파일: {value}",
+  "All connections": "모든 연결",
+  Scope: "범위",
+  "Usage toolbar": "사용량 도구 모음",
+  "Usage of all connections": "모든 연결의 사용량",
+  "Usage by connection": "연결별 사용량",
+  "Usage by account": "계정별 사용량",
+  "Conversation usage": "대화 사용량",
+  "Recent 30 days": "최근 30일",
+  "Daily statistics": "일별 통계",
+  "Input tokens": "입력 토큰",
+  "Output tokens": "출력 토큰",
+  "Finished turns": "완료한 턴",
+  "Token reports": "토큰 보고",
+  "Cost reports": "비용 보고",
+  "Reported cost": "보고된 비용",
+  "Turns with reported token usage.": "토큰 사용량이 보고된 턴입니다.",
+  "Turns with a reported cost.": "비용이 보고된 턴입니다.",
+  "Not reported": "보고되지 않음",
+  "More turns": "턴 많음",
+  "Color intensity: finished turns per day": "색 농도: 하루에 완료한 턴",
+  "{date} (UTC): {count} finished turns": "{date} (UTC): 완료한 턴 {count}개",
+  "Partial total: {count} of {total} connections. Not counted: {names}.":
+    "부분 합계: 연결 {total}개 중 {count}개. 포함하지 않은 연결: {names}.",
+  "Still waiting for: {names}.": "응답을 기다리는 연결: {names}.",
+  "Daily activity is without {name}: {reason}":
+    "일별 활동에 {name} 연결이 빠져 있습니다: {reason}",
+  "The same installation, counted once": "같은 설치본이므로 한 번만 셉니다",
+  "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.":
+    "프로필 키가 같은 계정만 여러 연결을 한 행으로 합칩니다. 그 밖에는 연결마다 따로 표시합니다.",
+  "Accounts of {name} are unavailable: {reason}":
+    "{name} 연결의 계정을 확인할 수 없습니다: {reason}",
+  "Partial, without {names}": "부분 합계, {names} 제외",
+  "Unavailable: {reason}": "확인 불가: {reason}",
+  "No answer within {seconds} seconds.": "{seconds}초 안에 응답이 없습니다.",
+  "This version of cxz does not report usage. Update it.":
+    "이 버전의 cxz는 사용량을 알려주지 않습니다. 업데이트하세요.",
+  "Refused: {reason}": "거절됨: {reason}",
+  "The answer has no usage in it.": "응답에 사용량이 없습니다.",
   Skills: "스킬",
   Skill: "스킬",
   "Skill activation": "스킬 활성화",
@@ -1325,4 +1385,22 @@ export const messages = {
     "프로젝트가 따로 정하지 않으면 기본값을 따릅니다. 프로젝트의 모든 세션과 에이전트에 같은 서버가 적용됩니다.",
   "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
     "{name} 서버를 제거할까요? 정의와 저장된 값, 프로젝트가 정한 설정이 삭제되며, 되돌릴 수 없습니다. 실행 중인 에이전트는 다시 시작할 때까지 계속 사용합니다.",
+  Starting: "시작 중",
+  "The project is being started, which can take minutes.":
+    "프로젝트를 시작하고 있습니다. 몇 분 걸릴 수 있습니다.",
+  "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.":
+    "프로젝트를 시작하는 중에 연결이 끊겼습니다. 아직 시작 중일 수 있으며, 다시 연결되면 여기에 상태가 표시됩니다.",
+  "{name} is gone": "{name} 노드가 없습니다",
+  "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.":
+    "허브의 내 노드 목록에 이 노드가 더 이상 없습니다. 제거된 것이며, 다시 쓰려면 새로 추가하고 연결해야 합니다. 머신에서 삭제된 것은 없습니다.",
+  "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.":
+    "세션이 끝났습니다. 로그인하면 보던 곳에서 이어집니다. 이 탭에 작성하던 메시지는 유지됩니다.",
+  "If the hub refuses you, its administrator no longer admits this account.":
+    "허브가 로그인을 거부하면 관리자가 이 계정을 더 이상 허용하지 않는 것입니다.",
+  "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
+    "이 허브의 인증서를 사설 CA가 발급했다면 머신은 그 인증서를 신뢰하지 않습니다. 첫 명령의 허브 주소 앞에 다음을 넣으세요:",
+  "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
+    "붙여넣지 않았습니다. 터미널은 한 번에 1 MiB까지만 받습니다. 대신 파일을 사용하세요.",
+  "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
+    "셸이 입력을 읽지 않는데 대기 중인 입력이 너무 많아(최대 1 MiB) 터미널을 닫았습니다. 다시 연결하면 새로 시작합니다.",
 } satisfies LanguagePack;

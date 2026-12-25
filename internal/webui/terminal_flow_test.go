@@ -261,3 +261,23 @@ func TestTerminalRejectsForgedACK(t *testing.T) {
 		t.Fatal("accepted acknowledgement for unsent bytes")
 	}
 }
+
+// Input that cannot wait any longer ends the terminal with the reason, not with
+// a socket that is only gone.
+func TestTerminalSaysWhyTooMuchInputEndsIt(t *testing.T) {
+	s := &flowStream{frames: make(chan *resource.ProjectTerminalReply), inputStarted: make(chan struct{}, 1)}
+	c, ctx := openFlowFixture(t, s)
+	frame := bytes.Repeat([]byte("x"), terminalFrameBytes)
+	for range terminalInputLimit/terminalFrameBytes + 1 {
+		if err := c.Write(ctx, websocket.MessageBinary, frame); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var status terminalStatus
+	if err := wsjson.Read(ctx, c, &status); err != nil || status.Error != terminalInputOverflow {
+		t.Fatal(err, status)
+	}
+	if _, _, err := c.Read(ctx); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+		t.Fatal(err)
+	}
+}

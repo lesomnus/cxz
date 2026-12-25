@@ -6,12 +6,17 @@ The containers live on a Linux host. The TUI does not have to.
 cxz --endpoint ssh://user@host          # over SSH
 cxz --endpoint mtls://host:7349         # direct, with an enrolled certificate
 cxz --endpoint tcp://host:7349 --token-file FILE
+cxz --endpoint hub://cxz.example/box    # a node of yours on a hub; no route needed
 cxz --endpoint work                     # a named connection
 cxz --endpoint local://                 # the local installation
 ```
 
 A remote frontend is the same TUI against someone else's manager. It needs neither
 Docker nor Go — a Windows client is a single executable.
+
+`hub://` goes through a [hub](web.md#using-your-nodes-from-the-command-line) that
+people sign in to, with an access token. It has no terminal and a few other
+[limits](cli.md#a-hub).
 
 ## Named connections
 

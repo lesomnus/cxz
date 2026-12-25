@@ -1,4 +1,5 @@
 import type { Connection } from "#src/shared/api/connection.ts";
+import { noteRefusal } from "#src/shared/api/refusals.ts";
 
 export type UploadProgress = (loaded: number, total: number) => void;
 export type UploadFile = (
@@ -111,13 +112,14 @@ function uploadHttp(
       if (event.lengthComputable) onProgress?.(event.loaded, event.total);
     };
     request.onload = () => {
+      const type = request.getResponseHeader("Content-Type");
+      noteRefusal(url.href, {
+        status: request.status,
+        headers: new Headers(type ? { "Content-Type": type } : {}),
+      });
       let path: string;
       try {
-        path = accepted(
-          request.status,
-          request.getResponseHeader("Content-Type"),
-          request.responseText,
-        );
+        path = accepted(request.status, type, request.responseText);
       } catch (error) {
         fail(error);
         return;

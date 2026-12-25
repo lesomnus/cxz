@@ -230,8 +230,8 @@ auxiliary login profile stays — other sessions use it.
 cxz ai list
 cxz ai models work
 cxz ai login work
-cxz ai set summary    --account work --model MODEL [--effort EFFORT]
-cxz ai set suggestion --account work --model MODEL [--effort EFFORT]
+cxz ai set --account work --model MODEL [--effort EFFORT] summary
+cxz ai set --account work --model MODEL [--effort EFFORT] suggestion
 cxz ai disable suggestion
 cxz ai status SESSION_ID
 cxz ai cancel SESSION_ID
@@ -256,7 +256,7 @@ available turn summaries can replace final answers. Tool output is excluded.
 Naming uses separate, short auxiliary requests and shares existing account login.
 
 Use `/title` to regenerate from retained completed conversation, or `/title set My title` to assign a title without AI. Both end automatic naming for that session.
-The CLI equivalents are `cxz ai title SESSION` and `cxz ai title SESSION --text "My title"`. Generation needs a configured title profile and an idle session;
+The CLI equivalents are `cxz ai title SESSION` and `cxz ai title --text "My title" SESSION`. Generation needs a configured title profile and an idle session;
 manual naming does not. `cxz ai status SESSION` includes title errors and state.
 
 The TUI sidebar uses two rows per session: title, then the existing alias/agent/state

@@ -1,5 +1,5 @@
 import { ContainerState, type Project } from "#gen/cxz/project_pb";
-import { containerState } from "./project-state";
+import { containerState, starting } from "./project-state";
 
 export const projectOperations = ["stop", "start", "remove", "erase"] as const;
 export type ProjectOperation = (typeof projectOperations)[number];
@@ -11,7 +11,8 @@ export function canControlProject(project: Project, kind: ProjectOperation) {
       ? state === ContainerState.RUNNING
       : kind === "start"
         ? state !== ContainerState.RUNNING &&
-          state !== ContainerState.UNSPECIFIED
+          state !== ContainerState.UNSPECIFIED &&
+          !starting(project)
         : state !== ContainerState.ABSENT &&
           state !== ContainerState.UNSPECIFIED)
   );

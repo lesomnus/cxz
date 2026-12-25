@@ -1,7 +1,8 @@
 import { ContainerState } from "#gen/cxz/project_pb";
-import { create } from "@bufbuild/protobuf";
-import { describe, expect, it, vi } from "vitest";
-import { ProjectSchema } from "#gen/cxz/project_pb";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ProjectSchema, ProjectStatusSchema } from "#gen/cxz/project_pb";
 import {
   removeContainer,
   startContainer,
@@ -27,6 +28,7 @@ function fixture() {
       start: vi.fn().mockResolvedValue(answered),
       remove: vi.fn().mockResolvedValue(answered),
       erase: vi.fn(),
+      get: vi.fn(),
     },
     store: { apply: vi.fn() },
     inventory: { refresh: vi.fn() },
@@ -93,5 +95,90 @@ describe("project container controls", () => {
     expect(f.c.projects.stop).toHaveBeenCalledOnce();
     expect(f.c.store.apply).not.toHaveBeenCalled();
     expect(f.c.inventory.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("a start that its caller did not see the end of", () => {
+  afterEach(() => void vi.useRealTimers());
+  const timedOut = new ConnectError("timed out", Code.DeadlineExceeded);
+  const offline = ConnectError.from(new TypeError("Failed to fetch"));
+  function became(
+    status: MessageInitShape<typeof ProjectStatusSchema>,
+    error: unknown = timedOut,
+  ) {
+    const f = fixture();
+    f.project.status = undefined;
+    f.c.projects.start.mockRejectedValue(error);
+    const now = create(ProjectSchema, {
+      ...f.project,
+      status: create(ProjectStatusSchema, status),
+    });
+    f.c.projects.get.mockResolvedValue(now);
+    return { ...f, now };
+  }
+  it.each([timedOut, offline])(
+    "is going on while the project says so: %s",
+    async (error) => {
+      const f = became({ provisionState: "running" }, error);
+      await expect(startContainer(f.connection, f.project)).resolves.toBe(
+        f.now,
+      );
+      expect(f.c.projects.start).toHaveBeenCalledOnce();
+      expect(f.c.store.apply).toHaveBeenCalledWith("cxz.Project", [
+        { id: f.now.id, value: f.now },
+      ]);
+    },
+  );
+  it("succeeded when the project runs", async () => {
+    const f = became({
+      provisionState: "complete",
+      containerState: ContainerState.RUNNING,
+    });
+    await expect(startContainer(f.connection, f.project)).resolves.toBe(f.now);
+  });
+  it("failed for the reason that was recorded, not for the deadline", async () => {
+    const f = became({
+      provisionState: "failed",
+      provisionAttempt: 1n,
+      error: "docker compose: no such image",
+    });
+    await expect(startContainer(f.connection, f.project)).rejects.toThrow(
+      "docker compose: no such image",
+    );
+  });
+  it("did not happen when nothing changed since before it", async () => {
+    const f = became({
+      provisionState: "failed",
+      provisionAttempt: 1n,
+      error: "an older failure",
+    });
+    f.project.status = f.now.status;
+    await expect(startContainer(f.connection, f.project)).rejects.toBe(
+      timedOut,
+    );
+  });
+  it("is asked about until the connection is back, and not for ever", async () => {
+    vi.useFakeTimers();
+    const f = became({ provisionState: "running" }, offline);
+    f.c.projects.get
+      .mockRejectedValueOnce(offline)
+      .mockRejectedValueOnce(offline);
+    const back = startContainer(f.connection, f.project);
+    await vi.runAllTimersAsync();
+    await expect(back).resolves.toBe(f.now);
+    expect(f.c.projects.get).toHaveBeenCalledTimes(3);
+
+    f.c.projects.get.mockRejectedValue(offline);
+    const never = expect(
+      startContainer(f.connection, f.project),
+    ).rejects.toThrow("It may still be");
+    await vi.runAllTimersAsync();
+    await never;
+  });
+  it("leaves what the server answered alone", async () => {
+    const refused = new ConnectError("needs trust", Code.FailedPrecondition);
+    const f = became({ provisionState: "running" }, refused);
+    await expect(startContainer(f.connection, f.project)).rejects.toBe(refused);
+    expect(f.c.projects.get).not.toHaveBeenCalled();
   });
 });

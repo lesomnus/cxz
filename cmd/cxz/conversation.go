@@ -50,7 +50,7 @@ func conversationCommand() *xli.Command {
 			switchFlag("progress", "Report what the index caught up on before answering"),
 			formatFlag(),
 		},
-		Handler: withClient(conversationSearch),
+		Handler: withConnection(conversationSearch),
 	}}
 	return group
 }

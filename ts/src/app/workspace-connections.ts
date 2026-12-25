@@ -35,7 +35,7 @@ export const HubSession = createContext<
   | {
       user: HubUser;
       refreshConnections: () => Promise<void>;
-      /** The hub no longer knows this browser. */
+      /** The hub refused this browser, and is asked whether it still knows it. */
       signedOut: () => void;
     }
   | undefined

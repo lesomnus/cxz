@@ -2,7 +2,8 @@
 
 Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
 3 is the browser UI for both. Phase 4 has begun: skills are the first thing a
-person has at the hub rather than on each machine.
+person has at the hub rather than on each machine. Phase 5 is the CLI and the TUI
+using a node through the hub.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -15,6 +16,7 @@ their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
 | 2. Nodes | Each person's own nodes, joined with a one-time token and routed to their owner only |
 | 3. Browser | Signing in with a provider, and adding a node, from the UI |
 | 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes; so far their skills |
+| 5. Command line | Personal access tokens, and `hub://` as a connection of the CLI and the TUI |
 
 The whole of it is opt-in. A gateway whose configuration has no `identity` block
 has one owner and behaves as it did before.
@@ -435,6 +437,22 @@ it holds, while it is attached. A gateway without `identity` has none of this.
 - The browser uploads, but does not show or download what the hub keeps, and
   there is no `cxz` command for it.
 
+### Usage stays on the nodes
+
+Usage is not state the hub owns, and the hub keeps none. A person's total is made
+in their browser, which asks `ConversationStats` of each connection it can open
+([usage of all connections](../web.md#usage-of-all-connections)). Refs cxz#413.
+
+- The hub holds no ClickHouse credential and is in no query's path. A node that
+  is away costs its own row, not the answer.
+- Totals of one account over several nodes rest on `profile_key`. The statistics
+  do not carry it; the browser reads it from each node's `Account.List` and asks
+  for that account's usage by id. Once the hub gives accounts their keys, below,
+  more of them become one row and nothing here changes.
+- A node's id is made by the hub when the node is, and is not one the machine
+  knows itself by. So the hub's own installation attached a second time as a node
+  is counted twice. Telling needs an installation id that a Manager reports.
+
 ### Accounts, not yet
 
 The hub does not own accounts so far. What a node's Manager lacked for it is
@@ -459,3 +477,106 @@ worker for skills: list, compare, do what is missing. It has to mind:
   that key to the hub, rather than giving the account a new one.
 - Removed accounts have to be remembered at the hub: a node erases without a
   trace and keeps no tombstone.
+
+## Phase 5: command line
+
+A browser proves who it is with a cookie and the page's exact `Origin`. Nothing
+else has either, so until this phase only a browser could use a node through the
+hub, and a laptop's CLI needed a route and a certificate for each machine. Now it
+needs the hub's address and one token.
+
+### Access tokens
+
+A token is `cxzp_` and 32 random bytes in hex. A person makes it in the browser,
+sees it once, and it is good for 90 days unless they say otherwise, between 1 and
+365. There is no token without an end. Each person has at most 32, expired ones
+included until they are deleted. `hub.db` (schema 5) holds its SHA-256, a name,
+and when it was made, ends and was last used, to the minute.
+
+| Route | Answer |
+| --- | --- |
+| `GET /hub/tokens` | 200 `{"tokens": [{"id", "name", "date_created", "date_expires", "date_last_used"}]}`, the caller's own only |
+| `POST /hub/tokens` `{"name", "days"}` | 201 with the same and `token`; 409 when they have 32 |
+| `DELETE /hub/tokens/ID` | 204; 404 for one that is not theirs, administrators included |
+
+These take a browser session only. A token cannot make, list or revoke tokens.
+
+### What a token is accepted for
+
+`Authorization: Bearer cxzp_…`, and nowhere else, never a query string. No cookie
+and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
+
+| Request | |
+| --- | --- |
+| `GET /hub/nodes` | the caller's nodes |
+| `POST /cxz.ConnectionService/List` | the catalogue |
+| `POST /c/HANDLE/cxz.*Service/*`, `payday.*` | a call to a connection |
+| `POST /cxz.*Service/*`, `payday.*` | a call to the hub's own installation |
+| Terminals, logins and editors: `ProjectService/Terminal`, `SessionLogin`, `AuxiliaryLogin`, `Editor`, `EditorTunnel` | 403 |
+| Everything else, among it the UI, `/auth/*`, files, and changing nodes, skills or tokens | 403 |
+
+What the caller may reach is the [same table](#what-each-user-reaches) as in the
+browser. The list is of what is accepted, so a route added to the hub is refused
+to tokens until somebody adds it here.
+
+- With a token in the request a cookie is not looked at. It neither widens what
+  the token may do nor decides who is asking.
+- A bearer credential without the prefix is ignored, because a proxy in front of
+  the hub may add its own to a browser's requests.
+- A stream ends with its token: when it expires, is revoked, or its owner is
+  suspended. A suspended owner's token is a 403 and is good again when they are
+  admitted.
+- `admins` is read at each request. The store has what somebody was at their last
+  sign-in, which for a token may be a year ago. Everything else that is only known
+  from the provider, such as a disabled account, is
+  [not noticed](#somebody-who-is-not-admitted-any-more).
+- Ten wrong tokens in a minute from one address are answered with 429 until the
+  minute is over. This is counted apart from signing in, and the same wrong token
+  counts once, so that a client left running with a revoked one does not shut out
+  whoever shares its address.
+- The log names a token by its id when it is made and revoked, and never holds the
+  token.
+
+### The client
+
+`cxz hub login` keeps `{origin, token, ca_file}` for each hub in
+`STATE/hub-logins.json`, mode 0600. A node is a connection like any other, with
+the target `hub://HOST[:PORT]/NODE`, by name or id. The target holds no
+credential and no scheme; the login has both.
+
+`internal/hubclient` is a `grpc.ClientConnInterface` that speaks Connect over
+HTTP/1.1 to `/c/@NODE/`, which is what the browser does and what every gateway
+since attaching serves. gRPC itself would need HTTP/2 with trailers through the
+hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
+
+| Kind of call | Through a hub |
+| --- | --- |
+| One request, one answer | yes |
+| An answer that is a stream: `Watch`, `Events`, `Rows`, `Search`, `AuxEvents`, `Export`, `Paths`, `Download`, notifications | yes |
+| A request that is a stream: `Session.Import` | no |
+| Streams both ways: terminals, logins, the editor's tunnel | no, and refused to a token as well |
+
+### Decisions
+
+- **Tokens, not a device login.** A token needs no browser on the machine that
+  uses it and no exchange to wait for, and it is how a node's credential already
+  works. A device login can come later and end in the same token.
+- **No new tunnel.** What the gateway serves the browser is enough for
+  everything but the bidirectional calls, and those are refused anyway.
+- **No terminal from a remote CLI.** A token is a file on a laptop, and may be on
+  a CI machine. The browser's terminal is unchanged.
+- **A hub is not a confidential link.** It is TLS to somebody who reads what they
+  forward, so `/@redact` is refused over it, as over plaintext TCP.
+- **A command that means this machine refuses a hub's node** instead of quietly
+  acting here. Which ones is in [the CLI reference](../cli.md#a-hub).
+
+### Limits
+
+- A token is good for everything its owner may do on every node of theirs, except
+  what is listed above. There is no read-only one and none for a single node.
+- `Session.Import` is not possible: the client cannot send a stream, and a gateway
+  takes at most 8 MiB in one request.
+- Uploading a file from the client's machine to a session is refused, because
+  `/attachments/` is not on the list.
+- The hub shows when a token was last used and not from where.
+- Logging out forgets the token on that machine. Revoking it takes the browser.
