@@ -37,6 +37,8 @@ import (
 type nodeSkills struct {
 	// older is a node that does not record who brought a skill.
 	older bool
+	// sent counts the times it was given contents.
+	sent int
 	resource.UnimplementedSkillServiceServer
 	root string
 	mu   sync.Mutex
@@ -150,6 +152,7 @@ func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool, h
 	var v skillconfig.Skill
 	var err error
 	if len(files) > 0 {
+		s.sent++
 		if v, _, err = skillconfig.Put(s.root, name, files); err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
@@ -861,8 +864,23 @@ func TestASkillOfOneNodeIsAdopted(t *testing.T) {
 	f.waitSkill(t, f.alice, "notes", laptop, "synced")
 	f.waitSkill(t, f.alice, "notes", box, "synced")
 	laptop.holds(t, map[string]string{"notes": "from the box true"})
-	if n := box.skills.changes(); n != 0 {
-		t.Fatal("was sent what it has:", box.skills.wrote)
+	// It has the contents, and is told once that they are the hub's now.
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		var wrote, sent int
+		var hub bool
+		box.skills.set(func(s *nodeSkills) {
+			v, _ := s.find(skillNamed("notes"))
+			wrote, sent, hub = len(s.wrote), s.sent, v.Hub
+		})
+		if sent != 0 || wrote > 1 {
+			t.Fatal("was sent what it has:", sent, wrote)
+		}
+		if hub {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("was not told whose the skill is")
+		}
 	}
 	away := f.machine(t, f.alice, "away")
 	if w := f.ask(http.MethodPost, "/hub/skills/x/adopt", `{"node":"`+away.id+`"}`, f.alice); w.Code != http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != connectionDetached {
