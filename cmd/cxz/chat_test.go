@@ -14,18 +14,20 @@ import (
 )
 
 func TestChatRefusals(t *testing.T) {
-	state := remoteState(t)
-	for want, args := range map[string][]string{
-		"needs a terminal":  {"chat", "lamp"},
-		"must not be empty": {"chat", ""},
-		"starts at 1":       {"chat", "--at", "0", "lamp"},
-		"SESSION":           {"chat"},
-		"at":                {"chat", "--at", "soon", "lamp"},
-	} {
-		if got := xlitest.Run(t, newRoot(state), args...); got.Err == nil || !strings.Contains(got.Err.Error(), want) {
-			t.Errorf("%v: %v", args, got.Err)
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t)
+		for want, args := range map[string][]string{
+			"needs a terminal":  {"chat", "lamp"},
+			"must not be empty": {"chat", ""},
+			"starts at 1":       {"chat", "--at", "0", "lamp"},
+			"SESSION":           {"chat"},
+			"at":                {"chat", "--at", "soon", "lamp"},
+		} {
+			if got := xlitest.Run(t, newRoot(state), args...); got.Err == nil || !strings.Contains(got.Err.Error(), want) {
+				t.Errorf("%v: %v", args, got.Err)
+			}
 		}
-	}
+	})
 }
 
 // answers is which session each connection has under the name asked for. One
@@ -73,7 +75,9 @@ func TestLocatingABareName(t *testing.T) {
 }
 
 func TestChatCompletesSessions(t *testing.T) {
-	if got := xlitest.Complete(t, newRoot(remoteState(t)), "chat --at 3 "); got.Err != nil || !got.Has("lamp") {
-		t.Fatalf("%+v", got)
-	}
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		if got := xlitest.Complete(t, newRoot(remoteState(t)), "chat --at 3 "); got.Err != nil || !got.Has("lamp") {
+			t.Fatalf("%+v", got)
+		}
+	})
 }

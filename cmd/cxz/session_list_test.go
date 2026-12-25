@@ -134,7 +134,7 @@ func remoteState(t *testing.T, extra ...string) (state string) {
 	return state
 }
 
-func listTSV(t *testing.T, state string, args ...string) [][]string {
+func listTSV(t *testing.T, newRoot rootFunc, state string, args ...string) [][]string {
 	t.Helper()
 	got := xlitest.Run(t, newRoot(state), append(args, "--format", "tsv")...)
 	if got.Err != nil {
@@ -156,156 +156,168 @@ func column(rows [][]string, i int) (cells []string) {
 }
 
 func TestSessionListTSVIsStable(t *testing.T) {
-	rows := listTSV(t, remoteState(t), "session", "ls")
-	title := strings.NewReplacer("\t", " ", "\n", " ").Replace(longTitle)
-	want := [][]string{
-		{rugID, "rug", "Tools", "Weave", "working", "", "claude", "main", "2026-01-02T03:40:00Z", "", "/work/Tools"},
-		{lampID, "lamp", "Web shop", title, "waiting_input", "question", "claude", "main", "2026-01-02T03:20:00Z", "", "/work/Web shop"},
-		{oldID, "", "Web shop", "Finished", "stopped", "", "claude", "main", "2026-01-02T03:05:00Z", "", "/work/Web shop"},
-	}
-	if !reflect.DeepEqual(rows, want) {
-		t.Fatalf("got  %q\nwant %q", rows, want)
-	}
-	if n := len(strings.Split(sessionColumns, ", ")); n != len(want[0]) {
-		t.Fatal("the help names", n, "columns")
-	}
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		rows := listTSV(t, newRoot, remoteState(t), "session", "ls")
+		title := strings.NewReplacer("\t", " ", "\n", " ").Replace(longTitle)
+		want := [][]string{
+			{rugID, "rug", "Tools", "Weave", "working", "", "claude", "main", "2026-01-02T03:40:00Z", "", "/work/Tools"},
+			{lampID, "lamp", "Web shop", title, "waiting_input", "question", "claude", "main", "2026-01-02T03:20:00Z", "", "/work/Web shop"},
+			{oldID, "", "Web shop", "Finished", "stopped", "", "claude", "main", "2026-01-02T03:05:00Z", "", "/work/Web shop"},
+		}
+		if !reflect.DeepEqual(rows, want) {
+			t.Fatalf("got  %q\nwant %q", rows, want)
+		}
+		if n := len(strings.Split(sessionColumns, ", ")); n != len(want[0]) {
+			t.Fatal("the help names", n, "columns")
+		}
+	})
 }
 
 func TestSessionListFilters(t *testing.T) {
-	state := remoteState(t)
-	for name, tc := range map[string]struct{ args, want []string }{
-		"by project name":      {[]string{"--project", "Web shop"}, []string{lampID, oldID}},
-		"by project alias":     {[]string{"--project", "tools"}, []string{rugID}},
-		"by several projects":  {[]string{"--project", "tools", "--project", "web"}, []string{rugID, lampID, oldID}},
-		"by state":             {[]string{"--state", "stopped"}, []string{oldID}},
-		"by several states":    {[]string{"--state", "stopped", "--state", "working"}, []string{rugID, oldID}},
-		"by project and state": {[]string{"--project", "web", "--state", "working"}, nil},
-	} {
-		// The root's --state is the client's directory; a filter must not
-		// be taken for it, wherever the directory is given.
-		for _, before := range [][]string{nil, {"--state", state}} {
-			root := state
-			if before != nil {
-				root = t.TempDir()
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t)
+		for name, tc := range map[string]struct{ args, want []string }{
+			"by project name":      {[]string{"--project", "Web shop"}, []string{lampID, oldID}},
+			"by project alias":     {[]string{"--project", "tools"}, []string{rugID}},
+			"by several projects":  {[]string{"--project", "tools", "--project", "web"}, []string{rugID, lampID, oldID}},
+			"by state":             {[]string{"--state", "stopped"}, []string{oldID}},
+			"by several states":    {[]string{"--state", "stopped", "--state", "working"}, []string{rugID, oldID}},
+			"by project and state": {[]string{"--project", "web", "--state", "working"}, nil},
+		} {
+			// The root's --state is the client's directory; a filter must not
+			// be taken for it, wherever the directory is given.
+			for _, before := range [][]string{nil, {"--state", state}} {
+				root := state
+				if before != nil {
+					root = t.TempDir()
+				}
+				args := append(append(slices.Clone(before), "session", "ls"), tc.args...)
+				if got := column(listTSV(t, newRoot, root, args...), 0); !slices.Equal(got, tc.want) {
+					t.Errorf("%s %v: %q, want %q", name, before, got, tc.want)
+				}
 			}
-			args := append(append(slices.Clone(before), "session", "ls"), tc.args...)
-			if got := column(listTSV(t, root, args...), 0); !slices.Equal(got, tc.want) {
-				t.Errorf("%s %v: %q, want %q", name, before, got, tc.want)
+		}
+		for want, args := range map[string][]string{
+			`unknown project "nope"`:    {"--project", "nope"},
+			"state must be one of":      {"--state", "sleeping"},
+			"format must be":            {"--format", "yaml"},
+			"--all-connections lists":   {"--all-connections"},
+			"unknown project \"nope2\"": {"--project", "nope2", "--state", "idle"},
+		} {
+			prefix := []string{"session", "ls"}
+			if args[0] == "--all-connections" {
+				prefix = []string{"--endpoint", "home", "session", "ls"}
+			}
+			if got := xlitest.Run(t, newRoot(state), append(prefix, args...)...); got.Err == nil || !strings.Contains(got.Err.Error(), want) {
+				t.Errorf("%v: %v", args, got.Err)
 			}
 		}
-	}
-	for want, args := range map[string][]string{
-		`unknown project "nope"`:    {"--project", "nope"},
-		"state must be one of":      {"--state", "sleeping"},
-		"format must be":            {"--format", "yaml"},
-		"--all-connections lists":   {"--all-connections"},
-		"unknown project \"nope2\"": {"--project", "nope2", "--state", "idle"},
-	} {
-		prefix := []string{"session", "ls"}
-		if args[0] == "--all-connections" {
-			prefix = []string{"--endpoint", "home", "session", "ls"}
-		}
-		if got := xlitest.Run(t, newRoot(state), append(prefix, args...)...); got.Err == nil || !strings.Contains(got.Err.Error(), want) {
-			t.Errorf("%v: %v", args, got.Err)
-		}
-	}
+	})
 }
 
 func TestSessionListAcrossConnections(t *testing.T) {
-	state := remoteState(t, "gone")
-	rows := listTSV(t, state, "session", "ls", "--all-connections")
-	if got := column(rows, 0); !slices.Equal(got, []string{"home::" + rugID, "work::" + deskID, "home::" + lampID, "home::" + oldID, "work::eeeeeeeeeeeeeeeeeeeeeeee"}) {
-		t.Fatal(got)
-	}
-	if got := column(rows, 9); !slices.Equal(got, []string{"home", "work", "home", "home", "work"}) {
-		t.Fatal(got)
-	}
-	// The one that is off is named, and does not fail the rest.
-	if got := xlitest.Run(t, newRoot(state), "session", "ls", "--all-connections"); got.Err != nil || !strings.Contains(got.Stderr, "gone was not listed") {
-		t.Fatal(got)
-	}
-	// Only one of them has this project, which is enough.
-	if got := column(listTSV(t, state, "session", "ls", "--all-connections", "--project", "tools"), 0); !slices.Equal(got, []string{"home::" + rugID}) {
-		t.Fatal(got)
-	}
-	if got := xlitest.Run(t, newRoot(state), "session", "ls", "--all-connections", "--project", "nope"); got.Err == nil || !strings.Contains(got.Err.Error(), "unknown project") {
-		t.Fatal(got.Err)
-	}
-	// What a named connection lists is found again without naming it.
-	if got := column(listTSV(t, state, "--endpoint", "work", "session", "ls"), 0)[0]; got != "work::"+deskID {
-		t.Fatal(got)
-	}
-	if got := xlitest.Run(t, newRoot(t.TempDir()), "session", "ls", "--all-connections"); got.Err == nil || !strings.Contains(got.Err.Error(), "no connections are configured") {
-		t.Fatal(got.Err)
-	}
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t, "gone")
+		rows := listTSV(t, newRoot, state, "session", "ls", "--all-connections")
+		if got := column(rows, 0); !slices.Equal(got, []string{"home::" + rugID, "work::" + deskID, "home::" + lampID, "home::" + oldID, "work::eeeeeeeeeeeeeeeeeeeeeeee"}) {
+			t.Fatal(got)
+		}
+		if got := column(rows, 9); !slices.Equal(got, []string{"home", "work", "home", "home", "work"}) {
+			t.Fatal(got)
+		}
+		// The one that is off is named, and does not fail the rest.
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--all-connections"); got.Err != nil || !strings.Contains(got.Stderr, "gone was not listed") {
+			t.Fatal(got)
+		}
+		// Only one of them has this project, which is enough.
+		if got := column(listTSV(t, newRoot, state, "session", "ls", "--all-connections", "--project", "tools"), 0); !slices.Equal(got, []string{"home::" + rugID}) {
+			t.Fatal(got)
+		}
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--all-connections", "--project", "nope"); got.Err == nil || !strings.Contains(got.Err.Error(), "unknown project") {
+			t.Fatal(got.Err)
+		}
+		// What a named connection lists is found again without naming it.
+		if got := column(listTSV(t, newRoot, state, "--endpoint", "work", "session", "ls"), 0)[0]; got != "work::"+deskID {
+			t.Fatal(got)
+		}
+		if got := xlitest.Run(t, newRoot(t.TempDir()), "session", "ls", "--all-connections"); got.Err == nil || !strings.Contains(got.Err.Error(), "no connections are configured") {
+			t.Fatal(got.Err)
+		}
+	})
 }
 
 // Scripts read this: what was there stays under the same name.
 func TestSessionListJSONOnlyGrows(t *testing.T) {
-	state := remoteState(t)
-	for _, args := range [][]string{{"session", "ls", "--format", "json"}, {"--format", "json", "session", "ls"}} {
-		got := xlitest.Run(t, newRoot(state), args...)
-		var out struct {
-			Sessions []map[string]any `json:"sessions"`
-		}
-		if got.Err != nil || json.Unmarshal([]byte(got.Stdout), &out) != nil || len(out.Sessions) != 3 {
-			t.Fatal(args, got)
-		}
-		lamp := out.Sessions[1]
-		for name, want := range map[string]any{"id": lampID, "alias": "lamp", "title": longTitle, "state": "waiting_input", "run_id": "run", "project_name": "Web shop", "account": "main", "ref": lampID, "attention": "question", "updated_at": float64(at(20).AsTime().UnixMilli())} {
-			if lamp[name] != want {
-				t.Errorf("%s is %v, want %v", name, lamp[name], want)
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t)
+		for _, args := range [][]string{{"session", "ls", "--format", "json"}, {"--format", "json", "session", "ls"}} {
+			got := xlitest.Run(t, newRoot(state), args...)
+			var out struct {
+				Sessions []map[string]any `json:"sessions"`
+			}
+			if got.Err != nil || json.Unmarshal([]byte(got.Stdout), &out) != nil || len(out.Sessions) != 3 {
+				t.Fatal(args, got)
+			}
+			lamp := out.Sessions[1]
+			for name, want := range map[string]any{"id": lampID, "alias": "lamp", "title": longTitle, "state": "waiting_input", "run_id": "run", "project_name": "Web shop", "account": "main", "ref": lampID, "attention": "question", "updated_at": float64(at(20).AsTime().UnixMilli())} {
+				if lamp[name] != want {
+					t.Errorf("%s is %v, want %v", name, lamp[name], want)
+				}
 			}
 		}
-	}
-	got := xlitest.Run(t, newRoot(state), "session", "ls", "--state", "failed", "--format", "json")
-	if got.Err != nil || strings.TrimSpace(got.Stdout) != "{}" {
-		t.Fatal(got)
-	}
+		got := xlitest.Run(t, newRoot(state), "session", "ls", "--state", "failed", "--format", "json")
+		if got.Err != nil || strings.TrimSpace(got.Stdout) != "{}" {
+			t.Fatal(got)
+		}
+	})
 }
 
 func TestSessionListTable(t *testing.T) {
-	state := remoteState(t)
-	got := xlitest.Run(t, newRoot(state), "session", "ls")
-	lines := strings.Split(strings.TrimSpace(got.Stdout), "\n")
-	if got.Err != nil || len(lines) != 4 || strings.Join(strings.Fields(lines[0]), " ") != "ALIAS ID PROJECT TITLE AGENT ACCOUNT STATE ATTENTION ACTIVE" {
-		t.Fatal(got)
-	}
-	if !strings.Contains(lines[2], "question") || !strings.Contains(lines[2], "d ago") || strings.Contains(got.Stdout, longTitle) {
-		t.Fatal(got.Stdout)
-	}
-	if got := xlitest.Run(t, newRoot(state), "session", "ls", "--state", "failed"); got.Err != nil || got.Stdout != "No results.\n" {
-		t.Fatal(got)
-	}
-	now := at(0).AsTime()
-	for d, want := range map[time.Duration]string{0: "now", 5 * time.Minute: "5m ago", 47 * time.Hour: "47h ago", 72 * time.Hour: "3d ago"} {
-		if got := age(now.Add(-d).UnixMilli(), now); got != want {
-			t.Errorf("%s: %q, want %q", d, got, want)
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t)
+		got := xlitest.Run(t, newRoot(state), "session", "ls")
+		lines := strings.Split(strings.TrimSpace(got.Stdout), "\n")
+		if got.Err != nil || len(lines) != 4 || strings.Join(strings.Fields(lines[0]), " ") != "ALIAS ID PROJECT TITLE AGENT ACCOUNT STATE ATTENTION ACTIVE" {
+			t.Fatal(got)
 		}
-	}
+		if !strings.Contains(lines[2], "question") || !strings.Contains(lines[2], "d ago") || strings.Contains(got.Stdout, longTitle) {
+			t.Fatal(got.Stdout)
+		}
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--state", "failed"); got.Err != nil || got.Stdout != "No results.\n" {
+			t.Fatal(got)
+		}
+		now := at(0).AsTime()
+		for d, want := range map[time.Duration]string{0: "now", 5 * time.Minute: "5m ago", 47 * time.Hour: "47h ago", 72 * time.Hour: "3d ago"} {
+			if got := age(now.Add(-d).UnixMilli(), now); got != want {
+				t.Errorf("%s: %q, want %q", d, got, want)
+			}
+		}
+	})
 }
 
 func TestSessionCompletion(t *testing.T) {
-	state := remoteState(t)
-	got := xlitest.Complete(t, newRoot(state), "session stop ")
-	if got.Err != nil || !got.Has("lamp") || !got.Has(lampID) || !got.Has(oldID) || got.Has("desk") {
-		t.Fatalf("%+v", got)
-	}
-	for _, c := range got.Candidates {
-		if c.Value == "rug" && c.Desc != "Weave · Tools · working" {
-			t.Fatal(c)
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t)
+		got := xlitest.Complete(t, newRoot(state), "chat ")
+		if got.Err != nil || !got.Has("lamp") || !got.Has(lampID) || !got.Has(oldID) || got.Has("desk") {
+			t.Fatalf("%+v", got)
 		}
-	}
-	if got := xlitest.Complete(t, newRoot(state), "--endpoint work session stop "); got.Err != nil || !got.Has("desk") || got.Has("lamp") {
-		t.Fatalf("%+v", got)
-	}
-	if got := xlitest.Complete(t, newRoot(state), "session ls --state "); got.Err != nil || !got.Has("waiting_input") {
-		t.Fatalf("%+v", got)
-	}
-	// Nothing to ask is nothing to offer, quietly.
-	for _, line := range []string{"session stop ", "--endpoint ssh://nowhere.invalid session stop ", "--endpoint tcp://127.0.0.1:1 session stop "} {
-		if got := xlitest.Complete(t, newRoot(t.TempDir()), line); got.Err != nil || len(got.Candidates) != 0 {
-			t.Fatalf("%q: %+v", line, got)
+		for _, c := range got.Candidates {
+			if c.Value == "rug" && c.Desc != "Weave · Tools · working" {
+				t.Fatal(c)
+			}
 		}
-	}
+		if got := xlitest.Complete(t, newRoot(state), "--endpoint work chat "); got.Err != nil || !got.Has("desk") || got.Has("lamp") {
+			t.Fatalf("%+v", got)
+		}
+		if got := xlitest.Complete(t, newRoot(state), "session ls --state "); got.Err != nil || !got.Has("waiting_input") {
+			t.Fatalf("%+v", got)
+		}
+		// Nothing to ask is nothing to offer, quietly.
+		for _, line := range []string{"chat ", "--endpoint ssh://nowhere.invalid chat ", "--endpoint tcp://127.0.0.1:1 chat "} {
+			if got := xlitest.Complete(t, newRoot(t.TempDir()), line); got.Err != nil || len(got.Candidates) != 0 {
+				t.Fatalf("%q: %+v", line, got)
+			}
+		}
+	})
 }

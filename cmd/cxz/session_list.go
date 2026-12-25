@@ -62,7 +62,8 @@ type sessionRow struct {
 	UpdatedAt int64 `json:"updated_at,omitempty"`
 }
 
-func sessionListCommand() *xli.Command {
+// sessionListCommand lists where connect goes when no option says otherwise.
+func sessionListCommand(connect func(clientFunc) xli.Handler) *xli.Command {
 	state := &flg.Multi[string, sessionStateParser]{Name: "state", Brief: "List only sessions in this state (repeatable)"}
 	state.Handler = flg.OnTab[[]string](func(_ context.Context, t tab.Tab) error {
 		for _, v := range sessionStates {
@@ -90,7 +91,7 @@ func sessionListCommand() *xli.Command {
 			format,
 		},
 	}
-	one := withConnection(sessionList)
+	one := connect(sessionList)
 	all := onRun(sessionListAll)
 	c.Handler = xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
 		if flg.MustGet[bool](c, "all-connections") {
