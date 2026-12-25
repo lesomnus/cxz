@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webconfig"
+	"github.com/lesomnus/cxz/internal/webui"
 )
 
 func webFixture(t *testing.T) (transport.Installation, webconfig.Config, string) {
@@ -117,6 +118,7 @@ case "$1" in
  ps) if [ ! -e "$WEB_TEST_ROOT/renamed" ] && [ "$WEB_TEST_MISSING" != 1 ]; then echo old; fi;;
  inspect) if [ "$2" = manager ]; then printf '[{"Id":"manager","Config":{"Image":"fixture:new","Labels":{"cxz.owner":"fixture","cxz.role":"daemon"}},"State":{"Running":true},"Mounts":[{"Type":"volume","Name":"fixture-state","Destination":"/var/lib/cxz"}]}]'; exit 0; fi
           printf '[{"Id":"old","Config":{"Image":"fixture:old","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s}}]' "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}";;
+ exec) if [ "$3" = cat ]; then [ -n "$WEB_TEST_ATTACH" ] || exit 1; printf '%s' "$WEB_TEST_ATTACH"; fi;;
  rename) if [ "$3" = manager-web ]; then rm -f "$WEB_TEST_ROOT/renamed"; else touch "$WEB_TEST_ROOT/renamed"; fi;;
  run) case "$*" in *cxz.role=network-lock*) printf 'locked\n'; cat >/dev/null; exit 0;; esac
       if [ "$WEB_TEST_UNSUPPORTED" = 1 ]; then exit 1; fi
@@ -208,6 +210,47 @@ func TestServiceStatusUsesLiveManagerImageWithoutRewritingHostMetadata(t *testin
 				t.Fatal("host metadata changed")
 			}
 		})
+	}
+}
+
+// The hub's name in the configuration says nothing about whether it took this
+// gateway; only the gateway knows.
+func TestWebStatusReportsTheAttachment(t *testing.T) {
+	v, c, root := webFixture(t)
+	fakeWebDocker(t, root)
+	if err := core.WriteJSON(filepath.Join(root, "installation.json"), v); err != nil {
+		t.Fatal(err)
+	}
+	status := func() webui.AttachState {
+		t.Helper()
+		s, err := WebStatus(t.Context(), root, c, "config")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.Hub
+	}
+	if s := status(); s.State != "not configured" || s.Hub != "" {
+		t.Fatalf("%+v", s)
+	}
+	c.Hub = &webconfig.Hub{Origin: "https://hub.example", TokenFile: c.TokenFile}
+	args, err := webArgs(v, c, "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if joined := strings.Join(args, " "); !strings.Contains(joined, "--tmpfs "+webui.AttachStateDir+":") || !strings.Contains(joined, webui.AttachStateEnv+"="+webui.AttachStatePath) {
+		t.Fatal(joined)
+	}
+	// A gateway from before it kept this.
+	if s := status(); s.State != "unknown" || s.Hub != "https://hub.example" || s.LastError == "" {
+		t.Fatalf("%+v", s)
+	}
+	t.Setenv("WEB_TEST_ATTACH", `{"hub":"https://hub.example","state":"retrying","since":"2026-01-02T03:04:05Z","last_error":"hub refused attach: 401"}`)
+	if s := status(); s.State != "retrying" || s.LastError != "hub refused attach: 401" || s.Since == nil || s.Since.Year() != 2026 {
+		t.Fatalf("%+v", s)
+	}
+	t.Setenv("WEB_TEST_RUNNING", "false")
+	if s := status(); s.State != "gateway is not running" {
+		t.Fatalf("%+v", s)
 	}
 }
 

@@ -329,7 +329,7 @@ func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, co
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 3 * time.Second
-	cmd.Env = append(os.Environ(), provisionEnv("cxz-"+m.Owner[:12]+"-"+p.storageID())...)
+	cmd.Env = append(os.Environ(), provisionEnv(composeProjectName(m.Owner, p.storageID()))...)
 	var stdout bytes.Buffer
 	path := filepath.Join(m.Root, "projects", p.storageID(), "provision.log")
 	log, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)

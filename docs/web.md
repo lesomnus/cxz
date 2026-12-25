@@ -385,7 +385,7 @@ the Docker engine host at the same absolute paths — a normal host-local Docker
 install satisfies this; remote engines need the files explicitly shared.
 
 ```sh
-cxz web status           # container, origin, token, image skew
+cxz web status           # container, origin, token, image skew, hub attachment
 cxz web down             # remove the container; configuration and token stay
 ```
 
@@ -394,6 +394,13 @@ cxz web down             # remove the container; configuration and token stay
 version switch that could not refresh it, the gateway serves the previous
 version's UI against this version's Manager, which is the one skew a browser
 cannot show you.
+
+Its `hub` line says how a gateway that [dials a hub](#attaching-your-own-machine-to-a-hub)
+stands with it: `attached` or `retrying`, since when, and the last error while it
+retries. `not configured` is a gateway without a hub, and `unknown` one started
+before it kept this; `cxz web up` replaces it. JSON output has the same under
+`hub`. The gateway keeps this in memory of its own (a 64 KiB tmpfs), and its log
+has a line each time it is attached or detached.
 
 ## Configuration and lifecycle
 
@@ -550,7 +557,7 @@ it last was. The menu of a node has:
   when the new token is used.
 - **Remove**. The node's connection and open streams end at once and it cannot
   come back. The machine's gateway keeps trying until `hub` is taken out of its
-  configuration.
+  configuration. The hub's log says which user removed which node, by their ids.
 
 A node that logs `this node is suspended` belongs to somebody the hub no longer
 admits. It keeps trying, and needs nothing done once they are admitted again.
@@ -761,7 +768,8 @@ Events is a separate ordered stream from resource Watch.
 
 Both the Manager and web frontend need this architecture change. Updating only
 the UI or frontend against an older Manager produces a `502` explaining that
-the Manager Connect endpoint is unavailable. Update/restart the Manager first,
+the Manager Connect endpoint is unavailable; a Manager that is stopped is
+reported as not reachable instead. Update/restart the Manager first,
 then refresh the web frontend. Projects do not need recreation for this listener
 change. A foreground `web serve` is refreshed by restarting that process.
 

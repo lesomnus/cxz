@@ -55,7 +55,7 @@ func purgeCommand() *xli.Command {
 				}
 			}
 			for _, name := range p.Preserved {
-				fmt.Fprintln(c.Writer, "Preserved unknown entry:", name)
+				fmt.Fprintln(c.Writer, "Preserved:", name)
 			}
 			fmt.Fprintln(c.Writer, "Workspace sources, personal agent logins, shared images/build cache and CLI binary are never deleted.")
 			return nil
@@ -65,7 +65,7 @@ func purgeCommand() *xli.Command {
 		}
 		fmt.Fprintln(c.Writer, "Selected cxz data deleted. Deleted data requires backups to recover.")
 		for _, name := range p.Preserved {
-			fmt.Fprintln(c.Writer, "Preserved unknown entry:", name)
+			fmt.Fprintln(c.Writer, "Preserved:", name)
 		}
 		return nil
 	})}

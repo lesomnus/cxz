@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -566,9 +567,8 @@ func serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets 
 	defer closeHandler()
 	if c.Attach != nil {
 		hub := c.Attach.Origin.Redacted()
-		listener := attach.Listen(*c.Attach, func(err error) {
-			log.Printf("cxz web: attach to %s: %v", hub, err)
-		})
+		listener := newAttachment(hub, os.Getenv(AttachStateEnv))
+		listener.Listener = attach.Listen(*c.Attach, listener.failed)
 		defer listener.Close()
 		served := attach.Server(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), attachedKey{}, true)))

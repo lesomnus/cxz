@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -304,6 +305,7 @@ func TestJoiningAgainReplacesTheCredential(t *testing.T) {
 }
 
 func TestRemovingANodeEndsItsAttachment(t *testing.T) {
+	logged := captureLog(t)
 	f := newNodesFixture(t)
 	for _, remover := range []struct{ name, session string }{{"owner", f.alice}, {"administrator", f.root}} {
 		node := f.create(t, f.alice, "box")
@@ -322,6 +324,11 @@ func TestRemovingANodeEndsItsAttachment(t *testing.T) {
 			t.Fatalf("%s: %d", remover.name, w.Code)
 		}
 		stop()
+		// Who removed it: its owner, or somebody else.
+		line := regexp.MustCompile("cxz web: node " + node.ID + ` of user (\S+) removed by user (\S+) from \S+`).FindStringSubmatch(logged.String())
+		if len(line) != 3 || uuid.Validate(line[1]) != nil || uuid.Validate(line[2]) != nil || (line[1] == line[2]) != (remover.name == "owner") {
+			t.Fatalf("%s: %q in\n%s", remover.name, line, logged)
+		}
 	}
 }
 

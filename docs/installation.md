@@ -41,7 +41,9 @@ configuration.
 Every project must resolve to a path under `--workspace-root`. Bind mounts are
 resolved by the **Docker engine**, which is not always the machine you typed the
 command on — with Docker Desktop or a remote engine it is a different filesystem.
-Paths outside the root fail rather than silently mounting the wrong thing.
+Paths outside the root fail rather than silently mounting the wrong thing. The
+error names the root, as it does for a path that does not exist, is not absolute
+or is not a directory.
 
 Reinstalling with a different root does not move existing projects.
 

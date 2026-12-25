@@ -4,6 +4,7 @@ package purge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -21,6 +22,9 @@ type Docker func(context.Context, ...string) ([]byte, error)
 type Target struct {
 	Kind, ID, Name, Group, Stamp string
 	Info                         os.FileInfo
+	// compose marks what is owned by its Compose project's name alone.
+	compose   bool
+	endpoints int
 }
 type Group struct{ ID, Label string }
 
@@ -45,6 +49,27 @@ var localNames = map[string]bool{
 	"resources.db":     true, "resources.db-wal": true, "resources.db-shm": true,
 	"sessions": true, "projects": true, "run": true, "accounts": true, "central": true, "assets": true,
 	"daemon.lock": true, "install.lock": true,
+
+	// The browser gateway and the relay, kept beside the installation they serve.
+	"web.json": true, "web-token": true, "web-hub-token": true, "web-installation.json": true,
+	"web-connections.json": true, "web-identity.json": true, "configuration-editor": true,
+	"relay-installation.json": true,
+	// This client: its certificates for remote installations, its recordings.
+	"connections": true, "recordings": true,
+	// Updates and version switches.
+	"cxz-update.json": true, "cxz-update-policy.json": true, "rollout.lock": true, "settings.lock": true,
+	"version-pin.json": true, "update-channel.json": true,
+	"use-plan.json": true, "use-transaction.json": true, "use-downloads": true,
+}
+
+// A frontend leaves these to the one that replaces it; see cxzupdate.FrontendFile.
+var frontendFile = regexp.MustCompile(`^frontend-[^./\\]+-(ready|request|resume)\.json$`)
+
+// localName reports an entry of the state directory that cxz itself writes. What
+// a person puts there by hand, such as share/, devcontainer/ or
+// docker-compose.yaml, is not one, and neither is anything unheard of.
+func localName(name string) bool {
+	return localNames[name] || strings.HasPrefix(name, ".cxz-write-") || frontendFile.MatchString(name)
 }
 
 func safeRoot(root string) (string, error) {
@@ -90,7 +115,7 @@ func Discover(ctx context.Context, root string, d Docker) (Plan, error) {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if !localNames[name] && !strings.HasPrefix(name, ".cxz-write-") {
+		if !localName(name) {
 			p.Preserved = append(p.Preserved, filepath.Join(root, name))
 			continue
 		}
@@ -146,6 +171,9 @@ func Discover(ctx context.Context, root string, d Docker) (Plan, error) {
 			p.Targets = append(p.Targets, t)
 		}
 	}
+	if err := p.discoverCompose(ctx, d); err != nil {
+		return p, err
+	}
 	// Remove the manager before other containers, so it cannot restart projects.
 	sort.SliceStable(p.Targets, func(i, j int) bool {
 		rank := func(t Target) int {
@@ -168,6 +196,8 @@ func Discover(ctx context.Context, root string, d Docker) (Plan, error) {
 	return p, nil
 }
 
+var errUnowned = errors.New("refusing unowned")
+
 func inspect(ctx context.Context, d Docker, kind, id, owner string) (Target, error) {
 	raw, err := d(ctx, kind, "inspect", id)
 	if err != nil {
@@ -177,6 +207,8 @@ func inspect(ctx context.Context, d Docker, kind, id, owner string) (Target, err
 		Id, Name, Created, CreatedAt string
 		Labels                       map[string]string
 		Config                       struct{ Labels map[string]string }
+		// Of a network, whatever is attached to it.
+		Containers map[string]struct{ Name string }
 	}
 	if err = json.Unmarshal(raw, &v); err != nil || len(v) != 1 {
 		return Target{}, fmt.Errorf("invalid %s inspection", kind)
@@ -185,8 +217,12 @@ func inspect(ctx context.Context, d Docker, kind, id, owner string) (Target, err
 	if kind == "container" {
 		labels = v[0].Config.Labels
 	}
+	group, compose := labels["cxz.project"], ""
 	if labels["cxz.owner"] != owner {
-		return Target{}, fmt.Errorf("refusing unowned %s %s", kind, id)
+		if compose = composeGroup(kind, v[0].Name, labels, owner); compose == "" {
+			return Target{}, fmt.Errorf("%w %s %s", errUnowned, kind, id)
+		}
+		group = compose
 	}
 	if kind == "volume" {
 		id = v[0].Name
@@ -196,7 +232,46 @@ func inspect(ctx context.Context, d Docker, kind, id, owner string) (Target, err
 	if id == "" || strings.HasPrefix(id, "-") {
 		return Target{}, fmt.Errorf("invalid resource identity")
 	}
-	return Target{Kind: kind, ID: id, Name: v[0].Name, Stamp: v[0].Created + v[0].CreatedAt, Group: labels["cxz.project"]}, nil
+	return Target{Kind: kind, ID: id, Name: v[0].Name, Stamp: v[0].Created + v[0].CreatedAt, Group: group, compose: compose != "", endpoints: len(v[0].Containers)}, nil
+}
+
+// discoverCompose adds what Compose made for this installation's projects. It has
+// no owner label, so [composeGroup] decides, here and again before deletion.
+func (p *Plan) discoverCompose(ctx context.Context, d Docker) error {
+	known := map[string]bool{}
+	for _, t := range p.Targets {
+		known[t.Kind+"|"+t.ID] = true
+	}
+	for _, kind := range []string{"network", "volume"} {
+		ids, err := composeCandidates(ctx, d, kind, p.Owner)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			t, err := inspect(ctx, d, kind, id, p.Owner)
+			if errors.Is(err, errUnowned) {
+				continue // a volume that only the project's own Compose file declares
+			}
+			if err != nil {
+				return err
+			}
+			if !t.compose || known[kind+"|"+t.ID] {
+				continue
+			}
+			if kind == "volume" {
+				user, err := foreignUser(ctx, d, t.ID, p.Owner)
+				if err != nil {
+					return err
+				}
+				if user != "" {
+					p.Preserved = append(p.Preserved, fmt.Sprintf("volume %s, used by container %s", t.Name, user))
+					continue
+				}
+			}
+			p.Targets = append(p.Targets, t)
+		}
+	}
+	return nil
 }
 
 func (p Plan) Validate(selected map[string]bool) error {
@@ -311,6 +386,9 @@ func Execute(ctx context.Context, p Plan, selected map[string]bool, d Docker, ou
 		}
 		if actual.ID != t.ID || actual.Stamp != t.Stamp {
 			return fmt.Errorf("resource changed: %s", t.Name)
+		}
+		if t.compose && t.Kind == "network" && actual.endpoints > 0 {
+			return fmt.Errorf("network %s still has a container attached that is not this installation's; disconnect it and run purge again", t.Name)
 		}
 		args := []string{t.Kind, "rm", t.ID}
 		if t.Kind == "container" {
