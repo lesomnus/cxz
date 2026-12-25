@@ -1,0 +1,47 @@
+.notice {
+  display: grid;
+  gap: var(--ui-space);
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+}
+.notice:empty {
+  display: none;
+}
+.notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.notice [data-partial] {
+  color: var(--ui-action-error-color);
+}
+/* Seven columns do not fit a phone: the numbers scroll, not the page. */
+.scroll {
+  container: usage-table / inline-size;
+  overflow-x: auto;
+}
+.table {
+  min-width: 640px;
+}
+.table :is(td, th):first-child {
+  padding-inline-start: var(--ui-section-padding);
+}
+.table :is(td, th):last-child {
+  padding-inline-end: var(--ui-section-padding);
+}
+.nameColumn {
+  width: 28%;
+}
+/* A reason is read whole without scrolling, beside the 640px table's name. */
+.reason {
+  display: block;
+  max-width: calc(100cqi - 200px);
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.note {
+  display: grid;
+  gap: var(--ui-space);
+  padding: calc(2 * var(--ui-space)) var(--ui-section-padding) 0;
+  color: var(--ui-muted);
+}

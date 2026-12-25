@@ -435,6 +435,22 @@ it holds, while it is attached. A gateway without `identity` has none of this.
 - The browser uploads, but does not show or download what the hub keeps, and
   there is no `cxz` command for it.
 
+### Usage stays on the nodes
+
+Usage is not state the hub owns, and the hub keeps none. A person's total is made
+in their browser, which asks `ConversationStats` of each connection it can open
+([usage of all connections](../web.md#usage-of-all-connections)). Refs cxz#413.
+
+- The hub holds no ClickHouse credential and is in no query's path. A node that
+  is away costs its own row, not the answer.
+- Totals of one account over several nodes rest on `profile_key`. The statistics
+  do not carry it; the browser reads it from each node's `Account.List` and asks
+  for that account's usage by id. Once the hub gives accounts their keys, below,
+  more of them become one row and nothing here changes.
+- A node's id is made by the hub when the node is, and is not one the machine
+  knows itself by. So the hub's own installation attached a second time as a node
+  is counted twice. Telling needs an installation id that a Manager reports.
+
 ### Accounts, not yet
 
 The hub does not own accounts so far. What a node's Manager lacked for it is

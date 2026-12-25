@@ -324,6 +324,34 @@ report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
 by themselves. Over a plaintext origin subscriptions are WebSockets, whose refused
 handshake a browser cannot read, so those report only that the stream failed.
 
+### Usage of all connections
+
+With more than one connection, **Accounts** has a scope beside its toolbar: the
+connection it shows, or **All connections** (`/account?scope=all`). The second is
+one usage report over every connection, with a row for each connection and each
+account. It covers what the report of one account does: the recent 30 days, a day,
+and the calendar, in tokens, turns and reported cost. There is no total of time,
+because `ConversationStats` reports none.
+
+The browser adds it up. It asks each connection for its own
+[statistics](conversation-stats.md) at once, over the same interval, and shows
+each answer as it comes.
+
+- A connection that is not attached, cannot be reached, refuses, has no usage
+  store or is too old for the call is **unavailable**, with the reason in its
+  row. It is not a zero, and the total says it is partial and who is missing. So
+  is one that gives no answer in 20 seconds; the others do not wait for it.
+- Two rows of the list with one id are one installation and are counted once.
+  Rows with ids of their own cannot be told to be the same machine: one that is
+  both dialed and attached as somebody's node counts twice.
+- Accounts of several connections are one row only when they have the same
+  [profile key](accounts.md#the-same-account-on-several-installations), agent and
+  backend, and no two of their logins are pinned to different provider accounts.
+  Any other account is listed for each connection. A key defaults to the alias,
+  so two accounts that share one and are not pinned are taken for the same.
+- **Refresh** asks everything again, unavailable connections included. Nothing is
+  asked in the background; answers are kept for a minute, as in the other reports.
+
 ## Reaching it from another machine
 
 Two ways, and the first needs nothing new:
@@ -647,7 +675,7 @@ reported beside the row, and the earlier choices stay.
 | Approval | Allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
 | MCP | Basic request display; schema-based elicitation forms still require the TUI |
-| Model and usage | [Starting model](#choosing-a-model) for a new session, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics |
+| Model and usage | [Starting model](#choosing-a-model) for a new session, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |
 | Work status | Active sessions, pending requests, provider background-task reports |
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
 | Workspace editor | Wide-view Monaco file preview; explicit Connect embeds OpenVSCode in the project devcontainer |
