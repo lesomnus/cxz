@@ -7,43 +7,42 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@lesomnus/nox";
-import {
-  type HubSkill,
-  type HubSkills,
-  readSkill,
-} from "#src/shared/api/hub-skills.ts";
 import { Checkbox } from "#src/shared/components/checkbox.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
+import {
+  type PickedSkill,
+  readSkill,
+} from "#src/shared/content/skill-files.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
-import styles from "./hub.module.css";
+import styles from "./skills.module.css";
 
-/** Takes a skill's directory, or its files, and stores it whole. */
+/** Takes a skill's directory, or its files, and stores it whole in a library. */
 export function SkillAddDialog({
-  api,
-  skills,
-  added,
-  failed,
+  has,
+  store,
+  replaceNote,
+  enabledHint,
   close,
 }: {
-  api: HubSkills;
-  skills: readonly HubSkill[];
-  added: () => void;
-  failed: (error: unknown) => void;
+  has: (name: string) => boolean;
+  /** Without `enabled` it replaces one that is there, which stays as it is. */
+  store: (skill: PickedSkill, enabled?: boolean) => Promise<void>;
+  replaceNote: (name: string) => string;
+  /** What being on by default means in this library. */
+  enabledHint: string;
   close: () => void;
 }) {
   useLocale();
   const dialog = useDialogClose(close);
   const folder = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const [skill, setSkill] = useState<Awaited<ReturnType<typeof readSkill>>>();
+  const [skill, setSkill] = useState<PickedSkill>();
   const [enabled, setEnabled] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const replaces = skills.some(
-    (item) => !item.erased && item.name === skill?.name,
-  );
+  const replaces = !!skill && has(skill.name);
 
   async function pick(input: HTMLInputElement) {
     const picked = Array.from(input.files ?? []);
@@ -63,12 +62,10 @@ export function SkillAddDialog({
     setBusy(true);
     setError("");
     try {
-      await api.put(skill.name, skill.files, replaces ? undefined : enabled);
-      added();
+      await store(skill, replaces ? undefined : enabled);
       dialog.dismiss();
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
-      failed(error);
     } finally {
       setBusy(false);
     }
@@ -137,12 +134,7 @@ export function SkillAddDialog({
                 })}
               </p>
               {replaces ? (
-                <p>
-                  {t(
-                    "The hub already has {name}. This replaces it, on every node of yours too.",
-                    { name: skill.name },
-                  )}
-                </p>
+                <p>{replaceNote(skill.name)}</p>
               ) : (
                 <div className={styles.option}>
                   <Checkbox
@@ -152,11 +144,7 @@ export function SkillAddDialog({
                   />
                   <span>
                     {t("On by default")}
-                    <small className={styles.hint}>
-                      {t(
-                        "Its name and description then reach every session on every node, unless a project or session decides otherwise.",
-                      )}
-                    </small>
+                    <small className={styles.hint}>{enabledHint}</small>
                   </span>
                 </div>
               )}

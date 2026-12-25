@@ -1,0 +1,69 @@
+import { parse } from "yaml";
+import { t } from "#src/shared/i18n/i18n.ts";
+
+/** A file as a skill library keeps it, a Manager's and a hub's alike. */
+export type SkillFile = {
+  path: string;
+  data: Uint8Array;
+  executable: boolean;
+};
+export type PickedSkill = { name: string; bytes: number; files: SkillFile[] };
+
+/** What a library takes (internal/skillconfig). */
+export const maxSkillBytes = 2 * 1024 * 1024;
+export const maxSkillFiles = 512;
+
+/** What desktops and version control leave in a directory. */
+const clutter = /(^|\/)(\.git|\.DS_Store|Thumbs\.db)(\/|$)/;
+
+/**
+ * A skill out of a picked directory, or out of files picked by themselves. Its
+ * name is what its SKILL.md says. A browser does not tell whether a file is
+ * executable, so one that begins with `#!` is taken to be.
+ */
+export async function readSkill(picked: readonly File[]): Promise<PickedSkill> {
+  const files = picked
+    .map((file) => ({
+      file,
+      // A directory is told with its own name in front.
+      path: file.webkitRelativePath
+        ? file.webkitRelativePath.split("/").slice(1).join("/")
+        : file.name,
+    }))
+    .filter(({ path }) => !clutter.test(path));
+  const skill = files.find(({ path }) => path === "SKILL.md");
+  if (!skill) throw new Error(t("There is no SKILL.md in it."));
+  const bytes = files.reduce((sum, { file }) => sum + file.size, 0);
+  if (bytes > maxSkillBytes || files.length > maxSkillFiles)
+    throw new Error(t("A skill holds at most 512 files and 2 MiB."));
+  const name = declaredName(await skill.file.text());
+  if (!name)
+    throw new Error(
+      t("Its SKILL.md does not begin with a name and description."),
+    );
+  return {
+    name,
+    bytes,
+    files: await Promise.all(
+      files.map(async ({ file, path }) => {
+        const data = new Uint8Array(await file.arrayBuffer());
+        return {
+          path,
+          data,
+          executable: data[0] === 0x23 && data[1] === 0x21,
+        };
+      }),
+    ),
+  };
+}
+
+function declaredName(text: string) {
+  const [, frontmatter] = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text) ?? [];
+  if (!frontmatter) return undefined;
+  try {
+    const name = parse(frontmatter)?.name;
+    return typeof name === "string" && name ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}

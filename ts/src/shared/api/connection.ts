@@ -15,6 +15,8 @@ import { AccountService } from "#gen/cxz/account_svc_pb";
 import { AuthBindingService } from "#gen/cxz/auth_binding_svc_pb";
 import { MemoryService } from "#gen/cxz/memory_svc_pb";
 import { TaskService } from "#gen/cxz/task_svc_pb";
+import { SkillActivationService, SkillService } from "#gen/cxz/skill_svc_pb";
+import { McpConnectionService, McpServerService } from "#gen/cxz/mcp_pb";
 import { TaskCatalog } from "#src/features/tasks/task-catalog.ts";
 import { createSearchHistory } from "#src/features/search/recent-searches.ts";
 import {
@@ -68,6 +70,12 @@ export class Connection {
   readonly bindings;
   readonly tasks;
   readonly memories;
+  // The Manager's own files, as the installation is: neither the library nor
+  // the MCP registrations are rows the resource store holds.
+  readonly skills;
+  readonly skillActivations;
+  readonly mcpServers;
+  readonly mcpConnections;
   readonly taskCatalog;
   readonly inventory: ResourceInventory;
   readonly attention;
@@ -124,6 +132,13 @@ export class Connection {
     this.bindings = createClient(AuthBindingService, this.transport);
     this.tasks = createClient(TaskService, this.transport);
     this.memories = createClient(MemoryService, this.transport);
+    this.skills = createClient(SkillService, this.transport);
+    this.skillActivations = createClient(
+      SkillActivationService,
+      this.transport,
+    );
+    this.mcpServers = createClient(McpServerService, this.transport);
+    this.mcpConnections = createClient(McpConnectionService, this.transport);
     if (!this.inProcess && cacheIdentity)
       this.taskCache = openTaskCache(baseUrl, cacheIdentity).catch(
         () => undefined,

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/mcp.proto.
  */
 export const file_cxz_mcp: GenFile = /*@__PURE__*/
-  fileDesc("Cg1jeHovbWNwLnByb3RvEgNjeHoiogIKCU1jcFNlcnZlchIMCgRuYW1lGAEgASgJEhoKBGtpbmQYAiABKA4yDC5jeHouTWNwS2luZBIPCgdlbmFibGVkGAMgASgIEg8KB2NvbW1hbmQYBCABKAkSDAoEYXJncxgFIAMoCRIkCgNlbnYYBiADKAsyFy5jeHouTWNwU2VydmVyLkVudkVudHJ5EgsKA3VybBgHIAEoCRIsCgdoZWFkZXJzGAggAygLMhsuY3h6Lk1jcFNlcnZlci5IZWFkZXJzRW50cnkaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJbCghNY3BFbnRyeRIKCgJpZBgBIAEoCRIeCgZzZXJ2ZXIYAiABKAsyDi5jeHouTWNwU2VydmVyEhAKCG92ZXJyaWRlGAMgASgIEhEKCWVmZmVjdGl2ZRgEIAEoCCJACg1NY3BTZXJ2ZXJMaXN0Eh4KB2VudHJpZXMYASADKAsyDS5jeHouTWNwRW50cnkSDwoHbWVzc2FnZRgCIAEoCSIiChRNY3BTZXJ2ZXJMaXN0UmVxdWVzdBIKCgJpbhgBIAEoCSJBChNNY3BTZXJ2ZXJQdXRSZXF1ZXN0EgoKAmlkGAEgASgJEh4KBnNlcnZlchgCIAEoCzIOLmN4ei5NY3BTZXJ2ZXIiJAoWTWNwU2VydmVyUmVtb3ZlUmVxdWVzdBIKCgJpZBgBIAEoCSI2ChdNY3BTZXJ2ZXJEZWZhdWx0UmVxdWVzdBIKCgJpZBgBIAEoCRIPCgdlbmFibGVkGAIgASgIIkEKFk1jcFNlcnZlckVuYWJsZVJlcXVlc3QSCgoCaWQYASABKAkSCgoCaW4YAiABKAkSDwoHZW5hYmxlZBgDIAEoCCIvChVNY3BTZXJ2ZXJDbGVhclJlcXVlc3QSCgoCaWQYASABKAkSCgoCaW4YAiABKAkiKwoYTWNwQ29ubmVjdGlvbkxpc3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiuQEKDU1jcENvbm5lY3Rpb24SDwoHc2Vzc2lvbhgBIAEoCRINCgV0aXRsZRgCIAEoCRIPCgdwZW5kaW5nGAMgASgIEhUKDWxhdW5jaF9kaWdlc3QYBCABKAkSMAoHc2VydmVycxgFIAMoCzIfLmN4ei5NY3BDb25uZWN0aW9uLlNlcnZlcnNFbnRyeRouCgxTZXJ2ZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJNChFNY3BDb25uZWN0aW9uTGlzdBInCgtjb25uZWN0aW9ucxgBIAMoCzISLmN4ei5NY3BDb25uZWN0aW9uEg8KB21lc3NhZ2UYAiABKAkqYAoHTWNwS2luZBIYChRNQ1BfS0lORF9VTlNQRUNJRklFRBAAEhIKDk1DUF9LSU5EX1NURElPEAESEQoNTUNQX0tJTkRfSFRUUBACEhQKEE1DUF9LSU5EX0JVSUxUSU4QAzLtAgoQTWNwU2VydmVyU2VydmljZRI1CgRMaXN0EhkuY3h6Lk1jcFNlcnZlckxpc3RSZXF1ZXN0GhIuY3h6Lk1jcFNlcnZlckxpc3QSMwoDUHV0EhguY3h6Lk1jcFNlcnZlclB1dFJlcXVlc3QaEi5jeHouTWNwU2VydmVyTGlzdBI5CgZSZW1vdmUSGy5jeHouTWNwU2VydmVyUmVtb3ZlUmVxdWVzdBoSLmN4ei5NY3BTZXJ2ZXJMaXN0Ej4KClNldERlZmF1bHQSHC5jeHouTWNwU2VydmVyRGVmYXVsdFJlcXVlc3QaEi5jeHouTWNwU2VydmVyTGlzdBI5CgZFbmFibGUSGy5jeHouTWNwU2VydmVyRW5hYmxlUmVxdWVzdBoSLmN4ei5NY3BTZXJ2ZXJMaXN0EjcKBUNsZWFyEhouY3h6Lk1jcFNlcnZlckNsZWFyUmVxdWVzdBoSLmN4ei5NY3BTZXJ2ZXJMaXN0MlUKFE1jcENvbm5lY3Rpb25TZXJ2aWNlEj0KBExpc3QSHS5jeHouTWNwQ29ubmVjdGlvbkxpc3RSZXF1ZXN0GhYuY3h6Lk1jcENvbm5lY3Rpb25MaXN0QiJaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlYghlZGl0aW9uc3DoBw");
+  fileDesc("Cg1jeHovbWNwLnByb3RvEgNjeHoiogIKCU1jcFNlcnZlchIMCgRuYW1lGAEgASgJEhoKBGtpbmQYAiABKA4yDC5jeHouTWNwS2luZBIPCgdlbmFibGVkGAMgASgIEg8KB2NvbW1hbmQYBCABKAkSDAoEYXJncxgFIAMoCRIkCgNlbnYYBiADKAsyFy5jeHouTWNwU2VydmVyLkVudkVudHJ5EgsKA3VybBgHIAEoCRIsCgdoZWFkZXJzGAggAygLMhsuY3h6Lk1jcFNlcnZlci5IZWFkZXJzRW50cnkaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKCAQoITWNwRW50cnkSCgoCaWQYASABKAkSHgoGc2VydmVyGAIgASgLMg4uY3h6Lk1jcFNlcnZlchIQCghvdmVycmlkZRgDIAEoCBIRCgllZmZlY3RpdmUYBCABKAgSEAoIZW52X2tleXMYBSADKAkSEwoLaGVhZGVyX2tleXMYBiADKAkiTwoNTWNwU2VydmVyTGlzdBIeCgdlbnRyaWVzGAEgAygLMg0uY3h6Lk1jcEVudHJ5Eg8KB21lc3NhZ2UYAiABKAkSDQoFa2VlcHMYAyABKAgiIgoUTWNwU2VydmVyTGlzdFJlcXVlc3QSCgoCaW4YASABKAkiaQoTTWNwU2VydmVyUHV0UmVxdWVzdBIKCgJpZBgBIAEoCRIeCgZzZXJ2ZXIYAiABKAsyDi5jeHouTWNwU2VydmVyEhAKCGtlZXBfZW52GAMgAygJEhQKDGtlZXBfaGVhZGVycxgEIAMoCSIkChZNY3BTZXJ2ZXJSZW1vdmVSZXF1ZXN0EgoKAmlkGAEgASgJIjYKF01jcFNlcnZlckRlZmF1bHRSZXF1ZXN0EgoKAmlkGAEgASgJEg8KB2VuYWJsZWQYAiABKAgiQQoWTWNwU2VydmVyRW5hYmxlUmVxdWVzdBIKCgJpZBgBIAEoCRIKCgJpbhgCIAEoCRIPCgdlbmFibGVkGAMgASgIIi8KFU1jcFNlcnZlckNsZWFyUmVxdWVzdBIKCgJpZBgBIAEoCRIKCgJpbhgCIAEoCSIrChhNY3BDb25uZWN0aW9uTGlzdFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCSK5AQoNTWNwQ29ubmVjdGlvbhIPCgdzZXNzaW9uGAEgASgJEg0KBXRpdGxlGAIgASgJEg8KB3BlbmRpbmcYAyABKAgSFQoNbGF1bmNoX2RpZ2VzdBgEIAEoCRIwCgdzZXJ2ZXJzGAUgAygLMh8uY3h6Lk1jcENvbm5lY3Rpb24uU2VydmVyc0VudHJ5Gi4KDFNlcnZlcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIk0KEU1jcENvbm5lY3Rpb25MaXN0EicKC2Nvbm5lY3Rpb25zGAEgAygLMhIuY3h6Lk1jcENvbm5lY3Rpb24SDwoHbWVzc2FnZRgCIAEoCSpgCgdNY3BLaW5kEhgKFE1DUF9LSU5EX1VOU1BFQ0lGSUVEEAASEgoOTUNQX0tJTkRfU1RESU8QARIRCg1NQ1BfS0lORF9IVFRQEAISFAoQTUNQX0tJTkRfQlVJTFRJThADMu0CChBNY3BTZXJ2ZXJTZXJ2aWNlEjUKBExpc3QSGS5jeHouTWNwU2VydmVyTGlzdFJlcXVlc3QaEi5jeHouTWNwU2VydmVyTGlzdBIzCgNQdXQSGC5jeHouTWNwU2VydmVyUHV0UmVxdWVzdBoSLmN4ei5NY3BTZXJ2ZXJMaXN0EjkKBlJlbW92ZRIbLmN4ei5NY3BTZXJ2ZXJSZW1vdmVSZXF1ZXN0GhIuY3h6Lk1jcFNlcnZlckxpc3QSPgoKU2V0RGVmYXVsdBIcLmN4ei5NY3BTZXJ2ZXJEZWZhdWx0UmVxdWVzdBoSLmN4ei5NY3BTZXJ2ZXJMaXN0EjkKBkVuYWJsZRIbLmN4ei5NY3BTZXJ2ZXJFbmFibGVSZXF1ZXN0GhIuY3h6Lk1jcFNlcnZlckxpc3QSNwoFQ2xlYXISGi5jeHouTWNwU2VydmVyQ2xlYXJSZXF1ZXN0GhIuY3h6Lk1jcFNlcnZlckxpc3QyVQoUTWNwQ29ubmVjdGlvblNlcnZpY2USPQoETGlzdBIdLmN4ei5NY3BDb25uZWN0aW9uTGlzdFJlcXVlc3QaFi5jeHouTWNwQ29ubmVjdGlvbkxpc3RCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH");
 
 /**
  * @generated from message cxz.McpServer
@@ -89,6 +89,19 @@ export type McpEntry = Message<"cxz.McpEntry"> & {
    * @generated from field: bool effective = 4;
    */
   effective: boolean;
+
+  /**
+   * What server.env and server.headers define, by name and sorted. The values
+   * are not in any reply.
+   *
+   * @generated from field: repeated string env_keys = 5;
+   */
+  envKeys: string[];
+
+  /**
+   * @generated from field: repeated string header_keys = 6;
+   */
+  headerKeys: string[];
 };
 
 /**
@@ -99,6 +112,9 @@ export const McpEntrySchema: GenMessage<McpEntry> = /*@__PURE__*/
   messageDesc(file_cxz_mcp, 1);
 
 /**
+ * keeps says that Put knows keep_env and keep_headers. A Manager from before
+ * them ignores both and would drop the values, so a client must not edit there.
+ *
  * @generated from message cxz.McpServerList
  */
 export type McpServerList = Message<"cxz.McpServerList"> & {
@@ -111,6 +127,11 @@ export type McpServerList = Message<"cxz.McpServerList"> & {
    * @generated from field: string message = 2;
    */
   message: string;
+
+  /**
+   * @generated from field: bool keeps = 3;
+   */
+  keeps: boolean;
 };
 
 /**
@@ -141,6 +162,10 @@ export const McpServerListRequestSchema: GenMessage<McpServerListRequest> = /*@_
   messageDesc(file_cxz_mcp, 3);
 
 /**
+ * keep_env and keep_headers name what stays as it is stored. A definition is
+ * replaced whole, and whoever edits one cannot read the values it had; naming
+ * one that is not stored is refused. A value given in server wins over keeping.
+ *
  * @generated from message cxz.McpServerPutRequest
  */
 export type McpServerPutRequest = Message<"cxz.McpServerPutRequest"> & {
@@ -153,6 +178,16 @@ export type McpServerPutRequest = Message<"cxz.McpServerPutRequest"> & {
    * @generated from field: cxz.McpServer server = 2;
    */
   server?: McpServer | undefined;
+
+  /**
+   * @generated from field: repeated string keep_env = 3;
+   */
+  keepEnv: string[];
+
+  /**
+   * @generated from field: repeated string keep_headers = 4;
+   */
+  keepHeaders: string[];
 };
 
 /**

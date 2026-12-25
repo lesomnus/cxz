@@ -21,6 +21,10 @@ const services: Record<string, string> = {
   AuthBinding: "Auth binding",
   Installation: "Installation",
   Notification: "Notification",
+  Skill: "Skill",
+  SkillActivation: "Skill activation",
+  McpServer: "MCP server",
+  McpConnection: "MCP connection",
 };
 export const rpcActions: Record<string, Message> = {
   Get: "Read {resource}",

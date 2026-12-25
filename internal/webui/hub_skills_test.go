@@ -114,7 +114,7 @@ func skillOf(name, text string) []skillconfig.File {
 }
 
 func (s *nodeSkills) record(name string, v skillconfig.Skill) *resource.Skill {
-	return resource.Skill_builder{Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
+	return resource.Skill_builder{Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
 }
 
 func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*resource.SkillListResponse, error) {
@@ -170,6 +170,16 @@ func (s *nodeSkills) find(ref *resource.SkillRef) (skillconfig.Skill, error) {
 		return v, status.Error(codes.NotFound, "skill not found")
 	}
 	return v, nil
+}
+
+func (s *nodeSkills) Get(_ context.Context, r *resource.SkillGetRequest) (*resource.Skill, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, err := s.find(r.GetRef())
+	if err != nil {
+		return nil, err
+	}
+	return s.record(r.GetRef().GetName(), v), nil
 }
 
 func (s *nodeSkills) Add(ctx context.Context, r *resource.SkillAddRequest) (*resource.Skill, error) {

@@ -1,0 +1,89 @@
+.dialog {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+}
+.dialog p {
+  margin: 0;
+}
+.hint {
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}
+.warning {
+  font-size: 0.85rem;
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space);
+}
+.option span {
+  display: grid;
+}
+.secrets {
+  display: grid;
+  gap: var(--ui-space);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.secrets legend {
+  padding: 0 0 var(--ui-space);
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}
+.secret {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  gap: var(--ui-space);
+}
+.secret input {
+  min-width: 0;
+}
+.add {
+  justify-self: start;
+}
+.log {
+  max-height: 50vh;
+  margin: 0;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.defaultColumn {
+  width: 20%;
+}
+.stateColumn {
+  width: 34%;
+}
+.actionsColumn {
+  width: calc(var(--resource-table-control-size) + var(--ui-control-inset));
+}
+.session {
+  display: grid;
+  gap: var(--ui-space);
+  min-width: 0;
+}
+.session h3,
+.session p {
+  margin: 0;
+  padding-inline: var(--ui-section-padding);
+  font-size: 0.85rem;
+}
+.session p {
+  color: var(--ui-muted);
+}
+.session .pending {
+  color: var(--ui-text);
+}
+/* A name and the note on its value do not fit beside each other on a phone. */
+@media (width < 600px) {
+  .secret {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .secret input:first-child {
+    grid-column: 1 / -1;
+  }
+}
