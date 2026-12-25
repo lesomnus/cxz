@@ -1049,6 +1049,32 @@ export const messages = {
   "Changing host settings": "Changing host settings",
   Allowed: "Allowed",
   "Host helper": "Host helper",
+  "Remote access": "Remote access",
+  "Listens on": "Listens on",
+  "The relay lets cxz on other machines reach this installation with a certificate. This page does not use it.":
+    "The relay lets cxz on other machines reach this installation with a certificate. This page does not use it.",
+  "Not set up": "Not set up",
+  "Root fingerprint": "Root fingerprint",
+  "The relay is older than the Manager. Run `cxz expose up` on the host.":
+    "The relay is older than the Manager. Run `cxz expose up` on the host.",
+  "Relay started.": "Relay started.",
+  "Client certificates": "Client certificates",
+  Revoked: "Revoked",
+  Expired: "Expired",
+  Valid: "Valid",
+  Issued: "Issued",
+  "No client has a certificate.": "No client has a certificate.",
+  "Where the relay listens and who gets in is decided on the host, where the installation's root key stays. Signing needs the client's request file.":
+    "Where the relay listens and who gets in is decided on the host, where the installation's root key stays. Signing needs the client's request file.",
+  "Sets the relay up, or moves it to another address.":
+    "Sets the relay up, or moves it to another address.",
+  "Lets a client in for 30 days.": "Lets a client in for 30 days.",
+  "Refuses a client's certificate from its next connection on.":
+    "Refuses a client's certificate from its next connection on.",
+  "Stop the relay": "Stop the relay",
+  "Relay stopped.": "Relay stopped.",
+  "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
+    "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.",
   "Older version": "Older version",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":
     "This connection's gateway is older than host settings in the web. Update cxz on its host.",

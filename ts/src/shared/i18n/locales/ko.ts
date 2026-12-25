@@ -1048,6 +1048,32 @@ export const messages = {
   "Changing host settings": "호스트 설정 변경",
   Allowed: "허용",
   "Host helper": "호스트 도우미",
+  "Remote access": "원격 접속",
+  "Listens on": "수신 주소",
+  "The relay lets cxz on other machines reach this installation with a certificate. This page does not use it.":
+    "릴레이를 켜면 다른 컴퓨터의 cxz가 인증서로 이 설치에 접속할 수 있습니다. 이 페이지는 릴레이를 사용하지 않습니다.",
+  "Not set up": "설정 안 됨",
+  "Root fingerprint": "루트 지문",
+  "The relay is older than the Manager. Run `cxz expose up` on the host.":
+    "릴레이가 Manager보다 이전 버전입니다. 호스트에서 `cxz expose up`을 실행하세요.",
+  "Relay started.": "릴레이를 시작했습니다.",
+  "Client certificates": "클라이언트 인증서",
+  Revoked: "폐기됨",
+  Expired: "만료됨",
+  Valid: "유효함",
+  Issued: "발급",
+  "No client has a certificate.": "인증서를 받은 클라이언트가 없습니다.",
+  "Where the relay listens and who gets in is decided on the host, where the installation's root key stays. Signing needs the client's request file.":
+    "수신 주소와 접속 허용 대상은 설치의 루트 키가 있는 호스트에서 정합니다. 서명하려면 클라이언트의 요청 파일이 필요합니다.",
+  "Sets the relay up, or moves it to another address.":
+    "릴레이를 설정하거나 다른 주소로 옮깁니다.",
+  "Lets a client in for 30 days.": "클라이언트의 접속을 30일 동안 허용합니다.",
+  "Refuses a client's certificate from its next connection on.":
+    "다음 연결부터 해당 클라이언트의 인증서를 거부합니다.",
+  "Stop the relay": "릴레이 중지",
+  "Relay stopped.": "릴레이를 중지했습니다.",
+  "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
+    "릴레이로 연결된 모든 cxz 클라이언트의 연결이 끊기고, 다시 시작할 때까지 접속할 수 없습니다. 에이전트는 계속 실행되며 인증서도 유효합니다.",
   "Older version": "이전 버전",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":
     "이 연결의 게이트웨이는 웹의 호스트 설정을 지원하지 않는 이전 버전입니다. 그 호스트에서 cxz를 업데이트하세요.",

@@ -67,6 +67,19 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Remote access
+
+The [relay](remote.md#on-the-host-run-a-relay) that cxz's own clients come in by:
+whether it runs, where it listens, the installation's root fingerprint, and the
+client certificates that were issued, with their serials, dates and whether they
+are revoked. Looking at it creates neither a relay nor a root.
+
+With changes allowed, **Stop** and **Start** act on the relay that `cxz expose up`
+made. Stopping disconnects every client that came through it; it asks first, and
+agents keep running. A relay older than the Manager is brought up to date on the
+host. Where it listens, and issuing and revoking certificates, stay on the host:
+each writes certificates, and the root key is there.
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 

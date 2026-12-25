@@ -87,6 +87,8 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Remote access**: see the relay and its client certificates, and stop and start
+  the relay. Its address and certificates are managed on the host.
 
 ## Composer support
 
