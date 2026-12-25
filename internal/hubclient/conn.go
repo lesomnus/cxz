@@ -126,7 +126,7 @@ func (l Login) Nodes(ctx context.Context) ([]Node, error) {
 func plain(err error) error {
 	var said *connect.Error
 	if errors.As(err, &said) {
-		return errors.New(said.Message())
+		return said.Unwrap()
 	}
 	return err
 }
