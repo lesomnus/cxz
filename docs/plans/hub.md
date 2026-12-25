@@ -424,7 +424,8 @@ it holds, while it is attached. A gateway without `identity` has none of this.
   away the whole time is still known to hold the hub's old version. If the hub
   never gave a node anything by that name, removing it leaves no conflict there.
 - **Removing a node touches nothing on the machine.** Its skills stay, and are
-  its own from then on.
+  its own from then on. The node itself drops the mark that a hub brought them,
+  when the hub answers that it does not know the node's credential.
 - **64 skills and 32 MiB for each person.** 64 is what one node's library takes,
   so more could not be anywhere. One skill has the node's limits, 512 files and
   2 MiB. The total is there because people share the hub's disk.

@@ -91,12 +91,13 @@ decided stays the node's.
 - A skill deleted on the node comes back. Remove it at the hub, or disable it for
   the project.
 - A skill only the node has is left alone, until its owner has the hub keep it.
-- Removing the node from the hub leaves every skill in place.
+- Removing the node from the hub leaves every skill in place, as the node's own.
 
 A node remembers which of its skills a hub brought: `cxz skill list` shows `hub`
-for one, until somebody stores other contents there. Whether a hub still keeps it,
-as after the node was removed from the hub, only that hub can say, on the Settings
-page that is opened through it.
+for one, until somebody stores other contents there or the node is removed from
+the hub. The node learns of its removal when the hub refuses it, so one that was
+away shows `hub` until it next reaches the hub. Taking the hub out of a gateway's
+configuration without removing the node there does not clear it.
 
 See [using it](web.md#skills-on-every-node) and [the design](plans/hub.md#phase-4-state-the-hub-owns).
 

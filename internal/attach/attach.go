@@ -51,6 +51,14 @@ const (
 // gateway dials in again.
 var ErrNotAttached = errors.New("not attached")
 
+// UnknownCredential is what a hub answers, with 401, to a credential that it
+// knows no connection for.
+const UnknownCredential = "unknown attach credential"
+
+// ErrUnknownCredential is that answer: this gateway was removed from the hub, or
+// was given another credential since. A proxy's own 401 is not taken for it.
+var ErrUnknownCredential = errors.New("the hub does not know this gateway")
+
 func http2Only() *http.Protocols {
 	p := new(http.Protocols)
 	p.SetUnencryptedHTTP2(true)
