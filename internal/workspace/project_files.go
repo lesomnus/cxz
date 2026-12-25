@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/wsfile"
 	"go.yaml.in/yaml/v4"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -63,30 +63,19 @@ func readProjectFile(workspace, name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	root, err := os.OpenRoot(base)
+	w, err := wsfile.Open(base)
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
-	// A pipe would hold the Manager until someone writes to it.
-	f, err := root.OpenFile(rel, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, fs.ErrPermission) {
-			return nil, &outsideWorkspace{name, workspace}
-		}
-		return nil, err
-	}
-	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if !st.Mode().IsRegular() {
+	defer w.Close()
+	b, _, more, err := w.Read(rel, maxProjectFile)
+	switch {
+	case errors.Is(err, wsfile.ErrNotFile):
 		return nil, fmt.Errorf("%s is not a file", name)
-	}
-	b, err := io.ReadAll(io.LimitReader(f, maxProjectFile+1))
-	if err == nil && len(b) > maxProjectFile {
-		err = fmt.Errorf("%s is larger than %d bytes", name, maxProjectFile)
+	case err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, fs.ErrPermission):
+		return nil, &outsideWorkspace{name, workspace}
+	case more:
+		return nil, fmt.Errorf("%s is larger than %d bytes", name, maxProjectFile)
 	}
 	return b, err
 }
