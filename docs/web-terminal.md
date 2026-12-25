@@ -89,7 +89,10 @@ writes time out. Protocol limits and batching intervals live in
 [terminal_flow.go](../internal/webui/terminal_flow.go) and
 [terminal-acknowledger.ts](../ts/src/features/workspace/terminal/terminal-acknowledger.ts).
 Browser input buffering is bounded to 1 MiB, with an
-explicit disconnected state on congestion. xterm and its styles load lazily on
+explicit disconnected state on congestion. The gateway holds as much for a shell
+that is not reading, so a paste of more is refused whole, with a message, and the
+shell goes on. When what waits there exceeds the limit anyway, the gateway ends the
+terminal and says why. xterm and its styles load lazily on
 first use. The optional WebGL addon also loads on demand. It renders through the
 GPU when available; failed downloads, unsupported WebGL or initialization errors
 leave the DOM renderer in place. When the addon cannot recover a lost context,

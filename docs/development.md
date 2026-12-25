@@ -16,8 +16,13 @@ acceptance scenarios when validating equivalent client operations.
 ## Building
 
 ```sh
+git submodule update --init --recursive   # once per clone or worktree
 CGO_ENABLED=0 go build -o cxz ./cmd/cxz
 ```
+
+The submodule is `ts/packages/nox`, the web UI's component library. Go alone does
+not need it. The UI and every [image build](#images) do: with the directory empty,
+the build stops at copying `ts/packages/nox/package.json`.
 
 Go 1.27. One binary is the CLI, the TUI, the manager and every in-container entry
 point; which one it acts as depends on the subcommand.
@@ -70,6 +75,9 @@ is embedded in `cxz install`, so a local install and a released image are built 
 same way.
 
 ```sh
+# the build context is this checkout, submodule included
+git submodule update --init --recursive
+
 TAG=edge BUILD_HASH=$(git rev-parse HEAD) docker buildx bake build
 
 # local smoke test, assuming an amd64 engine
@@ -157,6 +165,7 @@ its generated TypeScript contracts and the React client, using payday
 Store/Queries. To regenerate, build and test:
 
 ```sh
+git submodule update --init --recursive
 npm ci --prefix ts
 go tool pd gen --ts .
 npm run --prefix ts build

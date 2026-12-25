@@ -235,20 +235,20 @@ piping into `yq` or a diff.
 ```sh
 cxz skill list [--project PROJECT | --session SESSION]
 cxz skill add PATH                          # store a local directory with SKILL.md
-cxz skill get NAME [--to DIR]
+cxz skill get [--to DIR] NAME
 cxz skill remove NAME
-cxz skill enable NAME [--project PROJECT | --session SESSION]
-cxz skill disable NAME [--project PROJECT | --session SESSION]
-cxz skill inherit NAME (--project PROJECT | --session SESSION)
+cxz skill enable [--project PROJECT | --session SESSION] NAME
+cxz skill disable [--project PROJECT | --session SESSION] NAME
+cxz skill inherit (--project PROJECT | --session SESSION) NAME
 
 cxz mcp list [--project PROJECT]
 cxz mcp add ID FILE
 cxz mcp remove ID
-cxz mcp enable ID [--project PROJECT]
-cxz mcp disable ID [--project PROJECT]
-cxz mcp inherit ID --project PROJECT
-cxz mcp logs ID --project PROJECT --session SESSION
-cxz mcp restart ID --project PROJECT --session SESSION
+cxz mcp enable [--project PROJECT] ID
+cxz mcp disable [--project PROJECT] ID
+cxz mcp inherit --project PROJECT ID
+cxz mcp logs --project PROJECT --session SESSION ID
+cxz mcp restart --project PROJECT --session SESSION ID
 ```
 
 Both follow the same shape: a global default, with an optional per-project override,
@@ -261,14 +261,14 @@ session's own decision (`--session`). See [skills](skills.md) and [MCP](mcp.md).
 cxz ai list
 cxz ai models ACCOUNT
 cxz ai login ACCOUNT                 # dedicated login, on the manager host
-cxz ai set summary    --account ACCOUNT --model MODEL [--effort EFFORT]
-cxz ai set suggestion --account ACCOUNT --model MODEL [--effort EFFORT]
-cxz ai set title      --account ACCOUNT --model MODEL [--effort EFFORT]
+cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] summary
+cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] suggestion
+cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] title
 cxz ai disable summary|suggestion|title
 cxz ai status SESSION
 cxz ai cancel SESSION
 cxz ai title SESSION                 # generate from retained completed turns
-cxz ai title SESSION --text TITLE    # name it without a model
+cxz ai title --text TITLE SESSION    # name it without a model
 ```
 
 Background summaries, next-message suggestions and session titles, on their own
