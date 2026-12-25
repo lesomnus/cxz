@@ -45,7 +45,8 @@ the official Codex binary; cxz implements no OAuth endpoints of its own. Codex c
 also be set to `project-local-oauth` explicitly. Starting a session with an account
 that has no central login is refused with `FailedPrecondition` and the reason
 `CENTRAL_LOGIN_REQUIRED`, naming the account; log it in with
-`cxz account login ACCOUNT` or in the browser's account settings. A Claude session
+`cxz account login ACCOUNT` or on the account's page in the browser, which the
+refused start links to. A Claude session
 gives `PROJECT_LOGIN_REQUIRED` instead, which a login for that session satisfies.
 
 **Claude** keeps an independent login for every session, including sessions sharing

@@ -350,6 +350,9 @@ export const messages = {
   "Claude account login": "Claude account login",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude account authentication expired. Log in again to resume this session.",
+  "Account {account} is not logged in. Log in on its account page, then start the session again.":
+    "Account {account} is not logged in. Log in on its account page, then start the session again.",
+  "Open account": "Open account",
   "Log in again": "Log in again",
   "Session run changed. Open the menu again.":
     "Session run changed. Open the menu again.",
