@@ -202,6 +202,25 @@ Whoever keeps one set of accounts for several installations says the key instead
 
 No login travels with a key: each installation logs in for itself.
 
+### Accounts kept at a hub
+
+On a [hub of several people](plans/hub.md#accounts) a person keeps one set of
+accounts, and the hub brings it to every node of theirs through the above. On a
+node, that means:
+
+- Alias, name, description, the pin and whether it is retired are the hub's. An
+  account edited here is not overwritten: the hub shows a conflict, for its owner
+  to decide. That goes for `cxz account unpin` and `cxz account retire` too; do
+  those at the hub.
+- An account that is removed at the hub, or not to be used on this node, is
+  retired here. The hub never erases one.
+- One that is erased here comes back, without its sessions. Tell the hub not to use it here instead.
+- An account registered here stays this node's own, until its owner has the hub
+  keep it. That changes nothing about it here.
+- A first login here also tells the hub which provider account it was, as the
+  opaque pin. Logins themselves stay here.
+- Removing the node from the hub leaves every account as it is.
+
 ## The accounts view
 
 In the web UI, **Accounts** shows account cards with metadata, authentication,
