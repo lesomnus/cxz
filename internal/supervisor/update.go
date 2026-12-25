@@ -200,28 +200,31 @@ func processQuiet(state string, cmdline []byte, id string) bool {
 
 var providerHelpers = map[string]bool{"codex-code-mode-host": true}
 
-// procState reports the state and process group of pid. A pid that is gone
+// procState reports the state, parent and process group of pid. A pid that is gone
 // between a listing and the read reports an exited state: it is not work.
-func procState(pid int) (state string, group int, err error) {
+func procState(pid int) (state string, parent, group int, err error) {
 	b, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
 	if os.IsNotExist(err) {
-		return "Z", 0, nil
+		return "Z", 0, 0, nil
 	}
 	if err != nil {
-		return "", 0, err
+		return "", 0, 0, err
 	}
 	end := strings.LastIndexByte(string(b), ')')
 	if end < 0 {
-		return "", 0, fmt.Errorf("unreadable stat of %d", pid)
+		return "", 0, 0, fmt.Errorf("unreadable stat of %d", pid)
 	}
 	fields := strings.Fields(string(b[end+1:]))
 	if len(fields) < 3 {
-		return "", 0, fmt.Errorf("unreadable stat of %d", pid)
+		return "", 0, 0, fmt.Errorf("unreadable stat of %d", pid)
+	}
+	if parent, err = strconv.Atoi(fields[1]); err != nil {
+		return "", 0, 0, err
 	}
 	if group, err = strconv.Atoi(fields[2]); err != nil {
-		return "", 0, err
+		return "", 0, 0, err
 	}
-	return fields[0], group, nil
+	return fields[0], parent, group, nil
 }
 
 func (s *Supervisor) procQuiet(pid int, state string) bool {
@@ -243,23 +246,9 @@ func (s *Supervisor) busyProcess() string {
 		return "no agent process"
 	}
 	pid := s.cmd.Process.Pid
-	b, err := os.ReadFile(fmt.Sprintf("/proc/%d/task/%d/children", pid, pid))
-	if err != nil {
-		return "unreadable child list"
-	}
-	for _, f := range strings.Fields(string(b)) {
-		child, err := strconv.Atoi(f)
-		if err != nil {
-			return "unreadable child list"
-		}
-		state, _, err := procState(child)
-		if err != nil {
-			return "unreadable process " + f
-		}
-		if !s.procQuiet(child, state) {
-			return s.describe(child)
-		}
-	}
+	// The parents come from the same listing as the process groups, and not from
+	// /proc/PID/task/PID/children: a kernel may be built without that file, as
+	// the one for NVIDIA Jetson is, and no agent there would ever be quiet.
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
 		return "unreadable process table"
@@ -269,11 +258,11 @@ func (s *Supervisor) busyProcess() string {
 		if err != nil || n == pid {
 			continue
 		}
-		state, group, err := procState(n)
+		state, parent, group, err := procState(n)
 		if err != nil {
 			return "unreadable process " + e.Name()
 		}
-		if group == pid && !s.procQuiet(n, state) {
+		if (parent == pid || group == pid) && !s.procQuiet(n, state) {
 			return s.describe(n)
 		}
 	}

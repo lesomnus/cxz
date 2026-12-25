@@ -196,7 +196,7 @@ func TestKubePodObject(t *testing.T) {
 	if tools.Image != "cxz:test" || strings.Join(tools.Command, " ") != "cxz _kube-prepare --copy-self /mnt/tools --copy /usr/local/bin/buildctl" {
 		t.Fatal("tools", tools)
 	}
-	if prepare.Image != "node:24" || strings.Join(prepare.Command, " ") != "/mnt/tools/cxz _kube-prepare --runtime /cxz/runtime/runtime.json --own vscode /mnt/state/runtime.json /mnt/state /mnt/tools /mnt/workspace" {
+	if prepare.Image != "node:24" || strings.Join(prepare.Command, " ") != "/mnt/tools/cxz _kube-prepare --remove /mnt/state/data/run/update-lease.json --runtime /cxz/runtime/runtime.json --own vscode /mnt/state/runtime.json /mnt/state /mnt/tools /mnt/workspace" {
 		t.Fatal("prepare", prepare)
 	}
 	main := pod.Spec.Containers[0]

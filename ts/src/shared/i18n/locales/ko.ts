@@ -1243,6 +1243,9 @@ export const messages = {
   "The project container is running.": "프로젝트 컨테이너가 실행 중입니다.",
   "The project container exists and has not been started.":
     "프로젝트 컨테이너가 생성되었지만 아직 시작되지 않았습니다.",
+  Asleep: "잠자는 중",
+  "The project was idle and is asleep. Its data is retained. Resuming a session or opening a terminal starts it again.":
+    "프로젝트가 유휴 상태여서 잠들었습니다. 데이터는 유지됩니다. 세션을 재개하거나 터미널을 열면 다시 시작됩니다.",
   "The project container is stopped. Its data is retained.":
     "프로젝트 컨테이너가 정지되어 있습니다. 데이터는 유지됩니다.",
   "This project has no container.": "이 프로젝트에는 컨테이너가 없습니다.",

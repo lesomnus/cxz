@@ -552,9 +552,9 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
   starts, so run `cxz web up` after changing it. People's browsers open the
   provider's page too and have to trust that authority by themselves.
 
-These settings are read from the file only; there are no flags for them. On
-Kubernetes the gateway takes them another way; see
-[Kubernetes](kubernetes.md#several-people-on-one-gateway).
+These settings are read from the file only; there are no flags for them.
+`deploy/kubernetes/hub` runs a hub on Kubernetes, which takes them another way;
+see [Kubernetes](kubernetes.md#several-people-on-one-gateway).
 
 ### Attaching your own machine to a hub
 

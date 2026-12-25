@@ -10,6 +10,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installer"
+	"github.com/lesomnus/cxz/internal/kube"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -302,6 +303,18 @@ func projectExec(ctx context.Context, client api.SessionsClient, c *xli.Command)
 	if e != nil {
 		return e
 	}
+	if match != nil && match.State == "stopped" && match.ProvisionStep == "asleep" {
+		// Idle, and so scaled down by cxz: using it is what brings it back.
+		if _, e = client.StartContainer(ctx, &api.ProjectRequest{Workspace: match.Id, ClientId: core.ID()}); e != nil {
+			return e
+		}
+		if projects, e = client.Projects(ctx, &api.Empty{}); e != nil {
+			return e
+		}
+		if match, e = projectref.Resolve(projects.Projects, name); e != nil {
+			return e
+		}
+	}
 	if match == nil || match.State != "running" {
 		return fmt.Errorf("no running owned project %s", name)
 	}
@@ -322,11 +335,7 @@ func projectExec(ctx context.Context, client api.SessionsClient, c *xli.Command)
 	if os.Getenv("CXZ_BACKEND") == "kubernetes" {
 		// Run beside a manager on Kubernetes: the project is a pod, and cxz
 		// carries the same exec into it.
-		self, err := os.Executable()
-		if err != nil {
-			return err
-		}
-		process = exec.CommandContext(ctx, self, append([]string{"_kube-exec"}, workspace.KubeExecArgs(flags[1:])...)...)
+		process = kube.Command(ctx, workspace.KubeExecArgs(flags[1:])...)
 	}
 	process.Stdin = c.ReadCloser
 	process.Stdout = c.Writer
