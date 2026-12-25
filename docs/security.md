@@ -96,6 +96,10 @@ that people sign in to with an OpenID Connect provider:
   directory you control, where nobody can set their own address. It is not safe
   with a provider that is shared with other organisations or open to sign-up:
   anybody who can put an administrator's address on their account becomes one.
+- **A provider's `ca_file` adds an authority, for the provider only.** The system's
+  authorities still count, so it does not narrow whom the hub believes; and
+  whoever holds that CA's key can answer as the provider and sign in as anybody,
+  administrators included. It has no effect on nodes, remotes or `hub.ca_file`.
 - **Taking somebody off the allow lists suspends them** when the hub next starts,
   and so does a sign-in it refuses while it runs. Their sessions and their nodes'
   connections end, and their credentials are refused but kept, as is everything

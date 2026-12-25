@@ -380,7 +380,7 @@ Manager state volume's `run` subdirectory, the token file, and the certificate
 and key when those are configured, all read-only; it receives no Docker socket
 and no database mount. A gateway with an [`identity`](#several-people-on-one-gateway)
 also gets its `state_dir`, the only mount it can write to, and the provider's
-client secret, read-only. Configured files must exist on both the command host and
+client secret and `ca_file`, read-only. Configured files must exist on both the command host and
 the Docker engine host at the same absolute paths — a normal host-local Docker
 install satisfies this; remote engines need the files explicitly shared.
 
@@ -444,6 +444,7 @@ themselves, with an OpenID Connect provider:
       "issuer": "https://login.example/tenant",
       "client_id": "cxz",
       "client_secret_file": "oidc-client-secret",
+      "ca_file": "provider-ca.pem",
       "scopes": ["openid", "email", "profile"],
       "allowed_emails": [],
       "allowed_domains": ["example.com"],
@@ -492,6 +493,13 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
   accepts them; read [when that is safe](security.md#several-people-on-one-web-gateway)
   first. `email_verified: false` is refused either way.
 - An issuer uses `https`, or `http` on a loopback address.
+- `ca_file` is only for a provider whose certificate no public authority issued;
+  leave it out otherwise. It holds one or more PEM certificates, which are
+  trusted for calls to the provider in addition to the system's authorities.
+  Without it such a provider's sign-in answers 503, and the gateway's log says
+  `certificate signed by unknown authority`. The file is read when the gateway
+  starts, so run `cxz web up` after changing it. People's browsers open the
+  provider's page too and have to trust that authority by themselves.
 
 These settings are read from the file only; there are no flags for them. On
 Kubernetes the gateway takes them another way; see

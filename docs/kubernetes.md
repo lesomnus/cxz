@@ -345,7 +345,7 @@ as a component, and has not been tried on a cluster. An overlay would need:
   arguments. The file is the `identity` object by itself, mounted from a
   ConfigMap, with absolute paths of this container.
 - The provider's client secret, mounted from a Secret at the path
-  `client_secret_file` names.
+  `client_secret_file` names, and the file `ca_file` names if there is one.
 - A writable place for `state_dir`. The volume the pod already has will do,
   through a `subPath` as the usage collector has, so that the gateway still
   sees none of the manager's databases:
