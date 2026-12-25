@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/repocontent"
@@ -53,6 +54,9 @@ func userContent(root string, session core.Session) (plugin []filemap.File, memo
 			by = byMapping
 		}
 		names.TakeFile(rest, f.Content, by)
+		// The library's skills can be a hub's, which nobody here has read, and
+		// what Claude must ask about does not depend on how a file got here.
+		f.Content, _ = claudematter.Filter(rest, f.Content)
 		if i, ok := at[rest]; ok {
 			plugin[i] = f
 			continue

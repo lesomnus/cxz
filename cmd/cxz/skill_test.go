@@ -128,11 +128,14 @@ func TestPrintedStateSaysWhoseDecisionItIs(t *testing.T) {
 	c := &xli.Command{Name: "list", Writer: &buf}
 	err := printSkills(c, "", &api.SkillsReply{Entries: []*api.SkillEntry{
 		{Name: "review", Effective: true, Override: &on},
-		{Name: "deploy", Effective: true},
+		{Name: "deploy", Effective: true, Dropped: []string{"allowed-tools", "hooks"}},
 		{Name: "ship", Effective: true, SessionOverride: &on},
 	}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.Count(buf.String(), "left out") != 1 || !strings.Contains(buf.String(), "left out for Claude: allowed-tools, hooks\n") {
+		t.Fatal(buf.String())
 	}
 	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
 		for prefix, want := range map[string]string{"review": "on (project)", "deploy": "on (inherited)", "ship": "on (session)"} {

@@ -61,6 +61,12 @@ func (_c *SkillCreate) SetNillableHub(v *bool) *SkillCreate {
 	return _c
 }
 
+// SetDropped sets the "dropped" field.
+func (_c *SkillCreate) SetDropped(v []string) *SkillCreate {
+	_c.mutation.SetDropped(v)
+	return _c
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_c *SkillCreate) SetDateUpdated(v time.Time) *SkillCreate {
 	_c.mutation.SetDateUpdated(v)
@@ -234,6 +240,10 @@ func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Hub(); ok {
 		_spec.SetField(entskill.FieldHub, field.TypeBool, value)
 		_node.Hub = value
+	}
+	if value, ok := _c.mutation.Dropped(); ok {
+		_spec.SetField(entskill.FieldDropped, field.TypeJson, value)
+		_node.Dropped = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)

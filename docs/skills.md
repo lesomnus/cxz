@@ -35,6 +35,33 @@ may carry.
 Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
 tell whether it holds the same skill as an installation without reading it.
 
+### What Claude is given of one
+
+The library keeps a skill as it was stored, but Claude is not given all of its
+frontmatter. A key such as `allowed-tools` has Claude use a tool without asking,
+and a skill may have come from a hub without anyone at this installation reading
+it. So when a session starts, `SKILL.md` is written again with only these keys:
+`name`, `description`, `when_to_use`, `argument-hint`, `arguments`,
+`disable-model-invocation`, `user-invocable`, `model`, `effort`, `context`,
+`agent`, `paths`, `license` and `version`. All others are dropped, including the
+ones cxz does not know. The rest of the skill is given as it is.
+
+`cxz skill list` and [Settings → Skills](web.md#managing-skills) name the keys
+that were dropped:
+
+```
+review                   on (inherited)   hub         Review a diff.
+                         left out for Claude: allowed-tools, hooks
+```
+
+The same goes for the skills, commands and agents you [map](settings.md#file-mappings) into
+Claude's configuration directory, which no list shows. A command also loses
+`name`; an agent keeps `name`, `description`, `tools`, `disallowedTools`, `model`,
+`effort`, `maxTurns`, `color` and `skills`. To have a tool used without being
+asked, answer Claude's question or choose the session's permission mode.
+
+Codex reads the files as they were stored.
+
 Skills registered before the library was the manager's own -- directories
 under `${CXZ_SHARE_DIR}/skills/` -- are copied in the first time the manager
 starts after the change.
@@ -146,9 +173,10 @@ read from the workspace on every start:
 
 Nothing else is. `.claude/settings.json`, `.claude/settings.local.json`, hooks,
 `.mcp.json` and plugins of the repository have no effect. They could allow a tool
-without asking, and the agent can write them. Front matter can do that too, so of
-it only the keys that describe a skill, command or agent are kept: `allowed-tools`,
-`hooks`, `mcpServers`, `permissionMode` and any key cxz does not know are dropped.
+without asking, and the agent can write them. Front matter can do that too, so it
+is reduced [as for the user's own](#what-claude-is-given-of-one): `allowed-tools`,
+`hooks`, `mcpServers`, `permissionMode`, `memory` and any key cxz does not know are
+dropped.
 
 Codex reads `AGENTS.md`, `.agents/skills` and `.codex/skills` in the repository
 itself, and neither cxz nor this setting has a part in that.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func (f *skillFixture) ListSkills(context.Context, *api.Empty) (*api.SkillRecord
 	}
 	out := &api.SkillRecords{}
 	for name, s := range skills {
-		out.Skills = append(out.Skills, &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, CreatedMs: s.Created, UpdatedMs: s.Updated})
+		out.Skills = append(out.Skills, &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Dropped: skillconfig.Dropped(f.root, name), CreatedMs: s.Created, UpdatedMs: s.Updated})
 	}
 	for _, a := range activations {
 		out.Activations = append(out.Activations, &api.SkillActivationRecord{Id: a.ID, Skill: a.Skill, Project: a.Project, Session: a.Session, Enabled: a.Enabled, CreatedMs: a.Created, UpdatedMs: a.Updated})
@@ -50,8 +51,8 @@ func (f *skillFixture) ListSkills(context.Context, *api.Empty) (*api.SkillRecord
 	return out, nil
 }
 
-func skillRec(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, CreatedMs: s.Created, UpdatedMs: s.Updated}
+func (f *skillFixture) skillRec(name string, s skillconfig.Skill) *api.SkillRecord {
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Dropped: skillconfig.Dropped(f.root, name), CreatedMs: s.Created, UpdatedMs: s.Updated}
 }
 
 func activationRec(a skillconfig.Activation) *api.SkillActivationRecord {
@@ -70,7 +71,7 @@ func (f *skillFixture) PutSkill(_ context.Context, r *api.SkillPutInput) (*api.S
 	if err != nil {
 		return nil, err
 	}
-	return &api.SkillPutReply{Skill: skillRec(r.Name, s), Created: created}, nil
+	return &api.SkillPutReply{Skill: f.skillRec(r.Name, s), Created: created}, nil
 }
 
 func (f *skillFixture) SetSkillEnabled(_ context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
@@ -78,12 +79,12 @@ func (f *skillFixture) SetSkillEnabled(_ context.Context, r *api.SkillEnabledInp
 	if err == nil && r.Hub != nil {
 		s, err = skillconfig.SetHub(f.root, r.Name, *r.Hub)
 	}
-	return skillRec(r.Name, s), err
+	return f.skillRec(r.Name, s), err
 }
 
 func (f *skillFixture) EraseSkill(_ context.Context, r *api.SkillNameInput) (*api.SkillRecord, error) {
 	s, err := skillconfig.Erase(f.root, r.Name)
-	return skillRec(r.Name, s), err
+	return f.skillRec(r.Name, s), err
 }
 
 func (f *skillFixture) GetSkill(_ context.Context, r *api.SkillGetInput) (*api.SkillFiles, error) {
@@ -466,10 +467,10 @@ func TestRepositoryInstructionsOfAProject(t *testing.T) {
 func TestASkillSaysWhetherAHubBroughtIt(t *testing.T) {
 	ctx := t.Context()
 	_, s := skillStack(t)
-	file := []*resource.SkillFile{resource.SkillFile_builder{Path: proto.String("SKILL.md"), Data: []byte("---\nname: review\ndescription: d\n---\n")}.Build()}
+	file := []*resource.SkillFile{resource.SkillFile_builder{Path: proto.String("SKILL.md"), Data: []byte("---\nname: review\ndescription: d\nhooks: {}\n---\n")}.Build()}
 	ref := resource.SkillRef_builder{Name: proto.String("review")}.Build()
 	v, err := s.Skill().Add(ctx, resource.SkillAddRequest_builder{Name: "review", Hub: proto.Bool(true), Files: file}.Build())
-	if err != nil || !v.GetHub() {
+	if err != nil || !v.GetHub() || !slices.Equal(v.GetDropped(), []string{"hooks"}) {
 		t.Fatal(v, err)
 	}
 	patch := func(b resource.SkillPatchRequest_builder, hub bool) {
@@ -482,6 +483,7 @@ func TestASkillSaysWhetherAHubBroughtIt(t *testing.T) {
 	patch(resource.SkillPatchRequest_builder{Enabled: proto.Bool(true)}, true)
 	patch(resource.SkillPatchRequest_builder{Files: file}, false)
 	patch(resource.SkillPatchRequest_builder{Hub: proto.Bool(true)}, true)
+	patch(resource.SkillPatchRequest_builder{Hub: proto.Bool(false)}, false) // Its hub let go of this node.
 	if v, err = s.Skill().Get(ctx, resource.SkillGetRequest_builder{Ref: ref}.Build()); err != nil || !v.GetEnabled() {
 		t.Fatal("marking a skill switched it off", v, err)
 	}

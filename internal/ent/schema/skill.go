@@ -29,6 +29,8 @@ func (Skill) Fields() []ent.Field {
 		field.Bool("hub").
 			Optional().
 			Default(false),
+		field.Json("dropped", []string{}).
+			Optional(),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().

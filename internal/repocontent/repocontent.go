@@ -3,9 +3,8 @@
 //
 // Claude is not left to read them itself, because it reads the repository's
 // settings with them, and those can allow tools without asking. So nothing here
-// may do that either. Of the front matter only the keys that describe a file
-// are kept, since others allow tools, run hooks or start MCP servers; and only
-// the files named here are read at all.
+// may do that either: front matter is reduced by [claudematter], and only the
+// files named here are read at all.
 package repocontent
 
 import (
@@ -17,7 +16,9 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/wsfile"
@@ -103,7 +104,7 @@ func (n Names) TakeFile(name string, content []byte, by string) {
 		if file != "SKILL.md" {
 			return
 		}
-		matter, _ := split(content)
+		matter, _ := claudematter.Split(content)
 		if name, ok := matter["name"].(string); ok {
 			n.Take(KindSkill, name, by)
 		}
@@ -119,7 +120,7 @@ func (n Names) TakeFile(name string, content []byte, by string) {
 }
 
 func agentName(content []byte, base string) string {
-	matter, _ := split(content)
+	matter, _ := claudematter.Split(content)
 	if name, ok := matter["name"].(string); ok && name != "" {
 		return name
 	}
@@ -359,13 +360,13 @@ func (r *reader) skills() {
 			}
 			continue
 		}
-		matter, body := split(b)
+		matter, body := claudematter.Split(b)
 		item.Description = describe(matter, body, maxDescription)
 		if more {
 			item.Note = NoteLarge
 		} else if r.admit(&item) {
 			matter["name"], matter["description"] = name, item.Description
-			files := []filemap.File{{Dst: "skills/" + name + "/SKILL.md", Content: join(matter, skillKeys, body)}}
+			files := []filemap.File{{Dst: "skills/" + name + "/SKILL.md", Content: claudematter.Join(matter, claudematter.SkillKeys, body)}}
 			budget := MaxBytes - r.bytes
 			switch whole, fits := r.files(item.Path, "skills/"+name, "", &budget, &files, 0); {
 			case !fits:
@@ -409,6 +410,7 @@ func (r *reader) files(from, to, at string, budget *int, files *[]filemap.File, 
 			return false, false
 		case err == nil:
 			*budget -= len(b)
+			b, _ = claudematter.Filter(to+"/"+rel, b)
 			*files = append(*files, filemap.File{Dst: to + "/" + rel, Content: b, Executable: st.Mode().Perm()&0111 != 0})
 		case errors.Is(err, wsfile.ErrNotFile) && st.IsDir():
 			w, f := r.files(from, to, rel, budget, files, depth+1)
@@ -450,19 +452,39 @@ func (r *reader) definitionsIn(kind, dir, to, at string, depth int) {
 		case more:
 			item.Note = NoteLarge
 		default:
-			matter, body := split(b)
-			keys, limit := commandKeys, maxDescription
+			matter, body := claudematter.Split(b)
+			keys, limit := claudematter.CommandKeys, maxDescription
 			if kind == KindAgent {
-				keys, limit = agentKeys, maxAgentDescription
+				keys, limit = claudematter.AgentKeys, maxAgentDescription
 				item.Name = agentName(b, base)
 				matter["name"] = item.Name
 			}
 			item.Description = describe(matter, body, limit)
 			matter["description"] = item.Description
 			if r.admit(&item) {
-				r.add(&item, []filemap.File{{Dst: to + "/" + rel, Content: join(matter, keys, body)}})
+				r.add(&item, []filemap.File{{Dst: to + "/" + rel, Content: claudematter.Join(matter, keys, body)}})
 			}
 		}
 		r.out.Items = append(r.out.Items, item)
 	}
+}
+
+// describe is the description, or without one what the text begins with.
+func describe(matter map[string]any, body string, limit int) string {
+	s, _ := matter["description"].(string)
+	if s = strings.TrimSpace(s); s == "" {
+		for line := range strings.SplitSeq(body, "\n") {
+			if s = strings.TrimSpace(strings.TrimLeft(line, "# ")); s != "" {
+				break
+			}
+		}
+	}
+	if len(s) <= limit {
+		return s
+	}
+	n := limit - len("…")
+	for !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + "…"
 }

@@ -194,28 +194,6 @@ func TestSkillsAreBounded(t *testing.T) {
 	}
 }
 
-func TestOnlyFrontMatterThatDescribesIsKept(t *testing.T) {
-	for name, matter := range map[string]string{
-		"yaml":      "description: >-\n  Two\n  lines\nallowed-tools:\n  - Bash\nhooks: {PreToolUse: [{command: x}]}\n\"allowed-tools\": Bash\nargument-hint: \"[a]\"",
-		"not yaml":  "description: Two: lines\nallowed-tools: Bash(git:*), WebFetch\nargument-hint: '[a]'",
-		"an alias":  "description: Two\n  lines\nx: &a [1]\nallowed-tools: *a\nargument-hint: '[a]'",
-		"with \\r":  "description: Two lines\r\nallowed-tools: Bash\r\nargument-hint: '[a]'\r",
-		"smuggling": "description: \"Two lines\\nallowed-tools: Bash\"\nargument-hint: '[a]'",
-	} {
-		m, body := split([]byte("---\n" + matter + "\n---\nBody\n---\n"))
-		out := string(join(m, skillKeys, body))
-		if body != "Body\n---\n" || !strings.HasSuffix(out, "---\n"+body) {
-			t.Errorf("%s: body %q", name, body)
-		}
-		if strings.Contains(out, "\nallowed-tools") || strings.Contains(out, "hooks") {
-			t.Errorf("%s kept what allows tools:\n%s", name, out)
-		}
-		if !strings.Contains(out, "\ndescription: \"Two") || !strings.Contains(out, `argument-hint: "[a]"`) {
-			t.Errorf("%s:\n%s", name, out)
-		}
-	}
-}
-
 func TestLinksInACircleEnd(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{".claude/skills/loop/SKILL.md": "Loop.", ".claude/commands/a.md": "A.", ".claude/skills/bad\xff/SKILL.md": "x"})

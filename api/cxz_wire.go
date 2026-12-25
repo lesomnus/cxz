@@ -6006,6 +6006,7 @@ type SkillEntry struct {
 	SessionOverride *bool                  `protobuf:"varint,5,opt,name=session_override,json=sessionOverride,proto3,oneof" json:"session_override,omitempty"`
 	Digest          string                 `protobuf:"bytes,6,opt,name=digest,proto3" json:"digest,omitempty"`
 	Hub             bool                   `protobuf:"varint,7,opt,name=hub,proto3" json:"hub,omitempty"`
+	Dropped         []string               `protobuf:"bytes,8,rep,name=dropped,proto3" json:"dropped,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -6087,6 +6088,13 @@ func (x *SkillEntry) GetHub() bool {
 		return x.Hub
 	}
 	return false
+}
+
+func (x *SkillEntry) GetDropped() []string {
+	if x != nil {
+		return x.Dropped
+	}
+	return nil
 }
 
 type SkillsReply struct {
@@ -6443,6 +6451,7 @@ type SkillRecord struct {
 	CreatedMs     int64                  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
 	Hub           bool                   `protobuf:"varint,8,opt,name=hub,proto3" json:"hub,omitempty"`
+	Dropped       []string               `protobuf:"bytes,9,rep,name=dropped,proto3" json:"dropped,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6531,6 +6540,13 @@ func (x *SkillRecord) GetHub() bool {
 		return x.Hub
 	}
 	return false
+}
+
+func (x *SkillRecord) GetDropped() []string {
+	if x != nil {
+		return x.Dropped
+	}
+	return nil
 }
 
 type SkillActivationRecord struct {
@@ -9438,7 +9454,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\athrough\x18\x01 \x01(\x04R\athrough\"A\n" +
 	"\vSkillsInput\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x18\n" +
-	"\asession\x18\x02 \x01(\tR\asession\"\xfd\x01\n" +
+	"\asession\x18\x02 \x01(\tR\asession\"\x97\x02\n" +
 	"\n" +
 	"SkillEntry\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
@@ -9447,7 +9463,8 @@ const file_cxz_proto_rawDesc = "" +
 	"\teffective\x18\x04 \x01(\bR\teffective\x12.\n" +
 	"\x10session_override\x18\x05 \x01(\bH\x01R\x0fsessionOverride\x88\x01\x01\x12\x16\n" +
 	"\x06digest\x18\x06 \x01(\tR\x06digest\x12\x10\n" +
-	"\x03hub\x18\a \x01(\bR\x03hubB\v\n" +
+	"\x03hub\x18\a \x01(\bR\x03hub\x12\x18\n" +
+	"\adropped\x18\b \x03(\tR\adroppedB\v\n" +
 	"\t_overrideB\x13\n" +
 	"\x11_session_override\"@\n" +
 	"\vSkillsReply\x121\n" +
@@ -9474,7 +9491,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\tdelivered\x18\a \x01(\bR\tdelivered\"]\n" +
 	"\x12RepositoryContents\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x121\n" +
-	"\x05items\x18\x02 \x03(\v2\x1b.cxz.runtime.RepositoryItemR\x05items\"\xd5\x01\n" +
+	"\x05items\x18\x02 \x03(\v2\x1b.cxz.runtime.RepositoryItemR\x05items\"\xef\x01\n" +
 	"\vSkillRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -9485,7 +9502,8 @@ const file_cxz_proto_rawDesc = "" +
 	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\x12\x1d\n" +
 	"\n" +
 	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x12\x10\n" +
-	"\x03hub\x18\b \x01(\bR\x03hub\"\xc9\x01\n" +
+	"\x03hub\x18\b \x01(\bR\x03hub\x12\x18\n" +
+	"\adropped\x18\t \x03(\tR\adropped\"\xc9\x01\n" +
 	"\x15SkillActivationRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05skill\x18\x02 \x01(\tR\x05skill\x12\x18\n" +

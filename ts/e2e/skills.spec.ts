@@ -12,8 +12,8 @@ const file = (name: string, text: string) => ({
   mimeType: "text/plain",
   buffer: Buffer.from(text),
 });
-const skill = (name: string, text: string) =>
-  file("SKILL.md", `---\nname: ${name}\ndescription: ${text}\n---\n`);
+const skill = (name: string, text: string, more = "") =>
+  file("SKILL.md", `---\nname: ${name}\ndescription: ${text}\n${more}---\n`);
 
 async function add(page: Page, files: ReturnType<typeof file>[]) {
   await page.getByRole("button", { name: "Add skill" }).click();
@@ -41,7 +41,7 @@ test("a skill is added, edited, decided for a project and removed", async ({
   await expect(topic).toContainText("No skills yet.");
 
   let dialog = await add(page, [
-    skill("deploy", "Ships it"),
+    skill("deploy", "Ships it", "allowed-tools: WebFetch\n"),
     file("run.sh", "#!/bin/sh\n"),
   ]);
   await dialog.getByRole("button", { name: "Add skill" }).click();
@@ -49,7 +49,9 @@ test("a skill is added, edited, decided for a project and removed", async ({
   const row = topic
     .getByRole("table", { name: "Skills", exact: true })
     .getByRole("row", { name: /deploy/ });
-  await expect(row).toContainText("Ships it");
+  await expect(row).toContainText(
+    "left out for Claude: allowed-tools · Ships it",
+  );
   const enabled = row.getByRole("switch");
   await expect(enabled).not.toBeChecked();
 

@@ -98,7 +98,7 @@ func millis(ms int64) *timestamppb.Timestamp {
 
 func skillOf(r *api.SkillRecord) *resource.Skill {
 	return resource.Skill_builder{
-		Id: uuidBytes(r.Id), Name: r.Name, Desc: r.Description, Digest: r.Digest, Enabled: r.Enabled, Hub: r.Hub,
+		Id: uuidBytes(r.Id), Name: r.Name, Desc: r.Description, Digest: r.Digest, Enabled: r.Enabled, Hub: r.Hub, Dropped: r.Dropped,
 		DateCreated: millis(r.CreatedMs), DateUpdated: millis(r.UpdatedMs),
 	}.Build()
 }
@@ -168,8 +168,8 @@ func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 	if err := s.effect(); err != nil {
 		return nil, err
 	}
-	if r.GetDesc() != "" || r.GetDigest() != "" {
-		return nil, status.Error(codes.InvalidArgument, "desc and digest are read from the contents")
+	if r.GetDesc() != "" || r.GetDigest() != "" || len(r.GetDropped()) > 0 {
+		return nil, status.Error(codes.InvalidArgument, "desc, digest and dropped are read from the contents")
 	}
 	if _, err := s.skill(ctx, resource.SkillRef_builder{Name: proto.String(r.GetName())}.Build()); err == nil {
 		return nil, status.Errorf(codes.AlreadyExists, "%s is already in the library; replace it with Patch", r.GetName())
@@ -202,8 +202,8 @@ func (s SkillServer) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 	if err := s.effect(); err != nil {
 		return nil, err
 	}
-	if r.HasDesc() || r.HasDigest() {
-		return nil, status.Error(codes.InvalidArgument, "desc and digest are read from the contents")
+	if r.HasDesc() || r.HasDigest() || len(r.GetDropped()) > 0 {
+		return nil, status.Error(codes.InvalidArgument, "desc, digest and dropped are read from the contents")
 	}
 	rec, err := s.skill(ctx, r.GetRef())
 	if err != nil {

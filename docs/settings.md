@@ -88,7 +88,8 @@ its settings sources, so of what is mapped into `${AGENT_CONFIG_DIR}` cxz hands 
 these, again on every start:
 
 - `CLAUDE.md`, added to the system prompt. `@path` imports in it are not followed.
-- `skills/`, `agents/` and `commands/`, as a plugin named `cxz`.
+- `skills/`, `agents/` and `commands/`, as a plugin named `cxz`, without the
+  [front matter that does more than describe](skills.md#what-claude-is-given-of-one).
 
 Anything else there, `settings.json` included, is copied and has no effect on Claude.
 Claude is given [what the repository has](skills.md#what-the-repository-has) after

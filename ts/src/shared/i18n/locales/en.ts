@@ -1501,6 +1501,7 @@ export const messages = {
     "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.",
   "kept at the hub": "kept at the hub",
   "brought by a hub": "brought by a hub",
+  "left out for Claude: {keys}": "left out for Claude: {keys}",
   "From the repository": "From the repository",
   "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.":
     "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.",

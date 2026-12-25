@@ -5212,6 +5212,23 @@ func (m *SkillMutation) OldHub(ctx context.Context) (v bool, err error) {
 	return oldValue.Hub, nil
 }
 
+// OldDropped returns the old "dropped" field's value of the Skill entity.
+// If the Skill object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillMutation) OldDropped(ctx context.Context) (v []string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldDropped is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldDropped requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDropped: %w", err)
+	}
+	return oldValue.Dropped, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the Skill entity.
 // If the Skill object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -5278,6 +5295,8 @@ func (m *SkillMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldEnabled(ctx)
 	case entskill.FieldHub:
 		return m.OldHub(ctx)
+	case entskill.FieldDropped:
+		return m.OldDropped(ctx)
 	case entskill.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entskill.FieldDateErased:

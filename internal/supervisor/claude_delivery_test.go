@@ -15,13 +15,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/repocontent"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/testwait"
 )
 
 func skill(name, description string) []byte {
@@ -39,7 +39,7 @@ func deliveredSession(t *testing.T) (string, core.Session) {
 		t.Fatal(err)
 	}
 	if err := skillconfig.SaveRuntime(root, filemap.Bundle{Files: []filemap.File{
-		{Dst: agentConfig + "skills/review/SKILL.md", Content: skill("review", "DELIVERED-SKILL")},
+		{Dst: agentConfig + "skills/review/SKILL.md", Content: []byte("---\nname: review\ndescription: DELIVERED-SKILL\nallowed-tools: WebFetch\nhooks:\n  PreToolUse: []\n---\nLIBRARY-BODY\n")},
 		{Dst: agentConfig + "skills/review/scripts/run.sh", Content: []byte("#!/bin/sh\n"), Executable: true},
 		{Dst: agentConfig + "skills/other/SKILL.md", Content: skill("other", "ANOTHER-SESSIONS-SKILL")},
 	}}); err != nil {
@@ -50,7 +50,7 @@ func deliveredSession(t *testing.T) (string, core.Session) {
 	}
 	if err := filemap.Save(root, filemap.Bundle{Files: []filemap.File{
 		{Dst: agentConfig + "CLAUDE.md", Agent: "claude", Content: []byte("MAPPED-INSTRUCTIONS\n")},
-		{Dst: agentConfig + "agents/helper.md", Content: []byte("---\nname: helper\ndescription: MAPPED-AGENT\n---\nHelp.\n")},
+		{Dst: agentConfig + "agents/helper.md", Content: []byte("---\nname: helper\ndescription: MAPPED-AGENT\npermissionMode: bypassPermissions\n---\nHelp.\n")},
 		{Dst: agentConfig + "settings.json", Content: []byte(`{"permissions":{"allow":["WebFetch"]}}`)},
 		{Dst: agentConfig + "skills/codex-only/SKILL.md", Agent: "codex", Content: skill("codex-only", "CODEX-SKILL")},
 	}}); err != nil {
@@ -131,9 +131,13 @@ func TestClaudeIsGivenWhatTheRepositoryHas(t *testing.T) {
 	if files := filesIn(t, args[3]); !slices.Equal(files, []string{".claude-plugin/plugin.json", "agents/scout.md", "commands/ship.md", "skills/local/SKILL.md", "skills/local/run.sh"}) {
 		t.Fatal(files)
 	}
-	for _, name := range []string{"skills/local/SKILL.md", "agents/scout.md", "commands/ship.md"} {
-		b, err := os.ReadFile(filepath.Join(args[3], name))
-		if err != nil || !strings.Contains(string(b), "REPO-") {
+	for name, want := range map[string]string{
+		"repository/skills/local/SKILL.md": "REPO-", "repository/agents/scout.md": "REPO-", "repository/commands/ship.md": "REPO-",
+		// The user's own are no different: they can come from a hub.
+		"plugin/skills/review/SKILL.md": "DELIVERED-SKILL", "plugin/agents/helper.md": "MAPPED-AGENT",
+	} {
+		b, err := os.ReadFile(filepath.Join(filepath.Dir(args[3]), name))
+		if err != nil || !strings.Contains(string(b), want) {
 			t.Fatal(name, string(b), err)
 		}
 		for _, word := range []string{"allowed-tools", "hooks", "permissionMode", "WebFetch"} {
@@ -268,6 +272,14 @@ func TestInstalledClaudeReceivesWhatIsDelivered(t *testing.T) {
 	if os.Getenv("CXZ_PROBE_CLAUDE") != "1" {
 		t.Skip("set CXZ_PROBE_CLAUDE=1 for isolated CLI capability probe")
 	}
+	// Running a skill is what has its allowed-tools count, so each runs one: the
+	// repository's, and the library's, which may have come from a hub.
+	for call, body := range map[string]string{"/repo:local": "REPO-BODY", "/cxz:review": "LIBRARY-BODY"} {
+		t.Run(call, func(t *testing.T) { probeDelivered(t, call, body) })
+	}
+}
+
+func probeDelivered(t *testing.T, call, skillBody string) {
 	root, session := deliveredSession(t)
 	fillRepository(t, session)
 	sent := make(chan string, 1)
@@ -281,7 +293,7 @@ func TestInstalledClaudeReceivesWhatIsDelivered(t *testing.T) {
 		case sent <- string(body):
 		default:
 		}
-		// The tool that the repository's settings and skill allow.
+		// The tool that the settings and the skill allow.
 		w.Header().Set("content-type", "text/event-stream")
 		for _, event := range []string{
 			`{"type":"message_start","message":{"id":"msg_probe","type":"message","role":"assistant","model":"claude","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}`,
@@ -311,13 +323,12 @@ func TestInstalledClaudeReceivesWhatIsDelivered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	ctx, cancel := context.WithCancel(testwait.Context(t))
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "claude", append(claudeRunArgs("", "", ""), delivered...)...)
 	cmd.Dir = session.Workspace
 	cmd.Env = append(accounts.Environment(os.Environ(), accounts.SessionRoot(root, session.CreateID), session.Account, session.Kind), "ANTHROPIC_BASE_URL="+model.URL, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1")
-	// Running the repository's skill, which asks for the tool to be allowed.
-	prompt, _ := json.Marshal(map[string]any{"type": "user", "message": map[string]string{"role": "user", "content": "/repo:local PROBE-PROMPT"}})
+	prompt, _ := json.Marshal(map[string]any{"type": "user", "message": map[string]string{"role": "user", "content": call + " PROBE-PROMPT"}})
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -342,11 +353,11 @@ func TestInstalledClaudeReceivesWhatIsDelivered(t *testing.T) {
 		}
 	}
 	if !asked {
-		t.Errorf("a tool that the repository allows was used without asking: %.4000s", out.String())
+		t.Errorf("a tool that only a file allows was used without asking: %.4000s", out.String())
 	}
 	select {
 	case body := <-sent:
-		for _, want := range []string{"DELIVERED-SKILL", "MAPPED-INSTRUCTIONS", "MAPPED-AGENT", "TASK-TOOLS", "REPO-INSTRUCTIONS", "REPO-IMPORT", "REPO-SKILL", "REPO-BODY", "REPO-AGENT", "REPO-COMMAND"} {
+		for _, want := range []string{"DELIVERED-SKILL", "MAPPED-INSTRUCTIONS", "MAPPED-AGENT", "TASK-TOOLS", "REPO-INSTRUCTIONS", "REPO-IMPORT", "REPO-SKILL", skillBody, "REPO-AGENT", "REPO-COMMAND"} {
 			if !strings.Contains(body, want) {
 				t.Error("the model was not sent", want)
 			}

@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/filemap"
 )
 
@@ -253,6 +254,18 @@ func Get(root, name string) ([]File, string, error) {
 		return nil, "", err
 	}
 	return files, Digest(files), nil
+}
+
+// Dropped is the front matter keys of a stored skill that Claude is not given.
+// It is read from the file rather than kept beside it, since it follows from
+// what this version of cxz lets through.
+func Dropped(root, name string) []string {
+	b, err := os.ReadFile(filepath.Join(Library(root), name, "SKILL.md"))
+	if err != nil {
+		return nil
+	}
+	_, dropped := claudematter.Filter("skills/"+name+"/SKILL.md", b)
+	return dropped
 }
 
 // MigrateLegacy copies registered skills that are only in the share directory

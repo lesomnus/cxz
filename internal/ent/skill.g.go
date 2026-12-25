@@ -17,6 +17,7 @@ func (e *Skill) Proto() *resource.Skill {
 	x.SetDigest(e.Digest)
 	x.SetEnabled(e.Enabled)
 	x.SetHub(e.Hub)
+	x.SetDropped(e.Dropped)
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	if e.DateErased != nil {
 		x.SetDateErased(timestamppb.New(*e.DateErased))

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -130,6 +131,18 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 	records, err := m.ListSkills(ctx, &api.Empty{})
 	if err != nil || len(records.Skills) != 2 || len(records.Activations) != 1 {
 		t.Fatal("the records do not say what was stored and decided", records, err)
+	}
+	// What Claude is not given is said, and stays in what is stored.
+	files.Files[0].Data = []byte("---\nname: deploy\ndescription: d\nallowed-tools: WebFetch\n---\n")
+	put, err := m.PutSkill(ctx, &api.SkillPutInput{Name: "deploy", Files: files.Files})
+	if err != nil || !slices.Equal(put.Skill.Dropped, []string{"allowed-tools"}) {
+		t.Fatal(put, err)
+	}
+	if view, err = m.ResolveSkills(ctx, &api.SkillsInput{}); err != nil || len(view.Entries) != 2 || len(view.Entries[0].Dropped) != 1 || len(view.Entries[1].Dropped) != 0 {
+		t.Fatal(view, err)
+	}
+	if files, err = m.GetSkill(ctx, &api.SkillGetInput{Name: "deploy"}); err != nil || !strings.Contains(string(files.Files[0].Data), "WebFetch") {
+		t.Fatal(files, err)
 	}
 	if _, err := m.EraseSkillActivation(ctx, &api.SkillActivationEraseInput{Session: "s1", Skill: "deploy"}); err != nil {
 		t.Fatal(err)

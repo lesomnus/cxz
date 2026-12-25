@@ -563,6 +563,7 @@ message SkillEntry {
   optional bool session_override = 5;
   string digest = 6;
   bool hub = 7;
+  repeated string dropped = 8;
 }
 message SkillsReply { repeated SkillEntry entries = 1; }
 message RepositoryDecision { string project = 1; bool enabled = 2; }
@@ -592,6 +593,8 @@ message SkillRecord {
   bool enabled = 5; int64 created_ms = 6; int64 updated_ms = 7;
   // A hub brought it and keeps it.
   bool hub = 8;
+  // The front matter keys of its SKILL.md that Claude is not given.
+  repeated string dropped = 9;
 }
 // project is set on a session's decision too: the session's own project.
 message SkillActivationRecord {

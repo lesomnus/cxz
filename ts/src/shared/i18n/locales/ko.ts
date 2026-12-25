@@ -1499,6 +1499,7 @@ export const messages = {
     "{name} 스킬을 제거할까요? 파일과 함께 프로젝트와 세션이 정한 설정도 삭제되며, 되돌릴 수 없습니다.",
   "kept at the hub": "허브에 보관됨",
   "brought by a hub": "허브에서 가져옴",
+  "left out for Claude: {keys}": "Claude에 전달하지 않음: {keys}",
   "From the repository": "저장소에서 가져오는 것",
   "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.":
     "프로젝트 저장소의 CLAUDE.md, 스킬, 명령, 에이전트를 Claude에 전달합니다. 저장소의 설정, 훅, MCP 서버는 전달하지 않습니다. Codex는 저장소의 자기 파일을 직접 읽습니다.",

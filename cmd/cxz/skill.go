@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/lesomnus/cxz/api"
@@ -245,6 +246,9 @@ func printSkills(c *xli.Command, message string, r *api.SkillsReply) error {
 			from = "hub"
 		}
 		fmt.Fprintf(c.Writer, "%-24s %-16s %-11s %s\n", e.Name, state, from, e.Description)
+		if len(e.Dropped) > 0 {
+			fmt.Fprintf(c.Writer, "%-24s left out for Claude: %s\n", "", strings.Join(e.Dropped, ", "))
+		}
 	}
 	return nil
 }

@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -28,6 +29,8 @@ type Skill struct {
 	Enabled bool `json:"enabled,omitempty"`
 	// Hub holds the value of the "hub" field.
 	Hub bool `json:"hub,omitempty"`
+	// Dropped holds the value of the "dropped" field.
+	Dropped []string `json:"dropped,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateErased holds the value of the "date_erased" field.
@@ -42,6 +45,8 @@ func (*Skill) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case entskill.FieldDropped:
+			values[i] = new([]byte)
 		case entskill.FieldEnabled, entskill.FieldHub:
 			values[i] = new(sql.NullBool)
 		case entskill.FieldName, entskill.FieldDesc, entskill.FieldDigest:
@@ -100,6 +105,14 @@ func (_m *Skill) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field hub", values[i])
 			} else if value.Valid {
 				_m.Hub = value.Bool
+			}
+		case entskill.FieldDropped:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field dropped", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Dropped); err != nil {
+					return fmt.Errorf("unmarshal field dropped: %w", err)
+				}
 			}
 		case entskill.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -170,6 +183,9 @@ func (_m *Skill) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("hub=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Hub))
+	builder.WriteString(", ")
+	builder.WriteString("dropped=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Dropped))
 	builder.WriteString(", ")
 	builder.WriteString("date_updated=")
 	builder.WriteString(_m.DateUpdated.Format(time.ANSIC))

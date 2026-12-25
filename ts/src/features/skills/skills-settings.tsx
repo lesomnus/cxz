@@ -383,14 +383,16 @@ export function SkillsSettings({ c }: { c: Connection }) {
 }
 
 function detailOf(skill: Skill, status?: HubSkillStatus) {
-  if (!status)
-    return skill.hub ? `${t("brought by a hub")} · ${skill.desc}` : skill.desc;
+  const desc = skill.dropped.length
+    ? `${t("left out for Claude: {keys}", { keys: skill.dropped.join(", ") })} · ${skill.desc}`
+    : skill.desc;
+  if (!status) return skill.hub ? `${t("brought by a hub")} · ${desc}` : desc;
   const where = isHeld(status)
     ? t("kept at the hub")
     : status === "conflict"
       ? t("changed here, decide at the hub")
       : t("differs from the hub's");
-  return `${where} · ${skill.desc}`;
+  return `${where} · ${desc}`;
 }
 
 /** Enough of a digest to compare two by eye. */

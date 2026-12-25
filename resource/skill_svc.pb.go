@@ -31,6 +31,7 @@ type SkillAddRequest struct {
 	xxx_hidden_Digest      string                 `protobuf:"bytes,8,opt,name=digest"`
 	xxx_hidden_Enabled     bool                   `protobuf:"varint,9,opt,name=enabled"`
 	xxx_hidden_Hub         bool                   `protobuf:"varint,10,opt,name=hub"`
+	xxx_hidden_Dropped     []string               `protobuf:"bytes,11,rep,name=dropped"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_Files       *[]*SkillFile          `protobuf:"bytes,100,rep,name=files"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
@@ -106,6 +107,13 @@ func (x *SkillAddRequest) GetHub() bool {
 	return false
 }
 
+func (x *SkillAddRequest) GetDropped() []string {
+	if x != nil {
+		return x.xxx_hidden_Dropped
+	}
+	return nil
+}
+
 func (x *SkillAddRequest) GetDateCreated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateCreated
@@ -127,7 +135,7 @@ func (x *SkillAddRequest) SetId(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 9)
 }
 
 func (x *SkillAddRequest) SetName(v string) {
@@ -148,7 +156,11 @@ func (x *SkillAddRequest) SetEnabled(v bool) {
 
 func (x *SkillAddRequest) SetHub(v bool) {
 	x.xxx_hidden_Hub = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 9)
+}
+
+func (x *SkillAddRequest) SetDropped(v []string) {
+	x.xxx_hidden_Dropped = v
 }
 
 func (x *SkillAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
@@ -203,6 +215,7 @@ type SkillAddRequest_builder struct {
 	Digest      string
 	Enabled     bool
 	Hub         *bool
+	Dropped     []string
 	DateCreated *timestamppb.Timestamp
 	Files       []*SkillFile
 }
@@ -212,7 +225,7 @@ func (b0 SkillAddRequest_builder) Build() *SkillAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 9)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Name = b.Name
@@ -220,9 +233,10 @@ func (b0 SkillAddRequest_builder) Build() *SkillAddRequest {
 	x.xxx_hidden_Digest = b.Digest
 	x.xxx_hidden_Enabled = b.Enabled
 	if b.Hub != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 9)
 		x.xxx_hidden_Hub = *b.Hub
 	}
+	x.xxx_hidden_Dropped = b.Dropped
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_Files = &b.Files
 	return m0
@@ -637,6 +651,7 @@ type SkillSelect struct {
 	xxx_hidden_Digest      bool                   `protobuf:"varint,8,opt,name=digest"`
 	xxx_hidden_Enabled     bool                   `protobuf:"varint,9,opt,name=enabled"`
 	xxx_hidden_Hub         bool                   `protobuf:"varint,10,opt,name=hub"`
+	xxx_hidden_Dropped     bool                   `protobuf:"varint,11,opt,name=dropped"`
 	xxx_hidden_DateUpdated bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
@@ -713,6 +728,13 @@ func (x *SkillSelect) GetHub() bool {
 	return false
 }
 
+func (x *SkillSelect) GetDropped() bool {
+	if x != nil {
+		return x.xxx_hidden_Dropped
+	}
+	return false
+}
+
 func (x *SkillSelect) GetDateUpdated() bool {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -736,47 +758,52 @@ func (x *SkillSelect) GetDateCreated() bool {
 
 func (x *SkillSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 10)
 }
 
 func (x *SkillSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 10)
 }
 
 func (x *SkillSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 10)
 }
 
 func (x *SkillSelect) SetDigest(v bool) {
 	x.xxx_hidden_Digest = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 10)
 }
 
 func (x *SkillSelect) SetEnabled(v bool) {
 	x.xxx_hidden_Enabled = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 10)
 }
 
 func (x *SkillSelect) SetHub(v bool) {
 	x.xxx_hidden_Hub = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 10)
+}
+
+func (x *SkillSelect) SetDropped(v bool) {
+	x.xxx_hidden_Dropped = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 10)
 }
 
 func (x *SkillSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 10)
 }
 
 func (x *SkillSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 10)
 }
 
 func (x *SkillSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 9)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 10)
 }
 
 func (x *SkillSelect) HasAll() bool {
@@ -821,25 +848,32 @@ func (x *SkillSelect) HasHub() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
 }
 
-func (x *SkillSelect) HasDateUpdated() bool {
+func (x *SkillSelect) HasDropped() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
 }
 
-func (x *SkillSelect) HasDateErased() bool {
+func (x *SkillSelect) HasDateUpdated() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
 }
 
-func (x *SkillSelect) HasDateCreated() bool {
+func (x *SkillSelect) HasDateErased() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
+}
+
+func (x *SkillSelect) HasDateCreated() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 9)
 }
 
 func (x *SkillSelect) ClearAll() {
@@ -872,18 +906,23 @@ func (x *SkillSelect) ClearHub() {
 	x.xxx_hidden_Hub = false
 }
 
-func (x *SkillSelect) ClearDateUpdated() {
+func (x *SkillSelect) ClearDropped() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_Dropped = false
+}
+
+func (x *SkillSelect) ClearDateUpdated() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
 	x.xxx_hidden_DateUpdated = false
 }
 
 func (x *SkillSelect) ClearDateErased() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
 	x.xxx_hidden_DateErased = false
 }
 
 func (x *SkillSelect) ClearDateCreated() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 8)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 9)
 	x.xxx_hidden_DateCreated = false
 }
 
@@ -896,6 +935,7 @@ type SkillSelect_builder struct {
 	Digest      *bool
 	Enabled     *bool
 	Hub         *bool
+	Dropped     *bool
 	DateUpdated *bool
 	DateErased  *bool
 	DateCreated *bool
@@ -906,39 +946,43 @@ func (b0 SkillSelect_builder) Build() *SkillSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 10)
 		x.xxx_hidden_All = *b.All
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 10)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 10)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	if b.Digest != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 10)
 		x.xxx_hidden_Digest = *b.Digest
 	}
 	if b.Enabled != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 10)
 		x.xxx_hidden_Enabled = *b.Enabled
 	}
 	if b.Hub != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 10)
 		x.xxx_hidden_Hub = *b.Hub
 	}
+	if b.Dropped != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 10)
+		x.xxx_hidden_Dropped = *b.Dropped
+	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 10)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 10)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 9)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 10)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	return m0
@@ -951,6 +995,7 @@ type SkillPatchRequest struct {
 	xxx_hidden_Digest           *string                `protobuf:"bytes,16,opt,name=digest"`
 	xxx_hidden_Enabled          bool                   `protobuf:"varint,18,opt,name=enabled"`
 	xxx_hidden_Hub              bool                   `protobuf:"varint,20,opt,name=hub"`
+	xxx_hidden_Dropped          []string               `protobuf:"bytes,22,rep,name=dropped"`
 	xxx_hidden_DateUpdated      *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateUpdatedForce bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
 	xxx_hidden_Files            *[]*SkillFile          `protobuf:"bytes,100,rep,name=files"`
@@ -1026,6 +1071,13 @@ func (x *SkillPatchRequest) GetHub() bool {
 	return false
 }
 
+func (x *SkillPatchRequest) GetDropped() []string {
+	if x != nil {
+		return x.xxx_hidden_Dropped
+	}
+	return nil
+}
+
 func (x *SkillPatchRequest) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -1055,22 +1107,26 @@ func (x *SkillPatchRequest) SetRef(v *SkillRef) {
 
 func (x *SkillPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 9)
 }
 
 func (x *SkillPatchRequest) SetDigest(v string) {
 	x.xxx_hidden_Digest = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 9)
 }
 
 func (x *SkillPatchRequest) SetEnabled(v bool) {
 	x.xxx_hidden_Enabled = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 9)
 }
 
 func (x *SkillPatchRequest) SetHub(v bool) {
 	x.xxx_hidden_Hub = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 9)
+}
+
+func (x *SkillPatchRequest) SetDropped(v []string) {
+	x.xxx_hidden_Dropped = v
 }
 
 func (x *SkillPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -1079,7 +1135,7 @@ func (x *SkillPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *SkillPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 9)
 }
 
 func (x *SkillPatchRequest) SetFiles(v []*SkillFile) {
@@ -1132,7 +1188,7 @@ func (x *SkillPatchRequest) HasDateUpdatedForce() bool {
 	if x == nil {
 		return false
 	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
 }
 
 func (x *SkillPatchRequest) ClearRef() {
@@ -1164,7 +1220,7 @@ func (x *SkillPatchRequest) ClearDateUpdated() {
 }
 
 func (x *SkillPatchRequest) ClearDateUpdatedForce() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
 	x.xxx_hidden_DateUpdatedForce = false
 }
 
@@ -1176,6 +1232,7 @@ type SkillPatchRequest_builder struct {
 	Digest  *string
 	Enabled *bool
 	Hub     *bool
+	Dropped []string
 	// The version this update requires the stored date_updated to be.
 	// It is a precondition, not a write: the update applies only if the row
 	// still holds this value, and the server stamps the new version itself.
@@ -1199,24 +1256,25 @@ func (b0 SkillPatchRequest_builder) Build() *SkillPatchRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 9)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	if b.Digest != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 9)
 		x.xxx_hidden_Digest = b.Digest
 	}
 	if b.Enabled != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 9)
 		x.xxx_hidden_Enabled = *b.Enabled
 	}
 	if b.Hub != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 9)
 		x.xxx_hidden_Hub = *b.Hub
 	}
+	x.xxx_hidden_Dropped = b.Dropped
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 9)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_Files = &b.Files
@@ -3957,7 +4015,7 @@ var File_cxz_skill_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x15cxz/skill_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0fcxz/skill.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\x96\x02\n" +
+	"\x15cxz/skill_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0fcxz/skill.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xb0\x02\n" +
 	"\x0fSkillAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
@@ -3965,7 +4023,8 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x06digest\x18\b \x01(\tB\x05\xaa\x01\x02\b\x02R\x06digest\x12\x1f\n" +
 	"\aenabled\x18\t \x01(\bB\x05\xaa\x01\x02\b\x02R\aenabled\x12\x10\n" +
 	"\x03hub\x18\n" +
-	" \x01(\bR\x03hub\x12=\n" +
+	" \x01(\bR\x03hub\x12\x18\n" +
+	"\adropped\x18\v \x03(\tR\adropped\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12$\n" +
 	"\x05files\x18d \x03(\v2\x0e.cxz.SkillFileR\x05files\"S\n" +
 	"\tSkillFile\x12\x12\n" +
@@ -3980,7 +4039,7 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\bSkillRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x14\n" +
 	"\x04name\x18\x05 \x01(\tH\x00R\x04nameB\x05\n" +
-	"\x03key\"\xf2\x01\n" +
+	"\x03key\"\x8c\x02\n" +
 	"\vSkillSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12\x12\n" +
 	"\x04name\x18\x05 \x01(\bR\x04name\x12\x12\n" +
@@ -3988,17 +4047,19 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x06digest\x18\b \x01(\bR\x06digest\x12\x18\n" +
 	"\aenabled\x18\t \x01(\bR\aenabled\x12\x10\n" +
 	"\x03hub\x18\n" +
-	" \x01(\bR\x03hub\x12!\n" +
+	" \x01(\bR\x03hub\x12\x18\n" +
+	"\adropped\x18\v \x01(\bR\adropped\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
-	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\x9f\x02\n" +
+	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xb9\x02\n" +
 	"\x11SkillPatchRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.cxz.SkillRefR\x03ref\x12\x12\n" +
 	"\x04desc\x18\f \x01(\tR\x04desc\x12\x16\n" +
 	"\x06digest\x18\x10 \x01(\tR\x06digest\x12\x18\n" +
 	"\aenabled\x18\x12 \x01(\bR\aenabled\x12\x10\n" +
-	"\x03hub\x18\x14 \x01(\bR\x03hub\x12=\n" +
+	"\x03hub\x18\x14 \x01(\bR\x03hub\x12\x18\n" +
+	"\adropped\x18\x16 \x03(\tR\adropped\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x12$\n" +
 	"\x05files\x18d \x03(\v2\x0e.cxz.SkillFileR\x05files\"X\n" +

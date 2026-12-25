@@ -608,7 +608,8 @@ it last was. The menu of a node has:
   when the new token is used.
 - **Remove**. The node's connection and open streams end at once and it cannot
   come back. The machine's gateway keeps trying until `hub` is taken out of its
-  configuration. The hub's log says which user removed which node, by their ids.
+  configuration. The skills that the hub brought stay there, as the machine's own.
+  The hub's log says which user removed which node, by their ids.
 
 A node that logs `this node is suspended` belongs to somebody the hub no longer
 admits. It keeps trying, and needs nothing done once they are admitted again.
@@ -764,6 +765,9 @@ hub**. Its default and contents are changed there, since the hub would undo a
 change made here; its files can be read, and projects still decide for
 themselves. A node's own gateway marks a skill that a hub brought, but does not know
 whether the hub still keeps it and offers to change all of them.
+
+**left out for Claude** before a description names front matter of that skill
+[which Claude is not given](skills.md#what-claude-is-given-of-one).
 
 ## Managing MCP servers
 

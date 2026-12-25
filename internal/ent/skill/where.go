@@ -320,6 +320,16 @@ func HubNotNil() predicate.Skill {
 	return predicate.Skill(sql.FieldNotNull(FieldHub))
 }
 
+// DroppedIsNil applies the IsNil predicate on the "dropped" field.
+func DroppedIsNil() predicate.Skill {
+	return predicate.Skill(sql.FieldIsNull(FieldDropped))
+}
+
+// DroppedNotNil applies the NotNil predicate on the "dropped" field.
+func DroppedNotNil() predicate.Skill {
+	return predicate.Skill(sql.FieldNotNull(FieldDropped))
+}
+
 // DateUpdatedEQ applies the EQ predicate on the "date_updated" field.
 func DateUpdatedEQ(v time.Time) predicate.Skill {
 	return predicate.Skill(sql.FieldEQ(FieldDateUpdated, v))

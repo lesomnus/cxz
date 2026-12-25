@@ -91,6 +91,7 @@ message SkillAddRequest {
   string digest = 8 [features.field_presence = IMPLICIT];
   bool enabled = 9 [features.field_presence = IMPLICIT];
   bool hub = 10;
+  repeated string dropped = 11;
   google.protobuf.Timestamp date_created = 15;
   repeated SkillFile files = 100;
 }
@@ -121,6 +122,7 @@ message SkillSelect {
   bool digest = 8;
   bool enabled = 9;
   bool hub = 10;
+  bool dropped = 11;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -132,6 +134,7 @@ message SkillPatchRequest {
   string digest = 16;
   bool enabled = 18;
   bool hub = 20;
+  repeated string dropped = 22;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.

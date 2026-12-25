@@ -33,6 +33,9 @@ message Skill {
   // A hub brought it and keeps it. Contents stored here by anyone else make it
   // this installation's own again.
   bool hub = 10 [(orm.field) = {default: ""}];
+  // The front matter keys of its SKILL.md that Claude is not given, because they
+  // do more than describe the skill. Read from the contents; never written.
+  repeated string dropped = 11;
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];
