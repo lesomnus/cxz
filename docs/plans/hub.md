@@ -453,8 +453,9 @@ in their browser, which asks `ConversationStats` of each connection it can open
   for that account's usage by id. An account the hub keeps, below, has the
   same key everywhere and so is one row.
 - A node's id is made by the hub when the node is, and is not one the machine
-  knows itself by. So the hub's own installation attached a second time as a node
-  is counted twice. Telling needs an installation id that a Manager reports.
+  knows itself by. What tells that the hub's own installation is attached a second
+  time as a node is the [installation ID](../installation.md#installation-id) each
+  Manager reports. The browser compares them; the hub does not.
 
 ### Accounts
 

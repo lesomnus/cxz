@@ -55,6 +55,7 @@ flowchart LR
 | **AuthBackend** | The login strategy: how it happens, its scope, who refreshes it. Currently `project-local-oauth` and `brokered-access-token`. |
 | **AuthBinding** | The recorded association between an account and a project. Existing is not the same as logged in. |
 | **Capability** | A secret proving access to a specific project, account or runtime. Not an ID or alias. |
+| **Installation ID** | What a manager calls its installation, made at random once. Not the owner identity that marks containers, and not a connection's ID or name. |
 
 ## State
 
