@@ -136,6 +136,11 @@ func TestLifecycle(t *testing.T) {
 		if err != nil || string(data) != want {
 			t.Fatalf("mapped instructions missing or stale for %s: %v", key, err)
 		}
+		// Claude does not read that file itself; this is the one it is given.
+		data, err = os.ReadFile(filepath.Join(accounts.Dir(accounts.SessionRoot(state, key), "test-claude"), "delivery", "instructions.md"))
+		if err != nil || !strings.Contains(string(data), strings.TrimSpace(want)) {
+			t.Fatalf("mapped instructions not handed to the agent for %s: %v %s", key, err, data)
+		}
 	}
 	if e = client.EnsureAccount(ctx, "test-claude", "claude"); e != nil {
 		t.Fatal(e)
