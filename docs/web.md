@@ -518,7 +518,7 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
 
 - Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
   client with the authorization code flow.
-- `state_dir` is required. It holds `hub.db`, the people who have signed in, their nodes
+- `state_dir` is required. It holds `hub.db`, the people who have signed in, their nodes,
   their skills and the hashes of their access tokens, and must be a directory of its own.
 - `token_login` defaults to true. The access token then signs in one built-in
   administrator. Turning it off requires `oidc`. `access_token_file` is required
@@ -712,6 +712,9 @@ certificate for it.
    cxz hub nodes
    cxz --endpoint hub://cxz.example/box   # the TUI on that node
    ```
+
+   If the hub's certificate comes from a private CA, put `--hub-ca-file CA.pem`
+   before its address.
 
 The [CLI reference](cli.md#a-hub) has what works and how to make a node a named
 connection. Terminals, agent logins and editors do not work with a token; open

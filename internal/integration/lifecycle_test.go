@@ -136,6 +136,11 @@ func TestLifecycle(t *testing.T) {
 		if err != nil || string(data) != want {
 			t.Fatalf("mapped instructions missing or stale for %s: %v", key, err)
 		}
+		// Claude does not read that file itself; this is the one it is given.
+		data, err = os.ReadFile(filepath.Join(accounts.Dir(accounts.SessionRoot(state, key), "test-claude"), "delivery", "instructions.md"))
+		if err != nil || !strings.Contains(string(data), strings.TrimSpace(want)) {
+			t.Fatalf("mapped instructions not handed to the agent for %s: %v %s", key, err, data)
+		}
 	}
 	if e = client.EnsureAccount(ctx, "test-claude", "claude"); e != nil {
 		t.Fatal(e)
@@ -154,8 +159,8 @@ func TestLifecycle(t *testing.T) {
 		}
 	}
 	beforeLogin, err := client.List(ctx, &api.Empty{})
-	if err != nil || len(beforeLogin.Sessions) != 1 || beforeLogin.Sessions[0].State != "failed" || beforeLogin.Sessions[0].RunId != "" {
-		t.Fatal("failed start did not retain its session", beforeLogin, err)
+	if err != nil || len(beforeLogin.Sessions) != 1 || beforeLogin.Sessions[0].State != "created" || beforeLogin.Sessions[0].RunId != "" {
+		t.Fatal("a start refused for its login did not leave the session not started", beforeLogin, err)
 	}
 	if _, err := os.Stat(core.Dir(state, beforeLogin.Sessions[0].Id)); !os.IsNotExist(err) {
 		t.Fatal("runtime manifest created before login", err)

@@ -1180,6 +1180,8 @@ export const messages = {
     "프로젝트 컨테이너를 제거합니다. 프로젝트·세션·대화 기록·볼륨은 유지되며, 다시 시작하면 새 컨테이너를 만듭니다.",
   "No container": "컨테이너 없음",
   "Not started": "시작되지 않음",
+  "Turn interrupted": "턴이 중단됨",
+  "Turn failed": "턴이 실패함",
   "Waiting for input": "입력 대기",
   "Project tasks": "프로젝트 작업",
   "Open task board": "작업 보드 열기",
@@ -1551,6 +1553,8 @@ export const messages = {
     "허브가 로그인을 거부하면 관리자가 이 계정을 더 이상 허용하지 않는 것입니다.",
   "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
     "이 허브의 인증서를 사설 CA가 발급했다면 머신은 그 인증서를 신뢰하지 않습니다. 첫 명령의 허브 주소 앞에 다음을 넣으세요:",
+  "If this hub's certificate comes from a private CA, that machine does not know it. Put this before the hub's address:":
+    "이 허브의 인증서를 사설 CA가 발급했다면 그 머신은 인증서를 신뢰하지 않습니다. 허브 주소 앞에 다음을 넣으세요:",
   "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
     "붙여넣지 않았습니다. 터미널은 한 번에 1 MiB까지만 받습니다. 대신 파일을 사용하세요.",
   "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
