@@ -10,6 +10,7 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { ask, engineControls, pruneSummary } from "../installation";
+import { ModelDefaults } from "./model-defaults";
 import styles from "./installation-settings.module.css";
 
 // As long as `cxz docker up` waits; a first start pulls the engine's image.
@@ -116,6 +117,7 @@ export function InstallationSettings({ c }: { c: Connection }) {
             {build?.error && <ErrorNotice error={build.error} local />}
             {build && (kubernetes ? <KubernetesUpdate /> : <HostCommands />)}
           </Section>
+          <ModelDefaults c={c} ready={seen && !version.loading} />
           <Engine
             c={c}
             ready={seen && !version.loading}

@@ -21,8 +21,12 @@ import { useRemote } from "#src/shared/api/use-remote.ts";
 import { useSettings } from "#src/shared/settings/settings.ts";
 import {
   defaultModelKey,
-  defaultSessionModel,
+  startingModel,
 } from "#src/shared/settings/session-settings.ts";
+import {
+  modelDefault,
+  readModelDefaults,
+} from "#src/features/settings/installation.ts";
 import { SessionModelField } from "./session-model-field";
 import {
   accountOption,
@@ -94,6 +98,7 @@ export function SessionCreate({
         scope.projects[0],
     );
   const accounts = useRemote((signal) => listAccounts(c, signal), [c]);
+  const defaults = useRemote((signal) => readModelDefaults(c, signal), [c]);
   const [alias, setAlias] = useState("");
   const [title, setTitle] = useState("");
   const [chosenModel, setModel] = useState<string>();
@@ -104,10 +109,23 @@ export function SessionCreate({
   const creation = useRef({ signature: "", id: "" });
   const availableAccounts = accounts.loading ? [] : (accounts.data ?? []);
   const selected = availableAccounts.find((a) => a.alias === alias);
-  const savedModel = selected
-    ? defaultSessionModel(snapshot.document, selected.agent)
-    : "";
+  const installationModel = modelDefault(defaults.data, selected?.agent ?? "");
+  const start = startingModel(
+    snapshot.document,
+    selected?.agent ?? "",
+    installationModel,
+  );
+  const savedModel = start.model;
   const model = chosenModel ?? savedModel;
+  // Until the installation answered, what is shown is not what it starts with.
+  const starting =
+    chosenModel !== undefined || start.from === "browser"
+      ? "ready"
+      : defaults.loading
+        ? "loading"
+        : defaults.error
+          ? "failed"
+          : "ready";
   function chooseAccount(next: string) {
     if (next === alias) return;
     setAlias(next);
@@ -116,10 +134,21 @@ export function SessionCreate({
     setRemember(false);
   }
   async function createSession() {
-    if (!selected || !project || pending.current || !dialogClose.open) return;
+    if (
+      !selected ||
+      !project ||
+      starting === "loading" ||
+      pending.current ||
+      !dialogClose.open
+    )
+      return;
     if (remember && model !== savedModel) {
       try {
-        settings.set(defaultModelKey(selected.agent), model || undefined);
+        // What the installation starts with anyway is no preference to keep.
+        settings.set(
+          defaultModelKey(selected.agent),
+          model === installationModel ? undefined : model,
+        );
       } catch (error) {
         setError(String(error));
         return;
@@ -198,7 +227,9 @@ export function SessionCreate({
                 type="submit"
                 form={formId}
                 loading={busy}
-                disabled={busy || !project || !selected}
+                disabled={
+                  busy || !project || !selected || starting === "loading"
+                }
               >
                 {t("Confirm")}
               </Button>
@@ -293,6 +324,8 @@ export function SessionCreate({
                 c={c}
                 account={selected}
                 saved={savedModel}
+                from={start.from}
+                starting={starting}
                 value={model}
                 choose={setModel}
                 remember={remember}
