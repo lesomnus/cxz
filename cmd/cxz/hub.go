@@ -46,7 +46,7 @@ func hubCommand() *xli.Command {
 	return group
 }
 
-func hubState(c *xli.Command) (string, error) { return filepath.Abs(inheritedFlag(c, "state")) }
+func hubState(c *xli.Command) (string, error) { return stateDirectory(c) }
 
 func hubLogin(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	origin, err := hubclient.ParseOrigin(arg.MustGet[string](c, "ORIGIN"))

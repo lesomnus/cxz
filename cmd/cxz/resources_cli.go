@@ -29,11 +29,8 @@ func reorganizeCommands(root *xli.Command) {
 			c.Name = "ls"
 			c.Brief = "List owned and foreign projects"
 			project.Commands = append(project.Commands, c)
-		case "new", "ls", "get", "send", "cancel", "reply", "interrupt", "resume", "stop", "events":
+		case "new", "get", "send", "cancel", "reply", "interrupt", "resume", "stop", "events":
 			c.Aliases = nil
-			if c.Name == "ls" {
-				c.Brief = "List sessions"
-			}
 			session.Commands = append(session.Commands, c)
 		case "install", "uninstall", "serve", "update", "rollback", "doctor":
 			manager.Commands = append(manager.Commands, c)
@@ -77,7 +74,7 @@ func reorganizeCommands(root *xli.Command) {
 			keep = append(keep, c)
 		}
 	}
-	session.Commands = append(session.Commands, sessionEraseCommand(), sessionExportCommand(), sessionImportCommand())
+	session.Commands = append(session.Commands, sessionListCommand(), sessionEraseCommand(), sessionExportCommand(), sessionImportCommand())
 	root.Commands = append(keep, project, session, manager)
 	root.Synop = "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nUse --format json on data commands for scripts. Ctrl-C detaches the TUI."
 	// Parent pointers are attached by xli later; traverse with explicit scope.
@@ -90,7 +87,7 @@ func reorganizeCommands(root *xli.Command) {
 				(g.Name == "account" && c.Name != "login") ||
 				(g.Name == "project" && c.Name != "logs" && c.Name != "shell" && c.Name != "exec") ||
 				g.Name == "session" || (g.Name == "manager" && c.Name == "doctor")
-			if data {
+			if data && c.Flags.Get("format") == nil {
 				c.Flags = append(c.Flags, formatFlag())
 			}
 		}

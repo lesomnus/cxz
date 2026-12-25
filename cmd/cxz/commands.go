@@ -34,14 +34,9 @@ import (
 	"github.com/lesomnus/xli/tab"
 )
 
-func ptr[T any](v T) *T { return &v }
-
 type stateKey struct{}
 
 func stateFrom(ctx context.Context) string { return ctx.Value(stateKey{}).(string) }
-
-type commandFunc func(context.Context, *xli.Command) error
-type clientFunc func(context.Context, api.SessionsClient, *xli.Command) error
 
 func onRun(fn commandFunc) xli.Handler {
 	return xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
@@ -75,24 +70,42 @@ func withClient(fn clientFunc) xli.Handler {
 		}
 		ctx = settings.With(ctx, cfg)
 		ctx = tui.WithRecordingDirectory(ctx, filepath.Join(root, "recordings"))
-		if _, err := transport.Load(root); os.IsNotExist(err) {
-			if os.Getenv("CXZ_PROJECT_ID") == "" {
-				if _, err := os.Stat(server.Socket(root)); os.IsNotExist(err) {
-					return fmt.Errorf("cxz is not installed; run cxz install first")
-				}
-			}
-		} else if err != nil {
-			return err
-		}
-		conn, err := server.Dial(root)
+		client, closeClient, err := connectLocal(root)
 		if err != nil {
 			return err
 		}
-		defer conn.Close()
-		client := resourceclient.New(conn, transport.AttachmentClient(root, transport.Endpoint{}, transport.Credential{}))
-		defer client.Close()
+		defer closeClient()
 		return fn(ctx, client, c)
 	})
+}
+
+// connectLocal reaches this machine's installation.
+func connectLocal(root string) (*resourceclient.Client, func(), error) {
+	if _, err := transport.Load(root); os.IsNotExist(err) {
+		if os.Getenv("CXZ_PROJECT_ID") == "" {
+			if _, err := os.Stat(server.Socket(root)); os.IsNotExist(err) {
+				return nil, nil, fmt.Errorf("cxz is not installed; run cxz install first")
+			}
+		}
+	} else if err != nil {
+		return nil, nil, err
+	}
+	conn, err := server.Dial(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	client := resourceclient.New(conn, transport.AttachmentClient(root, transport.Endpoint{}, transport.Credential{}))
+	return client, func() { client.Close(); conn.Close() }, nil
+}
+
+// hasLocalInstallation says whether there is an installation on this machine for
+// a command to be about when nothing names another.
+func hasLocalInstallation(root string) bool {
+	if _, err := transport.Load(root); !os.IsNotExist(err) || os.Getenv("CXZ_PROJECT_ID") != "" {
+		return true
+	}
+	_, err := os.Stat(server.Socket(root))
+	return !os.IsNotExist(err)
 }
 
 // withConnection is [withClient] for a command that means the same wherever the
@@ -101,18 +114,7 @@ func withClient(fn clientFunc) xli.Handler {
 // default connection.
 func withConnection(fn clientFunc) xli.Handler {
 	local := withClient(fn)
-	remote := onRun(func(ctx context.Context, c *xli.Command) error {
-		project, session := "", ""
-		if c.Args.Get("SESSION") != nil {
-			session = arg.MustGet[string](c, "SESSION")
-		}
-		client, closeClient, err := configConnect(ctx, c, &project, &session)
-		if err != nil {
-			return err
-		}
-		defer closeClient()
-		return fn(ctx, client, c)
-	})
+	remote := withRemote(fn)
 	return xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
 		if goesRemote(ctx, c) {
 			return remote.Handle(ctx, c, next)
@@ -131,10 +133,7 @@ func goesRemote(ctx context.Context, c *xli.Command) bool {
 		}
 	}
 	root := stateFrom(ctx)
-	if _, err := transport.Load(root); !os.IsNotExist(err) || os.Getenv("CXZ_PROJECT_ID") != "" {
-		return false
-	}
-	if _, err := os.Stat(server.Socket(root)); !os.IsNotExist(err) {
+	if hasLocalInstallation(root) {
 		return false
 	}
 	cfg, err := settings.Load(root)
@@ -146,20 +145,6 @@ func commandPath(c *xli.Command) string {
 		return commandPath(c.Parent()) + " " + c.Name
 	}
 	return c.Name
-}
-
-func stringArg(name string, optional bool) *arg.String {
-	a := &arg.String{Name: name, Optional: optional}
-	if optional {
-		a.Default = ptr("")
-	}
-	return a
-}
-func stringFlag(name, brief, value string) *flg.String {
-	return &flg.String{Name: name, Brief: brief, Default: ptr(value)}
-}
-func switchFlag(name, brief string) *flg.Switch {
-	return &flg.Switch{Name: name, Brief: brief, Default: ptr(false)}
 }
 
 type agentParser struct{ flg.StringParser }
@@ -234,7 +219,7 @@ func newRoot(state string) *xli.Command {
 		c := &xli.Command{Name: name, Brief: map[string]string{"shell": "Open project shell", "exec": "Execute command inside project"}[name], Args: arg.Args{projectArg("PROJECT", false), &arg.Remains{Name: "COMMAND", Optional: name == "shell"}}, Handler: withClient(projectExec)}
 		root.Commands = append(root.Commands, c)
 	}
-	for _, name := range []string{"ls", "projects", "get", "send", "cancel", "reply", "interrupt", "resume", "stop", "events", "_new-local"} {
+	for _, name := range []string{"projects", "get", "send", "cancel", "reply", "interrupt", "resume", "stop", "events", "_new-local"} {
 		root.Commands = append(root.Commands, newSessionCommand(name))
 	}
 	root.Commands = append(root.Commands, internalCommands()...)
@@ -245,6 +230,7 @@ func newRoot(state string) *xli.Command {
 	refuseOnKubernetes(root)
 	reorganizeCommands(root)
 	bindProjectCompletions(root)
+	bindSessionCompletions(root)
 	bindErrorFlags(root)
 	return root
 }
@@ -333,14 +319,14 @@ func internalCommands() xli.Commands {
 }
 
 func newSessionCommand(name string) *xli.Command {
-	c := &xli.Command{Name: name, Brief: map[string]string{"ls": "List sessions as JSON", "projects": "List owned and foreign projects as JSON", "get": "Get session status", "send": "Send one message", "cancel": "Take back the message waiting to be sent", "reply": "Answer a pending approval/question", "interrupt": "Interrupt active turn", "resume": "Explicitly resume session", "stop": "Terminate session agent", "events": "Stream journal events", "_new-local": "Internal local integration entrypoint"}[name], Handler: withConnection(sessionCommand)}
+	c := &xli.Command{Name: name, Brief: map[string]string{"projects": "List owned and foreign projects as JSON", "get": "Get session status", "send": "Send one message", "cancel": "Take back the message waiting to be sent", "reply": "Answer a pending approval/question", "interrupt": "Interrupt active turn", "resume": "Explicitly resume session", "stop": "Terminate session agent", "events": "Stream journal events", "_new-local": "Internal local integration entrypoint"}[name], Handler: withConnection(sessionCommand)}
 	if name == "_new-local" {
 		c.Category = "Internal runtime"
 		c.Args = arg.Args{stringArg("ACCOUNT", false), stringArg("WORKSPACE", false), stringArg("TITLE", true)}
 		c.Handler = withClient(sessionCommand)
 		return c
 	}
-	if name != "ls" && name != "projects" {
+	if name != "projects" {
 		c.Args = arg.Args{stringArg("SESSION", false)}
 	}
 	switch name {
@@ -362,12 +348,8 @@ func sessionCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 	var result any
 	var err error
 	switch c.Name {
-	case "ls":
-		if c.Parent().Name == "project" {
-			result, err = client.Projects(call, &api.Empty{})
-		} else {
-			result, err = client.List(call, &api.Empty{})
-		}
+	case "ls": // cxz project ls
+		result, err = client.Projects(call, &api.Empty{})
 	case "_new-local":
 		path, e := filepath.Abs(arg.MustGet[string](c, "WORKSPACE"))
 		if e != nil {
