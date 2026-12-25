@@ -1110,6 +1110,13 @@ export const messages = {
     "This project's devcontainer configuration asks for access beyond its container. Start it only if you trust this configuration.",
   "You will be asked again if the configuration changes.":
     "You will be asked again if the configuration changes.",
+  "Host path": "Host path",
+  "Runs on the host": "Runs on the host",
+  "Host's Docker": "Host's Docker",
+  Privileges: "Privileges",
+  "Host namespace": "Host namespace",
+  "Other data": "Other data",
+  "Cannot be judged": "Cannot be judged",
   "Remove container": "Remove container",
   "Stops the project container and all its sessions. The container is kept, so starting it again takes seconds.":
     "Stops the project container and all its sessions. The container is kept, so starting it again takes seconds.",

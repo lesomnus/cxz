@@ -81,6 +81,10 @@ or the capability, and never a command or an environment value:
 | what the image adds to these | the `devcontainer.metadata` label of the image, or of the one a Dockerfile starts from |
 | what cxz cannot judge | an image that neither Docker nor its registry describes, a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
 
+The web marks each with the kind of access it is: a host path, a command on the
+host, the host's Docker, privileges, a namespace, data that is not the project's,
+or what cannot be judged. The command line shows the same list without the marks.
+
 Compose files are judged as Compose resolves them, with `include`, `extends`,
 `.env` and variables. Symbolic links and `..` are followed first. Capabilities
 that Docker gives every container, volumes, published ports and mounts inside the

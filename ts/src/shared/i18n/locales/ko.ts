@@ -1109,6 +1109,13 @@ export const messages = {
     "이 프로젝트의 devcontainer 구성이 컨테이너 밖의 권한을 요청합니다. 이 구성을 신뢰할 때만 시작하세요.",
   "You will be asked again if the configuration changes.":
     "구성이 바뀌면 다시 확인합니다.",
+  "Host path": "호스트 경로",
+  "Runs on the host": "호스트에서 실행",
+  "Host's Docker": "호스트의 Docker",
+  Privileges: "추가 권한",
+  "Host namespace": "호스트 네임스페이스",
+  "Other data": "다른 데이터",
+  "Cannot be judged": "판단할 수 없음",
   "Remove container": "컨테이너 제거",
   "Stops the project container and all its sessions. The container is kept, so starting it again takes seconds.":
     "프로젝트 컨테이너와 모든 세션을 정지합니다. 컨테이너는 남겨 두므로 다시 시작하는 데 몇 초면 됩니다.",

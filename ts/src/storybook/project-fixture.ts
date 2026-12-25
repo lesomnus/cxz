@@ -220,6 +220,15 @@ export function projectFixture(
                 .string("TRUST_REQUIRED")
                 .tag(2, WireType.LengthDelimited)
                 .string("cxz.config")
+                .tag(3, WireType.LengthDelimited)
+                .bytes(
+                  new BinaryWriter()
+                    .tag(1, WireType.LengthDelimited)
+                    .string("classes")
+                    .tag(2, WireType.LengthDelimited)
+                    .string("privilege")
+                    .finish(),
+                )
                 .finish(),
             },
           ];

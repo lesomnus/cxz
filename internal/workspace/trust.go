@@ -215,7 +215,69 @@ func (t *trust) required(config, image bool) error {
 			out = append(out, label+finding(a.at, a.what))
 		}
 	}
-	return &configtrust.Required{Findings: out}
+	classes := make([]configtrust.Class, len(out))
+	for i, line := range out {
+		classes[i] = findingClass(line)
+	}
+	return &configtrust.Required{Findings: out, Classes: classes}
+}
+
+// findingClasses are the classes of what is said, by how it begins. All of it is
+// written in this package.
+var findingClasses = []struct {
+	begins string
+	class  configtrust.Class
+}{
+	{"mounts a host path", configtrust.Path},
+	{"reads a file outside", configtrust.Path},
+	{"builds from a path outside", configtrust.Path},
+	{"writes a file outside", configtrust.Path},
+	{"mounts a path of the node", configtrust.Path},
+	{"runs a command on the host", configtrust.Command},
+	{"runs or reads a file", configtrust.Command},
+	{"host-side initialization command", configtrust.Command},
+	{"gives access to the host's Docker", configtrust.Engine},
+	{"Docker socket", configtrust.Engine},
+	{"asks for a privileged", configtrust.Privilege},
+	{"runs a privileged", configtrust.Privilege},
+	{"privileged container", configtrust.Privilege},
+	{"adds capabilities", configtrust.Privilege},
+	{"SYS_ADMIN", configtrust.Privilege},
+	{"changes the confinement", configtrust.Privilege},
+	{"gives access to a device", configtrust.Privilege},
+	{"gives access to devices", configtrust.Privilege},
+	{"runs in a cgroup", configtrust.Privilege},
+	{"acts in the cluster", configtrust.Privilege},
+	{"shares a namespace", configtrust.Namespace},
+	{"joins the", configtrust.Namespace},
+	{"host network", configtrust.Namespace},
+	{"host PID", configtrust.Namespace},
+	{"uses a network driver", configtrust.Namespace},
+	{"listens on a port of the node", configtrust.Namespace},
+	{"mounts a volume of the cxz installation", configtrust.Data},
+	{"mounts the volumes of another container", configtrust.Data},
+	{"mounts a volume of the namespace", configtrust.Data},
+	{"reads a Secret", configtrust.Data},
+	{"reads a credential", configtrust.Data},
+}
+
+// findingClass is the class of a line that [finding] made.
+func findingClass(line string) configtrust.Class {
+	_, line, _ = strings.Cut(line, "  - ")
+	quoted, err := strconv.QuotedPrefix(line)
+	if err != nil {
+		return configtrust.Unknown
+	}
+	what := strings.TrimPrefix(line[len(quoted):], ": ")
+	for _, v := range findingClasses {
+		if strings.HasPrefix(what, v.begins) {
+			if v.class == configtrust.Path && strings.HasSuffix(what, `/docker.sock"`) {
+				return configtrust.Engine
+			}
+			return v.class
+		}
+	}
+	return configtrust.Unknown
 }
 
 func finding(at, what string) string { return fmt.Sprintf("  - %q: %s", at, what) }
