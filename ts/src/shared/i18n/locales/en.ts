@@ -1245,6 +1245,9 @@ export const messages = {
   "The project container is running.": "The project container is running.",
   "The project container exists and has not been started.":
     "The project container exists and has not been started.",
+  Asleep: "Asleep",
+  "The project was idle and is asleep. Its data is retained. Resuming a session or opening a terminal starts it again.":
+    "The project was idle and is asleep. Its data is retained. Resuming a session or opening a terminal starts it again.",
   "The project container is stopped. Its data is retained.":
     "The project container is stopped. Its data is retained.",
   "This project has no container.": "This project has no container.",

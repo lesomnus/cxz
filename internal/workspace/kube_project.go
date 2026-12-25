@@ -89,6 +89,9 @@ func decodeKubeProject(data []byte) (*KubeProject, error) {
 	if err := notAFile(k.Image); err != nil {
 		return nil, err
 	}
+	if _, err := parseIdleStop(k.IdleStop); err != nil {
+		return nil, err
+	}
 	return k, validResources(k.Requests, k.Limits)
 }
 

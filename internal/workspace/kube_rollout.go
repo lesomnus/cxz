@@ -147,6 +147,7 @@ func (m *Manager) kubeRollout(ctx context.Context, p *Project) (bool, error) {
 			fmt.Fprintf(os.Stderr, "runtime rollout: resume session %s: %v\n", id, err)
 		}
 	}
+	m.woken()
 	return true, nil
 }
 
@@ -184,6 +185,8 @@ func (m *Manager) kubeReplaceOutdated(ctx context.Context, p *Project) (map[stri
 		return nil, err
 	}
 	if err = m.kubeUp(ctx, p); err != nil {
+		// It was idle, and now it is down: using it tries again.
+		p.Asleep = &KubeSleep{Since: time.Now().UnixMilli(), Sessions: h.Sessions}
 		p.Error = err.Error()
 		_ = m.save(context.WithoutCancel(ctx), p)
 		return nil, err

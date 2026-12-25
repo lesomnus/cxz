@@ -106,6 +106,9 @@ func (m *Manager) CreateSession(ctx context.Context, r *api.CreateRequest) (*api
 	if err != nil {
 		return nil, err
 	}
+	if err = m.kubeWake(ctx, p); err != nil {
+		return nil, err
+	}
 	lock := m.projectLock(p.ID)
 	lock.Lock()
 	defer lock.Unlock()

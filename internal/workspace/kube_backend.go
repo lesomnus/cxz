@@ -54,6 +54,9 @@ type KubeSettings struct {
 	// older manager's: "idle" replaces it once its sessions are idle, "manual"
 	// only reports it. See kube_rollout.go.
 	RuntimeRollout string `json:"runtime_rollout,omitempty"`
+	// IdleStop is how long a project may do nothing before its pod is deleted
+	// until it is needed again; empty or "never" keeps it. See kube_idle.go.
+	IdleStop string `json:"idle_stop,omitempty"`
 	// PodTemplates name PodTemplates in the namespace merged into every
 	// project's pod, in order: a credential, a node selector. See
 	// kube_podtemplate.go.
@@ -73,6 +76,8 @@ type KubeProject struct {
 	// names and the project does not is gone. Absent or empty inherits it.
 	Requests map[string]string `json:"requests,omitempty"`
 	Limits   map[string]string `json:"limits,omitempty"`
+	// IdleStop replaces the installation's.
+	IdleStop string `json:"idle_stop,omitempty"`
 	// PodTemplates follow the installation's; PodTemplate, a PodTemplate's
 	// template inline, is merged last.
 	PodTemplates []string       `json:"pod_templates,omitempty"`
@@ -90,6 +95,9 @@ func loadKubeSettings() (KubeSettings, error) {
 		return s, fmt.Errorf("CXZ_KUBERNETES ready_timeout: %w", err)
 	}
 	if err := validResources(s.Requests, s.Limits); err != nil {
+		return s, fmt.Errorf("CXZ_KUBERNETES %w", err)
+	}
+	if _, err := parseIdleStop(s.IdleStop); err != nil {
 		return s, fmt.Errorf("CXZ_KUBERNETES %w", err)
 	}
 	switch s.RuntimeRollout {
@@ -621,14 +629,13 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 			"enableServiceLinks":            false,
 			"initContainers": []any{
 				map[string]any{
+					"name": "tools", "image": m.kubeSettings.ToolsImage, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
+					"command":                  []string{"cxz", "_kube-prepare", "--copy-self", "/mnt/tools", "--copy", "/usr/local/bin/buildctl"},
+					"volumeMounts":             []any{map[string]any{"name": "project", "subPath": "tools", "mountPath": "/mnt/tools"}},
 					"terminationMessagePolicy": "FallbackToLogsOnError",
-					"name":                     "tools", "image": m.kubeSettings.ToolsImage, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
-					"command":      []string{"cxz", "_kube-prepare", "--copy-self", "/mnt/tools", "--copy", "/usr/local/bin/buildctl"},
-					"volumeMounts": []any{map[string]any{"name": "project", "subPath": "tools", "mountPath": "/mnt/tools"}},
 				},
 				map[string]any{
-					"terminationMessagePolicy": "FallbackToLogsOnError",
-					"name":                     "prepare", "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
+					"name": "prepare", "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
 					"command":         prepare,
 					"securityContext": map[string]any{"runAsUser": 0},
 					"volumeMounts": []any{
@@ -637,19 +644,20 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 						map[string]any{"name": "project", "subPath": "workspace", "mountPath": "/mnt/workspace"},
 						map[string]any{"name": "runtime", "mountPath": "/cxz/runtime", "readOnly": true},
 					},
+					"terminationMessagePolicy": "FallbackToLogsOnError",
 				},
 			},
 			"containers": []any{map[string]any{
+				"name": kube.RuntimeContainer, "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
+				"command":                  command,
+				"workingDir":               spec.Workspace,
 				"terminationMessagePolicy": "FallbackToLogsOnError",
-				"name":                     kube.RuntimeContainer, "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
-				"command":         command,
-				"workingDir":      spec.Workspace,
-				"env":             env,
-				"ports":           []any{map[string]any{"name": "runtime", "containerPort": projectspec.Port}},
-				"readinessProbe":  map[string]any{"tcpSocket": map[string]any{"port": projectspec.Port}, "periodSeconds": 2, "failureThreshold": 3},
-				"securityContext": map[string]any{"runAsUser": 0},
-				"resources":       resources,
-				"volumeMounts":    mounts,
+				"env":                      env,
+				"ports":                    []any{map[string]any{"name": "runtime", "containerPort": projectspec.Port}},
+				"readinessProbe":           map[string]any{"tcpSocket": map[string]any{"port": projectspec.Port}, "periodSeconds": 2, "failureThreshold": 3},
+				"securityContext":          map[string]any{"runAsUser": 0},
+				"resources":                resources,
+				"volumeMounts":             mounts,
 			}},
 			"volumes":          volumes,
 			"imagePullSecrets": pullSecrets,
@@ -781,6 +789,9 @@ func (m *Manager) kubeAddress(ctx context.Context, p *Project) (string, error) {
 		return "", err
 	}
 	stopped := &Precondition{Message: "project is stopped; run cxz project start"}
+	if p.Asleep != nil {
+		stopped.Message = "project is asleep because it was idle; it starts again when you resume a session or start the project"
+	}
 	if pod == nil {
 		return "", &runtimeAbsentError{stopped}
 	}
@@ -863,7 +874,11 @@ func (m *Manager) kubeProjects(ctx context.Context, all []*Project) (*api.Projec
 				state = "absent"
 			}
 		}
-		out.Projects = append(out.Projects, &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, ContainerName: name, State: state, Error: p.Error, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, ProvisionState: p.Job.State, ProvisionStep: p.Job.Step, ProvisionAttempt: p.Job.Attempt, RuntimeOutdated: outdated})
+		step := p.Job.Step
+		if p.Asleep != nil && state == "stopped" && p.Job.State != "running" {
+			step = stepAsleep
+		}
+		out.Projects = append(out.Projects, &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, ContainerName: name, State: state, Error: p.Error, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, ProvisionState: p.Job.State, ProvisionStep: step, ProvisionAttempt: p.Job.Attempt, RuntimeOutdated: outdated})
 	}
 	return out, nil
 }
@@ -925,11 +940,16 @@ func (m *Manager) kubeStartPod(ctx context.Context, p *Project, r *api.ProjectRe
 	// creating a session prepares it again under the same lock, so it is not
 	// worth making the start wait.
 	go m.kubePrepareAgent(p.ID, agent)
+	asleep := p.Asleep
+	p.Asleep = nil
 	p.Error = ""
 	p.Job.State, p.Job.Step = "complete", "ready"
 	p.Job.UpdatedAt = time.Now().UnixMilli()
 	if err := m.save(ctx, p); err != nil {
 		return nil, err
+	}
+	if asleep != nil {
+		m.kubeResume(ctx, p, asleep.Sessions)
 	}
 	return &api.Receipt{ClientId: r.ClientId, Status: "started"}, nil
 }

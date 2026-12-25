@@ -60,6 +60,10 @@ func (m *Manager) OpenTerminal(ctx context.Context, project string, columns, row
 		if err = transport.LocalOnly(ctx, "container terminal"); err != nil {
 			return nil, err
 		}
+		// Opening a terminal is asking for the project.
+		if err = m.kubeWake(ctx, p); err != nil {
+			return nil, err
+		}
 		check, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		if _, err = m.kubeAddress(check, p); err != nil {

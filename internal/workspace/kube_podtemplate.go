@@ -18,7 +18,7 @@ import (
 
 // runtimeContainer is the project's own container in cxz's pod, and the name
 // a template uses to add to it.
-const runtimeContainer = "runtime"
+const runtimeContainer = kube.RuntimeContainer
 
 // mergeKeys are the lists merged item by item, by this field, as kubectl's
 // strategic merge does. Any other list is replaced, except appendLists.
