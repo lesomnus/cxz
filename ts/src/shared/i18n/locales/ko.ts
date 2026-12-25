@@ -1153,6 +1153,70 @@ export const messages = {
   Override: "오버라이드",
   "Edited on the host": "호스트에서 편집",
   Set: "설정됨",
+  "Allow and save": "허용하고 저장",
+  "Between 1 and 3660 days, and between 1 and 1024 MiB.":
+    "1~3660일, 1~1024 MiB 사이여야 합니다.",
+  "Built-in": "내장",
+  "Check projects": "프로젝트 확인",
+  "Days to keep": "보존 일수",
+  "Delete and use the built-in": "삭제하고 내장 템플릿 사용",
+  "Devcontainer defaults": "Devcontainer 기본값",
+  "Edit Compose override": "Compose override 편집",
+  "Edit template": "템플릿 편집",
+  "Edit usage collection": "사용량 수집 편집",
+  "Edits telemetry.retention_days and telemetry.queue_mib.":
+    "telemetry.retention_days와 telemetry.queue_mib를 편집합니다.",
+  "Edits the shared Compose override. The template is the devcontainer directory beside settings.jsonc.":
+    "공유 Compose override를 편집합니다. 템플릿은 settings.jsonc 옆의 devcontainer 디렉터리입니다.",
+  "Has a devcontainer of its own": "자체 devcontainer 있음",
+  "In the Manager": "Manager에 적용됨",
+  "Kept for": "보존 기간",
+  "Needs to be recreated": "재생성 필요",
+  "No container, or none to compare": "컨테이너가 없거나 비교할 수 없음",
+  "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
+    "아직 적용되지 않았습니다. 이 설정은 호스트에서 Manager를 다시 설치해야 적용됩니다:",
+  "Not known: its Manager is older, or its files cannot be read.":
+    "알 수 없음: Manager가 오래되었거나 파일을 읽을 수 없습니다.",
+  "Once applied, usage older than this is permanently removed.":
+    "적용되면 이보다 오래된 사용량 기록이 영구히 삭제됩니다.",
+  "Project containers": "프로젝트 컨테이너",
+  "Queue on disk": "디스크 큐",
+  "Queue on disk (MiB)": "디스크 큐(MiB)",
+  "Replaces the Manager with the same image. Run it when no work is in progress.":
+    "같은 이미지로 Manager를 교체합니다. 진행 중인 작업이 없을 때 실행하세요.",
+  "Running containers stay as they are. A container takes this when it is created or recreated.":
+    "실행 중인 컨테이너는 그대로입니다. 컨테이너를 만들거나 재생성할 때 적용됩니다.",
+  "Saved on the host, and not applied yet.":
+    "호스트에 저장했으며, 아직 적용되지 않았습니다.",
+  "Saved on the host, but not given to the Manager. {error}":
+    "호스트에 저장했지만 Manager에 전달하지 못했습니다. {error}",
+  "Saved on the host.": "호스트에 저장했습니다.",
+  "Saved. Containers take it when they are created or recreated.":
+    "저장했습니다. 컨테이너를 만들거나 재생성할 때 적용됩니다.",
+  "The Manager has these settings, and ClickHouse or the Collector does not follow them yet. The Manager keeps trying.":
+    "Manager에는 이 설정이 있지만 ClickHouse나 Collector에는 아직 반영되지 않았습니다. Manager가 계속 시도합니다.",
+  "The files of this installation's own template are deleted from the host. Running containers stay as they are.":
+    "이 설치의 자체 템플릿 파일이 호스트에서 삭제됩니다. 실행 중인 컨테이너는 그대로입니다.",
+  "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.":
+    "사용량 화면에 쓰이는 토큰 수와 비용으로, 이 설치 안에 보관됩니다. 수집은 항상 켜져 있습니다.",
+  "This gives the container of every project that uses it access to the host, and projects are not asked about it again:":
+    "이 변경은 이를 사용하는 모든 프로젝트의 컨테이너에 호스트 접근 권한을 주며, 프로젝트별로 다시 묻지 않습니다:",
+  "This installation's own": "이 설치의 자체 템플릿",
+  "This is a copy of the built-in template. Saving it makes it this installation's own.":
+    "내장 템플릿의 사본입니다. 저장하면 이 설치의 자체 템플릿이 됩니다.",
+  "Up to date": "최신",
+  "Usage collection": "사용량 수집",
+  "Use the built-in template": "내장 템플릿 사용",
+  "Uses the default template": "기본 템플릿 사용",
+  "What every project's container gets: the Compose override is merged into each, and the template makes those of projects without a devcontainer of their own.":
+    "모든 프로젝트의 컨테이너에 적용되는 것입니다. Compose override는 각 컨테이너에 병합되고, 자체 devcontainer가 없는 프로젝트의 컨테이너는 템플릿으로 만듭니다.",
+  "Which projects use the default template, and whose container was made with files that have changed since. Recreate those from the project's page: it ends what runs in them.":
+    "기본 템플릿을 사용하는 프로젝트와, 컨테이너를 만든 뒤 파일이 바뀐 프로젝트를 보여 줍니다. 프로젝트 페이지에서 재생성하세요. 재생성하면 컨테이너 안에서 실행 중인 작업이 끝납니다.",
+  "settings.jsonc has telemetry.enabled off. It no longer has an effect.":
+    "settings.jsonc에서 telemetry.enabled가 꺼져 있지만 더 이상 효과가 없습니다.",
+  "{count} days": "{count}일",
+  "{name} is edited on the host: {reason}":
+    "{name}은(는) 호스트에서 편집합니다: {reason}",
   "Edit engine settings": "엔진 설정 편집",
   "Apply to the engine": "엔진에 적용",
   "Saved on the host. The engine is unchanged yet.":

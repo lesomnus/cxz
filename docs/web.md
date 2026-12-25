@@ -866,9 +866,8 @@ the workspace's root, type the path relative to the workspace. A chosen file
 cannot be cleared again: the manager reads an empty choice as "keep the current
 one". The files themselves are edited in the workspace.
 
-The page does not say which projects use the default template or need to be
-recreated. The manager records a digest of the configuration a container was
-built from, but no RPC reports it.
+[Settings → Installation](web-settings.md#project-containers) says which projects
+use the default template and which need to be recreated.
 
 A Kubernetes project has [settings](kubernetes.md#devcontainer-settings) instead
 of a file. They are set when the project is added and no RPC changes or returns
@@ -898,7 +897,7 @@ them, so the page offers neither action.
 | MCP servers | [Registrations](#managing-mcp-servers) with write-only secrets, defaults, per-project activation; connection state, logs and reconnect of each session |
 | Skills | The Manager's [skill library](#managing-skills): add, edit files, default, per-project activation and removal |
 | Settings | Browser-local JSON document, language/theme, editor fonts/indentation/palette, terminal behavior, voice input and sounds |
-| Installation | [Version, channel and pin](web-settings.md#installation) (read-only, with the host commands); shared Docker engine status, start, stop and build-cache cleanup |
+| Installation | [Version, channel and pin](web-settings.md#installation) (read-only, with the host commands); shared Docker engine status, start, stop and build-cache cleanup; [host settings](web-settings.md#host-settings) where the host allows it |
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |

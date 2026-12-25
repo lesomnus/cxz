@@ -279,9 +279,17 @@ hub asks, and takes the hub's word for who. Changes, and refused attempts, are
 logged by the gateway with who asked, from which address, and what; contents are
 not logged.
 
-The [installation file editor](web-settings.md#installation-files) and the
-Docker engine's start, stop and cleanup are older than this setting and do not
-depend on it. Saving files with the editor is logged the same way.
+The shared Compose override and the default template decide what every project's
+container may do on the host, and a start does not ask about them. So whoever
+[saves them here](web-settings.md#devcontainer-defaults) is shown what they newly
+reach and has to agree, which the log counts. That is a guard against a mistake,
+not against a stolen session: that one can agree too. What would make the host
+itself disclose something is refused in any case: a file or a variable of its
+environment that Compose would read, and a command that the template runs outside
+a container.
+
+The Docker engine's start, stop and cleanup are older than this setting and do not
+depend on it.
 Starting the engine uses the settings its host has saved: a gateway
 [refuses others](#what-a-browser-or-an-access-token-cannot-set) whether this is on
 or not.

@@ -105,6 +105,11 @@ authentication store, search index, or memory library.
   host are edited there.
 - **Automatic updates**: their state and channel, paused and resumed. Choosing a
   version or a channel, and applying an update, stay on the host.
+- **Devcontainer defaults**: edit the shared Compose override and the default
+  template, agreeing to what they newly reach on the host, and see which projects
+  use the template or need to be recreated.
+- **Usage collection**: see and save how long usage is kept and how large its
+  queue may get, apart from what is in force. Applying it stays on the host.
 
 ## Composer support
 

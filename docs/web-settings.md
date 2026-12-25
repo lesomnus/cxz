@@ -2,29 +2,25 @@
 
 ## Installation files
 
-In **Settings → Connections**, the active connection's row menu opens its shared
-Compose override or default devcontainer template in the same Monaco editor used
-for workspace previews. The connection address is displayed in the editor.
-These values live on the installation host.
+In **Settings → Connections**, the active connection's row menu shows its shared
+Compose override and default devcontainer template, read-only, with the
+connection's address. These files live on the installation's host.
 
-`cxz web serve` edits the host's files directly. For a containerized gateway,
+They are not changed from a browser. They set the mounts and privileges of the
+projects' containers, so whoever writes them has the host, and a gateway refuses
+to pass such a change on from a session or an access token; see
+[what a browser cannot set](security.md#what-a-browser-or-an-access-token-cannot-set).
+On the host, run `cxz edit docker-compose`, or edit the `devcontainer` directory
+beside `settings.jsonc`. See [Compose override and default templates](docker.md)
+for scope and application.
+
+`cxz web serve` reads the host's files directly. For a containerized gateway,
 refresh it with `cxz web up` after updating cxz, then run
-`cxz web config-editor` on the same host with the same cxz state directory. It
-serves the [host settings](#host-settings) as well. Keep
-that process running while using the editor. The gateway connects to its private
+`cxz web config-editor` on the same host with the same cxz state directory, and
+keep that process running to see the files. The gateway connects to its private
 Unix socket and uses the existing browser sign-in. Use the host user who owns the
-configuration files. Host configuration editing is unavailable in the WASM sandbox.
+configuration files. The files are unavailable in the WASM sandbox.
 
-The draft lives in the editor until **Apply changes**. Compose preserves its
-original YAML and resolves includes relative to the configured host file. The
-template editor supports adding and removing files and setting executable bits.
-Apply verifies draft size, current source revision, and configuration validity
-before replacing the source. The template is replaced as one directory on Linux
-filesystems that support directory exchange.
-
-If the host save succeeds but Manager publication fails, the editor displays the
-partial result and offers Retry. Saving does not recreate running containers.
-See [Compose override and default templates](docker.md) for scope and application.
 What a project's container was built with is on its
 [project page](web.md#a-projects-devcontainer-configuration).
 
@@ -65,7 +61,9 @@ installation's host, and whether the gateway reaches that host. Changing them is
 off by default; [turning it on](web.md#changing-the-host-from-a-browser) is done
 on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
-is named as such, with what to run.
+is named as such, with what to run. A containerized gateway reaches the host
+through `cxz web config-editor`, as for the [installation files](#installation-files):
+it has to be running there, and serves both.
 
 #### Files for agents
 
@@ -181,6 +179,53 @@ look at it: what `cxz self-update status --server` says.
   no button.
 - The channel, a pin and applying an update stay with
   [the host's commands](updates.md).
+
+#### Usage collection
+
+How the [usage analytics](managed-telemetry.md) of this installation are kept:
+for how many days, and how large the queue on disk may get. Collection itself is
+always on; a `telemetry.enabled` that says otherwise is named as having no effect.
+
+- The page tells apart what `settings.jsonc` has, what the Manager was installed
+  with, and what ClickHouse and the Collector run with. The latter two follow the
+  Manager by themselves, and the page says so while they do not yet.
+- With changes allowed, **Edit usage collection** saves both in `settings.jsonc`.
+  That applies nothing: the page shows `cxz install --recreate` with this
+  installation's root and image, to run on the host when no work is in progress.
+- A shorter period permanently removes older usage once it is applied.
+
+#### Devcontainer defaults
+
+The shared Compose override and the default template, which every project's
+container is made from; see [Docker](docker.md). With changes allowed they are
+edited here, or from the active connection's row menu in **Settings →
+Connections**.
+
+- A save checks the files, and that they are still those that were opened, before
+  it replaces them. Compose keeps its comments, and includes are resolved from
+  where the file is on the host. The template is replaced as one directory.
+  Running containers stay as they are.
+- What the files newly give containers of the host, such as a mount or
+  privileges, is listed, and saved only once you agree. It is what
+  [the trust check](security.md#what-the-trust-check-sees) looks for in a
+  project's own files. Projects are not asked about these.
+- What the host itself would read or run is not added here: another file by
+  `include` or `extends`, a variable of the host's environment, and a template
+  with an `initializeCommand`. What the override already has of the first two
+  stays. Add them on the host.
+- If the Manager could not be given a saved file, the page says so and **Retry**
+  sends it again.
+- **Use the built-in template** deletes the installation's own.
+
+### Project containers
+
+**Check projects** asks for each project whether it uses the default template or a
+devcontainer of its own, and whether its container was made with files that have
+changed since: its own, the Compose override or the template. Such a project keeps
+running with the old ones until its container is
+[recreated](web.md#a-projects-devcontainer-configuration), which ends what runs in
+it. It needs neither `host_changes` nor the host helper. An older Manager reports
+neither, and the page says that it is not known.
 
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.

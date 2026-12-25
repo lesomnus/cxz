@@ -24,6 +24,10 @@ test("installation files edit in Monaco and apply only to the active host", asyn
       ]),
     ),
   );
+  // A host that takes changes has another editor: host-devcontainer.spec.ts.
+  await page.route("**/host/", (route) =>
+    route.fulfill({ json: { changes: false, host: "ready", topics: [] } }),
+  );
   await page.goto("/setting/connection");
   const table = page.getByRole("table", { name: "Connections" });
   const row = table.getByRole("row").filter({

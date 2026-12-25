@@ -1154,6 +1154,70 @@ export const messages = {
   Override: "Override",
   "Edited on the host": "Edited on the host",
   Set: "Set",
+  "Allow and save": "Allow and save",
+  "Between 1 and 3660 days, and between 1 and 1024 MiB.":
+    "Between 1 and 3660 days, and between 1 and 1024 MiB.",
+  "Built-in": "Built-in",
+  "Check projects": "Check projects",
+  "Days to keep": "Days to keep",
+  "Delete and use the built-in": "Delete and use the built-in",
+  "Devcontainer defaults": "Devcontainer defaults",
+  "Edit Compose override": "Edit Compose override",
+  "Edit template": "Edit template",
+  "Edit usage collection": "Edit usage collection",
+  "Edits telemetry.retention_days and telemetry.queue_mib.":
+    "Edits telemetry.retention_days and telemetry.queue_mib.",
+  "Edits the shared Compose override. The template is the devcontainer directory beside settings.jsonc.":
+    "Edits the shared Compose override. The template is the devcontainer directory beside settings.jsonc.",
+  "Has a devcontainer of its own": "Has a devcontainer of its own",
+  "In the Manager": "In the Manager",
+  "Kept for": "Kept for",
+  "Needs to be recreated": "Needs to be recreated",
+  "No container, or none to compare": "No container, or none to compare",
+  "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
+    "Not applied yet. These settings take effect when the Manager is installed again, on the host:",
+  "Not known: its Manager is older, or its files cannot be read.":
+    "Not known: its Manager is older, or its files cannot be read.",
+  "Once applied, usage older than this is permanently removed.":
+    "Once applied, usage older than this is permanently removed.",
+  "Project containers": "Project containers",
+  "Queue on disk": "Queue on disk",
+  "Queue on disk (MiB)": "Queue on disk (MiB)",
+  "Replaces the Manager with the same image. Run it when no work is in progress.":
+    "Replaces the Manager with the same image. Run it when no work is in progress.",
+  "Running containers stay as they are. A container takes this when it is created or recreated.":
+    "Running containers stay as they are. A container takes this when it is created or recreated.",
+  "Saved on the host, and not applied yet.":
+    "Saved on the host, and not applied yet.",
+  "Saved on the host, but not given to the Manager. {error}":
+    "Saved on the host, but not given to the Manager. {error}",
+  "Saved on the host.": "Saved on the host.",
+  "Saved. Containers take it when they are created or recreated.":
+    "Saved. Containers take it when they are created or recreated.",
+  "The Manager has these settings, and ClickHouse or the Collector does not follow them yet. The Manager keeps trying.":
+    "The Manager has these settings, and ClickHouse or the Collector does not follow them yet. The Manager keeps trying.",
+  "The files of this installation's own template are deleted from the host. Running containers stay as they are.":
+    "The files of this installation's own template are deleted from the host. Running containers stay as they are.",
+  "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.":
+    "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.",
+  "This gives the container of every project that uses it access to the host, and projects are not asked about it again:":
+    "This gives the container of every project that uses it access to the host, and projects are not asked about it again:",
+  "This installation's own": "This installation's own",
+  "This is a copy of the built-in template. Saving it makes it this installation's own.":
+    "This is a copy of the built-in template. Saving it makes it this installation's own.",
+  "Up to date": "Up to date",
+  "Usage collection": "Usage collection",
+  "Use the built-in template": "Use the built-in template",
+  "Uses the default template": "Uses the default template",
+  "What every project's container gets: the Compose override is merged into each, and the template makes those of projects without a devcontainer of their own.":
+    "What every project's container gets: the Compose override is merged into each, and the template makes those of projects without a devcontainer of their own.",
+  "Which projects use the default template, and whose container was made with files that have changed since. Recreate those from the project's page: it ends what runs in them.":
+    "Which projects use the default template, and whose container was made with files that have changed since. Recreate those from the project's page: it ends what runs in them.",
+  "settings.jsonc has telemetry.enabled off. It no longer has an effect.":
+    "settings.jsonc has telemetry.enabled off. It no longer has an effect.",
+  "{count} days": "{count} days",
+  "{name} is edited on the host: {reason}":
+    "{name} is edited on the host: {reason}",
   "Edit engine settings": "Edit engine settings",
   "Apply to the engine": "Apply to the engine",
   "Saved on the host. The engine is unchanged yet.":

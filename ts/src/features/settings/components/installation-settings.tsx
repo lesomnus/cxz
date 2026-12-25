@@ -12,13 +12,16 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { ask, engineControls, pruneSummary } from "../installation";
 import { HostAccessSection } from "./host-access";
 import { HostCommands } from "./host-commands";
+import { HostDevcontainer } from "./host-devcontainer";
 import { HostShare } from "./host-share";
 import { HostGateway } from "./host-gateway";
 import { HostRelay } from "./host-relay";
 import { HostInstall } from "./host-install";
 import { HostGit } from "./host-git";
 import { HostEngine } from "./host-engine";
+import { HostTelemetry } from "./host-telemetry";
 import { HostUpdates } from "./host-updates";
+import { ProjectStandings } from "./project-standings";
 import styles from "./installation-settings.module.css";
 
 // As long as `cxz docker up` waits; a first start pulls the engine's image.
@@ -153,6 +156,9 @@ export function InstallationSettings({ c }: { c: Connection }) {
           <HostGit c={c} access={host.data} />
           <HostEngine c={c} access={host.data} />
           <HostUpdates c={c} access={host.data} />
+          <HostTelemetry c={c} access={host.data} />
+          <HostDevcontainer c={c} access={host.data} />
+          {build && !kubernetes && <ProjectStandings c={c} />}
         </SectionGroup>
       )}
     </section>

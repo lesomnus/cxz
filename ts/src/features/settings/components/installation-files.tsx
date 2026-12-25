@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@lesomnus/nox";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { hostAccess } from "#src/shared/api/host.ts";
 import { gatewayFetch } from "#src/shared/api/refusals.ts";
 import { fileBytes, openFile } from "#src/shared/editor/file-draft.ts";
 import {
@@ -21,6 +22,7 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import styles from "#src/shared/editor/file-set-editor.module.css";
 import tableStyles from "#src/shared/components/resource-table.module.css";
+import { DevcontainerEditor, editsDevcontainer } from "./host-devcontainer";
 
 type Kind = "compose" | "template";
 type WireFile = { data: string | null; executable?: boolean };
@@ -80,8 +82,22 @@ export function InstallationFileMenu({
   active: boolean;
 }) {
   const [kind, setKind] = useState<Kind>();
+  const [editing, setEditing] = useState<Kind>();
+  // Without a host that takes changes the files are only shown.
+  const open = (kind: Kind) =>
+    hostAccess(c).then(
+      (access) => (editsDevcontainer(access) ? setEditing : setKind)(kind),
+      () => setKind(kind),
+    );
   return (
     <>
+      {editing && (
+        <DevcontainerEditor
+          c={c}
+          kind={editing}
+          close={() => setEditing(undefined)}
+        />
+      )}
       <ActionMenu
         label={t("Controls for {name}", { name })}
         triggerClassName={tableStyles.rowActionTrigger}
@@ -101,7 +117,7 @@ export function InstallationFileMenu({
                   aria-hidden="true"
                 />
               ),
-              run: () => setKind(kind),
+              run: () => void open(kind),
             })),
           },
         ]}

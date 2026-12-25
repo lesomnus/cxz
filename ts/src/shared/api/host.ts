@@ -15,6 +15,8 @@ export class HostError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** What a person has to agree to before asking again. */
+    readonly findings?: string[],
   ) {
     super(message);
   }
@@ -74,8 +76,12 @@ async function answer<T>({
   json,
 }: Awaited<ReturnType<typeof send>>): Promise<T> {
   if (response.ok && json) return response.json();
-  const text = json
-    ? ((await response.json()) as { message?: string }).message
-    : (await response.text()).trim();
-  throw new HostError(text || `HTTP ${response.status}`, response.status);
+  const refusal: { message?: string; findings?: string[] } = json
+    ? await response.json()
+    : { message: (await response.text()).trim() };
+  throw new HostError(
+    refusal.message || `HTTP ${response.status}`,
+    response.status,
+    refusal.findings,
+  );
 }
