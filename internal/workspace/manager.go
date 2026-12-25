@@ -464,7 +464,7 @@ func (m *Manager) ask(ctx context.Context, p *Project, r *api.ProjectRequest) (a
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return answer{}, err
 	}
-	dir, err := os.MkdirTemp(dir, ".ask-")
+	dir, err := os.MkdirTemp(dir, askPrefix)
 	if err != nil {
 		return answer{}, err
 	}

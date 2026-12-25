@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/devcontainerrender"
-	"github.com/lesomnus/cxz/internal/dockerx"
 )
 
 // Rendering reports the devcontainer a project actually runs under: the
@@ -80,12 +80,18 @@ func (m *Manager) renderProjectDevcontainer(ctx context.Context, p *Project) (*a
 	// The project's own file is read during provisioning and never written, so
 	// there is nothing on disk that records which one was read. Discovery is
 	// repeated here, and labelled as a repeat rather than as a record.
-	if source, err := configurationPath(p); err == nil && source != "" {
-		if b, err := os.ReadFile(source); err == nil {
+	var notes []string
+	source, err := configurationPath(p)
+	if err == nil && source != "" {
+		b, err = readProjectFile(p.Workspace, source)
+		if err == nil {
 			if err = add("source/"+filepath.Base(source), source, "the project's own configuration, as discovery finds it now", b); err != nil {
 				return out, err
 			}
 		}
+	}
+	if isOutside(err) {
+		notes = append(notes, "Not shown: "+err.Error()+".")
 	}
 	var files []string
 	switch v := cfg["dockerComposeFile"].(type) {
@@ -99,7 +105,7 @@ func (m *Manager) renderProjectDevcontainer(ctx context.Context, p *Project) (*a
 		}
 	}
 	if len(files) == 0 {
-		out.Note = "This devcontainer is image or Dockerfile based, so there are no Compose files to merge. A shared Compose override, if any, was translated into the mounts and environment above."
+		out.Note = strings.Join(append(notes, "This devcontainer is image or Dockerfile based, so there are no Compose files to merge. A shared Compose override, if any, was translated into the mounts and environment above."), " ")
 		return out, nil
 	}
 	for i, file := range files {
@@ -110,7 +116,15 @@ func (m *Manager) renderProjectDevcontainer(ctx context.Context, p *Project) (*a
 		case filepath.Join(dir, "compose.json"):
 			role = "cxz's own Compose override: the project's labels, network and state volumes. Merged last, so it wins"
 		}
-		b, err := os.ReadFile(file)
+		read := os.ReadFile
+		if !m.madeFor(p, file) {
+			read = func(name string) ([]byte, error) { return readProjectFile(p.Workspace, name) }
+		}
+		b, err := read(file)
+		if isOutside(err) {
+			notes = append(notes, "Not shown: "+err.Error()+".")
+			continue
+		}
 		if err != nil {
 			return out, err
 		}
@@ -123,22 +137,9 @@ func (m *Manager) renderProjectDevcontainer(ctx context.Context, p *Project) (*a
 	// A manager without one should still report the files it has.
 	resolved, err := m.resolvedCompose(ctx, p, files)
 	if err != nil {
-		out.Note = "The merged result is unavailable: " + err.Error()
+		out.Note = strings.Join(append(notes, "The merged result is unavailable: "+err.Error()), " ")
 		return out, nil
 	}
+	out.Note = strings.Join(notes, " ")
 	return out, add(devcontainerrender.ResolvedCompose, "docker compose config", "the merge of the files above, as Compose resolves it: the values that actually take effect", resolved)
-}
-
-// resolvedCompose merges exactly the file list the devcontainer CLI is given,
-// under the project name cxz pins, so a volume's prefix in the result is the
-// prefix the project really gets.
-func (m *Manager) resolvedCompose(ctx context.Context, p *Project, files []string) ([]byte, error) {
-	if len(m.Owner) < 12 {
-		return nil, fmt.Errorf("invalid manager owner")
-	}
-	args := []string{"compose", "--project-name", "cxz-" + m.Owner[:12] + "-" + p.storageID()}
-	for _, file := range files {
-		args = append(args, "-f", file)
-	}
-	return dockerx.Run(ctx, append(args, "config")...)
 }

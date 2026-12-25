@@ -107,6 +107,20 @@ What it does **not** see:
   `${localEnv:…}` or a Compose variable puts into the container from the manager's
   environment.
 
+The question is put before a start is accepted: a caller who has not said yes
+starts nothing, and does not wait for a start that someone else said yes to.
+
+### Files a project names
+
+The manager reads the files a project names, and it can read more than whoever
+wrote the names. A project's configuration therefore has to be in its workspace,
+wherever its path and symbolic links lead: adding or starting a project with
+another is refused. `cxz devcontainer render` and the web give out only files of
+the workspace and what cxz made itself, and say what they leave out. The merged
+Compose result is left out if any of its `include`, `extends`, `env_file`,
+`label_file` or `.env` leads elsewhere, or is named by a variable or a remote
+address. Such a project can still be started, once it is trusted.
+
 ### Reaching the manager from another machine
 
 Three links, and what each one proves:

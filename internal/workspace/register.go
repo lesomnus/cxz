@@ -62,6 +62,11 @@ func (m *Manager) Register(ctx context.Context, path, config string) (*api.Proje
 	if err != nil {
 		return nil, err
 	}
+	if config != "" {
+		if _, err = configurationPath(&Project{Workspace: path, Config: config}); err != nil {
+			return nil, err
+		}
+	}
 	lock := m.projectLock(path)
 	lock.Lock()
 	defer lock.Unlock()

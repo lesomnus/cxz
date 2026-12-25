@@ -68,7 +68,11 @@ func (m *Manager) prepareComposeOverride(ctx context.Context, p *Project, t *tru
 	if !filepath.IsAbs(file) {
 		file = filepath.Join(p.Workspace, file)
 	}
-	b, err := os.ReadFile(file)
+	read := os.ReadFile
+	if within(p.Workspace, filepath.Clean(file)) {
+		read = func(name string) ([]byte, error) { return readProjectFile(p.Workspace, name) }
+	}
+	b, err := read(file)
 	if err != nil {
 		return out, err
 	}
@@ -131,6 +135,15 @@ func (m *Manager) prepareComposeOverride(ctx context.Context, p *Project, t *tru
 	args = append(args, "-f", path, "config", "--format", "json")
 	merged, err := dockerx.Run(ctx, args...)
 	if err != nil {
+		// Compose quotes what it cannot parse. Say what it says of the
+		// project's own files, and nothing of others.
+		made := []string{}
+		for _, f := range append(files, path) {
+			made = append(made, f.(string))
+		}
+		if _, err = m.resolvedCompose(ctx, p, made); err == nil {
+			err = fmt.Errorf("docker compose config failed")
+		}
 		return out, fmt.Errorf("devcontainer.compose preflight: %w", err)
 	}
 	var resolved map[string]any
