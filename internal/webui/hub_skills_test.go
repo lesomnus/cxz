@@ -301,9 +301,9 @@ func newSkillsHub(t *testing.T) skillsHub {
 // compareOften goes before the hub is started, so that it is undone after the
 // hub has stopped.
 func compareOften(t *testing.T) {
-	interval, retry := skillInterval, skillRetry
-	skillInterval, skillRetry = 50*time.Millisecond, 10*time.Millisecond
-	t.Cleanup(func() { skillInterval, skillRetry = interval, retry })
+	interval, retry := mirrorInterval, mirrorRetry
+	mirrorInterval, mirrorRetry = 50*time.Millisecond, 10*time.Millisecond
+	t.Cleanup(func() { mirrorInterval, mirrorRetry = interval, retry })
 }
 
 // machine is a node somebody has, and the library on it.
@@ -438,7 +438,7 @@ func TestASkillIsBroughtToEveryNodeOfItsOwner(t *testing.T) {
 
 	// Nothing more is asked of a node that has it all.
 	before := box.skills.changes()
-	time.Sleep(5 * skillInterval)
+	time.Sleep(5 * mirrorInterval)
 	if after := box.skills.changes(); after != before {
 		t.Fatal("keeps writing:", box.skills.wrote)
 	}
@@ -482,7 +482,7 @@ func TestWhatWasEditedOnANodeIsNotReplaced(t *testing.T) {
 	f.put(t, f.alice, "review", "two", true)
 	f.put(t, f.alice, "notes", "the hub's", false)
 	f.waitSkill(t, f.alice, "notes", box, "conflict")
-	time.Sleep(3 * skillInterval)
+	time.Sleep(3 * mirrorInterval)
 	f.waitSkill(t, f.alice, "review", box, "conflict")
 	box.holds(t, map[string]string{"review": "edited here true", "notes": "mine since before false"})
 
@@ -491,7 +491,7 @@ func TestWhatWasEditedOnANodeIsNotReplaced(t *testing.T) {
 	f.waitSkill(t, f.alice, "review", box, "kept")
 	f.put(t, f.alice, "review", "three", true)
 	box.skills.edit(t, "review", "edited again")
-	time.Sleep(3 * skillInterval)
+	time.Sleep(3 * mirrorInterval)
 	f.waitSkill(t, f.alice, "review", box, "kept")
 	box.holds(t, map[string]string{"review": "edited again true", "notes": "mine since before false"})
 	resolve("review", "hub")
@@ -642,7 +642,7 @@ func TestANodeThatRefusesASkillGetsTheOthers(t *testing.T) {
 	box.skills.set(func(s *nodeSkills) {
 		s.before = func(context.Context, string) error { s.set(func(*nodeSkills) { tries++ }); return nil }
 	})
-	time.Sleep(5 * skillInterval)
+	time.Sleep(5 * mirrorInterval)
 	box.skills.set(func(*nodeSkills) {
 		if tries != 0 {
 			t.Error("tried again by itself:", tries)
@@ -841,7 +841,7 @@ func TestRemovingANodeLeavesItsSkills(t *testing.T) {
 	if v := f.skills(t, f.alice); len(v.Skills) != 0 || len(v.Nodes) != 0 {
 		t.Fatalf("%+v", v)
 	}
-	time.Sleep(3 * skillInterval)
+	time.Sleep(3 * mirrorInterval)
 	box.holds(t, map[string]string{"review": "one true"})
 }
 

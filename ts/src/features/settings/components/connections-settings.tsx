@@ -17,6 +17,7 @@ import {
   list as savedConnections,
 } from "#src/shared/api/connections.ts";
 import { ConnectionScope } from "#src/shared/navigation/resource-route.ts";
+import { AccountsSection } from "#src/features/hub/accounts-section.tsx";
 import { NodesSection } from "#src/features/hub/nodes-section.tsx";
 import { SkillsSection } from "#src/features/hub/skills-section.tsx";
 import { TokensSection } from "#src/features/hub/tokens-section.tsx";
@@ -211,6 +212,9 @@ export function ConnectionsSettings({
         <>
           <div className={styles.nodes}>
             <NodesSection user={user} />
+          </div>
+          <div className={styles.nodes}>
+            <AccountsSection />
           </div>
           <div className={styles.nodes}>
             <SkillsSection />

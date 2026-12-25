@@ -73,7 +73,7 @@
   font-size: 1rem;
   text-align: start;
 }
-.skillNodes {
+.itemNodes {
   display: grid;
   gap: var(--ui-control-inset);
   margin: 0;
@@ -81,13 +81,13 @@
   padding-inline: 0;
   list-style: none;
 }
-.skillNodes li {
+.itemNodes li {
   display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 /* A decision to take reads as text and opens like a link. */
-.skillNodes .name {
+.itemNodes .name {
   height: auto;
   min-height: 0;
   text-decoration: underline;

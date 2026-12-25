@@ -26,11 +26,6 @@ var (
 	ErrNoSkill = errors.New("hub store: no such skill")
 	// ErrSkillLimit is a skill there is no room for.
 	ErrSkillLimit = errors.New("hub store: too many skills")
-	// ErrNoConflict is a decision about a node that has nothing to decide.
-	ErrNoConflict = errors.New("hub store: nothing to decide")
-	// ErrStale is a record of a node's skill that something else changed first:
-	// the skill, or a decision of its owner's about it.
-	ErrStale = errors.New("hub store: the skill changed meanwhile")
 )
 
 // Skill is a skill somebody keeps at the hub. Its name is what identifies it to
@@ -46,20 +41,13 @@ type Skill struct {
 	Erased time.Time
 }
 
-// The statuses a node's skill is recorded with. Without a record nothing has
-// been tried.
+// The statuses a node's skill is recorded with.
 const (
-	// SkillPending is one that is to be brought to the node.
-	SkillPending = "pending"
-	// SkillSynced is one that was there as the hub has it at [NodeSkill.Revision].
-	SkillSynced = "synced"
-	// SkillConflict is one the node holds with contents the hub never gave it.
-	SkillConflict = "conflict"
-	// SkillKept is a conflict its owner decided for the node: the hub leaves the
-	// skill there alone.
-	SkillKept = "kept"
-	// SkillFailed is one the node refused.
-	SkillFailed = "failed"
+	SkillPending  = StatusPending
+	SkillSynced   = StatusSynced
+	SkillConflict = StatusConflict
+	SkillKept     = StatusKept
+	SkillFailed   = StatusFailed
 )
 
 // NodeSkill is what the hub knows of one skill at one node.
@@ -240,15 +228,8 @@ func (s *Store) NodeSkills(ctx context.Context, owner uuid.UUID) ([]NodeSkill, e
 // record to replace next. It is [ErrStale] when the record is not the one v was
 // read as, or when the skill is not at v.Revision any more.
 func (s *Store) RecordNodeSkill(ctx context.Context, v NodeSkill) (NodeSkill, error) {
-	out, err := scanNodeSkill(s.db.QueryRowContext(ctx, `INSERT INTO node_skills (`+nodeSkillColumns+`)
-		SELECT nodes.id, skills.id, ?, ?, ?, ?, ?, ?, 1, ? FROM nodes JOIN skills ON skills.owner=nodes.owner
-			WHERE nodes.id=? AND skills.id=? AND skills.revision=?
-			AND ?=COALESCE((SELECT version FROM node_skills WHERE node=nodes.id AND skill=skills.id), 0)
-		ON CONFLICT (node, skill) DO UPDATE SET status=excluded.status, revision=excluded.revision, applied_digest=excluded.applied_digest,
-			offered_digest=excluded.offered_digest, node_digest=excluded.node_digest, last_error=excluded.last_error,
-			version=version+1, date_updated=excluded.date_updated
-		RETURNING `+nodeSkillColumns,
-		v.Status, v.Revision, v.Applied, v.Offered, v.Held, v.Error, time.Now().UTC(), v.Node.String(), v.Skill.String(), v.Revision, v.version))
+	out, err := scanNodeSkill(mirroredSkills.record(ctx, s.db, nodeRecord{node: v.Node, item: v.Skill, status: v.Status, revision: v.Revision,
+		applied: v.Applied, offered: v.Offered, held: v.Held, err: v.Error, version: v.version}, nodeSkillColumns))
 	if errors.Is(err, sql.ErrNoRows) {
 		return NodeSkill{}, ErrStale
 	}
@@ -273,10 +254,7 @@ func (s *Store) ForgetNodeSkill(ctx context.Context, v NodeSkill) error {
 	return tx.Commit()
 }
 
-// DecideNodeSkill is an owner's answer to a conflict: the node's own version
-// stays and the hub leaves it alone, or what the node was found with may be
-// replaced. The latter also takes back the former. What the node holds by then
-// may be something else again, which is another conflict.
+// DecideNodeSkill is an owner's answer to a conflict; see [mirrored.decide].
 func (s *Store) DecideNodeSkill(ctx context.Context, owner, node uuid.UUID, name string, keep bool) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -290,19 +268,13 @@ func (s *Store) DecideNodeSkill(ctx context.Context, owner, node uuid.UUID, name
 	if err != nil {
 		return err
 	}
-	at := []any{node.String(), skill.ID.String(), SkillConflict, SkillKept}
-	const where = ` WHERE node=? AND skill=? AND status IN (?,?)`
-	var res sql.Result
-	switch {
-	case keep && !skill.Erased.IsZero():
+	if keep && !skill.Erased.IsZero() {
 		// Nothing is left to leave alone: the skill is the node's.
-		res, err = tx.ExecContext(ctx, `DELETE FROM node_skills`+where, at...)
-	case keep:
-		res, err = tx.ExecContext(ctx, `UPDATE node_skills SET status=?, last_error='', version=version+1, date_updated=?`+where, append([]any{SkillKept, time.Now().UTC()}, at...)...)
-	default:
-		res, err = tx.ExecContext(ctx, `UPDATE node_skills SET status=?, last_error='', applied_digest=node_digest, version=version+1, date_updated=?`+where, append([]any{SkillPending, time.Now().UTC()}, at...)...)
+		err = affected(tx.ExecContext(ctx, `DELETE FROM node_skills WHERE node=? AND skill=? AND status IN (?,?)`, node.String(), skill.ID.String(), SkillConflict, SkillKept))(ErrNoConflict)
+	} else {
+		err = mirroredSkills.decide(ctx, tx, node, skill.ID, keep)
 	}
-	if err = affected(res, err)(ErrNoConflict); err != nil {
+	if err != nil {
 		return err
 	}
 	if err = pruneSkills(ctx, tx); err != nil {
@@ -310,8 +282,6 @@ func (s *Store) DecideNodeSkill(ctx context.Context, owner, node uuid.UUID, name
 	}
 	return tx.Commit()
 }
-
-type scanner interface{ Scan(...any) error }
 
 func scanSkill(row scanner) (Skill, error) {
 	var v Skill
@@ -331,23 +301,4 @@ func scanNodeSkill(row scanner) (NodeSkill, error) {
 		err = fmt.Errorf("hub store: node skill: %w", err)
 	}
 	return v, err
-}
-
-func collect[T any](ctx context.Context, db interface {
-	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
-	rows, err := db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []T
-	for rows.Next() {
-		v, err := scan(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, rows.Err()
 }

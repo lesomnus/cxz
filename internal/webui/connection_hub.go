@@ -69,8 +69,9 @@ type hub struct {
 	changing sync.Mutex
 	// store says whose an attach credential is, nil without an [Identity].
 	store *hubstore.Store
-	// skills brings people's skills to their nodes, nil without an [Identity].
-	skills *skillMirror
+	// mirror brings what people keep here to their nodes, nil without an
+	// [Identity].
+	mirror *mirror
 }
 
 type remote struct {
@@ -99,7 +100,7 @@ type remote struct {
 
 // Name is what this connection is called now. It takes the place of the field of
 // [connectioncatalog.Remote], which says what it was called when it was made: an
-// owner may rename a node while requests, its attachment and its skills' worker
+// owner may rename a node while requests, its attachment and its worker
 // use it, and all of those keep this same remote.
 func (r *remote) Name() string {
 	if name := r.called.Load(); name != nil {
@@ -289,8 +290,8 @@ func (h *hub) close() {
 	if h == nil {
 		return
 	}
-	if h.skills != nil {
-		h.skills.close()
+	if h.mirror != nil {
+		h.mirror.close()
 	}
 	h.mu.RLock()
 	defer h.mu.RUnlock()

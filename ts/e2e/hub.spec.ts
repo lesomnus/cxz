@@ -48,6 +48,10 @@ class Hub {
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
+  /** What the hub answers for accounts; one from before them does not know it. */
+  accounts: object | undefined = { accounts: [], nodes: [] };
+  /** What was asked of an account. */
+  readonly decided: string[] = [];
   /** Subscriptions, which stay open until what they are for is taken away. */
   private readonly watches: { node?: Node; route: Route }[] = [];
   private made = 0;
@@ -114,6 +118,13 @@ class Hub {
       return this.manage(route, request, pathname, searchParams, user, text);
     if (pathname === "/hub/skills")
       return route.fulfill({ json: { skills: [], nodes: [] } });
+    if (pathname.startsWith("/hub/accounts")) {
+      if (!this.accounts) return text(404, "404 page not found");
+      if (request.method() === "GET")
+        return route.fulfill({ json: this.accounts });
+      this.decided.push(`${pathname} ${request.postData()}`);
+      return route.fulfill({ status: 204 });
+    }
     if (pathname === "/hub/tokens")
       return this.accessTokens
         ? route.fulfill({ json: { tokens: [] } })
@@ -771,4 +782,108 @@ test("a start that outlasts its call goes on, and its failure is told", async ({
     "docker compose: pull access denied",
   );
   await expect(progress).toHaveCount(0);
+});
+
+test("an account says how it stands on each node, and what can be done there", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  const nodes = [
+    "in",
+    "out",
+    "own",
+    "off",
+    "taken",
+    "edited",
+    "kind",
+    "old",
+    "away",
+  ].map((name) => ({ ...hub.node(alice, name, "attached"), local: [] }));
+  const held = {
+    alias: "work",
+    name: "Mine",
+    description: "",
+    agent: "claude",
+    auth_backend: "project-local-oauth",
+    pinned: true,
+  };
+  const at = [
+    { status: "synced", login: "ready" },
+    { status: "synced", login: "login_required" },
+    { status: "synced", login: "session_scoped" },
+    { status: "excluded", excluded: true },
+    { status: "conflict", reason: "alias" },
+    { status: "conflict", reason: "changed", held },
+    { status: "conflict", reason: "kind", held },
+    { status: "needs_update" },
+    { status: "detached" },
+  ].map((value, i) => ({ node: nodes[i]!.id, ...value }));
+  const account = { ...held, key: "hub-1", name: "Work", nodes: at };
+  hub.accounts = { accounts: [account], nodes };
+  await open(page, hub, "/setting/connection");
+  const row = page
+    .getByRole("table", { name: "Your accounts" })
+    .getByRole("row", { name: /work/ });
+  await expect(row.getByRole("listitem")).toHaveText([
+    "in: logged in",
+    "out: needs a login there",
+    "own: each session logs in",
+    "off: not used there",
+    "taken: its alias is taken there",
+    "edited: changed there",
+    "kind: another agent's account there",
+    "old: needs an update of cxz",
+    "away: once it attaches",
+  ]);
+  const dialog = page.getByRole("dialog");
+  const choices = async (node: string, names: string[]) => {
+    await row.getByRole("button", { name: new RegExp(`^${node}:`) }).click();
+    await expect(dialog.getByRole("button")).toHaveText([...names, "Cancel"]);
+  };
+  const cancel = async () => {
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  const exclude = "Do not use it on this node";
+  await choices("taken", ["Keep the node's", exclude]);
+  await expect(dialog).toContainText("the hub does not rename it");
+  await cancel();
+  await choices("kind", ["Keep the node's"]);
+  await cancel();
+  await choices("off", ["Use it on this node"]);
+  await cancel();
+  await choices("edited", ["Keep the node's", "Use the hub's version"]);
+  await expect(dialog).toContainText(
+    "On the node: work · Mine · bound to a provider account",
+  );
+  await dialog.getByRole("button", { name: "Use the hub's version" }).click();
+  await expect(dialog).toHaveCount(0);
+  await choices("in", [exclude]);
+  await dialog.getByRole("button", { name: exclude }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(hub.decided).toEqual([
+    `/hub/accounts/hub-1/resolve {"node":"${nodes[5]!.id}","use":"hub"}`,
+    `/hub/accounts/hub-1/exclude {"node":"${nodes[0]!.id}","excluded":true}`,
+  ]);
+  expect(hub.installation).toEqual([]);
+});
+
+test("a hub without accounts of its own does not offer them", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  hub.node(alice, "box", "attached");
+  const section = page.getByRole("region", { name: "Your accounts" });
+  await open(page, hub, "/setting/connection");
+  await expect(section).toContainText("No accounts yet.");
+
+  hub.accounts = undefined;
+  const asked = page.waitForResponse("**/hub/accounts");
+  await page.reload();
+  expect((await asked).status()).toBe(404);
+  await expect(mine(page)).toBeVisible();
+  await expect(section).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

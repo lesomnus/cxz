@@ -130,6 +130,43 @@ var migrations = [][]string{
 		)`,
 		`CREATE INDEX access_tokens_owner ON access_tokens(owner)`,
 	},
+	{
+		// What describes an account, and no login of it. A removed one is kept:
+		// nodes keep theirs, retired, and it may be restored.
+		`CREATE TABLE accounts (
+			id TEXT PRIMARY KEY,
+			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			profile_key TEXT NOT NULL,
+			alias TEXT NOT NULL,
+			name TEXT NOT NULL,
+			description TEXT NOT NULL,
+			agent TEXT NOT NULL,
+			auth_backend TEXT NOT NULL,
+			login_identity TEXT NOT NULL,
+			revision INTEGER NOT NULL,
+			date_created DATETIME NOT NULL,
+			date_updated DATETIME NOT NULL,
+			date_erased DATETIME,
+			UNIQUE (owner, profile_key),
+			UNIQUE (owner, alias)
+		)`,
+		// A state is an AccountState in JSON, empty when there is none.
+		`CREATE TABLE node_accounts (
+			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+			account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+			excluded BOOLEAN NOT NULL DEFAULT 0,
+			status TEXT NOT NULL,
+			revision INTEGER NOT NULL,
+			applied_state TEXT NOT NULL,
+			offered_state TEXT NOT NULL,
+			node_state TEXT NOT NULL,
+			last_error TEXT NOT NULL,
+			version INTEGER NOT NULL,
+			date_updated DATETIME NOT NULL,
+			PRIMARY KEY (node, account)
+		)`,
+		`CREATE INDEX node_accounts_account ON node_accounts(account)`,
+	},
 }
 
 // Verification is what a provider said of whether an email address is the

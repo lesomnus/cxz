@@ -8,14 +8,11 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hostgit"
 	"github.com/lesomnus/cxz/internal/installer"
-	"github.com/lesomnus/cxz/internal/resourceclient"
-	"github.com/lesomnus/cxz/internal/server"
 )
 
 // hostGit is what projects take over from the host's user: Git's configuration,
@@ -132,17 +129,4 @@ func (h hostGit) sync(ctx context.Context, _ struct{}) (gitSynced, string, error
 		}
 	}
 	return out, fmt.Sprintf("copied the Git configuration to %d of %d running projects", out.Synced, len(running)), nil
-}
-
-// projectsOnHost are those of the Manager that this host installed.
-func projectsOnHost(ctx context.Context, root string) ([]*api.Project, error) {
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	conn, err := server.Dial(root)
-	if err != nil {
-		return nil, err
-	}
-	defer conn.Close()
-	list, err := resourceclient.New(conn).Projects(ctx, &api.Empty{})
-	return list.GetProjects(), err
 }

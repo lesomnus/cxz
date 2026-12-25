@@ -461,6 +461,57 @@ export const messages = {
   "Run this where you use it, and paste the token:":
     "토큰을 쓸 곳에서 다음 명령을 실행하고 토큰을 붙여 넣으세요.",
   "It works until:": "만료 시각:",
+  "Your accounts": "내 계정",
+  "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.":
+    "이 허브에 보관하며 내 모든 노드에서 같은 계정입니다. 로그인은 보관하지 않으므로 노드마다 따로 로그인합니다.",
+  "Add account": "계정 추가",
+  "Edit account": "계정 편집",
+  "Remove account": "계정 제거",
+  "No accounts yet.": "아직 계정이 없습니다.",
+  "Unpin provider account": "공급자 계정 고정 해제",
+  "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.":
+    "{name} 노드의 cxz가 오래되어 허브의 계정을 받을 수 없습니다. 그 컴퓨터에서 업데이트하면 계정이 전달됩니다.",
+  "Accounts on one node only": "한 노드에만 있는 계정",
+  "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.":
+    "허브는 이 계정을 건드리지 않습니다. 허브에 보관해도 그 노드의 계정은 그대로이며, 다른 노드에도 같은 계정이 생깁니다.",
+  "Remove {name}? It is retired on every node of yours: nothing new can use it, while its sessions and logins there stay. You can restore it. A node where it was changed keeps using it.":
+    "{name} 계정을 제거할까요? 내 모든 노드에서 사용이 중지되어 새 작업에 쓸 수 없지만, 노드에 있는 세션과 로그인은 남습니다. 나중에 복원할 수 있습니다. 계정을 바꾼 노드에서는 계속 사용됩니다.",
+  "Every node of yours that has it follows.":
+    "이 계정이 있는 내 모든 노드에 반영됩니다.",
+  "Every node of yours gets it. Logging in is done on each node: no login passes through the hub.":
+    "내 모든 노드에 전달됩니다. 로그인은 각 노드에서 하며, 로그인 정보는 허브를 거치지 않습니다.",
+  "Use 1–63 lowercase letters, digits or hyphens, starting with a letter.":
+    "소문자, 숫자, 하이픈 1–63자로 입력하고 문자로 시작하세요.",
+  retired: "사용 중지됨",
+  "not used there": "이 노드에서 안 씀",
+  "its alias is taken there": "노드에서 별칭이 이미 쓰임",
+  "another agent's account there": "노드에서는 다른 에이전트의 계정",
+  "logged in": "로그인됨",
+  "needs a login there": "노드에서 로그인 필요",
+  "each session logs in": "세션마다 로그인",
+  "login in progress": "로그인 처리 중",
+  "On the node: {alias} · {name}": "노드의 계정: {alias} · {name}",
+  "bound to a provider account": "공급자 계정에 고정됨",
+  "Retire it there": "그 노드에서 사용 중지",
+  "Use it on this node": "이 노드에서 사용",
+  "Do not use it on this node": "이 노드에서 사용 안 함",
+  "{node} goes its own way with the account {name}, and the hub leaves it alone.":
+    "{node} 노드는 {name} 계정을 자체적으로 유지하며, 허브는 건드리지 않습니다.",
+  "Another account on {node} is called {name}, and the hub does not rename it. Rename either of them, or do not use this one there.":
+    "{node} 노드의 다른 계정이 {name} 별칭을 쓰고 있으며, 허브는 그 계정의 이름을 바꾸지 않습니다. 둘 중 하나의 별칭을 바꾸거나, 이 계정을 그 노드에서 사용하지 마세요.",
+  "{node} has another agent's account under the same profile key as {name}. The two cannot be one account.":
+    "{node} 노드에는 {name} 계정과 프로필 키가 같지만 에이전트가 다른 계정이 있습니다. 두 계정은 하나가 될 수 없습니다.",
+  "{name} was removed from the hub, but the account was changed on {node}, so it is still in use there.":
+    "{name} 계정은 허브에서 제거되었지만, {node} 노드에서 변경되어 그 노드에서는 계속 사용됩니다.",
+  "The account {name} is not as the hub gave it to {node}, so it was not replaced. If it is bound to another provider account there, using the hub's version means logging in again.":
+    "{node} 노드의 {name} 계정이 허브가 전달한 것과 달라 덮어쓰지 않았습니다. 그 노드에서 다른 공급자 계정에 고정되어 있다면, 허브의 버전을 사용한 뒤 다시 로그인해야 합니다.",
+  "{name} was removed from the hub. On {node} it is retired once the node knows: its sessions stay, and nothing new can use it.":
+    "{name} 계정은 허브에서 제거되었습니다. {node} 노드에 전달되면 사용이 중지됩니다. 세션은 남고, 새 작업에는 쓸 수 없습니다.",
+  "{name} is not to be used on {node}. If the node has it, it is retired there, with its sessions kept.":
+    "{node} 노드에서는 {name} 계정을 쓰지 않습니다. 노드에 있다면 사용이 중지되며, 세션은 남습니다.",
+  "Not using {name} on {node} retires it there. Its sessions stay, nothing new can use it, and other nodes are not affected.":
+    "{node} 노드에서 {name} 계정을 쓰지 않으면 그 노드에서 사용이 중지됩니다. 세션은 남고 새 작업에는 쓸 수 없으며, 다른 노드에는 영향이 없습니다.",
+  Restore: "복원",
   "Your skills": "내 스킬",
   "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
     "이 허브에 보관하고 내 모든 노드에 전달합니다. 세션에는 다음 시작부터 적용됩니다.",

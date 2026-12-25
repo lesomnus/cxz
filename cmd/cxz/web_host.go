@@ -26,7 +26,7 @@ func hostTopics(root string) hostadmin.Topics {
 		"install": hostadmin.Read(func(r *http.Request) (installScope, error) {
 			return readInstallScope(r.Context(), root, hostProjects)
 		}),
-		"git": hostGit{root: root, projects: projectsOnHost, publish: installer.PublishGitConfig},
+		"git": hostGit{root: root, projects: hostProjects, publish: installer.PublishGitConfig},
 		"engine": hostadmin.Engine{
 			Root:    root,
 			Publish: func(ctx context.Context, op string) error { _, err := publishDocker(ctx, root, op); return err },

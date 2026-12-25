@@ -1,26 +1,9 @@
-import {
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
-import {
-  ActionMenu,
-  Button,
-  Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableSection,
-} from "@lesomnus/nox";
-import { HubSession } from "#src/app/workspace-connections.ts";
+import { useCallback, useMemo, useState } from "react";
+import { ActionMenu, Button, Switch, TableCell, TableRow } from "@lesomnus/nox";
 import { HubError } from "#src/shared/api/hub.ts";
 import {
   type HubSkill,
+  type HubSkillList,
   HubSkills,
   type HubSkillStatus,
   type SkillHost,
@@ -33,31 +16,23 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { SkillAddDialog } from "#src/features/skills/skill-add-dialog.tsx";
 import { SkillConflictDialog } from "./skill-conflict-dialog";
-import { useHubPoll } from "./use-hub-poll";
+import { HubItemName, HubTable, nodeStatusText } from "./hub-table";
+import { errorText, useHubList } from "./use-hub-list";
 import styles from "./hub.module.css";
 
-const EVERY_MS = 5_000;
-/** While something is on its way to a node that is there. */
-const MOVING_MS = 1_000;
+const moving = (list: HubSkillList) =>
+  list.skills.some((skill) =>
+    skill.nodes.some(({ status }) => status === "pending"),
+  );
 
 /** The skills the hub keeps for a person and brings to each of their nodes. */
 export function SkillsSection() {
-  const session = useContext(HubSession);
   const api = useMemo(() => new HubSkills(location.origin), []);
   const ask = useCallback((signal: AbortSignal) => api.list(signal), [api]);
-  const [moving, setMoving] = useState(false);
-  const failed = (error: unknown) => {
-    if (error instanceof HubError && error.status === 401) session?.signedOut();
-  };
-  const {
-    value: list,
-    error,
-    reload,
-  } = useHubPoll(ask, moving ? MOVING_MS : EVERY_MS, failed);
-  const isMoving = !!list?.skills.some((skill) =>
-    skill.nodes.some(({ status }) => status === "pending"),
+  const { list, error, reload, failed, busy, act, actionError } = useHubList(
+    ask,
+    moving,
   );
-  if (isMoving !== moving) setMoving(isMoving);
 
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<HubSkill>();
@@ -67,22 +42,6 @@ export function SkillsSection() {
     host: SkillHost;
     status: HubSkillStatus;
   }>();
-  const [busy, setBusy] = useState("");
-  const [actionError, setActionError] = useState("");
-  const act = async (key: string, run: () => Promise<void>) => {
-    if (busy) return;
-    setBusy(key);
-    setActionError("");
-    try {
-      await run();
-    } catch (error) {
-      setActionError(message(error));
-      failed(error);
-    } finally {
-      setBusy("");
-      reload();
-    }
-  };
   const hosts = new Map(list?.nodes.map((node) => [node.id, node]));
   const local = (list?.nodes ?? []).flatMap((host) =>
     host.local.map((skill) => ({ host, skill })),
@@ -114,13 +73,13 @@ export function SkillsSection() {
       ) : !list.skills.length ? (
         <small className={styles.empty}>{t("No skills yet.")}</small>
       ) : (
-        <SkillsTable
+        <HubTable
           label={t("Your skills")}
           columns={[t("Name"), t("On by default"), t("Nodes")]}
         >
           {list.skills.map((skill) => (
             <TableRow key={skill.name}>
-              <SkillName
+              <HubItemName
                 name={skill.name}
                 detail={
                   skill.erased ? t("removed from the hub") : skill.description
@@ -171,7 +130,7 @@ export function SkillsSection() {
               </TableCell>
             </TableRow>
           ))}
-        </SkillsTable>
+        </HubTable>
       )}
       {list?.nodes
         .filter((host) => host.needs_update)
@@ -195,13 +154,13 @@ export function SkillsSection() {
               </p>
             </div>
           </header>
-          <SkillsTable
+          <HubTable
             label={t("Skills on one node only")}
             columns={[t("Name"), t("Default"), t("Node")]}
           >
             {local.map(({ host, skill }) => (
               <TableRow key={`${host.id}/${skill.name}`}>
-                <SkillName name={skill.name} detail={skill.description} />
+                <HubItemName name={skill.name} detail={skill.description} />
                 <TableCell>{skill.enabled ? t("on") : t("off")}</TableCell>
                 <TableCell>{host.name}</TableCell>
                 <TableCell className={resourceTableStyles.rowActionCell}>
@@ -223,7 +182,7 @@ export function SkillsSection() {
                 </TableCell>
               </TableRow>
             ))}
-          </SkillsTable>
+          </HubTable>
         </>
       )}
       {adding && (
@@ -274,7 +233,7 @@ export function SkillsSection() {
             } catch (error) {
               // Removed elsewhere first, which is what was asked for.
               if (!(error instanceof HubError && error.status === 404)) {
-                setRemoveError(message(error));
+                setRemoveError(errorText(error));
                 failed(error);
                 return false;
               }
@@ -294,61 +253,6 @@ export function SkillsSection() {
   );
 }
 
-function message(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function SkillsTable({
-  label,
-  columns,
-  children,
-}: {
-  label: string;
-  columns: readonly string[];
-  children: ReactNode;
-}) {
-  return (
-    <TableSection>
-      <Table
-        className={`${resourceTableStyles.panelTable} ${resourceTableStyles.layout}`}
-        aria-label={label}
-        stickyHeader={false}
-      >
-        <colgroup>
-          <col />
-          <col className={styles.switchColumn} />
-          <col className={styles.nodesColumn} />
-          <col className={styles.actionsColumn} />
-        </colgroup>
-        <TableHeader>
-          <TableRow>
-            {columns.map((column) => (
-              <TableHead key={column}>{column}</TableHead>
-            ))}
-            <TableHead aria-label={t("Actions")} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>{children}</TableBody>
-      </Table>
-    </TableSection>
-  );
-}
-
-function SkillName({ name, detail }: { name: string; detail: string }) {
-  return (
-    <TableHead scope="row">
-      <span className={resourceTableStyles.identity}>
-        <span className={resourceTableStyles.identityTitle} title={name}>
-          {name}
-        </span>
-        <span className={resourceTableStyles.identityDetail} title={detail}>
-          {detail}
-        </span>
-      </span>
-    </TableHead>
-  );
-}
-
 function SkillNodes({
   skill,
   hosts,
@@ -362,11 +266,11 @@ function SkillNodes({
   const rest = unsettled(skill);
   const synced = skill.nodes.length - rest.length;
   return (
-    <ul className={styles.skillNodes}>
+    <ul className={styles.itemNodes}>
       {rest.map(({ node, status, error }) => {
         const host = hosts.get(node);
         if (!host) return null;
-        const text = `${host.name}: ${statusText(status)}`;
+        const text = `${host.name}: ${nodeStatusText(status)}`;
         return (
           <li key={node}>
             {status === "conflict" || status === "kept" ? (
@@ -395,23 +299,4 @@ function SkillNodes({
       )}
     </ul>
   );
-}
-
-function statusText(status: HubSkillStatus) {
-  switch (status) {
-    case "synced":
-      return t("synced");
-    case "pending":
-      return t("on its way");
-    case "conflict":
-      return t("changed there");
-    case "kept":
-      return t("keeps its own");
-    case "failed":
-      return t("did not take it");
-    case "needs_update":
-      return t("needs an update of cxz");
-    case "detached":
-      return t("once it attaches");
-  }
 }

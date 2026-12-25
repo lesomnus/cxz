@@ -660,6 +660,34 @@ reports either state. A gateway restart invalidates browser logins; sign in
 again. It does not stop agent turns. `cxz web serve` runs the same gateway in
 this terminal for developing cxz itself, and Ctrl+C stops only that gateway.
 
+### Accounts on every node
+
+**Your accounts**, below the nodes in **Settings → Connections**, are kept at the
+hub, and each is the same account on all of your nodes, with the same alias and
+name. Logins are not kept: log in on each node, in its own **Accounts**.
+
+- **Add account** makes one for Claude or Codex. The agent is fixed from then on.
+  **Edit** changes the alias, display name and description everywhere.
+- **Nodes** says how each node stands with it: `logged in`, `needs a login there`,
+  `each session logs in` for Claude, `not used there`, `once it attaches`, or
+  `needs an update of cxz`. It is read from the node about once a minute.
+- Click a node to say **Do not use it on this node**. The account is retired
+  there: its sessions stay, and nothing new can use it. The hub remembers that for
+  a node that is away.
+- **changed there** is an account that was edited on the node. The hub did not
+  replace it: keep the node's, or use the hub's version.
+- **its alias is taken there** is another account of the node's own with that
+  alias. Rename either, or do not use this one there.
+- **Remove** retires it on all nodes, and **Restore** undoes that. No session or
+  login is deleted.
+- **Unpin provider account** lets the next login, on any node, be another provider
+  account.
+- **Accounts on one node only** lists what the hub does not have. **Keep at the
+  hub** gives your other nodes the same account, and changes nothing where it is.
+
+Nobody else sees them, administrators included. A gateway without an `identity`
+block has no such section.
+
 ### Skills on every node
 
 **Your skills**, below the nodes in **Settings → Connections**, are kept at the
@@ -906,6 +934,8 @@ sign in. Without an `identity` block a gateway has one installation-owner
 capability, not multi-user accounts or per-project ACLs.
 The browser token therefore authorizes conversation reads and available actions
 across the connected Manager's projects. Do not distribute it to untrusted users.
+It cannot change the Docker engine's settings or the default devcontainer, which
+[are the host's](security.md#what-a-browser-or-an-access-token-cannot-set).
 
 With an [`identity`](#several-people-on-one-gateway) a session belongs to a user:
 

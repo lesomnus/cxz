@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Section } from "@lesomnus/nox";
 import type { HubUser } from "#src/shared/api/hub.ts";
+import { AccountsSection } from "#src/features/hub/accounts-section.tsx";
 import { NodesSection } from "#src/features/hub/nodes-section.tsx";
 import { SkillsSection } from "#src/features/hub/skills-section.tsx";
 import { TokensSection } from "#src/features/hub/tokens-section.tsx";
@@ -61,8 +62,13 @@ export function HubNodesPage({
         </Section>
       )}
       <NodesSection user={user} hold={hold} />
-      {!empty && <SkillsSection />}
-      {!empty && <TokensSection hold={hold} />}
+      {!empty && (
+        <>
+          <AccountsSection />
+          <SkillsSection />
+          <TokensSection hold={hold} />
+        </>
+      )}
       <footer className={styles.footer}>
         {!empty && (
           <RouteLink to="/session" search={{}}>
