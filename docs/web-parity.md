@@ -109,8 +109,9 @@ card or force a scroll jump.
 ## Remaining TUI-only interfaces
 
 - An installation-wide default model. The web's is kept in each browser.
-- Devcontainer registration, history retention and changing the version, channel
-  or automatic updates. The web shows the
+- Devcontainer registration, the overall history budget and turning removal off,
+  and changing the version, channel or automatic updates. The web sets the
+  [limits per kind of record](history.md), shows the
   [version and the shared Docker engine](web-settings.md#installation) and starts,
   stops and cleans the engine; its mode, image and override stay on the host.
 - Session/Manager logs and debug recording.
