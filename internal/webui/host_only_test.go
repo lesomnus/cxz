@@ -5,16 +5,19 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+	pdweb "github.com/lesomnus/payday/web"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -87,6 +90,13 @@ type hostOnlyCase struct {
 	header                   []string
 }
 
+// connectGet is a unary call as Connect puts one in a URL. The message is escaped
+// because protojson writes a space after a comma in some builds and not in
+// others.
+func connectGet(path string, message []byte) string {
+	return path + "?" + url.Values{"connect": {"v1"}, "encoding": {"json"}, "message": {string(message)}}.Encode()
+}
+
 // hostOnlyCases are the calls that would set what runs with the host's
 // privileges, in every encoding of them.
 func hostOnlyCases(t *testing.T) []hostOnlyCase {
@@ -120,7 +130,7 @@ func hostOnlyCases(t *testing.T) []hostOnlyCase {
 			hostOnlyCase{"grpc-web text", "POST", v.path, "application/grpc-web-text", []byte(base64.StdEncoding.EncodeToString(framed(pb))), nil},
 			hostOnlyCase{"grpc", "POST", v.path, "application/grpc", framed(pb), nil},
 			hostOnlyCase{"connect stream", "POST", v.path, "application/connect+json", framed(js), nil},
-			hostOnlyCase{"get", "GET", v.path + "?connect=v1&encoding=json&message=" + strings.ReplaceAll(string(js), `"`, "%22"), "", nil, nil},
+			hostOnlyCase{"get", "GET", connectGet(v.path, js), "", nil, nil},
 		)
 	}
 	return out
@@ -211,6 +221,24 @@ func TestNoGatewayPassesOnWhatDecidesOverTheHost(t *testing.T) {
 	// Who is not signed in is told that, and nothing of what there is.
 	if w := send(own, "", hostOnlyCase{"", "POST", saveEngine, "application/json", []byte("{}"), nil}, "Origin", identityOrigin); w.Code != http.StatusUnauthorized {
 		t.Errorf("%d %s", w.Code, w.Body)
+	}
+
+	// A GET is a call to the gateway as a POST is, and is refused above for what it
+	// asks. It would not have got further either: the Manager reads the method out
+	// of it and takes none of these by GET.
+	for _, tc := range hostOnlyCases(t) {
+		if tc.method != http.MethodGet {
+			continue
+		}
+		r := httptest.NewRequest(tc.method, identityOrigin+tc.path, nil)
+		if !pdweb.Rpc(r) || hostOnly[r.URL.Path] == "" || !json.Valid([]byte(r.URL.Query().Get("message"))) {
+			t.Errorf("no call: %s", tc.path)
+		}
+		w := httptest.NewRecorder()
+		rpc.ServeHTTP(w, r)
+		if w.Code != http.StatusMethodNotAllowed || m.reached(t) != "" {
+			t.Errorf("%s: %d %s", tc.path, w.Code, w.Body)
+		}
 	}
 
 	// The Manager itself still takes them, from the host and over the relay.
