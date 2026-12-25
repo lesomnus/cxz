@@ -1111,26 +1111,24 @@ export const messages = {
     "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
   "Installation files": "Installation files",
   "Compose override": "Compose override",
+  "Installation files are shown for the selected host connection only.":
+    "Installation files are shown for the selected host connection only.",
+  "This gateway does not show installation files.":
+    "This gateway does not show installation files.",
+  "This is the built-in template.": "This is the built-in template.",
+  "This is a binary file.": "This is a binary file.",
+  "To change the template, edit the devcontainer directory beside settings.jsonc on the installation's host. The next `cxz up` there applies it.":
+    "To change the template, edit the devcontainer directory beside settings.jsonc on the installation's host. The next `cxz up` there applies it.",
+  "To change this file, run `cxz edit docker-compose` on the installation's host.":
+    "To change this file, run `cxz edit docker-compose` on the installation's host.",
   "Default devcontainer template": "Default devcontainer template",
-  "Installation file editing requires a host connection.":
-    "Installation file editing requires a host connection.",
-  "This gateway does not support installation file editing.":
-    "This gateway does not support installation file editing.",
-  "Editing a copy of the built-in template.":
-    "Editing a copy of the built-in template.",
   "Enter a new relative file path.": "Enter a new relative file path.",
   "New file path": "New file path",
   "Add file": "Add file",
-  "The built-in template will be restored when you apply changes.":
-    "The built-in template will be restored when you apply changes.",
-  "Files saved on the host. Manager publication failed.":
-    "Files saved on the host. Manager publication failed.",
   "This binary file will be preserved when you apply changes.":
     "This binary file will be preserved when you apply changes.",
   "Changes take effect when project containers are created or recreated.":
     "Changes take effect when project containers are created or recreated.",
-  "Restore built-in template": "Restore built-in template",
-  "Apply changes": "Apply changes",
   "A connection reaches one installation and every project on it.":
     "A connection reaches one installation and every project on it.",
   Target: "Target",

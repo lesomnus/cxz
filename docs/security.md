@@ -47,12 +47,13 @@ pass these on, from a browser's session and from an access token alike:
 | `InstallationService/SaveEngine` | refused |
 | `InstallationService/StartEngine` | only without a spec, which starts the engine as its host has saved it |
 | `InstallationService/SaveDevcontainer` | refused |
+| `/configuration/compose`, `/configuration/template`: the same settings as files | a browser's session reads them; changing them is refused, and an access token gets neither |
 | `InstallationService/SaveSharedFiles` | refused |
 | `ProjectService/Start` and `Check` with `trust_config` | from a browser's session; refused for an access token |
 
 A hub refuses them as well as the node's own gateway, so a node with an older cxz
 is covered once its hub is updated. The answer says what to run on the host:
-`cxz edit`, then `cxz docker up`; `cxz settings files`. The Manager itself still takes them from `cxz`
+`cxz edit`, then `cxz docker up`; `cxz edit docker-compose`; `cxz settings files`. The Manager itself still takes them from `cxz`
 on its host, and over `ssh://`, `mtls://` and `tcp://`, whose clients are the
 installation's owner.
 

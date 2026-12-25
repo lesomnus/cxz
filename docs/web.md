@@ -831,6 +831,10 @@ gets a missing image first, since what the image adds is asked about too. What
 goes wrong later, such as a failed build, leaves the project without a container.
 A manager older than this check says all of it only once the container is gone.
 
+The shared Compose override and the default template are for every project and
+decide over the host, so the web shows them but [does not change
+them](web-settings.md#installation-files).
+
 While the project is running, the dialog lists the devcontainer files it finds
 in the workspace folder of the container. Otherwise, or when that folder is not
 the workspace's root, type the path relative to the workspace. A chosen file

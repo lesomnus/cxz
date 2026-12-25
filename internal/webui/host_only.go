@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -33,6 +34,13 @@ var hostOnly = map[string]string{
 	resource.InstallationService_StartEngine_FullMethodName:      "The Docker engine is started from here with the settings its host has saved only. To start it with others, run cxz edit on the host, then cxz docker up.",
 	resource.InstallationService_SaveDevcontainer_FullMethodName: "The default devcontainer is changed on the installation's host: run cxz edit there.",
 	resource.InstallationService_SaveSharedFiles_FullMethodName:  "The files shared with agents are changed on the installation's host: run cxz settings files there.",
+}
+
+// hostFiles are the same settings as files, which a session may read where it is
+// served them.
+var hostFiles = map[string]string{
+	configeditor.Prefix + "compose":  "The shared Compose override is changed on the installation's host: run cxz edit docker-compose there.",
+	configeditor.Prefix + "template": "The default devcontainer template is changed on the installation's host, in the devcontainer directory beside its settings.jsonc.",
 }
 
 // noTrust is said to an access token that starts a project and trusts its
@@ -59,6 +67,10 @@ func refuseHostOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, token := tokenSession(r); token && raisesTrust(r.URL.Path) && !startsUntrusted(r) {
 			refuseCall(w, r, noTrust)
+			return
+		}
+		if file, says := pathEnds(r.URL.Path, hostFiles); file != "" && r.Method != http.MethodGet {
+			refuseCall(w, r, says)
 			return
 		}
 		method, says := pathEnds(r.URL.Path, hostOnly)
