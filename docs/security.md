@@ -121,6 +121,20 @@ Compose result is left out if any of its `include`, `extends`, `env_file`,
 `label_file` or `.env` leads elsewhere, or is named by a variable or a remote
 address. Such a project can still be started, once it is trusted.
 
+### What a repository may tell Claude
+
+Claude sessions are given the repository's `CLAUDE.md`, skills, commands and agents,
+[unless that is off](skills.md#switching-it-off). Whoever can write the repository,
+the agent included, writes instructions this way. They cannot allow a tool: the
+repository's settings, hooks and MCP servers are never loaded, and neither is front
+matter such as `allowed-tools`. What Claude had to ask about, it still has to. In a
+session that you let use tools without asking, though, nothing stands between those
+instructions and what the agent can do in the container.
+
+Skills of the library, and files you map, are yours, and are given as they are. An
+`allowed-tools` in one does have Claude use that tool without asking, except for
+Bash, Edit and Write.
+
 ### Reaching the manager from another machine
 
 Three links, and what each one proves:

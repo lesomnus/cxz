@@ -73,6 +73,8 @@ these, again on every start:
 - `skills/`, `agents/` and `commands/`, as a plugin named `cxz`.
 
 Anything else there, `settings.json` included, is copied and has no effect on Claude.
+Claude is given [what the repository has](skills.md#what-the-repository-has) after
+these, and of two with one name the mapped one.
 
 A directory source is copied recursively, preserving the executable bit. A mapping
 may be limited to one agent.
@@ -82,6 +84,14 @@ at the **next agent start** — saving a mapping never restarts a running agent.
 Files the mappings do not name are left alone rather than deleted.
 
 Budget: 512 files and 2 MiB per project, counted across all mappings.
+
+## Repository instructions
+
+`cxz skill repository off` stops cxz from giving Claude the `CLAUDE.md`, skills,
+commands and agents of projects' repositories, and `--project` decides for one
+project. The default is on. It is kept by the Manager, not in `settings.jsonc`, and
+applies at the next agent start. See
+[skills](skills.md#what-the-repository-has).
 
 ## Preferences the manager pushes
 
