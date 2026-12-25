@@ -424,6 +424,7 @@ func preflight(p *Project, t *trust) error {
 	if e = t.saw(fmt.Sprintf("configuration %q:", file), cfg); e != nil {
 		return e
 	}
+	t.config, t.file = cfg, file
 	var files []any
 	switch v := cfg["dockerComposeFile"].(type) {
 	case string:
@@ -450,6 +451,7 @@ func preflight(p *Project, t *trust) error {
 		if e = t.saw(fmt.Sprintf("configuration %q:", name), compose); e != nil {
 			return e
 		}
+		t.compose = append(t.compose, name)
 	}
 	return nil
 }

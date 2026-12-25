@@ -34,8 +34,7 @@ type Project struct {
 	// StorageID preserves pre-UUID paths and immutable Docker ownership labels.
 	StorageID                                                                                            string `json:",omitempty"`
 	ID, Workspace, Name, Config, ContainerID, Network, Volume, Token, RemoteWorkspace, RemoteUser, Error string
-	// TrustedConfig is the digest of the rendered configuration a person said
-	// yes to, and ConfigDigest is what the last provision rendered. A boolean
+	// TrustedConfig is what a person said yes to, see trust.consent, and ConfigDigest is what the last provision rendered. A boolean
 	// used to stand in for the first of these and never expired. See cxz#274.
 	TrustedConfig, ConfigDigest string
 	Sessions                    []*api.Session
@@ -466,7 +465,7 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 		return nil, e
 	}
 	if len(containers) > 0 {
-		if e = m.startContainer(ctx, p, r.Agent); e != nil {
+		if e = m.startContainer(ctx, p, r.Agent, r.TrustConfig); e != nil {
 			return nil, e
 		}
 		return &api.Receipt{ClientId: r.ClientId, Status: "started"}, nil
