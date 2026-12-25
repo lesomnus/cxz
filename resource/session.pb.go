@@ -726,7 +726,8 @@ type SessionEvent_builder struct {
 	RequestId string
 	Payload   []byte
 	Response  *ResponseMetadata
-	// Present only on a derived transcript row, never in the native live journal.
+	// Present on a derived transcript row, and on a record whose contents were
+	// removed: it is what is left to say what the work was.
 	ToolSummary *ToolSummary
 	// A frame that is not a record. A reader cannot tell an open stream with
 	// nothing to send from one that has stalled -- both are silence -- and only

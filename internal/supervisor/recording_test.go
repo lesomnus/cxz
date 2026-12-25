@@ -133,7 +133,7 @@ func TestTheConversationSaysWhatItWasRecordedUnder(t *testing.T) {
 	if s.recording.off(historypolicy.CategoryProviderReply) {
 		t.Fatal("an unreadable policy replaced the one in force")
 	}
-	checkpoint, err := makeHistoryCheckpoint(append(log.All(), core.Event{Seq: 1000, Kind: "state", Text: "idle"}))
+	checkpoint, err := makeHistoryCheckpoint(append(log.All(), core.Event{Seq: 1000, Kind: "state", Text: "idle"}), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

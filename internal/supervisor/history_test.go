@@ -7,9 +7,13 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
+
+func conversationMiB(n int) historypolicy.Policy {
+	return historypolicy.Policy{Categories: map[historypolicy.Category]historypolicy.CategoryPolicy{historypolicy.CategoryConversation: {MiB: &n}}}
+}
 
 func TestHistoryRetentionPreservesResumeAndIdempotence(t *testing.T) {
 	root := t.TempDir()
@@ -34,7 +38,7 @@ func TestHistoryRetentionPreservesResumeAndIdempotence(t *testing.T) {
 		_ = i
 	}
 	before := s.snap.LastSeq
-	if err = historypolicy.Save(root, historypolicy.Policy{MaxMiB: 1}); err != nil {
+	if err = historypolicy.Save(root, conversationMiB(1)); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.retainHistory(root); err != nil {
@@ -53,15 +57,9 @@ func TestHistoryRetentionPreservesResumeAndIdempotence(t *testing.T) {
 	if strings.Contains(string(stored), original.Text) {
 		t.Fatal("old command body retained")
 	}
-	// The budget and the cut have to measure the same thing. While the size was
-	// read as the store's pages in use -- index, projection and blob overflow
-	// included -- one trim could not get under a budget the retained events
-	// already obeyed, so every turn trimmed again. See cxz#286.
-	size, err := log.Size()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if size > historypolicy.MiB {
+	// The budget and the cut have to measure the same thing, or every turn trims
+	// again. See cxz#286.
+	if size := log.Usage()[historypolicy.CategoryConversation].Bytes; size > historypolicy.MiB {
 		t.Fatal("retained display history exceeds budget", size)
 	}
 	floor := events[0].Seq
@@ -115,7 +113,7 @@ func TestHistoryRetentionDefersActiveWorkAndDisabledPolicy(t *testing.T) {
 	defer l.Close()
 	s := &Supervisor{log: l, snap: core.Snapshot{State: "working"}, receipts: map[string]record{}}
 	s.event("assistant", strings.Repeat("x", 2*historypolicy.MiB), "", nil, nil)
-	historypolicy.Save(root, historypolicy.Policy{MaxMiB: 1})
+	historypolicy.Save(root, conversationMiB(1))
 	// Nothing may be taken while work is unfinished, and nothing may be taken
 	// with retention switched off. The assertion is the floor: a trim moves it,
 	// and a checkpoint appears at the head of the log.

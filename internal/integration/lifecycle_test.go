@@ -6,6 +6,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/historypolicy"
 	"github.com/lesomnus/cxz/internal/memoryview"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/server"
@@ -324,8 +325,9 @@ func TestLifecycle(t *testing.T) {
 			if e != nil {
 				t.Fatal(e)
 			}
-			if len(events) > 0 && v.Seq != events[len(events)-1].Seq+1 {
-				t.Fatal("noncontiguous replay")
+			if len(events) > 0 && v.Seq <= events[len(events)-1].Seq {
+				// Not every number is there: a value another replaced is not kept.
+				t.Fatal("replay out of order")
 			}
 			events = append(events, v)
 			if predicate(v) {
@@ -902,12 +904,13 @@ func TestLifecycle(t *testing.T) {
 	// without stopping the provider. A runtime and supervisor restart must retain
 	// provider identity, profile data and deduplication of a now-pruned command.
 	await("idle")
-	if _, e = client.SetHistoryPolicy(ctx, &api.HistoryPolicy{MaxMib: 1}); e != nil {
+	one := 1
+	if e = historypolicy.Save(state, historypolicy.Policy{Categories: map[historypolicy.Category]historypolicy.CategoryPolicy{historypolicy.CategoryConversation: {MiB: &one}}}); e != nil {
 		t.Fatal(e)
 	}
 	var prunedRequest *api.Input
 	runBeforeRetention := get().RunId
-	for i := range 8 {
+	for i := range 16 {
 		request := send("retention " + strings.Repeat("x", 40000))
 		if i == 0 {
 			prunedRequest = request
@@ -952,21 +955,24 @@ func TestLifecycle(t *testing.T) {
 	// Idle is visible to projections before the supervisor finishes the atomic
 	// checkpoint replacement. Wait for that maintenance transaction to finish.
 	//
-	// What has to shrink is the conversation the session keeps, which is what
-	// Store.Bytes answers. Not the file: SQLite does not hand freed pages back
-	// to the filesystem, so it stays at its high-water mark. Not the pages in
-	// use either -- they hold the index and the derived projection as well, and
-	// a budget compared against them is one a trim cannot meet. See cxz#278,
-	// cxz#286.
+	// What has to shrink is the records the session keeps, and not the file:
+	// SQLite does not hand freed pages back to the filesystem. See cxz#286.
 	stored := func() int64 {
 		store, err := sessionstore.Open(ctx, sessionstore.Path(core.Dir(state, id)), id, false)
 		if err != nil {
 			return -1
 		}
 		defer store.Close()
-		n, err := store.Bytes(ctx)
+		events, err := store.Events(ctx)
 		if err != nil {
 			return -1
+		}
+		var n int64
+		for _, e := range events {
+			// The provider's own lines have a budget of their own.
+			if c := sessionstore.CategoryOf(e); c == historypolicy.CategoryConversation || c == historypolicy.CategoryControl {
+				n += sessionstore.Size(e)
+			}
 		}
 		return n
 	}

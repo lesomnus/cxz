@@ -66,6 +66,9 @@ type Event struct {
 	Agent *EventAgent `json:"agent,omitempty"`
 	// Missing is what this record held and no longer does.
 	Missing []Missing `json:"missing,omitempty"`
+	// ToolSummary is an api.ToolSummary, kept when the contents it is made from
+	// are removed. While they are there it is made from them and this is empty.
+	ToolSummary json.RawMessage `json:"tool_summary,omitempty"`
 }
 
 // Missing is content a reader cannot have, and why. Category and State are the

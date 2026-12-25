@@ -116,6 +116,18 @@ func (p RecordPolicy) Bytes(c Category) (int64, bool) {
 	return int64(*v.MiB) * MiB, true
 }
 
+// Events is the count budget in force, and whether there is one.
+func (p RecordPolicy) Events(c Category) (int, bool) {
+	if p.Disabled {
+		return 0, false
+	}
+	v := p.For(c)
+	if v.Keep == KeepLatest || v.Events == nil || *v.Events == 0 {
+		return 0, false
+	}
+	return *v.Events, true
+}
+
 // Keys is the key budget in force for a `keep: latest` category.
 func (p RecordPolicy) Keys(c Category) (int, bool) {
 	if p.Disabled {
@@ -173,6 +185,9 @@ func (p RecordPolicy) Validate() error {
 		if v.Storage == StorageMemory {
 			return fmt.Errorf("%s: this version cannot keep records in memory (disk or off)", name)
 		}
+		if v.Keep == KeepLatest && Default(c).Keep == KeepHistory {
+			return fmt.Errorf("%s is what happened, not a present value; it cannot keep only the latest", name)
+		}
 		if v.Storage == StorageOff && !CanTurnOff(c) {
 			return fmt.Errorf("%s cannot be turned off", name)
 		}
@@ -203,8 +218,7 @@ func (p RecordPolicy) Validate() error {
 //
 // `max_mib` was one budget for everything, so there is no honest way to read a
 // per-category intent out of it: it is treated as a scale on the categories
-// that share a disk, and `conversation` is left at its default rather than
-// scaled down -- the whole point of the new model is that the conversation
+// that share a disk, and `conversation` is only ever scaled up, never down -- the whole point of the new model is that the conversation
 // stops being what a shortage takes. `raw_mib` becomes the stream's budget,
 // because in the default conversion the replies are not recorded at all.
 func FromLegacy(old Policy) RecordPolicy {
@@ -213,13 +227,16 @@ func FromLegacy(old Policy) RecordPolicy {
 	scale := float64(diskLimit) / float64(100*MiB)
 	for _, c := range Categories {
 		d := Default(c)
-		if d.Keep != KeepHistory || d.MiB == nil || c == CategoryConversation {
+		if d.Keep != KeepHistory || d.MiB == nil {
 			continue
 		}
 		if c == CategoryProviderStream || c == CategoryProviderReply {
 			continue
 		}
 		scaled := max(1, int(float64(*d.MiB)*scale))
+		if c == CategoryConversation {
+			scaled = max(*d.MiB, scaled)
+		}
 		p.Categories[c] = CategoryPolicy{MiB: ptr(scaled)}
 	}
 	// Disabled rides on the RecordPolicy, so the budget itself is read without

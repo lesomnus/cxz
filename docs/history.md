@@ -91,24 +91,69 @@ Past it, the bytes that did arrive are kept as the vendor record, the truncation
 is reported as a diagnostic in the transcript, and the session stops reading. It
 does not resume from the middle of a message it cannot parse.
 
-## Three independent budgets
+## What is kept, and for how long
 
-| | Where | Default | What it bounds |
+A session records different things, and each has a limit of its own. Going over
+one takes the oldest of **that** category and nothing of another: telemetry cannot
+evict the conversation it arrived with.
+
+| Category | What it is | Default | Over it |
 |---|---|---|---|
-| **Vendor stream** | Manager | 20 MiB per session | The verbatim provider stream inside the journal |
-| **Server retention** | Manager | 100 MiB per session | The journal's events, as recorded |
-| **Client window** | TUI | 10 MiB or 200 turns | What one frontend holds in memory |
+| `conversation` | What was said, questions and their answers | 64 MiB | Whole turns are removed; see below |
+| `turn_metrics` | What each turn used | 8 MiB | Oldest usage reports are removed |
+| `work_summary` | That a tool ran, on what, and how it ended | 16 MiB | Oldest tool runs are removed |
+| `work_detail` | Tool input, output and results | 32 MiB | Contents are removed; the work stays listed |
+| `work_diff` | File changes | 8 MiB | The same |
+| `provider_stream` | The provider's lines, verbatim | 20 MiB | Oldest lines are removed |
+| `provider_reply` | The provider's replies to cxz, verbatim | not recorded | Oldest lines are removed |
+| `diagnostic` | Diagnostics, errors, update notices | 4 MiB | Oldest are removed |
+| `account_limits`, `model_catalog`, `availability` | Present values | 64, 8 and 32 values | Only the newest of each is kept |
+| `control` | What a restart and a repeated command need | 4096 commands | Never removed on its own |
 
-They are unrelated. Trimming the client window does not delete anything; exceeding
-either server budget does.
+Each category that has a size also has a limit on the number of its records. Sizes
+are of the recorded contents, not of the file.
 
-The vendor stream has its own budget because it is most of a journal's bytes and
-none of its conversation. One measured installation held 275 MiB of journal, of
-which the verbatim stream was 194 MiB and everything that had been *said* was
-0.35 MiB — about one part in eight hundred. Under a single budget those 194 MiB
-are what reaches the limit, and the trim that follows removes turns: telemetry
-evicting the conversation it arrived with. Shedding the stream first is what
-keeps that from happening.
+Below its limit a category keeps everything; over it, the next check brings it down
+to four fifths. Checks run after completed turns and once a minute, during a turn as
+well as between turns, and a large backlog is worked off in steps a few seconds
+apart. The turn in flight and the one before it are never touched, and neither is an
+approval nobody has answered. A session can therefore exceed a limit by what those
+two turns produced.
+
+**The contents of work go before the fact of it.** A tool's record that is over
+1 KiB counts as `work_detail` or `work_diff`. When it goes, the record keeps the
+command, the paths, the status and the line counts the transcript shows, and says
+how large the contents were and when they were removed.
+
+**A present value is not history.** A model catalog or an account's remaining quota
+is asked for every minute. Only the newest report is kept for each run and for each
+set of limits a report covers, so a weekly limit is not lost to a report that only
+mentions the five-hour one.
+
+**What two records both hold is kept once.** An answered approval loses the command
+or input its tool call already holds, and the choices the provider offers with every
+approval stay on the newest one only. The pieces a running command's output arrived
+in are removed once the result holds all of them.
+
+Where lines or whole records were removed, a `history_shed` record says which
+category, through which sequence, and how many records and bytes in total. The search
+index drops what a session no longer holds the next time it is caught up.
+
+The older settings still work. `max_mib` (default 100) scales the limits above and
+never takes the conversation below 64 MiB; `raw_mib` (default 20) is the limit of
+`provider_stream`; turning removal off turns off every line of the table.
+
+Upgrading from a version with one limit for everything applies these limits to
+existing sessions at their next check: a session with more than 32 MiB of tool
+contents loses the oldest of them. Set a larger limit, or turn removal off, before
+upgrading to keep them. Going back to an older version is safe — the file's format
+did not change — but that version does not know why contents are missing and shows
+them as empty.
+
+### The client window's own limit
+
+What one frontend holds in memory is unrelated: 10 MiB or 200 turns by default in the
+TUI. Trimming it deletes nothing.
 
 `Ctrl+.` exposes all three. Server history choices are 25/50/100/250/500 MiB or
 unlimited and vendor stream choices are 5/20/50/100/500 MiB, both with a
@@ -145,31 +190,16 @@ web's and the TUI's tool details, `conversation_read` and the event APIs all car
 it. A provider line an older version emptied is read as `expired`, of unknown size:
 that version did not write down how large it had been.
 
-When a session's stream passes its budget, the next check **empties the oldest
-payloads down to roughly 80% of it**, and says so in the journal with a
-`history_shed` record. This does not wait for the session to be idle, so a long
-turn does not hold it up; a large backlog is emptied in steps a few seconds apart. The events stay: a raw event with nothing in it still says
-that a turn produced a stream, where a removed one would be indistinguishable
-from a turn that never had one. The most recent turn is never shed — that is the
-one the raw view is usually opened on — and while a turn is running, neither is
-the one before it. A session can therefore exceed the budget by what those two
-turns produced.
+### Removing turns
 
-What this costs is the raw view of older turns, which stops showing those events.
-What it buys is that the conversation is no longer what gets removed to make
-room.
+Once the conversation passes its own limit, a safe idle check removes the oldest
+**completed turns**, down to roughly 80% of it, leaving a versioned control
+checkpoint at the last removed position. This is the only removal that waits for the
+session to be idle. The checkpoint keeps the last 4096 commands' receipts; whether an
+earlier command is a repeat is no longer known.
 
-### Server retention
-
-Once a session's journal passes the limit — after the stream has been shed, which
-in practice is most of what was over it — a safe idle check removes its oldest
-**completed turns**, down to roughly 80% of the budget, leaving a versioned control
-checkpoint at the last removed position. Checks run after completed turns and once a
-minute; a stopped session is checked when it resumes.
-
-The limit measures the recorded events, not the file. A trim deletes events and
-rebuilds the transcript rows from what is left, but it does not return pages to the
-filesystem, so `conversation.db` stays at the largest size it reached.
+A removal deletes records but does not return pages to the filesystem, so
+`conversation.db` stays at the largest size it reached.
 
 Removal is on turn boundaries, so a conversation never loses half an exchange.
 Nothing is removed while a turn is in flight.

@@ -27,9 +27,8 @@ type Log struct {
 	// always held its own history in memory; reading it from a table rather
 	// than a file does not change that.
 	events []core.Event
-	// raw is the bytes of verbatim vendor payload still stored, which is what
-	// the shedding decision is made against.
-	raw int64
+	// account is what those events take up, by category. See usage.go.
+	account account
 }
 
 // OpenLog opens a session's store for writing and reads what it already holds.
@@ -56,9 +55,7 @@ func OpenLog(ctx context.Context, dir, session string) (*Log, error) {
 		return nil, err
 	}
 	l := &Log{store: store, events: events}
-	for _, e := range events {
-		l.raw += int64(len(e.Raw))
-	}
+	l.recount()
 	return l, nil
 }
 
@@ -95,9 +92,9 @@ func (l *Log) AppendBatch(batch []core.Event) ([]core.Event, error) {
 	if err := l.store.Append(context.Background(), batch); err != nil {
 		return nil, err
 	}
-	l.events = append(l.events, batch...)
 	for _, e := range batch {
-		l.raw += int64(len(e.Raw))
+		l.events = append(l.events, e)
+		l.note(e)
 	}
 	return batch, nil
 }
@@ -111,63 +108,6 @@ func (l *Log) After(seq uint64, limit int) []core.Event {
 }
 
 func (l *Log) All() []core.Event { return l.After(0, int(^uint(0)>>1)) }
-
-// Size is how much conversation is stored, which is what the retention policy
-// bounds and all a trim can move. The file underneath is larger, and so are the
-// pages in use -- see Store.Bytes for why neither is the measure.
-func (l *Log) Size() (int64, error) {
-	return l.store.Bytes(context.Background())
-}
-
-// RawBytes is the verbatim vendor payload still stored.
-func (l *Log) RawBytes() int64 {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.raw
-}
-
-// Shed empties the verbatim payload of raw events at or below through, oldest
-// first and at most limit of them, because each is a row to rewrite while the
-// session waits. It answers with the bytes that are no longer stored and whether
-// payloads at or below through remain.
-//
-// It empties rather than deletes, for the reason the journal did: an event that
-// is gone and an event that was never recorded look the same to a reader, and
-// the sequence it occupied would become a hole in the numbering everything else
-// finds its place by. A raw event with nothing in it still says a turn produced
-// one.
-func (l *Log) Shed(through uint64, limit int) (freed int64, more bool, err error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	var at []int
-	var shed []core.Event
-	for i, e := range l.events {
-		if e.Seq > through {
-			break
-		}
-		if e.Kind != "raw" || len(e.Raw) == 0 {
-			continue
-		}
-		if len(shed) == limit {
-			more = true
-			break
-		}
-		freed += int64(len(e.Raw))
-		e.Raw = nil
-		at, shed = append(at, i), append(shed, e)
-	}
-	if freed == 0 {
-		return 0, more, nil
-	}
-	if err := l.store.Replace(context.Background(), shed); err != nil {
-		return 0, true, err
-	}
-	for i, e := range shed {
-		l.events[at[i]] = e
-	}
-	l.raw -= freed
-	return freed, more, nil
-}
 
 // Compact replaces everything up to and including the checkpoint with the
 // checkpoint itself, and keeps the suffix.
@@ -187,15 +127,13 @@ func (l *Log) Compact(checkpoint core.Event) error {
 		return err
 	}
 	keep := []core.Event{checkpoint}
-	var raw int64
 	for _, e := range l.events {
 		if e.Seq > checkpoint.Seq {
 			keep = append(keep, e)
-			raw += int64(len(e.Raw))
 		}
 	}
 	l.events = keep
-	l.raw = raw
+	l.recount()
 	return nil
 }
 

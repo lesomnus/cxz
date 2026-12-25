@@ -207,7 +207,8 @@ export type SessionEvent = Message<"cxz.SessionEvent"> & {
   response?: ResponseMetadata | undefined;
 
   /**
-   * Present only on a derived transcript row, never in the native live journal.
+   * Present on a derived transcript row, and on a record whose contents were
+   * removed: it is what is left to say what the work was.
    *
    * @generated from field: cxz.ToolSummary tool_summary = 9;
    */

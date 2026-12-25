@@ -6,13 +6,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 func commandDigest(c core.Command) string {
@@ -54,7 +57,11 @@ func resumeEvents(events []core.Event) []core.Event {
 	}
 	return out
 }
-func makeHistoryCheckpoint(events []core.Event) (core.Event, error) {
+
+// makeHistoryCheckpoint is the control state of events, for a conversation that
+// no longer holds them. Of the commands already answered it holds the last most,
+// or all of them for zero: whether an earlier one is a repeat is no longer known.
+func makeHistoryCheckpoint(events []core.Event, most int) (core.Event, error) {
 	if len(events) == 0 {
 		return core.Event{}, fmt.Errorf("empty checkpoint")
 	}
@@ -89,6 +96,18 @@ func makeHistoryCheckpoint(events []core.Event) (core.Event, error) {
 			latest["receipt:"+r.Command.ClientID] = e
 		}
 	}
+	var receipts []string
+	for k := range latest {
+		if strings.HasPrefix(k, "receipt:") {
+			receipts = append(receipts, k)
+		}
+	}
+	if most > 0 && len(receipts) > most {
+		sort.Slice(receipts, func(i, j int) bool { return latest[receipts[i]].Seq < latest[receipts[j]].Seq })
+		for _, k := range receipts[:len(receipts)-most] {
+			delete(latest, k)
+		}
+	}
 	keys := make([]string, 0, len(latest))
 	for k := range latest {
 		keys = append(keys, k)
@@ -107,34 +126,51 @@ func makeHistoryCheckpoint(events []core.Event) (core.Event, error) {
 // each kind of removal checks what it needs. No provider file is opened or
 // rewritten.
 func (s *Supervisor) retainHistory(root string) error {
-	p, err := historypolicy.Load(root)
+	old, err := historypolicy.Load(root)
 	if err != nil {
 		return err
 	}
-	limit, _, _ := p.Limits()
-	raw := p.RawLimit()
-	if raw == 0 {
-		s.shedThrough = 0
-	}
-	// The vendor stream goes first, and on its own budget. It is most of the
-	// bytes and none of the conversation, so shedding it is what keeps the
-	// trim below from being reached by telemetry. It needs no turn boundary:
-	// emptying a payload moves no replay point, and shedRaw leaves the recent
-	// turns alone. Waiting for idle is what let one long turn grow without end.
-	if raw > 0 && (s.shedThrough != 0 || s.log.RawBytes() > raw) {
-		more, err := s.shedRaw(raw)
-		// What is left to shed is still counted, and turns must not be removed
-		// for it.
-		if err != nil || more {
-			return err
-		}
-	}
-	if limit == 0 {
+	p := old.Records()
+	if p.Disabled {
+		s.retaining = false
 		return nil
 	}
-	size, err := s.log.Size()
-	if err != nil || size <= limit {
+	// Every category gives up its own first. None of it moves a replay point, so
+	// it needs no turn boundary; waiting for one is what let a single long turn
+	// grow without end, and one budget for all of it is what made the conversation
+	// pay for the telemetry it arrived with.
+	unanswered := func(run, request string) bool {
+		if run != s.snap.RunID {
+			return false
+		}
+		_, ok := s.pending[request]
+		return ok
+	}
+	removed, more, err := s.log.Retain(context.Background(), p, settledBefore(s.log.All()), unanswered, retainRows, time.Now())
+	s.retaining = more
+	if err != nil {
 		return err
+	}
+	for _, r := range removed {
+		total := s.log.Shed(r.Category)
+		s.event(core.HistoryShedKind, "Older "+string(r.Category)+" was removed by its own storage limit; the conversation was kept.", "", core.HistoryBoundary{
+			Through: r.Through, Category: string(r.Category), Records: total.Records + r.Records, Bytes: total.Bytes + r.Bytes}, nil)
+	}
+	if more {
+		return nil
+	}
+	// What only removing turns takes back: what was said and what a restart needs
+	// of it, against the conversation's budget, and how turns ended, which the
+	// pass above leaves alone even when it is all that is over theirs.
+	spoken, ended := budget{}, budget{}
+	spoken.limit(p, historypolicy.CategoryConversation)
+	ended.limit(p, historypolicy.CategoryTurnMetrics)
+	usage := s.log.Usage()
+	spoken.events = usage[historypolicy.CategoryConversation].Events
+	spoken.bytes = usage[historypolicy.CategoryConversation].Bytes + usage[historypolicy.CategoryControl].Bytes
+	ended.events, ended.bytes = usage[historypolicy.CategoryTurnMetrics].Events, usage[historypolicy.CategoryTurnMetrics].Bytes
+	if spoken.fits(10) && ended.fits(10) {
+		return nil
 	}
 	// Removing turns does need a boundary. Unknown or active background work
 	// postpones it.
@@ -152,14 +188,8 @@ func (s *Supervisor) retainHistory(root string) error {
 	events := s.log.All()
 	// Pick the earliest safe boundary that leaves at most 80% of the budget.
 	// The latest completed turn is retained even if it alone exceeds the budget.
-	target := limit * 8 / 10
-	sizes := make([]int64, len(events))
-	var total int64
 	lastInput := -1
 	for i, e := range events {
-		b, _ := json.Marshal(e)
-		sizes[i] = int64(len(b) + 1)
-		total += sizes[i]
 		if e.Kind == "input" {
 			lastInput = i
 		}
@@ -198,11 +228,20 @@ func (s *Supervisor) retainHistory(root string) error {
 			background.Apply(e.Payload)
 		}
 
-		total -= sizes[i]
+		switch sessionstore.CategoryOf(e) {
+		case historypolicy.CategoryConversation:
+			spoken.bytes -= sessionstore.Size(e)
+			spoken.events--
+		case historypolicy.CategoryControl:
+			spoken.bytes -= sessionstore.Size(e)
+		case historypolicy.CategoryTurnMetrics:
+			ended.bytes -= sessionstore.Size(e)
+			ended.events--
+		}
 		if i >= lastInput {
 			break
 		}
-		if e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted") && total <= target && len(pending) == 0 {
+		if e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted") && spoken.fits(8) && ended.fits(8) && len(pending) == 0 {
 			active := false
 			for _, task := range background.Tasks {
 				active = active || task.Active
@@ -217,7 +256,8 @@ func (s *Supervisor) retainHistory(root string) error {
 	if cut < 0 {
 		return nil
 	}
-	checkpoint, err := makeHistoryCheckpoint(events[:cut+1])
+	most, _ := p.Keys(historypolicy.CategoryControl)
+	checkpoint, err := makeHistoryCheckpoint(events[:cut+1], most)
 	if err != nil {
 		return err
 	}
@@ -260,58 +300,38 @@ func (s *Supervisor) retainHistory(root string) error {
 	return nil
 }
 
-// shedRows bounds how many events one shedRaw call rewrites. The caller holds the
-// supervisor's mutex, so an approval or an interrupt waits for the whole call,
-// and the cost is per row, about 10-20us: 4 MiB of small deltas took 0.2s and a
-// budget lowered on a long session 0.8s.
-const shedRows = 2000
-
-// shedRaw empties vendor payloads oldest first, down to four fifths of the
-// budget, and never touches the turn in flight or the one before it: the most
-// recent turn's stream is what a person is looking at when they open the raw
-// view. Between turns, the one before is the last that completed.
-//
-// It answers whether payloads it chose are still to be emptied; the caller comes
-// back for them with the mutex released in between.
-func (s *Supervisor) shedRaw(limit int64) (bool, error) {
-	target := limit * 8 / 10
-	started := s.shedThrough != 0
-	if !started {
-		s.shedThrough = shedBoundary(s.log.All(), target)
-	} else if s.log.RawBytes() <= target {
-		// The budget was raised since.
-		s.shedThrough = 0
-	}
-	if s.shedThrough == 0 {
-		return false, nil
-	}
-	through := s.shedThrough
-	freed, more, err := s.log.Shed(through, shedRows)
-	if !more || err != nil {
-		s.shedThrough = 0
-	}
-	if err != nil {
-		return false, err
-	}
-	// Said once, for all of it, when the first of it is gone.
-	if !started && freed > 0 {
-		s.event(core.HistoryShedKind, "Vendor stream detail up to this point was removed by its own size limit; the conversation was kept.", "", core.HistoryBoundary{Through: through}, nil)
-	}
-	return more, nil
+// budget is a count against the limits of a category.
+type budget struct {
+	bytes, most   int64
+	events, count int
 }
 
-// shedBoundary is the last raw event to empty for the stream to fit target, or
-// zero when nothing outside the protected turns can be.
-func shedBoundary(events []core.Event, target int64) uint64 {
+func (b *budget) limit(p historypolicy.RecordPolicy, c historypolicy.Category) {
+	b.most, _ = p.Bytes(c)
+	b.count, _ = p.Events(c)
+}
+
+// fits is whether the count is within so many tenths of the limits. A limit of
+// zero is none.
+func (b budget) fits(tenths int64) bool {
+	return (b.most == 0 || b.bytes <= b.most*tenths/10) && (b.count == 0 || int64(b.events) <= int64(b.count)*tenths/10)
+}
+
+// retainRows bounds how many records one pass removes or rewrites. The caller
+// holds the supervisor's mutex, so an approval or an interrupt waits for the whole
+// pass, and the cost is per row, about 10-20us.
+const retainRows = 2000
+
+// settledBefore is the first record of the turns whose contents are left alone:
+// the one in flight and the one before it. The most recent turn is what a person
+// is looking at. Between turns, the one before is the last that completed.
+func settledBefore(events []core.Event) uint64 {
 	// A turn is bounded by the session's state, not by its input: a steered
 	// message is an input in the middle of a turn, and an answered question
 	// starts a turn without one.
 	previous, current, open := -1, -1, false
-	var total int64
 	for i, e := range events {
 		switch e.Kind {
-		case "raw":
-			total += int64(len(e.Raw))
 		case "input", "state":
 			switch {
 			case e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted"):
@@ -326,19 +346,9 @@ func shedBoundary(events []core.Event, target int64) uint64 {
 		protected = previous
 	}
 	if protected < 0 {
-		protected = len(events)
+		return math.MaxUint64
 	}
-	through := uint64(0)
-	for _, e := range events[:protected] {
-		if total <= target {
-			break
-		}
-		if e.Kind == "raw" && len(e.Raw) > 0 {
-			total -= int64(len(e.Raw))
-			through = e.Seq
-		}
-	}
-	return through
+	return events[protected].Seq
 }
 
 // Called under mu after completed turns and on the periodic check.

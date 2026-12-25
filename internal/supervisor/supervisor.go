@@ -89,9 +89,8 @@ type Supervisor struct {
 	latest map[string]string
 	// recording is what of this session is written down. See recording.go.
 	recording recording
-	// shedThrough is the last raw event of a shed that is not finished, or zero.
-	// See shedRaw.
-	shedThrough uint64
+	// retaining is whether a category's removal is not finished. See history.go.
+	retaining bool
 	// forking is the fork being copied out of this session, or nil. The copy
 	// runs without mu, so this is what holds back the input that must come
 	// after it. See fork.go.
@@ -385,7 +384,7 @@ func Run(ctx context.Context, root, id string) error {
 			if s.codex == nil && (s.snap.State == "idle" || s.snap.State == "working" || s.snap.State == "waiting_input") {
 				s.readClaudeQuota()
 			}
-			if s.shedThrough != 0 {
+			if s.retaining {
 				s.maintainHistory(root)
 			}
 			s.mu.Unlock()

@@ -496,31 +496,12 @@ func (s *Store) Events(ctx context.Context) ([]core.Event, error) {
 	return s.records(ctx, `SELECT data FROM events WHERE session_id=? ORDER BY seq`, s.session)
 }
 
-// Bytes is how much conversation is stored: the events of this session as
-// recorded, which is the same count the journal's file size used to give and
-// the same one a retention policy picks its cut against.
-//
-// It is deliberately not the file, and not the pages in use either. A delete
-// does not return pages to the filesystem, so the file stays at its high-water
-// mark -- but the pages in use do not come back down to the conversation
-// either: they carry the index, the derived transcript projection, and the
-// overflow pages of blobs that are still stored. On a 79MB conversation they
-// read 143MB, so a policy with a 100MiB budget trimmed, measured no
-// improvement, and trimmed again every turn. See cxz#286.
-//
-// SQLite answers length() on a blob out of the record header, so this does not
-// read the conversation to measure it.
-func (s *Store) Bytes(ctx context.Context) (int64, error) {
-	var total int64
-	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(data)),0) FROM events WHERE session_id=?`, s.session).Scan(&total)
-	return total, err
-}
-
-// Replace rewrites events that are already stored, keeping their sequence. It
-// is how a payload is shed: the record stays where it was and says what it was,
-// with the verbatim bytes gone.
-func (s *Store) Replace(ctx context.Context, events []core.Event) error {
-	if len(events) == 0 {
+// Rewrite removes records and rewrites others in place, keeping their sequence,
+// in one transaction with the rows derived from them. Rows are not rebuilt: a
+// removed record takes its own row with it, and a rewritten one carries what its
+// row says.
+func (s *Store) Rewrite(ctx context.Context, remove []uint64, replace []core.Event) error {
+	if len(remove)+len(replace) == 0 {
 		return nil
 	}
 	s.mu.Lock()
@@ -530,7 +511,20 @@ func (s *Store) Replace(ctx context.Context, events []core.Event) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, e := range events {
+	var rows int64
+	for _, seq := range remove {
+		for _, table := range []string{"events", "transcript_records", "transcript_rows"} {
+			r, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE session_id=? AND seq=?`, s.session, seq)
+			if err != nil {
+				return err
+			}
+			if table == "transcript_rows" {
+				n, _ := r.RowsAffected()
+				rows += n
+			}
+		}
+	}
+	for _, e := range replace {
 		b, err := json.Marshal(e)
 		if err != nil {
 			return err
@@ -539,7 +533,18 @@ func (s *Store) Replace(ctx context.Context, events []core.Event) error {
 			return err
 		}
 	}
-	return tx.Commit()
+	// The first record moving is how the projection recognizes a trim, and
+	// rebuilds. This is not one.
+	if _, err = tx.ExecContext(ctx, `UPDATE transcript_state SET first=(SELECT COALESCE(MIN(seq),0) FROM events WHERE session_id=?) WHERE session_id=?`, s.session, s.session); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	if rows > 0 {
+		s.cache.Drop()
+	}
+	return nil
 }
 
 // Recent is the tail of a conversation: the last limit records, in order. It is

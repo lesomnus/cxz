@@ -418,13 +418,18 @@ func noteRecording(r *Reply, q Query, events []core.Event) {
 		return
 	}
 	var since [2]uint64
-	var expired int
+	var expired, removed int
+	var through uint64
 	for _, e := range events {
 		if e.Seq > r.SnapshotSeq {
 			break
 		}
 		if e.Kind == "raw" && len(e.Raw) == 0 {
 			expired++
+		}
+		var shed core.HistoryBoundary
+		if e.Kind == core.HistoryShedKind && json.Unmarshal(e.Payload, &shed) == nil && strings.HasPrefix(shed.Category, "provider_") {
+			removed, through = removed+shed.Records, max(through, shed.Through)
 		}
 		var applied historypolicy.Applied
 		if e.Kind != historypolicy.AppliedKind || json.Unmarshal(e.Payload, &applied) != nil {
@@ -443,6 +448,9 @@ func noteRecording(r *Reply, q Query, events []core.Event) {
 		if since[i] != 0 {
 			note(r, fmt.Sprintf("%s after seq %d was not recorded: the history policy has it off.", what, since[i]))
 		}
+	}
+	if removed > 0 {
+		note(r, fmt.Sprintf("%d provider lines through seq %d were removed by a storage limit.", removed, through))
 	}
 	if expired > 0 {
 		note(r, fmt.Sprintf("%d provider lines were removed by a storage limit; their sequences are retained.", expired))

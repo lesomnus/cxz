@@ -139,6 +139,9 @@ func child(p map[string]any, key string) map[string]any {
 	return v
 }
 func text(p map[string]any, key string) string { v, _ := p[key].(string); return v }
+
+// Related is the tool execution an approval was asked for, or "".
+func Related(e *api.Event) string { return related(e) }
 func related(e *api.Event) string {
 	p := object(e.Payload)
 	if isQuestion(e) {
@@ -150,7 +153,7 @@ func related(e *api.Event) string {
 	return text(child(p, "params"), "itemId")
 }
 
-var hidden = map[string]bool{"raw": true, "state": true, "vendor": true, "intent": true, "receipt": true, "approval_resolved": true, "models": true, "models_status": true, "usage": true, "usage_status": true, "background": true, "history_checkpoint": true, "fork_boundary": true, "record_policy": true}
+var hidden = map[string]bool{"raw": true, "state": true, "vendor": true, "intent": true, "receipt": true, "approval_resolved": true, "models": true, "models_status": true, "usage": true, "usage_status": true, "background": true, "history_checkpoint": true, "fork_boundary": true, "record_policy": true, "history_shed": true}
 
 // prune drops what a restore would no longer load, so that holding the reduced
 // state between syncs costs what rebuilding it would have read rather than the
@@ -176,9 +179,18 @@ func (p *Projection) put(e *api.Event, updated uint64) {
 	p.Rows[e.Seq] = e
 	p.Versions = append(p.Versions, Version{e.Seq, updated, e})
 }
+
+// Summary is what a row says of a tool's record, for a store that is about to
+// remove the contents it is made from.
+func Summary(e *api.Event) *api.ToolSummary { return summary(e).ToolSummary }
 func summary(e *api.Event) *api.Event {
 	v := proto.Clone(e).(*api.Event)
 	v.Payload = nil
+	v.Unavailable = nil
+	if v.ToolSummary != nil {
+		v.Text = v.ToolSummary.Name
+		return v
+	}
 	data := object(e.Payload)
 	label := &api.ToolSummary{Name: e.Text, State: "pending", McpServer: mcpServer(e.Text, data)}
 	item := child(data, "item")

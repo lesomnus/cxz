@@ -39,6 +39,12 @@ func FromCore(e core.Event) *api.Event {
 	if a := e.Agent; a != nil {
 		v.Agent = &api.EventAgent{Id: a.ID, Type: a.Type}
 	}
+	if len(e.ToolSummary) > 0 {
+		var t api.ToolSummary
+		if json.Unmarshal(e.ToolSummary, &t) == nil {
+			v.ToolSummary = &t
+		}
+	}
 	for _, m := range Missing(e) {
 		v.Unavailable = append(v.Unavailable, &api.UnavailableContent{Category: m.Category, Field: m.Field, State: m.State, Bytes: m.Bytes, AtMs: m.AtMS})
 	}

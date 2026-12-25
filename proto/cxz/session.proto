@@ -61,7 +61,8 @@ message SessionEvent {
   string request_id = 6;
   bytes payload = 7;
   ResponseMetadata response = 8;
-  // Present only on a derived transcript row, never in the native live journal.
+  // Present on a derived transcript row, and on a record whose contents were
+  // removed: it is what is left to say what the work was.
   ToolSummary tool_summary = 9;
   // A frame that is not a record. A reader cannot tell an open stream with
   // nothing to send from one that has stalled -- both are silence -- and only
