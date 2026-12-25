@@ -788,6 +788,14 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (result 
 	if p, err = m.resolve(ctx, p.ID); err != nil {
 		return nil, err
 	}
+	// Before anything is made of it, as for a devcontainer.
+	asked, err := kubeTrust(p)
+	if err != nil {
+		return nil, err
+	}
+	if err = asked.decide(p, r.TrustConfig); err != nil {
+		return nil, err
+	}
 	defer m.recordFailure(ctx, p, &retErr)
 	p.Job.Attempt++
 	p.Job.State, p.Job.Step = "running", "pod"
