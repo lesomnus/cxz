@@ -35,6 +35,8 @@ import (
 // nodeSkills is a node's SkillService over a real library on disk. It keeps to
 // what server/lifecycle/skills.go does with one, without the Manager around it.
 type nodeSkills struct {
+	// older is a node that does not record who brought a skill.
+	older bool
 	resource.UnimplementedSkillServiceServer
 	root string
 	mu   sync.Mutex
@@ -114,7 +116,7 @@ func skillOf(name, text string) []skillconfig.File {
 }
 
 func (s *nodeSkills) record(name string, v skillconfig.Skill) *resource.Skill {
-	return resource.Skill_builder{Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
+	return resource.Skill_builder{Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, Hub: v.Hub, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
 }
 
 func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*resource.SkillListResponse, error) {
@@ -140,7 +142,7 @@ func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*r
 	return out.Build(), nil
 }
 
-func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool) (*resource.Skill, error) {
+func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool, hub bool) (*resource.Skill, error) {
 	var files []skillconfig.File
 	for _, f := range in {
 		files = append(files, skillconfig.File{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
@@ -154,6 +156,11 @@ func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool) (
 	}
 	if enabled != nil {
 		if v, err = skillconfig.SetEnabled(s.root, name, *enabled); err != nil {
+			return nil, err
+		}
+	}
+	if hub && !s.older {
+		if v, err = skillconfig.SetHub(s.root, name, true); err != nil {
 			return nil, err
 		}
 	}
@@ -190,7 +197,7 @@ func (s *nodeSkills) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 		if len(r.GetFiles()) == 0 {
 			return nil, status.Error(codes.InvalidArgument, "no files")
 		}
-		return s.put(r.GetName(), r.GetFiles(), proto.Bool(r.GetEnabled()))
+		return s.put(r.GetName(), r.GetFiles(), proto.Bool(r.GetEnabled()), r.GetHub())
 	})
 }
 
@@ -207,7 +214,7 @@ func (s *nodeSkills) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 		if r.HasEnabled() {
 			enabled = proto.Bool(r.GetEnabled())
 		}
-		return s.put(r.GetRef().GetName(), r.GetFiles(), enabled)
+		return s.put(r.GetRef().GetName(), r.GetFiles(), enabled, r.GetHub())
 	})
 }
 
@@ -461,6 +468,41 @@ func TestASkillIsBroughtToEveryNodeOfItsOwner(t *testing.T) {
 	theirs.holds(t, map[string]string{})
 	if v := f.skills(t, f.bob); len(v.Skills) != 0 || len(v.Nodes) != 1 || !v.Nodes[0].Attached {
 		t.Fatalf("%+v", v)
+	}
+}
+
+// A node can say which of its skills a hub brought. One that a hub brought
+// before it could is told once, and one that is too old to is not told again and
+// again.
+func TestANodeIsToldWhichSkillsAreTheHubs(t *testing.T) {
+	f := newSkillsHub(t)
+	box, old := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "old")
+	old.skills.set(func(s *nodeSkills) { s.older = true })
+	brought := func(m *machine) (out string) {
+		m.skills.set(func(s *nodeSkills) {
+			all, _, err := skillconfig.Records(s.root)
+			if err != nil {
+				t.Error(err)
+			}
+			out = fmt.Sprint(all["review"].Hub, all["mine"].Hub)
+		})
+		return out
+	}
+	for _, m := range []*machine{box, old} {
+		m.skills.edit(t, "review", "one")
+		m.skills.edit(t, "mine", "own")
+		f.attach(t, m)
+	}
+	f.put(t, f.alice, "review", "one", false)
+	f.waitSkill(t, f.alice, "review", box, "synced")
+	f.waitSkill(t, f.alice, "review", old, "synced")
+	if a, b := brought(box), brought(old); a != "true false" || b != "false false" {
+		t.Fatal(a, b)
+	}
+	before := old.skills.changes()
+	time.Sleep(5 * mirrorInterval)
+	if after := old.skills.changes(); after != before {
+		t.Fatal("keeps telling a node that cannot remember:", old.skills.wrote)
 	}
 }
 

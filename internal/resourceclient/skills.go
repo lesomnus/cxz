@@ -18,7 +18,7 @@ import (
 
 func skillRecordOf(v *resource.Skill) *api.SkillRecord {
 	return &api.SkillRecord{
-		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(),
+		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(), Hub: v.GetHub(),
 		CreatedMs: v.GetDateCreated().AsTime().UnixMilli(), UpdatedMs: v.GetDateUpdated().AsTime().UnixMilli(),
 	}
 }
@@ -273,7 +273,7 @@ func (c *Client) ResolveSkills(ctx context.Context, r *api.SkillsInput, opts ...
 	}
 	out := &api.SkillsReply{}
 	for _, e := range v.GetEntries() {
-		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Effective: e.GetEffective()}
+		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Hub: e.GetSkill().GetHub(), Effective: e.GetEffective()}
 		on := e.GetEffective()
 		switch e.GetSource() {
 		case "session":

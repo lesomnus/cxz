@@ -89,6 +89,7 @@ func mutating(method string) bool {
 		// Reading what is configured or installed.
 		"Paths", "Memory", "Logs", "McpLogs", "McpSessions", "GetMcpServers",
 		"GetSkills", "FileMappings", "Devcontainer", "RenderDevcontainer",
+		"GetRepositoryInstructions", "RepositoryInstructions", "InspectRepository",
 		"EngineStatus", "GetEngineInfo", "GetInstallationVersion",
 		// Reading what the manager has been doing: asking why an update is
 		// stuck must not be refused by the update that is stuck.

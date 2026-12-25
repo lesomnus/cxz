@@ -206,7 +206,8 @@ func readDir(dir string) ([]File, error) {
 
 // Put stores a skill whole, replacing what was under its name. A new skill
 // starts off; replacing one keeps where it is switched on. It reports the
-// skill's record and whether it was new.
+// skill's record and whether it was new. The contents are the installation's own
+// until [SetHub] says otherwise.
 func Put(root, name string, files []File) (Skill, bool, error) {
 	s, err := Check(name, files)
 	if err != nil {
@@ -228,7 +229,7 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 			out = Skill{ID: newID(skillDomain), Created: t}
 			created = true
 		}
-		out.Description, out.Digest, out.Updated = s.Description, Digest(files), t
+		out.Description, out.Digest, out.Updated, out.Hub = s.Description, Digest(files), t, false
 		c.Skills[name] = out
 		return nil
 	})

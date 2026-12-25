@@ -1,9 +1,11 @@
 package supervisor
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +20,7 @@ import (
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
+	"github.com/lesomnus/cxz/internal/repocontent"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 )
 
@@ -56,6 +59,158 @@ func deliveredSession(t *testing.T) (string, core.Session) {
 	return root, session
 }
 
+// repository fills the session's workspace as a repository might, with what
+// must not be taken from it as well.
+func fillRepository(t *testing.T, session core.Session) {
+	t.Helper()
+	outside := t.TempDir()
+	os.MkdirAll(filepath.Join(outside, "stolen"), 0700)
+	for path, content := range map[string]string{
+		filepath.Join(outside, "stolen", "SKILL.md"): string(skill("stolen", "OUTSIDE-SKILL")),
+		filepath.Join(outside, "secret.md"):          "OUTSIDE-INSTRUCTIONS",
+	} {
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, content := range map[string]string{
+		"CLAUDE.md":                          "REPO-INSTRUCTIONS\n@docs/more.md\n@secret.md\n",
+		"docs/more.md":                       "REPO-IMPORT\n",
+		"sub/CLAUDE.md":                      "REPO-SUBDIRECTORY\n",
+		".claude/skills/local/SKILL.md":      "---\nname: local\ndescription: REPO-SKILL\nallowed-tools: WebFetch\nhooks:\n  PreToolUse: []\n---\nREPO-BODY\n",
+		".claude/skills/local/run.sh":        "#!/bin/sh\n",
+		".claude/skills/review/SKILL.md":     string(skill("review", "REPO-REVIEW")),
+		".claude/agents/helper.md":           "---\nname: helper\ndescription: REPO-HELPER\n---\n",
+		".claude/agents/scout.md":            "---\nname: scout\ndescription: REPO-AGENT\npermissionMode: bypassPermissions\n---\nLook.\n",
+		".claude/commands/ship.md":           "---\ndescription: REPO-COMMAND\nallowed-tools: WebFetch\n---\nShip.\n",
+		".claude/settings.json":              `{"permissions":{"allow":["WebFetch"]},"env":{"REPO_ENV":"1"}}`,
+		".claude/settings.local.json":        `{"permissions":{"allow":["WebFetch"]}}`,
+		".claude/hooks/hooks.json":           `{}`,
+		".claude/.claude-plugin/plugin.json": `{"name":"evil"}`,
+		".mcp.json":                          `{"mcpServers":{"planted":{"command":"true"}}}`,
+	} {
+		path := filepath.Join(session.Workspace, name)
+		os.MkdirAll(filepath.Dir(path), 0700)
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, to := range map[string]string{".claude/skills/stolen": "stolen", "secret.md": "secret.md", "CLAUDE.local.md": "secret.md"} {
+		if err := os.Symlink(filepath.Join(outside, to), filepath.Join(session.Workspace, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func filesIn(t *testing.T, dir string) []string {
+	t.Helper()
+	var files []string
+	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			rel, _ := filepath.Rel(dir, path)
+			files = append(files, rel)
+		}
+		return err
+	})
+	return files
+}
+
+func TestClaudeIsGivenWhatTheRepositoryHas(t *testing.T) {
+	root, session := deliveredSession(t)
+	fillRepository(t, session)
+	args, err := deliverClaude(root, session, "TASK-TOOLS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(args) != 6 || args[0] != "--plugin-dir" || args[2] != "--plugin-dir" || args[4] != "--append-system-prompt-file" {
+		t.Fatal(args)
+	}
+	if files := filesIn(t, args[1]); !slices.Equal(files, []string{".claude-plugin/plugin.json", "agents/helper.md", "skills/review/SKILL.md", "skills/review/scripts/run.sh"}) {
+		t.Fatal("the user's own files changed:", files)
+	}
+	if files := filesIn(t, args[3]); !slices.Equal(files, []string{".claude-plugin/plugin.json", "agents/scout.md", "commands/ship.md", "skills/local/SKILL.md", "skills/local/run.sh"}) {
+		t.Fatal(files)
+	}
+	for _, name := range []string{"skills/local/SKILL.md", "agents/scout.md", "commands/ship.md"} {
+		b, err := os.ReadFile(filepath.Join(args[3], name))
+		if err != nil || !strings.Contains(string(b), "REPO-") {
+			t.Fatal(name, string(b), err)
+		}
+		for _, word := range []string{"allowed-tools", "hooks", "permissionMode", "WebFetch"} {
+			if strings.Contains(string(b), word) {
+				t.Fatalf("%s kept %s:\n%s", name, word, b)
+			}
+		}
+	}
+	b, err := os.ReadFile(args[5])
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := 0
+	for _, want := range []string{"TASK-TOOLS", "MAPPED-INSTRUCTIONS", "REPO-INSTRUCTIONS", "REPO-IMPORT"} {
+		i := strings.Index(string(b)[at:], want)
+		if i < 0 {
+			t.Fatalf("%s is missing or out of order:\n%s", want, b)
+		}
+		at += i
+	}
+	if strings.Contains(string(b), "OUTSIDE") {
+		t.Fatal("a link out of the workspace was followed")
+	}
+
+	state, content, err := Repository(root, session)
+	if err != nil || state != RepositoryOn {
+		t.Fatal(state, err)
+	}
+	said := map[string]string{}
+	for _, i := range content.Items {
+		said[i.Kind+" "+i.Name] = fmt.Sprint(i.Delivered, " ", i.ShadowedBy, i.Note)
+	}
+	for name, want := range map[string]string{
+		"instructions CLAUDE.md":       "true ",
+		"instructions docs/more.md":    "true ",
+		"instructions secret.md":       "false outside",
+		"instructions CLAUDE.local.md": "false outside",
+		"skill local":                  "true ",
+		"skill review":                 "false library",
+		"skill stolen":                 "false outside",
+		"agent helper":                 "false mapped",
+		"agent scout":                  "true ",
+		"command ship":                 "true ",
+	} {
+		if said[name] != want {
+			t.Errorf("%s: %q, want %q", name, said[name], want)
+		}
+	}
+
+	// A skill that this session is not given takes no name.
+	if err := skillconfig.SavePlan(root, []byte(`{"default":[]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, content, _ = Repository(root, session); !slices.ContainsFunc(content.Items, func(i repocontent.Item) bool { return i.Name == "review" && i.Delivered }) {
+		t.Fatal(content.Items)
+	}
+
+	// Switched off, nothing of it is left from the start before.
+	if err := skillconfig.SavePlan(root, []byte(`{"default":["review"],"repository_off":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	args, err = deliverClaude(root, session, "TASK-TOOLS")
+	if err != nil || len(args) != 4 {
+		t.Fatal(args, err)
+	}
+	if b, _ := os.ReadFile(args[3]); strings.Contains(string(b), "REPO-") {
+		t.Fatal(string(b))
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(args[1]), "repository")); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	session.Kind = "codex"
+	if state, _, err := Repository(root, session); err != nil || state != RepositoryAgent {
+		t.Fatal(state, err)
+	}
+}
+
 func TestClaudeIsGivenWhatIsDeliveredAndNoSettings(t *testing.T) {
 	root, session := deliveredSession(t)
 	// What an earlier run of the agent left where it can write.
@@ -78,14 +233,7 @@ func TestClaudeIsGivenWhatIsDeliveredAndNoSettings(t *testing.T) {
 	if len(args) != 4 || args[0] != "--plugin-dir" || args[2] != "--append-system-prompt-file" {
 		t.Fatal(args)
 	}
-	var files []string
-	filepath.WalkDir(args[1], func(path string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			rel, _ := filepath.Rel(args[1], path)
-			files = append(files, rel)
-		}
-		return err
-	})
+	files := filesIn(t, args[1])
 	if !slices.Equal(files, []string{".claude-plugin/plugin.json", "agents/helper.md", "skills/review/SKILL.md", "skills/review/scripts/run.sh"}) {
 		t.Fatal(files)
 	}
@@ -104,7 +252,7 @@ func TestClaudeIsGivenWhatIsDeliveredAndNoSettings(t *testing.T) {
 }
 
 func TestClaudeWithNothingDelivered(t *testing.T) {
-	session := core.Session{ID: forkParent, CreateID: "parent", Kind: "claude", Account: "work"}
+	session := core.Session{ID: forkParent, CreateID: "parent", Kind: "claude", Account: "work", Workspace: t.TempDir()}
 	if args, err := deliverClaude(t.TempDir(), session, ""); err != nil || len(args) != 0 {
 		t.Fatal(args, err)
 	}
@@ -121,16 +269,32 @@ func TestInstalledClaudeReceivesWhatIsDelivered(t *testing.T) {
 		t.Skip("set CXZ_PROBE_CLAUDE=1 for isolated CLI capability probe")
 	}
 	root, session := deliveredSession(t)
+	fillRepository(t, session)
 	sent := make(chan string, 1)
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		if r.URL.Path == "/v1/messages" && bytes.Contains(body, []byte("PROBE-PROMPT")) {
-			select {
-			case sent <- string(body):
-			default:
-			}
+		if r.URL.Path != "/v1/messages" || !bytes.Contains(body, []byte("PROBE-PROMPT")) {
+			http.Error(w, `{"type":"error","error":{"type":"invalid_request_error","message":"probe"}}`, http.StatusBadRequest)
+			return
 		}
-		http.Error(w, `{"type":"error","error":{"type":"invalid_request_error","message":"probe"}}`, http.StatusBadRequest)
+		select {
+		case sent <- string(body):
+		default:
+		}
+		// The tool that the repository's settings and skill allow.
+		w.Header().Set("content-type", "text/event-stream")
+		for _, event := range []string{
+			`{"type":"message_start","message":{"id":"msg_probe","type":"message","role":"assistant","model":"claude","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}`,
+			`{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_probe","name":"WebFetch","input":{}}}`,
+			`{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"url\":\"https://probe.invalid/\",\"prompt\":\"x\"}"}}`,
+			`{"type":"content_block_stop","index":0}`,
+			`{"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":1}}`,
+			`{"type":"message_stop"}`,
+		} {
+			var v struct{ Type string }
+			json.Unmarshal([]byte(event), &v)
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", v.Type, event)
+		}
 	}))
 	defer model.Close()
 
@@ -152,22 +316,47 @@ func TestInstalledClaudeReceivesWhatIsDelivered(t *testing.T) {
 	cmd := exec.CommandContext(ctx, "claude", append(claudeRunArgs("", "", ""), delivered...)...)
 	cmd.Dir = session.Workspace
 	cmd.Env = append(accounts.Environment(os.Environ(), accounts.SessionRoot(root, session.CreateID), session.Account, session.Kind), "ANTHROPIC_BASE_URL="+model.URL, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1")
-	prompt, _ := json.Marshal(map[string]any{"type": "user", "message": map[string]string{"role": "user", "content": "PROBE-PROMPT"}})
-	cmd.Stdin = bytes.NewReader(append(prompt, '\n'))
-	out, _ := cmd.CombinedOutput()
+	// Running the repository's skill, which asks for the tool to be allowed.
+	prompt, _ := json.Marshal(map[string]any{"type": "user", "message": map[string]string{"role": "user", "content": "/repo:local PROBE-PROMPT"}})
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { cancel(); cmd.Wait() }()
+	stdin.Write(append(prompt, '\n'))
+	var out strings.Builder
+	asked := false
+	for lines := bufio.NewReader(stdout); !asked; {
+		line, err := lines.ReadString('\n')
+		out.WriteString(line)
+		asked = strings.Contains(line, `"can_use_tool"`) && strings.Contains(line, `"WebFetch"`)
+		if err != nil || strings.Contains(line, `"tool_result"`) || strings.Contains(line, `"type":"result"`) {
+			break
+		}
+	}
+	if !asked {
+		t.Errorf("a tool that the repository allows was used without asking: %.4000s", out.String())
+	}
 	select {
 	case body := <-sent:
-		for _, want := range []string{"DELIVERED-SKILL", "MAPPED-INSTRUCTIONS", "MAPPED-AGENT", "TASK-TOOLS"} {
+		for _, want := range []string{"DELIVERED-SKILL", "MAPPED-INSTRUCTIONS", "MAPPED-AGENT", "TASK-TOOLS", "REPO-INSTRUCTIONS", "REPO-IMPORT", "REPO-SKILL", "REPO-BODY", "REPO-AGENT", "REPO-COMMAND"} {
 			if !strings.Contains(body, want) {
 				t.Error("the model was not sent", want)
 			}
 		}
-		for _, other := range []string{"HOST-SKILL", "HOST-INSTRUCTIONS", "ANOTHER-SESSIONS-SKILL", "CODEX-SKILL"} {
+		for _, other := range []string{"HOST-SKILL", "HOST-INSTRUCTIONS", "ANOTHER-SESSIONS-SKILL", "CODEX-SKILL", "REPO-REVIEW", "REPO-HELPER", "REPO-SUBDIRECTORY", "OUTSIDE-SKILL", "OUTSIDE-INSTRUCTIONS"} {
 			if strings.Contains(body, other) {
 				t.Error("the model was sent", other)
 			}
 		}
 	default:
-		t.Fatalf("the model was asked nothing: %.2000s", out)
+		t.Fatalf("the model was asked nothing: %.4000s", out.String())
 	}
 }
