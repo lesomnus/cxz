@@ -2,6 +2,7 @@ import type { Connection } from "#src/shared/api/connection.ts";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Project } from "#gen/cxz/project_pb";
 import { t } from "#src/shared/i18n/i18n.ts";
+import { trustFindings, type TrustFinding } from "./config-trust";
 import { running, starting } from "./project-state";
 
 type Target = Pick<Connection, "projects" | "store"> & {
@@ -91,6 +92,49 @@ export async function startContainer(
       throw new Error(reason);
     throw error;
   }
+}
+
+/**
+ * What starting the project with another file would ask or be refused for,
+ * found out while it still has its container. `agreed` is what a person was
+ * shown and said yes to. The answer is what to show them first: it is not what
+ * they were shown, or getting the image brought up more. Nothing is left to
+ * ask when there is none, and a refusal is thrown.
+ */
+export async function checkContainer(
+  c: Target,
+  project: Project,
+  config: string,
+  agreed?: TrustFinding[],
+): Promise<TrustFinding[] | undefined> {
+  // Getting an image may be part of it.
+  const check = async (trustConfig: boolean) => {
+    try {
+      await c.projects.check(
+        {
+          ref: { key: { case: "id", value: project.id } },
+          config,
+          trustConfig,
+        },
+        { timeoutMs: buildTimeout },
+      );
+    } catch (error) {
+      const asked = trustFindings(error);
+      if (asked) return asked;
+      // An older manager cannot say. It does when it starts the project.
+      if (error instanceof ConnectError && error.code === Code.Unimplemented)
+        return;
+      throw error;
+    }
+  };
+  const same = (a: TrustFinding[], b: TrustFinding[]) =>
+    a.length === b.length && a.every(({ text }, i) => text === b[i]!.text);
+  const asked = await check(false);
+  if (!asked) return;
+  if (!agreed || !same(asked, agreed)) return asked;
+  const more = await check(true);
+  // Only what the image added; the question is all of it.
+  return more && ((await check(false)) ?? more);
 }
 
 /** The call ended without the server's word on what it asked for. */

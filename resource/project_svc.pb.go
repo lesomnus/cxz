@@ -4317,6 +4317,49 @@ func (b0 ProjectStartRequest_builder) Build() *ProjectStartRequest {
 	return m0
 }
 
+type ProjectCheckReply struct {
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectCheckReply) Reset() {
+	*x = ProjectCheckReply{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectCheckReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectCheckReply) ProtoMessage() {}
+
+func (x *ProjectCheckReply) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+type ProjectCheckReply_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+}
+
+func (b0 ProjectCheckReply_builder) Build() *ProjectCheckReply {
+	m0 := &ProjectCheckReply{}
+	b, x := &b0, m0
+	_, _ = b, x
+	return m0
+}
+
 type ProjectControl struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref         *ProjectRef            `protobuf:"bytes,1,opt,name=ref"`
@@ -4329,7 +4372,7 @@ type ProjectControl struct {
 
 func (x *ProjectControl) Reset() {
 	*x = ProjectControl{}
-	mi := &file_cxz_project_svc_g_proto_msgTypes[30]
+	mi := &file_cxz_project_svc_g_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4341,7 +4384,7 @@ func (x *ProjectControl) String() string {
 func (*ProjectControl) ProtoMessage() {}
 
 func (x *ProjectControl) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_project_svc_g_proto_msgTypes[30]
+	mi := &file_cxz_project_svc_g_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4436,7 +4479,7 @@ type ProjectBuildRequest struct {
 
 func (x *ProjectBuildRequest) Reset() {
 	*x = ProjectBuildRequest{}
-	mi := &file_cxz_project_svc_g_proto_msgTypes[31]
+	mi := &file_cxz_project_svc_g_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4448,7 +4491,7 @@ func (x *ProjectBuildRequest) String() string {
 func (*ProjectBuildRequest) ProtoMessage() {}
 
 func (x *ProjectBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_project_svc_g_proto_msgTypes[31]
+	mi := &file_cxz_project_svc_g_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4749,7 +4792,8 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12\x14\n" +
 	"\x05agent\x18\x03 \x01(\tR\x05agent\x12!\n" +
 	"\ftrust_config\x18\x04 \x01(\bR\vtrustConfig\x12\x16\n" +
-	"\x06config\x18\x05 \x01(\tR\x06config\"P\n" +
+	"\x06config\x18\x05 \x01(\tR\x06config\"\x13\n" +
+	"\x11ProjectCheckReply\"P\n" +
 	"\x0eProjectControl\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\"\x8f\x01\n" +
@@ -4759,7 +4803,7 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"dockerfile\x18\x03 \x01(\tR\n" +
 	"dockerfile\x12\x18\n" +
-	"\acontext\x18\x04 \x01(\tR\acontext2\xad\t\n" +
+	"\acontext\x18\x04 \x01(\tR\acontext2\xe8\t\n" +
 	"\x0eProjectService\x12+\n" +
 	"\x03Add\x12\x16.cxz.ProjectAddRequest\x1a\f.cxz.Project\x12+\n" +
 	"\x03Get\x12\x16.cxz.ProjectGetRequest\x1a\f.cxz.Project\x12/\n" +
@@ -4777,12 +4821,13 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\fEditorTunnel\x12\x1f.cxz.ProjectEditorTunnelRequest\x1a\x1d.cxz.ProjectEditorTunnelReply(\x010\x01\x12@\n" +
 	"\rPutSecretFile\x12\x19.cxz.PutSecretFileRequest\x1a\x14.cxz.SecretFileReply\x12F\n" +
 	"\x10DeleteSecretFile\x12\x1c.cxz.DeleteSecretFileRequest\x1a\x14.cxz.SecretFileReply\x12/\n" +
-	"\x05Start\x12\x18.cxz.ProjectStartRequest\x1a\f.cxz.Project\x12)\n" +
+	"\x05Start\x12\x18.cxz.ProjectStartRequest\x1a\f.cxz.Project\x129\n" +
+	"\x05Check\x12\x18.cxz.ProjectStartRequest\x1a\x16.cxz.ProjectCheckReply\x12)\n" +
 	"\x04Stop\x12\x13.cxz.ProjectControl\x1a\f.cxz.Project\x12+\n" +
 	"\x06Remove\x12\x13.cxz.ProjectControl\x1a\f.cxz.Project\x12/\n" +
 	"\x05Build\x12\x18.cxz.ProjectBuildRequest\x1a\f.cxz.ProjectB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_project_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_cxz_project_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_cxz_project_svc_g_proto_goTypes = []any{
 	(*ProjectAddRequest)(nil),          // 0: cxz.ProjectAddRequest
 	(*ProjectGetRequest)(nil),          // 1: cxz.ProjectGetRequest
@@ -4814,38 +4859,39 @@ var file_cxz_project_svc_g_proto_goTypes = []any{
 	(*SecretFileReply)(nil),            // 27: cxz.SecretFileReply
 	(*DeleteSecretFileRequest)(nil),    // 28: cxz.DeleteSecretFileRequest
 	(*ProjectStartRequest)(nil),        // 29: cxz.ProjectStartRequest
-	(*ProjectControl)(nil),             // 30: cxz.ProjectControl
-	(*ProjectBuildRequest)(nil),        // 31: cxz.ProjectBuildRequest
-	nil,                                // 32: cxz.ProjectAddRequest.LabelsEntry
-	nil,                                // 33: cxz.ProjectPatchRequest.LabelsEntry
-	(*timestamppb.Timestamp)(nil),      // 34: google.protobuf.Timestamp
-	(*ProjectStatus)(nil),              // 35: cxz.ProjectStatus
-	(*patchpb.Patch)(nil),              // 36: patch.Patch
-	(*Project)(nil),                    // 37: cxz.Project
-	(*AccountRef)(nil),                 // 38: cxz.AccountRef
+	(*ProjectCheckReply)(nil),          // 30: cxz.ProjectCheckReply
+	(*ProjectControl)(nil),             // 31: cxz.ProjectControl
+	(*ProjectBuildRequest)(nil),        // 32: cxz.ProjectBuildRequest
+	nil,                                // 33: cxz.ProjectAddRequest.LabelsEntry
+	nil,                                // 34: cxz.ProjectPatchRequest.LabelsEntry
+	(*timestamppb.Timestamp)(nil),      // 35: google.protobuf.Timestamp
+	(*ProjectStatus)(nil),              // 36: cxz.ProjectStatus
+	(*patchpb.Patch)(nil),              // 37: patch.Patch
+	(*Project)(nil),                    // 38: cxz.Project
+	(*AccountRef)(nil),                 // 39: cxz.AccountRef
 }
 var file_cxz_project_svc_g_proto_depIdxs = []int32{
-	32, // 0: cxz.ProjectAddRequest.labels:type_name -> cxz.ProjectAddRequest.LabelsEntry
-	34, // 1: cxz.ProjectAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	35, // 2: cxz.ProjectAddRequest.status:type_name -> cxz.ProjectStatus
+	33, // 0: cxz.ProjectAddRequest.labels:type_name -> cxz.ProjectAddRequest.LabelsEntry
+	35, // 1: cxz.ProjectAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	36, // 2: cxz.ProjectAddRequest.status:type_name -> cxz.ProjectStatus
 	2,  // 3: cxz.ProjectGetRequest.ref:type_name -> cxz.ProjectRef
 	3,  // 4: cxz.ProjectGetRequest.select:type_name -> cxz.ProjectSelect
 	2,  // 5: cxz.ProjectPatchRequest.ref:type_name -> cxz.ProjectRef
-	33, // 6: cxz.ProjectPatchRequest.labels:type_name -> cxz.ProjectPatchRequest.LabelsEntry
-	34, // 7: cxz.ProjectPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	35, // 8: cxz.ProjectPatchRequest.status:type_name -> cxz.ProjectStatus
+	34, // 6: cxz.ProjectPatchRequest.labels:type_name -> cxz.ProjectPatchRequest.LabelsEntry
+	35, // 7: cxz.ProjectPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	36, // 8: cxz.ProjectPatchRequest.status:type_name -> cxz.ProjectStatus
 	2,  // 9: cxz.ProjectApplyRequest.ref:type_name -> cxz.ProjectRef
-	36, // 10: cxz.ProjectApplyRequest.patch:type_name -> patch.Patch
+	37, // 10: cxz.ProjectApplyRequest.patch:type_name -> patch.Patch
 	9,  // 11: cxz.ProjectListRequest.filters:type_name -> cxz.ProjectFilter
 	3,  // 12: cxz.ProjectListRequest.select:type_name -> cxz.ProjectSelect
-	37, // 13: cxz.ProjectListResponse.items:type_name -> cxz.Project
+	38, // 13: cxz.ProjectListResponse.items:type_name -> cxz.Project
 	2,  // 14: cxz.ProjectFilter.ref:type_name -> cxz.ProjectRef
 	9,  // 15: cxz.ProjectWatchRequest.filters:type_name -> cxz.ProjectFilter
 	12, // 16: cxz.ProjectWatchResponse.items:type_name -> cxz.ProjectWatchItem
-	37, // 17: cxz.ProjectWatchItem.value:type_name -> cxz.Project
+	38, // 17: cxz.ProjectWatchItem.value:type_name -> cxz.Project
 	2,  // 18: cxz.ProjectTerminalRequest.ref:type_name -> cxz.ProjectRef
 	2,  // 19: cxz.ProjectLoginRequest.ref:type_name -> cxz.ProjectRef
-	38, // 20: cxz.ProjectLoginRequest.account:type_name -> cxz.AccountRef
+	39, // 20: cxz.ProjectLoginRequest.account:type_name -> cxz.AccountRef
 	2,  // 21: cxz.ProjectPathsRequest.ref:type_name -> cxz.ProjectRef
 	19, // 22: cxz.ProjectPathsReply.entries:type_name -> cxz.ProjectPathEntry
 	2,  // 23: cxz.ProjectDownloadRequest.ref:type_name -> cxz.ProjectRef
@@ -4873,31 +4919,33 @@ var file_cxz_project_svc_g_proto_depIdxs = []int32{
 	26, // 45: cxz.ProjectService.PutSecretFile:input_type -> cxz.PutSecretFileRequest
 	28, // 46: cxz.ProjectService.DeleteSecretFile:input_type -> cxz.DeleteSecretFileRequest
 	29, // 47: cxz.ProjectService.Start:input_type -> cxz.ProjectStartRequest
-	30, // 48: cxz.ProjectService.Stop:input_type -> cxz.ProjectControl
-	30, // 49: cxz.ProjectService.Remove:input_type -> cxz.ProjectControl
-	31, // 50: cxz.ProjectService.Build:input_type -> cxz.ProjectBuildRequest
-	37, // 51: cxz.ProjectService.Add:output_type -> cxz.Project
-	37, // 52: cxz.ProjectService.Get:output_type -> cxz.Project
-	37, // 53: cxz.ProjectService.Patch:output_type -> cxz.Project
-	37, // 54: cxz.ProjectService.Apply:output_type -> cxz.Project
-	6,  // 55: cxz.ProjectService.Erase:output_type -> cxz.ProjectEraseResponse
-	8,  // 56: cxz.ProjectService.List:output_type -> cxz.ProjectListResponse
-	11, // 57: cxz.ProjectService.Watch:output_type -> cxz.ProjectWatchResponse
-	14, // 58: cxz.ProjectService.Terminal:output_type -> cxz.ProjectTerminalReply
-	16, // 59: cxz.ProjectService.AuxiliaryLogin:output_type -> cxz.ProjectLoginOutput
-	16, // 60: cxz.ProjectService.SessionLogin:output_type -> cxz.ProjectLoginOutput
-	18, // 61: cxz.ProjectService.Paths:output_type -> cxz.ProjectPathsReply
-	21, // 62: cxz.ProjectService.Download:output_type -> cxz.ProjectDownloadReply
-	23, // 63: cxz.ProjectService.Editor:output_type -> cxz.ProjectEditorReply
-	25, // 64: cxz.ProjectService.EditorTunnel:output_type -> cxz.ProjectEditorTunnelReply
-	27, // 65: cxz.ProjectService.PutSecretFile:output_type -> cxz.SecretFileReply
-	27, // 66: cxz.ProjectService.DeleteSecretFile:output_type -> cxz.SecretFileReply
-	37, // 67: cxz.ProjectService.Start:output_type -> cxz.Project
-	37, // 68: cxz.ProjectService.Stop:output_type -> cxz.Project
-	37, // 69: cxz.ProjectService.Remove:output_type -> cxz.Project
-	37, // 70: cxz.ProjectService.Build:output_type -> cxz.Project
-	51, // [51:71] is the sub-list for method output_type
-	31, // [31:51] is the sub-list for method input_type
+	29, // 48: cxz.ProjectService.Check:input_type -> cxz.ProjectStartRequest
+	31, // 49: cxz.ProjectService.Stop:input_type -> cxz.ProjectControl
+	31, // 50: cxz.ProjectService.Remove:input_type -> cxz.ProjectControl
+	32, // 51: cxz.ProjectService.Build:input_type -> cxz.ProjectBuildRequest
+	38, // 52: cxz.ProjectService.Add:output_type -> cxz.Project
+	38, // 53: cxz.ProjectService.Get:output_type -> cxz.Project
+	38, // 54: cxz.ProjectService.Patch:output_type -> cxz.Project
+	38, // 55: cxz.ProjectService.Apply:output_type -> cxz.Project
+	6,  // 56: cxz.ProjectService.Erase:output_type -> cxz.ProjectEraseResponse
+	8,  // 57: cxz.ProjectService.List:output_type -> cxz.ProjectListResponse
+	11, // 58: cxz.ProjectService.Watch:output_type -> cxz.ProjectWatchResponse
+	14, // 59: cxz.ProjectService.Terminal:output_type -> cxz.ProjectTerminalReply
+	16, // 60: cxz.ProjectService.AuxiliaryLogin:output_type -> cxz.ProjectLoginOutput
+	16, // 61: cxz.ProjectService.SessionLogin:output_type -> cxz.ProjectLoginOutput
+	18, // 62: cxz.ProjectService.Paths:output_type -> cxz.ProjectPathsReply
+	21, // 63: cxz.ProjectService.Download:output_type -> cxz.ProjectDownloadReply
+	23, // 64: cxz.ProjectService.Editor:output_type -> cxz.ProjectEditorReply
+	25, // 65: cxz.ProjectService.EditorTunnel:output_type -> cxz.ProjectEditorTunnelReply
+	27, // 66: cxz.ProjectService.PutSecretFile:output_type -> cxz.SecretFileReply
+	27, // 67: cxz.ProjectService.DeleteSecretFile:output_type -> cxz.SecretFileReply
+	38, // 68: cxz.ProjectService.Start:output_type -> cxz.Project
+	30, // 69: cxz.ProjectService.Check:output_type -> cxz.ProjectCheckReply
+	38, // 70: cxz.ProjectService.Stop:output_type -> cxz.Project
+	38, // 71: cxz.ProjectService.Remove:output_type -> cxz.Project
+	38, // 72: cxz.ProjectService.Build:output_type -> cxz.Project
+	52, // [52:73] is the sub-list for method output_type
+	31, // [31:52] is the sub-list for method input_type
 	31, // [31:31] is the sub-list for extension type_name
 	31, // [31:31] is the sub-list for extension extendee
 	0,  // [0:31] is the sub-list for field type_name
@@ -4922,7 +4970,7 @@ func file_cxz_project_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_project_svc_g_proto_rawDesc), len(file_cxz_project_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   34,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

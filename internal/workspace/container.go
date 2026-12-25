@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -99,6 +100,9 @@ func (m *Manager) startContainer(ctx context.Context, p *Project, agent string, 
 		return err
 	}
 	if err = m.checkpoint(ctx, p, "start"); err != nil {
+		return err
+	}
+	if err = m.unchanged(ctx, p, config); err != nil {
 		return err
 	}
 	result, err := m.devcontainerUp(ctx, p, config.configFile, m.overrideConfig(p), true)
@@ -269,6 +273,7 @@ func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered,
 		return out, err
 	}
 	if own != "" {
+		seen.judged = true
 		m.judge(ctx, p, seen, p.Workspace)
 	}
 	return rendered{configFile: configFile, override: override, trust: seen}, nil
@@ -278,15 +283,7 @@ func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered,
 // inside roots are the project's own.
 func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...string) {
 	environ := os.Environ()
-	r := &reach{workspace: p.Workspace, roots: roots, env: os.LookupEnv}
-	for _, v := range []string{m.StateVolume, m.ToolsVolume} {
-		if v != "" {
-			r.volumes = append(r.volumes, v)
-		}
-	}
-	if len(m.Owner) >= 12 {
-		r.volumes = append(r.volumes, "cxz-"+m.Owner[:12]+"-", "cxz-"+m.Owner+"-")
-	}
+	r := m.reach(p, roots...)
 	r.devcontainer(t.config, filepath.Dir(t.file))
 	t.reaches(fmt.Sprintf("configuration %q:", t.file), r.found)
 	if len(t.compose) == 0 {
@@ -303,9 +300,50 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 		// version. The error may quote the files, and so stays out of this.
 		r.unclear("", "Compose files that cxz cannot resolve", t.compose)
 	} else {
+		t.model = model
 		r.compose(model)
 	}
 	t.reaches(fmt.Sprintf("configuration %q, as Compose resolves it:", t.compose[0]), r.found)
+}
+
+func (m *Manager) reach(p *Project, roots ...string) *reach {
+	r := &reach{workspace: p.Workspace, roots: roots, env: os.LookupEnv}
+	for _, v := range []string{m.StateVolume, m.ToolsVolume} {
+		if v != "" {
+			r.volumes = append(r.volumes, v)
+		}
+	}
+	if len(m.Owner) >= 12 {
+		r.volumes = append(r.volumes, "cxz-"+m.Owner[:12]+"-", "cxz-"+m.Owner+"-")
+	}
+	return r
+}
+
+// unchanged renders once more, immediately before the files are used, and
+// refuses to go on if they are not what was decided on. The CLI and Compose
+// read them by name, so this is as close as it gets; see docs/security.md.
+func (m *Manager) unchanged(ctx context.Context, p *Project, was rendered) error {
+	dir, err := os.MkdirTemp(filepath.Join(m.Root, "projects"), askPrefix)
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	now, err := m.render(ctx, p, dir)
+	if err != nil {
+		return err
+	}
+	before, err := was.trust.consent()
+	if err != nil {
+		return err
+	}
+	after, err := now.trust.consent()
+	if err != nil {
+		return err
+	}
+	if before != after || was.trust.Digest() != now.trust.Digest() || !bytes.Equal(was.trust.raw, now.trust.raw) {
+		return &Precondition{Message: "the configuration changed while the project was starting; start it again"}
+	}
+	return nil
 }
 
 // overrideConfig is the configuration cxz rendered for the container that

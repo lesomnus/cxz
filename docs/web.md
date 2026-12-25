@@ -826,10 +826,17 @@ configuration it was made with, so the change is a Remove followed by a Start
 with the new file. The dialog says what that costs: sessions stop and whatever
 was written only inside the container is gone; the workspace, sessions, history
 and volumes stay. A configuration that asks for access beyond its container
-stops at the usual trust question. By then the old container is already
-removed. Canceling there leaves the project stopped with the file it had. A file
-outside the workspace is refused at the same point; another can be chosen in the
-same dialog.
+stops at the usual trust question, marked with the kinds of access as when a
+project is started. The manager is asked before anything is removed: a file
+outside the workspace, one it cannot read, and a question that is answered with
+Cancel leave the container running with the file it had. After a yes it also
+gets a missing image first, since what the image adds is asked about too. What
+goes wrong later, such as a failed build, leaves the project without a container.
+A manager older than this check says all of it only once the container is gone.
+
+The shared Compose override and the default template are for every project and
+decide over the host, so the web shows them but [does not change
+them](web-settings.md#installation-files).
 
 While the project is running, the dialog lists the devcontainer files it finds
 in the workspace folder of the container. Otherwise, or when that folder is not

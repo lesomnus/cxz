@@ -2,28 +2,25 @@
 
 ## Installation files
 
-In **Settings → Connections**, the active connection's row menu opens its shared
-Compose override or default devcontainer template in the same Monaco editor used
-for workspace previews. The connection address is displayed in the editor.
-These values live on the installation host.
+In **Settings → Connections**, the active connection's row menu shows its shared
+Compose override and default devcontainer template, read-only, with the
+connection's address. These files live on the installation's host.
 
-`cxz web serve` edits the host's files directly. For a containerized gateway,
+They are not changed from a browser. They set the mounts and privileges of the
+projects' containers, so whoever writes them has the host, and a gateway refuses
+to pass such a change on from a session or an access token; see
+[what a browser cannot set](security.md#what-a-browser-or-an-access-token-cannot-set).
+On the host, run `cxz edit docker-compose`, or edit the `devcontainer` directory
+beside `settings.jsonc`. See [Compose override and default templates](docker.md)
+for scope and application.
+
+`cxz web serve` reads the host's files directly. For a containerized gateway,
 refresh it with `cxz web up` after updating cxz, then run
-`cxz web config-editor` on the same host with the same cxz state directory. Keep
-that process running while using the editor. The gateway connects to its private
+`cxz web config-editor` on the same host with the same cxz state directory, and
+keep that process running to see the files. The gateway connects to its private
 Unix socket and uses the existing browser sign-in. Use the host user who owns the
-configuration files. Host configuration editing is unavailable in the WASM sandbox.
+configuration files. The files are unavailable in the WASM sandbox.
 
-The draft lives in the editor until **Apply changes**. Compose preserves its
-original YAML and resolves includes relative to the configured host file. The
-template editor supports adding and removing files and setting executable bits.
-Apply verifies draft size, current source revision, and configuration validity
-before replacing the source. The template is replaced as one directory on Linux
-filesystems that support directory exchange.
-
-If the host save succeeds but Manager publication fails, the editor displays the
-partial result and offers Retry. Saving does not recreate running containers.
-See [Compose override and default templates](docker.md) for scope and application.
 What a project's container was built with is on its
 [project page](web.md#a-projects-devcontainer-configuration).
 

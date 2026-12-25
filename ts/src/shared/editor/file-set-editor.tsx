@@ -123,7 +123,11 @@ export function FileSetEditor({
         <div className={styles.editor} inert={busy}>
           {file.text === undefined ? (
             <p>
-              {t("This binary file will be preserved when you apply changes.")}
+              {readOnly
+                ? t("This is a binary file.")
+                : t(
+                    "This binary file will be preserved when you apply changes.",
+                  )}
             </p>
           ) : (
             <SourceEditor

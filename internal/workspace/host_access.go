@@ -593,6 +593,7 @@ func (r *reach) substituted(v any) any {
 func (r *reach) devcontainer(raw map[string]any, base string) {
 	cfg, _ := r.substituted(raw).(map[string]any)
 	r.properties("", cfg)
+	r.hostCommand("/initializeCommand", cfg["initializeCommand"], base)
 	if v, ok := cfg["workspaceMount"]; ok {
 		r.mountValue("/workspaceMount", v)
 	}

@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/configtrust"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -204,5 +206,93 @@ func TestKubeWakeAsksForTrust(t *testing.T) {
 	}
 	if p, _ = m.resolve(t.Context(), p.ID); p.Asleep == nil {
 		t.Fatal("a refused wake forgot the sessions")
+	}
+}
+
+// A check answers for a sleeping project as for any other, and is not using it.
+// Neither is an answer to the question using it: a wake has none to give.
+func TestKubeCheckLeavesAProjectAsleep(t *testing.T) {
+	m, f, p := startedProject(t, "")
+	if err := m.kubeDeletePod(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	p.Asleep = &KubeSleep{Sessions: map[string]string{}}
+	p.Kube.PodTemplate = map[string]any{"spec": map[string]any{"hostNetwork": true}}
+	if err := m.save(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	record := func() string {
+		t.Helper()
+		p, err := m.resolve(t.Context(), p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	was := record()
+	still := func(after string) {
+		t.Helper()
+		if pods, _ := f.count(); pods != 0 || record() != was {
+			t.Fatalf("%s: %d pods, %s, was %s", after, pods, record(), was)
+		}
+	}
+	check := func(yes bool) error {
+		return m.CheckContainer(t.Context(), &api.ProjectRequest{Workspace: p.ID, TrustConfig: yes})
+	}
+	if err := check(false); !configtrust.IsRequired(err) {
+		t.Fatal(err)
+	}
+	still("a check")
+	if err := check(true); err != nil {
+		t.Fatal(err)
+	}
+	still("a check with a yes")
+	if err := m.kubeWake(t.Context(), p); !configtrust.IsRequired(err) {
+		t.Fatal("the yes to a check was taken for a wake's:", err)
+	}
+	still("a refused wake")
+
+	// Whoever uses the project while somebody starts it with a yes waits for
+	// that start, and is not refused for a question that was answered.
+	lock := m.projectLock(p.ID)
+	lock.Lock()
+	started, woken := make(chan error, 1), make(chan error, 1)
+	go func() {
+		_, err := m.StartContainer(t.Context(), &api.ProjectRequest{Workspace: p.ID, TrustConfig: true})
+		started <- err
+	}()
+	for m.working() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	go func() { woken <- m.kubeWake(t.Context(), p) }()
+	lock.Unlock()
+	if err := errors.Join(<-started, <-woken); err != nil {
+		t.Fatal(err)
+	}
+	if pods, _ := f.count(); pods != 1 {
+		t.Fatal(pods, "pods")
+	}
+
+	// What was agreed to is not asked about for having slept.
+	p, err := m.resolve(t.Context(), p.ID)
+	if err != nil || p.TrustedConfig == "" || p.Asleep != nil {
+		t.Fatal(p, err)
+	}
+	if err = m.kubeDeletePod(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	p.Asleep = &KubeSleep{Sessions: map[string]string{}}
+	if err = m.save(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if err = errors.Join(check(false), m.kubeWake(t.Context(), p)); err != nil {
+		t.Fatal(err)
+	}
+	if pods, _ := f.count(); pods != 1 {
+		t.Fatal("not woken")
 	}
 }

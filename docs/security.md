@@ -47,12 +47,13 @@ pass these on, from a browser's session and from an access token alike:
 | `InstallationService/SaveEngine` | refused |
 | `InstallationService/StartEngine` | only without a spec, which starts the engine as its host has saved it |
 | `InstallationService/SaveDevcontainer` | refused |
+| `/configuration/compose`, `/configuration/template`: the same settings as files | a browser's session reads them; changing them is refused, and an access token gets neither |
 | `InstallationService/SaveSharedFiles` | refused |
-| `ProjectService/Start` with `trust_config` | from a browser's session; refused for an access token |
+| `ProjectService/Start` and `Check` with `trust_config` | from a browser's session; refused for an access token |
 
 A hub refuses them as well as the node's own gateway, so a node with an older cxz
 is covered once its hub is updated. The answer says what to run on the host:
-`cxz edit`, then `cxz docker up`; `cxz settings files`. The Manager itself still takes them from `cxz`
+`cxz edit`, then `cxz docker up`; `cxz edit docker-compose`; `cxz settings files`. The Manager itself still takes them from `cxz`
 on its host, and over `ssh://`, `mtls://` and `tcp://`, whose clients are the
 installation's owner.
 
@@ -77,8 +78,13 @@ or the capability, and never a command or an environment value:
 | a volume of the cxz installation, or another container's | the same, `--volumes-from`, `volumes_from` |
 | privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
 | a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
-| a command on the host | `initializeCommand`, a Compose `provider` |
-| what cxz cannot judge | a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
+| a command on the host | `initializeCommand`, with the files of the workspace it names; a Compose `provider` |
+| what the image adds to these | the `devcontainer.metadata` label of the image, or of the one a Dockerfile starts from |
+| what cxz cannot judge | an image that neither Docker nor its registry describes, a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
+
+The web marks each with the kind of access it is: a host path, a command on the
+host, the host's Docker, privileges, a namespace, data that is not the project's,
+or what cannot be judged. The command line shows the same list without the marks.
 
 Compose files are judged as Compose resolves them, with `include`, `extends`,
 `.env` and variables. Symbolic links and `..` are followed first. Capabilities
@@ -87,22 +93,28 @@ workspace are not asked about. On Kubernetes the same question is asked about a
 project's inline [`pod_template`](kubernetes.md#pod-templates).
 
 An answer is for that configuration and what was found in it: when either
-changes, cxz asks again. Projects trusted before cxz named these are asked once
-more if there is something they were never told.
+changes, cxz asks again. For an image it goes by what the image adds, not by its
+digest: most add nothing of this and raise no question, and an update that adds
+the same raises none either. The question is asked before the image is pulled,
+from what its registry says, and again if the image that arrives says something
+else. A container that exists is started without looking at its image.
+
+Projects trusted before cxz named these are asked once more if there is something
+they were never told.
 
 The [default devcontainer and the shared override](docker.md) are the
 installation's own, set on its host, so a project is not asked about their mounts.
 
 What it does **not** see:
 
-- **What an image says.** The `devcontainer.metadata` label of an image, or of the
-  one a Dockerfile starts from, can ask for mounts and privileges, and the Dev
-  Container CLI grants them. cxz does not read it. Use images you trust.
-- **What a trusted command runs.** Trusting `initializeCommand: ./init.sh` is for
-  the command. An agent can change the script later, and the next start runs it on
-  the host.
-- **What changes in between.** Files and links can change after they were read and
-  before Docker uses them.
+- **What a trusted script runs in turn.** Trusting `initializeCommand: ./init.sh`
+  is for the command and for the files of the workspace that it names, as they
+  are now. What such a script runs or reads itself, or what `make` finds in its
+  Makefile, can change without a question.
+- **What changes in the last moment.** Just before the container is made or
+  started, cxz reads everything again and stops if it is not what was decided on.
+  The Dev Container CLI and Compose then read the Compose files, Dockerfiles and
+  scripts themselves, by name, and a build takes minutes.
 - **Named volumes that are not cxz's**, networks, published ports, and what
   `${localEnv:…}` or a Compose variable puts into the container from the manager's
   environment.
