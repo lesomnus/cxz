@@ -25,6 +25,7 @@ func dockerCommand() *xli.Command {
 			return writeOutput(c, out)
 		})})
 	}
+	c.Commands = append(c.Commands, dockerPruneCommand())
 	return c
 }
 
