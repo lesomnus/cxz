@@ -184,3 +184,25 @@ func TestKubeSleepRefused(t *testing.T) {
 		t.Fatal(m.idleSince)
 	}
 }
+
+// Using a project is not agreeing to what its settings ask of the node.
+func TestKubeWakeAsksForTrust(t *testing.T) {
+	m, f, p := startedProject(t, "")
+	if err := m.kubeDeletePod(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	p.Asleep = &KubeSleep{Sessions: map[string]string{"s1": "r1"}}
+	p.Kube.PodTemplate = map[string]any{"spec": map[string]any{"volumes": []any{map[string]any{"name": "host", "hostPath": map[string]any{"path": "/srv"}}}}}
+	if err := m.save(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := m.ClientForInput(t.Context(), "s1", "r1"); err == nil || !strings.Contains(err.Error(), "hostPath") {
+		t.Fatal(err)
+	}
+	if pods, _ := f.count(); pods != 0 {
+		t.Fatal("started without asking")
+	}
+	if p, _ = m.resolve(t.Context(), p.ID); p.Asleep == nil {
+		t.Fatal("a refused wake forgot the sessions")
+	}
+}
