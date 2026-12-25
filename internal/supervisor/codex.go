@@ -322,7 +322,7 @@ func (c *codexProtocol) consume(raw []byte) {
 				}
 			}
 		} else if p.Item.Type == "commandExecution" || p.Item.Type == "fileChange" || p.Item.Type == "mcpToolCall" {
-			s.event("tool_result", p.Item.Output, p.Item.ID, v.Params, nil)
+			s.event("tool_result", p.Item.Output, p.Item.ID, withoutOutput(v.Params, p.Item.Output), nil)
 		}
 		if p.Item.Type == "commandExecution" {
 			c.readBackground(time.Now(), true)
@@ -341,6 +341,34 @@ func (c *codexProtocol) consume(raw []byte) {
 		s.event("diagnostic", "Codex error", "", v.Params, nil)
 	}
 }
+
+// withoutOutput is a completed item's params without the output the event
+// already carries as its text, which is the copy readers fall back to. Params
+// that do not hold that same output are recorded as they came.
+func withoutOutput(params json.RawMessage, output string) json.RawMessage {
+	if output == "" {
+		return params
+	}
+	var root, item map[string]json.RawMessage
+	if json.Unmarshal(params, &root) != nil || json.Unmarshal(root["item"], &item) != nil {
+		return params
+	}
+	var recorded string
+	if json.Unmarshal(item["aggregatedOutput"], &recorded) != nil || recorded != output {
+		return params
+	}
+	delete(item, "aggregatedOutput")
+	var err error
+	if root["item"], err = json.Marshal(item); err != nil {
+		return params
+	}
+	out, err := json.Marshal(root)
+	if err != nil {
+		return params
+	}
+	return out
+}
+
 func (c *codexProtocol) startThread() {
 	c.s.readModels()
 	s := c.s

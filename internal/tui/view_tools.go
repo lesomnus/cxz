@@ -295,7 +295,9 @@ func toolOutputPreview(provider string, call, result *api.Event) *filePreview {
 				}
 			}
 		}
-		if source == "" && len(result.Payload) == 0 {
+		if source == "" {
+			// Codex output is recorded once, as the text. Older records repeat
+			// it in the payload.
 			source = result.Text
 		}
 		name, language := "Tool result", "text"
