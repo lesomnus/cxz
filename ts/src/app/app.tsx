@@ -3,6 +3,7 @@ import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import {
   type PropsWithChildren,
   Fragment,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -31,7 +32,10 @@ import {
   defaultConnection,
   resolveConnection,
 } from "#src/shared/api/routable-connections.ts";
-import { ConnectionProblemPage } from "./connection-problem-page";
+import {
+  ConnectionProblemPage,
+  RemovedConnectionPage,
+} from "./connection-problem-page";
 import { useConnectionClients } from "./connection-clients";
 import {
   HubSession,
@@ -109,7 +113,14 @@ export function App({ children }: PropsWithChildren) {
     entries.find((entry) => access.catalogs.has(entry.handle)) ||
     preferred;
   const connection = target && access.catalogs.get(target.handle)?.connection;
-  if (connection && !pending) last.current = target.handle;
+  // One that just left the list is still what was open here, until the clients
+  // have followed the list and said whether it was taken away.
+  const leaving =
+    !!last.current &&
+    access.catalogs.has(last.current) &&
+    !resolveConnection(entries, last.current);
+  if (connection && !pending && !leaving && !access.removed)
+    last.current = target.handle;
 
   const authOrigin = gateway?.baseUrl ?? location.origin;
 
@@ -126,10 +137,26 @@ export function App({ children }: PropsWithChildren) {
     access.recheckAuth();
   }
 
-  const { user, recheckAuth } = access;
+  // The node that was open, taken away meanwhile. Whoever is among their nodes
+  // already sees that it is not there.
+  const { removed, forgetRemoved } = access;
+  const amongNodes = route.settingsTopic === "connections" && !route.conn;
+  const gone =
+    removed &&
+    !amongNodes &&
+    (route.conn
+      ? !!resolveConnection([removed], route.conn)
+      : last.current === removed.handle)
+      ? removed
+      : undefined;
+  useEffect(() => {
+    if (removed && !gone) forgetRemoved();
+  }, [removed, gone, forgetRemoved]);
+
+  const { user, confirmSession } = access;
   const session = useMemo(
-    () => user && { user, refreshConnections, signedOut: recheckAuth },
-    [user, refreshConnections, recheckAuth],
+    () => user && { user, refreshConnections, signedOut: confirmSession },
+    [user, refreshConnections, confirmSession],
   );
 
   if (!connection && route.resource === "logs")
@@ -143,6 +170,8 @@ export function App({ children }: PropsWithChildren) {
         <LogsPage />
       </div>
     );
+  if (gone && access.auth === "ready")
+    return <RemovedConnectionPage name={gone.alias} left={forgetRemoved} />;
   // Until somebody signed in, a hub's list is not theirs and says nothing about
   // the connection an address names.
   if (route.conn && !explicit && !(hub && access.auth !== "ready"))
@@ -152,6 +181,7 @@ export function App({ children }: PropsWithChildren) {
       <SignIn
         origin={authOrigin}
         hub={!!hub}
+        ended={access.ended}
         handle={gateway?.handle}
         page={page}
         signedIn={async () => {

@@ -1,4 +1,5 @@
 import { RPCStreamError } from "#src/shared/logs/rpc-diagnostics.ts";
+import { gatewayFetch, noteRefusal } from "./refusals.ts";
 
 // HTTP/1.1 has a small origin-wide connection pool, shared by every tab.
 // Connect's long-lived subscriptions use WebSockets on plaintext origins so
@@ -13,8 +14,12 @@ export const rpcFetch: typeof fetch = (input, init) => {
       headers.get("Content-Type") ?? "",
     )
   )
-    return fetch(input, { ...init, credentials: "same-origin" });
-  return streamFetch(url, init ?? {}, headers);
+    return gatewayFetch(input, { ...init, credentials: "same-origin" });
+  const asked = url.href;
+  return streamFetch(url, init ?? {}, headers).then((response) => {
+    noteRefusal(asked, response);
+    return response;
+  });
 };
 
 async function streamFetch(url: URL, init: RequestInit, headers: Headers) {

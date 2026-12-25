@@ -14,6 +14,7 @@ import styles from "./sign-in.module.css";
 export function SignIn({
   origin,
   hub,
+  ended,
   handle,
   page,
   signedIn,
@@ -21,6 +22,8 @@ export function SignIn({
   origin: string;
   /** Known to be a hub, which may have no access token to ask for. */
   hub: boolean;
+  /** The page was open and lost its session, rather than opened without one. */
+  ended: boolean;
   handle?: string;
   /** The address to come back to from the provider. */
   page: string;
@@ -59,6 +62,17 @@ export function SignIn({
     <main className="login">
       <h1>cxz</h1>
       <p>{t("Your projects, wherever you are.")}</p>
+      {ended && (
+        <p role="status">
+          {t(
+            "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.",
+          )}{" "}
+          {methods?.oidc &&
+            t(
+              "If the hub refuses you, its administrator no longer admits this account.",
+            )}
+        </p>
+      )}
       {!methods && <p role="status">{t("Loading…")}</p>}
       {methods?.oidc && (
         <ButtonAnchor

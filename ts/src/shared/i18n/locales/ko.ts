@@ -1322,4 +1322,11 @@ export const messages = {
     "프로젝트가 따로 정하지 않으면 기본값을 따릅니다. 프로젝트의 모든 세션과 에이전트에 같은 서버가 적용됩니다.",
   "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
     "{name} 서버를 제거할까요? 정의와 저장된 값, 프로젝트가 정한 설정이 삭제되며, 되돌릴 수 없습니다. 실행 중인 에이전트는 다시 시작할 때까지 계속 사용합니다.",
+  "{name} is gone": "{name} 노드가 없습니다",
+  "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.":
+    "허브의 내 노드 목록에 이 노드가 더 이상 없습니다. 제거된 것이며, 다시 쓰려면 새로 추가하고 연결해야 합니다. 머신에서 삭제된 것은 없습니다.",
+  "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.":
+    "세션이 끝났습니다. 로그인하면 보던 곳에서 이어집니다. 이 탭에 작성하던 메시지는 유지됩니다.",
+  "If the hub refuses you, its administrator no longer admits this account.":
+    "허브가 로그인을 거부하면 관리자가 이 계정을 더 이상 허용하지 않는 것입니다.",
 } satisfies LanguagePack;

@@ -46,7 +46,24 @@ class Hub {
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
+  /** Subscriptions, which stay open until what they are for is taken away. */
+  private readonly watches: { node?: Node; route: Route }[] = [];
   private made = 0;
+
+  /** As the hub does it: what is open for the node ends with it. */
+  async remove(node: Node) {
+    this.nodes = this.nodes.filter((other) => other !== node);
+    await this.endWatches(node);
+  }
+  async signOut() {
+    this.user = undefined;
+    await this.endWatches();
+  }
+  private async endWatches(node?: Node) {
+    for (const watch of this.watches.splice(0))
+      if (node && watch.node !== node) this.watches.push(watch);
+      else await watch.route.abort();
+  }
 
   node(owner: User, name: string, state: Node["state"]) {
     const n = ++this.made;
@@ -106,6 +123,10 @@ class Hub {
           status: 503,
           headers: { "Cxz-Connection-State": "detached", "Retry-After": "2" },
         });
+      if (/\/(Watch|Listen)$/.test(pathname)) {
+        this.watches.push({ node, route });
+        return;
+      }
       return installation(route, scoped[2]!, node.name);
     }
     this.installation.push(pathname);
@@ -588,6 +609,80 @@ test("removing the node an address names leaves the address of another", async (
   await expect(page).toHaveURL(/\/setting\/connection$/);
   // The last one leaves the page a person without nodes gets.
   await remove("stays");
+  await expect(
+    page.getByRole("heading", { name: "Add a node to get started" }),
+  ).toBeVisible();
+});
+
+test("a page that loses its session asks to sign in, without a reload", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  hub.node(alice, "box", "attached");
+  await open(page, hub, "/project?conn=%40box");
+  await expect(page.getByRole("link", { name: /box project/ })).toBeVisible();
+  let asked = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/auth/status") asked++;
+  });
+  await hub.signOut();
+  await expect(
+    page.getByRole("link", { name: "Sign in with SSO" }),
+  ).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Your session has ended.",
+  );
+  // Which is all the browser can tell somebody who was suspended: the hub ends
+  // their session and says nothing else until they try again.
+  await expect(page.getByRole("status")).toContainText(
+    "no longer admits this account",
+  );
+  await expect(page).toHaveURL(/\/project\?conn=/);
+  await page.waitForTimeout(3000);
+  expect(asked).toBe(1);
+});
+
+for (const named of [true, false])
+  test(`a node taken away while it is open is said to be gone${named ? "" : ", when no address names it"}`, async ({
+    page,
+  }) => {
+    const hub = new Hub();
+    hub.user = alice;
+    const box = hub.node(alice, "box", "attached");
+    hub.node(alice, "stays", "attached");
+    await open(page, hub, named ? `/project?conn=${box.id}` : "/project");
+    await expect(
+      page.getByRole("link", { name: /box project/ }).first(),
+    ).toBeVisible();
+    await hub.remove(box);
+    await expect(
+      page.getByRole("heading", { name: "box is gone" }),
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("It was removed");
+    await page.getByRole("button", { name: "Manage nodes" }).click();
+    await expect(page).toHaveURL(/\/setting\/connection$/);
+    await expect(mine(page)).toContainText("stays");
+    await expect(mine(page)).not.toContainText("box");
+    await page
+      .getByRole("link", { name: "Projects view", exact: true })
+      .click();
+    await expect(
+      page.getByRole("link", { name: /stays project/ }).first(),
+    ).toBeVisible();
+  });
+
+test("the last node taken away leads to adding one", async ({ page }) => {
+  const hub = new Hub();
+  hub.user = alice;
+  const box = hub.node(alice, "box", "attached");
+  await open(page, hub, "/project");
+  await expect(page.getByRole("link", { name: /box project/ })).toBeVisible();
+  await hub.remove(box);
+  await expect(
+    page.getByRole("heading", { name: "box is gone" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to sessions" }).click();
   await expect(
     page.getByRole("heading", { name: "Add a node to get started" }),
   ).toBeVisible();
