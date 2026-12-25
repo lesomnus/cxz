@@ -90,6 +90,21 @@ authentication store, search index, or memory library.
 - **Files for agents**: read, edit, add and delete files of the shared directory
   and the mappings that copy them, with changes from the web allowed. Mapping
   any other file of the host stays on the host.
+- **Web gateway**: see its addresses, certificate and token state, and save new
+  addresses for `cxz web up` on the host to apply.
+- **Remote access**: see the relay and its client certificates, and stop and start
+  the relay. Its address and certificates are managed on the host.
+- **Manager installation**: see the workspace root, the Manager's image and the
+  projects that another root would leave outside. Changing them stays on the
+  host.
+- **Git and GitHub**: copy the host's Git configuration to projects, with each
+  one's result, and see whom gh is logged in as. Copying that login stays on the
+  host.
+- **Engine settings**: edit the shared engine's mode, image and override, and
+  apply them after confirming what that interrupts. Options that reach more of the
+  host are edited there.
+- **Automatic updates**: their state and channel, paused and resumed. Choosing a
+  version or a channel, and applying an update, stay on the host.
 
 ## Composer support
 

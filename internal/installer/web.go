@@ -216,6 +216,32 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	return args, nil
 }
 
+// CheckWeb is what [InstallWeb] refuses of a configuration before it touches the
+// running gateway, and also a certificate that is not for the origin's host.
+func CheckWeb(cfg webconfig.Config) error {
+	if _, err := cfg.Runtime(); err != nil {
+		return err
+	}
+	if _, err := webArgs(transport.Installation{}, cfg, "", "", ""); err != nil {
+		return err
+	}
+	if cfg.Certificate == "" {
+		return nil
+	}
+	leaf, err := readLeaf(cfg.Certificate)
+	if err != nil {
+		return err
+	}
+	origin, err := url.Parse(cfg.Origin)
+	if err != nil {
+		return err
+	}
+	if err = leaf.VerifyHostname(origin.Hostname()); err != nil {
+		return fmt.Errorf("the certificate is not for %s: %w", origin.Hostname(), err)
+	}
+	return nil
+}
+
 func replaceWeb(ctx context.Context, root string, v transport.Installation, cfg webconfig.Config, out io.Writer) error {
 	if _, err := cfg.Runtime(); err != nil {
 		return err
@@ -331,11 +357,13 @@ type WebState struct {
 	TokenFile         string `json:"token_file,omitempty"`
 	TokenPresent      bool   `json:"token_present"`
 	CertificateExpiry string `json:"certificate_expires,omitempty"`
-	Container         string `json:"container,omitempty"`
-	State             string `json:"state"`
-	Image             string `json:"image,omitempty"`
-	ManagerImage      string `json:"manager_image,omitempty"`
-	NeedsRefresh      bool   `json:"needs_refresh"`
+	// CertificateNames are the hosts it is for.
+	CertificateNames []string `json:"certificate_names,omitempty"`
+	Container        string   `json:"container,omitempty"`
+	State            string   `json:"state"`
+	Image            string   `json:"image,omitempty"`
+	ManagerImage     string   `json:"manager_image,omitempty"`
+	NeedsRefresh     bool     `json:"needs_refresh"`
 }
 
 // WebStatus reports rather than fails: a host with no Manager, no configuration
@@ -351,6 +379,10 @@ func WebStatus(ctx context.Context, root string, cfg webconfig.Config, configPat
 	if cfg.Certificate != "" {
 		if leaf, err := readLeaf(cfg.Certificate); err == nil {
 			s.CertificateExpiry = leaf.NotAfter.UTC().Format(time.RFC3339)
+			s.CertificateNames = leaf.DNSNames
+			for _, ip := range leaf.IPAddresses {
+				s.CertificateNames = append(s.CertificateNames, ip.String())
+			}
 		}
 	}
 	v, err := transport.Load(root)

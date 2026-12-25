@@ -122,6 +122,11 @@ func fixtureHost(t *testing.T) http.Handler {
 	root := t.TempDir()
 	return hostadmin.Topics{
 		"share": hostadmin.Share{Root: root, Publish: func(context.Context, filemap.Bundle) error { return nil }},
+		"engine": hostadmin.Engine{
+			Root:    root,
+			Publish: func(context.Context, string) error { return nil },
+			Running: func(context.Context) (bool, error) { return true, nil },
+		},
 	}
 }
 

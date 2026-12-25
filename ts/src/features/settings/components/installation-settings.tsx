@@ -13,6 +13,12 @@ import { ask, engineControls, pruneSummary } from "../installation";
 import { HostAccessSection } from "./host-access";
 import { HostCommands } from "./host-commands";
 import { HostShare } from "./host-share";
+import { HostGateway } from "./host-gateway";
+import { HostRelay } from "./host-relay";
+import { HostInstall } from "./host-install";
+import { HostGit } from "./host-git";
+import { HostEngine } from "./host-engine";
+import { HostUpdates } from "./host-updates";
 import styles from "./installation-settings.module.css";
 
 // As long as `cxz docker up` waits; a first start pulls the engine's image.
@@ -128,6 +134,9 @@ export function InstallationSettings({ c }: { c: Connection }) {
             c={c}
             ready={seen && !version.loading}
             kubernetes={kubernetes}
+            hostSettings={
+              host.data?.host === "ready" && host.data.topics.includes("engine")
+            }
           />
           {!kubernetes && !c.inProcess && (
             <HostAccessSection
@@ -138,6 +147,12 @@ export function InstallationSettings({ c }: { c: Connection }) {
             />
           )}
           <HostShare c={c} access={host.data} />
+          <HostGateway c={c} access={host.data} />
+          <HostRelay c={c} access={host.data} />
+          <HostInstall c={c} access={host.data} />
+          <HostGit c={c} access={host.data} />
+          <HostEngine c={c} access={host.data} />
+          <HostUpdates c={c} access={host.data} />
         </SectionGroup>
       )}
     </section>
@@ -190,10 +205,13 @@ function Engine({
   c,
   ready,
   kubernetes,
+  hostSettings,
 }: {
   c: Connection;
   ready: boolean;
   kubernetes: boolean;
+  /** Whether the host's own settings of the engine are shown below. */
+  hostSettings: boolean;
 }) {
   const engine = useRemote(
     (signal) =>
@@ -285,6 +303,7 @@ function Engine({
         <EngineStatus
           info={info}
           busy={busy || engine.loading}
+          hostSettings={hostSettings}
           start={() => void start()}
           confirm={setConfirm}
           refresh={() => {
@@ -338,12 +357,14 @@ function Engine({
 function EngineStatus({
   info,
   busy,
+  hostSettings,
   start,
   confirm,
   refresh,
 }: {
   info?: EngineInfo;
   busy: boolean;
+  hostSettings: boolean;
   start: () => void;
   confirm: (action: "stop" | "prune") => void;
   refresh: () => void;
@@ -426,11 +447,13 @@ function EngineStatus({
           {t("Refresh")}
         </Button>
       </div>
-      <p className={styles.note}>
-        {t(
-          "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
-        )}
-      </p>
+      {!hostSettings && (
+        <p className={styles.note}>
+          {t(
+            "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
+          )}
+        </p>
+      )}
     </>
   );
 }

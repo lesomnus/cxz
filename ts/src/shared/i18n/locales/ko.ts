@@ -1045,10 +1045,145 @@ export const messages = {
   "The engine is turned off in the settings of its host.":
     "호스트 설정에서 엔진이 꺼져 있습니다.",
   "Changes from the web": "웹에서 변경",
+  "Web gateway": "웹 게이트웨이",
+  "Browser address": "브라우저 주소",
+  "Listens on": "수신 주소",
+  Encryption: "암호화",
+  "By the gateway's certificate": "게이트웨이 인증서 사용",
+  "By a proxy in front": "앞단 프록시가 처리",
+  "None: this machine only": "없음(이 컴퓨터 전용)",
+  "Certificate for": "인증서 대상",
+  "Cannot be read": "읽을 수 없음",
+  "Certificate expires": "인증서 만료",
+  "Sign-in token": "로그인 토큰",
+  Present: "있음",
+  Missing: "없음",
+  Container: "컨테이너",
+  "The certificate has expired.": "인증서가 만료됐습니다.",
+  "The gateway is older than the Manager. Run `cxz web up` on the host.":
+    "게이트웨이가 Manager보다 이전 버전입니다. 호스트에서 `cxz web up`을 실행하세요.",
+  "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.":
+    "아직 적용되지 않아 {listen}에서 {origin}을 계속 제공합니다. 호스트에서 `cxz web up`을 실행한 뒤 새 주소를 열어 다시 로그인하세요.",
+  "Change addresses": "주소 변경",
+  "There is no web.json in this installation's state directory, so its addresses are changed on the host.":
+    "이 설치의 상태 디렉터리에 web.json이 없으므로 주소는 호스트에서 바꿔야 합니다.",
+  "Applying addresses, and replacing the token or the certificate, is done on the host: it replaces this page's server, and a mistake would lock every browser out.":
+    "주소 적용, 토큰 교체, 인증서 교체는 호스트에서 합니다. 이 페이지의 서버가 교체되며, 잘못되면 모든 브라우저가 접속할 수 없게 되기 때문입니다.",
+  "Makes a new sign-in token. It signs everyone out once `cxz web up` applies it; sign in with the token in that file.":
+    "새 로그인 토큰을 만듭니다. `cxz web up`으로 적용하면 모두 로그아웃되며, 그 파일의 토큰으로 다시 로그인합니다.",
+  "Applies web.json, a renewed certificate and a new token. Everyone signs in again; agents keep running.":
+    "web.json, 갱신한 인증서, 새 토큰을 적용합니다. 모두 다시 로그인해야 하며, 에이전트는 계속 실행됩니다.",
+  "Saved in web.json. Run `cxz web up` on the host to apply it.":
+    "web.json에 저장했습니다. 적용하려면 호스트에서 `cxz web up`을 실행하세요.",
+  "Nothing changes until `cxz web up` runs on the host. After that, this page's address stops working: open the new one and sign in again. Agents keep running.":
+    "호스트에서 `cxz web up`을 실행하기 전에는 아무것도 바뀌지 않습니다. 실행한 뒤에는 이 페이지의 주소가 동작하지 않으니 새 주소를 열어 다시 로그인하세요. 에이전트는 계속 실행됩니다.",
+  "Listening on 0.0.0.0 or a network address lets other machines reach this gateway, and needs an https address with a certificate.":
+    "0.0.0.0이나 네트워크 주소에서 수신하면 다른 컴퓨터도 이 게이트웨이에 접속할 수 있으며, 인증서가 있는 https 주소가 필요합니다.",
   "Changing host settings": "호스트 설정 변경",
+  "Engine settings": "엔진 설정",
+  "Edits docker.mode, docker.image and docker.compose.":
+    "docker.mode, docker.image, docker.compose를 편집합니다.",
+  "Applies them. Other settings than before restart the engine and end what runs in it.":
+    "설정을 적용합니다. 이전과 다르면 엔진이 다시 시작되고 그 안에서 실행 중인 작업이 종료됩니다.",
+  "What this installation's host has saved for the Docker engine above. The engine itself keeps what was applied last.":
+    "위 Docker 엔진에 대해 이 설치의 호스트에 저장된 설정입니다. 엔진은 마지막으로 적용한 설정을 유지합니다.",
+  "{image} (default)": "{image} (기본값)",
+  Override: "오버라이드",
+  "Edited on the host": "호스트에서 편집",
+  Set: "설정됨",
+  "Edit engine settings": "엔진 설정 편집",
+  "Apply to the engine": "엔진에 적용",
+  "Saved on the host. The engine is unchanged yet.":
+    "호스트에 저장했습니다. 엔진에는 아직 적용되지 않았습니다.",
+  "Turn off": "끄기",
+  "Restart and apply": "다시 시작하고 적용",
+  "Engine settings applied.": "엔진 설정을 적용했습니다.",
+  "The shared engine is removed. Docker builds and containers of every project running in it end now, and projects have no Docker until it is turned on again.":
+    "공유 엔진을 제거합니다. 엔진에서 실행 중인 모든 프로젝트의 Docker 빌드와 컨테이너가 바로 종료되고, 다시 켤 때까지 프로젝트에서 Docker를 쓸 수 없습니다.",
+  "If the settings differ from the running engine's, it is restarted: Docker builds and containers of every project running in it end now. A new image is pulled first.":
+    "실행 중인 엔진과 설정이 다르면 엔진을 다시 시작합니다. 엔진에서 실행 중인 모든 프로젝트의 Docker 빌드와 컨테이너가 바로 종료됩니다. 새 이미지는 먼저 내려받습니다.",
+  "Agents keep running. Images, volumes and build cache are kept.":
+    "에이전트는 계속 실행됩니다. 이미지, 볼륨, 빌드 캐시는 유지됩니다.",
+  "The engine runs privileged on the host. Use only an image you trust with that.":
+    "엔진은 호스트에서 특권 모드로 실행됩니다. 그 권한을 맡길 수 있는 이미지만 사용하세요.",
+  "Compose override of services.dind": "services.dind의 Compose 오버라이드",
+  "Changed on the host only: {options}.": "호스트에서만 변경 가능: {options}.",
   Allowed: "허용",
+  "Manager installation": "Manager 설치",
+  "Workspace root": "워크스페이스 루트",
+  "Manager image": "Manager 이미지",
+  "An installation with root {root} and image {image} was started and is not what runs. Run `cxz install` on the host to see why.":
+    "루트 {root}, 이미지 {image}(으)로 시작한 설치가 현재 실행 중인 것과 다릅니다. 호스트에서 `cxz install`을 실행해 원인을 확인하세요.",
+  "Projects can only be directories of the host inside the workspace root, and only those are given to the Manager. The Manager image is this installation's version; changing it is a version switch.":
+    "프로젝트는 워크스페이스 루트 안의 호스트 디렉터리만 쓸 수 있고, Manager에도 그 디렉터리만 제공됩니다. Manager 이미지가 곧 이 설치의 버전이므로, 이미지를 바꾸는 것은 버전 전환입니다.",
+  "Preview another workspace root": "다른 워크스페이스 루트 미리 보기",
+  "Enter an absolute path without . and ...":
+    ".이나 ..이 없는 절대 경로를 입력하세요.",
+  "This is the root it has.": "현재 루트와 같습니다.",
+  "These projects would be outside. Nothing of them is moved or deleted, but the Manager no longer sees their files: setting up or recreating their containers fails until the root covers them again.":
+    "다음 프로젝트는 새 루트 밖에 놓입니다. 옮기거나 삭제하지는 않지만 Manager가 파일을 볼 수 없으므로, 루트가 다시 포함할 때까지 컨테이너를 만들거나 재생성할 수 없습니다.",
+  "Projects outside the new root": "새 루트 밖의 프로젝트",
+  "Every project of this installation stays inside it.":
+    "이 설치의 모든 프로젝트가 새 루트 안에 있습니다.",
+  "It takes a reinstallation on the host, which checks the path and that the Manager is its own. The Manager is replaced and this page reconnects; data and containers are kept.":
+    "호스트에서 다시 설치해야 하며, 이때 경로와 Manager의 소유권을 확인합니다. Manager가 교체되고 이 페이지는 다시 연결됩니다. 데이터와 컨테이너는 유지됩니다.",
+  "Replaces the Manager with the same image and the new root. Run it when no work is in progress.":
+    "같은 이미지와 새 루트로 Manager를 교체합니다. 진행 중인 작업이 없을 때 실행하세요.",
   "Host helper": "호스트 도우미",
+  "Remote access": "원격 접속",
+  "The relay lets cxz on other machines reach this installation with a certificate. This page does not use it.":
+    "릴레이를 켜면 다른 컴퓨터의 cxz가 인증서로 이 설치에 접속할 수 있습니다. 이 페이지는 릴레이를 사용하지 않습니다.",
+  "Not set up": "설정 안 됨",
+  "Root fingerprint": "루트 지문",
+  "The relay is older than the Manager. Run `cxz expose up` on the host.":
+    "릴레이가 Manager보다 이전 버전입니다. 호스트에서 `cxz expose up`을 실행하세요.",
+  "Relay started.": "릴레이를 시작했습니다.",
+  "Client certificates": "클라이언트 인증서",
+  Revoked: "폐기됨",
+  Expired: "만료됨",
+  Valid: "유효함",
+  Issued: "발급",
+  "No client has a certificate.": "인증서를 받은 클라이언트가 없습니다.",
+  "Where the relay listens and who gets in is decided on the host, where the installation's root key stays. Signing needs the client's request file.":
+    "수신 주소와 접속 허용 대상은 설치의 루트 키가 있는 호스트에서 정합니다. 서명하려면 클라이언트의 요청 파일이 필요합니다.",
+  "Sets the relay up, or moves it to another address.":
+    "릴레이를 설정하거나 다른 주소로 옮깁니다.",
+  "Lets a client in for 30 days.": "클라이언트의 접속을 30일 동안 허용합니다.",
+  "Refuses a client's certificate from its next connection on.":
+    "다음 연결부터 해당 클라이언트의 인증서를 거부합니다.",
+  "Stop the relay": "릴레이 중지",
+  "Relay stopped.": "릴레이를 중지했습니다.",
+  "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
+    "릴레이로 연결된 모든 cxz 클라이언트의 연결이 끊기고, 다시 시작할 때까지 접속할 수 없습니다. 에이전트는 계속 실행되며 인증서도 유효합니다.",
   "Older version": "이전 버전",
+  "Git and GitHub": "Git 및 GitHub",
+  "Copies the host's Git configuration to every running project.":
+    "호스트의 Git 설정을 실행 중인 모든 프로젝트에 복사합니다.",
+  "Git configuration": "Git 설정",
+  "The host's global configuration, from {count} files with those it includes.":
+    "호스트의 전역 설정입니다(포함된 파일까지 {count}개).",
+  "The host has no global Git configuration.":
+    "호스트에 전역 Git 설정이 없습니다.",
+  "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.":
+    "{names}에 인증 정보가 있어 호스트에서 `cxz gitconfig sync`로만 복사할 수 있습니다.",
+  "Gets it when it starts next": "다음에 시작할 때 적용됨",
+  "Running: gets it with the next copy": "실행 중: 다음 복사 때 적용됨",
+  "No projects.": "프로젝트가 없습니다.",
+  "Copied to {synced} running projects. {failed} failed, as shown.":
+    "실행 중인 프로젝트 {synced}개에 복사했습니다. {failed}개는 실패했으며 이유는 목록에 있습니다.",
+  "Copied to {synced} running projects. {later} more get it when they start.":
+    "실행 중인 프로젝트 {synced}개에 복사했습니다. 나머지 {later}개는 시작할 때 적용됩니다.",
+  "Copy Git configuration": "Git 설정 복사",
+  "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.":
+    "새로 실행하는 Git 명령부터 바로 적용되며 에이전트는 다시 시작하지 않습니다. 컨테이너나 저장소의 설정이 우선합니다.",
+  "GitHub CLI login": "GitHub CLI 로그인",
+  "Unknown user": "알 수 없는 사용자",
+  "The host is not logged in with gh.":
+    "호스트가 gh로 로그인되어 있지 않습니다.",
+  "Copying the login hands its token to projects, which is done on the host. The token is never shown here.":
+    "로그인을 복사하면 토큰이 프로젝트에 전달되므로 호스트에서만 할 수 있습니다. 토큰은 여기에 표시되지 않습니다.",
+  "Copies the host's gh logins to every running project; the others get them when they start.":
+    "호스트의 gh 로그인을 실행 중인 모든 프로젝트에 복사합니다. 나머지는 시작할 때 받습니다.",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":
     "이 연결의 게이트웨이는 웹의 호스트 설정을 지원하지 않는 이전 버전입니다. 그 호스트에서 cxz를 업데이트하세요.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
@@ -1061,6 +1196,25 @@ export const messages = {
     "게이트웨이는 호스트의 파일에 접근할 수 없습니다. 호스트 설정을 보고 바꾸려면 그 호스트에서 이 명령을 계속 실행해 두세요.",
   "Serves this host's settings to the gateway.":
     "이 호스트의 설정을 게이트웨이에 제공합니다.",
+  "Automatic updates": "자동 업데이트",
+  "Pauses automatic updates; enable resumes them.":
+    "자동 업데이트를 일시 중지합니다. enable로 다시 켭니다.",
+  "Automatic updates are on.": "자동 업데이트를 켰습니다.",
+  "Automatic updates are paused.": "자동 업데이트를 일시 중지했습니다.",
+  Paused: "일시 중지됨",
+  "Last checked": "마지막 확인",
+  Never: "없음",
+  "Last result": "마지막 결과",
+  "Pinned to {version}, so nothing updates by itself. Unpin it on the host with cxz use --unpin.":
+    "{version}에 고정되어 있어 자동으로 업데이트되지 않습니다. 호스트에서 cxz use --unpin으로 고정을 해제하세요.",
+  "This installation was made with CXZ_AUTO_UPDATE off, which only installing it again on the host changes.":
+    "이 설치는 CXZ_AUTO_UPDATE를 끈 상태로 만들어졌습니다. 호스트에서 다시 설치해야만 바꿀 수 있습니다.",
+  "The channel, the version and applying an update are chosen on the host.":
+    "채널과 버전 선택, 업데이트 적용은 호스트에서 합니다.",
+  "Pause automatic updates": "자동 업데이트 일시 중지",
+  "Resume automatic updates": "자동 업데이트 다시 켜기",
+  "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.":
+    "채널에 새 버전이 나오면 자동으로 설치됩니다. 세션이 유휴 상태가 되면 Manager와 에이전트를 다시 시작하며, 실행 중인 작업은 끝날 때까지 기다립니다.",
   "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
     "모든 변경은 게이트웨이 로그에 남습니다. 버전 전환, 로그인, 키, 인증서, 제거는 호스트에서만 할 수 있습니다.",
   "Check again": "다시 확인",

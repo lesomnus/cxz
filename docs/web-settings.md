@@ -87,6 +87,94 @@ things as `cxz edit share` and `cxz config files` on the host.
   a file is removed.
 - A file or a list of mappings that changed on the host meanwhile is not
   overwritten; open it again.
+#### Web gateway
+
+The gateway behind this page: its browser address and listen address, how it is
+encrypted, whom the certificate is for and when it expires, whether the sign-in
+token is there, and whether the running container is older than the Manager. The
+token and the private key are never shown.
+
+- With changes allowed, **Change addresses** saves `listen` and `origin` in
+  `STATE/web.json`. What `cxz web up` would refuse is refused here too, and so is
+  an address that the certificate is not for. An installation configured by
+  flags or by another file has nothing to edit here.
+- Saving applies nothing. `cxz web up` on the host does, and the page shows both
+  the saved and the served address until then. Afterwards the old address stops
+  working: open the new one and sign in again. Agents keep running.
+- Replacing the sign-in token, the certificate or its key stays on the host, with
+  the commands shown.
+#### Remote access
+
+The [relay](remote.md#on-the-host-run-a-relay) that cxz's own clients come in by:
+whether it runs, where it listens, the installation's root fingerprint, and the
+client certificates that were issued, with their serials, dates and whether they
+are revoked. Looking at it creates neither a relay nor a root.
+
+With changes allowed, **Stop** and **Start** act on the relay that `cxz expose up`
+made. Stopping disconnects every client that came through it; it asks first, and
+agents keep running. A relay older than the Manager is brought up to date on the
+host. Where it listens, and issuing and revoking certificates, stay on the host:
+each writes certificates, and the root key is there.
+#### Manager installation
+
+What `cxz install` was given: the [workspace root](installation.md#the-workspace-root)
+that every project has to be inside of, and the Manager's image. It is read from
+the running Manager, and an installation that was started and is not what runs is
+named.
+
+**Preview another workspace root** lists the projects that would be outside and
+shows the command that changes it. It changes nothing itself, whatever
+`host_changes` says: the root decides which directories of the host projects can
+mount, and the image is the version of cxz. `cxz install --recreate` on the host
+checks the path and the Manager's ownership. The command keeps the image, since
+without one `--recreate` builds another.
+#### Git and GitHub
+
+Two things that projects take over from the host's user, apart from each other.
+
+- **Git configuration**: how many files it has, and the projects it is for. With
+  changes allowed, **Copy Git configuration** does what
+  [`cxz gitconfig sync`](accounts.md#host-git-configuration) does: running
+  projects get it at once, without restarting an agent, and the others when they
+  start next. Each project says what came of it. A configuration that holds a
+  credential itself -- a header, a token, an address with a password -- is copied
+  on the host only; the page names the settings, not their values.
+- **GitHub CLI login**: the hosts that gh is logged in to, and as whom. Copying the
+  login writes its token into projects, which stays on the host:
+  `cxz github sync`. The token is not read for this page, and is in no answer and
+  no log.
+#### Engine settings
+
+What the host has saved for the [shared Docker engine](docker.md#the-shared-docker-engine),
+apart from the state of the engine that runs: `docker.mode`, `docker.image` and the
+`services.dind` override of `docker.compose` in `settings.jsonc`.
+
+- With changes allowed, **Edit engine settings** saves them there, comments
+  included. The engine is unchanged by that, and so is what the Manager has:
+  projects keep starting with what was applied last.
+- **Apply to the engine** does what `cxz docker up` does, or turns the engine off.
+  Other settings than before restart it, which ends every project's Docker builds
+  and containers in it. The page says so first, and the host refuses it for a
+  running engine unless that was agreed to. Agents keep running.
+- Of the override, `volumes`, `devices`, `cap_add`, `security_opt`, `sysctls` and
+  `command` are changed on the host only, since they give the engine more of the
+  host. So is an override that is a file outside the state directory. The engine
+  is privileged, so an image is trusted with the host as well.
+- What the override says is read, like a shared file, only with changes allowed,
+  since its `environment` may hold a credential.
+- Clearing the override stops using its file and does not delete it.
+#### Automatic updates
+
+Whether the installation updates itself, its channel, and what came of the last
+look at it: what `cxz self-update status --server` says.
+
+- With changes allowed, automatic updates are paused and resumed there. Resuming
+  is confirmed first, since a new version then restarts the Manager and agents
+  once their sessions are idle. Running work is waited for.
+- A pinned installation, or one made with `CXZ_AUTO_UPDATE` off, says so and has
+  no button.
+- The channel, a pin and applying an update stay with
+  [the host's commands](updates.md).
 
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
