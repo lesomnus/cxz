@@ -1,3 +1,4 @@
+import { ConnectError } from "@connectrpc/connect";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   Button,
@@ -30,6 +31,10 @@ import {
 import { removeContainer, startContainer } from "./project-container";
 import styles from "./project-configuration.module.css";
 import actionStyles from "./project-actions.module.css";
+
+// What the manager refuses, such as a file outside the workspace, it says in
+// words meant for the person who chose it.
+const message = (error: unknown) => ConnectError.from(error).rawMessage;
 
 /** The configuration a project uses, and the two things a person does about it. */
 export function ProjectConfiguration({
@@ -138,7 +143,7 @@ function EffectiveConfiguration({
         {loading && <div role="status">{t("Loading…")}</div>}
         {error && (
           <>
-            <ErrorNotice error={error} local />
+            <ErrorNotice error={message(error)} local />
             <p className={styles.note}>
               {t(
                 "There is nothing to show until the project has been started once.",
@@ -256,10 +261,19 @@ function ChangeConfiguration({
       updated(started);
       if (alive.current) dialog.dismiss();
     } catch (failure) {
-      const asked = findings ? undefined : trustRequired(failure);
+      const asked = trustRequired(failure);
       if (alive.current) {
-        if (asked) setFindings(asked);
-        else setError(String(failure));
+        if (asked) {
+          // A yes is to what was read then. The manager reads the files again
+          // before it starts, and asks again when they ask for something else.
+          if (findings)
+            setError(
+              t(
+                "The configuration changed after you were asked. This is what it asks for now.",
+              ),
+            );
+          setFindings(asked);
+        } else setError(message(failure));
       }
       // How far it got is the manager's to say.
       await refresh().catch(() => {});

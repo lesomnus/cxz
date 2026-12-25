@@ -1303,6 +1303,8 @@ export const messages = {
     "컨테이너를 삭제하고 이 파일로 새로 만듭니다. 몇 분 걸릴 수 있습니다. 프로젝트가 시작되고 모든 세션은 중지됩니다. 끝날 때까지 이 페이지를 열어 두세요.",
   "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
     "사라지는 것: 실행 중인 작업과 직접 설치한 패키지처럼 컨테이너 안에만 기록된 모든 내용. 유지되는 것: 워크스페이스, 세션, 대화 기록, 볼륨.",
+  "The configuration changed after you were asked. This is what it asks for now.":
+    "확인한 뒤에 구성이 바뀌었습니다. 지금 요청하는 내용은 다음과 같습니다.",
   "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
     "이전 컨테이너는 삭제되었습니다. 여기서 그만두면 프로젝트를 시작할 때까지 중지된 상태로 남습니다.",
   "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":

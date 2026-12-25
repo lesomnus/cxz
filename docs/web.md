@@ -811,7 +811,9 @@ has two actions. They need a Docker installation.
 **Effective configuration** is the web's `cxz devcontainer render`: what cxz
 handed the devcontainer CLI, each Compose file in merge order and the merged
 result, read-only. It is what was written when the container was last built, so
-a project that has never been started has none. When the container's Compose
+a project that has never been started has none. Files that lead
+[out of the workspace](security.md#files-a-project-names) are left out, and the
+view names them. When the container's Compose
 file came from the installation's [default template](docker.md#the-default-devcontainer),
 the view says so. A template without Compose leaves no such trace; then the view
 only says that no single file of the project's own was found.
@@ -822,7 +824,9 @@ with the new file. The dialog says what that costs: sessions stop and whatever
 was written only inside the container is gone; the workspace, sessions, history
 and volumes stay. A configuration that asks for access beyond its container
 stops at the usual trust question. By then the old container is already
-removed. Canceling there leaves the project stopped with the file it had.
+removed. Canceling there leaves the project stopped with the file it had. A file
+outside the workspace is refused at the same point; another can be chosen in the
+same dialog.
 
 While the project is running, the dialog lists the devcontainer files it finds
 in the workspace folder of the container. Otherwise, or when that folder is not
@@ -868,7 +872,7 @@ them, so the page offers neither action.
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
 
-There is no UI yet for MCP schema elicitation forms, history maintenance,
+There is no UI yet for MCP schema elicitation forms, the overall history budget,
 changing the installed version or the Docker engine's settings, logs/debug
 recording, multiple composer cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's

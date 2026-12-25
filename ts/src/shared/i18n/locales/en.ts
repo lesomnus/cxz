@@ -1304,6 +1304,8 @@ export const messages = {
     "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.",
   "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
     "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.",
+  "The configuration changed after you were asked. This is what it asks for now.":
+    "The configuration changed after you were asked. This is what it asks for now.",
   "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
     "The previous container has been removed. If you stop here, the project stays stopped until you start it.",
   "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":

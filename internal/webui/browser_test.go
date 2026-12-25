@@ -296,15 +296,20 @@ func (p *fixtureProjects) Remove(context.Context, *resource.ProjectControl) (*re
 	}), nil
 }
 
-// Start refuses as the manager does: a changed configuration while there is a
-// container, and one that asks for something dangerous until it is trusted.
+// Start refuses as the manager does, and in its order: a configuration outside
+// the workspace, one that asks for something dangerous until it is trusted, and
+// a changed one while there is a container.
 func (p *fixtureProjects) Start(_ context.Context, r *resource.ProjectStartRequest) (*resource.Project, error) {
+	if strings.HasPrefix(r.GetConfig(), "../") {
+		return nil, status.Errorf(codes.InvalidArgument, "%q is outside the project's workspace /host/workspace", filepath.Join("/host/workspace", r.GetConfig()))
+	}
+	if strings.Contains(r.GetConfig(), "privileged") && !r.GetTrustConfig() {
+		label := fmt.Sprintf("configuration %q:", filepath.Join("/host/workspace", r.GetConfig()))
+		return nil, &configtrust.Required{Findings: []string{label + `  - "/privileged": privileged container requested`, label + `  - "/mounts/0": bind mount of "/etc", outside the workspace`}}
+	}
 	current := p.current()
 	if r.GetConfig() != "" && r.GetConfig() != current.GetConfig() && current.GetStatus().GetContainerState() != resource.ContainerState_CONTAINER_STATE_ABSENT {
 		return nil, status.Error(codes.FailedPrecondition, "configuration changed since this container was created; recreate the project to apply it")
-	}
-	if strings.Contains(r.GetConfig(), "privileged") && !r.GetTrustConfig() {
-		return nil, &configtrust.Required{Findings: []string{`  - "/privileged": privileged container requested`}}
 	}
 	return p.change(func(v *resource.Project) {
 		if r.GetConfig() != "" {

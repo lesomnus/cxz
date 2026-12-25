@@ -8,6 +8,9 @@ import { t } from "#src/shared/i18n/i18n.ts";
 /** The merge as Compose resolves it; see internal/devcontainerrender. */
 export const resolvedCompose = "compose/resolved.yaml";
 
+// How internal/workspace/devcontainer_render.go begins each file it left out.
+const omitted = "Not shown: ";
+
 const folder = ".devcontainer";
 const file = "devcontainer.json";
 const maxFolders = 64;
@@ -88,9 +91,12 @@ export function validateConfiguration(value: string) {
  *   beside the configuration cxz wrote, so a Compose file from there is proof.
  * - `unknown`: no file of the project's own was found, which is what a project
  *   on the template looks like, and also one with several files to choose from.
+ *
+ * A file that leads out of the workspace is left out and named in the note, so
+ * what is missing then is not a sign of the template.
  */
 export function defaultTemplate(
-  reply: Pick<RenderDevcontainerReply, "files">,
+  reply: Pick<RenderDevcontainerReply, "files" | "note">,
 ): "applied" | "unknown" | undefined {
   const config = reply.files.find((entry) => entry.name === file);
   if (config) {
@@ -101,7 +107,8 @@ export function defaultTemplate(
     )
       return "applied";
   }
-  return reply.files.some((entry) => entry.name.startsWith("source/"))
+  return reply.note.includes(omitted) ||
+    reply.files.some((entry) => entry.name.startsWith("source/"))
     ? undefined
     : "unknown";
 }
