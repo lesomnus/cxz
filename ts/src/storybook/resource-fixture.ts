@@ -30,6 +30,7 @@ export function resourceFixture({
   noAccounts = false,
   auxiliaryNeedsLogin = false,
   auxiliaryMixedProfiles = false,
+  installationId,
 }: {
   eraseFailures?: number;
   usageDelayMs?: number;
@@ -45,7 +46,13 @@ export function resourceFixture({
   noAccounts?: boolean;
   auxiliaryNeedsLogin?: boolean | (() => boolean);
   auxiliaryMixedProfiles?: boolean;
+  /** Without one it answers as a manager from before there were any. */
+  installationId?: string;
 } = {}) {
+  const modelDefaults = new Map([["codex", "demo-model"]]);
+  const savedModelDefaults = () => ({
+    items: [...modelDefaults].map(([agent, model]) => ({ agent, model })),
+  });
   const accounts: Pick<
     Account,
     | "id"
@@ -267,6 +274,13 @@ export function resourceFixture({
       }),
     });
     router.service(InstallationService, {
+      ...(installationId && { version: () => ({ installationId }) }),
+      modelDefaults: savedModelDefaults,
+      saveModelDefault: ({ agent, model }) => {
+        if (model) modelDefaults.set(agent, model);
+        else modelDefaults.delete(agent);
+        return savedModelDefaults();
+      },
       agents: async () => {
         if (auxiliaryDelayMs)
           await new Promise((resolve) => setTimeout(resolve, auxiliaryDelayMs));

@@ -17,6 +17,10 @@ service Sessions {
   // whether it is pinned. It travelled inside the engine's info reply, which
   // is how a question about Docker came to answer a question about cxz.
   rpc GetInstallationVersion(Empty) returns (InstallationVersion);
+  // The model a new session of each agent starts with here, for clients that
+  // have none of their own.
+  rpc GetModelDefaults(Empty) returns (ModelDefaults);
+  rpc SetModelDefault(ModelDefault) returns (ModelDefaults);
   rpc FileMappings(FileMappingsInput) returns (Receipt);
   rpc Create(CreateRequest) returns (Session);
   rpc ForkSession(SessionForkInput) returns (Session);
@@ -674,4 +678,7 @@ message InstallationVersion {
   string version = 1; string revision = 2; string channel = 3;
   string pin = 4; string error = 5;
   string project_backend = 6;
+  string installation_id = 7;
 }
+message ModelDefault { string agent = 1; string model = 2; }
+message ModelDefaults { repeated ModelDefault items = 1; }

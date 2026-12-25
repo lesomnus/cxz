@@ -289,6 +289,9 @@ cxz config unset codex-model
 cxz config files                    # host file mappings
 ```
 
+`claude-model` and `codex-model` are this machine's. Without one, `session new`
+starts from the installation's default; see [model defaults](settings.md#model-defaults).
+
 `devcontainer render` answers "what is actually applied". It writes the
 configuration cxz handed the devcontainer CLI, every Compose file in merge order
 and their merged result into a directory, then prints its path. Your

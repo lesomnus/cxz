@@ -27,6 +27,8 @@ const (
 	Sessions_EngineStatus_FullMethodName           = "/cxz.runtime.Sessions/EngineStatus"
 	Sessions_GetEngineInfo_FullMethodName          = "/cxz.runtime.Sessions/GetEngineInfo"
 	Sessions_GetInstallationVersion_FullMethodName = "/cxz.runtime.Sessions/GetInstallationVersion"
+	Sessions_GetModelDefaults_FullMethodName       = "/cxz.runtime.Sessions/GetModelDefaults"
+	Sessions_SetModelDefault_FullMethodName        = "/cxz.runtime.Sessions/SetModelDefault"
 	Sessions_FileMappings_FullMethodName           = "/cxz.runtime.Sessions/FileMappings"
 	Sessions_Create_FullMethodName                 = "/cxz.runtime.Sessions/Create"
 	Sessions_ForkSession_FullMethodName            = "/cxz.runtime.Sessions/ForkSession"
@@ -110,6 +112,8 @@ type SessionsClient interface {
 	EngineStatus(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*EngineReply, error)
 	GetEngineInfo(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*EngineInfo, error)
 	GetInstallationVersion(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*InstallationVersion, error)
+	GetModelDefaults(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ModelDefaults, error)
+	SetModelDefault(ctx context.Context, in *ModelDefault, opts ...grpc.CallOption) (*ModelDefaults, error)
 	FileMappings(ctx context.Context, in *FileMappingsInput, opts ...grpc.CallOption) (*Receipt, error)
 	Create(ctx context.Context, in *CreateRequest, opts ...grpc.CallOption) (*Session, error)
 	ForkSession(ctx context.Context, in *SessionForkInput, opts ...grpc.CallOption) (*Session, error)
@@ -263,6 +267,26 @@ func (c *sessionsClient) GetInstallationVersion(ctx context.Context, in *Empty, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InstallationVersion)
 	err := c.cc.Invoke(ctx, Sessions_GetInstallationVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) GetModelDefaults(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ModelDefaults, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModelDefaults)
+	err := c.cc.Invoke(ctx, Sessions_GetModelDefaults_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) SetModelDefault(ctx context.Context, in *ModelDefault, opts ...grpc.CallOption) (*ModelDefaults, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModelDefaults)
+	err := c.cc.Invoke(ctx, Sessions_SetModelDefault_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1007,6 +1031,8 @@ type SessionsServer interface {
 	EngineStatus(context.Context, *Empty) (*EngineReply, error)
 	GetEngineInfo(context.Context, *Empty) (*EngineInfo, error)
 	GetInstallationVersion(context.Context, *Empty) (*InstallationVersion, error)
+	GetModelDefaults(context.Context, *Empty) (*ModelDefaults, error)
+	SetModelDefault(context.Context, *ModelDefault) (*ModelDefaults, error)
 	FileMappings(context.Context, *FileMappingsInput) (*Receipt, error)
 	Create(context.Context, *CreateRequest) (*Session, error)
 	ForkSession(context.Context, *SessionForkInput) (*Session, error)
@@ -1109,6 +1135,12 @@ func (UnimplementedSessionsServer) GetEngineInfo(context.Context, *Empty) (*Engi
 }
 func (UnimplementedSessionsServer) GetInstallationVersion(context.Context, *Empty) (*InstallationVersion, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetInstallationVersion not implemented")
+}
+func (UnimplementedSessionsServer) GetModelDefaults(context.Context, *Empty) (*ModelDefaults, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetModelDefaults not implemented")
+}
+func (UnimplementedSessionsServer) SetModelDefault(context.Context, *ModelDefault) (*ModelDefaults, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetModelDefault not implemented")
 }
 func (UnimplementedSessionsServer) FileMappings(context.Context, *FileMappingsInput) (*Receipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method FileMappings not implemented")
@@ -1478,6 +1510,42 @@ func _Sessions_GetInstallationVersion_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SessionsServer).GetInstallationVersion(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_GetModelDefaults_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).GetModelDefaults(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_GetModelDefaults_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).GetModelDefaults(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_SetModelDefault_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModelDefault)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).SetModelDefault(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_SetModelDefault_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).SetModelDefault(ctx, req.(*ModelDefault))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2734,6 +2802,14 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInstallationVersion",
 			Handler:    _Sessions_GetInstallationVersion_Handler,
+		},
+		{
+			MethodName: "GetModelDefaults",
+			Handler:    _Sessions_GetModelDefaults_Handler,
+		},
+		{
+			MethodName: "SetModelDefault",
+			Handler:    _Sessions_SetModelDefault_Handler,
 		},
 		{
 			MethodName: "FileMappings",

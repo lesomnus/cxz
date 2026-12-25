@@ -824,6 +824,25 @@ export const messages = {
     "이 브라우저에서 이 에이전트의 기본 모델로",
   "{name}: Enter a model ID without spaces, at most 200 bytes.":
     "{name}: 공백 없이 200바이트 이하의 모델 ID를 입력하세요.",
+  "This installation's default model could not be read.":
+    "이 설치본의 기본 모델을 읽지 못했습니다.",
+  "The default of this installation for new sessions.":
+    "이 설치본이 새 세션에 쓰는 기본 모델입니다.",
+  "New sessions": "새 세션",
+  "This installation does not keep default models. Update its cxz.":
+    "이 설치본은 기본 모델을 저장하지 못합니다. cxz를 업데이트하세요.",
+  "The model a new session starts with, for everyone who uses this installation. Existing sessions keep theirs; change those in their own composer.":
+    "새 세션이 시작할 때 쓰는 모델이며, 이 설치본을 쓰는 모두에게 적용됩니다. 기존 세션의 모델은 그대로이고 각 세션의 입력창에서 바꿉니다.",
+  "Default model for {agent}": "{agent} 기본 모델",
+  "Model list from": "모델 목록을 읽을 계정",
+  "No {agent} account to read a model list from.":
+    "모델 목록을 읽을 {agent} 계정이 없습니다.",
+  "Reported for {account} at {time}.":
+    "{account} 계정에서 {time}에 읽었습니다.",
+  "Refresh the {agent} model list": "{agent} 모델 목록 새로 고침",
+  "This browser starts with {model} instead.":
+    "이 브라우저는 대신 {model}(으)로 시작합니다.",
+  "Use the installation's": "설치본의 기본값 사용",
   "Catalog as of {time}": "{time} 기준 목록",
   "Applied value unconfirmed": "적용 값 미확인",
   "Refresh choices": "목록 새로 고침",
@@ -1419,6 +1438,8 @@ export const messages = {
   "{date} (UTC): {count} finished turns": "{date} (UTC): 완료한 턴 {count}개",
   "Partial total: {count} of {total} connections. Not counted: {names}.":
     "부분 합계: 연결 {total}개 중 {count}개. 포함하지 않은 연결: {names}.",
+  "Without an installation ID: {names}. If two connections lead to one of these, it is counted twice. A newer cxz reports the ID.":
+    "설치본 ID를 알 수 없는 연결: {names}. 두 연결이 같은 설치본으로 이어지면 두 번 셉니다. 최신 cxz는 ID를 알려줍니다.",
   "Still waiting for: {names}.": "응답을 기다리는 연결: {names}.",
   "Daily activity is without {name}: {reason}":
     "일별 활동에 {name} 연결이 빠져 있습니다: {reason}",

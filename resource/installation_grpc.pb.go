@@ -30,6 +30,8 @@ const (
 	InstallationService_SaveRetention_FullMethodName      = "/cxz.InstallationService/SaveRetention"
 	InstallationService_Agents_FullMethodName             = "/cxz.InstallationService/Agents"
 	InstallationService_SaveAgents_FullMethodName         = "/cxz.InstallationService/SaveAgents"
+	InstallationService_ModelDefaults_FullMethodName      = "/cxz.InstallationService/ModelDefaults"
+	InstallationService_SaveModelDefault_FullMethodName   = "/cxz.InstallationService/SaveModelDefault"
 	InstallationService_SaveDevcontainer_FullMethodName   = "/cxz.InstallationService/SaveDevcontainer"
 	InstallationService_SaveSharedFiles_FullMethodName    = "/cxz.InstallationService/SaveSharedFiles"
 	InstallationService_SaveSkills_FullMethodName         = "/cxz.InstallationService/SaveSkills"
@@ -79,6 +81,13 @@ type InstallationServiceClient interface {
 	// in AuxKind; a session asks for a run through SessionService.
 	Agents(ctx context.Context, in *AgentsRequest, opts ...grpc.CallOption) (*AgentProfiles, error)
 	SaveAgents(ctx context.Context, in *SaveAgentsRequest, opts ...grpc.CallOption) (*AgentProfiles, error)
+	// The model a new session of each agent starts with. A client asks before it
+	// creates one and sends what it settled on: Session.Add applies no default of
+	// its own, so that no model still means the provider's. An existing session is
+	// never changed by either.
+	ModelDefaults(ctx context.Context, in *ModelDefaultsRequest, opts ...grpc.CallOption) (*InstallationModelDefaults, error)
+	// One agent at a time, so that a save cannot take back another agent's.
+	SaveModelDefault(ctx context.Context, in *SaveModelDefaultRequest, opts ...grpc.CallOption) (*InstallationModelDefaults, error)
 	// The configuration every project starts from: the devcontainer settings this
 	// installation applies, and the files it shares into each project.
 	SaveDevcontainer(ctx context.Context, in *SaveDevcontainerRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
@@ -218,6 +227,26 @@ func (c *installationServiceClient) SaveAgents(ctx context.Context, in *SaveAgen
 	return out, nil
 }
 
+func (c *installationServiceClient) ModelDefaults(ctx context.Context, in *ModelDefaultsRequest, opts ...grpc.CallOption) (*InstallationModelDefaults, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InstallationModelDefaults)
+	err := c.cc.Invoke(ctx, InstallationService_ModelDefaults_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) SaveModelDefault(ctx context.Context, in *SaveModelDefaultRequest, opts ...grpc.CallOption) (*InstallationModelDefaults, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InstallationModelDefaults)
+	err := c.cc.Invoke(ctx, InstallationService_SaveModelDefault_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *installationServiceClient) SaveDevcontainer(ctx context.Context, in *SaveDevcontainerRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InstallationReceipt)
@@ -337,6 +366,13 @@ type InstallationServiceServer interface {
 	// in AuxKind; a session asks for a run through SessionService.
 	Agents(context.Context, *AgentsRequest) (*AgentProfiles, error)
 	SaveAgents(context.Context, *SaveAgentsRequest) (*AgentProfiles, error)
+	// The model a new session of each agent starts with. A client asks before it
+	// creates one and sends what it settled on: Session.Add applies no default of
+	// its own, so that no model still means the provider's. An existing session is
+	// never changed by either.
+	ModelDefaults(context.Context, *ModelDefaultsRequest) (*InstallationModelDefaults, error)
+	// One agent at a time, so that a save cannot take back another agent's.
+	SaveModelDefault(context.Context, *SaveModelDefaultRequest) (*InstallationModelDefaults, error)
 	// The configuration every project starts from: the devcontainer settings this
 	// installation applies, and the files it shares into each project.
 	SaveDevcontainer(context.Context, *SaveDevcontainerRequest) (*InstallationReceipt, error)
@@ -398,6 +434,12 @@ func (UnimplementedInstallationServiceServer) Agents(context.Context, *AgentsReq
 }
 func (UnimplementedInstallationServiceServer) SaveAgents(context.Context, *SaveAgentsRequest) (*AgentProfiles, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveAgents not implemented")
+}
+func (UnimplementedInstallationServiceServer) ModelDefaults(context.Context, *ModelDefaultsRequest) (*InstallationModelDefaults, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModelDefaults not implemented")
+}
+func (UnimplementedInstallationServiceServer) SaveModelDefault(context.Context, *SaveModelDefaultRequest) (*InstallationModelDefaults, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveModelDefault not implemented")
 }
 func (UnimplementedInstallationServiceServer) SaveDevcontainer(context.Context, *SaveDevcontainerRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveDevcontainer not implemented")
@@ -642,6 +684,42 @@ func _InstallationService_SaveAgents_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstallationService_ModelDefaults_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModelDefaultsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).ModelDefaults(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_ModelDefaults_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).ModelDefaults(ctx, req.(*ModelDefaultsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_SaveModelDefault_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveModelDefaultRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).SaveModelDefault(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_SaveModelDefault_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).SaveModelDefault(ctx, req.(*SaveModelDefaultRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _InstallationService_SaveDevcontainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveDevcontainerRequest)
 	if err := dec(in); err != nil {
@@ -836,6 +914,14 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveAgents",
 			Handler:    _InstallationService_SaveAgents_Handler,
+		},
+		{
+			MethodName: "ModelDefaults",
+			Handler:    _InstallationService_ModelDefaults_Handler,
+		},
+		{
+			MethodName: "SaveModelDefault",
+			Handler:    _InstallationService_SaveModelDefault_Handler,
 		},
 		{
 			MethodName: "SaveDevcontainer",

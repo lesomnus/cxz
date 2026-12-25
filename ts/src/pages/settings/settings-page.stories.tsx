@@ -24,6 +24,7 @@ import {
   EngineInfoSchema,
   EngineMode,
   EngineReplySchema,
+  InstallationModelDefaultsSchema,
   InstallationVersionSchema,
 } from "#gen/cxz/installation_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -96,6 +97,19 @@ function installation(
       channel: "edge",
       projectBackend: state === "kubernetes" ? "kubernetes" : "docker",
     });
+  };
+  const models = new Map([["codex", "demo-model"]]);
+  const modelDefaults = async () => {
+    if (state === "forbidden") refuse();
+    return create(InstallationModelDefaultsSchema, {
+      items: [...models].map(([agent, model]) => ({ agent, model })),
+    });
+  };
+  c.installation.modelDefaults = modelDefaults;
+  c.installation.saveModelDefault = async ({ agent = "", model = "" }) => {
+    if (model) models.set(agent, model);
+    else models.delete(agent);
+    return modelDefaults();
   };
   c.installation.engine = async () => {
     refuse();

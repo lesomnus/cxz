@@ -90,6 +90,7 @@ func mutating(method string) bool {
 		"Paths", "Memory", "Logs", "McpLogs", "McpSessions", "GetMcpServers",
 		"GetSkills", "FileMappings", "Devcontainer", "RenderDevcontainer",
 		"EngineStatus", "GetEngineInfo", "GetInstallationVersion",
+		"GetModelDefaults", "ModelDefaults",
 		// Reading what the manager has been doing: asking why an update is
 		// stuck must not be refused by the update that is stuck.
 		"Diagnostics",

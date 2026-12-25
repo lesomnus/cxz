@@ -26,6 +26,7 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/editor"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceid"
@@ -183,11 +184,13 @@ type fixtureInstallation struct {
 	resource.UnimplementedInstallationServiceServer
 	// policies is where the record limits are kept; see browser_records_test.go.
 	policies string
-	docker   *fixtureEngine
+	// models is where the default models are kept.
+	models string
+	docker *fixtureEngine
 }
 
 func newFixtureInstallation(t *testing.T) fixtureInstallation {
-	return fixtureInstallation{policies: t.TempDir(), docker: &fixtureEngine{state: "running", cache: "2GB"}}
+	return fixtureInstallation{policies: t.TempDir(), models: t.TempDir(), docker: &fixtureEngine{state: "running", cache: "2GB"}}
 }
 
 // fixtureEngine is what the engine controls change.
@@ -201,6 +204,25 @@ func (fixtureInstallation) Version(context.Context, *resource.EngineRequest) (*r
 		Version: proto.String("v9.8.7"), Revision: proto.String(strings.Repeat("abcd", 10)),
 		Pin: proto.String("v9.8.7"), ProjectBackend: proto.String("docker"),
 	}.Build(), nil
+}
+
+func (f fixtureInstallation) ModelDefaults(context.Context, *resource.ModelDefaultsRequest) (*resource.InstallationModelDefaults, error) {
+	return fixtureModelDefaults(modeldefault.Load(f.models))
+}
+
+func (f fixtureInstallation) SaveModelDefault(_ context.Context, r *resource.SaveModelDefaultRequest) (*resource.InstallationModelDefaults, error) {
+	return fixtureModelDefaults(modeldefault.Set(f.models, r.GetAgent(), r.GetModel()))
+}
+
+func fixtureModelDefaults(d modeldefault.Defaults, err error) (*resource.InstallationModelDefaults, error) {
+	if err != nil {
+		return nil, err
+	}
+	out := resource.InstallationModelDefaults_builder{}
+	for _, v := range d.Reply().Items {
+		out.Items = append(out.Items, resource.ModelDefault_builder{Agent: &v.Agent, Model: &v.Model}.Build())
+	}
+	return out.Build(), nil
 }
 
 func (f fixtureInstallation) Engine(context.Context, *resource.EngineRequest) (*resource.EngineInfo, error) {

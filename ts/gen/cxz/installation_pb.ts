@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/installation.proto.
  */
 export const file_cxz_installation: GenFile = /*@__PURE__*/
-  fileDesc("ChZjeHovaW5zdGFsbGF0aW9uLnByb3RvEgNjeHoiPQoUU2F2ZVJldGVudGlvblJlcXVlc3QSJQoJcmV0ZW50aW9uGAEgASgLMhIuY3h6Lkhpc3RvcnlQb2xpY3kiGgoYRm9yZWlnbkNvbnRhaW5lcnNSZXF1ZXN0Ij4KFkZvcmVpZ25Db250YWluZXJzUmVwbHkSJAoFaXRlbXMYASADKAsyFS5jeHouRm9yZWlnbkNvbnRhaW5lciJJChBGb3JlaWduQ29udGFpbmVyEhQKDGNvbnRhaW5lcl9pZBgBIAEoCRIRCgl3b3Jrc3BhY2UYAiABKAkSDAoEbmFtZRgDIAEoCSIoChZTYXZlU2hhcmVkRmlsZXNSZXF1ZXN0Eg4KBmJ1bmRsZRgBIAEoDCIxChFTYXZlU2tpbGxzUmVxdWVzdBIOCgZidW5kbGUYASABKAwSDAoEcGxhbhgCIAEoDCIoChVTYXZlTWNwU2VydmVyc1JlcXVlc3QSDwoHc2VydmVycxgBIAEoDCInChdTYXZlRGV2Y29udGFpbmVyUmVxdWVzdBIMCgRzcGVjGAEgASgMIiUKE0luc3RhbGxhdGlvblJlY2VpcHQSDgoGc3RhdHVzGAEgASgJIisKGVJlbmRlckRldmNvbnRhaW5lclJlcXVlc3QSDgoGaGFuZGxlGAEgASgJIkgKDFJlbmRlcmVkRmlsZRIMCgRuYW1lGAEgASgJEg4KBnNvdXJjZRgCIAEoCRIMCgRyb2xlGAMgASgJEgwKBGRhdGEYBCABKAwiewoXUmVuZGVyRGV2Y29udGFpbmVyUmVwbHkSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXdvcmtzcGFjZRgDIAEoCRIMCgRub3RlGAQgASgJEiAKBWZpbGVzGAUgAygLMhEuY3h6LlJlbmRlcmVkRmlsZSK2AQoMQWdlbnRQcm9maWxlEhoKBGtpbmQYASABKA4yDC5jeHouQXV4S2luZBIPCgdlbmFibGVkGAIgASgIEg8KB2FjY291bnQYAyABKAkSDQoFYWdlbnQYBCABKAkSDwoHYmFja2VuZBgFIAEoCRINCgVtb2RlbBgGIAEoCRIOCgZlZmZvcnQYByABKAkSKQoFc2luY2UYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIg8KDUFnZW50c1JlcXVlc3QiSQoRU2F2ZUFnZW50c1JlcXVlc3QSIwoIcHJvZmlsZXMYASADKAsyES5jeHouQWdlbnRQcm9maWxlEg8KB2FjY291bnQYAiABKAkidwoNQWdlbnRQcm9maWxlcxIQCghyZXZpc2lvbhgBIAEoCRIjCghwcm9maWxlcxgCIAMoCzIRLmN4ei5BZ2VudFByb2ZpbGUSDwoHbWVzc2FnZRgDIAEoCRINCgVvd25lchgEIAEoCRIPCgdhY2NvdW50GAUgASgJIhIKEFJldGVudGlvblJlcXVlc3Qi/wEKDUhpc3RvcnlQb2xpY3kSEAoIZGlzYWJsZWQYASABKAgSDwoHbWF4X21pYhgCIAEoBRIPCgdyYXdfbWliGAMgASgFEhIKCndpbmRvd19taWIYBCABKAUSFAoMd2luZG93X3R1cm5zGAUgASgFEiYKB3JlY29yZHMYBiABKAsyFS5jeHouUmVjb3JkQ2F0ZWdvcmllcxImCgllZmZlY3RpdmUYByADKAsyEy5jeHouUmVjb3JkQ2F0ZWdvcnkSJQoHdGFyZ2V0cxgIIAMoCzIULmN4ei5SZXRlbnRpb25UYXJnZXQSGQoRYXBwbHlfdG9fZXhpc3RpbmcYCSABKAgibAoOUmVjb3JkQ2F0ZWdvcnkSEAoIY2F0ZWdvcnkYASABKAkSDwoHc3RvcmFnZRgCIAEoCRIMCgRrZWVwGAMgASgJEgsKA21pYhgEIAEoBRIOCgZldmVudHMYBSABKAUSDAoEa2V5cxgGIAEoBSI2ChBSZWNvcmRDYXRlZ29yaWVzEiIKBWl0ZW1zGAEgAygLMhMuY3h6LlJlY29yZENhdGVnb3J5IkIKD1JldGVudGlvblRhcmdldBIPCgdwcm9qZWN0GAEgASgJEg0KBXN0YXRlGAIgASgJEg8KB21lc3NhZ2UYAyABKAkiTAoKRW5naW5lU3BlYxIdCgRtb2RlGAEgASgOMg8uY3h6LkVuZ2luZU1vZGUSDQoFaW1hZ2UYAiABKAkSEAoIb3ZlcnJpZGUYAyABKAwiDwoNRW5naW5lUmVxdWVzdCIyChFTYXZlRW5naW5lUmVxdWVzdBIdCgRzcGVjGAEgASgLMg8uY3h6LkVuZ2luZVNwZWMiMwoSU3RhcnRFbmdpbmVSZXF1ZXN0Eh0KBHNwZWMYASABKAsyDy5jeHouRW5naW5lU3BlYyIdCgtFbmdpbmVSZXBseRIOCgZzdGF0dXMYASABKAkixAEKCkVuZ2luZUluZm8SHQoEbW9kZRgBIAEoDjIPLmN4ei5FbmdpbmVNb2RlEg0KBXN0YXRlGAIgASgJEg4KBmhlYWx0aBgDIAEoCRINCgVpbWFnZRgEIAEoCRIYChBjb25maWd1cmVkX2ltYWdlGAUgASgJEhAKCGVuZHBvaW50GAYgASgJEhMKC2J1aWxkX2NhY2hlGAcgASgJEhMKC3JlY2xhaW1hYmxlGAggASgJEhMKC3VzYWdlX2Vycm9yGAkgASgJIn4KE0luc3RhbGxhdGlvblZlcnNpb24SDwoHdmVyc2lvbhgBIAEoCRIQCghyZXZpc2lvbhgCIAEoCRIPCgdjaGFubmVsGAMgASgJEgsKA3BpbhgEIAEoCRINCgVlcnJvchgFIAEoCRIXCg9wcm9qZWN0X2JhY2tlbmQYBiABKAkicgoSRGlhZ25vc3RpY3NSZXF1ZXN0Eg4KBm1ldGhvZBgBIAEoCRIpCgVzaW5jZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbGltaXQYAyABKAUSEgoKc3RhdHNfb25seRgEIAEoCCIhCg5DYXB0dXJlUmVxdWVzdBIPCgdzZWNvbmRzGAEgASgFIpsBCglScGNSZWNvcmQSJgoCYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBm1ldGhvZBgCIAEoCRIMCgRjb2RlGAMgASgJEhIKCmVsYXBzZWRfbXMYBCABKAMSEQoJd2FpdGVkX21zGAUgASgDEhEKCXdhaXRlZF9vbhgGIAEoCRIOCgZzdHJlYW0YByABKAgiewoHUnBjU3RhdBIOCgZtZXRob2QYASABKAkSDQoFY2FsbHMYAiABKAMSDgoGZmFpbGVkGAMgASgDEhEKCWluX2ZsaWdodBgEIAEoAxIOCgZwNTBfbXMYBSABKAMSDgoGcDk5X21zGAYgASgDEg4KBm1heF9tcxgHIAEoAyKTAQoQRGlhZ25vc3RpY3NSZXBseRIbCgVzdGF0cxgBIAMoCzIMLmN4ei5ScGNTdGF0Eh8KB3JlY29yZHMYAiADKAsyDi5jeHouUnBjUmVjb3JkEjMKD2NhcHR1cmluZ191bnRpbBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEcGF0aBgEIAEoCSpmCgdBdXhLaW5kEhgKFEFVWF9LSU5EX1VOU1BFQ0lGSUVEEAASFAoQQVVYX0tJTkRfU1VNTUFSWRABEhcKE0FVWF9LSU5EX1NVR0dFU1RJT04QAhISCg5BVVhfS0lORF9USVRMRRADKlQKCkVuZ2luZU1vZGUSGwoXRU5HSU5FX01PREVfVU5TUEVDSUZJRUQQABITCg9FTkdJTkVfTU9ERV9PRkYQARIUChBFTkdJTkVfTU9ERV9ESU5EEAIyqwkKE0luc3RhbGxhdGlvblNlcnZpY2USNgoKU2F2ZUVuZ2luZRIWLmN4ei5TYXZlRW5naW5lUmVxdWVzdBoQLmN4ei5FbmdpbmVSZXBseRI4CgtTdGFydEVuZ2luZRIXLmN4ei5TdGFydEVuZ2luZVJlcXVlc3QaEC5jeHouRW5naW5lUmVwbHkSMgoKU3RvcEVuZ2luZRISLmN4ei5FbmdpbmVSZXF1ZXN0GhAuY3h6LkVuZ2luZVJlcGx5EjMKC1BydW5lRW5naW5lEhIuY3h6LkVuZ2luZVJlcXVlc3QaEC5jeHouRW5naW5lUmVwbHkSNAoMRW5naW5lU3RhdHVzEhIuY3h6LkVuZ2luZVJlcXVlc3QaEC5jeHouRW5naW5lUmVwbHkSLQoGRW5naW5lEhIuY3h6LkVuZ2luZVJlcXVlc3QaDy5jeHouRW5naW5lSW5mbxI3CgdWZXJzaW9uEhIuY3h6LkVuZ2luZVJlcXVlc3QaGC5jeHouSW5zdGFsbGF0aW9uVmVyc2lvbhI2CglSZXRlbnRpb24SFS5jeHouUmV0ZW50aW9uUmVxdWVzdBoSLmN4ei5IaXN0b3J5UG9saWN5Ej4KDVNhdmVSZXRlbnRpb24SGS5jeHouU2F2ZVJldGVudGlvblJlcXVlc3QaEi5jeHouSGlzdG9yeVBvbGljeRIwCgZBZ2VudHMSEi5jeHouQWdlbnRzUmVxdWVzdBoSLmN4ei5BZ2VudFByb2ZpbGVzEjgKClNhdmVBZ2VudHMSFi5jeHouU2F2ZUFnZW50c1JlcXVlc3QaEi5jeHouQWdlbnRQcm9maWxlcxJKChBTYXZlRGV2Y29udGFpbmVyEhwuY3h6LlNhdmVEZXZjb250YWluZXJSZXF1ZXN0GhguY3h6Lkluc3RhbGxhdGlvblJlY2VpcHQSSAoPU2F2ZVNoYXJlZEZpbGVzEhsuY3h6LlNhdmVTaGFyZWRGaWxlc1JlcXVlc3QaGC5jeHouSW5zdGFsbGF0aW9uUmVjZWlwdBI+CgpTYXZlU2tpbGxzEhYuY3h6LlNhdmVTa2lsbHNSZXF1ZXN0GhguY3h6Lkluc3RhbGxhdGlvblJlY2VpcHQSRgoOU2F2ZU1jcFNlcnZlcnMSGi5jeHouU2F2ZU1jcFNlcnZlcnNSZXF1ZXN0GhguY3h6Lkluc3RhbGxhdGlvblJlY2VpcHQSUgoSUmVuZGVyRGV2Y29udGFpbmVyEh4uY3h6LlJlbmRlckRldmNvbnRhaW5lclJlcXVlc3QaHC5jeHouUmVuZGVyRGV2Y29udGFpbmVyUmVwbHkSPQoLRGlhZ25vc3RpY3MSFy5jeHouRGlhZ25vc3RpY3NSZXF1ZXN0GhUuY3h6LkRpYWdub3N0aWNzUmVwbHkSNQoHQ2FwdHVyZRITLmN4ei5DYXB0dXJlUmVxdWVzdBoVLmN4ei5EaWFnbm9zdGljc1JlcGx5Ek8KEUZvcmVpZ25Db250YWluZXJzEh0uY3h6LkZvcmVpZ25Db250YWluZXJzUmVxdWVzdBobLmN4ei5Gb3JlaWduQ29udGFpbmVyc1JlcGx5QiJaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZjeHovaW5zdGFsbGF0aW9uLnByb3RvEgNjeHoiPQoUU2F2ZVJldGVudGlvblJlcXVlc3QSJQoJcmV0ZW50aW9uGAEgASgLMhIuY3h6Lkhpc3RvcnlQb2xpY3kiGgoYRm9yZWlnbkNvbnRhaW5lcnNSZXF1ZXN0Ij4KFkZvcmVpZ25Db250YWluZXJzUmVwbHkSJAoFaXRlbXMYASADKAsyFS5jeHouRm9yZWlnbkNvbnRhaW5lciJJChBGb3JlaWduQ29udGFpbmVyEhQKDGNvbnRhaW5lcl9pZBgBIAEoCRIRCgl3b3Jrc3BhY2UYAiABKAkSDAoEbmFtZRgDIAEoCSIoChZTYXZlU2hhcmVkRmlsZXNSZXF1ZXN0Eg4KBmJ1bmRsZRgBIAEoDCIxChFTYXZlU2tpbGxzUmVxdWVzdBIOCgZidW5kbGUYASABKAwSDAoEcGxhbhgCIAEoDCIoChVTYXZlTWNwU2VydmVyc1JlcXVlc3QSDwoHc2VydmVycxgBIAEoDCInChdTYXZlRGV2Y29udGFpbmVyUmVxdWVzdBIMCgRzcGVjGAEgASgMIiUKE0luc3RhbGxhdGlvblJlY2VpcHQSDgoGc3RhdHVzGAEgASgJIisKGVJlbmRlckRldmNvbnRhaW5lclJlcXVlc3QSDgoGaGFuZGxlGAEgASgJIkgKDFJlbmRlcmVkRmlsZRIMCgRuYW1lGAEgASgJEg4KBnNvdXJjZRgCIAEoCRIMCgRyb2xlGAMgASgJEgwKBGRhdGEYBCABKAwiewoXUmVuZGVyRGV2Y29udGFpbmVyUmVwbHkSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXdvcmtzcGFjZRgDIAEoCRIMCgRub3RlGAQgASgJEiAKBWZpbGVzGAUgAygLMhEuY3h6LlJlbmRlcmVkRmlsZSK2AQoMQWdlbnRQcm9maWxlEhoKBGtpbmQYASABKA4yDC5jeHouQXV4S2luZBIPCgdlbmFibGVkGAIgASgIEg8KB2FjY291bnQYAyABKAkSDQoFYWdlbnQYBCABKAkSDwoHYmFja2VuZBgFIAEoCRINCgVtb2RlbBgGIAEoCRIOCgZlZmZvcnQYByABKAkSKQoFc2luY2UYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIg8KDUFnZW50c1JlcXVlc3QiSQoRU2F2ZUFnZW50c1JlcXVlc3QSIwoIcHJvZmlsZXMYASADKAsyES5jeHouQWdlbnRQcm9maWxlEg8KB2FjY291bnQYAiABKAkidwoNQWdlbnRQcm9maWxlcxIQCghyZXZpc2lvbhgBIAEoCRIjCghwcm9maWxlcxgCIAMoCzIRLmN4ei5BZ2VudFByb2ZpbGUSDwoHbWVzc2FnZRgDIAEoCRINCgVvd25lchgEIAEoCRIPCgdhY2NvdW50GAUgASgJIhYKFE1vZGVsRGVmYXVsdHNSZXF1ZXN0IjcKF1NhdmVNb2RlbERlZmF1bHRSZXF1ZXN0Eg0KBWFnZW50GAEgASgJEg0KBW1vZGVsGAIgASgJIiwKDE1vZGVsRGVmYXVsdBINCgVhZ2VudBgBIAEoCRINCgVtb2RlbBgCIAEoCSI9ChlJbnN0YWxsYXRpb25Nb2RlbERlZmF1bHRzEiAKBWl0ZW1zGAEgAygLMhEuY3h6Lk1vZGVsRGVmYXVsdCISChBSZXRlbnRpb25SZXF1ZXN0Iv8BCg1IaXN0b3J5UG9saWN5EhAKCGRpc2FibGVkGAEgASgIEg8KB21heF9taWIYAiABKAUSDwoHcmF3X21pYhgDIAEoBRISCgp3aW5kb3dfbWliGAQgASgFEhQKDHdpbmRvd190dXJucxgFIAEoBRImCgdyZWNvcmRzGAYgASgLMhUuY3h6LlJlY29yZENhdGVnb3JpZXMSJgoJZWZmZWN0aXZlGAcgAygLMhMuY3h6LlJlY29yZENhdGVnb3J5EiUKB3RhcmdldHMYCCADKAsyFC5jeHouUmV0ZW50aW9uVGFyZ2V0EhkKEWFwcGx5X3RvX2V4aXN0aW5nGAkgASgIImwKDlJlY29yZENhdGVnb3J5EhAKCGNhdGVnb3J5GAEgASgJEg8KB3N0b3JhZ2UYAiABKAkSDAoEa2VlcBgDIAEoCRILCgNtaWIYBCABKAUSDgoGZXZlbnRzGAUgASgFEgwKBGtleXMYBiABKAUiNgoQUmVjb3JkQ2F0ZWdvcmllcxIiCgVpdGVtcxgBIAMoCzITLmN4ei5SZWNvcmRDYXRlZ29yeSJCCg9SZXRlbnRpb25UYXJnZXQSDwoHcHJvamVjdBgBIAEoCRINCgVzdGF0ZRgCIAEoCRIPCgdtZXNzYWdlGAMgASgJIkwKCkVuZ2luZVNwZWMSHQoEbW9kZRgBIAEoDjIPLmN4ei5FbmdpbmVNb2RlEg0KBWltYWdlGAIgASgJEhAKCG92ZXJyaWRlGAMgASgMIg8KDUVuZ2luZVJlcXVlc3QiMgoRU2F2ZUVuZ2luZVJlcXVlc3QSHQoEc3BlYxgBIAEoCzIPLmN4ei5FbmdpbmVTcGVjIjMKElN0YXJ0RW5naW5lUmVxdWVzdBIdCgRzcGVjGAEgASgLMg8uY3h6LkVuZ2luZVNwZWMiHQoLRW5naW5lUmVwbHkSDgoGc3RhdHVzGAEgASgJIsQBCgpFbmdpbmVJbmZvEh0KBG1vZGUYASABKA4yDy5jeHouRW5naW5lTW9kZRINCgVzdGF0ZRgCIAEoCRIOCgZoZWFsdGgYAyABKAkSDQoFaW1hZ2UYBCABKAkSGAoQY29uZmlndXJlZF9pbWFnZRgFIAEoCRIQCghlbmRwb2ludBgGIAEoCRITCgtidWlsZF9jYWNoZRgHIAEoCRITCgtyZWNsYWltYWJsZRgIIAEoCRITCgt1c2FnZV9lcnJvchgJIAEoCSKXAQoTSW5zdGFsbGF0aW9uVmVyc2lvbhIPCgd2ZXJzaW9uGAEgASgJEhAKCHJldmlzaW9uGAIgASgJEg8KB2NoYW5uZWwYAyABKAkSCwoDcGluGAQgASgJEg0KBWVycm9yGAUgASgJEhcKD3Byb2plY3RfYmFja2VuZBgGIAEoCRIXCg9pbnN0YWxsYXRpb25faWQYByABKAkicgoSRGlhZ25vc3RpY3NSZXF1ZXN0Eg4KBm1ldGhvZBgBIAEoCRIpCgVzaW5jZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbGltaXQYAyABKAUSEgoKc3RhdHNfb25seRgEIAEoCCIhCg5DYXB0dXJlUmVxdWVzdBIPCgdzZWNvbmRzGAEgASgFIpsBCglScGNSZWNvcmQSJgoCYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBm1ldGhvZBgCIAEoCRIMCgRjb2RlGAMgASgJEhIKCmVsYXBzZWRfbXMYBCABKAMSEQoJd2FpdGVkX21zGAUgASgDEhEKCXdhaXRlZF9vbhgGIAEoCRIOCgZzdHJlYW0YByABKAgiewoHUnBjU3RhdBIOCgZtZXRob2QYASABKAkSDQoFY2FsbHMYAiABKAMSDgoGZmFpbGVkGAMgASgDEhEKCWluX2ZsaWdodBgEIAEoAxIOCgZwNTBfbXMYBSABKAMSDgoGcDk5X21zGAYgASgDEg4KBm1heF9tcxgHIAEoAyKTAQoQRGlhZ25vc3RpY3NSZXBseRIbCgVzdGF0cxgBIAMoCzIMLmN4ei5ScGNTdGF0Eh8KB3JlY29yZHMYAiADKAsyDi5jeHouUnBjUmVjb3JkEjMKD2NhcHR1cmluZ191bnRpbBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEcGF0aBgEIAEoCSpmCgdBdXhLaW5kEhgKFEFVWF9LSU5EX1VOU1BFQ0lGSUVEEAASFAoQQVVYX0tJTkRfU1VNTUFSWRABEhcKE0FVWF9LSU5EX1NVR0dFU1RJT04QAhISCg5BVVhfS0lORF9USVRMRRADKlQKCkVuZ2luZU1vZGUSGwoXRU5HSU5FX01PREVfVU5TUEVDSUZJRUQQABITCg9FTkdJTkVfTU9ERV9PRkYQARIUChBFTkdJTkVfTU9ERV9ESU5EEAIyyQoKE0luc3RhbGxhdGlvblNlcnZpY2USNgoKU2F2ZUVuZ2luZRIWLmN4ei5TYXZlRW5naW5lUmVxdWVzdBoQLmN4ei5FbmdpbmVSZXBseRI4CgtTdGFydEVuZ2luZRIXLmN4ei5TdGFydEVuZ2luZVJlcXVlc3QaEC5jeHouRW5naW5lUmVwbHkSMgoKU3RvcEVuZ2luZRISLmN4ei5FbmdpbmVSZXF1ZXN0GhAuY3h6LkVuZ2luZVJlcGx5EjMKC1BydW5lRW5naW5lEhIuY3h6LkVuZ2luZVJlcXVlc3QaEC5jeHouRW5naW5lUmVwbHkSNAoMRW5naW5lU3RhdHVzEhIuY3h6LkVuZ2luZVJlcXVlc3QaEC5jeHouRW5naW5lUmVwbHkSLQoGRW5naW5lEhIuY3h6LkVuZ2luZVJlcXVlc3QaDy5jeHouRW5naW5lSW5mbxI3CgdWZXJzaW9uEhIuY3h6LkVuZ2luZVJlcXVlc3QaGC5jeHouSW5zdGFsbGF0aW9uVmVyc2lvbhI2CglSZXRlbnRpb24SFS5jeHouUmV0ZW50aW9uUmVxdWVzdBoSLmN4ei5IaXN0b3J5UG9saWN5Ej4KDVNhdmVSZXRlbnRpb24SGS5jeHouU2F2ZVJldGVudGlvblJlcXVlc3QaEi5jeHouSGlzdG9yeVBvbGljeRIwCgZBZ2VudHMSEi5jeHouQWdlbnRzUmVxdWVzdBoSLmN4ei5BZ2VudFByb2ZpbGVzEjgKClNhdmVBZ2VudHMSFi5jeHouU2F2ZUFnZW50c1JlcXVlc3QaEi5jeHouQWdlbnRQcm9maWxlcxJKCg1Nb2RlbERlZmF1bHRzEhkuY3h6Lk1vZGVsRGVmYXVsdHNSZXF1ZXN0Gh4uY3h6Lkluc3RhbGxhdGlvbk1vZGVsRGVmYXVsdHMSUAoQU2F2ZU1vZGVsRGVmYXVsdBIcLmN4ei5TYXZlTW9kZWxEZWZhdWx0UmVxdWVzdBoeLmN4ei5JbnN0YWxsYXRpb25Nb2RlbERlZmF1bHRzEkoKEFNhdmVEZXZjb250YWluZXISHC5jeHouU2F2ZURldmNvbnRhaW5lclJlcXVlc3QaGC5jeHouSW5zdGFsbGF0aW9uUmVjZWlwdBJICg9TYXZlU2hhcmVkRmlsZXMSGy5jeHouU2F2ZVNoYXJlZEZpbGVzUmVxdWVzdBoYLmN4ei5JbnN0YWxsYXRpb25SZWNlaXB0Ej4KClNhdmVTa2lsbHMSFi5jeHouU2F2ZVNraWxsc1JlcXVlc3QaGC5jeHouSW5zdGFsbGF0aW9uUmVjZWlwdBJGCg5TYXZlTWNwU2VydmVycxIaLmN4ei5TYXZlTWNwU2VydmVyc1JlcXVlc3QaGC5jeHouSW5zdGFsbGF0aW9uUmVjZWlwdBJSChJSZW5kZXJEZXZjb250YWluZXISHi5jeHouUmVuZGVyRGV2Y29udGFpbmVyUmVxdWVzdBocLmN4ei5SZW5kZXJEZXZjb250YWluZXJSZXBseRI9CgtEaWFnbm9zdGljcxIXLmN4ei5EaWFnbm9zdGljc1JlcXVlc3QaFS5jeHouRGlhZ25vc3RpY3NSZXBseRI1CgdDYXB0dXJlEhMuY3h6LkNhcHR1cmVSZXF1ZXN0GhUuY3h6LkRpYWdub3N0aWNzUmVwbHkSTwoRRm9yZWlnbkNvbnRhaW5lcnMSHS5jeHouRm9yZWlnbkNvbnRhaW5lcnNSZXF1ZXN0GhsuY3h6LkZvcmVpZ25Db250YWluZXJzUmVwbHlCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp]);
 
 /**
  * A save replaces the budgets whole, so the policy is the field rather than the
@@ -425,6 +425,84 @@ export const AgentProfilesSchema: GenMessage<AgentProfiles> = /*@__PURE__*/
   messageDesc(file_cxz_installation, 15);
 
 /**
+ * @generated from message cxz.ModelDefaultsRequest
+ */
+export type ModelDefaultsRequest = Message<"cxz.ModelDefaultsRequest"> & {
+};
+
+/**
+ * Describes the message cxz.ModelDefaultsRequest.
+ * Use `create(ModelDefaultsRequestSchema)` to create a new message.
+ */
+export const ModelDefaultsRequestSchema: GenMessage<ModelDefaultsRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_installation, 16);
+
+/**
+ * An empty model leaves the choice to the provider.
+ *
+ * @generated from message cxz.SaveModelDefaultRequest
+ */
+export type SaveModelDefaultRequest = Message<"cxz.SaveModelDefaultRequest"> & {
+  /**
+   * @generated from field: string agent = 1;
+   */
+  agent: string;
+
+  /**
+   * @generated from field: string model = 2;
+   */
+  model: string;
+};
+
+/**
+ * Describes the message cxz.SaveModelDefaultRequest.
+ * Use `create(SaveModelDefaultRequestSchema)` to create a new message.
+ */
+export const SaveModelDefaultRequestSchema: GenMessage<SaveModelDefaultRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_installation, 17);
+
+/**
+ * @generated from message cxz.ModelDefault
+ */
+export type ModelDefault = Message<"cxz.ModelDefault"> & {
+  /**
+   * @generated from field: string agent = 1;
+   */
+  agent: string;
+
+  /**
+   * @generated from field: string model = 2;
+   */
+  model: string;
+};
+
+/**
+ * Describes the message cxz.ModelDefault.
+ * Use `create(ModelDefaultSchema)` to create a new message.
+ */
+export const ModelDefaultSchema: GenMessage<ModelDefault> = /*@__PURE__*/
+  messageDesc(file_cxz_installation, 18);
+
+/**
+ * Only the agents that have one.
+ *
+ * @generated from message cxz.InstallationModelDefaults
+ */
+export type InstallationModelDefaults = Message<"cxz.InstallationModelDefaults"> & {
+  /**
+   * @generated from field: repeated cxz.ModelDefault items = 1;
+   */
+  items: ModelDefault[];
+};
+
+/**
+ * Describes the message cxz.InstallationModelDefaults.
+ * Use `create(InstallationModelDefaultsSchema)` to create a new message.
+ */
+export const InstallationModelDefaultsSchema: GenMessage<InstallationModelDefaults> = /*@__PURE__*/
+  messageDesc(file_cxz_installation, 19);
+
+/**
  * @generated from message cxz.RetentionRequest
  */
 export type RetentionRequest = Message<"cxz.RetentionRequest"> & {
@@ -435,7 +513,7 @@ export type RetentionRequest = Message<"cxz.RetentionRequest"> & {
  * Use `create(RetentionRequestSchema)` to create a new message.
  */
 export const RetentionRequestSchema: GenMessage<RetentionRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 16);
+  messageDesc(file_cxz_installation, 20);
 
 /**
  * disabled turns removal off entirely; zero in a budget means the default. Both
@@ -508,7 +586,7 @@ export type HistoryPolicy = Message<"cxz.HistoryPolicy"> & {
  * Use `create(HistoryPolicySchema)` to create a new message.
  */
 export const HistoryPolicySchema: GenMessage<HistoryPolicy> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 17);
+  messageDesc(file_cxz_installation, 21);
 
 /**
  * RecordCategory is what one category of a session's records is given. The
@@ -558,7 +636,7 @@ export type RecordCategory = Message<"cxz.RecordCategory"> & {
  * Use `create(RecordCategorySchema)` to create a new message.
  */
 export const RecordCategorySchema: GenMessage<RecordCategory> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 18);
+  messageDesc(file_cxz_installation, 22);
 
 /**
  * @generated from message cxz.RecordCategories
@@ -575,7 +653,7 @@ export type RecordCategories = Message<"cxz.RecordCategories"> & {
  * Use `create(RecordCategoriesSchema)` to create a new message.
  */
 export const RecordCategoriesSchema: GenMessage<RecordCategories> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 19);
+  messageDesc(file_cxz_installation, 23);
 
 /**
  * RetentionTarget is what became of a save in one project.
@@ -608,7 +686,7 @@ export type RetentionTarget = Message<"cxz.RetentionTarget"> & {
  * Use `create(RetentionTargetSchema)` to create a new message.
  */
 export const RetentionTargetSchema: GenMessage<RetentionTarget> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 20);
+  messageDesc(file_cxz_installation, 24);
 
 /**
  * override is the user's own Compose document and stays bytes: it is theirs to
@@ -638,7 +716,7 @@ export type EngineSpec = Message<"cxz.EngineSpec"> & {
  * Use `create(EngineSpecSchema)` to create a new message.
  */
 export const EngineSpecSchema: GenMessage<EngineSpec> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 21);
+  messageDesc(file_cxz_installation, 25);
 
 /**
  * @generated from message cxz.EngineRequest
@@ -651,7 +729,7 @@ export type EngineRequest = Message<"cxz.EngineRequest"> & {
  * Use `create(EngineRequestSchema)` to create a new message.
  */
 export const EngineRequestSchema: GenMessage<EngineRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 22);
+  messageDesc(file_cxz_installation, 26);
 
 /**
  * A save has nothing to fall back on, so its spec is required. An absent spec
@@ -672,7 +750,7 @@ export type SaveEngineRequest = Message<"cxz.SaveEngineRequest"> & {
  * Use `create(SaveEngineRequestSchema)` to create a new message.
  */
 export const SaveEngineRequestSchema: GenMessage<SaveEngineRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 23);
+  messageDesc(file_cxz_installation, 27);
 
 /**
  * @generated from message cxz.StartEngineRequest
@@ -689,7 +767,7 @@ export type StartEngineRequest = Message<"cxz.StartEngineRequest"> & {
  * Use `create(StartEngineRequestSchema)` to create a new message.
  */
 export const StartEngineRequestSchema: GenMessage<StartEngineRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 24);
+  messageDesc(file_cxz_installation, 28);
 
 /**
  * One line of text for a person: an endpoint, a sentence, or what a prune
@@ -709,7 +787,7 @@ export type EngineReply = Message<"cxz.EngineReply"> & {
  * Use `create(EngineReplySchema)` to create a new message.
  */
 export const EngineReplySchema: GenMessage<EngineReply> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 25);
+  messageDesc(file_cxz_installation, 29);
 
 /**
  * What the engine is, and nothing else. The history budgets and the cxz build
@@ -772,7 +850,7 @@ export type EngineInfo = Message<"cxz.EngineInfo"> & {
  * Use `create(EngineInfoSchema)` to create a new message.
  */
 export const EngineInfoSchema: GenMessage<EngineInfo> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 26);
+  messageDesc(file_cxz_installation, 30);
 
 /**
  * error is set when the channel or the pin could not be read; the build itself
@@ -812,6 +890,15 @@ export type InstallationVersion = Message<"cxz.InstallationVersion"> & {
    * @generated from field: string project_backend = 6;
    */
   projectBackend: string;
+
+  /**
+   * Which installation this is, whatever address or name it was reached by. A
+   * random value the manager made once and keeps with its state. Empty from a
+   * manager that could not read it, as from one older than the field.
+   *
+   * @generated from field: string installation_id = 7;
+   */
+  installationId: string;
 };
 
 /**
@@ -819,7 +906,7 @@ export type InstallationVersion = Message<"cxz.InstallationVersion"> & {
  * Use `create(InstallationVersionSchema)` to create a new message.
  */
 export const InstallationVersionSchema: GenMessage<InstallationVersion> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 27);
+  messageDesc(file_cxz_installation, 31);
 
 /**
  * @generated from message cxz.DiagnosticsRequest
@@ -856,7 +943,7 @@ export type DiagnosticsRequest = Message<"cxz.DiagnosticsRequest"> & {
  * Use `create(DiagnosticsRequestSchema)` to create a new message.
  */
 export const DiagnosticsRequestSchema: GenMessage<DiagnosticsRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 28);
+  messageDesc(file_cxz_installation, 32);
 
 /**
  * @generated from message cxz.CaptureRequest
@@ -875,7 +962,7 @@ export type CaptureRequest = Message<"cxz.CaptureRequest"> & {
  * Use `create(CaptureRequestSchema)` to create a new message.
  */
 export const CaptureRequestSchema: GenMessage<CaptureRequest> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 29);
+  messageDesc(file_cxz_installation, 33);
 
 /**
  * @generated from message cxz.RpcRecord
@@ -926,7 +1013,7 @@ export type RpcRecord = Message<"cxz.RpcRecord"> & {
  * Use `create(RpcRecordSchema)` to create a new message.
  */
 export const RpcRecordSchema: GenMessage<RpcRecord> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 30);
+  messageDesc(file_cxz_installation, 34);
 
 /**
  * @generated from message cxz.RpcStat
@@ -976,7 +1063,7 @@ export type RpcStat = Message<"cxz.RpcStat"> & {
  * Use `create(RpcStatSchema)` to create a new message.
  */
 export const RpcStatSchema: GenMessage<RpcStat> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 31);
+  messageDesc(file_cxz_installation, 35);
 
 /**
  * @generated from message cxz.DiagnosticsReply
@@ -1012,7 +1099,7 @@ export type DiagnosticsReply = Message<"cxz.DiagnosticsReply"> & {
  * Use `create(DiagnosticsReplySchema)` to create a new message.
  */
 export const DiagnosticsReplySchema: GenMessage<DiagnosticsReply> = /*@__PURE__*/
-  messageDesc(file_cxz_installation, 32);
+  messageDesc(file_cxz_installation, 36);
 
 /**
  * The kinds of task that can be done beside a session. A new kind is a value
@@ -1197,6 +1284,29 @@ export const InstallationService: GenService<{
     methodKind: "unary";
     input: typeof SaveAgentsRequestSchema;
     output: typeof AgentProfilesSchema;
+  },
+  /**
+   * The model a new session of each agent starts with. A client asks before it
+   * creates one and sends what it settled on: Session.Add applies no default of
+   * its own, so that no model still means the provider's. An existing session is
+   * never changed by either.
+   *
+   * @generated from rpc cxz.InstallationService.ModelDefaults
+   */
+  modelDefaults: {
+    methodKind: "unary";
+    input: typeof ModelDefaultsRequestSchema;
+    output: typeof InstallationModelDefaultsSchema;
+  },
+  /**
+   * One agent at a time, so that a save cannot take back another agent's.
+   *
+   * @generated from rpc cxz.InstallationService.SaveModelDefault
+   */
+  saveModelDefault: {
+    methodKind: "unary";
+    input: typeof SaveModelDefaultRequestSchema;
+    output: typeof InstallationModelDefaultsSchema;
   },
   /**
    * The configuration every project starts from: the devcontainer settings this

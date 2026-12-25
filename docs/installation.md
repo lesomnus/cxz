@@ -26,6 +26,24 @@ and what those clients pin. Nothing else uses it, and nothing outside the manage
 holds its private key. `cxz expose status` prints its fingerprint; see
 [remote access](remote.md#mutual-tls-on-your-own-network).
 
+## Installation ID
+
+The manager gives itself a random ID the first time it starts, in
+`installation-id` of its state, and reports it as
+`InstallationService.Version().installation_id`. It is how a client that reaches
+one installation by two addresses, or lists it under two names, can tell that it
+is one; [usage of all connections](web.md#usage-of-all-connections) goes by it.
+
+- An upgrade, `install --recreate`, `uninstall` followed by `install`, a new
+  gateway and a change of address or owner all keep it. A new state has a new one.
+- It is made from nothing about the host, and it is not a secret: anyone who may
+  use the installation can read it. It gives access to nothing.
+- It goes where the state goes. After copying a state to run a **second**
+  installation from it, remove `installation-id` from the copy and restart that
+  manager, or the two are counted as one.
+- A file that does not hold an ID is left alone and none is reported. The
+  manager's log names it; removing it and restarting makes another.
+
 ## Optional web gateway
 
 `cxz web up` installs a separate background container for browser access. With

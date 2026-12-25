@@ -46,6 +46,14 @@ service InstallationService {
   rpc Agents(AgentsRequest) returns (AgentProfiles);
   rpc SaveAgents(SaveAgentsRequest) returns (AgentProfiles);
 
+  // The model a new session of each agent starts with. A client asks before it
+  // creates one and sends what it settled on: Session.Add applies no default of
+  // its own, so that no model still means the provider's. An existing session is
+  // never changed by either.
+  rpc ModelDefaults(ModelDefaultsRequest) returns (InstallationModelDefaults);
+  // One agent at a time, so that a save cannot take back another agent's.
+  rpc SaveModelDefault(SaveModelDefaultRequest) returns (InstallationModelDefaults);
+
   // The configuration every project starts from: the devcontainer settings this
   // installation applies, and the files it shares into each project.
   rpc SaveDevcontainer(SaveDevcontainerRequest) returns (InstallationReceipt);
@@ -151,6 +159,16 @@ message AgentProfiles {
   string account = 5;
 }
 
+message ModelDefaultsRequest {}
+
+// An empty model leaves the choice to the provider.
+message SaveModelDefaultRequest { string agent = 1; string model = 2; }
+
+message ModelDefault { string agent = 1; string model = 2; }
+
+// Only the agents that have one.
+message InstallationModelDefaults { repeated ModelDefault items = 1; }
+
 message RetentionRequest {}
 
 // disabled turns removal off entirely; zero in a budget means the default. Both
@@ -242,6 +260,10 @@ message InstallationVersion {
   string pin = 4; string error = 5;
   // The backend that interprets Project.Add's workspace and config fields.
   string project_backend = 6;
+  // Which installation this is, whatever address or name it was reached by. A
+  // random value the manager made once and keeps with its state. Empty from a
+  // manager that could not read it, as from one older than the field.
+  string installation_id = 7;
 }
 
 message DiagnosticsRequest {

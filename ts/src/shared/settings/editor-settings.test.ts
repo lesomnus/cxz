@@ -4,7 +4,7 @@ import {
   parseSettings,
   resolveEditorSettings,
 } from "./editor-settings";
-import { defaultSessionModel } from "./session-settings";
+import { startingModel } from "./session-settings";
 import { SettingsStore } from "./settings-store";
 import { resolveTerminalSettings } from "./terminal-settings";
 
@@ -49,16 +49,20 @@ it("keeps a starting model per agent and rejects what the manager would", () => 
   const { store, file } = fixture();
   store.set("session.defaultModel.claude", "opus");
   store.set("session.defaultModel.codex", "gpt-6.1");
-  expect(defaultSessionModel(store.snapshot().document, "claude")).toBe("opus");
-  expect(defaultSessionModel(store.snapshot().document, "codex")).toBe(
-    "gpt-6.1",
-  );
-  expect(defaultSessionModel(store.snapshot().document, "other")).toBe("");
-  for (const model of ["", "two words", "-flag", "가".repeat(67), 1, null])
+  const starting = (agent: string) =>
+    startingModel(store.snapshot().document, agent, "shared");
+  expect(starting("claude")).toEqual({ model: "opus", from: "browser" });
+  expect(starting("codex")).toEqual({ model: "gpt-6.1", from: "browser" });
+  expect(starting("other")).toEqual({ model: "shared", from: "installation" });
+  // The provider's own default is a choice too, over the installation's.
+  store.set("session.defaultModel.claude", "");
+  expect(starting("claude")).toEqual({ model: "", from: "browser" });
+  for (const model of ["two words", "-flag", "가".repeat(67), 1, null])
     expect(() => store.set("session.defaultModel.claude", model)).toThrow(
       "model ID",
     );
   store.set("session.defaultModel.claude", undefined);
+  expect(starting("claude")).toEqual({ model: "shared", from: "installation" });
   expect(JSON.parse(file()!)).toEqual({
     "session.defaultModel.codex": "gpt-6.1",
   });
