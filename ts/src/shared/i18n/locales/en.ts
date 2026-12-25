@@ -1047,6 +1047,60 @@ export const messages = {
     "Upload interrupted. Remove this chip and select the file again.",
   Name: "Name",
   Connections: "Connections",
+  Installation: "Installation",
+  "The server behind the selected connection, shared by everyone who uses it.":
+    "The server behind the selected connection, shared by everyone who uses it.",
+  "Only an administrator of this hub can see and control its installation.":
+    "Only an administrator of this hub can see and control its installation.",
+  Version: "Version",
+  Revision: "Revision",
+  Channel: "Channel",
+  "Pinned version": "Pinned version",
+  "Not pinned": "Not pinned",
+  "This installation does not report its version.":
+    "This installation does not report its version.",
+  "On Kubernetes the version is the image tag of the manager's Deployment. Change it where the installation is declared.":
+    "On Kubernetes the version is the image tag of the manager's Deployment. Change it where the installation is declared.",
+  "Shows what is installed and its channel or pin.":
+    "Shows what is installed and its channel or pin.",
+  "Switches now to a channel (@edge, @stable) or a version. It restarts the manager, this web page's server, projects and sessions, and interrupts running work.":
+    "Switches now to a channel (@edge, @stable) or a version. It restarts the manager, this web page's server, projects and sessions, and interrupts running work.",
+  "Looks for a newer build on the channel without restarting anything.":
+    "Looks for a newer build on the channel without restarting anything.",
+  "Updates the manager to that build once sessions are idle, instead of at the next daily check.":
+    "Updates the manager to that build once sessions are idle, instead of at the next daily check.",
+  "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.":
+    "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.",
+  "Host commands": "Host commands",
+  "Docker engine": "Docker engine",
+  "Docker engine started.": "Docker engine started.",
+  "Docker engine stopped.": "Docker engine stopped.",
+  "Build cache cleaned.": "Build cache cleaned.",
+  "Not available here: projects on Kubernetes run as pods, without a shared Docker engine.":
+    "Not available here: projects on Kubernetes run as pods, without a shared Docker engine.",
+  "Not available here: this installation has no shared Docker engine.":
+    "Not available here: this installation has no shared Docker engine.",
+  "This installation does not report its Docker engine.":
+    "This installation does not report its Docker engine.",
+  "Stop Docker engine": "Stop Docker engine",
+  "Every project of this installation shares this engine. Docker builds and containers running in it are interrupted.":
+    "Every project of this installation shares this engine. Docker builds and containers running in it are interrupted.",
+  "Images, volumes and build cache are kept. Starting a project starts the engine again while its mode is on.":
+    "Images, volumes and build cache are kept. Starting a project starts the engine again while its mode is on.",
+  "Clean build cache": "Clean build cache",
+  Clean: "Clean",
+  "All unused build cache of the shared Docker engine is deleted, so the next builds in every project take longer. Images, containers and volumes are kept.":
+    "All unused build cache of the shared Docker engine is deleted, so the next builds in every project take longer. Images, containers and volumes are kept.",
+  "Not running": "Not running",
+  Mode: "Mode",
+  Image: "Image",
+  "Image after a restart": "Image after a restart",
+  "Build cache": "Build cache",
+  Reclaimable: "Reclaimable",
+  "The engine is turned off in the settings of its host.":
+    "The engine is turned off in the settings of its host.",
+  "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
+    "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
   "Installation files": "Installation files",
   "Compose override": "Compose override",
   "Default devcontainer template": "Default devcontainer template",
@@ -1214,6 +1268,40 @@ export const messages = {
     "Update the connected manager to report its project runtime.",
   "Workspace path": "Workspace path",
   "Display name": "Display name",
+  "Effective configuration": "Effective configuration",
+  "Change configuration": "Change configuration",
+  "Found automatically": "Found automatically",
+  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
+    "Set when a Kubernetes project is added. It cannot be changed or shown here.",
+  "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
+    "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.",
+  "There is nothing to show until the project has been started once.":
+    "There is nothing to show until the project has been started once.",
+  "This container was built from the installation's default template.":
+    "This container was built from the installation's default template.",
+  "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.":
+    "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.",
+  "Files in the workspace": "Files in the workspace",
+  "Choose a file": "Choose a file",
+  "Looking for devcontainer files…": "Looking for devcontainer files…",
+  "Files can be listed only while the project is running. Enter a path relative to the workspace.":
+    "Files can be listed only while the project is running. Enter a path relative to the workspace.",
+  "The workspace could not be listed. Enter a path relative to the workspace.":
+    "The workspace could not be listed. Enter a path relative to the workspace.",
+  "The path is relative to the workspace.":
+    "The path is relative to the workspace.",
+  "Enter the path of a devcontainer.json file.":
+    "Enter the path of a devcontainer.json file.",
+  "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.":
+    "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.",
+  "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
+    "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.",
+  "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
+    "The previous container has been removed. If you stop here, the project stays stopped until you start it.",
+  "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
+    "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.",
+  "Start with this file": "Start with this file",
+  "Recreate container": "Recreate container",
   "Devcontainer configuration": "Devcontainer configuration",
   "Kubernetes settings": "Kubernetes settings",
   "Kubernetes project YAML": "Kubernetes project YAML",

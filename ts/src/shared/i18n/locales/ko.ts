@@ -1046,6 +1046,60 @@ export const messages = {
     "업로드가 중단됐습니다. 이 칩을 제거하고 파일을 다시 선택하세요.",
   Name: "이름",
   Connections: "연결",
+  Installation: "설치",
+  "The server behind the selected connection, shared by everyone who uses it.":
+    "선택한 연결이 가리키는 서버입니다. 이 서버를 쓰는 모든 사람이 공유합니다.",
+  "Only an administrator of this hub can see and control its installation.":
+    "이 허브의 설치는 허브 관리자만 보고 제어할 수 있습니다.",
+  Version: "버전",
+  Revision: "리비전",
+  Channel: "채널",
+  "Pinned version": "고정된 버전",
+  "Not pinned": "고정 안 함",
+  "This installation does not report its version.":
+    "이 설치는 버전을 알려주지 않습니다.",
+  "On Kubernetes the version is the image tag of the manager's Deployment. Change it where the installation is declared.":
+    "Kubernetes에서는 매니저 Deployment의 이미지 태그가 버전입니다. 설치를 선언한 곳에서 바꾸세요.",
+  "Shows what is installed and its channel or pin.":
+    "설치된 버전과 채널 또는 고정 상태를 보여줍니다.",
+  "Switches now to a channel (@edge, @stable) or a version. It restarts the manager, this web page's server, projects and sessions, and interrupts running work.":
+    "채널(@edge, @stable)이나 특정 버전으로 바로 바꿉니다. 매니저, 이 웹 페이지의 서버, 프로젝트와 세션을 다시 시작하므로 진행 중인 작업이 중단됩니다.",
+  "Looks for a newer build on the channel without restarting anything.":
+    "다시 시작하지 않고 채널에 새 빌드가 있는지 확인합니다.",
+  "Updates the manager to that build once sessions are idle, instead of at the next daily check.":
+    "다음 일일 확인을 기다리지 않고, 세션이 유휴 상태가 되면 매니저를 그 빌드로 업데이트합니다.",
+  "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.":
+    "버전은 웹이 아니라 설치된 호스트에서 바꿉니다. 전환하면 진행 중인 작업이 중단되고 이 페이지의 서버도 교체되기 때문입니다.",
+  "Host commands": "호스트 명령",
+  "Docker engine": "Docker 엔진",
+  "Docker engine started.": "Docker 엔진을 시작했습니다.",
+  "Docker engine stopped.": "Docker 엔진을 중지했습니다.",
+  "Build cache cleaned.": "빌드 캐시를 정리했습니다.",
+  "Not available here: projects on Kubernetes run as pods, without a shared Docker engine.":
+    "여기서는 사용할 수 없습니다. Kubernetes의 프로젝트는 공유 Docker 엔진 없이 파드로 실행됩니다.",
+  "Not available here: this installation has no shared Docker engine.":
+    "여기서는 사용할 수 없습니다. 이 설치에는 공유 Docker 엔진이 없습니다.",
+  "This installation does not report its Docker engine.":
+    "이 설치는 Docker 엔진 상태를 알려주지 않습니다.",
+  "Stop Docker engine": "Docker 엔진 중지",
+  "Every project of this installation shares this engine. Docker builds and containers running in it are interrupted.":
+    "이 설치의 모든 프로젝트가 이 엔진을 함께 씁니다. 엔진에서 실행 중인 Docker 빌드와 컨테이너가 중단됩니다.",
+  "Images, volumes and build cache are kept. Starting a project starts the engine again while its mode is on.":
+    "이미지, 볼륨, 빌드 캐시는 유지됩니다. 모드가 켜져 있으면 프로젝트를 시작할 때 엔진도 다시 시작됩니다.",
+  "Clean build cache": "빌드 캐시 정리",
+  Clean: "정리",
+  "All unused build cache of the shared Docker engine is deleted, so the next builds in every project take longer. Images, containers and volumes are kept.":
+    "공유 Docker 엔진에서 사용하지 않는 빌드 캐시를 모두 삭제하므로, 모든 프로젝트의 다음 빌드가 오래 걸립니다. 이미지, 컨테이너, 볼륨은 유지됩니다.",
+  "Not running": "실행 중 아님",
+  Mode: "모드",
+  Image: "이미지",
+  "Image after a restart": "다시 시작한 뒤의 이미지",
+  "Build cache": "빌드 캐시",
+  Reclaimable: "회수 가능",
+  "The engine is turned off in the settings of its host.":
+    "호스트 설정에서 엔진이 꺼져 있습니다.",
+  "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
+    "모드, 이미지, 오버라이드는 설치된 호스트의 settings.jsonc에 있고 `cxz docker up`이 거기서 적용합니다. 여기서 저장해도 덮어쓰이므로 그 호스트에서 `cxz edit`로 바꾸세요.",
   "Installation files": "설치 설정 파일",
   "Compose override": "Compose 오버라이드",
   "Default devcontainer template": "기본 devcontainer 템플릿",
@@ -1213,6 +1267,40 @@ export const messages = {
     "프로젝트 런타임 정보를 확인하려면 연결된 매니저를 업데이트하세요.",
   "Workspace path": "워크스페이스 경로",
   "Display name": "표시 이름",
+  "Effective configuration": "적용된 구성",
+  "Change configuration": "구성 변경",
+  "Found automatically": "자동으로 찾음",
+  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
+    "Kubernetes 프로젝트를 추가할 때 정해집니다. 여기서 바꾸거나 볼 수 없습니다.",
+  "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
+    "cxz가 이 프로젝트의 컨테이너를 마지막으로 만들 때 기록한 구성입니다. 그 뒤에 프로젝트 파일, Compose override, 기본 템플릿을 수정한 내용은 컨테이너를 다시 만들 때 적용됩니다.",
+  "There is nothing to show until the project has been started once.":
+    "프로젝트를 한 번 시작하기 전에는 표시할 구성이 없습니다.",
+  "This container was built from the installation's default template.":
+    "이 컨테이너는 설치의 기본 템플릿으로 만들어졌습니다.",
+  "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.":
+    "프로젝트에서 사용할 구성 파일을 하나로 정하지 못했습니다. 구성 파일이 여러 개인데 선택하지 않은 경우가 아니라면 설치의 기본 템플릿을 사용합니다.",
+  "Files in the workspace": "워크스페이스의 파일",
+  "Choose a file": "파일 선택",
+  "Looking for devcontainer files…": "devcontainer 파일을 찾는 중…",
+  "Files can be listed only while the project is running. Enter a path relative to the workspace.":
+    "파일 목록은 프로젝트가 실행 중일 때만 볼 수 있습니다. 워크스페이스 기준 상대 경로를 입력하세요.",
+  "The workspace could not be listed. Enter a path relative to the workspace.":
+    "워크스페이스의 파일 목록을 가져오지 못했습니다. 워크스페이스 기준 상대 경로를 입력하세요.",
+  "The path is relative to the workspace.":
+    "워크스페이스 기준 상대 경로입니다.",
+  "Enter the path of a devcontainer.json file.":
+    "devcontainer.json 파일의 경로를 입력하세요.",
+  "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.":
+    "컨테이너를 삭제하고 이 파일로 새로 만듭니다. 몇 분 걸릴 수 있습니다. 프로젝트가 시작되고 모든 세션은 중지됩니다. 끝날 때까지 이 페이지를 열어 두세요.",
+  "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
+    "사라지는 것: 실행 중인 작업과 직접 설치한 패키지처럼 컨테이너 안에만 기록된 모든 내용. 유지되는 것: 워크스페이스, 세션, 대화 기록, 볼륨.",
+  "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
+    "이전 컨테이너는 삭제되었습니다. 여기서 그만두면 프로젝트를 시작할 때까지 중지된 상태로 남습니다.",
+  "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
+    "이 프로젝트에는 컨테이너가 없습니다. 이 파일로 컨테이너를 만들고 프로젝트를 시작합니다. 몇 분 걸릴 수 있으니 끝날 때까지 이 페이지를 열어 두세요.",
+  "Start with this file": "이 파일로 시작",
+  "Recreate container": "컨테이너 다시 만들기",
   "Devcontainer configuration": "Devcontainer 설정",
   "Kubernetes settings": "Kubernetes 설정",
   "Kubernetes project YAML": "Kubernetes 프로젝트 YAML",

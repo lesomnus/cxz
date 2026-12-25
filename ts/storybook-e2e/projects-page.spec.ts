@@ -1162,6 +1162,7 @@ test("project metadata shows short IDs, copy complete values, and use machine-re
     "Workspace",
     "Container name",
     "Container ID",
+    "Devcontainer configuration",
     "Created",
     "Updated",
   ]);
@@ -1323,7 +1324,7 @@ test("the project icon uses the shared searchable value menu with a named icon g
   await page.goto("/iframe.html?id=pages-projects--default&viewMode=story");
   const info = page.getByRole("region", { name: "Information", exact: true });
   const fields = info.locator("dl > div");
-  await expect(fields).toHaveCount(10);
+  await expect(fields).toHaveCount(11);
   const labels = await fields.locator("dt").allTextContents();
   expect(labels.slice(0, 6).map((label) => label.trim())).toEqual([
     "Name",

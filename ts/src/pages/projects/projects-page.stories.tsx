@@ -40,6 +40,7 @@ function Preview({
   accountDelayMs = 0,
   cachedAccounts = false,
   expiredAccounts = false,
+  kubernetes = false,
 }) {
   const [router] = useState(() => {
     const fixture = projectFixture(
@@ -58,6 +59,7 @@ function Preview({
                 ? "trust"
                 : "",
       refreshDelayMs,
+      kubernetes ? "kubernetes" : "docker",
     );
     const preload = cachedAccounts
       ? fixture.c.reads
@@ -468,6 +470,19 @@ export const Stopped: Story = { args: { stopped: true } };
 export const RequiresTrust: Story = {
   args: { stopped: true, requireTrust: true },
 };
+
+export const ConfigurationTrust: Story = {
+  args: { requireTrust: true },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Change configuration recreates the container with the chosen file. This one asks for a privileged container, so the start stops at the trust question after the old container is gone.",
+      },
+    },
+  },
+};
+export const KubernetesConfiguration: Story = { args: { kubernetes: true } };
 
 export const LiveInventory: Story = { args: { streaming: true } };
 

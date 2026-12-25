@@ -1,0 +1,49 @@
+.section {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+  min-width: 0;
+}
+.section h2,
+.section p {
+  margin: 0;
+}
+.section h2 {
+  font-size: 13px;
+  font-weight: 100;
+}
+.section .note,
+.commands small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.section .status:empty {
+  display: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space);
+}
+.commands {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.commands li {
+  display: grid;
+  gap: var(--ui-control-inset);
+  min-width: 0;
+}
+.command {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space);
+}
+.command code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 12px/1.6 var(--ui-font-mono);
+}
