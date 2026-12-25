@@ -467,7 +467,7 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
 - Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
   client with the authorization code flow.
 - `state_dir` is required. It holds `hub.db`, the people who have signed in, their nodes
-  and their skills, and must be a directory of its own.
+  their skills and the hashes of their access tokens, and must be a directory of its own.
 - `token_login` defaults to true. The access token then signs in one built-in
   administrator. Turning it off requires `oidc`. `access_token_file` is required
   either way.
@@ -606,6 +606,33 @@ attaches. [What a skill is](skills.md) does not change.
 
 Nobody else sees them, administrators included. A gateway without an `identity`
 block has no such section.
+
+### Using your nodes from the command line
+
+The CLI and the TUI can use your nodes through the hub. The machine they run on
+needs the hub's address and an access token, and no route to the node and no
+certificate for it.
+
+1. Under **Settings → Connections → Access tokens**, choose **New token**, name it
+   after where you will use it, and say for how many days it is good: 90 unless
+   you change it, 365 at most. Copy it; it is shown once.
+2. On the other machine:
+
+   ```sh
+   cxz hub login https://cxz.example      # asks for the token
+   cxz hub nodes
+   cxz --endpoint hub://cxz.example/box   # the TUI on that node
+   ```
+
+The [CLI reference](cli.md#a-hub) has what works and how to make a node a named
+connection. Terminals, agent logins and editors do not work with a token; open
+the node in the browser for those.
+
+The list shows when each token was last used and when it ends. **Revoke** cuts off
+whatever uses one, open streams included. Make one for each machine, so that
+losing one is one revocation. Read [what a token can do](security.md#several-people-on-one-web-gateway)
+before putting it anywhere. Over HTTP, this is
+[`/hub/tokens`](plans/hub.md#access-tokens).
 
 ## Managing skills
 
@@ -773,7 +800,11 @@ With an [`identity`](#several-people-on-one-gateway) a session belongs to a user
   no per-project ACLs.
 - A node is its owner's only. An administrator can list and remove it, not open
   or rename it.
-- Everything that reaches a connection needs a session.
+- Everything that reaches a connection needs a session, or a personal
+  [access token](#using-your-nodes-from-the-command-line) of the user's. A token
+  needs no `Origin` and is accepted for
+  [a short list of routes](plans/hub.md#what-a-token-is-accepted-for) only, never
+  in a URL.
 - Somebody the configuration no longer admits is suspended: their sessions end
   and their nodes are refused, and nothing is deleted.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's
