@@ -296,6 +296,7 @@ func (m *model) sendPastes(draft, text string) tea.Cmd {
 		return nil
 	}
 	id := s.Id
+	m.sentDraft(id)
 	cmd := m.action("send", text)
 	return func() tea.Msg { return pasteSent{id, draft, cmd().(result)} }
 }

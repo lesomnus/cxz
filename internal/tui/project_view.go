@@ -49,6 +49,7 @@ func (m *model) backToProject() {
 	m.deleteConfirm = nil
 	m.wantID = ""
 	m.input.Reset()
+	m.composerID = ""
 	m.watchID = ""
 }
 

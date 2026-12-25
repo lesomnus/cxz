@@ -211,7 +211,8 @@ func newComposer() bed.Model {
 	return input
 }
 
-// Drafts stay local to this TUI process and never cross session boundaries.
+// Drafts stay on this client and never cross session boundaries. What is left of
+// them when the TUI is left is kept by [draftStore].
 func (m *model) saveDraft() {
 	if m.projectView || m.creating {
 		return
@@ -229,8 +230,13 @@ func (m *model) restoreDraft() {
 	m.interruptKey = ""
 	m.approvalOffset = 0
 	m.input.Reset()
+	m.composerID = ""
 	if s := m.current(); s != nil {
+		m.loadDraft(s.Id)
 		m.input.SetValue(m.drafts[s.Id])
+		// It is in the composer now, and may be sent or cleared from there.
+		delete(m.drafts, s.Id)
+		m.composerID = s.Id
 	}
 	m.resize()
 }
