@@ -159,8 +159,8 @@ func TestLifecycle(t *testing.T) {
 		}
 	}
 	beforeLogin, err := client.List(ctx, &api.Empty{})
-	if err != nil || len(beforeLogin.Sessions) != 1 || beforeLogin.Sessions[0].State != "failed" || beforeLogin.Sessions[0].RunId != "" {
-		t.Fatal("failed start did not retain its session", beforeLogin, err)
+	if err != nil || len(beforeLogin.Sessions) != 1 || beforeLogin.Sessions[0].State != "created" || beforeLogin.Sessions[0].RunId != "" {
+		t.Fatal("a start refused for its login did not leave the session not started", beforeLogin, err)
 	}
 	if _, err := os.Stat(core.Dir(state, beforeLogin.Sessions[0].Id)); !os.IsNotExist(err) {
 		t.Fatal("runtime manifest created before login", err)
