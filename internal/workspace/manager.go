@@ -421,17 +421,9 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 	if e == nil {
 		path = existing.Workspace
 	} else {
-		path, e = filepath.Abs(path)
+		path, e = m.workspaceDirectory(path)
 		if e != nil {
 			return nil, e
-		}
-		path, e = filepath.EvalSymlinks(path)
-		if e != nil {
-			return nil, e
-		}
-		rel, e := filepath.Rel(m.WorkspaceRoot, path)
-		if e != nil || rel == ".." || strings.HasPrefix(rel, "../") {
-			return nil, fmt.Errorf("workspace is outside installed workspace root %s", m.WorkspaceRoot)
 		}
 		existing, _ = m.resolve(ctx, path)
 	}
