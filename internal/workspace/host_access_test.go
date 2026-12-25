@@ -59,7 +59,7 @@ func (f accessProject) link(t *testing.T, target, name string) {
 
 func (f accessProject) render(t *testing.T) rendered {
 	t.Helper()
-	out, err := f.m.render(context.Background(), f.p)
+	out, err := f.m.render(context.Background(), f.p, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func (f accessProject) render(t *testing.T) rendered {
 // asked is the question a start comes back with, or nothing.
 func (f accessProject) asked(t *testing.T) string {
 	t.Helper()
-	err := f.render(t).trust.decide(f.p, false)
+	err := f.render(t).trust.put(f.p, false)
 	if err == nil {
 		return ""
 	}
@@ -388,12 +388,16 @@ func TestTrustIsAskedOnceMoreForHostAccess(t *testing.T) {
 	f.p.TrustedConfig, f.p.ConfigDigest = r.trust.Digest(), r.trust.Digest()
 	expectAsked(t, f.asked(t), outsideMount+`"/etc"`)
 	// The container is there, and is not made again to answer.
-	if err := r.startable(f.p, true); err != nil {
+	yes, err := r.trust.answer(f.p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.startable(f.p, yes); err != nil {
 		t.Fatal(err)
 	}
 	for range 3 {
 		r := f.render(t)
-		if err := r.startable(f.p, false); err != nil {
+		if err := r.startable(f.p, answer{}); err != nil {
 			t.Fatal("asked again", err)
 		}
 	}
@@ -417,7 +421,7 @@ func TestTrustIsAskedOnceMoreForHostAccess(t *testing.T) {
 func TestTrustIsForWhatIsIncludedToo(t *testing.T) {
 	f := newAccessProject(t, map[string]string{"devcontainer.json": `{"dockerComposeFile":"compose.yaml","service":"dev"}`,
 		"compose.yaml": "include: [more.yaml]\nservices: {dev: {image: alpine}}\n", "more.yaml": "services: {db: {image: alpine, volumes: ['/srv:/x']}}\n"})
-	if err := f.render(t).trust.decide(f.p, true); err != nil {
+	if err := f.render(t).trust.put(f.p, true); err != nil {
 		t.Fatal(err)
 	}
 	expectAsked(t, f.asked(t), "")
@@ -427,4 +431,13 @@ func TestTrustIsForWhatIsIncludedToo(t *testing.T) {
 		t.Fatal("this is about what the digest of the configuration does not cover")
 	}
 	expectAsked(t, f.asked(t), outsideMount+`"/"`)
+}
+
+// put asks the question and acts on what was said to it, as a start does.
+func (t *trust) put(p *Project, yes bool) error {
+	answer, err := t.answer(p, yes)
+	if err != nil {
+		return err
+	}
+	return t.decide(p, answer)
 }

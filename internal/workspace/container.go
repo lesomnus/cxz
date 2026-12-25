@@ -81,7 +81,7 @@ func (m *Manager) stopContainer(ctx context.Context, p *Project) (retErr error) 
 //
 // Consent is for what the configuration asks for, which may be asked for the
 // first time here: an older cxz may have made the container without asking.
-func (m *Manager) startContainer(ctx context.Context, p *Project, agent string, consent bool) (retErr error) {
+func (m *Manager) startContainer(ctx context.Context, p *Project, agent string, answer answer) (retErr error) {
 	defer m.recordFailure(ctx, p, &retErr)
 	containers, err := m.owned(ctx, p)
 	if err != nil {
@@ -90,11 +90,11 @@ func (m *Manager) startContainer(ctx context.Context, p *Project, agent string, 
 	if len(containers) == 0 {
 		return &Precondition{Message: fmt.Sprintf("project %s has no container to start", p.ID)}
 	}
-	config, err := m.render(ctx, p)
+	config, err := m.render(ctx, p, m.projectDir(p))
 	if err != nil {
 		return err
 	}
-	if err = config.startable(p, consent); err != nil {
+	if err = config.startable(p, answer); err != nil {
 		return err
 	}
 	if err = m.checkpoint(ctx, p, "start"); err != nil {
@@ -226,8 +226,8 @@ type rendered struct {
 // which costs the container's own filesystem and is therefore the caller's
 // decision. A project with no digest recorded was provisioned before cxz kept
 // one, so there is nothing to compare and nothing to refuse.
-func (c rendered) startable(p *Project, consent bool) error {
-	if err := c.trust.decide(p, consent); err != nil {
+func (c rendered) startable(p *Project, answer answer) error {
+	if err := c.trust.decide(p, answer); err != nil {
 		return err
 	}
 	if p.ConfigDigest != "" && p.ConfigDigest != c.trust.Digest() {
@@ -236,7 +236,14 @@ func (c rendered) startable(p *Project, consent bool) error {
 	return nil
 }
 
-func (m *Manager) render(ctx context.Context, p *Project) (rendered, error) {
+// projectDir is where the manager keeps what it makes for a project.
+func (m *Manager) projectDir(p *Project) string {
+	return filepath.Join(m.Root, "projects", p.storageID())
+}
+
+// render reads the configuration and prepares what cxz adds to it, writing the
+// latter to dir.
+func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered, error) {
 	var out rendered
 	configFile, err := m.provisionConfiguration(p)
 	if err != nil {
@@ -248,7 +255,7 @@ func (m *Manager) render(ctx context.Context, p *Project) (rendered, error) {
 	if err = preflight(&configured, seen); err != nil {
 		return out, err
 	}
-	override, err := m.prepareComposeOverride(ctx, &configured, seen)
+	override, err := m.prepareComposeOverride(ctx, &configured, seen, dir)
 	if err != nil {
 		return out, err
 	}
@@ -304,7 +311,7 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 // made with; a change to the source configuration is refused above, not
 // silently rendered into a file the CLI then ignores.
 func (m *Manager) overrideConfig(p *Project) string {
-	return filepath.Join(m.Root, "projects", p.storageID(), "devcontainer.json")
+	return filepath.Join(m.projectDir(p), "devcontainer.json")
 }
 
 // containerState is derived from what was collected, every time it is asked,

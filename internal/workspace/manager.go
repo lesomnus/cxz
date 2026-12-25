@@ -441,17 +441,49 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (*a
 			return nil, err
 		}
 	}
-	return m.operate(ctx, r, p.ID, startKind(r), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
-		return m.start(ctx, p, r)
+	answer, err := m.ask(ctx, p, r)
+	if err != nil {
+		return nil, err
+	}
+	return m.operate(ctx, r, p.ID, startKind(r, answer), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		return m.start(ctx, p, r, answer)
 	})
 }
 
-func startKind(r *api.ProjectRequest) operationKind {
-	return operationKind{name: "start", key: fmt.Sprintf("%q %q %t", r.Config, r.Agent, r.TrustConfig), limit: provisionLimit, provisions: true}
+// ask puts the question a start raises to its caller, before the start is one:
+// a caller who has not said yes neither starts anything nor waits with someone
+// who has. What it reads may change before the start's turn comes, so the
+// answer is good only for what was read here, and the start decides again.
+func (m *Manager) ask(ctx context.Context, p *Project, r *api.ProjectRequest) (answer, error) {
+	asked := *p
+	if r.Config != "" {
+		asked.Config = r.Config
+	}
+	// Not the project's own directory: a start may be running from it.
+	dir := filepath.Join(m.Root, "projects")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return answer{}, err
+	}
+	dir, err := os.MkdirTemp(dir, ".ask-")
+	if err != nil {
+		return answer{}, err
+	}
+	defer os.RemoveAll(dir)
+	rendered, err := m.render(ctx, &asked, dir)
+	if err != nil {
+		return answer{}, err
+	}
+	return rendered.trust.answer(p, r.TrustConfig)
+}
+
+// startKind tells starts apart by what was read for them and by whether it was
+// said yes to, so that joining one never answers for something else.
+func startKind(r *api.ProjectRequest, answer answer) operationKind {
+	return operationKind{name: "start", key: fmt.Sprintf("%q %q %t %s", r.Config, r.Agent, r.TrustConfig, answer.about), limit: provisionLimit, provisions: true}
 }
 
 // start is StartContainer's work, under the project's lock.
-func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest) (result *api.Receipt, retErr error) {
+func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, answer answer) (result *api.Receipt, retErr error) {
 	if r.Config != "" {
 		p.Config = r.Config
 	}
@@ -466,19 +498,19 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest) 
 		return nil, e
 	}
 	if len(containers) > 0 {
-		if e = m.startContainer(ctx, p, r.Agent, r.TrustConfig); e != nil {
+		if e = m.startContainer(ctx, p, r.Agent, answer); e != nil {
 			return nil, e
 		}
 		return &api.Receipt{ClientId: r.ClientId, Status: "started"}, nil
 	}
-	rendered, e := m.render(ctx, p)
+	rendered, e := m.render(ctx, p, m.projectDir(p))
 	if e != nil {
 		return nil, e
 	}
 	configFile, override := rendered.configFile, rendered.override
 	// Everything that will be acted on has been rendered, so this is where the
 	// one question gets asked -- before an image is built or a container made.
-	if e = rendered.trust.decide(p, r.TrustConfig); e != nil {
+	if e = rendered.trust.decide(p, answer); e != nil {
 		return nil, e
 	}
 	p.Job.Attempt++

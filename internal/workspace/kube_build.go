@@ -74,6 +74,15 @@ func (m *Manager) BuildProject(ctx context.Context, r *api.BuildProjectInput) (*
 	if err != nil {
 		return nil, err
 	}
+	// The pod is made again from its settings. A build cannot say yes to them; a
+	// start can.
+	asked, err := kubeTrust(p)
+	if err != nil {
+		return nil, err
+	}
+	if err = asked.decide(p, answer{}); err != nil {
+		return nil, err
+	}
 	kind := operationKind{name: "build", key: fmt.Sprintf("%q %q", r.Dockerfile, r.Context), limit: provisionLimit, provisions: true}
 	return m.operate(ctx, &api.ProjectRequest{ClientId: r.ClientId}, p.ID, kind, nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
 		return m.buildProject(ctx, p, r)

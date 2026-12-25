@@ -43,15 +43,15 @@ func TestStartableRefusesWhatStartingCannotApply(t *testing.T) {
 	}
 	digest := seen.Digest()
 	unchanged := rendered{trust: seen}
-	if err := unchanged.startable(&Project{ConfigDigest: digest}, false); err != nil {
+	if err := unchanged.startable(&Project{ConfigDigest: digest}, answer{}); err != nil {
 		t.Fatal("refused an unchanged configuration", err)
 	}
 	// Nothing recorded is not a change. These are the projects that existed
 	// before cxz kept a digest.
-	if err := unchanged.startable(&Project{}, false); err != nil {
+	if err := unchanged.startable(&Project{}, answer{}); err != nil {
 		t.Fatal("reported an unknown digest as a change", err)
 	}
-	err := unchanged.startable(&Project{ConfigDigest: "22222222"}, false)
+	err := unchanged.startable(&Project{ConfigDigest: "22222222"}, answer{})
 	if err == nil || !strings.Contains(err.Error(), "recreate") {
 		t.Fatal("a changed configuration was accepted, or did not say what to do", err)
 	}
@@ -65,11 +65,11 @@ func TestStartableRefusesWhatStartingCannotApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	dangerous := rendered{trust: grew}
-	err = dangerous.startable(&Project{ConfigDigest: grew.Digest()}, false)
+	err = dangerous.startable(&Project{ConfigDigest: grew.Digest()}, answer{})
 	if !configtrust.IsRequired(err) {
 		t.Fatal("started a configuration nobody said yes to", err)
 	}
-	if err = dangerous.startable(&Project{ConfigDigest: grew.Digest(), TrustedConfig: grew.Digest()}, false); err != nil {
+	if err = dangerous.startable(&Project{ConfigDigest: grew.Digest(), TrustedConfig: grew.Digest()}, answer{}); err != nil {
 		t.Fatal("asked again for a configuration already consented to", err)
 	}
 }

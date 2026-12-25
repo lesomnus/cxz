@@ -125,9 +125,28 @@ func (t *trust) consent() (string, error) {
 	return hostConsent + hex.EncodeToString(h.Sum(nil)), nil
 }
 
+// answer is what a caller said to what a start would do, which is about.
+type answer struct {
+	about string
+	yes   bool
+}
+
+// answer is the caller's to the question as it stands, or the question if they
+// did not say yes and nobody has before. It is recorded by [trust.decide].
+func (t *trust) answer(p *Project, yes bool) (answer, error) {
+	about, err := t.consent()
+	if err != nil {
+		return answer{}, err
+	}
+	out := answer{about, yes}
+	asked := *p
+	return out, t.decide(&asked, out)
+}
+
 // decide answers whether this provision may proceed, and records consent when
-// it is given. Nothing to say yes to means nothing to ask.
-func (t *trust) decide(p *Project, consent bool) error {
+// it is given. Nothing to say yes to means nothing to ask, and a yes to
+// something else is none.
+func (t *trust) decide(p *Project, a answer) error {
 	if len(t.findings)+len(t.host) == 0 {
 		return nil
 	}
@@ -135,7 +154,7 @@ func (t *trust) decide(p *Project, consent bool) error {
 	if err != nil {
 		return err
 	}
-	if consent {
+	if a.yes && a.about == given {
 		p.TrustedConfig = given
 		return nil
 	}

@@ -39,14 +39,14 @@ func TestPodTemplateHostAccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := ""
-			if err = asked.decide(p, false); err != nil {
+			if err = asked.put(p, false); err != nil {
 				got = err.Error()
 			}
 			expectAsked(t, got, tc.want)
-			if err = asked.decide(p, true); err != nil {
+			if err = asked.put(p, true); err != nil {
 				t.Fatal(err)
 			}
-			if err = asked.decide(p, false); err != nil {
+			if err = asked.put(p, false); err != nil {
 				t.Fatal("asked again", err)
 			}
 		})

@@ -51,7 +51,7 @@ type Override struct {
 
 // Prepare one immutable snapshot for preflight and provision. This runs before
 // recreation can remove containers; only manager-owned configuration is written.
-func (m *Manager) prepareComposeOverride(ctx context.Context, p *Project, t *trust) (Override, error) {
+func (m *Manager) prepareComposeOverride(ctx context.Context, p *Project, t *trust, dir string) (Override, error) {
 	var out Override
 	spec, err := projectconfig.Load(m.Root)
 	if err != nil || len(spec.Compose) == 0 {
@@ -114,7 +114,6 @@ func (m *Manager) prepareComposeOverride(ctx context.Context, p *Project, t *tru
 	if err = t.saw("configuration cxz devcontainer.compose:", override); err != nil {
 		return out, err
 	}
-	dir := filepath.Join(m.Root, "projects", p.storageID())
 	if err = os.MkdirAll(dir, 0700); err != nil {
 		return out, err
 	}
