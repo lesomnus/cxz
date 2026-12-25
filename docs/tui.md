@@ -55,7 +55,7 @@ new-session account picker for that project. Other shortcuts remain available.
 | `Ctrl+R` | Resume a stopped session; a yellow dot blinks beside it until the request finishes |
 | `Ctrl+Q` | Back to the project list; the agent keeps running |
 | `Ctrl+C` | Copy the selection, a focused tool's contents, or a report |
-| `Ctrl+D` | Detach |
+| `Ctrl+D` | Detach; an [unsent draft](#unsent-drafts) is kept |
 | `PgUp` `PgDn`, wheel | Scroll |
 | `Ctrl+Home` / `Ctrl+End` | First line / follow the latest |
 | `Home` / `End` | Start / end of the row you can see; again steps to the next row |
@@ -73,6 +73,20 @@ whether or not a bar is in it, so adding a line never rewraps what is already
 written.
 
 Paste never submits, however it arrives.
+
+### Unsent drafts
+
+Each session has a draft of its own. What is in it when you leave, by `Ctrl+D` or by
+the terminal closing, is there the next time you open that session on this computer.
+Pasted text and finished uploads come with it. It is forgotten once it is sent or
+cleared, or after 90 days.
+
+Drafts are files under `drafts` in the client's state directory, readable by you
+only. They are never sent to the server, so another computer does not have them. The
+body of a `/@redact` secret is not written: its chip is left out and you are told so
+when the draft comes back, as with an upload that had not finished. A secret typed as
+ordinary text is kept like any other text. Answers begun in a question dialog are not
+kept. With two TUIs open on one session, the one left last decides.
 
 On Unix, `Ctrl+Enter` needs a terminal that emits CSI-u or xterm modified-Enter
 sequences. Where it does not, `Enter` and `Ctrl+Enter` are the same byte — use

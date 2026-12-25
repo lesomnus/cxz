@@ -295,8 +295,20 @@ an account.
 - `/` searches by alias, name, provider or number.
 - `Ctrl+R` restores a deleted session.
 
-Creating a Claude session prompts for login inline when it needs one, including
-over SSH and TCP frontends. The project runtime runs the provider's own login and
+### On another machine
+
+`cxz --endpoint NAME account ls` and `account add` work on the installation of a
+[connection](remote.md), and `session new` there does the login of a new Claude
+session [on your terminal](cli.md#a-session-on-another-machine). A Codex account's
+central login is `cxz --endpoint NAME ai login ALIAS`. The other account commands work
+on this machine's installation only, `account login` for an existing Claude session
+among them.
+
+Through a [hub](cli.md#a-hub) an access token can list and add accounts and start
+sessions of a Codex account that is logged in. It cannot carry a login.
+
+In the TUI, creating a Claude session prompts for login inline when it needs one,
+including over SSH and TCP frontends. The project runtime runs the provider's own login and
 creation is retried once with the same session profile.
 
 ## Host Git configuration

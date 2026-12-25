@@ -102,8 +102,10 @@ display name.
 
 ```sh
 cxz session new --account ACCOUNT [--model ID] [--name NAME] [--alias ALIAS] WORKSPACE
-cxz session ls [--project PROJECT] [--state STATE] [--all-connections] [--format table|json|tsv]
+cxz session ls [--project PROJECT] [--status STATE] [--all-connections] [--format table|json|tsv]
 cxz session get ID
+cxz session rename ID ALIAS
+cxz session logs [--project] ID      # diagnostics and process logs
 cxz session send ID "text"
 cxz session cancel ID                # take back a message the agent has not taken
 cxz session reply ID REQUEST_ID allow|deny [ANSWERS_JSON]
@@ -126,8 +128,38 @@ one message waits at a time — a second is refused while the first is still
 waiting — and `session cancel` takes it back. `session get` shows what is
 waiting. See [sending while the agent works](tui.md#sending-while-the-agent-works).
 
+`rename` changes the alias, the short name commands take. The title in lists is
+[`ai title`](#auxiliary-ai)'s.
+
+`logs` prints what `/logs` in the TUI gets from the server: the session's recent
+diagnostics and what its supervisor and agent wrote to stderr, and with `--project`
+also the project runtime's log and its other sessions. The server makes this bounded
+report when asked, so there is no `--follow`; `session events` follows the
+conversation.
+
 Event streams reconnect by cursor. Mutations are never retried blindly; these APIs
 accept an idempotency key so retrying is your decision.
+
+### A session on another machine
+
+```sh
+cxz --endpoint office session new --account work web
+cxz session new --account work office::web
+cxz session new --account work --name Shop office::/srv/shop   # a path on that machine
+```
+
+`WORKSPACE` is then the name, alias or ID of a project there, or an absolute path on
+that machine, which becomes a project if it is not one. It has to be named: the
+current directory is of this machine. `--config` is also an absolute path there.
+Nothing of this machine is sent, neither its Git and GitHub settings nor its
+devcontainer settings. `--model` defaults to this client's setting.
+
+Each Claude session has [a login of its own](accounts.md#the-two-login-shapes). On a
+terminal the command shows the provider's URL; open it in any browser, paste the code
+it gives, and press Enter. The code is not shown. `Ctrl+C` gives up, which leaves the
+project and no session. Without a terminal, or with `--exit-on-error`, it is refused
+before anything is made: run the same command on a terminal. A Codex account is
+logged in once for the installation, so its sessions can be made from a script.
 
 ### Listing sessions
 
@@ -139,7 +171,7 @@ answers by itself is not shown.
 | | |
 |---|---|
 | `--project PROJECT` | Only this project's: name, alias, path or ID. Repeatable. |
-| `--state STATE` | Only `created`, `starting`, `idle`, `working`, `waiting_input`, `interrupted`, `stopped` or `failed`. Repeatable. Before `session`, `--state` is still the state directory. |
+| `--status STATE` | Only `created`, `starting`, `idle`, `working`, `waiting_input`, `interrupted`, `stopped` or `failed`. Repeatable. It was called `--state`, which still works after `session ls` and says it is deprecated; before the command, `--state` is the state directory. |
 | `--all-connections` | Every configured connection's sessions, as `CONNECTION::ID`. One that does not answer is named on stderr and the rest are listed. |
 
 `--format json` keeps every field. `ref` is what the other commands take for the
@@ -172,7 +204,8 @@ cxz chat work::SESSION               # on a configured connection
 cxz --endpoint hub://cxz.example/box chat SESSION
 ```
 
-Opens the TUI on that session. `Ctrl+D` leaves; the agent keeps running. It needs a
+Opens the TUI on that session. `Ctrl+D` leaves; the agent keeps running, and
+[what you had not sent](tui.md#unsent-drafts) is there the next time. It needs a
 terminal: from a script, use `session send` and `session events`.
 
 A `SESSION` without a connection is looked for where `session ls` looks, and then in
@@ -273,7 +306,10 @@ cxz github sync                                # host gh credentials into projec
 cxz gitconfig sync                             # refresh host Git settings in all running projects
 ```
 
-Registering and logging in are separate. See [accounts](accounts.md).
+Registering and logging in are separate. See [accounts](accounts.md). `add` and `ls`
+also work [on another machine](#which-commands-reach-another-machine). There, a Codex
+account is logged in with `cxz --endpoint NAME ai login ALIAS`, and a Claude account
+with each session.
 
 ## Settings
 
@@ -328,7 +364,7 @@ session's own decision (`--session`). See [skills](skills.md) and [MCP](mcp.md).
 ```sh
 cxz ai list
 cxz ai models ACCOUNT
-cxz ai login ACCOUNT                 # dedicated login, on the manager host
+cxz ai login ACCOUNT                 # dedicated login; needs a terminal for another machine
 cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] summary
 cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] suggestion
 cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] title
@@ -353,7 +389,38 @@ cxz docker status
 cxz docker up                       # apply configuration; restarts Docker workloads
 cxz docker down                     # remove the engine, keep its images and volumes
 cxz docker sync                     # save configuration without restarting
+cxz docker prune                    # show the size of the build cache
+cxz docker prune --yes              # remove what is unused of it
 ```
+
+`prune` removes build cache only; images, containers and volumes stay. Without
+`--yes` it shows the size, changes nothing and fails.
+
+## What sessions record
+
+```sh
+cxz manager records ls
+cxz manager records set KEY=VALUE...        # show what would change
+cxz manager records set --yes KEY=VALUE...
+cxz manager records set --yes work_detail=64 provider_reply=on
+```
+
+The installation's [limits](history.md#what-is-kept-and-for-how-long), as the settings
+of the TUI and the web have them.
+
+| | |
+|---|---|
+| `CATEGORY=MIB` | A category's size, 1 to 10240, `unlimited`, or `default` |
+| `provider_stream=off`, `provider_reply=on` | Whether the two verbatim ones are recorded |
+| `max-mib=MIB`, `raw-mib=MIB` | The two older budgets, or `default` |
+| `removal=on\|off` | `off` removes nothing at all |
+
+What is not named stays. A session permanently loses what it holds over a lowered
+limit, so without `--yes` the command shows the change and fails. Unlike the TUI and
+the web, it does not include [sessions from before there were limits per
+category](history.md#the-files-format-and-going-back) by itself: that takes
+`--apply-to-existing`, once, and cannot be taken back. Projects that did not take the
+change are named.
 
 ## Updates
 
@@ -396,16 +463,20 @@ cxz --no-enroll                             # never enroll or renew over SSH thi
 session, as in `work::SESSION`, sends these there:
 
 - the TUI, `cxz` without a subcommand, and `chat`
-- `session ls`, `get`, `send`, `cancel`, `reply`, `interrupt`, `resume`, `stop`,
-  `events`, `export`, `import` and `erase`
-- `project ls` and `conversation search`
+- every `session` command
+- `project ls`, `project set` and `conversation search`
+- `account ls` and `account add`
+- `docker prune` and `manager records`
 - `ai`, `mcp`, `skill` and `devcontainer render`
 
-Without either, `session ls` to `events`, `project ls` and
-`conversation search` ask this machine's installation, and the default
-connection if there is none here. The other commands work on this machine's
-installation whatever `--endpoint` says, but refuse a `hub://` one. `chat` also looks
-in the [other connections](#one-conversation).
+`session new` and `project set` take `CONNECTION::PROJECT`. Without either, the
+default connection is used where there is no installation on this machine; where
+there is one, it is asked, except by `session export`, `import` and `erase`, `ai`,
+`mcp`, `skill` and `devcontainer render`, which prefer the default connection. `chat`
+also looks in the [other connections](#one-conversation).
+
+The other commands work on this machine's installation whatever `--endpoint` says,
+but most refuse a `hub://` one.
 
 ### A hub
 
@@ -432,14 +503,18 @@ A node's target is `hub://HOST[:PORT]/NODE`, with its name or id. Give it to
 ```
 
 Everything listed [above](#which-commands-reach-another-machine) works through a
-hub except `session import`, which is refused. So are, in the TUI:
+hub, with these exceptions. The command says so when it meets one:
 
-- `/terminal` and signing an account in
-- attaching a file from your machine
-- `/@redact`, since the hub reads what it forwards
+| Not through a hub | Instead |
+|---|---|
+| `session import` | A direct connection |
+| `session new` of a Claude account | The browser or a direct connection: it needs a login, and an access token cannot carry one |
+| `ai login` | A direct connection, or on the machine |
+| `session new --trust-config` | Trust the configuration in the browser or on the machine, then repeat without it |
+| In the TUI: `/terminal`, logins, attaching a file from your machine, and `/@redact`, since the hub reads what it forwards | A direct connection or the browser |
 
-Use a direct connection or the browser for those. `project up`, `account`,
-`github sync` and the other commands about one machine have to run on it.
+`project up`, `account login`, `github sync` and the other commands about one machine
+have to run on it.
 
 On the manager host:
 
