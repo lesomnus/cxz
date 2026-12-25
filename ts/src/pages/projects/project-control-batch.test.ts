@@ -22,6 +22,16 @@ it("filters mixed selections by the same lifecycle rules as row controls", () =>
   }
 });
 
+it("does not start what is being started", () => {
+  const project = create(ProjectSchema, {
+    status: {
+      containerState: ContainerState.ABSENT,
+      provisionState: "running",
+    },
+  });
+  expect(canControlProject(project, "start")).toBe(false);
+});
+
 it("continues after individual failures, preserves structured errors and order, and bounds concurrency", async () => {
   const projects = Array.from({ length: 8 }, (_, i) =>
     create(ProjectSchema, { alias: `p-${i}` }),

@@ -687,3 +687,62 @@ test("the last node taken away leads to adding one", async ({ page }) => {
     page.getByRole("heading", { name: "Add a node to get started" }),
   ).toBeVisible();
 });
+
+test("a start that outlasts its call goes on, and its failure is told", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  hub.node(alice, "box", "attached");
+  let status: Record<string, unknown> = {
+    containerState: "CONTAINER_STATE_ABSENT",
+  };
+  const project = () => ({
+    id: Buffer.alloc(16, "box").toString("base64"),
+    alias: "box",
+    name: "box project",
+    workspace: "/workspace",
+    status,
+  });
+  await hub.serve(page);
+  await page.route(/\/cxz\.ProjectService\/(List|Get|Start)$/, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname.endsWith("/List"))
+      return route.fulfill({ json: { items: [project()] } });
+    if (pathname.endsWith("/Get")) return route.fulfill({ json: project() });
+    status = {
+      ...status,
+      provisionState: "running",
+      provisionStep: "resources",
+    };
+    return route.fulfill({
+      status: 504,
+      json: { code: "deadline_exceeded", message: "the operation timed out" },
+    });
+  });
+  await page.goto("/project/box?conn=%40box");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const information = page.getByRole("region", { name: "Information" });
+  const progress = information.getByText("The project is being started");
+  await expect(progress).toHaveText(
+    "The project is being started, which can take minutes. resources",
+  );
+  await expect(
+    page.getByRole("button", { name: "Start", exact: true }),
+  ).toBeDisabled();
+
+  status = {
+    containerState: "CONTAINER_STATE_ABSENT",
+    provisionState: "failed",
+    error: "docker compose: pull access denied",
+  };
+  // What the Manager sees when it is read reaches the watch, which is not here.
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(information.getByRole("alert")).toContainText(
+    "docker compose: pull access denied",
+  );
+  await expect(progress).toHaveCount(0);
+});

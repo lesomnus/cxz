@@ -1323,6 +1323,11 @@ export const messages = {
     "A project follows the default until it decides for itself. All of its sessions and agents have the same servers.",
   "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
     "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.",
+  Starting: "Starting",
+  "The project is being started, which can take minutes.":
+    "The project is being started, which can take minutes.",
+  "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.":
+    "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.",
   "{name} is gone": "{name} is gone",
   "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.":
     "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.",

@@ -23,3 +23,16 @@
   border-radius: 50%;
   background: var(--ui-warning, #caad62);
 }
+.icon[data-starting] > svg {
+  animation: starting 1.6s ease-in-out infinite;
+}
+@keyframes starting {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon[data-starting] > svg {
+    animation: none;
+  }
+}

@@ -1322,6 +1322,11 @@ export const messages = {
     "프로젝트가 따로 정하지 않으면 기본값을 따릅니다. 프로젝트의 모든 세션과 에이전트에 같은 서버가 적용됩니다.",
   "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
     "{name} 서버를 제거할까요? 정의와 저장된 값, 프로젝트가 정한 설정이 삭제되며, 되돌릴 수 없습니다. 실행 중인 에이전트는 다시 시작할 때까지 계속 사용합니다.",
+  Starting: "시작 중",
+  "The project is being started, which can take minutes.":
+    "프로젝트를 시작하고 있습니다. 몇 분 걸릴 수 있습니다.",
+  "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.":
+    "프로젝트를 시작하는 중에 연결이 끊겼습니다. 아직 시작 중일 수 있으며, 다시 연결되면 여기에 상태가 표시됩니다.",
   "{name} is gone": "{name} 노드가 없습니다",
   "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.":
     "허브의 내 노드 목록에 이 노드가 더 이상 없습니다. 제거된 것이며, 다시 쓰려면 새로 추가하고 연결해야 합니다. 머신에서 삭제된 것은 없습니다.",
