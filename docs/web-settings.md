@@ -67,6 +67,22 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Git and GitHub
+
+Two things that projects take over from the host's user, apart from each other.
+
+- **Git configuration**: how many files it has, and the projects it is for. With
+  changes allowed, **Copy Git configuration** does what
+  [`cxz gitconfig sync`](accounts.md#host-git-configuration) does: running
+  projects get it at once, without restarting an agent, and the others when they
+  start next. Each project says what came of it. A configuration that holds a
+  credential itself -- a header, a token, an address with a password -- is copied
+  on the host only; the page names the settings, not their values.
+- **GitHub CLI login**: the hosts that gh is logged in to, and as whom. Copying the
+  login writes its token into projects, which stays on the host:
+  `cxz github sync`. The token is not read for this page, and is in no answer and
+  no log.
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 

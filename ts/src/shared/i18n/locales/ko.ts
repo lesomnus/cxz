@@ -1049,6 +1049,34 @@ export const messages = {
   Allowed: "허용",
   "Host helper": "호스트 도우미",
   "Older version": "이전 버전",
+  "Git and GitHub": "Git 및 GitHub",
+  "Copies the host's Git configuration to every running project.":
+    "호스트의 Git 설정을 실행 중인 모든 프로젝트에 복사합니다.",
+  "Git configuration": "Git 설정",
+  "The host's global configuration, from {count} files with those it includes.":
+    "호스트의 전역 설정입니다(포함된 파일까지 {count}개).",
+  "The host has no global Git configuration.":
+    "호스트에 전역 Git 설정이 없습니다.",
+  "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.":
+    "{names}에 인증 정보가 있어 호스트에서 `cxz gitconfig sync`로만 복사할 수 있습니다.",
+  "Gets it when it starts next": "다음에 시작할 때 적용됨",
+  "Running: gets it with the next copy": "실행 중: 다음 복사 때 적용됨",
+  "No projects.": "프로젝트가 없습니다.",
+  "Copied to {synced} running projects. {failed} failed, as shown.":
+    "실행 중인 프로젝트 {synced}개에 복사했습니다. {failed}개는 실패했으며 이유는 목록에 있습니다.",
+  "Copied to {synced} running projects. {later} more get it when they start.":
+    "실행 중인 프로젝트 {synced}개에 복사했습니다. 나머지 {later}개는 시작할 때 적용됩니다.",
+  "Copy Git configuration": "Git 설정 복사",
+  "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.":
+    "새로 실행하는 Git 명령부터 바로 적용되며 에이전트는 다시 시작하지 않습니다. 컨테이너나 저장소의 설정이 우선합니다.",
+  "GitHub CLI login": "GitHub CLI 로그인",
+  "Unknown user": "알 수 없는 사용자",
+  "The host is not logged in with gh.":
+    "호스트가 gh로 로그인되어 있지 않습니다.",
+  "Copying the login hands its token to projects, which is done on the host. The token is never shown here.":
+    "로그인을 복사하면 토큰이 프로젝트에 전달되므로 호스트에서만 할 수 있습니다. 토큰은 여기에 표시되지 않습니다.",
+  "Copies the host's gh logins to every running project; the others get them when they start.":
+    "호스트의 gh 로그인을 실행 중인 모든 프로젝트에 복사합니다. 나머지는 시작할 때 받습니다.",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":
     "이 연결의 게이트웨이는 웹의 호스트 설정을 지원하지 않는 이전 버전입니다. 그 호스트에서 cxz를 업데이트하세요.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':

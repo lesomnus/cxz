@@ -1050,6 +1050,33 @@ export const messages = {
   Allowed: "Allowed",
   "Host helper": "Host helper",
   "Older version": "Older version",
+  "Git and GitHub": "Git and GitHub",
+  "Copies the host's Git configuration to every running project.":
+    "Copies the host's Git configuration to every running project.",
+  "Git configuration": "Git configuration",
+  "The host's global configuration, from {count} files with those it includes.":
+    "The host's global configuration, from {count} files with those it includes.",
+  "The host has no global Git configuration.":
+    "The host has no global Git configuration.",
+  "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.":
+    "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.",
+  "Gets it when it starts next": "Gets it when it starts next",
+  "Running: gets it with the next copy": "Running: gets it with the next copy",
+  "No projects.": "No projects.",
+  "Copied to {synced} running projects. {failed} failed, as shown.":
+    "Copied to {synced} running projects. {failed} failed, as shown.",
+  "Copied to {synced} running projects. {later} more get it when they start.":
+    "Copied to {synced} running projects. {later} more get it when they start.",
+  "Copy Git configuration": "Copy Git configuration",
+  "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.":
+    "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.",
+  "GitHub CLI login": "GitHub CLI login",
+  "Unknown user": "Unknown user",
+  "The host is not logged in with gh.": "The host is not logged in with gh.",
+  "Copying the login hands its token to projects, which is done on the host. The token is never shown here.":
+    "Copying the login hands its token to projects, which is done on the host. The token is never shown here.",
+  "Copies the host's gh logins to every running project; the others get them when they start.":
+    "Copies the host's gh logins to every running project; the others get them when they start.",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":
     "This connection's gateway is older than host settings in the web. Update cxz on its host.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':

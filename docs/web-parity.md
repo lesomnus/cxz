@@ -87,6 +87,9 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Git and GitHub**: copy the host's Git configuration to projects, with each
+  one's result, and see whom gh is logged in as. Copying that login stays on the
+  host.
 
 ## Composer support
 
