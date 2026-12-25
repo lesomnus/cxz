@@ -1,5 +1,6 @@
 // Package hubstore is what a multi-user hub remembers: who has signed in to
-// it, the nodes they attached, and what of theirs the hub keeps for those nodes.
+// it, the nodes they attached, the access tokens they made, and what of theirs
+// the hub keeps for those nodes.
 // It is the gateway's own file, apart from the Manager's databases, because
 // the Manager has one owner and knows nothing of the people a hub in front of
 // it serves.
@@ -116,6 +117,18 @@ var migrations = [][]string{
 	{
 		// Empty for people who last signed in before this was kept.
 		`ALTER TABLE users ADD COLUMN email_verified TEXT NOT NULL DEFAULT ''`,
+	},
+	{
+		`CREATE TABLE access_tokens (
+			id TEXT PRIMARY KEY,
+			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			name TEXT NOT NULL,
+			hash TEXT NOT NULL UNIQUE,
+			date_created DATETIME NOT NULL,
+			date_expires DATETIME NOT NULL,
+			date_last_used DATETIME
+		)`,
+		`CREATE INDEX access_tokens_owner ON access_tokens(owner)`,
 	},
 }
 
