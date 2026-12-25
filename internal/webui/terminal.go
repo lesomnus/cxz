@@ -99,6 +99,15 @@ func (p *terminalProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
+	// Input that cannot wait here ends the terminal, and it says so: a socket
+	// that only closes looks like a network that failed.
+	overflow := func() {
+		stopCtx, stop := context.WithTimeout(ctx, 5*time.Second)
+		defer stop()
+		if wsjson.Write(stopCtx, c, terminalStatus{Error: terminalInputOverflow}) == nil {
+			_ = c.Close(websocket.StatusPolicyViolation, "terminal input overflow")
+		}
+	}
 	enqueue := func(request *resource.ProjectTerminalRequest) bool {
 		n := int64(len(request.GetInput()))
 		if inputBytes.Add(n) > terminalInputLimit {
@@ -125,6 +134,7 @@ func (p *terminalProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				if !enqueue(resource.ProjectTerminalRequest_builder{Input: data}.Build()) {
+					overflow()
 					return
 				}
 			} else {
@@ -142,6 +152,7 @@ func (p *terminalProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					}
 				} else if control.Ack == 0 && control.Columns >= 1 && control.Columns <= 500 && control.Rows >= 1 && control.Rows <= 100 {
 					if !enqueue(resource.ProjectTerminalRequest_builder{Columns: &control.Columns, Rows: &control.Rows}.Build()) {
+						overflow()
 						return
 					}
 				} else {

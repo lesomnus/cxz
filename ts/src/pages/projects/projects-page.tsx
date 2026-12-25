@@ -40,6 +40,8 @@ import {
 import { ProjectActions } from "./project-actions";
 import { ProjectAdd } from "./project-add";
 import { ProjectTable } from "./project-table";
+import { starting } from "./project-state";
+import { useFollowStart } from "./use-follow-start";
 import { WorkspaceInventories } from "#src/app/workspace-connections.ts";
 import { containerNamePrefixLength } from "./project-container-name";
 import { SessionTable } from "#src/features/session/table/session-table.tsx";
@@ -107,6 +109,7 @@ export function ProjectsPage({
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const visibleProjects = visible(current, projects);
+  useFollowStart(c, visibleProjects);
   const tables = catalogs?.length
     ? catalogs.map(({ connection, handle, inventory }) => ({
         connection,
@@ -423,8 +426,20 @@ function ProjectDashboard({
               ]}
             />
           </ResourceFieldsGroup>
+          {starting(p) && (
+            <p role="status" className={styles.starting}>
+              {t("The project is being started, which can take minutes.")}{" "}
+              <code>{p.status?.provisionStep}</code>
+            </p>
+          )}
           {p.status?.error && (
-            <ErrorNotice api className={styles.errors} error={p.status.error} />
+            // The error center has it too, but this is where one looks for why
+            // a project does not run.
+            <ErrorNotice
+              local
+              className={styles.errors}
+              error={p.status.error}
+            />
           )}
         </Section>
         <TableSection aria-label={t("Project sessions")} fillHeight>

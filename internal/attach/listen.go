@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -94,6 +96,9 @@ func (t Target) open(ctx context.Context) (net.Conn, error) {
 		tc := tls.Client(conn, cfg)
 		if err = tc.HandshakeContext(ctx); err != nil {
 			conn.Close()
+			if unknown := (x509.UnknownAuthorityError{}); errors.As(err, &unknown) {
+				err = fmt.Errorf("%w: %w", ErrHubUntrusted, err)
+			}
 			return nil, err
 		}
 		conn = tc

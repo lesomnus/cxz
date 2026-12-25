@@ -1,3 +1,4 @@
+import { gatewayFetch } from "./refusals.ts";
 import type { RoutableConnection } from "./routable-connections.ts";
 
 // The routes a gateway with an `identity` block answers itself; see
@@ -178,7 +179,7 @@ export const loginCommand = (origin: string) => `cxz hub login ${origin}`;
 
 /** A request to one of the hub's own routes; what it refuses is a HubError. */
 export async function askHub(url: string, init: RequestInit) {
-  const response = await fetch(url, { cache: "no-store", ...init });
+  const response = await gatewayFetch(url, { cache: "no-store", ...init });
   if (!response.ok)
     throw new HubError(
       response.status,

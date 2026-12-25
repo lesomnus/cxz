@@ -1,5 +1,6 @@
 import { projectRef } from "#src/shared/api/project-id.ts";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { gatewayFetch } from "#src/shared/api/refusals.ts";
 
 export async function connectWorkspaceEditor(
   c: Connection,
@@ -14,7 +15,7 @@ export async function connectWorkspaceEditor(
   const errorKey = JSON.stringify([c.baseUrl, "editor/connect", id]);
   let status: number | undefined;
   try {
-    const response = await fetch(`${c.baseUrl}/editor/connect`, {
+    const response = await gatewayFetch(`${c.baseUrl}/editor/connect`, {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },

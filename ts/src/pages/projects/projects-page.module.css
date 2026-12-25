@@ -34,3 +34,12 @@
 .iconPreview svg {
   flex-shrink: 0;
 }
+.starting {
+  color: var(--ui-muted);
+  margin: var(--ui-space) var(--ui-control-inline-inset);
+}
+.errors {
+  /* A failed build answers with what the tool printed, over many lines. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

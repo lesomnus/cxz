@@ -1382,4 +1382,22 @@ export const messages = {
     "프로젝트가 따로 정하지 않으면 기본값을 따릅니다. 프로젝트의 모든 세션과 에이전트에 같은 서버가 적용됩니다.",
   "Remove {name}? Its definition, its stored values and what projects decided about it are deleted, which cannot be undone. Running agents keep it until they restart.":
     "{name} 서버를 제거할까요? 정의와 저장된 값, 프로젝트가 정한 설정이 삭제되며, 되돌릴 수 없습니다. 실행 중인 에이전트는 다시 시작할 때까지 계속 사용합니다.",
+  Starting: "시작 중",
+  "The project is being started, which can take minutes.":
+    "프로젝트를 시작하고 있습니다. 몇 분 걸릴 수 있습니다.",
+  "The connection was lost while the project was starting. It may still be; its state is shown here once the connection is back.":
+    "프로젝트를 시작하는 중에 연결이 끊겼습니다. 아직 시작 중일 수 있으며, 다시 연결되면 여기에 상태가 표시됩니다.",
+  "{name} is gone": "{name} 노드가 없습니다",
+  "The hub does not list this node for you any more. It was removed, and has to be added and joined again to come back. Nothing on the machine is deleted.":
+    "허브의 내 노드 목록에 이 노드가 더 이상 없습니다. 제거된 것이며, 다시 쓰려면 새로 추가하고 연결해야 합니다. 머신에서 삭제된 것은 없습니다.",
+  "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.":
+    "세션이 끝났습니다. 로그인하면 보던 곳에서 이어집니다. 이 탭에 작성하던 메시지는 유지됩니다.",
+  "If the hub refuses you, its administrator no longer admits this account.":
+    "허브가 로그인을 거부하면 관리자가 이 계정을 더 이상 허용하지 않는 것입니다.",
+  "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
+    "이 허브의 인증서를 사설 CA가 발급했다면 머신은 그 인증서를 신뢰하지 않습니다. 첫 명령의 허브 주소 앞에 다음을 넣으세요:",
+  "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
+    "붙여넣지 않았습니다. 터미널은 한 번에 1 MiB까지만 받습니다. 대신 파일을 사용하세요.",
+  "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
+    "셸이 입력을 읽지 않는데 대기 중인 입력이 너무 많아(최대 1 MiB) 터미널을 닫았습니다. 다시 연결하면 새로 시작합니다.",
 } satisfies LanguagePack;

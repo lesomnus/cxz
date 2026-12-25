@@ -1,4 +1,5 @@
 import type { UploadProgress } from "#src/features/session/composer/composer-upload.ts";
+import { noteRefusal } from "./refusals.ts";
 
 // Connect still owns serialization, credentials, errors and RPC interceptors.
 // Only its unary HTTP exchange uses XHR so upload progress is observable.
@@ -50,6 +51,7 @@ export function uploadFetch(onProgress: UploadProgress): typeof fetch {
             { status: xhr.status, statusText: xhr.statusText, headers },
           );
           cleanup();
+          noteRefusal(request.url, response);
           resolve(response);
         } catch (error) {
           fail(error);

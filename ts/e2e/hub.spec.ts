@@ -48,7 +48,24 @@ class Hub {
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
+  /** Subscriptions, which stay open until what they are for is taken away. */
+  private readonly watches: { node?: Node; route: Route }[] = [];
   private made = 0;
+
+  /** As the hub does it: what is open for the node ends with it. */
+  async remove(node: Node) {
+    this.nodes = this.nodes.filter((other) => other !== node);
+    await this.endWatches(node);
+  }
+  async signOut() {
+    this.user = undefined;
+    await this.endWatches();
+  }
+  private async endWatches(node?: Node) {
+    for (const watch of this.watches.splice(0))
+      if (node && watch.node !== node) this.watches.push(watch);
+      else await watch.route.abort();
+  }
 
   node(owner: User, name: string, state: Node["state"]) {
     const n = ++this.made;
@@ -112,6 +129,10 @@ class Hub {
           status: 503,
           headers: { "Cxz-Connection-State": "detached", "Retry-After": "2" },
         });
+      if (/\/(Watch|Listen)$/.test(pathname)) {
+        this.watches.push({ node, route });
+        return;
+      }
       return installation(route, scoped[2]!, node.name);
     }
     this.installation.push(pathname);
@@ -399,10 +420,13 @@ test("somebody without nodes adds one, and it opens once it attaches", async ({
   expect(hub.nodes).toHaveLength(0);
   await name.fill("box");
   await dialog.getByRole("button", { name: "Add node" }).click();
-  await expect(dialog.locator("code")).toHaveText([
+  await expect(dialog.locator("li code")).toHaveText([
     `cxz web join --token ${"1".repeat(64)} https://127.0.0.1:18081`,
     "cxz web up",
   ]);
+  await expect(dialog).toContainText(
+    "comes from a private CA, the machine does not know it. Put this before the hub's address in the first command: --hub-ca-file CA.pem",
+  );
   await expect(dialog).toContainText("shown once");
   await expect(dialog.getByRole("button", { name: "Copy" })).toHaveCount(2);
   // The only place the token is told does not go away by accident.
@@ -614,4 +638,137 @@ test("removing the node an address names leaves the address of another", async (
   await expect(
     page.getByRole("heading", { name: "Add a node to get started" }),
   ).toBeVisible();
+});
+
+test("a page that loses its session asks to sign in, without a reload", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  hub.node(alice, "box", "attached");
+  await open(page, hub, "/project?conn=%40box");
+  await expect(page.getByRole("link", { name: /box project/ })).toBeVisible();
+  let asked = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/auth/status") asked++;
+  });
+  await hub.signOut();
+  await expect(
+    page.getByRole("link", { name: "Sign in with SSO" }),
+  ).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Your session has ended.",
+  );
+  // Which is all the browser can tell somebody who was suspended: the hub ends
+  // their session and says nothing else until they try again.
+  await expect(page.getByRole("status")).toContainText(
+    "no longer admits this account",
+  );
+  await expect(page).toHaveURL(/\/project\?conn=/);
+  await page.waitForTimeout(3000);
+  expect(asked).toBe(1);
+});
+
+for (const named of [true, false])
+  test(`a node taken away while it is open is said to be gone${named ? "" : ", when no address names it"}`, async ({
+    page,
+  }) => {
+    const hub = new Hub();
+    hub.user = alice;
+    const box = hub.node(alice, "box", "attached");
+    hub.node(alice, "stays", "attached");
+    await open(page, hub, named ? `/project?conn=${box.id}` : "/project");
+    await expect(
+      page.getByRole("link", { name: /box project/ }).first(),
+    ).toBeVisible();
+    await hub.remove(box);
+    await expect(
+      page.getByRole("heading", { name: "box is gone" }),
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("It was removed");
+    await page.getByRole("button", { name: "Manage nodes" }).click();
+    await expect(page).toHaveURL(/\/setting\/connection$/);
+    await expect(mine(page)).toContainText("stays");
+    await expect(mine(page)).not.toContainText("box");
+    await page
+      .getByRole("link", { name: "Projects view", exact: true })
+      .click();
+    await expect(
+      page.getByRole("link", { name: /stays project/ }).first(),
+    ).toBeVisible();
+  });
+
+test("the last node taken away leads to adding one", async ({ page }) => {
+  const hub = new Hub();
+  hub.user = alice;
+  const box = hub.node(alice, "box", "attached");
+  await open(page, hub, "/project");
+  await expect(page.getByRole("link", { name: /box project/ })).toBeVisible();
+  await hub.remove(box);
+  await expect(
+    page.getByRole("heading", { name: "box is gone" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to sessions" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Add a node to get started" }),
+  ).toBeVisible();
+});
+
+test("a start that outlasts its call goes on, and its failure is told", async ({
+  page,
+}) => {
+  const hub = new Hub();
+  hub.user = alice;
+  hub.node(alice, "box", "attached");
+  let status: Record<string, unknown> = {
+    containerState: "CONTAINER_STATE_ABSENT",
+  };
+  const project = () => ({
+    id: Buffer.alloc(16, "box").toString("base64"),
+    alias: "box",
+    name: "box project",
+    workspace: "/workspace",
+    status,
+  });
+  await hub.serve(page);
+  await page.route(/\/cxz\.ProjectService\/(List|Get|Start)$/, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname.endsWith("/List"))
+      return route.fulfill({ json: { items: [project()] } });
+    if (pathname.endsWith("/Get")) return route.fulfill({ json: project() });
+    status = {
+      ...status,
+      provisionState: "running",
+      provisionStep: "resources",
+    };
+    return route.fulfill({
+      status: 504,
+      json: { code: "deadline_exceeded", message: "the operation timed out" },
+    });
+  });
+  await page.goto("/project/box?conn=%40box");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const information = page.getByRole("region", { name: "Information" });
+  const progress = information.getByText("The project is being started");
+  await expect(progress).toHaveText(
+    "The project is being started, which can take minutes. resources",
+  );
+  await expect(
+    page.getByRole("button", { name: "Start", exact: true }),
+  ).toBeDisabled();
+
+  status = {
+    containerState: "CONTAINER_STATE_ABSENT",
+    provisionState: "failed",
+    error: "docker compose: pull access denied",
+  };
+  // What the Manager sees when it is read reaches the watch, which is not here.
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(information.getByRole("alert")).toContainText(
+    "docker compose: pull access denied",
+  );
+  await expect(progress).toHaveCount(0);
 });

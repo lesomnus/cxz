@@ -19,15 +19,23 @@ const stateIcons: Record<ContainerState, IconName> = {
 export function ProjectStateIcon({
   state,
   outdated = false,
+  starting = false,
+  failure,
 }: {
   state: ContainerState;
   outdated?: boolean;
+  /** It is being prepared, whatever its container is meanwhile. */
+  starting?: boolean;
+  /** Why the last attempt to do something with it failed. */
+  failure?: string;
 }) {
-  const label = outdated
-    ? t("{state}, runtime update pending", {
-        state: t(containerStateName(state)),
-      })
-    : t(containerStateName(state));
+  const label = starting
+    ? t("Starting")
+    : outdated
+      ? t("{state}, runtime update pending", {
+          state: t(containerStateName(state)),
+        })
+      : t(containerStateName(state));
   const descriptions = {
     [ContainerState.RUNNING]: t("The project container is running."),
     [ContainerState.CREATED]: t(
@@ -43,7 +51,10 @@ export function ProjectStateIcon({
     <Popover
       content={
         <>
-          {descriptions[state] ?? descriptions[ContainerState.UNSPECIFIED]}
+          {starting
+            ? t("The project is being started, which can take minutes.")
+            : (descriptions[state] ?? descriptions[ContainerState.UNSPECIFIED])}
+          {failure && !starting && <> {failure}</>}
           {outdated && (
             <>
               {" "}
@@ -61,8 +72,11 @@ export function ProjectStateIcon({
         aria-label={label}
         tabIndex={0}
         data-outdated={outdated || undefined}
+        data-starting={starting || undefined}
       >
-        <Icon name={stateIcons[state] ?? "unknown"} />
+        <Icon
+          name={starting ? "state-created" : (stateIcons[state] ?? "unknown")}
+        />
       </span>
     </Popover>
   );

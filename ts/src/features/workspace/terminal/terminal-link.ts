@@ -14,8 +14,17 @@ export type TerminalStatus = {
   exited?: boolean;
   error?: string;
 };
+/**
+ * What a gateway holds for a shell that is not reading (terminalInputLimit in
+ * internal/webui). One byte more, and it ends the terminal.
+ */
+export const TERMINAL_INPUT_LIMIT = 1 << 20;
 export type TerminalLink = {
-  input: (text: string) => void;
+  /**
+   * Sends all of it, or none and answers false when it is more than the gateway
+   * takes at once: a paste cut short is worse than one that did not happen.
+   */
+  input: (text: string) => boolean;
   resize: (columns: number, rows: number) => void;
   close: () => void;
 };
@@ -115,8 +124,10 @@ export function openTerminal(
     return {
       input: (text) => {
         const bytes = encoder.encode(text);
+        if (bytes.length > TERMINAL_INPUT_LIMIT) return false;
         for (let i = 0; i < bytes.length; i += 32768)
           queue.push({ input: bytes.slice(i, i + 32768) });
+        return true;
       },
       resize: (columns, rows) => queue.push({ columns, rows }),
       close: () => {
@@ -197,8 +208,10 @@ export function openTerminal(
   return {
     input: (text) => {
       const bytes = encoder.encode(text);
+      if (bytes.length > TERMINAL_INPUT_LIMIT) return false;
       for (let i = 0; i < bytes.length; i += 32768)
         send(bytes.slice(i, i + 32768));
+      return true;
     },
     resize: (columns, rows) => send(JSON.stringify({ columns, rows })),
     close: () => {

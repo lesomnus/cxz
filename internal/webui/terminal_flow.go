@@ -17,6 +17,9 @@ const (
 	terminalFlowTimeout = 30 * time.Second
 )
 
+// terminalInputOverflow is a message the web UI has a translation for.
+const terminalInputOverflow = "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another."
+
 // Credit is measured in bytes, independently of RPC/WebSocket chunk boundaries.
 // Reserving before Write also handles an acknowledgement racing its return.
 type terminalWindow struct {

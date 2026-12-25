@@ -156,6 +156,14 @@ export function NodeJoinDialog({
                     </li>
                   ))}
                 </ol>
+                {origin.startsWith("https:") && (
+                  <p className={styles.hint}>
+                    {t(
+                      "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:",
+                    )}{" "}
+                    <code>--hub-ca-file CA.pem</code>
+                  </p>
+                )}
                 <p className={styles.hint}>
                   {t(
                     "The token is shown once, here. It works one time, until:",

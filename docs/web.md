@@ -315,9 +315,17 @@ affects the other connections: **Back to sessions** leads to the ones that work,
 and `/setting/connection` marks the one that does not.
 
 A 401 about any connection is the browser's own session with the hub being gone,
-after a hub restart or expiry; the hub reports a remote's refusal as 502. A tab
-that learns of it while waiting shows the sign-in form, and signing in returns to
-the same address.
+after a hub restart or expiry; the hub reports a remote's refusal as 502. An open
+page whose calls or subscriptions get one asks `/auth/status` once, and shows the
+sign-in form if that says the same. Signing in returns to the same address.
+Message and answer drafts are in the tab's session storage and are there again;
+so is a paste, but an attachment that was still uploading has to be added again.
+Text in other open forms and dialogs, and open terminals, are lost.
+
+A person's node that is removed while they have it open is refused with 403. The
+page then asks for the list again, and if the node is not on it says that it is
+gone and offers the remaining nodes. Somebody who is suspended loses their session
+instead, so they see the sign-in form, and the reason when they try it.
 
 A connection lost while in use keeps its page and loaded rows. Calls that fail
 report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
@@ -371,6 +379,14 @@ Two ways, and the first needs nothing new:
   "tls_key": "/absolute/path/to/private-key.pem",
   "access_token_file": "web-token"
 }
+```
+
+`cxz web up` creates the token only together with the default `web.json`. When you
+write the file yourself, name one with `access_token_file`, which has no default,
+and create it: 32–4096 characters on one line, here beside the file.
+
+```sh
+(umask 077; openssl rand -hex 32 > web-token)
 ```
 
 Use a certificate for that exact hostname. `0.0.0.0:7350` listens on every
@@ -547,8 +563,10 @@ dials the hub, so it needs no address the hub can reach.
    `--token`, `join` asks for it, which keeps it out of the shell's history.
 
    `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
-   configuration, which it creates if there is none. A hub with a private
-   certificate needs `--hub-ca-file`. `join` reaches the hub as the attachment
+   configuration, which it creates if there is none. A hub whose certificate
+   comes from a private CA needs `--hub-ca-file CA.pem` before its address, with
+   that CA's certificate on this machine; without it `join` says the CA is not
+   trusted, and the token is not used up. `join` reaches the hub as the attachment
    does, [through a forward proxy](#attaching-to-a-hub-through-a-forward-proxy)
    if its shell has `HTTPS_PROXY`. `cxz web up` does not pass that on to the
    gateway it creates, so a machine that can join may still not attach.
@@ -767,11 +785,11 @@ reported beside the row, and the earlier choices stay.
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
-| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; sign-in with an OpenID Connect provider is server only, its UI pending |
+| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
 
 There is no UI yet for MCP schema elicitation forms,
 installation/history/version maintenance, logs/debug recording, multiple composer
-cursors, line move/duplicate shortcuts or multiple Manager connections.
+cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's
 RPC availability is independent of which UI controls exist.
 

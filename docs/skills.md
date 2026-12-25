@@ -18,7 +18,7 @@ and from any client, on the manager's host or not:
 
 ```sh
 cxz skill add ./code-review        # store a local directory, replacing any skill of that name
-cxz skill get code-review --to ./x # download it
+cxz skill get --to ./x code-review # download it
 cxz skill list                     # the installation's defaults
 cxz skill remove code-review       # delete it and every decision about it
 ```
@@ -61,10 +61,10 @@ Three levels, the narrowest winning:
 
 ```sh
 cxz skill enable code-review                        # the installation's default
-cxz skill disable code-review --project web         # this project decides
-cxz skill enable deploy --session tea               # this session decides, within its project
-cxz skill inherit deploy --session tea              # follow the project again
-cxz skill inherit code-review --project web         # follow the default again
+cxz skill disable --project web code-review         # this project decides
+cxz skill enable --session tea deploy               # this session decides, within its project
+cxz skill inherit --session tea deploy              # follow the project again
+cxz skill inherit --project web code-review         # follow the default again
 cxz skill list --session tea                        # what that session sees, and why
 ```
 
