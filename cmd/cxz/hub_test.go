@@ -62,6 +62,13 @@ func (n *hubNode) Search(_ *resource.SessionSearchRequest, s grpc.ServerStreamin
 // attachNode runs an installation's gateway, attached to the hub as box.
 func (f *joinFixture) attachNode(t *testing.T) *hubNode {
 	t.Helper()
+	n := &hubNode{sent: make(chan string, 1)}
+	f.attach(t, func(g *grpc.Server) { resource.RegisterSessionServiceServer(g, n) })
+	return n
+}
+
+func (f *joinFixture) attach(t *testing.T, register func(*grpc.Server)) {
+	t.Helper()
 	root, err := os.MkdirTemp("", "cxz-hub-")
 	if err != nil {
 		t.Fatal(err)
@@ -70,9 +77,8 @@ func (f *joinFixture) attachNode(t *testing.T) *hubNode {
 	if err = os.Mkdir(filepath.Join(root, "run"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	n := &hubNode{sent: make(chan string, 1)}
 	g := grpc.NewServer()
-	resource.RegisterSessionServiceServer(g, n)
+	register(g)
 	stop, err := transport.StartConnect(t.Context(), root, g)
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +115,6 @@ func (f *joinFixture) attachNode(t *testing.T) *hubNode {
 		}
 	}()
 	t.Cleanup(func() { cancel(); <-done })
-	return n
 }
 
 func (f *joinFixture) accessToken(t *testing.T) (id, token string) {
@@ -255,7 +260,7 @@ func TestUsingANodeThroughAHub(t *testing.T) {
 // A command about this machine is not done here when a node of a hub was named.
 func TestWhatIsNotAvailableThroughAHub(t *testing.T) {
 	t.Setenv("CXZ_ENDPOINT", "")
-	for _, args := range [][]string{{"account", "ls"}, {"project", "stop", "x"}, {"project", "exec", "x", "--", "ls"}} {
+	for _, args := range [][]string{{"account", "login", "work"}, {"project", "stop", "x"}, {"project", "exec", "x", "--", "ls"}} {
 		r := xlitest.Run(t, newRoot(t.TempDir()), append([]string{"--endpoint", "hub://cxz.example/box"}, args...)...)
 		if r.Err == nil || !strings.Contains(r.Err.Error(), "cxz "+args[0]+" "+args[1]+" is not available through a hub") {
 			t.Errorf("%v: %v", args, r.Err)
@@ -294,5 +299,52 @@ func TestHubLoginRefusals(t *testing.T) {
 	os.WriteFile(file, []byte(token+"\n"), 0600)
 	if r := xlitest.Run(t, newRoot(t.TempDir()), "hub", "login", "--token-file", file, f.origin); r.Err != nil || !strings.Contains(r.Stdout, "no nodes") {
 		t.Fatal(r)
+	}
+}
+
+// What a token's holder can administer on their node, and what the command says
+// where only a person at the machine, or on another connection, can.
+func TestAdministeringANodeThroughAHub(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
+	t.Setenv("CXZ_PROJECT_ID", "")
+	f, far := newJoinFixture(t), &farManager{}
+	f.attach(t, far.register)
+	_, token := f.accessToken(t)
+	state := t.TempDir()
+	if r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "hub", "login", f.origin+"/"); r.Err != nil {
+		t.Fatal(r)
+	}
+	waitAttached(t, state)
+	endpoint := "hub://" + strings.TrimPrefix(f.origin, "http://") + "/box"
+	run := func(args ...string) xlitest.Result {
+		return xlitest.Run(t, newRoot(state), append([]string{"--endpoint", endpoint}, args...)...)
+	}
+	for _, args := range [][]string{
+		{"account", "ls"},
+		{"account", "add", "codex", "work"},
+		{"project", "set", "--name", "Shop", "web"},
+		{"session", "rename", "lamp", "desk"},
+		{"session", "logs", "lamp"},
+		{"docker", "prune", "--yes"},
+		{"manager", "records", "ls"},
+		{"manager", "records", "set", "--yes", "work_detail=16"},
+		{"session", "new", "--account", "shared", "web"},
+	} {
+		if r := run(args...); r.Err != nil {
+			t.Errorf("%v: %v", args, r.Err)
+		}
+	}
+	far.take()
+	for want, args := range map[string][]string{
+		"a hub does not carry logins":     {"session", "new", "--account", "main", "web"},
+		"over a direct connection":        {"ai", "login", "main"},
+		"cannot trust a project's config": {"session", "new", "--account", "shared", "--trust-config", "web"},
+	} {
+		if r := run(args...); r.Err == nil || !strings.Contains(r.Err.Error(), want) {
+			t.Errorf("%v: %v", args, r.Err)
+		}
+	}
+	if calls := far.take(); len(calls) != 0 {
+		t.Fatal("something was begun on the node", calls)
 	}
 }

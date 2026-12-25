@@ -10,6 +10,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installer"
+	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -43,6 +44,16 @@ func newProjectCommand(name string) *xli.Command {
 		c.Flags = flg.Flags{agentFlag(""), stringFlag("model", "Model ID/alias for a new session (persisted on resume)", ""), config, switchFlag("trust-config", "Trust elevated settings and host initialization")}
 		c.Flags = append(c.Flags, stringFlag("name", "Project display name", ""), stringFlag("alias", "Unique short project handle (generated when omitted)", ""))
 		c.Flags = append(c.Flags, stringFlag("account", "Registered profile; required for new sessions", ""))
+	}
+	if name == "new" {
+		c.Synop = newSessionSynop
+		here, elsewhere := c.Handler, withRemote(newRemoteSession)
+		c.Handler = xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
+			if goesRemote(ctx, c) {
+				return elsewhere.Handle(ctx, c, next)
+			}
+			return here.Handle(ctx, c, next)
+		})
 	}
 	if name == "recreate" {
 		c.Flags = append(c.Flags, switchFlag("yes", "Confirm writable-layer loss and editor disconnection"))
@@ -389,9 +400,18 @@ func projectContainerCommand(ctx context.Context, client api.SessionsClient, c *
 func projectMetadataCommands() *xli.Command {
 	parent := &xli.Command{Name: "project", Brief: "Register projects and set their display names/aliases", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) })}
 	for _, op := range []string{"add", "set"} {
-		c := &xli.Command{Name: op, Brief: map[string]string{"add": "Register a workspace without starting a container", "set": "Change project display name or alias"}[op], Args: arg.Args{stringArg("PROJECT", op == "add")}, Flags: flg.Flags{&flg.String{Name: "name", Brief: "Display name"}, &flg.String{Name: "alias", Brief: "Unique short handle"}}, Handler: withClient(func(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
+		c := &xli.Command{Name: op, Brief: map[string]string{"add": "Register a workspace without starting a container", "set": "Change project display name or alias"}[op], Args: arg.Args{stringArg("PROJECT", op == "add")}, Flags: flg.Flags{&flg.String{Name: "name", Brief: "Display name"}, &flg.String{Name: "alias", Brief: "Unique short handle"}}}
+		// Registering a workspace is about a directory of this machine; what a
+		// project is called is not.
+		connect := withClient
+		if op == "set" {
+			connect = withConnection
+		}
+		c.Handler = connect(func(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
 			target := arg.MustGet[string](c, "PROJECT")
-			if st, err := os.Stat(target); err == nil && st.IsDir() {
+			if op == "set" && goesRemote(ctx, c) {
+				_, target = multiclient.Split(target)
+			} else if st, err := os.Stat(target); err == nil && st.IsDir() {
 				target, err = dockerx.EnginePath(target)
 				if err != nil {
 					return err
@@ -435,7 +455,7 @@ func projectMetadataCommands() *xli.Command {
 				return err
 			}
 			return writeOutput(c, p)
-		})}
+		})
 		if op == "add" {
 			c.Flags = append(c.Flags, &flg.String{Name: "config", Brief: "Devcontainer configuration; on Kubernetes, project settings as YAML, JSON, or an image reference"})
 		}

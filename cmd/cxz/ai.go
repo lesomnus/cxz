@@ -53,6 +53,11 @@ func aiCommand() *xli.Command {
 			request, cancel := context.WithTimeout(ctx, 2*time.Minute)
 			defer cancel()
 			project := ""
+			if c.Name == "login" {
+				// A person is in it.
+				request, cancel = context.WithTimeout(ctx, 16*time.Minute)
+				defer cancel()
+			}
 			client, closeClient, err := configConnect(request, c, &project, &session)
 			if err != nil {
 				return err
@@ -82,7 +87,7 @@ func aiCommand() *xli.Command {
 				if info.Account == "" {
 					return fmt.Errorf("manager omitted auxiliary account")
 				}
-				return aiLogin(ctx, c, info)
+				return aiLogin(request, c, client, target, info)
 			case "status":
 				out, err = client.AuxStatus(request, &api.AuxStatusInput{SessionId: session})
 			case "cancel":

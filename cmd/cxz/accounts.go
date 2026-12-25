@@ -29,6 +29,9 @@ func accountCommands() *xli.Command {
 	parent := &xli.Command{Name: "account", Brief: "Register isolated agent authentication profiles", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) })}
 	for _, op := range []string{"add", "list", "get", "login", "status", "bindings", "unpin", "retire", "restore"} {
 		c := &xli.Command{Name: op, Handler: withClient(accountCommand)}
+		if op == "add" || op == "list" {
+			c.Handler = withConnection(accountCommand)
+		}
 		if op == "unpin" {
 			c.Brief = "Forget which provider account this one logged in to, so the next login may reach a different one"
 		}
@@ -221,7 +224,7 @@ func projectAccountWorkflow(ctx context.Context, resources *resourceclient.Clien
 		creationKey = creationKeys[0]
 	}
 	if creationKey == "" {
-		return fmt.Errorf("each session needs its own login: create a session from cxz up, or use cxz account %s --session <session> %s", op, a.GetAlias())
+		return fmt.Errorf("each session needs its own login: create a session with cxz session new, or use cxz account %s --session <session> %s", op, a.GetAlias())
 	}
 	backend, err := accounts.Resolve(a.GetAgent(), a.GetAuthBackend())
 	if err != nil {

@@ -109,7 +109,8 @@ func hasLocalInstallation(root string) bool {
 }
 
 // withConnection is [withClient] for a command that means the same wherever the
-// installation is. It goes where --endpoint or CONNECTION::SESSION says. Without
+// installation is. It goes where --endpoint or CONNECTION::SESSION (or
+// ::PROJECT) says. Without
 // either it is about this machine, and where there is no installation, about the
 // default connection.
 func withConnection(fn clientFunc) xli.Handler {
@@ -124,20 +125,20 @@ func withConnection(fn clientFunc) xli.Handler {
 }
 
 func goesRemote(ctx context.Context, c *xli.Command) bool {
-	if inheritedFlag(c, "endpoint") != "" {
-		return true
+	root := stateFrom(ctx)
+	cfg, cfgErr := settings.Load(root)
+	if endpoint := inheritedFlag(c, "endpoint"); endpoint != "" {
+		// Naming this machine is not going anywhere.
+		e, err := selectedEndpoint(cfg, root, endpoint)
+		return err != nil || e.Scheme != "local"
 	}
-	if c.Args.Get("SESSION") != nil {
-		if source, _ := multiclient.Split(arg.MustGet[string](c, "SESSION")); source != "" {
+	project, session := connectionNames(c)
+	for _, name := range []string{project, session} {
+		if source, _ := multiclient.Split(name); source != "" {
 			return true
 		}
 	}
-	root := stateFrom(ctx)
-	if hasLocalInstallation(root) {
-		return false
-	}
-	cfg, err := settings.Load(root)
-	return err == nil && cfg.Connections != nil
+	return !hasLocalInstallation(root) && cfgErr == nil && cfg.Connections != nil
 }
 
 func commandPath(c *xli.Command) string {
