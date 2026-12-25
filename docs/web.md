@@ -866,6 +866,10 @@ The browser token therefore authorizes conversation reads and available actions
 across the connected Manager's projects. Do not distribute it to untrusted users.
 It cannot change the Docker engine's settings or the default devcontainer, which
 [are the host's](security.md#what-a-browser-or-an-access-token-cannot-set).
+Nor can it trust a project's configuration that asks for the host: the start is
+refused with what is asked, and somebody trusts it in the browser, where starting
+the project shows [the same list](security.md#what-the-trust-check-sees), or with
+`cxz up` on the node's host.
 
 With an [`identity`](#several-people-on-one-gateway) a session belongs to a user:
 

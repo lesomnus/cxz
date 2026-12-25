@@ -234,6 +234,13 @@ containers; cxz's volumes; `cxz.*` labels; `restartPolicy` and
 `shareProcessNamespace`. The runtime starts as root and drops to the project's
 user itself, so leave `runAsUser` and `runAsNonRoot` alone.
 
+An inline `pod_template` comes with the project, so one that reaches the node or
+the namespace -- `hostPath`, `hostNetwork`, `privileged`, capabilities, a Secret,
+another claim, a service account -- is started only after somebody has trusted it,
+as for a [devcontainer](security.md#what-the-trust-check-sees). `PodTemplate`
+resources are the cluster's and are not asked about. This does not replace the
+namespace's Pod Security level.
+
 Templates are read when a project's pod is created: a change applies on the
 project's next start, and a missing one fails it. The manager reads
 PodTemplates (its Role allows `get` and `list`); who writes them is the
