@@ -2006,6 +2006,9 @@ type HistoryPolicy struct {
 	xxx_hidden_RawMib      int32                  `protobuf:"varint,3,opt,name=raw_mib,json=rawMib"`
 	xxx_hidden_WindowMib   int32                  `protobuf:"varint,4,opt,name=window_mib,json=windowMib"`
 	xxx_hidden_WindowTurns int32                  `protobuf:"varint,5,opt,name=window_turns,json=windowTurns"`
+	xxx_hidden_Records     *RecordCategories      `protobuf:"bytes,6,opt,name=records"`
+	xxx_hidden_Effective   *[]*RecordCategory     `protobuf:"bytes,7,rep,name=effective"`
+	xxx_hidden_Targets     *[]*RetentionTarget    `protobuf:"bytes,8,rep,name=targets"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -2072,29 +2075,66 @@ func (x *HistoryPolicy) GetWindowTurns() int32 {
 	return 0
 }
 
+func (x *HistoryPolicy) GetRecords() *RecordCategories {
+	if x != nil {
+		return x.xxx_hidden_Records
+	}
+	return nil
+}
+
+func (x *HistoryPolicy) GetEffective() []*RecordCategory {
+	if x != nil {
+		if x.xxx_hidden_Effective != nil {
+			return *x.xxx_hidden_Effective
+		}
+	}
+	return nil
+}
+
+func (x *HistoryPolicy) GetTargets() []*RetentionTarget {
+	if x != nil {
+		if x.xxx_hidden_Targets != nil {
+			return *x.xxx_hidden_Targets
+		}
+	}
+	return nil
+}
+
 func (x *HistoryPolicy) SetDisabled(v bool) {
 	x.xxx_hidden_Disabled = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
 }
 
 func (x *HistoryPolicy) SetMaxMib(v int32) {
 	x.xxx_hidden_MaxMib = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
 }
 
 func (x *HistoryPolicy) SetRawMib(v int32) {
 	x.xxx_hidden_RawMib = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
 }
 
 func (x *HistoryPolicy) SetWindowMib(v int32) {
 	x.xxx_hidden_WindowMib = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
 }
 
 func (x *HistoryPolicy) SetWindowTurns(v int32) {
 	x.xxx_hidden_WindowTurns = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 5)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+}
+
+func (x *HistoryPolicy) SetRecords(v *RecordCategories) {
+	x.xxx_hidden_Records = v
+}
+
+func (x *HistoryPolicy) SetEffective(v []*RecordCategory) {
+	x.xxx_hidden_Effective = &v
+}
+
+func (x *HistoryPolicy) SetTargets(v []*RetentionTarget) {
+	x.xxx_hidden_Targets = &v
 }
 
 func (x *HistoryPolicy) HasDisabled() bool {
@@ -2132,6 +2172,13 @@ func (x *HistoryPolicy) HasWindowTurns() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
 }
 
+func (x *HistoryPolicy) HasRecords() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Records != nil
+}
+
 func (x *HistoryPolicy) ClearDisabled() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Disabled = false
@@ -2157,6 +2204,10 @@ func (x *HistoryPolicy) ClearWindowTurns() {
 	x.xxx_hidden_WindowTurns = 0
 }
 
+func (x *HistoryPolicy) ClearRecords() {
+	x.xxx_hidden_Records = nil
+}
+
 type HistoryPolicy_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -2165,6 +2216,14 @@ type HistoryPolicy_builder struct {
 	RawMib      *int32
 	WindowMib   *int32
 	WindowTurns *int32
+	// What was set per category. A save without it leaves what is stored, so that
+	// a client which does not know of it does not take it away; one with it is
+	// answered with targets instead of an error when a project could not take it.
+	Records *RecordCategories
+	// Answered only: every category with the limits in force.
+	Effective []*RecordCategory
+	// Answered only, by a save.
+	Targets []*RetentionTarget
 }
 
 func (b0 HistoryPolicy_builder) Build() *HistoryPolicy {
@@ -2172,24 +2231,473 @@ func (b0 HistoryPolicy_builder) Build() *HistoryPolicy {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Disabled != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
 		x.xxx_hidden_Disabled = *b.Disabled
 	}
 	if b.MaxMib != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
 		x.xxx_hidden_MaxMib = *b.MaxMib
 	}
 	if b.RawMib != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
 		x.xxx_hidden_RawMib = *b.RawMib
 	}
 	if b.WindowMib != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
 		x.xxx_hidden_WindowMib = *b.WindowMib
 	}
 	if b.WindowTurns != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 5)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
 		x.xxx_hidden_WindowTurns = *b.WindowTurns
+	}
+	x.xxx_hidden_Records = b.Records
+	x.xxx_hidden_Effective = &b.Effective
+	x.xxx_hidden_Targets = &b.Targets
+	return m0
+}
+
+// RecordCategory is what one category of a session's records is given. The
+// categories and their limits are in docs/history.md. An absent limit is unset
+// and takes the default; zero is no limit.
+type RecordCategory struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Category    *string                `protobuf:"bytes,1,opt,name=category"`
+	xxx_hidden_Storage     *string                `protobuf:"bytes,2,opt,name=storage"`
+	xxx_hidden_Keep        *string                `protobuf:"bytes,3,opt,name=keep"`
+	xxx_hidden_Mib         int32                  `protobuf:"varint,4,opt,name=mib"`
+	xxx_hidden_Events      int32                  `protobuf:"varint,5,opt,name=events"`
+	xxx_hidden_Keys        int32                  `protobuf:"varint,6,opt,name=keys"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RecordCategory) Reset() {
+	*x = RecordCategory{}
+	mi := &file_cxz_installation_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordCategory) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordCategory) ProtoMessage() {}
+
+func (x *RecordCategory) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RecordCategory) GetCategory() string {
+	if x != nil {
+		if x.xxx_hidden_Category != nil {
+			return *x.xxx_hidden_Category
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RecordCategory) GetStorage() string {
+	if x != nil {
+		if x.xxx_hidden_Storage != nil {
+			return *x.xxx_hidden_Storage
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RecordCategory) GetKeep() string {
+	if x != nil {
+		if x.xxx_hidden_Keep != nil {
+			return *x.xxx_hidden_Keep
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RecordCategory) GetMib() int32 {
+	if x != nil {
+		return x.xxx_hidden_Mib
+	}
+	return 0
+}
+
+func (x *RecordCategory) GetEvents() int32 {
+	if x != nil {
+		return x.xxx_hidden_Events
+	}
+	return 0
+}
+
+func (x *RecordCategory) GetKeys() int32 {
+	if x != nil {
+		return x.xxx_hidden_Keys
+	}
+	return 0
+}
+
+func (x *RecordCategory) SetCategory(v string) {
+	x.xxx_hidden_Category = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+}
+
+func (x *RecordCategory) SetStorage(v string) {
+	x.xxx_hidden_Storage = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
+}
+
+func (x *RecordCategory) SetKeep(v string) {
+	x.xxx_hidden_Keep = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
+}
+
+func (x *RecordCategory) SetMib(v int32) {
+	x.xxx_hidden_Mib = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+}
+
+func (x *RecordCategory) SetEvents(v int32) {
+	x.xxx_hidden_Events = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 6)
+}
+
+func (x *RecordCategory) SetKeys(v int32) {
+	x.xxx_hidden_Keys = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 6)
+}
+
+func (x *RecordCategory) HasCategory() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RecordCategory) HasStorage() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *RecordCategory) HasKeep() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *RecordCategory) HasMib() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *RecordCategory) HasEvents() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *RecordCategory) HasKeys() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *RecordCategory) ClearCategory() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Category = nil
+}
+
+func (x *RecordCategory) ClearStorage() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Storage = nil
+}
+
+func (x *RecordCategory) ClearKeep() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Keep = nil
+}
+
+func (x *RecordCategory) ClearMib() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Mib = 0
+}
+
+func (x *RecordCategory) ClearEvents() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_Events = 0
+}
+
+func (x *RecordCategory) ClearKeys() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_Keys = 0
+}
+
+type RecordCategory_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Category *string
+	// disk, or off. Empty is unset.
+	Storage *string
+	// history, or latest. Empty is unset.
+	Keep   *string
+	Mib    *int32
+	Events *int32
+	Keys   *int32
+}
+
+func (b0 RecordCategory_builder) Build() *RecordCategory {
+	m0 := &RecordCategory{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Category != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		x.xxx_hidden_Category = b.Category
+	}
+	if b.Storage != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
+		x.xxx_hidden_Storage = b.Storage
+	}
+	if b.Keep != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
+		x.xxx_hidden_Keep = b.Keep
+	}
+	if b.Mib != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
+		x.xxx_hidden_Mib = *b.Mib
+	}
+	if b.Events != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 6)
+		x.xxx_hidden_Events = *b.Events
+	}
+	if b.Keys != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 6)
+		x.xxx_hidden_Keys = *b.Keys
+	}
+	return m0
+}
+
+type RecordCategories struct {
+	state            protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Items *[]*RecordCategory     `protobuf:"bytes,1,rep,name=items"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *RecordCategories) Reset() {
+	*x = RecordCategories{}
+	mi := &file_cxz_installation_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordCategories) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordCategories) ProtoMessage() {}
+
+func (x *RecordCategories) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RecordCategories) GetItems() []*RecordCategory {
+	if x != nil {
+		if x.xxx_hidden_Items != nil {
+			return *x.xxx_hidden_Items
+		}
+	}
+	return nil
+}
+
+func (x *RecordCategories) SetItems(v []*RecordCategory) {
+	x.xxx_hidden_Items = &v
+}
+
+type RecordCategories_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Items []*RecordCategory
+}
+
+func (b0 RecordCategories_builder) Build() *RecordCategories {
+	m0 := &RecordCategories{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Items = &b.Items
+	return m0
+}
+
+// RetentionTarget is what became of a save in one project.
+type RetentionTarget struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Project     *string                `protobuf:"bytes,1,opt,name=project"`
+	xxx_hidden_State       *string                `protobuf:"bytes,2,opt,name=state"`
+	xxx_hidden_Message     *string                `protobuf:"bytes,3,opt,name=message"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RetentionTarget) Reset() {
+	*x = RetentionTarget{}
+	mi := &file_cxz_installation_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetentionTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetentionTarget) ProtoMessage() {}
+
+func (x *RetentionTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RetentionTarget) GetProject() string {
+	if x != nil {
+		if x.xxx_hidden_Project != nil {
+			return *x.xxx_hidden_Project
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RetentionTarget) GetState() string {
+	if x != nil {
+		if x.xxx_hidden_State != nil {
+			return *x.xxx_hidden_State
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RetentionTarget) GetMessage() string {
+	if x != nil {
+		if x.xxx_hidden_Message != nil {
+			return *x.xxx_hidden_Message
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RetentionTarget) SetProject(v string) {
+	x.xxx_hidden_Project = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *RetentionTarget) SetState(v string) {
+	x.xxx_hidden_State = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *RetentionTarget) SetMessage(v string) {
+	x.xxx_hidden_Message = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *RetentionTarget) HasProject() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RetentionTarget) HasState() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *RetentionTarget) HasMessage() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *RetentionTarget) ClearProject() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Project = nil
+}
+
+func (x *RetentionTarget) ClearState() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_State = nil
+}
+
+func (x *RetentionTarget) ClearMessage() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Message = nil
+}
+
+type RetentionTarget_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Project *string
+	// applied: its sessions take it at their next check. pending: it is not
+	// running and takes it when it starts. outdated: its runtime is older than
+	// categories and keeps to the limits it knows. failed: see message.
+	State   *string
+	Message *string
+}
+
+func (b0 RetentionTarget_builder) Build() *RetentionTarget {
+	m0 := &RetentionTarget{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Project != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Project = b.Project
+	}
+	if b.State != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_State = b.State
+	}
+	if b.Message != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Message = b.Message
 	}
 	return m0
 }
@@ -2209,7 +2717,7 @@ type EngineSpec struct {
 
 func (x *EngineSpec) Reset() {
 	*x = EngineSpec{}
-	mi := &file_cxz_installation_proto_msgTypes[18]
+	mi := &file_cxz_installation_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2221,7 +2729,7 @@ func (x *EngineSpec) String() string {
 func (*EngineSpec) ProtoMessage() {}
 
 func (x *EngineSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[18]
+	mi := &file_cxz_installation_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2347,7 +2855,7 @@ type EngineRequest struct {
 
 func (x *EngineRequest) Reset() {
 	*x = EngineRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[19]
+	mi := &file_cxz_installation_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2359,7 +2867,7 @@ func (x *EngineRequest) String() string {
 func (*EngineRequest) ProtoMessage() {}
 
 func (x *EngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[19]
+	mi := &file_cxz_installation_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2394,7 +2902,7 @@ type SaveEngineRequest struct {
 
 func (x *SaveEngineRequest) Reset() {
 	*x = SaveEngineRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[20]
+	mi := &file_cxz_installation_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2406,7 +2914,7 @@ func (x *SaveEngineRequest) String() string {
 func (*SaveEngineRequest) ProtoMessage() {}
 
 func (x *SaveEngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[20]
+	mi := &file_cxz_installation_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2462,7 +2970,7 @@ type StartEngineRequest struct {
 
 func (x *StartEngineRequest) Reset() {
 	*x = StartEngineRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[21]
+	mi := &file_cxz_installation_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2474,7 +2982,7 @@ func (x *StartEngineRequest) String() string {
 func (*StartEngineRequest) ProtoMessage() {}
 
 func (x *StartEngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[21]
+	mi := &file_cxz_installation_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2534,7 +3042,7 @@ type EngineReply struct {
 
 func (x *EngineReply) Reset() {
 	*x = EngineReply{}
-	mi := &file_cxz_installation_proto_msgTypes[22]
+	mi := &file_cxz_installation_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2546,7 +3054,7 @@ func (x *EngineReply) String() string {
 func (*EngineReply) ProtoMessage() {}
 
 func (x *EngineReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[22]
+	mi := &file_cxz_installation_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2622,7 +3130,7 @@ type EngineInfo struct {
 
 func (x *EngineInfo) Reset() {
 	*x = EngineInfo{}
-	mi := &file_cxz_installation_proto_msgTypes[23]
+	mi := &file_cxz_installation_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2634,7 +3142,7 @@ func (x *EngineInfo) String() string {
 func (*EngineInfo) ProtoMessage() {}
 
 func (x *EngineInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[23]
+	mi := &file_cxz_installation_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2964,7 +3472,7 @@ type InstallationVersion struct {
 
 func (x *InstallationVersion) Reset() {
 	*x = InstallationVersion{}
-	mi := &file_cxz_installation_proto_msgTypes[24]
+	mi := &file_cxz_installation_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2976,7 +3484,7 @@ func (x *InstallationVersion) String() string {
 func (*InstallationVersion) ProtoMessage() {}
 
 func (x *InstallationVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[24]
+	mi := &file_cxz_installation_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3206,7 +3714,7 @@ type DiagnosticsRequest struct {
 
 func (x *DiagnosticsRequest) Reset() {
 	*x = DiagnosticsRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[25]
+	mi := &file_cxz_installation_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3218,7 +3726,7 @@ func (x *DiagnosticsRequest) String() string {
 func (*DiagnosticsRequest) ProtoMessage() {}
 
 func (x *DiagnosticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[25]
+	mi := &file_cxz_installation_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3369,7 +3877,7 @@ type CaptureRequest struct {
 
 func (x *CaptureRequest) Reset() {
 	*x = CaptureRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[26]
+	mi := &file_cxz_installation_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3381,7 +3889,7 @@ func (x *CaptureRequest) String() string {
 func (*CaptureRequest) ProtoMessage() {}
 
 func (x *CaptureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[26]
+	mi := &file_cxz_installation_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3451,7 +3959,7 @@ type RpcRecord struct {
 
 func (x *RpcRecord) Reset() {
 	*x = RpcRecord{}
-	mi := &file_cxz_installation_proto_msgTypes[27]
+	mi := &file_cxz_installation_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3463,7 +3971,7 @@ func (x *RpcRecord) String() string {
 func (*RpcRecord) ProtoMessage() {}
 
 func (x *RpcRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[27]
+	mi := &file_cxz_installation_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3712,7 +4220,7 @@ type RpcStat struct {
 
 func (x *RpcStat) Reset() {
 	*x = RpcStat{}
-	mi := &file_cxz_installation_proto_msgTypes[28]
+	mi := &file_cxz_installation_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3724,7 +4232,7 @@ func (x *RpcStat) String() string {
 func (*RpcStat) ProtoMessage() {}
 
 func (x *RpcStat) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[28]
+	mi := &file_cxz_installation_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3969,7 +4477,7 @@ type DiagnosticsReply struct {
 
 func (x *DiagnosticsReply) Reset() {
 	*x = DiagnosticsReply{}
-	mi := &file_cxz_installation_proto_msgTypes[29]
+	mi := &file_cxz_installation_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3981,7 +4489,7 @@ func (x *DiagnosticsReply) String() string {
 func (*DiagnosticsReply) ProtoMessage() {}
 
 func (x *DiagnosticsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[29]
+	mi := &file_cxz_installation_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4149,14 +4657,30 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x14\n" +
 	"\x05owner\x18\x04 \x01(\tR\x05owner\x12\x18\n" +
 	"\aaccount\x18\x05 \x01(\tR\aaccount\"\x12\n" +
-	"\x10RetentionRequest\"\x9f\x01\n" +
+	"\x10RetentionRequest\"\xb3\x02\n" +
 	"\rHistoryPolicy\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12\x17\n" +
 	"\amax_mib\x18\x02 \x01(\x05R\x06maxMib\x12\x17\n" +
 	"\araw_mib\x18\x03 \x01(\x05R\x06rawMib\x12\x1d\n" +
 	"\n" +
 	"window_mib\x18\x04 \x01(\x05R\twindowMib\x12!\n" +
-	"\fwindow_turns\x18\x05 \x01(\x05R\vwindowTurns\"c\n" +
+	"\fwindow_turns\x18\x05 \x01(\x05R\vwindowTurns\x12/\n" +
+	"\arecords\x18\x06 \x01(\v2\x15.cxz.RecordCategoriesR\arecords\x121\n" +
+	"\teffective\x18\a \x03(\v2\x13.cxz.RecordCategoryR\teffective\x12.\n" +
+	"\atargets\x18\b \x03(\v2\x14.cxz.RetentionTargetR\atargets\"\x98\x01\n" +
+	"\x0eRecordCategory\x12\x1a\n" +
+	"\bcategory\x18\x01 \x01(\tR\bcategory\x12\x18\n" +
+	"\astorage\x18\x02 \x01(\tR\astorage\x12\x12\n" +
+	"\x04keep\x18\x03 \x01(\tR\x04keep\x12\x10\n" +
+	"\x03mib\x18\x04 \x01(\x05R\x03mib\x12\x16\n" +
+	"\x06events\x18\x05 \x01(\x05R\x06events\x12\x12\n" +
+	"\x04keys\x18\x06 \x01(\x05R\x04keys\"=\n" +
+	"\x10RecordCategories\x12)\n" +
+	"\x05items\x18\x01 \x03(\v2\x13.cxz.RecordCategoryR\x05items\"[\n" +
+	"\x0fRetentionTarget\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"c\n" +
 	"\n" +
 	"EngineSpec\x12#\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x0f.cxz.EngineModeR\x04mode\x12\x14\n" +
@@ -4255,7 +4779,7 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\x11ForeignContainers\x12\x1d.cxz.ForeignContainersRequest\x1a\x1b.cxz.ForeignContainersReplyB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
 var file_cxz_installation_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_cxz_installation_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_cxz_installation_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_cxz_installation_proto_goTypes = []any{
 	(AuxKind)(0),                      // 0: cxz.AuxKind
 	(EngineMode)(0),                   // 1: cxz.EngineMode
@@ -4277,80 +4801,87 @@ var file_cxz_installation_proto_goTypes = []any{
 	(*AgentProfiles)(nil),             // 17: cxz.AgentProfiles
 	(*RetentionRequest)(nil),          // 18: cxz.RetentionRequest
 	(*HistoryPolicy)(nil),             // 19: cxz.HistoryPolicy
-	(*EngineSpec)(nil),                // 20: cxz.EngineSpec
-	(*EngineRequest)(nil),             // 21: cxz.EngineRequest
-	(*SaveEngineRequest)(nil),         // 22: cxz.SaveEngineRequest
-	(*StartEngineRequest)(nil),        // 23: cxz.StartEngineRequest
-	(*EngineReply)(nil),               // 24: cxz.EngineReply
-	(*EngineInfo)(nil),                // 25: cxz.EngineInfo
-	(*InstallationVersion)(nil),       // 26: cxz.InstallationVersion
-	(*DiagnosticsRequest)(nil),        // 27: cxz.DiagnosticsRequest
-	(*CaptureRequest)(nil),            // 28: cxz.CaptureRequest
-	(*RpcRecord)(nil),                 // 29: cxz.RpcRecord
-	(*RpcStat)(nil),                   // 30: cxz.RpcStat
-	(*DiagnosticsReply)(nil),          // 31: cxz.DiagnosticsReply
-	(*timestamppb.Timestamp)(nil),     // 32: google.protobuf.Timestamp
+	(*RecordCategory)(nil),            // 20: cxz.RecordCategory
+	(*RecordCategories)(nil),          // 21: cxz.RecordCategories
+	(*RetentionTarget)(nil),           // 22: cxz.RetentionTarget
+	(*EngineSpec)(nil),                // 23: cxz.EngineSpec
+	(*EngineRequest)(nil),             // 24: cxz.EngineRequest
+	(*SaveEngineRequest)(nil),         // 25: cxz.SaveEngineRequest
+	(*StartEngineRequest)(nil),        // 26: cxz.StartEngineRequest
+	(*EngineReply)(nil),               // 27: cxz.EngineReply
+	(*EngineInfo)(nil),                // 28: cxz.EngineInfo
+	(*InstallationVersion)(nil),       // 29: cxz.InstallationVersion
+	(*DiagnosticsRequest)(nil),        // 30: cxz.DiagnosticsRequest
+	(*CaptureRequest)(nil),            // 31: cxz.CaptureRequest
+	(*RpcRecord)(nil),                 // 32: cxz.RpcRecord
+	(*RpcStat)(nil),                   // 33: cxz.RpcStat
+	(*DiagnosticsReply)(nil),          // 34: cxz.DiagnosticsReply
+	(*timestamppb.Timestamp)(nil),     // 35: google.protobuf.Timestamp
 }
 var file_cxz_installation_proto_depIdxs = []int32{
 	19, // 0: cxz.SaveRetentionRequest.retention:type_name -> cxz.HistoryPolicy
 	5,  // 1: cxz.ForeignContainersReply.items:type_name -> cxz.ForeignContainer
 	12, // 2: cxz.RenderDevcontainerReply.files:type_name -> cxz.RenderedFile
 	0,  // 3: cxz.AgentProfile.kind:type_name -> cxz.AuxKind
-	32, // 4: cxz.AgentProfile.since:type_name -> google.protobuf.Timestamp
+	35, // 4: cxz.AgentProfile.since:type_name -> google.protobuf.Timestamp
 	14, // 5: cxz.SaveAgentsRequest.profiles:type_name -> cxz.AgentProfile
 	14, // 6: cxz.AgentProfiles.profiles:type_name -> cxz.AgentProfile
-	1,  // 7: cxz.EngineSpec.mode:type_name -> cxz.EngineMode
-	20, // 8: cxz.SaveEngineRequest.spec:type_name -> cxz.EngineSpec
-	20, // 9: cxz.StartEngineRequest.spec:type_name -> cxz.EngineSpec
-	1,  // 10: cxz.EngineInfo.mode:type_name -> cxz.EngineMode
-	32, // 11: cxz.DiagnosticsRequest.since:type_name -> google.protobuf.Timestamp
-	32, // 12: cxz.RpcRecord.at:type_name -> google.protobuf.Timestamp
-	30, // 13: cxz.DiagnosticsReply.stats:type_name -> cxz.RpcStat
-	29, // 14: cxz.DiagnosticsReply.records:type_name -> cxz.RpcRecord
-	32, // 15: cxz.DiagnosticsReply.capturing_until:type_name -> google.protobuf.Timestamp
-	22, // 16: cxz.InstallationService.SaveEngine:input_type -> cxz.SaveEngineRequest
-	23, // 17: cxz.InstallationService.StartEngine:input_type -> cxz.StartEngineRequest
-	21, // 18: cxz.InstallationService.StopEngine:input_type -> cxz.EngineRequest
-	21, // 19: cxz.InstallationService.PruneEngine:input_type -> cxz.EngineRequest
-	21, // 20: cxz.InstallationService.EngineStatus:input_type -> cxz.EngineRequest
-	21, // 21: cxz.InstallationService.Engine:input_type -> cxz.EngineRequest
-	21, // 22: cxz.InstallationService.Version:input_type -> cxz.EngineRequest
-	18, // 23: cxz.InstallationService.Retention:input_type -> cxz.RetentionRequest
-	2,  // 24: cxz.InstallationService.SaveRetention:input_type -> cxz.SaveRetentionRequest
-	15, // 25: cxz.InstallationService.Agents:input_type -> cxz.AgentsRequest
-	16, // 26: cxz.InstallationService.SaveAgents:input_type -> cxz.SaveAgentsRequest
-	9,  // 27: cxz.InstallationService.SaveDevcontainer:input_type -> cxz.SaveDevcontainerRequest
-	6,  // 28: cxz.InstallationService.SaveSharedFiles:input_type -> cxz.SaveSharedFilesRequest
-	7,  // 29: cxz.InstallationService.SaveSkills:input_type -> cxz.SaveSkillsRequest
-	8,  // 30: cxz.InstallationService.SaveMcpServers:input_type -> cxz.SaveMcpServersRequest
-	11, // 31: cxz.InstallationService.RenderDevcontainer:input_type -> cxz.RenderDevcontainerRequest
-	27, // 32: cxz.InstallationService.Diagnostics:input_type -> cxz.DiagnosticsRequest
-	28, // 33: cxz.InstallationService.Capture:input_type -> cxz.CaptureRequest
-	3,  // 34: cxz.InstallationService.ForeignContainers:input_type -> cxz.ForeignContainersRequest
-	24, // 35: cxz.InstallationService.SaveEngine:output_type -> cxz.EngineReply
-	24, // 36: cxz.InstallationService.StartEngine:output_type -> cxz.EngineReply
-	24, // 37: cxz.InstallationService.StopEngine:output_type -> cxz.EngineReply
-	24, // 38: cxz.InstallationService.PruneEngine:output_type -> cxz.EngineReply
-	24, // 39: cxz.InstallationService.EngineStatus:output_type -> cxz.EngineReply
-	25, // 40: cxz.InstallationService.Engine:output_type -> cxz.EngineInfo
-	26, // 41: cxz.InstallationService.Version:output_type -> cxz.InstallationVersion
-	19, // 42: cxz.InstallationService.Retention:output_type -> cxz.HistoryPolicy
-	19, // 43: cxz.InstallationService.SaveRetention:output_type -> cxz.HistoryPolicy
-	17, // 44: cxz.InstallationService.Agents:output_type -> cxz.AgentProfiles
-	17, // 45: cxz.InstallationService.SaveAgents:output_type -> cxz.AgentProfiles
-	10, // 46: cxz.InstallationService.SaveDevcontainer:output_type -> cxz.InstallationReceipt
-	10, // 47: cxz.InstallationService.SaveSharedFiles:output_type -> cxz.InstallationReceipt
-	10, // 48: cxz.InstallationService.SaveSkills:output_type -> cxz.InstallationReceipt
-	10, // 49: cxz.InstallationService.SaveMcpServers:output_type -> cxz.InstallationReceipt
-	13, // 50: cxz.InstallationService.RenderDevcontainer:output_type -> cxz.RenderDevcontainerReply
-	31, // 51: cxz.InstallationService.Diagnostics:output_type -> cxz.DiagnosticsReply
-	31, // 52: cxz.InstallationService.Capture:output_type -> cxz.DiagnosticsReply
-	4,  // 53: cxz.InstallationService.ForeignContainers:output_type -> cxz.ForeignContainersReply
-	35, // [35:54] is the sub-list for method output_type
-	16, // [16:35] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	21, // 7: cxz.HistoryPolicy.records:type_name -> cxz.RecordCategories
+	20, // 8: cxz.HistoryPolicy.effective:type_name -> cxz.RecordCategory
+	22, // 9: cxz.HistoryPolicy.targets:type_name -> cxz.RetentionTarget
+	20, // 10: cxz.RecordCategories.items:type_name -> cxz.RecordCategory
+	1,  // 11: cxz.EngineSpec.mode:type_name -> cxz.EngineMode
+	23, // 12: cxz.SaveEngineRequest.spec:type_name -> cxz.EngineSpec
+	23, // 13: cxz.StartEngineRequest.spec:type_name -> cxz.EngineSpec
+	1,  // 14: cxz.EngineInfo.mode:type_name -> cxz.EngineMode
+	35, // 15: cxz.DiagnosticsRequest.since:type_name -> google.protobuf.Timestamp
+	35, // 16: cxz.RpcRecord.at:type_name -> google.protobuf.Timestamp
+	33, // 17: cxz.DiagnosticsReply.stats:type_name -> cxz.RpcStat
+	32, // 18: cxz.DiagnosticsReply.records:type_name -> cxz.RpcRecord
+	35, // 19: cxz.DiagnosticsReply.capturing_until:type_name -> google.protobuf.Timestamp
+	25, // 20: cxz.InstallationService.SaveEngine:input_type -> cxz.SaveEngineRequest
+	26, // 21: cxz.InstallationService.StartEngine:input_type -> cxz.StartEngineRequest
+	24, // 22: cxz.InstallationService.StopEngine:input_type -> cxz.EngineRequest
+	24, // 23: cxz.InstallationService.PruneEngine:input_type -> cxz.EngineRequest
+	24, // 24: cxz.InstallationService.EngineStatus:input_type -> cxz.EngineRequest
+	24, // 25: cxz.InstallationService.Engine:input_type -> cxz.EngineRequest
+	24, // 26: cxz.InstallationService.Version:input_type -> cxz.EngineRequest
+	18, // 27: cxz.InstallationService.Retention:input_type -> cxz.RetentionRequest
+	2,  // 28: cxz.InstallationService.SaveRetention:input_type -> cxz.SaveRetentionRequest
+	15, // 29: cxz.InstallationService.Agents:input_type -> cxz.AgentsRequest
+	16, // 30: cxz.InstallationService.SaveAgents:input_type -> cxz.SaveAgentsRequest
+	9,  // 31: cxz.InstallationService.SaveDevcontainer:input_type -> cxz.SaveDevcontainerRequest
+	6,  // 32: cxz.InstallationService.SaveSharedFiles:input_type -> cxz.SaveSharedFilesRequest
+	7,  // 33: cxz.InstallationService.SaveSkills:input_type -> cxz.SaveSkillsRequest
+	8,  // 34: cxz.InstallationService.SaveMcpServers:input_type -> cxz.SaveMcpServersRequest
+	11, // 35: cxz.InstallationService.RenderDevcontainer:input_type -> cxz.RenderDevcontainerRequest
+	30, // 36: cxz.InstallationService.Diagnostics:input_type -> cxz.DiagnosticsRequest
+	31, // 37: cxz.InstallationService.Capture:input_type -> cxz.CaptureRequest
+	3,  // 38: cxz.InstallationService.ForeignContainers:input_type -> cxz.ForeignContainersRequest
+	27, // 39: cxz.InstallationService.SaveEngine:output_type -> cxz.EngineReply
+	27, // 40: cxz.InstallationService.StartEngine:output_type -> cxz.EngineReply
+	27, // 41: cxz.InstallationService.StopEngine:output_type -> cxz.EngineReply
+	27, // 42: cxz.InstallationService.PruneEngine:output_type -> cxz.EngineReply
+	27, // 43: cxz.InstallationService.EngineStatus:output_type -> cxz.EngineReply
+	28, // 44: cxz.InstallationService.Engine:output_type -> cxz.EngineInfo
+	29, // 45: cxz.InstallationService.Version:output_type -> cxz.InstallationVersion
+	19, // 46: cxz.InstallationService.Retention:output_type -> cxz.HistoryPolicy
+	19, // 47: cxz.InstallationService.SaveRetention:output_type -> cxz.HistoryPolicy
+	17, // 48: cxz.InstallationService.Agents:output_type -> cxz.AgentProfiles
+	17, // 49: cxz.InstallationService.SaveAgents:output_type -> cxz.AgentProfiles
+	10, // 50: cxz.InstallationService.SaveDevcontainer:output_type -> cxz.InstallationReceipt
+	10, // 51: cxz.InstallationService.SaveSharedFiles:output_type -> cxz.InstallationReceipt
+	10, // 52: cxz.InstallationService.SaveSkills:output_type -> cxz.InstallationReceipt
+	10, // 53: cxz.InstallationService.SaveMcpServers:output_type -> cxz.InstallationReceipt
+	13, // 54: cxz.InstallationService.RenderDevcontainer:output_type -> cxz.RenderDevcontainerReply
+	34, // 55: cxz.InstallationService.Diagnostics:output_type -> cxz.DiagnosticsReply
+	34, // 56: cxz.InstallationService.Capture:output_type -> cxz.DiagnosticsReply
+	4,  // 57: cxz.InstallationService.ForeignContainers:output_type -> cxz.ForeignContainersReply
+	39, // [39:58] is the sub-list for method output_type
+	20, // [20:39] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_cxz_installation_proto_init() }
@@ -4364,7 +4895,7 @@ func file_cxz_installation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_installation_proto_rawDesc), len(file_cxz_installation_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   30,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

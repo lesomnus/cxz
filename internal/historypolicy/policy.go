@@ -52,6 +52,21 @@ func (p Policy) Records() RecordPolicy {
 	return out
 }
 
+// Effective is every category with the limits in force, in their order.
+func (p Policy) Effective() []CategoryValue {
+	records := p.Records().InForce()
+	out := make([]CategoryValue, 0, len(Categories))
+	for _, c := range Categories {
+		out = append(out, CategoryValue{c, records.Categories[c]})
+	}
+	return out
+}
+
+type CategoryValue struct {
+	Category Category
+	CategoryPolicy
+}
+
 // RawLimit is the telemetry budget in bytes, or zero for no bound. Disabling
 // retention disables this with it: one switch turns off removal, not two.
 func (p Policy) RawLimit() int64 {

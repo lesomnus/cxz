@@ -43,3 +43,34 @@ func TestHistoryPolicyRoundTripKeepsUnsetBudgets(t *testing.T) {
 		t.Fatal("a disabled policy kept a budget", disk, p.RawLimit())
 	}
 }
+
+// Categories are kept through a save by a client that has not heard of them, are
+// answered with every limit in force, and are refused when they cannot be done.
+func TestHistoryPolicyCategories(t *testing.T) {
+	s := &Server{root: t.TempDir()}
+	ctx := t.Context()
+	eight := int32(8)
+	set := &api.HistoryPolicy{Records: &api.RecordCategories{Items: []*api.RecordCategory{{Category: "work_detail", Mib: &eight}}}}
+	if _, err := s.SetHistoryPolicy(ctx, set); err != nil {
+		t.Fatal(err)
+	}
+	out, err := s.SetHistoryPolicy(ctx, &api.HistoryPolicy{RawMib: 5})
+	if err != nil || len(out.Records.GetItems()) != 1 {
+		t.Fatal(out, err)
+	}
+	in := map[string]int32{}
+	for _, c := range out.Effective {
+		in[c.Category] = c.GetMib()
+	}
+	if in["work_detail"] != 8 || in["provider_stream"] != 5 || in["conversation"] != 64 {
+		t.Fatal(in)
+	}
+	for _, bad := range []*api.RecordCategory{{Category: "conversation", Storage: "off"}, {Category: "work_detail", Storage: "memory"}, {Category: "nothing"}} {
+		if _, err := s.SetHistoryPolicy(ctx, &api.HistoryPolicy{Records: &api.RecordCategories{Items: []*api.RecordCategory{bad}}}); err == nil {
+			t.Error("accepted", bad)
+		}
+	}
+	if again, err := s.GetHistoryPolicy(ctx, &api.Empty{}); err != nil || len(again.Records.Items) != 1 {
+		t.Fatal("a refused save changed the policy", again, err)
+	}
+}

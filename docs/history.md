@@ -139,6 +139,24 @@ Where lines or whole records were removed, a `history_shed` record says which
 category, through which sequence, and how many records and bytes in total. The search
 index drops what a session no longer holds the next time it is caught up.
 
+The limits are set for the installation, not per project or session: in the TUI under
+Settings → What a session records, on the web under Settings → Session records. Both
+confirm a change first. A save goes to every running project at once and names each
+that did not take it: a stopped one takes it when it starts, and one whose runtime is
+from before these limits keeps to the two it knows until it is recreated. Where a
+person has no TUI, they are under `categories` in the installation's
+`history-policy.json`, which also takes what the settings do not show — the number of
+records (`events`) and of present values (`keys`):
+
+```json
+{ "categories": { "work_detail": { "mib": 64 }, "provider_reply": { "storage": "disk" } } }
+```
+
+A limit that is left out is the default and `0` is unlimited. Only `provider_stream`
+and `provider_reply` can be `"storage": "off"`; the present values can be
+`"keep": "history"`. Any other request is refused. An edit to the file reaches running
+projects at their next start or the next save.
+
 The older settings still work. `max_mib` (default 100) scales the limits above and
 never takes the conversation below 64 MiB; `raw_mib` (default 20) is the limit of
 `provider_stream`; turning removal off turns off every line of the table.
@@ -155,10 +173,9 @@ them as empty.
 What one frontend holds in memory is unrelated: 10 MiB or 200 turns by default in the
 TUI. Trimming it deletes nothing.
 
-`Ctrl+.` exposes all three. Server history choices are 25/50/100/250/500 MiB or
+`Ctrl+.` exposes it beside the overall history budget and the vendor stream's. Server history choices are 25/50/100/250/500 MiB or
 unlimited and vendor stream choices are 5/20/50/100/500 MiB, both with a
-confirmation, and both apply to running projects. The vendor stream has no "off":
-turning retention off is one switch, and a budget large enough keeps all of it.
+confirmation, and both apply to running projects.
 Client choices are 5/10/20/50 MiB and 100/200/500/1000 turns. `cxz edit` sets the
 client window directly:
 

@@ -8,6 +8,7 @@ import { Workspace } from "#src/app/workspace-shell.tsx";
 import { WorkspaceView } from "#src/app/workspace-view.tsx";
 import { mcpFixture } from "#src/storybook/mcp-fixture.ts";
 import { projectFixture } from "#src/storybook/project-fixture.ts";
+import { recordsFixture } from "#src/storybook/records-fixture.ts";
 import { skillFixture } from "#src/storybook/skill-fixture.ts";
 import {
   ProjectListResponseSchema,
@@ -60,7 +61,14 @@ function PreviewView() {
 function Preview({
   topic = "general",
 }: {
-  topic?: "general" | "editor" | "auxiliary" | "skill" | "mcp" | "connection";
+  topic?:
+    | "general"
+    | "editor"
+    | "auxiliary"
+    | "skill"
+    | "mcp"
+    | "record"
+    | "connection";
 }) {
   const [fixture] = useState(() => {
     const fixture = projectFixture(false, false, 0);
@@ -74,6 +82,7 @@ function Preview({
       }));
     skillFixture(c, projects[0]!);
     mcpFixture(c);
+    recordsFixture(c);
     const idle = (signal?: AbortSignal) =>
       new Promise<void>((resolve) => {
         if (signal?.aborted) resolve();
@@ -137,4 +146,5 @@ export const General: Story = {};
 export const Editor: Story = { args: { topic: "editor" } };
 export const Skills: Story = { args: { topic: "skill" } };
 export const McpServers: Story = { args: { topic: "mcp" } };
+export const SessionRecords: Story = { args: { topic: "record" } };
 export const Connections: Story = { args: { topic: "connection" } };

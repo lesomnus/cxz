@@ -498,6 +498,40 @@ message SessionEraseReply {
 message HistoryPolicy {
   bool disabled = 1; int32 max_mib = 2; int32 raw_mib = 3;
   int32 window_mib = 4; int32 window_turns = 5;
+  // What was set per category. A save without it leaves what is stored, so that
+  // a client which does not know of it does not take it away; one with it is
+  // answered with targets instead of an error when a project could not take it.
+  RecordCategories records = 6;
+  // Answered only: every category with the limits in force.
+  repeated RecordCategory effective = 7;
+  // Answered only, by a save.
+  repeated RetentionTarget targets = 8;
+}
+
+// RecordCategory is what one category of a session's records is given. The
+// categories and their limits are in docs/history.md. An absent limit is unset
+// and takes the default; zero is no limit.
+message RecordCategory {
+  string category = 1;
+  // disk, or off. Empty is unset.
+  string storage = 2;
+  // history, or latest. Empty is unset.
+  string keep = 3;
+  optional int32 mib = 4;
+  optional int32 events = 5;
+  optional int32 keys = 6;
+}
+
+message RecordCategories { repeated RecordCategory items = 1; }
+
+// RetentionTarget is what became of a save in one project.
+message RetentionTarget {
+  string project = 1;
+  // applied: its sessions take it at their next check. pending: it is not
+  // running and takes it when it starts. outdated: its runtime is older than
+  // categories and keeps to the limits it knows. failed: see message.
+  string state = 2;
+  string message = 3;
 }
 message HistoryFloorReply { uint64 through = 1; }
 
