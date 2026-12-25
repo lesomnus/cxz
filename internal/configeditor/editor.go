@@ -60,12 +60,17 @@ type Result struct {
 type Editor struct {
 	Root    string
 	Publish func(context.Context, projectconfig.Spec) error
+	// Access is what a specification asks of the host, a line for each. [Editor.Host]
+	// needs it.
+	Access func(context.Context, projectconfig.Spec) ([]string, error)
 }
 
 type source struct {
 	document      Document
 	composePath   string
 	composeTarget string
+	// exists is whether there is a Compose file, or a starter was read.
+	exists bool
 }
 
 func composeRevision(path, target string, exists bool, data []byte) string {
@@ -111,7 +116,8 @@ func (e Editor) read(kind string, cfg settings.Config) (source, error) {
 	if err != nil && !os.IsNotExist(err) {
 		return source{}, err
 	}
-	revision := composeRevision(path, target, err == nil, data)
+	exists := err == nil
+	revision := composeRevision(path, target, exists, data)
 	if os.IsNotExist(err) {
 		data = projectconfig.Template()
 	}
@@ -122,6 +128,7 @@ func (e Editor) read(kind string, cfg settings.Config) (source, error) {
 		},
 		composePath:   path,
 		composeTarget: target,
+		exists:        exists,
 	}, nil
 }
 
@@ -140,23 +147,12 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	kind = kind[len(Prefix):]
 	switch r.Method {
 	case http.MethodGet:
-		lock, err := core.Lock(filepath.Join(e.Root, "settings.lock"))
+		current, status, err := e.open(kind)
 		if err != nil {
-			http.Error(w, "Installation settings are being edited. Try again.", http.StatusConflict)
+			http.Error(w, err.Error(), status)
 			return
 		}
-		defer lock.Close()
-		cfg, err := settings.Load(e.Root)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-			return
-		}
-		current, err := e.read(kind, cfg)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-			return
-		}
-		writeJSON(w, current.document)
+		writeJSON(w, current)
 	case http.MethodPut:
 		var next Document
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*projectconfig.MaxTemplateBytes))
@@ -169,7 +165,7 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Expected a revision and one configuration file set", http.StatusBadRequest)
 			return
 		}
-		result, status, err := e.apply(r.Context(), kind, next)
+		result, status, err := e.apply(r.Context(), kind, next, nil)
 		if err != nil {
 			http.Error(w, err.Error(), status)
 			return
@@ -181,13 +177,39 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (e Editor) open(kind string) (Document, int, error) {
+	lock, err := core.Lock(filepath.Join(e.Root, "settings.lock"))
+	if err != nil {
+		return Document{}, http.StatusConflict, fmt.Errorf("Installation settings are being edited. Try again.")
+	}
+	defer lock.Close()
+	cfg, err := settings.Load(e.Root)
+	if err != nil {
+		return Document{}, http.StatusUnprocessableEntity, err
+	}
+	current, err := e.read(kind, cfg)
+	if err != nil {
+		return Document{}, http.StatusUnprocessableEntity, err
+	}
+	return current.document, 0, nil
+}
+
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (e Editor) apply(ctx context.Context, kind string, next Document) (Result, int, error) {
+// change is a valid document and the one it replaces, with what they come to.
+type change struct {
+	path          string
+	before, after Files
+	spec          projectconfig.Spec
+}
+
+// apply saves a document and publishes it. allow, if any, is asked before
+// anything is written.
+func (e Editor) apply(ctx context.Context, kind string, next Document, allow func(change) error) (Result, int, error) {
 	if e.Publish == nil {
 		return Result{}, http.StatusServiceUnavailable, fmt.Errorf("Manager publication is unavailable")
 	}
@@ -241,6 +263,11 @@ func (e Editor) apply(ctx context.Context, kind string, next Document) (Result, 
 		if err != nil {
 			return Result{}, http.StatusUnprocessableEntity, err
 		}
+		if allow != nil {
+			if err = allow(change{current.composePath, current.document.Files, next.Files, projectconfig.Spec{Compose: spec.Compose}}); err != nil {
+				return Result{}, http.StatusForbidden, err
+			}
+		}
 		// Write even an unchanged starter document when its source is absent.
 		before, err := projectconfig.ReadFile(current.composeTarget)
 		if err != nil && !os.IsNotExist(err) {
@@ -261,6 +288,11 @@ func (e Editor) apply(ctx context.Context, kind string, next Document) (Result, 
 			spec.Template = &projectconfig.DefaultTemplate{Files: next.Files}
 			if err = spec.Template.Validate(); err != nil {
 				return Result{}, http.StatusUnprocessableEntity, err
+			}
+		}
+		if allow != nil {
+			if err = allow(change{"", current.document.Files, next.Files, projectconfig.Spec{Template: spec.Template}}); err != nil {
+				return Result{}, http.StatusForbidden, err
 			}
 		}
 		// Resolve Compose with the same host directory and environment as the CLI.

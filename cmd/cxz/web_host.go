@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/installer"
@@ -33,8 +34,9 @@ func hostTopics(root string) hostadmin.Topics {
 			Publish: func(ctx context.Context, op string) error { _, err := publishDocker(ctx, root, op); return err },
 			Running: func(ctx context.Context) (bool, error) { return engineRuns(ctx, root) },
 		},
-		"updates":   hostUpdates{root: root, command: serverUpdateCommand},
-		"telemetry": hostTelemetry{root: root, look: telemetrystack.LookAt},
+		"updates":          hostUpdates{root: root, command: serverUpdateCommand},
+		"telemetry":        hostTelemetry{root: root, look: telemetrystack.LookAt},
+		configeditor.Topic: hostConfigurationEditor(root).Host(),
 	}
 }
 

@@ -31,6 +31,7 @@ import (
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceid"
+	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -77,11 +78,9 @@ func TestBrowserFixture(t *testing.T) {
 	if os.Getenv("CXZ_WEB_FIXTURE_HUB") == "1" {
 		c = Config{Listen: "127.0.0.1:18083", Origin: "http://127.0.0.1:18083", Token: strings.Repeat("a", 32), Identity: &Identity{StateDir: t.TempDir(), TokenLogin: true}}
 	}
-	c.ConfigurationEditor = configeditor.Editor{
-		Root:    t.TempDir(),
-		Publish: func(context.Context, projectconfig.Spec) error { return nil },
-	}
-	c.Host = fixtureHost(t)
+	editor := fixtureEditor(t)
+	c.ConfigurationEditor = editor
+	c.Host = fixtureHost(t, editor)
 	// A hub that leaves it off, as every gateway does by itself.
 	c.HostChanges = c.Identity == nil
 	if c.Identity != nil {
@@ -118,7 +117,7 @@ func TestBrowserFixture(t *testing.T) {
 
 // fixtureHost is the host helper that `cxz web config-editor` runs, over a
 // directory of the test's own.
-func fixtureHost(t *testing.T) http.Handler {
+func fixtureHost(t *testing.T, editor configeditor.Editor) http.Handler {
 	root := t.TempDir()
 	return hostadmin.Topics{
 		"share": hostadmin.Share{Root: root, Publish: func(context.Context, filemap.Bundle) error { return nil }},
@@ -126,6 +125,18 @@ func fixtureHost(t *testing.T) http.Handler {
 			Root:    root,
 			Publish: func(context.Context, string) error { return nil },
 			Running: func(context.Context) (bool, error) { return true, nil },
+		},
+		configeditor.Topic: editor.Host(),
+	}
+}
+
+// fixtureEditor has the devcontainer files of an installation.
+func fixtureEditor(t *testing.T) configeditor.Editor {
+	return configeditor.Editor{
+		Root:    t.TempDir(),
+		Publish: func(context.Context, projectconfig.Spec) error { return nil },
+		Access: func(ctx context.Context, spec projectconfig.Spec) ([]string, error) {
+			return workspace.SharedAccess(ctx, spec, strings.Repeat("o", 24))
 		},
 	}
 }
@@ -172,8 +183,8 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
 	mux.HandleFunc("POST /fixture/attach", func(_ http.ResponseWriter, r *http.Request) {
-		attachGateway(t, at, "node", r.FormValue("credential"), nil, rpc, func(c *Config) {
-			c.Host, c.HostChanges = fixtureHost(t), true
+		attachHost(t, at, "node", r.FormValue("credential"), rpc, func(c *Config) {
+			c.Host, c.HostChanges = fixtureHost(t, fixtureEditor(t)), true
 		})
 	})
 	mux.HandleFunc("POST /fixture/edit", func(_ http.ResponseWriter, r *http.Request) {
@@ -277,7 +288,11 @@ func (fixtureInstallation) RenderDevcontainer(_ context.Context, r *resource.Ren
 	file := func(name, source, role, data string) *resource.RenderedFile {
 		return resource.RenderedFile_builder{Name: &name, Source: &source, Role: &role, Data: []byte(data)}.Build()
 	}
-	return resource.RenderDevcontainerReply_builder{Files: []*resource.RenderedFile{
+	stands := resource.RenderDevcontainerReply_builder{DefaultTemplate: proto.Bool(true), Outdated: proto.Bool(true)}
+	if r.GetBrief() {
+		return stands.Build(), nil
+	}
+	return resource.RenderDevcontainerReply_builder{DefaultTemplate: stands.DefaultTemplate, Outdated: stands.Outdated, Files: []*resource.RenderedFile{
 		file("devcontainer.json", "/state/projects/project/devcontainer.json", "what cxz passed to the devcontainer CLI", "{\"service\": \"dev\"}\n"),
 		file("compose/01-docker-compose.yaml", "/state/projects/project/templates/0/docker-compose.yaml", "a Compose file from the project's devcontainer", "services:\n  dev:\n    image: fixture\n"),
 		file("compose/resolved.yaml", "docker compose config", "the merge of the files above", "services:\n  dev:\n    image: fixture-merged\n"),

@@ -1,0 +1,209 @@
+package configeditor
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/lesomnus/cxz/internal/hostadmin"
+	"github.com/lesomnus/cxz/internal/projectconfig"
+	"github.com/lesomnus/cxz/internal/workspace"
+)
+
+type hostFixture struct {
+	Editor
+	published int
+}
+
+func newHostFixture(t *testing.T) *hostFixture {
+	f := &hostFixture{}
+	f.Editor = Editor{
+		Root:    t.TempDir(),
+		Publish: func(context.Context, projectconfig.Spec) error { f.published++; return nil },
+		Access: func(ctx context.Context, spec projectconfig.Spec) ([]string, error) {
+			return workspace.SharedAccess(ctx, spec, strings.Repeat("o", 24))
+		},
+	}
+	return f
+}
+
+type hostReply struct {
+	Result
+	Message  string
+	Findings []string
+}
+
+// put saves text as the one file, or files, of kind as it is now.
+func (f *hostFixture) put(t *testing.T, kind string, files map[string]string, agreed ...string) (int, hostReply, string) {
+	t.Helper()
+	var now Document
+	r := httptest.NewRecorder()
+	f.Host().ServeHTTP(r, httptest.NewRequest(http.MethodGet, hostadmin.Prefix+Topic+"/"+kind, nil))
+	if err := json.Unmarshal(r.Body.Bytes(), &now); err != nil || r.Code != http.StatusOK {
+		t.Fatal(r.Code, r.Body)
+	}
+	in := hostInput{Revision: now.Revision, Files: Files{}, Agreed: agreed}
+	for name, data := range files {
+		in.Files[name] = projectconfig.TemplateFile{Data: []byte(data)}
+	}
+	body, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	f.Host().ServeHTTP(w, httptest.NewRequest(http.MethodPut, hostadmin.Prefix+Topic+"/"+kind, bytes.NewReader(body)))
+	var out hostReply
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(w.Code, w.Body, err)
+	}
+	return w.Code, out, w.Header().Get(hostadmin.ChangeHeader)
+}
+
+func (f *hostFixture) standing(t *testing.T) Standing {
+	t.Helper()
+	w := httptest.NewRecorder()
+	f.Host().ServeHTTP(w, httptest.NewRequest(http.MethodGet, hostadmin.Prefix+Topic, nil))
+	var out Standing
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || w.Code != http.StatusOK {
+		t.Fatal(w.Code, w.Body)
+	}
+	return out
+}
+
+func compose(text string) map[string]string { return map[string]string{projectconfig.Filename: text} }
+
+func TestABrowserEditsTheComposeOverride(t *testing.T) {
+	f := newHostFixture(t)
+	path := filepath.Join(f.Root, projectconfig.Filename)
+	saved := func() string { b, _ := os.ReadFile(path); return string(b) }
+	if v := f.standing(t); v != (Standing{}) {
+		t.Fatalf("%+v", v)
+	}
+	const limits = "# Mine\nservices:\n  ${DEVCONTAINER_SERVICE}:\n    cpus: 2\n"
+	code, out, said := f.put(t, "compose", compose(limits))
+	if code != http.StatusOK || !out.Published || saved() != limits || said != "the shared Compose override saved" || !f.standing(t).Compose {
+		t.Fatal(code, out, said, saved())
+	}
+
+	// What it gives to containers has to be agreed to, as it is said.
+	const mount = limits + "    volumes: ['/srv:/srv']\n"
+	code, out, said = f.put(t, "compose", compose(mount))
+	if code != http.StatusConflict || len(out.Findings) != 1 || !strings.Contains(out.Findings[0], `"/srv"`) || said != "" || saved() != limits {
+		t.Fatal(code, out, said, saved())
+	}
+	asked := out.Findings
+	const other = limits + "    volumes: ['/:/srv']\n"
+	if code, out, _ = f.put(t, "compose", compose(other), asked...); code != http.StatusConflict || !strings.Contains(out.Findings[0], `"/"`) || saved() != limits {
+		t.Fatal("agreed to something else", code, out, saved())
+	}
+	if code, _, said = f.put(t, "compose", compose(mount), asked...); code != http.StatusOK || said != "the shared Compose override saved, agreeing to 1 findings of access to the host" || saved() != mount {
+		t.Fatal(code, said, saved())
+	}
+	// It is not asked about again, nor when it is taken out.
+	for _, text := range []string{mount + "# more\n", limits} {
+		if code, out, _ = f.put(t, "compose", compose(text)); code != http.StatusOK || saved() != text {
+			t.Fatal(code, out, saved())
+		}
+	}
+
+	published := f.published
+	for _, text := range []string{"services: [\n", "{} {}\n"} {
+		if code, out, _ = f.put(t, "compose", compose(text)); code != http.StatusUnprocessableEntity || saved() != limits || strings.Contains(out.Message, "\n") {
+			t.Fatal(code, out, saved())
+		}
+	}
+	if f.published != published {
+		t.Fatal("published what was refused")
+	}
+}
+
+// The host itself reads what an override includes and its variables, with the
+// rights of whoever runs cxz there, and both end up where a browser sees them.
+func TestABrowserAddsNothingThatTheHostReads(t *testing.T) {
+	t.Setenv("CXZ_TEST_SECRET", "hunter2")
+	f := newHostFixture(t)
+	path := filepath.Join(f.Root, projectconfig.Filename)
+	write(t, filepath.Join(f.Root, "extra.yaml"), "services:\n  cache:\n    image: redis:7\n")
+	write(t, filepath.Join(f.Root, "secret.yaml"), "token: hunter2\n")
+	const own = "include: [extra.yaml]\nservices:\n  a:\n    image: ${HOME}\n"
+	write(t, path, own)
+	for _, text := range []string{
+		"include: [extra.yaml, secret.yaml]\n",
+		"include: [{path: extra.yaml, env_file: secret.yaml}]\n",
+		"include: [./secret.yaml]\n",
+		"services: {a: {extends: {file: secret.yaml, service: x}}}\n",
+		own + "    command: ${CXZ_TEST_SECRET}\n",
+		own + "    environment: [CXZ_TEST_SECRET]\n",
+		"secrets: {s: {environment: CXZ_TEST_SECRET}}\n",
+	} {
+		code, out, said := f.put(t, "compose", compose(text))
+		if code != http.StatusForbidden && code != http.StatusUnprocessableEntity || strings.Contains(out.Message, "hunter2") || said != "" {
+			t.Errorf("%s: %d %+v", text, code, out)
+		}
+		if b, _ := os.ReadFile(path); string(b) != own {
+			t.Fatalf("%s was saved", text)
+		}
+	}
+	// What is there stays, and the rest can be edited.
+	if code, out, _ := f.put(t, "compose", compose(own+"    cpus: 2\n")); code != http.StatusOK {
+		t.Fatal(code, out)
+	}
+}
+
+func TestABrowserEditsTheTemplate(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("directory exchange requires Linux")
+	}
+	f := newHostFixture(t)
+	config := func() string {
+		b, _ := os.ReadFile(filepath.Join(f.Root, projectconfig.TemplateDirectory, "devcontainer.json"))
+		return string(b)
+	}
+	const plain = `{"image":"alpine"}`
+	if code, out, _ := f.put(t, "template", map[string]string{"devcontainer.json": plain, "setup.sh": "x"}); code != http.StatusOK || config() != plain || !f.standing(t).Template {
+		t.Fatal(code, out, config())
+	}
+	const privileged = `{"image":"alpine","privileged":true}`
+	code, out, _ := f.put(t, "template", map[string]string{"devcontainer.json": privileged})
+	if code != http.StatusConflict || len(out.Findings) != 1 || config() != plain {
+		t.Fatal(code, out, config())
+	}
+	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": privileged}, out.Findings...); code != http.StatusOK || config() != privileged {
+		t.Fatal(code, out, config())
+	}
+	const command = `{"image":"alpine","initializeCommand":"./setup.sh"}`
+	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": command, "setup.sh": "x"}, "anything"); code != http.StatusForbidden || config() != privileged {
+		t.Fatal(code, out, config())
+	}
+	// One that the host's owner gave a command stays theirs, with its scripts.
+	write(t, filepath.Join(f.Root, projectconfig.TemplateDirectory, "devcontainer.json"), command)
+	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": command, "setup.sh": "y"}); code != http.StatusForbidden || f.standing(t).TemplateLocked == "" {
+		t.Fatal(code, out)
+	}
+	if code, _, said := f.put(t, "template", nil); code != http.StatusOK || said != "the default devcontainer template reset to the built-in one" || f.standing(t).Template {
+		t.Fatal(code, said)
+	}
+}
+
+func TestAStaleEditorSavesNothing(t *testing.T) {
+	f := newHostFixture(t)
+	w := httptest.NewRecorder()
+	f.Host().ServeHTTP(w, httptest.NewRequest(http.MethodPut, hostadmin.Prefix+Topic+"/compose", strings.NewReader(`{"revision":"old","files":{"docker-compose.yaml":{"data":""}}}`)))
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "changed since") {
+		t.Fatal(w.Code, w.Body)
+	}
+	for _, tc := range [][2]string{{"POST", "/compose"}, {"PUT", ""}, {"PUT", "/other"}, {"DELETE", "/template"}} {
+		w = httptest.NewRecorder()
+		f.Host().ServeHTTP(w, httptest.NewRequest(tc[0], hostadmin.Prefix+Topic+tc[1], strings.NewReader("{}")))
+		if w.Code != http.StatusNotFound {
+			t.Error(tc, w.Code)
+		}
+	}
+}

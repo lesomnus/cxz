@@ -3,12 +3,15 @@ package webui
 import (
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"testing/fstest"
 
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 )
 
@@ -108,7 +111,7 @@ func TestWhoChangesAHostAtAHub(t *testing.T) {
 	said := captureLogs(t)
 	attached := func(name string, session string, configure ...func(*Config)) string {
 		node := f.create(t, session, name)
-		attachGateway(t, f.url, name, f.join(t, node.Token).Token, nil, http.NotFoundHandler(), configure...)
+		attachHost(t, f.url, name, f.join(t, node.Token).Token, http.NotFoundHandler(), configure...)
 		f.waitState(t, session, node.ID, "attached")
 		return "/c/" + node.ID + hostThing
 	}
@@ -166,4 +169,24 @@ func TestWhoChangesAHostAtAHub(t *testing.T) {
 			t.Errorf("no %q in %s", want, text)
 		}
 	}
+}
+
+// attachHost is attachGateway for one that has a host.
+func attachHost(t *testing.T, hub *url.URL, name, credential string, rpc http.Handler, configure ...func(*Config)) {
+	t.Helper()
+	l := listenLoopback(t)
+	address := l.Addr().String()
+	c := Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}}
+	for _, edit := range configure {
+		edit(&c)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if err := serve(ctx, c, nil, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc, func() (net.Listener, error) { return l, nil }); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}()
+	t.Cleanup(func() { cancel(); <-done })
 }

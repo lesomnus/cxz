@@ -70,12 +70,14 @@ func (t Topics) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 type Refused struct {
 	Status int
 	Reason string
+	// Findings are what a person has to agree to before asking again.
+	Findings []string
 }
 
 func (e *Refused) Error() string { return e.Reason }
 
 // Refuse is a [Refused] as an error.
-func Refuse(status int, reason string) error { return &Refused{status, reason} }
+func Refuse(status int, reason string) error { return &Refused{Status: status, Reason: reason} }
 
 // Read answers with what get returns.
 func Read[T any](get func(*http.Request) (T, error)) http.HandlerFunc {
@@ -115,13 +117,16 @@ func Change[In, Out any](limit int64, change func(context.Context, In) (out Out,
 // Fail answers with an error. It is JSON because a gateway's refusals of a
 // session or a connection are told from others by being text.
 func Fail(w http.ResponseWriter, err error) {
-	status := http.StatusInternalServerError
+	status, body := http.StatusInternalServerError, struct {
+		Message  string   `json:"message"`
+		Findings []string `json:"findings,omitempty"`
+	}{Message: err.Error()}
 	if refused := (*Refused)(nil); errors.As(err, &refused) {
-		status = refused.Status
+		status, body.Findings = refused.Status, refused.Findings
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+	_ = json.NewEncoder(w).Encode(body)
 }
 
 func WriteJSON(w http.ResponseWriter, v any) {

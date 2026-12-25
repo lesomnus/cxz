@@ -20,6 +20,7 @@ import (
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/transport"
+	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/xli"
 )
 
@@ -36,6 +37,13 @@ func hostConfigurationEditor(root string) configeditor.Editor {
 			defer client.Close()
 			_, err = publishDevcontainerSpec(ctx, client, spec)
 			return err
+		},
+		Access: func(ctx context.Context, spec projectconfig.Spec) ([]string, error) {
+			v, err := transport.Load(root)
+			if err != nil {
+				return nil, err
+			}
+			return workspace.SharedAccess(ctx, spec, v.Owner, v.StateVolume, v.ToolsVolume)
 		},
 	}
 }
