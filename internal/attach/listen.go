@@ -232,8 +232,11 @@ func tunnels(h http.Handler) http.Handler {
 			return
 		}
 		conn := newStreamConn(r.Body, w, rc.Flush, r.Body.Close)
+		// A deadline that has passed resets the stream.
+		conn.abort = func() error { return rc.SetWriteDeadline(time.Unix(1, 0)) }
 		inner := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, MaxHeaderBytes: 32 << 10,
 			BaseContext: func(net.Listener) context.Context { return r.Context() }}
 		_ = inner.Serve(&oneConn{conn: conn})
+		conn.settle()
 	})
 }

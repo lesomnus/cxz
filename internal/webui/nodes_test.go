@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -122,13 +123,12 @@ func attachGateway(t *testing.T, hub *url.URL, name, credential string, manager 
 	t.Helper()
 	l := listenLoopback(t)
 	address := l.Addr().String()
-	l.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		err := Serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}},
-			manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc)
+		err := serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}},
+			manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc, func() (net.Listener, error) { return l, nil })
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
