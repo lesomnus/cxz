@@ -55,6 +55,7 @@ export function TokensSection({
     return () => hold?.(false);
   }, [creating, hold]);
 
+  if (tokens === null) return null;
   return (
     <section className={styles.section} aria-labelledby="hub-tokens-title">
       <header className={styles.heading}>

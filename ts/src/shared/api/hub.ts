@@ -148,9 +148,15 @@ export const tokenExpired = (token: AccessToken, now = Date.now()) =>
 export class HubTokens {
   constructor(private readonly origin = "") {}
 
-  async list(signal?: AbortSignal): Promise<AccessToken[]> {
-    const response = await askHub(`${this.origin}/hub/tokens`, { signal });
-    return (await response.json()).tokens;
+  /** Null from a hub of an earlier version, which has no access tokens. */
+  async list(signal?: AbortSignal): Promise<AccessToken[] | null> {
+    try {
+      const response = await askHub(`${this.origin}/hub/tokens`, { signal });
+      return (await response.json()).tokens;
+    } catch (error) {
+      if (error instanceof HubError && error.status === 404) return null;
+      throw error;
+    }
   }
   async create(name: string, days: number): Promise<MadeAccessToken> {
     const response = await askHub(`${this.origin}/hub/tokens`, {

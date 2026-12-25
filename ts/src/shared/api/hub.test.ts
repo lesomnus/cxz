@@ -130,6 +130,12 @@ it("makes, lists and revokes access tokens at the hub's origin", async () => {
   expect(await tokens.list()).toEqual([]);
   expect(fetch.mock.calls[0]![0]).toBe(`${origin}/hub/tokens`);
 
+  // An earlier hub does not know the route; any other refusal is an error.
+  answer(new Response("404 page not found\n", { status: 404 }));
+  expect(await tokens.list()).toBeNull();
+  answer(new Response("sign in required\n", { status: 401 }));
+  await expect(tokens.list()).rejects.toMatchObject({ status: 401 });
+
   fetch = answer(Response.json({ id: "1", token: "cxzp_1" }, { status: 201 }));
   expect((await tokens.create("laptop", 30)).token).toBe("cxzp_1");
   expect(fetch.mock.calls[0]).toMatchObject([
