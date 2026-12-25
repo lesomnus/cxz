@@ -25,6 +25,7 @@ import (
 	"github.com/lesomnus/cxz/internal/configtrust"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/editor"
+	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/projectconfig"
@@ -117,8 +118,11 @@ func TestBrowserFixture(t *testing.T) {
 
 // fixtureHost is the host helper that `cxz web config-editor` runs, over a
 // directory of the test's own.
-func fixtureHost(*testing.T) http.Handler {
-	return hostadmin.Topics{}
+func fixtureHost(t *testing.T) http.Handler {
+	root := t.TempDir()
+	return hostadmin.Topics{
+		"share": hostadmin.Share{Root: root, Publish: func(context.Context, filemap.Bundle) error { return nil }},
+	}
 }
 
 // fixtureSuspended leaves somebody in the hub's store who came by a provider the

@@ -1064,6 +1064,60 @@ export const messages = {
   "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
     "모든 변경은 게이트웨이 로그에 남습니다. 버전 전환, 로그인, 키, 인증서, 제거는 호스트에서만 할 수 있습니다.",
   "Check again": "다시 확인",
+  "Files for agents": "에이전트용 파일",
+  "Edits or creates a file in the shared directory.":
+    "공유 디렉터리의 파일을 편집하거나 만듭니다.",
+  "Copies a file or directory of the host to agents.":
+    "호스트의 파일이나 디렉터리를 에이전트에 복사합니다.",
+  "Stops copying. Files that agents already have stay.":
+    "복사를 중단합니다. 에이전트가 이미 가진 파일은 남습니다.",
+  "Saved on the host, but not given to the Manager. Publish again. {error}":
+    "호스트에 저장했지만 Manager에 전달하지 못했습니다. 다시 게시하세요. {error}",
+  "Files in the installation's shared directory are copied to agents by the mappings below. An agent gets them when it starts next; the running ones keep what they have.":
+    "설치의 공유 디렉터리에 있는 파일은 아래 매핑에 따라 에이전트에 복사됩니다. 에이전트는 다음에 시작할 때 받으며, 실행 중인 에이전트는 지금 가진 파일을 그대로 씁니다.",
+  "Shared files": "공유 파일",
+  "{bytes} bytes": "{bytes}바이트",
+  "Copied to agents": "에이전트에 복사됨",
+  "Not copied by any mapping": "복사하는 매핑 없음",
+  "Edit {name}": "{name} 편집",
+  "Delete {name}": "{name} 삭제",
+  "No shared files.": "공유 파일이 없습니다.",
+  "There are more files than this list shows.":
+    "이 목록에 표시되지 않은 파일이 더 있습니다.",
+  "Links and special files are not copied: {names}":
+    "링크와 특수 파일은 복사되지 않습니다: {names}",
+  Mappings: "매핑",
+  "From {source}": "원본: {source}",
+  "Every agent": "모든 에이전트",
+  "Outside the shared directory": "공유 디렉터리 밖",
+  "No mappings.": "매핑이 없습니다.",
+  "New file": "새 파일",
+  "Add mapping": "매핑 추가",
+  "Published the files as they are on the host now.":
+    "호스트의 현재 파일을 게시했습니다.",
+  "Publish again": "다시 게시",
+  "Mapping a file from elsewhere on the host is done there with `cxz config files add`: from here it would hand any file of the host to an agent.":
+    "공유 디렉터리 밖의 파일은 호스트에서 `cxz config files add`로 매핑합니다. 여기서 허용하면 호스트의 아무 파일이나 에이전트에 넘길 수 있기 때문입니다.",
+  "Saved {name}.": "{name}을(를) 저장했습니다.",
+  "Mapping added.": "매핑을 추가했습니다.",
+  "Deleted {name}.": "{name}을(를) 삭제했습니다.",
+  "The file is deleted from the host. Copies that agents already have stay.":
+    "호스트에서 파일을 삭제합니다. 에이전트가 이미 가진 복사본은 남습니다.",
+  "Remove the mapping": "매핑 제거",
+  "Mapping removed.": "매핑을 제거했습니다.",
+  "New shared file": "새 공유 파일",
+  "Path in the shared directory": "공유 디렉터리 안의 경로",
+  "This is not a text file. It is saved as it is.":
+    "텍스트 파일이 아닙니다. 내용은 그대로 저장됩니다.",
+  Contents: "내용",
+  "Files that agents get are read by them and by whoever uses their projects. Keep passwords and keys out.":
+    "에이전트에 복사된 파일은 에이전트와 그 프로젝트를 쓰는 사람이 읽을 수 있습니다. 비밀번호나 키를 넣지 마세요.",
+  "File or directory in the shared directory":
+    "공유 디렉터리 안의 파일 또는 디렉터리",
+  "Empty is all of it": "비워 두면 전체",
+  "Destination in the container": "컨테이너 안의 대상 경로",
+  "A destination starts with ${AGENT_CONFIG_DIR}/, ${SESSION_HOME}/ or ${WORKSPACE}/, or is an absolute path in the container. One that is mapped already for the same agent is replaced.":
+    "대상 경로는 ${AGENT_CONFIG_DIR}/, ${SESSION_HOME}/, ${WORKSPACE}/로 시작하거나 컨테이너의 절대 경로여야 합니다. 같은 에이전트에 이미 매핑된 경로는 교체됩니다.",
   "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
     "모드, 이미지, 오버라이드는 설치된 호스트의 settings.jsonc에 있고 `cxz docker up`이 거기서 적용합니다. 여기서 저장해도 덮어쓰이므로 그 호스트에서 `cxz edit`로 바꾸세요.",
   "Installation files": "설치 설정 파일",

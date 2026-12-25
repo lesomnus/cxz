@@ -1065,6 +1065,60 @@ export const messages = {
   "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
     "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
   "Check again": "Check again",
+  "Files for agents": "Files for agents",
+  "Edits or creates a file in the shared directory.":
+    "Edits or creates a file in the shared directory.",
+  "Copies a file or directory of the host to agents.":
+    "Copies a file or directory of the host to agents.",
+  "Stops copying. Files that agents already have stay.":
+    "Stops copying. Files that agents already have stay.",
+  "Saved on the host, but not given to the Manager. Publish again. {error}":
+    "Saved on the host, but not given to the Manager. Publish again. {error}",
+  "Files in the installation's shared directory are copied to agents by the mappings below. An agent gets them when it starts next; the running ones keep what they have.":
+    "Files in the installation's shared directory are copied to agents by the mappings below. An agent gets them when it starts next; the running ones keep what they have.",
+  "Shared files": "Shared files",
+  "{bytes} bytes": "{bytes} bytes",
+  "Copied to agents": "Copied to agents",
+  "Not copied by any mapping": "Not copied by any mapping",
+  "Edit {name}": "Edit {name}",
+  "Delete {name}": "Delete {name}",
+  "No shared files.": "No shared files.",
+  "There are more files than this list shows.":
+    "There are more files than this list shows.",
+  "Links and special files are not copied: {names}":
+    "Links and special files are not copied: {names}",
+  Mappings: "Mappings",
+  "From {source}": "From {source}",
+  "Every agent": "Every agent",
+  "Outside the shared directory": "Outside the shared directory",
+  "No mappings.": "No mappings.",
+  "New file": "New file",
+  "Add mapping": "Add mapping",
+  "Published the files as they are on the host now.":
+    "Published the files as they are on the host now.",
+  "Publish again": "Publish again",
+  "Mapping a file from elsewhere on the host is done there with `cxz config files add`: from here it would hand any file of the host to an agent.":
+    "Mapping a file from elsewhere on the host is done there with `cxz config files add`: from here it would hand any file of the host to an agent.",
+  "Saved {name}.": "Saved {name}.",
+  "Mapping added.": "Mapping added.",
+  "Deleted {name}.": "Deleted {name}.",
+  "The file is deleted from the host. Copies that agents already have stay.":
+    "The file is deleted from the host. Copies that agents already have stay.",
+  "Remove the mapping": "Remove the mapping",
+  "Mapping removed.": "Mapping removed.",
+  "New shared file": "New shared file",
+  "Path in the shared directory": "Path in the shared directory",
+  "This is not a text file. It is saved as it is.":
+    "This is not a text file. It is saved as it is.",
+  Contents: "Contents",
+  "Files that agents get are read by them and by whoever uses their projects. Keep passwords and keys out.":
+    "Files that agents get are read by them and by whoever uses their projects. Keep passwords and keys out.",
+  "File or directory in the shared directory":
+    "File or directory in the shared directory",
+  "Empty is all of it": "Empty is all of it",
+  "Destination in the container": "Destination in the container",
+  "A destination starts with ${AGENT_CONFIG_DIR}/, ${SESSION_HOME}/ or ${WORKSPACE}/, or is an absolute path in the container. One that is mapped already for the same agent is replaced.":
+    "A destination starts with ${AGENT_CONFIG_DIR}/, ${SESSION_HOME}/ or ${WORKSPACE}/, or is an absolute path in the container. One that is mapped already for the same agent is replaced.",
   "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
     "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
   "Installation files": "Installation files",

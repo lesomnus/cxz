@@ -67,6 +67,27 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Files for agents
+
+The files of the installation's shared directory (`${CXZ_SHARE_DIR}`), and the
+[mappings](settings.md) that copy files of the host to agents, each with
+its source, its destination in the container and the agent it is for. The same
+things as `cxz edit share` and `cxz config files` on the host.
+
+- With changes allowed, files are read, edited, added and deleted, and mappings
+  added and removed. Contents are read only then: they need the trust that
+  writing them does.
+- A new mapping copies from the shared directory only. A mapping of another file
+  of the host is shown, and can be removed, but is added on the host.
+- What agents could not be given is not saved: over 512 files or 2 MiB in all,
+  two mappings to one destination, a link or a special file.
+- A change is saved on the host and published to the Manager. If publishing
+  fails, the page says so and **Publish again** retries it. An agent gets the
+  files when it starts next. Files it already has stay, also after a mapping or
+  a file is removed.
+- A file or a list of mappings that changed on the host meanwhile is not
+  overwritten; open it again.
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 

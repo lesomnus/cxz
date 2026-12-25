@@ -87,6 +87,9 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Files for agents**: read, edit, add and delete files of the shared directory
+  and the mappings that copy them, with changes from the web allowed. Mapping
+  any other file of the host stays on the host.
 
 ## Composer support
 
