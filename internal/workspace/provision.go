@@ -12,6 +12,8 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/tailscale/hujson"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"io"
 	"os"
 	"os/exec"
@@ -423,7 +425,14 @@ func preflight(p *Project, t *trust) error {
 	if !filepath.IsAbs(file) {
 		file = filepath.Join(p.Workspace, file)
 	}
-	b, e := os.ReadFile(file)
+	// What comes from the workspace stays in it, or is not quoted. cxz's own
+	// template is elsewhere.
+	own := !within(p.Workspace, filepath.Clean(file))
+	read := func(name string) ([]byte, error) { return readProjectFile(p.Workspace, name) }
+	if own {
+		read = os.ReadFile
+	}
+	b, e := read(file)
 	if e != nil {
 		return e
 	}
@@ -438,6 +447,7 @@ func preflight(p *Project, t *trust) error {
 	if e = t.saw(fmt.Sprintf("configuration %q:", file), cfg); e != nil {
 		return e
 	}
+	t.config, t.file = cfg, file
 	var files []any
 	switch v := cfg["dockerComposeFile"].(type) {
 	case string:
@@ -453,17 +463,27 @@ func preflight(p *Project, t *trust) error {
 		if !filepath.IsAbs(name) {
 			name = filepath.Join(filepath.Dir(file), name)
 		}
-		b, e = os.ReadFile(name)
-		if e != nil {
-			return e
+		b, e = read(name)
+		outside := isOutside(e)
+		if outside {
+			// Asked about below; an error would say what is in it, or whether
+			// it is there.
+			b, e = os.ReadFile(name)
 		}
 		var compose map[string]any
-		if e = yaml.Unmarshal(b, &compose); e != nil {
+		if e == nil {
+			e = yaml.Unmarshal(b, &compose)
+		}
+		if e != nil && outside {
+			return status.Errorf(codes.InvalidArgument, "%s is outside the project's workspace and cannot be read as a Compose file", name)
+		}
+		if e != nil {
 			return e
 		}
 		if e = t.saw(fmt.Sprintf("configuration %q:", name), compose); e != nil {
 			return e
 		}
+		t.compose = append(t.compose, name)
 	}
 	return nil
 }

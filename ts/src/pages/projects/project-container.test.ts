@@ -86,6 +86,23 @@ describe("project container controls", () => {
       { timeoutMs: 120_000 },
     );
   });
+  it("start names a configuration only when one was chosen", async () => {
+    const f = fixture();
+    await startContainer(
+      f.connection,
+      f.project,
+      false,
+      ".devcontainer/api/devcontainer.json",
+    );
+    expect(f.c.projects.start).toHaveBeenCalledExactlyOnceWith(
+      {
+        ref: { key: { case: "id", value: f.project.id } },
+        clientId: expect.any(String),
+        config: ".devcontainer/api/devcontainer.json",
+      },
+      { timeoutMs: 30 * 60_000 },
+    );
+  });
   it("preserves local state on failure and does not retry", async () => {
     const f = fixture();
     f.c.projects.stop.mockRejectedValue(new Error("Stop failed"));

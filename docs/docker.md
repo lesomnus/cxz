@@ -189,6 +189,15 @@ feature.
 The built-in default is the worked example — it is a template, under
 [`internal/projectconfig/devcontainer/`](../internal/projectconfig/devcontainer/).
 
+### What a project's own devcontainer is asked about
+
+A project's own configuration that mounts host paths outside the workspace or
+raises its privileges has to be [trusted](security.md#what-the-trust-check-sees)
+first. The built-in default asks for neither. Your default template and the shared
+override are yours, set on this host: what they mount is not asked about per
+project, though `privileged`, the host's namespaces, the Docker socket and
+`initializeCommand` still are.
+
 ### Not the same as the shared Compose override
 
 Both the built-in default and most templates have a `docker-compose.yaml`, so the
@@ -261,7 +270,8 @@ cxz docker up
 cxz docker down
 ```
 
-`Ctrl+.` in the TUI shows status, start/stop and unused build-cache cleanup.
+`Ctrl+.` in the TUI and [Settings → Installation](web-settings.md#installation) in
+the web show status, start/stop and unused build-cache cleanup.
 Cleanup removes build cache only — images and volumes are kept.
 
 An explicit `docker.mode: "off"` in settings is respected and not re-enabled.

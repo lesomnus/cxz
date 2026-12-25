@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/historypolicy"
 )
 
 // FromCore is a journal record as a reader sees it. Two kinds are rewritten
@@ -38,5 +39,27 @@ func FromCore(e core.Event) *api.Event {
 	if a := e.Agent; a != nil {
 		v.Agent = &api.EventAgent{Id: a.ID, Type: a.Type}
 	}
+	if len(e.ToolSummary) > 0 {
+		var t api.ToolSummary
+		if json.Unmarshal(e.ToolSummary, &t) == nil {
+			v.ToolSummary = &t
+		}
+	}
+	for _, m := range Missing(e) {
+		v.Unavailable = append(v.Unavailable, &api.UnavailableContent{Category: m.Category, Field: m.Field, State: m.State, Bytes: m.Bytes, AtMs: m.AtMS})
+	}
 	return v
+}
+
+// Missing is what of a record a reader cannot have.
+//
+// Records written before this was recorded hold none of it, and one kind of them
+// did lose something: the provider's own lines, whose payload was emptied and
+// whose place was kept. The supervisor records no empty line, so an empty one is
+// such a place. How much it held is not known any more.
+func Missing(e core.Event) []core.Missing {
+	if e.Kind == "raw" && len(e.Raw) == 0 && len(e.Missing) == 0 {
+		return []core.Missing{{Category: string(historypolicy.CategoryProviderStream), Field: "raw", State: string(historypolicy.AvailabilityExpired)}}
+	}
+	return e.Missing
 }

@@ -92,6 +92,10 @@ func (m *Manager) materializeTemplate(p *Project, t *projectconfig.DefaultTempla
 		}
 	}
 	if err := os.Rename(temp, target); err != nil {
+		// It is named after its content, so whoever got here first made the same.
+		if _, e := os.Stat(config); e == nil {
+			return config, nil
+		}
 		return "", fmt.Errorf("publish default devcontainer template: %w", err)
 	}
 	return config, nil

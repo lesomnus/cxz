@@ -77,28 +77,12 @@ func TestTelemetryIsShedBeforeConversationIsTrimmed(t *testing.T) {
 		t.Fatal("the journal was trimmed instead of shed")
 	}
 	// Under its budget now, and what is left is the most recent stream.
-	raw := log.RawBytes()
+	raw := log.Usage()[historypolicy.CategoryProviderStream].Bytes
 	if raw > 1<<20 {
 		t.Fatal("still over the telemetry budget", raw)
 	}
 	if raw == 0 {
 		t.Fatal("every vendor payload was shed, including the recent ones")
-	}
-	// The stub stays where the payload was, so a reader can tell that a turn
-	// produced a stream from a turn that did not.
-	stubs, kept := 0, 0
-	for _, e := range events {
-		if e.Kind != "raw" {
-			continue
-		}
-		if len(e.Raw) == 0 {
-			stubs++
-		} else {
-			kept++
-		}
-	}
-	if stubs == 0 || kept == 0 {
-		t.Fatal("expected shed stubs and kept payloads", stubs, kept)
 	}
 	// And it says so in the journal rather than leaving a reader to wonder.
 	marker := core.Event{}
@@ -111,7 +95,7 @@ func TestTelemetryIsShedBeforeConversationIsTrimmed(t *testing.T) {
 		t.Fatal("no shed marker, or one that reads as a floor", marker)
 	}
 	var boundary core.HistoryBoundary
-	if err := json.Unmarshal(marker.Payload, &boundary); err != nil || boundary.Through == 0 {
+	if err := json.Unmarshal(marker.Payload, &boundary); err != nil || boundary.Through == 0 || boundary.Category != "provider_stream" || boundary.Records == 0 {
 		t.Fatal("the marker does not say how far it went", err, boundary)
 	}
 }
@@ -143,14 +127,14 @@ func TestTheLastTurnKeepsItsStream(t *testing.T) {
 func TestDisabledRetentionShedsNothing(t *testing.T) {
 	s, log, root := shedFixture(t)
 	shedTurns(s, 12, 200<<10)
-	before := log.RawBytes()
+	before := log.Usage()[historypolicy.CategoryProviderStream].Bytes
 	if err := historypolicy.Save(root, historypolicy.Policy{Disabled: true, RawMiB: 1}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.retainHistory(root); err != nil {
 		t.Fatal(err)
 	}
-	if log.RawBytes() != before {
+	if log.Usage()[historypolicy.CategoryProviderStream].Bytes != before {
 		t.Fatal("a disabled policy shed anyway")
 	}
 }
@@ -164,7 +148,7 @@ func keptStreams(events []core.Event) []bool {
 		case "input":
 			out = append(out, false)
 		case "raw":
-			out[len(out)-1] = len(e.Raw) > 0
+			out[len(out)-1] = true
 		}
 	}
 	return out
@@ -182,7 +166,10 @@ func TestALongTurnShedsOlderStreams(t *testing.T) {
 	// A message steered into the running turn does not begin another one.
 	s.event("input", "and one more thing", "", nil, nil)
 	s.event("raw", "", "", nil, []byte(`"`+strings.Repeat("x", 600<<10)+`"`))
-	if err := historypolicy.Save(root, historypolicy.Policy{MaxMiB: 1, RawMiB: 1}); err != nil {
+	s.event("assistant", strings.Repeat("x", 2<<20), "", nil, nil)
+	over := conversationMiB(1)
+	over.RawMiB = 1
+	if err := historypolicy.Save(root, over); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.retainHistory(root); err != nil {
@@ -190,9 +177,6 @@ func TestALongTurnShedsOlderStreams(t *testing.T) {
 	}
 	if got, want := keptStreams(log.All()), []bool{false, false, false, true, true, true}; !slices.Equal(got, want) {
 		t.Fatalf("streams kept %v, want %v", got, want)
-	}
-	if size, err := log.Size(); err != nil || size <= 1<<20 {
-		t.Fatal("fixture: the conversation is meant to be over its budget", size, err)
 	}
 	if log.All()[0].Kind == core.HistoryCheckpointKind {
 		t.Fatal("turns were removed while one was in flight")
@@ -222,13 +206,13 @@ func TestASteeredTurnKeepsItsWholeStream(t *testing.T) {
 	}
 }
 
-// The mutex is held for a bounded number of rewrites at a time. Until the shed
-// is finished, turns are not removed for bytes it is about to free.
+// The mutex is held for a bounded number of rewrites at a time. Until the pass is
+// finished, turns are not removed, and one record says all of what was.
 func TestALargeShedIsSpreadOverPasses(t *testing.T) {
 	s, log, root := shedFixture(t)
 	s.event("input", "prompt", "", nil, nil)
 	s.event("state", "working", "", nil, nil)
-	const rows = shedRows*2 + 500
+	const rows = retainRows*2 + 500
 	stream := make([]core.Event, rows)
 	for i := range stream {
 		stream[i] = core.Event{SessionID: "session", RunID: "run", Kind: "raw", Raw: []byte(strings.Repeat("x", 1<<10))}
@@ -236,32 +220,71 @@ func TestALargeShedIsSpreadOverPasses(t *testing.T) {
 	if _, err := log.AppendBatch(stream); err != nil {
 		t.Fatal(err)
 	}
+	s.event("assistant", strings.Repeat("x", 2<<20), "", nil, nil)
 	s.event("turn_end", "completed", "", nil, nil)
 	s.event("state", "idle", "", nil, nil)
 	shedTurns(s, 1, 900<<10)
-	if err := historypolicy.Save(root, historypolicy.Policy{MaxMiB: 2, RawMiB: 1}); err != nil {
+	over := conversationMiB(1)
+	over.RawMiB = 1
+	if err := historypolicy.Save(root, over); err != nil {
 		t.Fatal(err)
 	}
-	count := func() (empty, markers int) {
-		for _, e := range log.All() {
-			switch {
-			case e.Kind == core.HistoryCheckpointKind:
-				t.Fatal("turns were removed before the stream was shed")
-			case e.Kind == core.HistoryShedKind:
-				markers++
-			case e.Kind == "raw" && len(e.Raw) == 0:
-				empty++
-			}
-		}
-		return
-	}
-	for _, want := range []int{shedRows, shedRows * 2, rows} {
+	for _, want := range []int{retainRows, retainRows * 2, rows} {
 		if err := s.retainHistory(root); err != nil {
 			t.Fatal(err)
 		}
-		empty, markers := count()
-		if empty != want || markers != 1 || (s.shedThrough != 0) != (want != rows) {
-			t.Fatal("pass", empty, want, markers, s.shedThrough)
+		left, markers := 0, ofKind(log.All(), core.HistoryShedKind)
+		for _, e := range log.All() {
+			if e.Kind == "raw" {
+				left++
+			}
 		}
+		var b core.HistoryBoundary
+		// The marker a pass replaces goes with the next pass.
+		if err := json.Unmarshal(markers[len(markers)-1].Payload, &b); err != nil || b.Records < want-2 || b.Records > want {
+			t.Fatal("marker", b, err)
+		}
+		if gone := rows + 1 - left; gone < want-2 || gone > want || s.retaining != (want != rows) {
+			t.Fatal("pass", gone, want, s.retaining)
+		}
+		if trimmed := log.All()[0].Kind == core.HistoryCheckpointKind; trimmed != (want == rows) {
+			t.Fatal("turns were removed before the stream was", trimmed)
+		}
+	}
+}
+
+// Nothing the conversation is over by is taken from it: a session full of work
+// loses the contents of old work, and every word is still there.
+func TestWorkDoesNotCostTheConversation(t *testing.T) {
+	s, log, root := shedFixture(t)
+	for range 30 {
+		s.event("input", "prompt", "", nil, nil)
+		s.event("state", "working", "", nil, nil)
+		s.event("tool_call", "Bash", "t", map[string]string{"command": "make"}, nil)
+		s.event("tool_result", strings.Repeat("x", 200<<10), "t", nil, nil)
+		s.event("assistant", "the answer", "", nil, nil)
+		s.event("turn_end", "completed", "", nil, nil)
+		s.event("state", "idle", "", nil, nil)
+	}
+	one := 1
+	if err := historypolicy.Save(root, historypolicy.Policy{MaxMiB: 1, Categories: map[historypolicy.Category]historypolicy.CategoryPolicy{historypolicy.CategoryWorkDetail: {MiB: &one}}}); err != nil {
+		t.Fatal(err)
+	}
+	before := len(log.All())
+	s.maintainHistory(root)
+	events := log.All()
+	if n := len(conversationText(events)); n != 60 {
+		t.Fatal("conversation was taken", n)
+	}
+	// The policy record and the marker, and not a record fewer.
+	if len(events) != before+2 {
+		t.Fatal("records", before, len(events))
+	}
+	if u := log.Usage(); u[historypolicy.CategoryWorkDetail].Bytes > 1<<20 {
+		t.Fatal(u)
+	}
+	last := ofKind(events, "tool_result")
+	if last[29].Text == "" || last[0].Text != "" {
+		t.Fatal("the last turn is the one to keep")
 	}
 }

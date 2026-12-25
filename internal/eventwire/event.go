@@ -20,6 +20,9 @@ func ToResource(e *api.Event) *resource.SessionEvent {
 		}
 		v.SetToolSummary(resource.ToolSummary_builder{Name: t.Name, Shell: t.Shell, Command: t.Command, State: t.State, Files: files, OmittedFiles: t.OmittedFiles, Kind: t.Kind, Description: t.Description, McpServer: t.McpServer}.Build())
 	}
+	for _, m := range e.Unavailable {
+		v.SetUnavailable(append(v.GetUnavailable(), resource.UnavailableContent_builder{Category: m.Category, Field: m.Field, State: m.State, Bytes: m.Bytes, AtMs: m.AtMs}.Build()))
+	}
 	return v
 }
 func FromResource(id string, e *resource.SessionEvent) *api.Event {
@@ -36,6 +39,9 @@ func FromResource(id string, e *resource.SessionEvent) *api.Event {
 			files = append(files, &api.ToolFileSummary{Path: f.GetPath(), MovePath: f.GetMovePath(), Action: f.GetAction(), Added: f.GetAdded(), Removed: f.GetRemoved(), Lines: f.GetLines(), Measure: f.GetMeasure(), PerMatch: f.GetPerMatch()})
 		}
 		v.ToolSummary = &api.ToolSummary{Name: t.GetName(), Shell: t.GetShell(), Command: t.GetCommand(), State: t.GetState(), Files: files, OmittedFiles: t.GetOmittedFiles(), Kind: t.GetKind(), Description: t.GetDescription(), McpServer: t.GetMcpServer()}
+	}
+	for _, m := range e.GetUnavailable() {
+		v.Unavailable = append(v.Unavailable, &api.UnavailableContent{Category: m.GetCategory(), Field: m.GetField(), State: m.GetState(), Bytes: m.GetBytes(), AtMs: m.GetAtMs()})
 	}
 	return v
 }

@@ -3,7 +3,7 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import type { SnapshotSource } from "#src/features/session/model/event-source.ts";
 import type { LoadEventDetails } from "#src/features/session/model/session-history.ts";
 import { DetailTabs, type DetailSection } from "./detail-tabs";
-import { useEventDetails } from "./event-details";
+import { UnavailableNotes, useEventDetails } from "./event-details";
 import { ActivityCard, ActivityWorkContext } from "./activity-card";
 import { detail, payload } from "#src/features/session/model/journal.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
@@ -186,5 +186,10 @@ function ToolDetails({
       ),
       language: "json",
     });
-  return <DetailTabs sections={sections} />;
+  return (
+    <>
+      <UnavailableNotes events={summary ? state.events! : [anchor]} />
+      <DetailTabs sections={sections} />
+    </>
+  );
 }

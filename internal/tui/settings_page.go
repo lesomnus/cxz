@@ -8,10 +8,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/engine"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/historywire"
 	"github.com/lesomnus/cxz/internal/versionpin"
 )
 
@@ -23,16 +23,19 @@ type settingsInfo struct {
 	engine.Info
 	History      *historypolicy.Policy
 	HistoryError string
-	CXZVersion   string
-	CXZRevision  string
-	CXZChannel   string
-	CXZPin       string
-	CXZError     string
+	// HistoryCategories is whether this server takes limits per category.
+	HistoryCategories bool
+	CXZVersion        string
+	CXZRevision       string
+	CXZChannel        string
+	CXZPin            string
+	CXZError          string
 }
 
 type settingsPage struct {
 	auxiliary                           *auxiliaryPage
 	mcp                                 *mcpPage
+	records                             *recordsPage
 	connection                          string
 	info                                settingsInfo
 	loaded, loading, busy, inputFocused bool
@@ -57,7 +60,7 @@ type settingsResult struct {
 
 var settingsActions = []struct{ label, action string }{
 	{"Refresh", "info"}, {"Activate", "up"}, {"Clear unused build cache", "prune"}, {"Start debug recording", "record"}, {"Automatic frontend updates", "auto-update"},
-	{"Server history limit", "history-policy"}, {"Vendor stream limit", "history-policy"}, {"Client scroll bytes", "history-window"}, {"Client scroll turns", "history-window"}, {"MCP servers", "mcp"}, {"AI tasks", "auxiliary"},
+	{"Server history limit", "history-policy"}, {"Vendor stream limit", "history-policy"}, {"Client scroll bytes", "history-window"}, {"Client scroll turns", "history-window"}, {"MCP servers", "mcp"}, {"AI tasks", "auxiliary"}, {"What a session records", "records"},
 }
 
 const settingsActionRow = 12
@@ -105,13 +108,10 @@ func (m *model) settingsRequest(action string) tea.Cmd {
 		defer cancel()
 		result := settingsResult{page: p, request: request, action: action}
 		if action == "history-policy" {
-			_, err := client.SetHistoryPolicy(ctx, &api.HistoryPolicy{
-				Disabled: historyNext.Disabled, MaxMib: int32(historyNext.MaxMiB), RawMib: int32(historyNext.RawMiB),
-				WindowMib: int32(historyNext.WindowMiB), WindowTurns: int32(historyNext.WindowTurns),
-			})
+			out, err := client.SetHistoryPolicy(ctx, historywire.FromPolicy(*historyNext))
 			result.err = err
 			if err == nil {
-				result.text = "Server history policy saved; running sessions apply it at a safe idle check."
+				result.text = historySaved(out)
 			}
 		} else if action != "info" {
 			out, err := engineAction(ctx, client, action)
@@ -152,7 +152,7 @@ func (m *model) receiveSettings(r settingsResult) {
 }
 func (m *model) pollSettings() tea.Cmd {
 	p := m.settingsPage
-	if p != nil && (p.mcp != nil || p.auxiliary != nil) {
+	if p != nil && (p.mcp != nil || p.auxiliary != nil || p.records != nil) {
 		return nil
 	}
 	if p == nil || p.confirm != "" || time.Since(p.lastRefresh) < 10*time.Second {
@@ -237,10 +237,17 @@ func (m *model) settingsEnabled(index int) bool {
 	if index == 9 || index == 10 {
 		return true
 	}
+	if index == 11 {
+		// A server from before categories would drop them without a word.
+		return p.info.History != nil && p.info.HistoryCategories
+	}
 	return p.info.State == "running"
 }
 func (m *model) activateSetting() tea.Cmd {
 	p := m.settingsPage
+	if p.selected == 11 && m.settingsEnabled(11) {
+		return m.openRecords()
+	}
 	if p.selected == 10 {
 		return m.openAuxiliary()
 	}
@@ -290,6 +297,9 @@ func (m *model) settingsKey(k tea.KeyMsg) tea.Cmd {
 	}
 	if p.mcp != nil {
 		return m.mcpKey(k)
+	}
+	if p.records != nil {
+		return m.recordsKey(k)
 	}
 	if k.Paste {
 		return nil
@@ -347,7 +357,7 @@ func (m *model) revealSetting() {
 }
 func (m *model) settingsMouse(v tea.MouseMsg) tea.Cmd {
 	p := m.settingsPage
-	if p.auxiliary != nil {
+	if p.auxiliary != nil || p.records != nil {
 		return nil
 	}
 	if p.mcp != nil {
@@ -404,7 +414,10 @@ func (m *model) settingsConfirmation() ([]string, int, int) {
 		} else {
 			n, _, _ := p.info.History.Limits()
 			next := nextHistoryChoice(int(n)/(1<<20), []int{25, 50, 100, 250, 500, 0})
-			text = fmt.Sprintf("Set server history limit to %d MiB per session? Old completed display records will be permanently removed when the limit is exceeded. Provider context is preserved.", next)
+			text = fmt.Sprintf("Set server history to %d MiB per session? It is divided over what a session records, except where a limit of its own is set, and the oldest of each is permanently removed over its share. The conversation keeps at least 64 MiB. Provider context is preserved.", next)
+			if !p.info.History.ApplyToExisting {
+				text += " In a session from before cxz had those limits, the oldest completed turns are permanently removed when all it holds is over this."
+			}
 			if next == 0 {
 				text = "Disable automatic display-history pruning on this server? Previously removed records cannot be restored."
 			}
@@ -432,6 +445,9 @@ func (m *model) settingsScreen() string {
 	}
 	if p.mcp != nil {
 		return m.mcpScreen()
+	}
+	if p.records != nil {
+		return m.recordsScreen()
 	}
 	width := m.settingsWidth()
 	inner := max(1, width-4)
@@ -475,7 +491,7 @@ func (m *model) settingsScreen() string {
 		}
 		lines = append(lines, panelBackground(line+strings.Repeat(" ", max(0, inner-ansi.StringWidth(line)))))
 	}
-	lines = append(lines, accent.Render(strings.Repeat("─", inner)), "", "Configure defaults and overrides with cxz edit.", "History limits affect cxz display records only; provider context is preserved.", "Server: shed the vendor stream first, then prune completed turns, to 80% of each limit. Client: bound the loaded scroll window.")
+	lines = append(lines, accent.Render(strings.Repeat("─", inner)), "", "Configure defaults and overrides with cxz edit.", "History limits affect cxz display records only; provider context is preserved.", "Server: each kind of record has its own share and gives up its own oldest, down to 80% of it. Client: bound the loaded scroll window.")
 	current := cxzupdate.Current()
 	lines = append(lines, "", "cxz automatic updates", "Frontend running: "+current.Revision, "Frontend state: "+m.autoState.State+" · "+m.autoState.Reason)
 	if m.autoState.Release != nil {

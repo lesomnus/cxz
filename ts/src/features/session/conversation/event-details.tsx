@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { SessionEvent } from "#gen/cxz/session_pb";
 import type { LoadEventDetails } from "#src/features/session/model/session-history.ts";
 import { DetailTabs, type DetailSection } from "./detail-tabs";
+import { unavailableNotes } from "#src/features/session/model/unavailable.ts";
 import { detail } from "#src/features/session/model/journal.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
@@ -29,6 +30,15 @@ export function useEventDetails(event: SessionEvent, load?: LoadEventDetails) {
     return () => controller.abort();
   }, [event.seq, load]);
   return !load ? { events: [event] } : state;
+}
+// Above the details rather than in place of them: a record can lose its output
+// and still hold what was asked for.
+export function UnavailableNotes({ events }: { events: SessionEvent[] }) {
+  return unavailableNotes(events).map((note) => (
+    <p className="muted" role="note" key={note}>
+      {note}
+    </p>
+  ));
 }
 export function EventDetails({
   source,
@@ -58,5 +68,10 @@ export function EventDetails({
         language: "json",
       });
   }
-  return <DetailTabs sections={sections} />;
+  return (
+    <>
+      <UnavailableNotes events={state.events} />
+      <DetailTabs sections={sections} />
+    </>
+  );
 }

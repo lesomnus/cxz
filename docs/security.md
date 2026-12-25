@@ -12,7 +12,9 @@ from your code. Claude runs with its default tool set; Codex runs with its
 
 **Not protection from hostile configuration.** `--trust-config` and the inline
 **Trust** choice mean you have read the devcontainer configuration. An
-`initializeCommand` runs on your host with your privileges.
+`initializeCommand` runs on your host with your privileges. cxz says
+[what it saw](#what-the-trust-check-sees) of what a configuration asks of the
+host, and that is not everything.
 
 **Not exactly-once.** A crash can leave a tool call in `delivery_unknown`. Check the
 history before repeating a task.
@@ -31,6 +33,93 @@ history before repeating a task.
 - Project TCP is authenticated, not encrypted. The Docker operator is trusted.
 - A capability is a secret proving access to a specific project or account. Public
   IDs and aliases are not capabilities.
+
+### What a browser or an access token cannot set
+
+Some settings decide what runs with the privileges of the installation's host.
+The shared Docker engine is a privileged container, so whoever chooses its image
+or its mounts is root there, and the default devcontainer sets the mounts and
+privileges of every project that has none of its own. A web gateway refuses to
+pass these on, from a browser's session and from an access token alike:
+
+| Call | Through a gateway |
+|---|---|
+| `InstallationService/SaveEngine` | refused |
+| `InstallationService/StartEngine` | only without a spec, which starts the engine as its host has saved it |
+| `InstallationService/SaveDevcontainer` | refused |
+| `InstallationService/SaveSharedFiles` | refused |
+| `ProjectService/Start` with `trust_config` | from a browser's session; refused for an access token |
+
+A hub refuses them as well as the node's own gateway, so a node with an older cxz
+is covered once its hub is updated. The answer says what to run on the host:
+`cxz edit`, then `cxz docker up`; `cxz settings files`. The Manager itself still takes them from `cxz`
+on its host, and over `ssh://`, `mtls://` and `tcp://`, whose clients are the
+installation's owner.
+
+This is no sandbox either. A session or a token can still tell an agent what to
+do, and an agent can write its project's devcontainer. Starting that is what the
+next section is about: a person at a browser is shown what it asks of the host and
+may trust it, and a program with a token cannot. A token still starts a project
+whose configuration is trusted already, or asks for nothing.
+
+Who may trust in a browser is who reaches the node there: its owner, and nobody
+else on a hub, administrators included.
+
+### What the trust check sees
+
+Before a project's own configuration is used, cxz reads it and stops if it asks
+for more than its container. It names each place and what is asked, with the path
+or the capability, and never a command or an environment value:
+
+| Asked for | Where |
+|---|---|
+| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build` |
+| a volume of the cxz installation, or another container's | the same, `--volumes-from`, `volumes_from` |
+| privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
+| a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
+| a command on the host | `initializeCommand`, a Compose `provider` |
+| what cxz cannot judge | a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
+
+Compose files are judged as Compose resolves them, with `include`, `extends`,
+`.env` and variables. Symbolic links and `..` are followed first. Capabilities
+that Docker gives every container, volumes, published ports and mounts inside the
+workspace are not asked about. On Kubernetes the same question is asked about a
+project's inline [`pod_template`](kubernetes.md#pod-templates).
+
+An answer is for that configuration and what was found in it: when either
+changes, cxz asks again. Projects trusted before cxz named these are asked once
+more if there is something they were never told.
+
+The [default devcontainer and the shared override](docker.md) are the
+installation's own, set on its host, so a project is not asked about their mounts.
+
+What it does **not** see:
+
+- **What an image says.** The `devcontainer.metadata` label of an image, or of the
+  one a Dockerfile starts from, can ask for mounts and privileges, and the Dev
+  Container CLI grants them. cxz does not read it. Use images you trust.
+- **What a trusted command runs.** Trusting `initializeCommand: ./init.sh` is for
+  the command. An agent can change the script later, and the next start runs it on
+  the host.
+- **What changes in between.** Files and links can change after they were read and
+  before Docker uses them.
+- **Named volumes that are not cxz's**, networks, published ports, and what
+  `${localEnv:…}` or a Compose variable puts into the container from the manager's
+  environment.
+
+The question is put before a start is accepted: a caller who has not said yes
+starts nothing, and does not wait for a start that someone else said yes to.
+
+### Files a project names
+
+The manager reads the files a project names, and it can read more than whoever
+wrote the names. A project's configuration therefore has to be in its workspace,
+wherever its path and symbolic links lead: adding or starting a project with
+another is refused. `cxz devcontainer render` and the web give out only files of
+the workspace and what cxz made itself, and say what they leave out. The merged
+Compose result is left out if any of its `include`, `extends`, `env_file`,
+`label_file` or `.env` leads elsewhere, or is named by a variable or a remote
+address. Such a project can still be started, once it is trusted.
 
 ### Reaching the manager from another machine
 
@@ -90,7 +179,9 @@ that people sign in to with an OpenID Connect provider:
   the node's place, not reach the node or anything else on the hub.
 - **An access token is its owner, for programs.** Whoever holds one can do, on
   every node of that person, all that the person can in the browser except open a
-  terminal, an editor or an agent login. That is not a sandbox: they can read
+  terminal, an editor or an agent login. Neither can set
+  [what decides over the host](#what-a-browser-or-an-access-token-cannot-set).
+  That is not a sandbox: they can read
   every conversation and tell an agent what to do, and an agent runs commands. An
   administrator's token reaches the hub's own installation and configured
   connections too. It cannot sign in, make or revoke tokens, or add, rename or
@@ -268,6 +359,12 @@ credential. Neither revokes tokens at the provider — do that yourself. See
 
 ## Backups
 
-Back up the state volumes **and** your workspace. SQLite alone is not a backup: it
-holds projections built from the journal, plus resource metadata and audit history
-that cannot be rebuilt from journals. Back up all of it.
+Back up the state volumes **and** your workspace. A conversation is a SQLite file of
+its own, `conversation.db`, with recent commits possibly still in the
+`conversation.db-wal` beside it: copy the two together, or while the session is
+stopped. The installation's own databases hold what no conversation does —
+resource metadata and audit history — so back up all of it. See
+[history](history.md#backups).
+
+A backup outlives the limits that remove records from a session. What was removed
+from the session since is still in it.

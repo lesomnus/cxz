@@ -223,8 +223,7 @@ func (s *Supervisor) finishSetting(id string, success bool) {
 		s.event("setting_status", "rejected; provider did not confirm update", id, nil, nil)
 		r.Status = "rejected"
 	}
-	s.receipts[id] = r
-	s.event("receipt", "configure", id, r, nil)
+	s.settle("configure", r)
 }
 
 func (s *Supervisor) expireSetting() {

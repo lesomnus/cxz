@@ -19,15 +19,22 @@ type Control = (
     ref: { key: { case: "id"; value: Uint8Array } };
     clientId: string;
     trustConfig?: boolean;
+    config?: string;
   },
   options: { timeoutMs: number },
 ) => Promise<Project>;
+
+const controlTimeout = 120_000;
+// A new container builds its image first. `cxz project up` allows as long, and
+// a call that ends takes the build down with it.
+const buildTimeout = 30 * 60_000;
 
 async function control(
   c: Target,
   project: Project,
   call: Control,
-  extra: { trustConfig?: boolean } = {},
+  extra: { trustConfig?: boolean; config?: string } = {},
+  timeoutMs = controlTimeout,
 ) {
   const updated = await call(
     {
@@ -35,7 +42,7 @@ async function control(
       clientId: crypto.randomUUID(),
       ...extra,
     },
-    { timeoutMs: 120_000 },
+    { timeoutMs },
   );
   c.store.apply("cxz.Project", [{ id: updated.id, value: updated }]);
   c.inventory.refresh();
@@ -46,7 +53,8 @@ export const stopContainer = (c: Target, project: Project) =>
   control(c, project, c.projects.stop as Control);
 // `trusted` is the answer to the question a start can come back with: the
 // configuration asks for something dangerous, and these are the findings a
-// person was shown and said yes to. See config-trust.ts.
+// person was shown and said yes to. See config-trust.ts. `config` is the file
+// the project uses from now on; left out, it keeps the one it has.
 //
 // A first start pulls and builds images, which may outlast this call, and the
 // connection may not. Neither says that the start failed, so the project is
@@ -56,13 +64,18 @@ export async function startContainer(
   c: Target,
   project: Project,
   trusted = false,
+  config?: string,
 ) {
   try {
     return await control(
       c,
       project,
       c.projects.start as Control,
-      trusted ? { trustConfig: true } : {},
+      {
+        ...(trusted ? { trustConfig: true } : {}),
+        ...(config ? { config } : {}),
+      },
+      config ? buildTimeout : undefined,
     );
   } catch (error) {
     if (!lost(error)) throw error;

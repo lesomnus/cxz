@@ -78,7 +78,7 @@ func TestCodexBackgroundPaginatedLifecycle(t *testing.T) {
 	if !bytes.Contains(events[len(events)-1], []byte(`"tasks":[]`)) {
 		t.Fatal("empty list is not authoritative", string(events[len(events)-1]))
 	}
-	checkpoint, err := makeHistoryCheckpoint(s.log.All())
+	checkpoint, err := makeHistoryCheckpoint(s.log.All(), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

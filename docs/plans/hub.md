@@ -604,6 +604,8 @@ and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
 | `POST /c/HANDLE/cxz.*Service/*`, `payday.*` | a call to a connection |
 | `POST /cxz.*Service/*`, `payday.*` | a call to the hub's own installation |
 | Terminals, logins and editors: `ProjectService/Terminal`, `SessionLogin`, `AuxiliaryLogin`, `Editor`, `EditorTunnel` | 403 |
+| `ProjectService/Start` with `trust_config`, or that the hub cannot read | 403; trusting is for a person who was shown what is asked. A browser may |
+| `InstallationService/SaveEngine`, `SaveDevcontainer`, `SaveSharedFiles`, and `StartEngine` with a spec | 403, as for a browser; see [security](../security.md#what-a-browser-or-an-access-token-cannot-set) |
 | Everything else, among it the UI, `/auth/*`, files, and changing nodes, skills, accounts or tokens | 403 |
 
 What the caller may reach is the [same table](#what-each-user-reaches) as in the

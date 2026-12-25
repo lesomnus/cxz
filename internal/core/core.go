@@ -64,6 +64,21 @@ type Event struct {
 	// which of several concurrent subagents a line came from -- or that it came
 	// from one at all. See cxz#368.
 	Agent *EventAgent `json:"agent,omitempty"`
+	// Missing is what this record held and no longer does.
+	Missing []Missing `json:"missing,omitempty"`
+	// ToolSummary is an api.ToolSummary, kept when the contents it is made from
+	// are removed. While they are there it is made from them and this is empty.
+	ToolSummary json.RawMessage `json:"tool_summary,omitempty"`
+}
+
+// Missing is content a reader cannot have, and why. Category and State are the
+// names internal/historypolicy defines. Bytes and AtMS are zero when unknown.
+type Missing struct {
+	Category string `json:"category"`
+	Field    string `json:"field"`
+	State    string `json:"state"`
+	Bytes    int64  `json:"bytes,omitempty"`
+	AtMS     int64  `json:"at_ms,omitempty"`
 }
 
 // EventAgent identifies one subagent run. ID is the id of the tool call that

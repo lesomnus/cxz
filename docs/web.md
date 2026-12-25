@@ -802,11 +802,52 @@ the agent again. That needs an idle session. The menu closes when the new catalo
 arrives; a refusal or an agent that does not answer within 20 seconds is
 reported beside the row, and the earlier choices stay.
 
+## A project's devcontainer configuration
+
+The project page's **Devcontainer configuration** shows the file the project was
+given, or **Found automatically** when the manager looks for one by itself, and
+has two actions. They need a Docker installation.
+
+**Effective configuration** is the web's `cxz devcontainer render`: what cxz
+handed the devcontainer CLI, each Compose file in merge order and the merged
+result, read-only. It is what was written when the container was last built, so
+a project that has never been started has none. Files that lead
+[out of the workspace](security.md#files-a-project-names) are left out, and the
+view names them. When the container's Compose
+file came from the installation's [default template](docker.md#the-default-devcontainer),
+the view says so. A template without Compose leaves no such trace; then the view
+only says that no single file of the project's own was found.
+
+**Change configuration** picks another file. A container keeps the
+configuration it was made with, so the change is a Remove followed by a Start
+with the new file. The dialog says what that costs: sessions stop and whatever
+was written only inside the container is gone; the workspace, sessions, history
+and volumes stay. A configuration that asks for access beyond its container
+stops at the usual trust question. By then the old container is already
+removed. Canceling there leaves the project stopped with the file it had. A file
+outside the workspace is refused at the same point; another can be chosen in the
+same dialog.
+
+While the project is running, the dialog lists the devcontainer files it finds
+in the workspace folder of the container. Otherwise, or when that folder is not
+the workspace's root, type the path relative to the workspace. A chosen file
+cannot be cleared again: the manager reads an empty choice as "keep the current
+one". The files themselves are edited in the workspace.
+
+The page does not say which projects use the default template or need to be
+recreated. The manager records a digest of the configuration a container was
+built from, but no RPC reports it.
+
+A Kubernetes project has [settings](kubernetes.md#devcontainer-settings) instead
+of a file. They are set when the project is added and no RPC changes or returns
+them, so the page offers neither action.
+
 ## Current support
 
 | Area | Web support |
 | --- | --- |
 | Projects and sessions | Shared inventories and watches, creating/opening sessions, client-side visibility filters, editable titles and aliases |
+| Project configuration | [Effective configuration](#a-projects-devcontainer-configuration) and changing the devcontainer file with a confirmed container recreation, on Docker |
 | Accounts | Profile registration, central Codex login, isolated Claude session login and helper login |
 | Search | Indexed server search, project/date filters in an attached panel below the search bar, match filters, result paging and event navigation |
 | Shared memory | Project library, revision-checked documents, snapshots, forks, merge, import, rename and trash controls |
@@ -825,14 +866,15 @@ reported beside the row, and the earlier choices stay.
 | MCP servers | [Registrations](#managing-mcp-servers) with write-only secrets, defaults, per-project activation; connection state, logs and reconnect of each session |
 | Skills | The Manager's [skill library](#managing-skills): add, edit files, default, per-project activation and removal |
 | Settings | Browser-local JSON document, language/theme, editor fonts/indentation/palette, terminal behavior, voice input and sounds |
+| Installation | [Version, channel and pin](web-settings.md#installation) (read-only, with the host commands); shared Docker engine status, start, stop and build-cache cleanup |
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
 
-There is no UI yet for MCP schema elicitation forms,
-installation/history/version maintenance, logs/debug recording, multiple composer
-cursors or line move/duplicate shortcuts.
+There is no UI yet for MCP schema elicitation forms, the overall history budget,
+changing the installed version or the Docker engine's settings, logs/debug
+recording, multiple composer cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's
 RPC availability is independent of which UI controls exist.
 
@@ -880,6 +922,12 @@ sign in. Without an `identity` block a gateway has one installation-owner
 capability, not multi-user accounts or per-project ACLs.
 The browser token therefore authorizes conversation reads and available actions
 across the connected Manager's projects. Do not distribute it to untrusted users.
+It cannot change the Docker engine's settings or the default devcontainer, which
+[are the host's](security.md#what-a-browser-or-an-access-token-cannot-set).
+Nor can it trust a project's configuration that asks for the host: the start is
+refused with what is asked, and somebody trusts it in the browser, where starting
+the project shows [the same list](security.md#what-the-trust-check-sees), or with
+`cxz up` on the node's host.
 
 With an [`identity`](#several-people-on-one-gateway) a session belongs to a user:
 

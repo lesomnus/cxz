@@ -24,6 +24,43 @@ filesystems that support directory exchange.
 If the host save succeeds but Manager publication fails, the editor displays the
 partial result and offers Retry. Saving does not recreate running containers.
 See [Compose override and default templates](docker.md) for scope and application.
+What a project's container was built with is on its
+[project page](web.md#a-projects-devcontainer-configuration).
+
+## Installation
+
+**Settings → Installation** (`/setting/installation`) is about the server behind
+the selected connection, not this browser. It is read when the topic comes into
+view.
+
+**Version** shows the manager's version, revision, channel and pin. It cannot be
+changed here. An explicit switch interrupts running work and replaces the
+gateway that serves the page, so the page lists the commands to run on the
+installation's own host instead: `cxz use`, `cxz self-update check --server` and
+`cxz self-update apply --server`. See [updates](updates.md). Whether automatic
+updates are enabled is not reported by the RPC; use
+`cxz self-update status --server`. On Kubernetes the version is the image tag of
+the manager's Deployment and no command is shown.
+
+**Docker engine** shows the [shared engine](docker.md)'s state, mode, image and
+build cache, and has three controls:
+
+- **Start** applies the settings already saved on the installation. It is
+  disabled while the saved mode is `off`.
+- **Stop** asks first. It interrupts Docker work of every project; images,
+  volumes and build cache stay. Starting a project starts the engine again while
+  the mode is `dind`.
+- **Clean build cache** asks first, then deletes unused build cache only.
+
+Mode, image and override are not edited here. They belong to the host's
+`settings.jsonc`, from which `cxz docker up` publishes them, and a value saved
+from the web would be overwritten by the next one. Kubernetes installations have
+no shared engine, and the page says so.
+
+Behind a hub, only its administrators may use the hub's own installation. Anyone
+else sees that instead of the controls. Each person's own nodes are not affected.
+
+## Browser preferences
 
 **Logs** is a separate settings topic at `/setting/logs` for browser diagnostics,
 filters, JSONL download and deletion. Its rotating OPFS data is separate from

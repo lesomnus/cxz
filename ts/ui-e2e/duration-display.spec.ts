@@ -30,6 +30,9 @@ test("duration uses dim padding and intermediate units in nine fixed cells", asy
       });
       expect(new Set(colors).size).toBe(3);
     }
+    // Nine cells are as wide as the font's, and the first page may still be
+    // showing the fallback's.
+    await page.evaluate(() => document.fonts.ready);
     const box = (await value.boundingBox())!;
     if (width !== undefined) expect(box.width).toBeCloseTo(width, 0);
     width = box.width;

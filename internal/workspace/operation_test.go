@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/configtrust"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -193,6 +194,141 @@ func TestDifferentStartWaitsItsTurn(t *testing.T) {
 	}
 	if _, err := r.StartContainer(t.Context(), other); err != nil || r.runs() != 2 {
 		t.Fatal(err, r.runs())
+	}
+}
+
+func (r *startRig) configure(t *testing.T, config string) {
+	t.Helper()
+	if err := os.WriteFile(r.project(t).Config, []byte(config), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Waiting with a start is to be told how it went. One that was said yes to is
+// not for a caller who did not say so.
+func TestStartWithoutTrustNeitherStartsNorJoins(t *testing.T) {
+	// The first yes is held before it is recorded, by the project's lock.
+	r := newStartRig(t, untilReleased)
+	r.configure(t, `{"image":"x","privileged":true}`)
+	lock := r.projectLock(r.id)
+	lock.Lock()
+	trusted := make(chan startAnswer, 1)
+	go func() {
+		v, err := r.StartContainer(t.Context(), &api.ProjectRequest{Workspace: r.id, ClientId: "one", TrustConfig: true})
+		trusted <- startAnswer{v, err}
+	}()
+	eventually(t, "the trusted start was accepted", func() bool { return r.working() == 1 })
+	refused := func(when string) {
+		t.Helper()
+		select {
+		case a := <-r.start(t.Context(), "two"):
+			if !configtrust.IsRequired(a.err) || a.receipt != nil {
+				t.Fatal(when, a)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal(when, "it waited with the start that was trusted")
+		}
+	}
+	refused("before the trusted start ran:")
+	if p := r.project(t); p.TrustedConfig != "" || p.Job.State != "" || p.Error != "" || r.runs() != 0 {
+		t.Fatalf("a refused start left something: %+v", p)
+	}
+	lock.Unlock()
+	eventually(t, "the CLI ran", func() bool { return r.runs() == 1 })
+
+	// Changed since: the recorded yes is to something else.
+	r.configure(t, `{"image":"x","privileged":true,"runArgs":["--pid=host"]}`)
+	refused("after the configuration changed:")
+	r.release(t)
+	if a := <-trusted; a.err != nil {
+		t.Fatal(a.err)
+	}
+	if n := r.runs(); n != 1 {
+		t.Fatalf("the CLI ran %d times", n)
+	}
+}
+
+// A yes to a changed configuration is no part of a start that is already
+// running, and does not become its record.
+func TestJoiningAStartDoesNotAddTrust(t *testing.T) {
+	r := newStartRig(t, untilReleased)
+	first := r.start(t.Context(), "one")
+	eventually(t, "the CLI ran", func() bool { return r.runs() == 1 })
+	r.configure(t, `{"image":"x","privileged":true}`)
+	ctx, leave := context.WithTimeout(t.Context(), 300*time.Millisecond)
+	defer leave()
+	if _, err := r.StartContainer(ctx, &api.ProjectRequest{Workspace: r.id, TrustConfig: true}); status.Code(err) != codes.DeadlineExceeded {
+		t.Fatal("it did not wait its turn", err)
+	}
+	r.release(t)
+	if a := <-first; a.err != nil {
+		t.Fatal(a.err)
+	}
+	if p := r.project(t); p.TrustedConfig != "" {
+		t.Fatal("the running start took over a yes that was not for it", p.TrustedConfig)
+	}
+}
+
+// What was said yes to is what was read then, not what is there by the time
+// the start's turn comes.
+func TestTrustIsForWhatWasAsked(t *testing.T) {
+	r := newStartRig(t, "")
+	r.configure(t, `{"image":"x","privileged":true}`)
+	lock := r.projectLock(r.id)
+	lock.Lock()
+	done := make(chan error, 1)
+	go func() {
+		_, err := r.StartContainer(t.Context(), &api.ProjectRequest{Workspace: r.id, TrustConfig: true})
+		done <- err
+	}()
+	eventually(t, "the start was accepted", func() bool { return r.working() == 1 })
+	r.configure(t, `{"image":"x","privileged":true,"runArgs":["--pid=host"]}`)
+	lock.Unlock()
+	if err := <-done; !configtrust.IsRequired(err) || !strings.Contains(err.Error(), "/runArgs/0") {
+		t.Fatal(err)
+	}
+	if r.runs() != 0 || r.project(t).TrustedConfig != "" {
+		t.Fatal("it went on")
+	}
+}
+
+func TestKubeStartWithoutTrustNeitherStartsNorJoins(t *testing.T) {
+	asked, release := make(chan struct{}, 1), make(chan struct{})
+	m := kubeManager(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		select {
+		case asked <- struct{}{}:
+		default:
+		}
+		<-release
+		http.Error(w, "quota exceeded", http.StatusForbidden)
+	}))
+	t.Cleanup(m.Close)
+	m.kubeSettings.Build = KubeBuild{BuildKit: "tcp://builder.invalid:1", Registry: "registry.invalid/x"}
+	p, err := m.kubeRegister(t.Context(), "web", `{"image":"node:24","pod_template":{"spec":{"hostNetwork":true}}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock := m.projectLock(p.ID)
+	lock.Lock()
+	done := make(chan error, 1)
+	go func() {
+		_, err := m.StartContainer(t.Context(), &api.ProjectRequest{Workspace: "web", TrustConfig: true})
+		done <- err
+	}()
+	eventually(t, "the trusted start was accepted", func() bool { return m.working() == 1 })
+	ctx, leave := context.WithTimeout(t.Context(), 10*time.Second)
+	defer leave()
+	if _, err = m.StartContainer(ctx, &api.ProjectRequest{Workspace: "web"}); !configtrust.IsRequired(err) {
+		t.Fatal(err)
+	}
+	if _, err = m.BuildProject(ctx, &api.BuildProjectInput{Workspace: "web"}); !configtrust.IsRequired(err) {
+		t.Fatal("a build made the pod without asking:", err)
+	}
+	lock.Unlock()
+	<-asked
+	close(release)
+	if err = <-done; err == nil || !strings.Contains(err.Error(), "quota exceeded") {
+		t.Fatal(err)
 	}
 }
 

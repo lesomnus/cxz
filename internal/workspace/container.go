@@ -78,7 +78,10 @@ func (m *Manager) stopContainer(ctx context.Context, p *Project) (retErr error) 
 // than applied, because it cannot be applied -- the Dev Container CLI reuses
 // the container it finds and ignores the difference without a word. Applying it
 // means replacing the container, which is the caller's decision to make.
-func (m *Manager) startContainer(ctx context.Context, p *Project, agent string) (retErr error) {
+//
+// Consent is for what the configuration asks for, which may be asked for the
+// first time here: an older cxz may have made the container without asking.
+func (m *Manager) startContainer(ctx context.Context, p *Project, agent string, answer answer) (retErr error) {
 	defer m.recordFailure(ctx, p, &retErr)
 	containers, err := m.owned(ctx, p)
 	if err != nil {
@@ -87,11 +90,11 @@ func (m *Manager) startContainer(ctx context.Context, p *Project, agent string) 
 	if len(containers) == 0 {
 		return &Precondition{Message: fmt.Sprintf("project %s has no container to start", p.ID)}
 	}
-	config, err := m.render(ctx, p)
+	config, err := m.render(ctx, p, m.projectDir(p))
 	if err != nil {
 		return err
 	}
-	if err = config.startable(p); err != nil {
+	if err = config.startable(p, answer); err != nil {
 		return err
 	}
 	if err = m.checkpoint(ctx, p, "start"); err != nil {
@@ -223,8 +226,8 @@ type rendered struct {
 // which costs the container's own filesystem and is therefore the caller's
 // decision. A project with no digest recorded was provisioned before cxz kept
 // one, so there is nothing to compare and nothing to refuse.
-func (c rendered) startable(p *Project) error {
-	if err := c.trust.decide(p, false); err != nil {
+func (c rendered) startable(p *Project, answer answer) error {
+	if err := c.trust.decide(p, answer); err != nil {
 		return err
 	}
 	if p.ConfigDigest != "" && p.ConfigDigest != c.trust.Digest() {
@@ -233,7 +236,14 @@ func (c rendered) startable(p *Project) error {
 	return nil
 }
 
-func (m *Manager) render(ctx context.Context, p *Project) (rendered, error) {
+// projectDir is where the manager keeps what it makes for a project.
+func (m *Manager) projectDir(p *Project) string {
+	return filepath.Join(m.Root, "projects", p.storageID())
+}
+
+// render reads the configuration and prepares what cxz adds to it, writing the
+// latter to dir.
+func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered, error) {
 	var out rendered
 	configFile, err := m.provisionConfiguration(p)
 	if err != nil {
@@ -245,11 +255,55 @@ func (m *Manager) render(ctx context.Context, p *Project) (rendered, error) {
 	if err = preflight(&configured, seen); err != nil {
 		return out, err
 	}
-	override, err := m.prepareComposeOverride(ctx, &configured, seen)
+	override, err := m.prepareComposeOverride(ctx, &configured, seen, dir)
 	if err != nil {
 		return out, err
 	}
+	// The default devcontainer and the shared override are set on the host, by
+	// its owner, for every project. What they mount is not for each project to
+	// ask about; what the project brings is.
+	own, err := configurationPath(p)
+	if err != nil {
+		return out, err
+	}
+	if own != "" {
+		m.judge(ctx, p, seen, p.Workspace)
+	}
 	return rendered{configFile: configFile, override: override, trust: seen}, nil
+}
+
+// judge adds what the configuration that preflight read asks of the host. Paths
+// inside roots are the project's own.
+func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...string) {
+	environ := os.Environ()
+	r := &reach{workspace: p.Workspace, roots: roots, env: os.LookupEnv}
+	for _, v := range []string{m.StateVolume, m.ToolsVolume} {
+		if v != "" {
+			r.volumes = append(r.volumes, v)
+		}
+	}
+	if len(m.Owner) >= 12 {
+		r.volumes = append(r.volumes, "cxz-"+m.Owner[:12]+"-", "cxz-"+m.Owner+"-")
+	}
+	r.devcontainer(t.config, filepath.Dir(t.file))
+	t.reaches(fmt.Sprintf("configuration %q:", t.file), r.found)
+	if len(t.compose) == 0 {
+		return
+	}
+	r.found = nil
+	project := p.storageID()
+	if len(m.Owner) >= 12 {
+		project = composeProjectName(m.Owner, project)
+	}
+	model, err := composeModel(ctx, t.compose, project, environ)
+	if err != nil {
+		// Whether it is wrong is for Compose to say, which may be another
+		// version. The error may quote the files, and so stays out of this.
+		r.unclear("", "Compose files that cxz cannot resolve", t.compose)
+	} else {
+		r.compose(model)
+	}
+	t.reaches(fmt.Sprintf("configuration %q, as Compose resolves it:", t.compose[0]), r.found)
 }
 
 // overrideConfig is the configuration cxz rendered for the container that
@@ -257,7 +311,7 @@ func (m *Manager) render(ctx context.Context, p *Project) (rendered, error) {
 // made with; a change to the source configuration is refused above, not
 // silently rendered into a file the CLI then ignores.
 func (m *Manager) overrideConfig(p *Project) string {
-	return filepath.Join(m.Root, "projects", p.storageID(), "devcontainer.json")
+	return filepath.Join(m.projectDir(p), "devcontainer.json")
 }
 
 // containerState is derived from what was collected, every time it is asked,

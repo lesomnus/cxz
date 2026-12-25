@@ -585,6 +585,14 @@ export const messages = {
   Failed: "실패",
   "Input is not available in the loaded history.":
     "로드된 기록에 입력이 없습니다.",
+  "Not recorded: {what}. The history policy has it off.":
+    "기록하지 않음: {what}. 기록 정책에서 꺼져 있습니다.",
+  "Kept in memory only and lost at a restart: {what}.":
+    "메모리에만 보관되어 재시작 때 사라짐: {what}.",
+  "Removed by the history storage limit on {when}: {what}.":
+    "기록 저장 한도로 {when}에 제거됨: {what}.",
+  "Removed by the history storage limit: {what}.":
+    "기록 저장 한도로 제거됨: {what}.",
   "No output recorded yet.": "아직 기록된 출력이 없습니다.",
   "No resolution recorded in loaded history.":
     "로드된 기록에 승인 결과가 없습니다.",
@@ -1046,6 +1054,60 @@ export const messages = {
     "업로드가 중단됐습니다. 이 칩을 제거하고 파일을 다시 선택하세요.",
   Name: "이름",
   Connections: "연결",
+  Installation: "설치",
+  "The server behind the selected connection, shared by everyone who uses it.":
+    "선택한 연결이 가리키는 서버입니다. 이 서버를 쓰는 모든 사람이 공유합니다.",
+  "Only an administrator of this hub can see and control its installation.":
+    "이 허브의 설치는 허브 관리자만 보고 제어할 수 있습니다.",
+  Version: "버전",
+  Revision: "리비전",
+  Channel: "채널",
+  "Pinned version": "고정된 버전",
+  "Not pinned": "고정 안 함",
+  "This installation does not report its version.":
+    "이 설치는 버전을 알려주지 않습니다.",
+  "On Kubernetes the version is the image tag of the manager's Deployment. Change it where the installation is declared.":
+    "Kubernetes에서는 매니저 Deployment의 이미지 태그가 버전입니다. 설치를 선언한 곳에서 바꾸세요.",
+  "Shows what is installed and its channel or pin.":
+    "설치된 버전과 채널 또는 고정 상태를 보여줍니다.",
+  "Switches now to a channel (@edge, @stable) or a version. It restarts the manager, this web page's server, projects and sessions, and interrupts running work.":
+    "채널(@edge, @stable)이나 특정 버전으로 바로 바꿉니다. 매니저, 이 웹 페이지의 서버, 프로젝트와 세션을 다시 시작하므로 진행 중인 작업이 중단됩니다.",
+  "Looks for a newer build on the channel without restarting anything.":
+    "다시 시작하지 않고 채널에 새 빌드가 있는지 확인합니다.",
+  "Updates the manager to that build once sessions are idle, instead of at the next daily check.":
+    "다음 일일 확인을 기다리지 않고, 세션이 유휴 상태가 되면 매니저를 그 빌드로 업데이트합니다.",
+  "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.":
+    "버전은 웹이 아니라 설치된 호스트에서 바꿉니다. 전환하면 진행 중인 작업이 중단되고 이 페이지의 서버도 교체되기 때문입니다.",
+  "Host commands": "호스트 명령",
+  "Docker engine": "Docker 엔진",
+  "Docker engine started.": "Docker 엔진을 시작했습니다.",
+  "Docker engine stopped.": "Docker 엔진을 중지했습니다.",
+  "Build cache cleaned.": "빌드 캐시를 정리했습니다.",
+  "Not available here: projects on Kubernetes run as pods, without a shared Docker engine.":
+    "여기서는 사용할 수 없습니다. Kubernetes의 프로젝트는 공유 Docker 엔진 없이 파드로 실행됩니다.",
+  "Not available here: this installation has no shared Docker engine.":
+    "여기서는 사용할 수 없습니다. 이 설치에는 공유 Docker 엔진이 없습니다.",
+  "This installation does not report its Docker engine.":
+    "이 설치는 Docker 엔진 상태를 알려주지 않습니다.",
+  "Stop Docker engine": "Docker 엔진 중지",
+  "Every project of this installation shares this engine. Docker builds and containers running in it are interrupted.":
+    "이 설치의 모든 프로젝트가 이 엔진을 함께 씁니다. 엔진에서 실행 중인 Docker 빌드와 컨테이너가 중단됩니다.",
+  "Images, volumes and build cache are kept. Starting a project starts the engine again while its mode is on.":
+    "이미지, 볼륨, 빌드 캐시는 유지됩니다. 모드가 켜져 있으면 프로젝트를 시작할 때 엔진도 다시 시작됩니다.",
+  "Clean build cache": "빌드 캐시 정리",
+  Clean: "정리",
+  "All unused build cache of the shared Docker engine is deleted, so the next builds in every project take longer. Images, containers and volumes are kept.":
+    "공유 Docker 엔진에서 사용하지 않는 빌드 캐시를 모두 삭제하므로, 모든 프로젝트의 다음 빌드가 오래 걸립니다. 이미지, 컨테이너, 볼륨은 유지됩니다.",
+  "Not running": "실행 중 아님",
+  Mode: "모드",
+  Image: "이미지",
+  "Image after a restart": "다시 시작한 뒤의 이미지",
+  "Build cache": "빌드 캐시",
+  Reclaimable: "회수 가능",
+  "The engine is turned off in the settings of its host.":
+    "호스트 설정에서 엔진이 꺼져 있습니다.",
+  "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
+    "모드, 이미지, 오버라이드는 설치된 호스트의 settings.jsonc에 있고 `cxz docker up`이 거기서 적용합니다. 여기서 저장해도 덮어쓰이므로 그 호스트에서 `cxz edit`로 바꾸세요.",
   "Installation files": "설치 설정 파일",
   "Compose override": "Compose 오버라이드",
   "Default devcontainer template": "기본 devcontainer 템플릿",
@@ -1213,6 +1275,42 @@ export const messages = {
     "프로젝트 런타임 정보를 확인하려면 연결된 매니저를 업데이트하세요.",
   "Workspace path": "워크스페이스 경로",
   "Display name": "표시 이름",
+  "Effective configuration": "적용된 구성",
+  "Change configuration": "구성 변경",
+  "Found automatically": "자동으로 찾음",
+  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
+    "Kubernetes 프로젝트를 추가할 때 정해집니다. 여기서 바꾸거나 볼 수 없습니다.",
+  "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
+    "cxz가 이 프로젝트의 컨테이너를 마지막으로 만들 때 기록한 구성입니다. 그 뒤에 프로젝트 파일, Compose override, 기본 템플릿을 수정한 내용은 컨테이너를 다시 만들 때 적용됩니다.",
+  "There is nothing to show until the project has been started once.":
+    "프로젝트를 한 번 시작하기 전에는 표시할 구성이 없습니다.",
+  "This container was built from the installation's default template.":
+    "이 컨테이너는 설치의 기본 템플릿으로 만들어졌습니다.",
+  "No single configuration file of the project's own was found. The installation's default template is used, unless the project has several files and none was chosen.":
+    "프로젝트에서 사용할 구성 파일을 하나로 정하지 못했습니다. 구성 파일이 여러 개인데 선택하지 않은 경우가 아니라면 설치의 기본 템플릿을 사용합니다.",
+  "Files in the workspace": "워크스페이스의 파일",
+  "Choose a file": "파일 선택",
+  "Looking for devcontainer files…": "devcontainer 파일을 찾는 중…",
+  "Files can be listed only while the project is running. Enter a path relative to the workspace.":
+    "파일 목록은 프로젝트가 실행 중일 때만 볼 수 있습니다. 워크스페이스 기준 상대 경로를 입력하세요.",
+  "The workspace could not be listed. Enter a path relative to the workspace.":
+    "워크스페이스의 파일 목록을 가져오지 못했습니다. 워크스페이스 기준 상대 경로를 입력하세요.",
+  "The path is relative to the workspace.":
+    "워크스페이스 기준 상대 경로입니다.",
+  "Enter the path of a devcontainer.json file.":
+    "devcontainer.json 파일의 경로를 입력하세요.",
+  "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.":
+    "컨테이너를 삭제하고 이 파일로 새로 만듭니다. 몇 분 걸릴 수 있습니다. 프로젝트가 시작되고 모든 세션은 중지됩니다. 끝날 때까지 이 페이지를 열어 두세요.",
+  "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
+    "사라지는 것: 실행 중인 작업과 직접 설치한 패키지처럼 컨테이너 안에만 기록된 모든 내용. 유지되는 것: 워크스페이스, 세션, 대화 기록, 볼륨.",
+  "The configuration changed after you were asked. This is what it asks for now.":
+    "확인한 뒤에 구성이 바뀌었습니다. 지금 요청하는 내용은 다음과 같습니다.",
+  "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
+    "이전 컨테이너는 삭제되었습니다. 여기서 그만두면 프로젝트를 시작할 때까지 중지된 상태로 남습니다.",
+  "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
+    "이 프로젝트에는 컨테이너가 없습니다. 이 파일로 컨테이너를 만들고 프로젝트를 시작합니다. 몇 분 걸릴 수 있으니 끝날 때까지 이 페이지를 열어 두세요.",
+  "Start with this file": "이 파일로 시작",
+  "Recreate container": "컨테이너 다시 만들기",
   "Devcontainer configuration": "Devcontainer 설정",
   "Kubernetes settings": "Kubernetes 설정",
   "Kubernetes project YAML": "Kubernetes 프로젝트 YAML",
@@ -1454,4 +1552,57 @@ export const messages = {
     "붙여넣지 않았습니다. 터미널은 한 번에 1 MiB까지만 받습니다. 대신 파일을 사용하세요.",
   "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
     "셸이 입력을 읽지 않는데 대기 중인 입력이 너무 많아(최대 1 MiB) 터미널을 닫았습니다. 다시 연결하면 새로 시작합니다.",
+  "Session records": "세션 기록",
+  "What sessions of this Manager record, for all of its projects.":
+    "이 Manager의 세션이 기록하는 내용입니다. 모든 프로젝트에 적용됩니다.",
+  "This Manager does not offer limits per kind of record. Update cxz there.":
+    "이 Manager는 기록 종류별 한도를 지원하지 않습니다. 그곳의 cxz를 업데이트하세요.",
+  "Kept per session": "세션별 보관량",
+  "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
+    "한 종류가 한도를 넘어도 다른 종류의 기록은 줄지 않습니다. 재시작에 필요한 내용은 항상 보관하며, 제공자의 자체 파일에는 영향이 없습니다.",
+  "Removal is off on this Manager, so no limit applies until it is on.":
+    "이 Manager에서는 기록 제거가 꺼져 있어, 켤 때까지 한도가 적용되지 않습니다.",
+  Record: "기록",
+  Limit: "한도",
+  "Limit of {name}": "{name} 한도",
+  "Change what is recorded?": "기록 설정을 변경할까요?",
+  "Records over this limit are permanently removed from every session, the oldest first.":
+    "이 한도를 넘는 기록은 모든 세션에서 오래된 것부터 영구히 제거됩니다.",
+  "Nothing that is recorded now is removed by this.":
+    "이 변경으로 지금 있는 기록이 제거되지는 않습니다.",
+  "Saved. Running sessions apply it at their next check.":
+    "저장했습니다. 실행 중인 세션은 다음 확인 때 적용합니다.",
+  "Whole turns are removed, the oldest first.":
+    "오래된 턴부터 턴 단위로 제거합니다.",
+  "Tool input and output": "도구 입력과 출력",
+  "Old contents are removed. That it was done, and on what, stays.":
+    "오래된 내용을 제거합니다. 무엇을 대상으로 실행했는지는 남습니다.",
+  "File changes": "파일 변경",
+  "Old contents are removed. Which files changed stays.":
+    "오래된 내용을 제거합니다. 어떤 파일이 바뀌었는지는 남습니다.",
+  "Work done": "수행한 작업",
+  "The oldest tool runs are removed.": "가장 오래된 도구 실행부터 제거합니다.",
+  "Usage per turn": "턴별 사용량",
+  "The oldest usage reports are removed.":
+    "가장 오래된 사용량 보고부터 제거합니다.",
+  "Provider stream, verbatim": "제공자 스트림 원문",
+  "The oldest lines are removed. The conversation made from them stays.":
+    "가장 오래된 줄부터 제거합니다. 이를 바탕으로 만든 대화는 남습니다.",
+  "Provider replies, verbatim": "제공자 응답 원문",
+  "Applies to what is recorded from now on.":
+    "앞으로 기록하는 내용부터 적용됩니다.",
+  "The oldest are removed.": "가장 오래된 것부터 제거합니다.",
+  "{size} MiB": "{size} MiB",
+  Unlimited: "무제한",
+  "Not recorded": "기록 안 함",
+  Recorded: "기록함",
+  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
+    "{name}: 런타임이 이 한도보다 오래되어, 알고 있는 한도만 적용합니다.",
+  "{name}: not applied. {message}": "{name}: 적용하지 못했습니다. {message}",
+  "Stopped projects that take it when they start: {count}":
+    "시작할 때 적용할 중지된 프로젝트: {count}",
+  "This limit itself removes nothing that is recorded now.":
+    "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
+  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
+    "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
 } satisfies LanguagePack;

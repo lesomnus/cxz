@@ -49,6 +49,11 @@ would replace and how many projects it is skipping, and does nothing else. If on
 project fails to rebuild, the others are still attempted and the command reports
 which failed; retry that one by name.
 
+A project whose own configuration reaches the host, by a mount outside its
+workspace or by raised privileges, does not start until somebody has
+[trusted it](security.md#what-the-trust-check-sees). This goes for starting an
+existing container too. An access token can start it afterwards, and cannot trust it.
+
 `cxz up` prints provisioning checkpoints to stderr — configuration, resources,
 image build, hooks, agent installation, runtime readiness — with long steps
 repeating every ten seconds. It is stage reporting, not a percentage. `--format
