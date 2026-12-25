@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -39,6 +40,10 @@ func (f *sessionStartFixture) Create(_ context.Context, r *api.CreateRequest) (*
 	}
 	f.s = &api.Session{Id: core.SessionID(r.ClientId), CreateId: r.ClientId, Title: r.Title, Agent: r.Agent, Model: r.Model, Account: r.Account, AuthBackend: r.AuthBackend, AuthBinding: r.AuthBinding, State: "idle", RunId: "first-run"}
 	return f.s, nil
+}
+
+func (f *sessionStartFixture) SessionStorage(context.Context, *api.SessionRef) (*api.StorageUsage, error) {
+	return nil, errors.New("session not found: never ran")
 }
 
 func (f *sessionStartFixture) EraseSession(context.Context, *api.SessionEraseInput) (*api.SessionEraseReply, error) {
@@ -111,12 +116,26 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	if err != nil || retained.GetStatus().GetState() != "failed" || retained.GetAlias() != added.GetAlias() {
 		t.Fatal("failed start lost identity", retained, err)
 	}
+	if size, err := stack.Session().Storage(ctx, ref); err != nil || size.GetTotalBytes() != 0 {
+		t.Fatal("the size of a session that never ran", size, err)
+	}
+	// Leaving the login that a start asks for is not a failure.
+	missing := status.New(codes.FailedPrecondition, "needs login")
+	missing, _ = missing.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED"})
+	f.createErr = missing.Err()
+	if _, err = stack.Session().Start(ctx, control); !accounts.IsLoginRequired(err) {
+		t.Fatal("the login was not asked for", err)
+	}
+	retained, err = stack.Session().Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if err != nil || retained.GetStatus().GetState() != "created" || untouched(retained) {
+		t.Fatal("a start without a login", retained, err)
+	}
 	f.createErr = nil
 	started, err := stack.Session().Start(ctx, control)
-	if err != nil || !bytes.Equal(started.GetId(), added.GetId()) || started.GetStatus().GetState() != "idle" || f.creates != 2 || f.s.Title != "Edited before starting" || started.GetDesc() != "Retained description" {
+	if err != nil || !bytes.Equal(started.GetId(), added.GetId()) || started.GetStatus().GetState() != "idle" || f.creates != 3 || f.s.Title != "Edited before starting" || started.GetDesc() != "Retained description" {
 		t.Fatal("start retry", started, f.creates, err)
 	}
-	if _, err = stack.Session().Start(ctx, control); err != nil || f.creates != 2 {
+	if _, err = stack.Session().Start(ctx, control); err != nil || f.creates != 3 {
 		t.Fatal("duplicate first start", err)
 	}
 	control.SetRunId("stale")
@@ -130,6 +149,20 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	}
 	if _, err = stack.Session().Erase(ctx, resource.SessionRef_builder{Id: unstarted.GetId()}.Build()); err != nil || f.erases != 0 {
 		t.Fatal("erase unstarted called runtime", f.erases, err)
+	}
+	// A login may have followed a refused start, and goes with its session.
+	request.SetClientId("left-at-login")
+	left, err := stack.Session().Add(ctx, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref = resource.SessionRef_builder{Id: left.GetId()}.Build()
+	f.createErr = missing.Err()
+	if _, err = stack.Session().Start(ctx, resource.SessionControl_builder{Ref: ref, ClientId: ptr("start")}.Build()); err == nil {
+		t.Fatal("expected a login challenge")
+	}
+	if _, err = stack.Session().Erase(ctx, ref); err != nil || f.erases != 1 {
+		t.Fatal("the profile of a session left at login stayed", f.erases, err)
 	}
 }
 

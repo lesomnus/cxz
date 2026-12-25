@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/resourceclient"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc"
@@ -42,7 +43,7 @@ func (f *countedRuntime) Background(_ context.Context, r *api.SessionRef) (*api.
 }
 
 func TestResourceReadsAndSubscriptionsDoNotPollRuntime(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithCancel(testwait.Context(t))
 	defer cancel()
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "db"), MaxOpenConns: 1}).Open(ctx)
 	if err != nil {

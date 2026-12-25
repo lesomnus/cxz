@@ -31,6 +31,12 @@ workspace will happily edit the same file.
 are never imported implicitly: if a session has no login, it fails rather than
 falling back to `ANTHROPIC_API_KEY` or whatever is in your environment.
 
+**Being logged in to Claude or Codex on the host does not log cxz in.** cxz does not
+use, read or change `~/.claude` or `~/.codex`. Each login is made through cxz: for
+Claude once per session, so a second session with the same account, and the same
+account on another machine, each ask again; for Codex once per account on each
+installation.
+
 ## The two login shapes
 
 | | Claude | Codex |
@@ -51,7 +57,9 @@ gives `PROJECT_LOGIN_REQUIRED` instead, which a login for that session satisfies
 
 **Claude** keeps an independent login for every session, including sessions sharing
 one account, because the account has no limit on how many tokens it issues.
-Creating a session interactively opens the login flow. To log in again later, stop
+Creating a session interactively opens the login flow. A session left without
+completing it stays in the list as not started; start it to be asked again, or
+erase it. To log in again later, stop
 that one session and:
 
 ```sh
@@ -174,8 +182,7 @@ account and later ones count toward the new one.
 
 Forking into another account is a fork followed by a switch of the child.
 
-Scripts must pass `--account` when creating a session. Interactive `session new`
-and the TUI's `n` offer a picker instead.
+`session new` requires `--account`. The TUI's `n` offers a picker instead.
 
 ## GitHub credentials
 

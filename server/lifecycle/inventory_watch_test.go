@@ -8,10 +8,10 @@ import (
 	"net"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"github.com/lesomnus/payday/watch"
@@ -21,8 +21,7 @@ import (
 )
 
 func TestUnscopedInventoryListAndWatch(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "db"), MaxOpenConns: 1}).Open(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -138,8 +137,7 @@ func TestUnscopedInventoryListAndWatch(t *testing.T) {
 func TestInventorySnapshotCompletion(t *testing.T) {
 	for _, pages := range []int{0, 1, 3} {
 		t.Run(string(rune('0'+pages)), func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-			defer cancel()
+			ctx := testwait.Context(t)
 			broker, err := (config.WatchConfig{Broker: config.BrokerMemory}).Build(t.Context(), config.DbConfig{Driver: "sqlite3"})
 			if err != nil {
 				t.Fatal(err)

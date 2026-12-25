@@ -1,5 +1,3 @@
-//go:build !windows
-
 package main
 
 import (
@@ -51,19 +49,20 @@ func writeOutput(c *xli.Command, v any) error {
 	_, event := v.(*api.Event)
 	return renderOutput(c, b, event)
 }
-func renderOutput(c *xli.Command, b []byte, event bool) error {
-	format := "table"
-	for cur := c; cur != nil; {
+
+// outputFormat is the format asked of a command, or of the whole before its name.
+func outputFormat(c *xli.Command) string {
+	for cur := c; ; cur = cur.Parent() {
 		if v, set := flg.Get[string](cur, "format"); set {
-			format = v
-			break
+			return v
 		}
 		if !cur.HasParent() {
-			break
+			return "table"
 		}
-		cur = cur.Parent()
 	}
-	if format == "json" {
+}
+func renderOutput(c *xli.Command, b []byte, event bool) error {
+	if format := outputFormat(c); format == "json" {
 		_, err := fmt.Fprintln(c.Writer, string(b))
 		return err
 	}
@@ -113,6 +112,12 @@ func renderOutput(c *xli.Command, b []byte, event bool) error {
 			if len(list) == 0 {
 				_, err := fmt.Fprintln(c.Writer, "No results.")
 				return err
+			}
+		}
+		for _, row := range list {
+			// Down for being idle, and not because someone stopped it.
+			if m, ok := row.(map[string]any); ok && m["state"] == "stopped" && m["provision_step"] == "asleep" {
+				m["state"] = "asleep"
 			}
 		}
 		preferred := []string{"id", "alias", "name", "agent", "account", "state", "workspace"}

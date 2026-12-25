@@ -46,7 +46,7 @@ func hubCommand() *xli.Command {
 	return group
 }
 
-func hubState(c *xli.Command) (string, error) { return filepath.Abs(inheritedFlag(c, "state")) }
+func hubState(c *xli.Command) (string, error) { return stateDirectory(c) }
 
 func hubLogin(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	origin, err := hubclient.ParseOrigin(arg.MustGet[string](c, "ORIGIN"))
@@ -71,6 +71,12 @@ func hubLogin(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	}
 	// Kept only if it works, so that what is kept is not a typing mistake.
 	nodes, err := login.Nodes(ctx)
+	if errors.Is(err, attach.ErrHubUntrusted) {
+		if login.CAFile != "" {
+			return fmt.Errorf("%w; it is not the one in --hub-ca-file %s", err, login.CAFile)
+		}
+		return fmt.Errorf("%w; for a private CA, give its certificate with --hub-ca-file FILE", err)
+	}
 	if err != nil {
 		return err
 	}

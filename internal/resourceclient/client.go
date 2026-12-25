@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"sync"
+	"time"
 )
 
 type Client struct {
@@ -171,23 +172,35 @@ func (c *Client) Get(ctx context.Context, r *api.SessionRef, opts ...grpc.CallOp
 	return c.view(ctx, s, opts...)
 }
 func (c *Client) List(ctx context.Context, _ *api.Empty, opts ...grpc.CallOption) (*api.SessionList, error) {
+	out, _, err := c.ListUpdated(ctx, opts...)
+	return out, err
+}
+
+// ListUpdated is List with when each session last changed, by ID. The manager
+// moves that time when a session changes state, gains or settles a request, or
+// is renamed: it is when something happened there, not when it was last read.
+func (c *Client) ListUpdated(ctx context.Context, opts ...grpc.CallOption) (*api.SessionList, map[string]time.Time, error) {
 	out := &api.SessionList{}
+	updated := map[string]time.Time{}
 	after := ""
 	for {
 		page, err := c.sessions.List(ctx, resource.SessionListRequest_builder{Size: 200, After: after}.Build(), opts...)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, s := range page.GetItems() {
 			v, err := c.view(ctx, s, opts...)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			out.Sessions = append(out.Sessions, v)
+			if s.GetDateUpdated() != nil {
+				updated[v.Id] = s.GetDateUpdated().AsTime()
+			}
 		}
 		after = page.GetNext()
 		if after == "" {
-			return out, nil
+			return out, updated, nil
 		}
 	}
 }

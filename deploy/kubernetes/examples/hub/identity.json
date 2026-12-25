@@ -1,0 +1,11 @@
+{
+  "state_dir": "/var/lib/cxz-hub/store",
+  "token_login": true,
+  "admins": ["alice@cxz.example"],
+  "oidc": {
+    "issuer": "https://login.example/tenant",
+    "client_id": "cxz",
+    "client_secret_file": "/etc/cxz-hub/secret/oidc-client-secret",
+    "allowed_domains": ["cxz.example"]
+  }
+}

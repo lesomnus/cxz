@@ -441,3 +441,25 @@ func (t *trust) put(p *Project, yes bool) error {
 	}
 	return t.decide(p, answer)
 }
+
+// A project under /dev/shm is made of files like any other. What is under /dev
+// and not the project's is still a device, by whatever name.
+func TestAProjectUnderDevIsNotADevice(t *testing.T) {
+	for device, want := range map[string]string{
+		"/dev/shm/no-such/project/data":    "",
+		"/dev/shm/no-such/project/../data": "gives access to a device of the host",
+		"/dev/shm/no-such/projects":        "gives access to a device of the host",
+		"/dev/sda1":                        "gives access to a device of the host",
+		"/etc":                             outsideMount,
+	} {
+		r := &reach{roots: []string{"/dev/shm/no-such/project"}}
+		r.localDriver("/volumes/x", "", map[string]string{"type": "none", "o": "bind", "device": device}, device)
+		var got string
+		for _, v := range r.found {
+			got += v.what
+		}
+		if (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Errorf("%s: got %q, want %q", device, got, want)
+		}
+	}
+}

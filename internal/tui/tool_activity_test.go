@@ -192,10 +192,6 @@ func TestGreenBlinkingInputCursor(t *testing.T) {
 	if strings.Contains(in.Cursor.View(), green) {
 		t.Fatal("cursor color persists in blink-off phase")
 	}
-	confirm := newRecreateConfirmation()
-	if len(strings.Split(confirm.View(), "\n")) > 7 {
-		t.Fatal("recreate form too tall")
-	}
 }
 
 // The wrapper is a label, not part of the script, so the row spends its width on

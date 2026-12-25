@@ -5,6 +5,7 @@ import (
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/server"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -12,22 +13,18 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestProjectNames(t *testing.T) {
 	t.Setenv("CXZ_OWNER", "")
 	t.Setenv("CXZ_PROJECT_ID", "")
-	root, err := os.MkdirTemp("", "cxz-names-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer os.RemoveAll(root)
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
+	root := ownedRoot(t, "cxz-names-")
+	ctx := testwait.Context(t)
+	var exited chan error
 	start := func() func() {
 		runCtx, stop := context.WithCancel(ctx)
 		done := make(chan error, 1)
+		exited = done
 		go func() { done <- server.Run(runCtx, root, "unused", "") }()
 		return func() {
 			stop()
@@ -48,13 +45,24 @@ func TestProjectNames(t *testing.T) {
 	}
 	defer conn.Close()
 	client := resourceclient.New(conn)
-	for i := 0; i < 100; i++ {
-		_, err = client.ResolveProject(ctx, "not-yet")
-		if status.Code(err) == codes.NotFound {
-			break
+	// ready waits for the server to answer, or to have failed to start.
+	ready := func() {
+		t.Helper()
+		var err error
+		if !testwait.Until(t, func() bool {
+			select {
+			case failed := <-exited:
+				exited <- failed
+				t.Fatal("the server did not start:", failed)
+			default:
+			}
+			_, err = client.ResolveProject(ctx, "not-yet")
+			return status.Code(err) == codes.NotFound
+		}) {
+			t.Fatal("the server does not answer:", err)
 		}
-		time.Sleep(20 * time.Millisecond)
 	}
+	ready()
 	work1 := filepath.Join(root, "one", "my-web-app")
 	work2 := filepath.Join(root, "two", "my-web-app")
 	for _, p := range []string{work1, work2} {
@@ -139,17 +147,9 @@ func TestProjectNames(t *testing.T) {
 	stop()
 	stop = nil
 	stop = start()
-	var restoredID string
-	for i := 0; i < 100; i++ {
-		restored, e := client.ResolveProject(ctx, "web")
-		if e == nil {
-			restoredID = restored.Id
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	if restoredID != p.Id {
-		t.Fatal("name/alias did not survive restart")
+	ready()
+	if restored, err := client.ResolveProject(ctx, "web"); err != nil || restored.Id != p.Id {
+		t.Fatal("name/alias did not survive restart", restored, err)
 	}
 	again, err := client.AddProject(ctx, work1, "", "", "")
 	if err != nil || again.Alias != "web" || again.Name != newName {
