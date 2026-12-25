@@ -614,6 +614,11 @@ func (s *Server) launch(ctx context.Context, m core.Session) (*api.Session, erro
 	for {
 		select {
 		case e := <-done:
+			// Not asked before: the session's supervisor may be of another version
+			// than this server, and only it knows what it can write.
+			if err := sessionstore.Writable(ctx, core.Dir(s.root, m.ID), m.ID); err != nil {
+				return nil, status.Error(codes.FailedPrecondition, err.Error())
+			}
 			return nil, fmt.Errorf("supervisor exited: %v; see private supervisor.log", e)
 		case <-ctx.Done():
 			return nil, ctx.Err()

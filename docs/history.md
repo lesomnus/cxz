@@ -164,9 +164,41 @@ never takes the conversation below 64 MiB; `raw_mib` (default 20) is the limit o
 Upgrading from a version with one limit for everything applies these limits to
 existing sessions at their next check: a session with more than 32 MiB of tool
 contents loses the oldest of them. Set a larger limit, or turn removal off, before
-upgrading to keep them. Going back to an older version is safe — the file's format
-did not change — but that version does not know why contents are missing and shows
-them as empty.
+upgrading to keep them.
+
+### The file's format, and going back
+
+This version writes conversations in format 3. A session is brought to it when it is
+next started, in one transaction: what a restart needs — settings, command receipts,
+background work — moves out of the one record that every removal of turns used to
+write again whole, into a table with a row for each. Interrupted, the upgrade did not
+happen and the next start does it. Sessions that are not started stay as they are,
+and reading, exporting and forking them works in either format. Archives have not
+changed: either version imports the other's.
+
+**An older cxz can read an upgraded session and cannot continue it.** It would not
+find the receipts and settings, and so could run an answered command twice. It
+refuses to start the session: versions before this one say `recorded by a newer cxz
+(compat 3, this build understands 2)` in the session's `supervisor.log`, and this one
+and later say which version to use. A fork made by the older version, of a session
+that was upgraded, starts without the settings that were made before its oldest turn.
+
+Until an upgraded session has been started once more, the record the upgrade rewrote
+is still in the file, and with the session stopped it can be put back for an older
+version:
+
+```sql
+UPDATE events SET data = (SELECT data FROM replaced r WHERE r.seq = events.seq)
+  WHERE seq IN (SELECT seq FROM replaced);
+UPDATE meta SET value = '2' WHERE key IN ('schema', 'compat')
+  AND (EXISTS (SELECT 1 FROM replaced) OR NOT EXISTS (SELECT 1 FROM control));
+DELETE FROM control WHERE EXISTS (SELECT 1 FROM replaced);
+DELETE FROM replaced;
+```
+
+It changes nothing where there is nothing to put back: after the second start, or once
+turns were removed. The way back is then an export made by this version, which the
+older one imports as a new session.
 
 ### The client window's own limit
 

@@ -49,7 +49,10 @@ Each session has a **journal**: an fsynced, ordered record of inputs, replies, t
 activity, approvals and state changes. It is the session's own SQLite database,
 `conversation.db`, and that session's supervisor is the only writer. With the
 manifests beside it, that is what recovery is driven from. Records are only ever
-added, except where a [storage limit](history.md) removes the oldest.
+added, except where a [storage limit](history.md) removes the oldest. What a restart
+needs of removed turns — settings, command receipts, background work — is in a table
+of its own, by key. The supervisor keeps an outline of the records in memory and
+reads what they hold from the file.
 
 The rows a transcript is read from are in the same file. They are derived from the
 recorded events and are rebuilt from them when their format changes. Outside it,

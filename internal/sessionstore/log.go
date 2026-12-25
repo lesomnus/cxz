@@ -54,6 +54,9 @@ func OpenLog(ctx context.Context, dir, session string, visit ...func(core.Event)
 			return l.add(e)
 		})
 	}
+	if err == nil {
+		err = store.settle(ctx)
+	}
 	if err != nil {
 		store.Close()
 		return nil, err

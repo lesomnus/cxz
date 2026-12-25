@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -257,6 +258,21 @@ func TestLifecycle(t *testing.T) {
 	if err := os.Remove(source); err != nil {
 		t.Fatal(err)
 	}
+	// One a newer cxz recorded is refused with what to use instead, not an exit code.
+	{
+		store, err := sessionstore.Open(ctx, sessionstore.Path(core.Dir(state, second.Id)), second.Id, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = store.DB().ExecContext(ctx, `UPDATE meta SET value=CASE key WHEN 'compat' THEN ? ELSE ? END WHERE key IN ('compat','writer')`, "99", "v9.8.0"); err != nil {
+			t.Fatal(err)
+		}
+		store.Close()
+	}
+	if _, err := client.Resume(ctx, &api.Control{SessionId: second.Id, RunId: second.RunId, ClientId: "resume-newer"}); status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "use cxz v9.8.0 or newer") {
+		t.Fatal(err)
+	}
+	restoreFormat(t, core.Dir(state, second.Id))
 	second, e = client.Resume(ctx, &api.Control{SessionId: second.Id, RunId: second.RunId, ClientId: "resume-second"})
 	if e != nil {
 		t.Fatalf("resume alongside first: %v", e)
@@ -1039,4 +1055,17 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal("deleted session accessible")
 	}
 	t.Log("create, conversation, allow/deny/question, interrupt, replay, daemon/supervisor recovery, SQLite rebuild passed")
+}
+
+// restoreFormat makes a file this build refuses to write its own again.
+func restoreFormat(t *testing.T, dir string) {
+	t.Helper()
+	db, err := sql.Open("sqlite3", "file:"+sessionstore.Path(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec(`UPDATE meta SET value=? WHERE key='compat'`, sessionstore.Compat); err != nil {
+		t.Fatal(err)
+	}
 }
