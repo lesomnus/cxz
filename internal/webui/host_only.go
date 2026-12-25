@@ -31,8 +31,18 @@ var hostOnly = map[string]string{
 	resource.InstallationService_SaveDevcontainer_FullMethodName: "The default devcontainer is changed on the installation's host: run cxz edit there.",
 }
 
-// maxStart is more than a request to start the engine takes that says nothing.
-const maxStart = 4 << 10
+// noTrust is said to an access token that starts a project and trusts its
+// configuration. Trusting is a person's answer to what they were shown; a token
+// is held by a program, which can also have an agent write what it trusts.
+const noTrust = "An access token cannot trust a project's configuration. Read what it asks for and trust it in the browser, or on the installation's host with cxz up."
+
+const (
+	// maxStart is more than a request to start the engine takes that says nothing.
+	maxStart = 4 << 10
+	// maxProjectStart is more than one to start a project does, with the settings
+	// of a Kubernetes project in it.
+	maxProjectStart = 1 << 20
+)
 
 // refuseHostOnly answers those calls. It is in front of what this gateway serves
 // and of what it forwards, so a hub refuses them for a node whose own gateway is
@@ -43,6 +53,10 @@ const maxStart = 4 << 10
 // served ends in one.
 func refuseHostOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, token := tokenSession(r); token && strings.HasSuffix(r.URL.Path, resource.ProjectService_Start_FullMethodName) && !startsUntrusted(r) {
+			refuseCall(w, r, noTrust)
+			return
+		}
 		method, says := hostOnlyCall(r.URL.Path)
 		if method == "" {
 			next.ServeHTTP(w, r)
@@ -65,15 +79,28 @@ func hostOnlyCall(path string) (method, says string) {
 	return "", ""
 }
 
-// startsAsSaved reports a request to start the engine that says nothing else,
-// and leaves its body to be read again. A body that this cannot read is not one:
-// the Manager might read it.
+// startsAsSaved reports a request to start the engine that says nothing else.
 func startsAsSaved(r *http.Request) bool {
+	v := &resource.StartEngineRequest{}
+	// No field is set, known here or not.
+	return readCall(r, maxStart, v) && proto.Size(v) == 0
+}
+
+// startsUntrusted reports a request to start a project that does not trust its
+// configuration. A field that is not known here may be another way to.
+func startsUntrusted(r *http.Request) bool {
+	v := &resource.ProjectStartRequest{}
+	return readCall(r, maxProjectStart, v) && !v.GetTrustConfig() && len(v.ProtoReflect().GetUnknown()) == 0
+}
+
+// readCall reads the one message of a call into v, and leaves the body to be
+// read again. It reports false for what it cannot read: the Manager might.
+func readCall(r *http.Request, limit int64, v proto.Message) bool {
 	if r.Method != http.MethodPost || r.Header.Get("Content-Encoding") != "" || r.Header.Get("Grpc-Encoding") != "" {
 		return false
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxStart+1))
-	if err != nil || len(body) > maxStart {
+	body, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
+	if err != nil || int64(len(body)) > limit {
 		return false
 	}
 	r.Body = io.NopCloser(bytes.NewReader(body))
@@ -95,12 +122,10 @@ func startsAsSaved(r *http.Request) bool {
 	default:
 		return false
 	}
-	if !strings.HasSuffix(kind, "json") {
-		// No field is set, known here or not.
-		return len(body) == 0
+	if strings.HasSuffix(kind, "json") {
+		return protojson.Unmarshal(body, v) == nil
 	}
-	v := &resource.StartEngineRequest{}
-	return protojson.Unmarshal(body, v) == nil && proto.Size(v) == 0
+	return proto.Unmarshal(body, v) == nil
 }
 
 // refuseCall answers a call in its own protocol, so that a client shows what it

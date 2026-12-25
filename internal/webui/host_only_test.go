@@ -77,6 +77,7 @@ const (
 	saveEngine       = resource.InstallationService_SaveEngine_FullMethodName
 	startEngine      = resource.InstallationService_StartEngine_FullMethodName
 	saveDevcontainer = resource.InstallationService_SaveDevcontainer_FullMethodName
+	startProject     = resource.ProjectService_Start_FullMethodName
 )
 
 func evilSpec() *resource.EngineSpec {
@@ -121,19 +122,38 @@ func hostOnlyCases(t *testing.T) []hostOnlyCase {
 		{saveDevcontainer, resource.SaveDevcontainerRequest_builder{Spec: []byte(`{"template":{}}`)}.Build()},
 	} {
 		js, pb := marshal(v.message)
-		out = append(out,
-			hostOnlyCase{"json", "POST", v.path, "application/json", js, nil},
-			hostOnlyCase{"json with a charset", "POST", v.path, "application/json; charset=utf-8", js, nil},
-			hostOnlyCase{"proto", "POST", v.path, "application/proto", pb, nil},
-			hostOnlyCase{"grpc-web", "POST", v.path, "application/grpc-web+proto", framed(pb), nil},
-			hostOnlyCase{"grpc-web json", "POST", v.path, "application/grpc-web+json", framed(js), nil},
-			hostOnlyCase{"grpc-web text", "POST", v.path, "application/grpc-web-text", []byte(base64.StdEncoding.EncodeToString(framed(pb))), nil},
-			hostOnlyCase{"grpc", "POST", v.path, "application/grpc", framed(pb), nil},
-			hostOnlyCase{"connect stream", "POST", v.path, "application/connect+json", framed(js), nil},
-			hostOnlyCase{"get", "GET", connectGet(v.path, js), "", nil, nil},
-		)
+		out = append(out, encodings(v.path, js, pb)...)
 	}
 	return out
+}
+
+// encodings are the ways to make one call.
+func encodings(path string, js, pb []byte) []hostOnlyCase {
+	return []hostOnlyCase{
+		{"json", "POST", path, "application/json", js, nil},
+		{"json with a charset", "POST", path, "application/json; charset=utf-8", js, nil},
+		{"proto", "POST", path, "application/proto", pb, nil},
+		{"grpc-web", "POST", path, "application/grpc-web+proto", framed(pb), nil},
+		{"grpc-web json", "POST", path, "application/grpc-web+json", framed(js), nil},
+		{"grpc-web text", "POST", path, "application/grpc-web-text", []byte(base64.StdEncoding.EncodeToString(framed(pb))), nil},
+		{"grpc", "POST", path, "application/grpc", framed(pb), nil},
+		{"connect stream", "POST", path, "application/connect+json", framed(js), nil},
+		{"get", "GET", connectGet(path, js), "", nil, nil},
+	}
+}
+
+func sendCall(h http.Handler, prefix string, tc hostOnlyCase, header ...string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(tc.method, identityOrigin+prefix+tc.path, bytes.NewReader(tc.body))
+	r.Header.Set("Connect-Protocol-Version", "1")
+	if tc.kind != "" {
+		r.Header.Set("Content-Type", tc.kind)
+	}
+	for h := append(tc.header, header...); len(h) > 0; h = h[2:] {
+		r.Header.Set(h[0], h[1])
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
 }
 
 // Each of these that the Manager reads used to reach it, for a session and for
@@ -154,19 +174,7 @@ func TestNoGatewayPassesOnWhatDecidesOverTheHost(t *testing.T) {
 	alone := &identityFixture{handler: own}
 	session := alone.token(t)
 
-	send := func(h http.Handler, prefix string, tc hostOnlyCase, header ...string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(tc.method, identityOrigin+prefix+tc.path, bytes.NewReader(tc.body))
-		r.Header.Set("Connect-Protocol-Version", "1")
-		if tc.kind != "" {
-			r.Header.Set("Content-Type", tc.kind)
-		}
-		for h := append(tc.header, header...); len(h) > 0; h = h[2:] {
-			r.Header.Set(h[0], h[1])
-		}
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		return w
-	}
+	send := sendCall
 	ways := []struct {
 		name   string
 		handle http.Handler
