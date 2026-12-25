@@ -137,9 +137,9 @@
       "properties": {
         "target": {
           "type": "string",
-          "pattern": "^(ssh|tcp|local|unix)://",
-          "description": "ssh://[user@]host[:port] uses SSH config aliases and needs no expose relay. tcp://host:port needs cxz expose and token_file. local:// discovers a local Linux installation; unix:///path uses a direct socket. ${STATE} expands to this client's state directory.",
-          "examples": ["ssh://work", "local://", "unix://${STATE}/run/daemon.sock", "tcp://home-vpn:7349"]
+          "pattern": "^(ssh|mtls|tcp|hub|local|unix)://",
+          "description": "ssh://[user@]host[:port] uses SSH config aliases and needs no expose relay. tcp://host:port needs cxz expose and token_file. mtls://host:port needs cxz connection enroll. hub://host[:port]/NODE is a node of yours on a hub and needs cxz hub login. local:// discovers a local Linux installation; unix:///path uses a direct socket. ${STATE} expands to this client's state directory.",
+          "examples": ["ssh://work", "local://", "unix://${STATE}/run/daemon.sock", "tcp://home-vpn:7349", "hub://cxz.example/box"]
         },
         "token_file": {
           "type": "string",
