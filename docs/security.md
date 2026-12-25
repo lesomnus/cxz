@@ -78,7 +78,8 @@ or the capability, and never a command or an environment value:
 | privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
 | a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
 | a command on the host | `initializeCommand`, with the files of the workspace it names; a Compose `provider` |
-| what cxz cannot judge | a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
+| what the image adds to these | the `devcontainer.metadata` label of the image, or of the one a Dockerfile starts from |
+| what cxz cannot judge | an image that neither Docker nor its registry describes, a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
 
 Compose files are judged as Compose resolves them, with `include`, `extends`,
 `.env` and variables. Symbolic links and `..` are followed first. Capabilities
@@ -87,17 +88,20 @@ workspace are not asked about. On Kubernetes the same question is asked about a
 project's inline [`pod_template`](kubernetes.md#pod-templates).
 
 An answer is for that configuration and what was found in it: when either
-changes, cxz asks again. Projects trusted before cxz named these are asked once
-more if there is something they were never told.
+changes, cxz asks again. For an image it goes by what the image adds, not by its
+digest: most add nothing of this and raise no question, and an update that adds
+the same raises none either. The question is asked before the image is pulled,
+from what its registry says, and again if the image that arrives says something
+else. A container that exists is started without looking at its image.
+
+Projects trusted before cxz named these are asked once more if there is something
+they were never told.
 
 The [default devcontainer and the shared override](docker.md) are the
 installation's own, set on its host, so a project is not asked about their mounts.
 
 What it does **not** see:
 
-- **What an image says.** The `devcontainer.metadata` label of an image, or of the
-  one a Dockerfile starts from, can ask for mounts and privileges, and the Dev
-  Container CLI grants them. cxz does not read it. Use images you trust.
 - **What a trusted script runs in turn.** Trusting `initializeCommand: ./init.sh`
   is for the command and for the files of the workspace that it names, as they
   are now. What such a script runs or reads itself, or what `make` finds in its

@@ -35,6 +35,16 @@ type trust struct {
 	raw     []byte
 	file    string
 	compose []string
+
+	// judged is whether the project brought the configuration, and model is its
+	// Compose files as Compose resolves them.
+	judged bool
+	model  map[string]any
+	// images is what the image adds, from [Manager.readImages], and missing the
+	// images that are not here. It has an answer of its own: a container that
+	// exists is started without looking at its image.
+	images  []access
+	missing []string
 }
 
 // hostConsent marks an answer that was given with what reaches the host in the
@@ -116,20 +126,39 @@ func (t *trust) consent() (string, error) {
 	}
 	h := sha256.New()
 	h.Write([]byte(t.Digest()))
-	for _, a := range t.host {
-		b, err := json.Marshal([]any{a.at, a.what, a.value})
-		if err != nil {
-			return "", err
-		}
+	keys, err := accessKeys(t.host)
+	if err != nil {
+		return "", err
+	}
+	for _, b := range keys {
 		h.Write(b)
 	}
 	return hostConsent + hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// answer is what a caller said to what a start would do, which is about.
+// consentTo is what an answer to what an image adds is remembered as. It goes
+// by what is added and not by the image, so that one that was rebuilt and asks
+// for the same is not asked about again.
+func consentTo(images []access) (string, error) {
+	if len(images) == 0 {
+		return "", nil
+	}
+	keys, err := accessKeys(images)
+	if err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	for _, b := range keys {
+		h.Write(b)
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// answer is what a caller said to what a start would do, which is about and,
+// for the image, image.
 type answer struct {
-	about string
-	yes   bool
+	about, image string
+	yes          bool
 }
 
 // answer is the caller's to the question as it stands, or the question if they
@@ -139,7 +168,11 @@ func (t *trust) answer(p *Project, yes bool) (answer, error) {
 	if err != nil {
 		return answer{}, err
 	}
-	out := answer{about, yes}
+	image, err := consentTo(t.images)
+	if err != nil {
+		return answer{}, err
+	}
+	out := answer{about, image, yes}
 	asked := *p
 	return out, t.decide(&asked, out)
 }
@@ -148,21 +181,41 @@ func (t *trust) answer(p *Project, yes bool) (answer, error) {
 // it is given. Nothing to say yes to means nothing to ask, and a yes to
 // something else is none.
 func (t *trust) decide(p *Project, a answer) error {
-	if len(t.findings)+len(t.host) == 0 {
-		return nil
-	}
 	given, err := t.consent()
 	if err != nil {
 		return err
 	}
-	if a.yes && a.about == given {
+	image, err := consentTo(t.images)
+	if err != nil {
+		return err
+	}
+	config := len(t.findings)+len(t.host) > 0 && p.TrustedConfig != given && !(a.yes && a.about == given)
+	added := image != "" && p.TrustedImage != image && !(a.yes && a.image == image)
+	if config || added {
+		return t.required(config, added)
+	}
+	if a.yes && len(t.findings)+len(t.host) > 0 {
 		p.TrustedConfig = given
-		return nil
 	}
-	if p.TrustedConfig == given {
-		return nil
+	if a.yes && image != "" {
+		p.TrustedImage = image
 	}
-	return &configtrust.Required{Findings: slices.Concat(t.findings, t.hostFindings)}
+	return nil
+}
+
+// required is the question, without what has been answered.
+func (t *trust) required(config, image bool) error {
+	var out []string
+	if config {
+		out = slices.Concat(t.findings, t.hostFindings)
+	}
+	if image {
+		label := fmt.Sprintf("configuration %q, what its image adds:", t.file)
+		for _, a := range t.images {
+			out = append(out, label+finding(a.at, a.what))
+		}
+	}
+	return &configtrust.Required{Findings: out}
 }
 
 func finding(at, what string) string { return fmt.Sprintf("  - %q: %s", at, what) }

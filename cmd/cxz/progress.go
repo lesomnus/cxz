@@ -55,6 +55,8 @@ func provisionDescription(step string) string {
 		return "Reading and validating devcontainer configuration"
 	case "resources":
 		return "Preparing volumes, network and runtime tools"
+	case "image":
+		return "Pulling the container image"
 	case "devcontainer-up":
 		return "Starting devcontainer: image pull/build and lifecycle hooks"
 	case "agent-tools":

@@ -271,6 +271,7 @@ func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered,
 		return out, err
 	}
 	if own != "" {
+		seen.judged = true
 		m.judge(ctx, p, seen, p.Workspace)
 	}
 	return rendered{configFile: configFile, override: override, trust: seen}, nil
@@ -280,15 +281,7 @@ func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered,
 // inside roots are the project's own.
 func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...string) {
 	environ := os.Environ()
-	r := &reach{workspace: p.Workspace, roots: roots, env: os.LookupEnv}
-	for _, v := range []string{m.StateVolume, m.ToolsVolume} {
-		if v != "" {
-			r.volumes = append(r.volumes, v)
-		}
-	}
-	if len(m.Owner) >= 12 {
-		r.volumes = append(r.volumes, "cxz-"+m.Owner[:12]+"-", "cxz-"+m.Owner+"-")
-	}
+	r := m.reach(p, roots...)
 	r.devcontainer(t.config, filepath.Dir(t.file))
 	t.reaches(fmt.Sprintf("configuration %q:", t.file), r.found)
 	if len(t.compose) == 0 {
@@ -305,9 +298,23 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 		// version. The error may quote the files, and so stays out of this.
 		r.unclear("", "Compose files that cxz cannot resolve", t.compose)
 	} else {
+		t.model = model
 		r.compose(model)
 	}
 	t.reaches(fmt.Sprintf("configuration %q, as Compose resolves it:", t.compose[0]), r.found)
+}
+
+func (m *Manager) reach(p *Project, roots ...string) *reach {
+	r := &reach{workspace: p.Workspace, roots: roots, env: os.LookupEnv}
+	for _, v := range []string{m.StateVolume, m.ToolsVolume} {
+		if v != "" {
+			r.volumes = append(r.volumes, v)
+		}
+	}
+	if len(m.Owner) >= 12 {
+		r.volumes = append(r.volumes, "cxz-"+m.Owner[:12]+"-", "cxz-"+m.Owner+"-")
+	}
+	return r
 }
 
 // unchanged renders once more, immediately before the files are used, and

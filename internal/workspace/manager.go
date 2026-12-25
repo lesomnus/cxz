@@ -37,8 +37,10 @@ type Project struct {
 	// TrustedConfig is what a person said yes to, see trust.consent, and ConfigDigest is what the last provision rendered. A boolean
 	// used to stand in for the first of these and never expired. See cxz#274.
 	TrustedConfig, ConfigDigest string
-	Sessions                    []*api.Session
-	Job                         ProvisionJob
+	// TrustedImage is the same for what the image adds, see consentTo.
+	TrustedImage string `json:",omitempty"`
+	Sessions     []*api.Session
+	Job          ProvisionJob
 	// Kube is the project's own settings when it runs as a Kubernetes pod.
 	Kube *KubeProject `json:",omitempty"`
 }
@@ -473,13 +475,22 @@ func (m *Manager) ask(ctx context.Context, p *Project, r *api.ProjectRequest) (a
 	if err != nil {
 		return answer{}, err
 	}
+	containers, err := m.owned(ctx, p)
+	if err != nil {
+		return answer{}, err
+	}
+	if len(containers) == 0 {
+		if err = m.readImages(ctx, p, rendered.trust); err != nil {
+			return answer{}, err
+		}
+	}
 	return rendered.trust.answer(p, r.TrustConfig)
 }
 
 // startKind tells starts apart by what was read for them and by whether it was
 // said yes to, so that joining one never answers for something else.
 func startKind(r *api.ProjectRequest, answer answer) operationKind {
-	return operationKind{name: "start", key: fmt.Sprintf("%q %q %t %s", r.Config, r.Agent, r.TrustConfig, answer.about), limit: provisionLimit, provisions: true}
+	return operationKind{name: "start", key: fmt.Sprintf("%q %q %t %s %s", r.Config, r.Agent, r.TrustConfig, answer.about, answer.image), limit: provisionLimit, provisions: true}
 }
 
 // start is StartContainer's work, under the project's lock.
@@ -505,6 +516,9 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 	}
 	rendered, e := m.render(ctx, p, m.projectDir(p))
 	if e != nil {
+		return nil, e
+	}
+	if e = m.readImages(ctx, p, rendered.trust); e != nil {
 		return nil, e
 	}
 	// Everything that will be acted on has been rendered, so this is where the
@@ -550,6 +564,9 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 	// now rather than calling the unknown a change.
 	if p.ContainerID != "" && p.ConfigDigest != "" && p.ConfigDigest != rendered.trust.Digest() {
 		return nil, fmt.Errorf("configuration changed; run cxz project recreate to apply it to the existing container")
+	}
+	if e = m.settleImages(ctx, p, rendered.trust); e != nil {
+		return nil, e
 	}
 	p.ConfigDigest = rendered.trust.Digest()
 	if e = m.save(ctx, p); e != nil {
