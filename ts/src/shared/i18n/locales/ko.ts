@@ -1474,6 +1474,33 @@ export const messages = {
   "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.":
     "{name} 스킬을 제거할까요? 파일과 함께 프로젝트와 세션이 정한 설정도 삭제되며, 되돌릴 수 없습니다.",
   "kept at the hub": "허브에 보관됨",
+  "brought by a hub": "허브에서 가져옴",
+  "From the repository": "저장소에서 가져오는 것",
+  "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.":
+    "프로젝트 저장소의 CLAUDE.md, 스킬, 명령, 에이전트를 Claude에 전달합니다. 저장소의 설정, 훅, MCP 서버는 전달하지 않습니다. Codex는 저장소의 자기 파일을 직접 읽습니다.",
+  "Given to Claude": "Claude에 전달",
+  "Every project": "모든 프로젝트",
+  "Unless it decides for itself.": "프로젝트가 따로 정하지 않은 경우입니다.",
+  "Repository instructions on by default": "저장소 지침을 기본으로 켜기",
+  "Repository instructions in this project": "이 프로젝트의 저장소 지침",
+  Instructions: "지침",
+  "a skill in the library has the name": "라이브러리의 스킬이 같은 이름을 씀",
+  "a mapped file has the name": "매핑된 파일이 같은 이름을 씀",
+  "another one in the repository has the name":
+    "저장소의 다른 항목이 같은 이름을 씀",
+  "it leads outside the workspace": "작업 공간 밖으로 연결됨",
+  "over the size or number limit": "크기나 개수 제한을 넘음",
+  "only its beginning, being too long": "너무 길어 앞부분만 전달",
+  "its name cannot be used": "쓸 수 없는 이름",
+  "without some of its files": "일부 파일 제외",
+  "it cannot be read": "읽을 수 없음",
+  Yes: "예",
+  No: "아니요",
+  Shadowed: "가려짐",
+  "This project's repository has nothing for Claude.":
+    "이 프로젝트의 저장소에는 Claude에 전달할 것이 없습니다.",
+  "The repository can be listed while the project runs, with a runtime that is up to date.":
+    "프로젝트가 실행 중이고 런타임이 최신일 때 저장소의 내용을 볼 수 있습니다.",
   "changed here, decide at the hub": "여기서 바뀜, 허브에서 결정하세요",
   "differs from the hub's": "허브의 내용과 다름",
   "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.":

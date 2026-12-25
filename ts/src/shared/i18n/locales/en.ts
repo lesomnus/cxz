@@ -1477,6 +1477,35 @@ export const messages = {
   "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.":
     "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.",
   "kept at the hub": "kept at the hub",
+  "brought by a hub": "brought by a hub",
+  "From the repository": "From the repository",
+  "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.":
+    "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.",
+  "Given to Claude": "Given to Claude",
+  "Every project": "Every project",
+  "Unless it decides for itself.": "Unless it decides for itself.",
+  "Repository instructions on by default":
+    "Repository instructions on by default",
+  "Repository instructions in this project":
+    "Repository instructions in this project",
+  Instructions: "Instructions",
+  "a skill in the library has the name": "a skill in the library has the name",
+  "a mapped file has the name": "a mapped file has the name",
+  "another one in the repository has the name":
+    "another one in the repository has the name",
+  "it leads outside the workspace": "it leads outside the workspace",
+  "over the size or number limit": "over the size or number limit",
+  "only its beginning, being too long": "only its beginning, being too long",
+  "its name cannot be used": "its name cannot be used",
+  "without some of its files": "without some of its files",
+  "it cannot be read": "it cannot be read",
+  Yes: "Yes",
+  No: "No",
+  Shadowed: "Shadowed",
+  "This project's repository has nothing for Claude.":
+    "This project's repository has nothing for Claude.",
+  "The repository can be listed while the project runs, with a runtime that is up to date.":
+    "The repository can be listed while the project runs, with a runtime that is up to date.",
   "changed here, decide at the hub": "changed here, decide at the hub",
   "differs from the hub's": "differs from the hub's",
   "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.":

@@ -34,6 +34,7 @@ import { errorNotificationOptions } from "#src/shared/errors/error-notification.
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { Icon } from "#src/shared/icons/icon.tsx";
+import { RepositoryInstructions } from "./repository-instructions";
 import { SkillAddDialog } from "./skill-add-dialog";
 import { decisionOf, isHeld, projectSkills, skillRef } from "./skill-data";
 import { SkillFilesDialog } from "./skill-files-dialog";
@@ -321,6 +322,13 @@ export function SkillsSettings({ c }: { c: Connection }) {
               }
             />
           )}
+          <RepositoryInstructions
+            c={c}
+            projects={inventory.projects}
+            project={project}
+            chooseProject={choose}
+            loading={inventory.loading.projects}
+          />
         </>
       )}
       {adding && (
@@ -375,7 +383,8 @@ export function SkillsSettings({ c }: { c: Connection }) {
 }
 
 function detailOf(skill: Skill, status?: HubSkillStatus) {
-  if (!status) return skill.desc;
+  if (!status)
+    return skill.hub ? `${t("brought by a hub")} · ${skill.desc}` : skill.desc;
   const where = isHeld(status)
     ? t("kept at the hub")
     : status === "conflict"

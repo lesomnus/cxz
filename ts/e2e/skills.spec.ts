@@ -123,3 +123,47 @@ test("a skill is added, edited, decided for a project and removed", async ({
     .click();
   await expect(topic).toContainText("No skills yet.");
 });
+
+test("what a repository brings is listed, and switched off for a project", async ({
+  page,
+  baseURL,
+}) => {
+  const auth = await page.request.post("/auth/login", {
+    headers: { Origin: baseURL! },
+    data: { token: "a".repeat(32) },
+  });
+  expect(auth.ok()).toBe(true);
+  await page.goto("/setting/skill");
+  const list = page.getByRole("table", { name: "From the repository" });
+  await expect(list.getByRole("row", { name: /CLAUDE\.md/ })).toContainText(
+    "Yes",
+  );
+  const shadowed = list.getByRole("row", { name: /review/ });
+  await expect(shadowed).toContainText("a skill in the library has the name");
+  await expect(shadowed).toContainText("Shadowed");
+  await expect(list.getByRole("row", { name: /scout/ })).toContainText(
+    "it leads outside the workspace",
+  );
+
+  const byDefault = list.getByRole("switch", {
+    name: "Repository instructions on by default",
+  });
+  const project = list.getByRole("combobox", {
+    name: "Repository instructions in this project",
+  });
+  await expect(byDefault).toBeChecked();
+  await expect(project).toHaveText("Default (on)");
+  await project.click();
+  await page.getByRole("option", { name: "Off", exact: true }).click();
+  await expect(project).toHaveText("Off");
+  await expect(shadowed).toHaveCount(0);
+  await page.reload();
+  await expect(project).toHaveText("Off");
+  await byDefault.click();
+  await expect(byDefault).not.toBeChecked();
+  await project.click();
+  await page.getByRole("option", { name: "Default (off)" }).click();
+  await expect(project).toHaveText("Default (off)");
+  await byDefault.click();
+  await expect(shadowed).toHaveCount(1);
+});
