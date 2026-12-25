@@ -180,6 +180,9 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 		args = append(args, "--mount", "type=bind,source="+i.StateDir+",target="+webconfig.IdentityStateDir)
 		if i.OIDC != nil {
 			args = append(args, "--mount", "type=bind,source="+i.OIDC.ClientSecretFile+",target="+webconfig.OIDCClientSecretPath+",readonly")
+			if i.OIDC.CAFile != "" {
+				args = append(args, "--mount", "type=bind,source="+i.OIDC.CAFile+",target="+webconfig.OIDCCAPath+",readonly")
+			}
 		}
 		args = append(args, "--mount", "type=bind,source="+identityFile+",target="+webconfig.IdentityPath+",readonly")
 	}

@@ -3,6 +3,7 @@ package webui
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -40,7 +41,9 @@ type Identity struct {
 // OIDC is the provider people sign in with.
 type OIDC struct {
 	Issuer, ClientID, ClientSecret string
-	Scopes                         []string
+	// RootCAs verify the provider. Nil is the system's.
+	RootCAs *x509.CertPool
+	Scopes  []string
 	// AllowedEmails and AllowedDomains admit whoever either one names. Both
 	// empty admits everybody the provider authenticates.
 	AllowedEmails, AllowedDomains []string

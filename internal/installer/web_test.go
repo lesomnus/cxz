@@ -308,7 +308,8 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("provider-secret"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Admins: []string{"alice@example.com"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret, AcceptUnverifiedEmail: true}}
+	ca := filepath.Join(root, "provider-ca.pem")
+	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Admins: []string{"alice@example.com"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret, CAFile: ca, AcceptUnverifiedEmail: true}}
 	generated, err := webconfig.WriteIdentity(root, c.Identity)
 	if err != nil {
 		t.Fatal(err)
@@ -333,6 +334,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	}
 	for _, want := range []string{
 		"source=" + secret + ",target=/web/oidc-client-secret,readonly",
+		"source=" + ca + ",target=/web/oidc-ca.pem,readonly",
 		"source=" + generated + ",target=/web/identity.json,readonly",
 		"--identity-file /web/identity.json",
 	} {
@@ -344,7 +346,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.Issuer != "https://login.example" || !read.OIDC.AcceptUnverifiedEmail || read.Admins[0] != "alice@example.com" {
+	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.CAFile != "/web/oidc-ca.pem" || read.OIDC.Issuer != "https://login.example" || !read.OIDC.AcceptUnverifiedEmail || read.Admins[0] != "alice@example.com" {
 		t.Fatalf("%+v %+v", read, read.OIDC)
 	}
 	if c.Identity.StateDir != filepath.Join(root, "hub") || c.Identity.OIDC.ClientSecretFile != secret {
@@ -353,6 +355,17 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	body, _ := os.ReadFile(generated)
 	if strings.Contains(string(body), root) || strings.Contains(string(body), "provider-secret") {
 		t.Fatalf("the generated file leaks a secret or a host path: %s", body)
+	}
+
+	c.Identity.OIDC.CAFile = ""
+	if generated, err = webconfig.WriteIdentity(root, c.Identity); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = webconfig.LoadIdentity(generated); err != nil || read.OIDC.CAFile != "" {
+		t.Fatal("a CA was named without one configured", err)
+	}
+	if args, err = webArgs(v, c, "", "", generated); err != nil || strings.Contains(strings.Join(args, " "), "oidc-ca") {
+		t.Fatalf("a CA was mounted without one configured: %v %v", args, err)
 	}
 
 	c.Identity = nil
