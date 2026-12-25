@@ -1045,6 +1045,40 @@ export const messages = {
   "The engine is turned off in the settings of its host.":
     "호스트 설정에서 엔진이 꺼져 있습니다.",
   "Changes from the web": "웹에서 변경",
+  "Web gateway": "웹 게이트웨이",
+  "Browser address": "브라우저 주소",
+  "Listens on": "수신 주소",
+  Encryption: "암호화",
+  "By the gateway's certificate": "게이트웨이 인증서 사용",
+  "By a proxy in front": "앞단 프록시가 처리",
+  "None: this machine only": "없음(이 컴퓨터 전용)",
+  "Certificate for": "인증서 대상",
+  "Cannot be read": "읽을 수 없음",
+  "Certificate expires": "인증서 만료",
+  "Sign-in token": "로그인 토큰",
+  Present: "있음",
+  Missing: "없음",
+  Container: "컨테이너",
+  "The certificate has expired.": "인증서가 만료됐습니다.",
+  "The gateway is older than the Manager. Run `cxz web up` on the host.":
+    "게이트웨이가 Manager보다 이전 버전입니다. 호스트에서 `cxz web up`을 실행하세요.",
+  "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.":
+    "아직 적용되지 않아 {listen}에서 {origin}을 계속 제공합니다. 호스트에서 `cxz web up`을 실행한 뒤 새 주소를 열어 다시 로그인하세요.",
+  "Change addresses": "주소 변경",
+  "There is no web.json in this installation's state directory, so its addresses are changed on the host.":
+    "이 설치의 상태 디렉터리에 web.json이 없으므로 주소는 호스트에서 바꿔야 합니다.",
+  "Applying addresses, and replacing the token or the certificate, is done on the host: it replaces this page's server, and a mistake would lock every browser out.":
+    "주소 적용, 토큰 교체, 인증서 교체는 호스트에서 합니다. 이 페이지의 서버가 교체되며, 잘못되면 모든 브라우저가 접속할 수 없게 되기 때문입니다.",
+  "Makes a new sign-in token. It signs everyone out once `cxz web up` applies it; sign in with the token in that file.":
+    "새 로그인 토큰을 만듭니다. `cxz web up`으로 적용하면 모두 로그아웃되며, 그 파일의 토큰으로 다시 로그인합니다.",
+  "Applies web.json, a renewed certificate and a new token. Everyone signs in again; agents keep running.":
+    "web.json, 갱신한 인증서, 새 토큰을 적용합니다. 모두 다시 로그인해야 하며, 에이전트는 계속 실행됩니다.",
+  "Saved in web.json. Run `cxz web up` on the host to apply it.":
+    "web.json에 저장했습니다. 적용하려면 호스트에서 `cxz web up`을 실행하세요.",
+  "Nothing changes until `cxz web up` runs on the host. After that, this page's address stops working: open the new one and sign in again. Agents keep running.":
+    "호스트에서 `cxz web up`을 실행하기 전에는 아무것도 바뀌지 않습니다. 실행한 뒤에는 이 페이지의 주소가 동작하지 않으니 새 주소를 열어 다시 로그인하세요. 에이전트는 계속 실행됩니다.",
+  "Listening on 0.0.0.0 or a network address lets other machines reach this gateway, and needs an https address with a certificate.":
+    "0.0.0.0이나 네트워크 주소에서 수신하면 다른 컴퓨터도 이 게이트웨이에 접속할 수 있으며, 인증서가 있는 https 주소가 필요합니다.",
   "Changing host settings": "호스트 설정 변경",
   Allowed: "허용",
   "Host helper": "호스트 도우미",

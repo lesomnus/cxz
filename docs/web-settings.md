@@ -67,6 +67,23 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Web gateway
+
+The gateway behind this page: its browser address and listen address, how it is
+encrypted, whom the certificate is for and when it expires, whether the sign-in
+token is there, and whether the running container is older than the Manager. The
+token and the private key are never shown.
+
+- With changes allowed, **Change addresses** saves `listen` and `origin` in
+  `STATE/web.json`. What `cxz web up` would refuse is refused here too, and so is
+  an address that the certificate is not for. An installation configured by
+  flags or by another file has nothing to edit here.
+- Saving applies nothing. `cxz web up` on the host does, and the page shows both
+  the saved and the served address until then. Afterwards the old address stops
+  working: open the new one and sign in again. Agents keep running.
+- Replacing the sign-in token, the certificate or its key stays on the host, with
+  the commands shown.
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 

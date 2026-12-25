@@ -1046,6 +1046,40 @@ export const messages = {
   "The engine is turned off in the settings of its host.":
     "The engine is turned off in the settings of its host.",
   "Changes from the web": "Changes from the web",
+  "Web gateway": "Web gateway",
+  "Browser address": "Browser address",
+  "Listens on": "Listens on",
+  Encryption: "Encryption",
+  "By the gateway's certificate": "By the gateway's certificate",
+  "By a proxy in front": "By a proxy in front",
+  "None: this machine only": "None: this machine only",
+  "Certificate for": "Certificate for",
+  "Cannot be read": "Cannot be read",
+  "Certificate expires": "Certificate expires",
+  "Sign-in token": "Sign-in token",
+  Present: "Present",
+  Missing: "Missing",
+  Container: "Container",
+  "The certificate has expired.": "The certificate has expired.",
+  "The gateway is older than the Manager. Run `cxz web up` on the host.":
+    "The gateway is older than the Manager. Run `cxz web up` on the host.",
+  "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.":
+    "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.",
+  "Change addresses": "Change addresses",
+  "There is no web.json in this installation's state directory, so its addresses are changed on the host.":
+    "There is no web.json in this installation's state directory, so its addresses are changed on the host.",
+  "Applying addresses, and replacing the token or the certificate, is done on the host: it replaces this page's server, and a mistake would lock every browser out.":
+    "Applying addresses, and replacing the token or the certificate, is done on the host: it replaces this page's server, and a mistake would lock every browser out.",
+  "Makes a new sign-in token. It signs everyone out once `cxz web up` applies it; sign in with the token in that file.":
+    "Makes a new sign-in token. It signs everyone out once `cxz web up` applies it; sign in with the token in that file.",
+  "Applies web.json, a renewed certificate and a new token. Everyone signs in again; agents keep running.":
+    "Applies web.json, a renewed certificate and a new token. Everyone signs in again; agents keep running.",
+  "Saved in web.json. Run `cxz web up` on the host to apply it.":
+    "Saved in web.json. Run `cxz web up` on the host to apply it.",
+  "Nothing changes until `cxz web up` runs on the host. After that, this page's address stops working: open the new one and sign in again. Agents keep running.":
+    "Nothing changes until `cxz web up` runs on the host. After that, this page's address stops working: open the new one and sign in again. Agents keep running.",
+  "Listening on 0.0.0.0 or a network address lets other machines reach this gateway, and needs an https address with a certificate.":
+    "Listening on 0.0.0.0 or a network address lets other machines reach this gateway, and needs an https address with a certificate.",
   "Changing host settings": "Changing host settings",
   Allowed: "Allowed",
   "Host helper": "Host helper",

@@ -87,6 +87,8 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Web gateway**: see its addresses, certificate and token state, and save new
+  addresses for `cxz web up` on the host to apply.
 
 ## Composer support
 
