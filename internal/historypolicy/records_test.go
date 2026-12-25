@@ -77,6 +77,10 @@ func TestImpossibleCombinationsAreRefused(t *testing.T) {
 		{"bytes on a latest category", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryModelCatalog: {MiB: ptr(4)}}}},
 		{"events on a latest category", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryAccountLimits: {Events: ptr(10)}}}},
 		{"keys on a history category", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryConversation: {Keys: ptr(10)}}}},
+		// Refused rather than recorded to disk behind the caller's back, or
+		// dropped as if it had been turned off.
+		{"memory", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryProviderStream: {Storage: StorageMemory}}}},
+		{"a conversation nobody records", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryConversation: {Storage: StorageOff}}}},
 		{"negative", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryWorkDetail: {MiB: ptr(-1)}}}},
 		{"absurd", RecordPolicy{Categories: map[Category]CategoryPolicy{CategoryWorkDetail: {MiB: ptr(99999)}}}},
 	} {
@@ -86,7 +90,7 @@ func TestImpossibleCombinationsAreRefused(t *testing.T) {
 	}
 	// And the combinations that are the point of the model are accepted.
 	ok := RecordPolicy{Categories: map[Category]CategoryPolicy{
-		CategoryProviderStream: {Storage: StorageMemory},
+		CategoryProviderStream: {Storage: StorageOff},
 		CategoryProviderReply:  {Storage: StorageOff},
 		CategoryWorkDetail:     {MiB: ptr(0), Events: ptr(0)},
 		CategoryAccountLimits:  {Keys: ptr(128)},

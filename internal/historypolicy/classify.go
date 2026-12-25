@@ -51,10 +51,13 @@ func Classify(r Record) Category {
 		return classifyApproval(r)
 	case "raw":
 		return classifyRaw(r)
+	// The provider's own identity for the conversation is here because a session
+	// that loses it cannot be resumed.
 	case "state", "intent", "receipt", "permission", "setting", "queued",
-		"background", "approval_resolved", "history_checkpoint", "fork_boundary":
+		"background", "approval_resolved", "history_checkpoint", "fork_boundary",
+		"vendor", AppliedKind:
 		return CategoryControl
-	case "diagnostic", "error", "update", "history_shed", "history_trimmed", "vendor":
+	case "diagnostic", "error", "update", "history_shed", "history_trimmed":
 		return CategoryDiagnostic
 	}
 	return CategoryDiagnostic

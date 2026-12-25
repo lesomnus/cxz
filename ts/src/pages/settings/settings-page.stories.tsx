@@ -8,6 +8,7 @@ import { Workspace } from "#src/app/workspace-shell.tsx";
 import { WorkspaceView } from "#src/app/workspace-view.tsx";
 import { mcpFixture } from "#src/storybook/mcp-fixture.ts";
 import { projectFixture } from "#src/storybook/project-fixture.ts";
+import { recordsFixture } from "#src/storybook/records-fixture.ts";
 import { skillFixture } from "#src/storybook/skill-fixture.ts";
 import {
   ProjectListResponseSchema,
@@ -134,6 +135,7 @@ function Preview({
     | "auxiliary"
     | "skill"
     | "mcp"
+    | "record"
     | "installation"
     | "connection";
   state?: InstallationState;
@@ -152,6 +154,7 @@ function Preview({
       }));
     skillFixture(c, projects[0]!);
     mcpFixture(c);
+    recordsFixture(c);
     const idle = (signal?: AbortSignal) =>
       new Promise<void>((resolve) => {
         if (signal?.aborted) resolve();
@@ -215,6 +218,7 @@ export const General: Story = {};
 export const Editor: Story = { args: { topic: "editor" } };
 export const Skills: Story = { args: { topic: "skill" } };
 export const McpServers: Story = { args: { topic: "mcp" } };
+export const SessionRecords: Story = { args: { topic: "record" } };
 export const Installation: Story = { args: { topic: "installation" } };
 export const InstallationArrivesLate: Story = { args: { delayMs: 700 } };
 export const InstallationEngineOff: Story = {

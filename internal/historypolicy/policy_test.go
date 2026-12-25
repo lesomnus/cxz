@@ -1,6 +1,9 @@
 package historypolicy
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestPolicyDefaultsAndValidation(t *testing.T) {
 	p, err := Load(t.TempDir())
@@ -26,7 +29,7 @@ func TestPolicyDefaultsAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := Load(root)
-	if err != nil || got != p {
+	if err != nil || !reflect.DeepEqual(got, p) {
 		t.Fatal(got, err)
 	}
 }

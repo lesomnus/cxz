@@ -10,87 +10,106 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/historywire"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 func (m *Manager) syncHistoryPolicy(ctx context.Context, client api.SessionsClient) error {
-	if _, err := os.Stat(filepath.Join(m.Root, "history-policy.json")); os.IsNotExist(err) {
-		return nil
-	}
-	p, err := historypolicy.Load(m.Root)
-	if err != nil {
-		return err
-	}
-	_, err = client.SetHistoryPolicy(ctx, historyPolicy(p))
+	_, err := m.pushHistoryPolicy(ctx, client)
 	return err
 }
 
-// The policy travels as itself. Zero in a budget still means "use the default",
-// which is the policy's own rule rather than the wire's.
-func historyPolicy(p historypolicy.Policy) *api.HistoryPolicy {
-	return &api.HistoryPolicy{
-		Disabled: p.Disabled, MaxMib: int32(p.MaxMiB), RawMib: int32(p.RawMiB),
-		WindowMib: int32(p.WindowMiB), WindowTurns: int32(p.WindowTurns),
+// pushHistoryPolicy gives a project the installation's policy and answers with
+// what the project says it now has, or nil when there is none to give.
+func (m *Manager) pushHistoryPolicy(ctx context.Context, client api.SessionsClient) (*api.HistoryPolicy, error) {
+	if _, err := os.Stat(filepath.Join(m.Root, "history-policy.json")); os.IsNotExist(err) {
+		return nil, nil
 	}
+	p, err := historypolicy.Load(m.Root)
+	if err != nil {
+		return nil, err
+	}
+	return client.SetHistoryPolicy(ctx, historywire.FromPolicy(p))
 }
 
-func historyPolicyOf(v *api.HistoryPolicy) historypolicy.Policy {
-	if v == nil {
-		return historypolicy.Policy{}
-	}
-	return historypolicy.Policy{
-		Disabled: v.Disabled, MaxMiB: int(v.MaxMib), RawMiB: int(v.RawMib),
-		WindowMiB: int(v.WindowMib), WindowTurns: int(v.WindowTurns),
-	}
-}
 func (m *Manager) GetHistoryPolicy(ctx context.Context, _ *api.Empty) (*api.HistoryPolicy, error) {
 	p, err := historypolicy.Load(m.Root)
 	if err != nil {
 		return nil, err
 	}
-	return historyPolicy(p), nil
+	return historywire.FromPolicy(p), nil
 }
 
-// SetHistoryPolicy saves the budgets and pushes them to the projects that are
-// running. A project that cannot take them is named rather than silently left
-// on the old ones.
+// SetHistoryPolicy saves the policy and pushes it to the projects that are
+// running. What became of it in each is answered with it. A client that does not
+// read that is given an error instead, so that a project left on the old limits
+// is not taken for one that has the new ones.
 func (m *Manager) SetHistoryPolicy(ctx context.Context, in *api.HistoryPolicy) (*api.HistoryPolicy, error) {
-	{
-		p := historyPolicyOf(in)
-		if err := historypolicy.Save(m.Root, p); err != nil {
-			return nil, err
-		}
-		projects, err := m.all(ctx)
-		if err != nil {
-			return nil, err
-		}
-		var failures []error
-		for _, p := range projects {
-			if p.ContainerID == "" {
-				continue
-			}
-			v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
-			if err == nil && !v.State.Running {
-				continue
-			}
-			if err == nil {
-				conn, client, e := m.client(ctx, p)
-				err = e
-				if err == nil {
-					err = m.syncHistoryPolicy(ctx, client)
-					conn.Close()
-				}
-			}
-			if err != nil {
-				failures = append(failures, fmt.Errorf("%s: %w", p.Name, err))
-			}
-		}
-		if err := errors.Join(failures...); err != nil {
-			return nil, fmt.Errorf("history policy saved; some projects require a retry: %w", err)
+	stored, err := historypolicy.Load(m.Root)
+	if err != nil && in.Records == nil {
+		return nil, err
+	}
+	if err = historypolicy.Save(m.Root, historywire.ToPolicy(in, stored)); err != nil {
+		return nil, err
+	}
+	projects, err := m.all(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var targets []*api.RetentionTarget
+	var failures []error
+	for _, p := range projects {
+		reply, running, err := m.projectHistoryPolicy(ctx, p)
+		t := historyTarget(p.Name, reply, running, err)
+		targets = append(targets, t)
+		if t.State == "failed" {
+			failures = append(failures, fmt.Errorf("%s: %w", p.Name, err))
 		}
 	}
-	return m.GetHistoryPolicy(ctx, &api.Empty{})
+	if err := errors.Join(failures...); err != nil && in.Records == nil {
+		return nil, fmt.Errorf("history policy saved; some projects require a retry: %w", err)
+	}
+	out, err := m.GetHistoryPolicy(ctx, &api.Empty{})
+	if err == nil {
+		out.Targets = targets
+	}
+	return out, err
+}
+
+func (m *Manager) projectHistoryPolicy(ctx context.Context, p *Project) (reply *api.HistoryPolicy, running bool, err error) {
+	if p.ContainerID == "" {
+		return nil, false, nil
+	}
+	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	if err != nil {
+		return nil, true, err
+	}
+	if !v.State.Running {
+		return nil, false, nil
+	}
+	conn, client, err := m.client(ctx, p)
+	if err != nil {
+		return nil, true, err
+	}
+	defer conn.Close()
+	reply, err = m.pushHistoryPolicy(ctx, client)
+	return reply, true, err
+}
+
+// historyTarget is what a push came to. A runtime from before categories takes
+// the budgets it knows and answers with only those.
+func historyTarget(name string, reply *api.HistoryPolicy, running bool, err error) *api.RetentionTarget {
+	t := &api.RetentionTarget{Project: name, State: "applied"}
+	switch {
+	case err != nil:
+		t.State, t.Message = "failed", err.Error()
+	case !running:
+		t.State = "pending"
+	case len(reply.GetEffective()) == 0:
+		t.State = "outdated"
+	}
+	return t
 }
 
 // A project runtime older than the manager routes an action it does not know

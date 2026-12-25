@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -180,7 +181,7 @@ func (s *Server) ingestStored(ctx context.Context, m core.Session, cursor uint64
 			return read, last, err
 		}
 		if highest == last {
-			return read, last, nil
+			return read, last, s.followRemovals(ctx, db, m.ID)
 		}
 		s.ingestConversation(ctx, m, batch, last+1, highest)
 		read += len(batch)
@@ -189,6 +190,51 @@ func (s *Server) ingestStored(ctx context.Context, m core.Session, cursor uint64
 			return read, last, nil
 		}
 	}
+}
+
+// followRemovals takes out of the index what the session removed since it was
+// copied. A session says so in two places: the checkpoint its history now begins
+// with, and the marker of the last contents it gave up.
+func (s *Server) followRemovals(ctx context.Context, db *sql.DB, session string) error {
+	if s.conversations == nil {
+		return nil
+	}
+	var floor, shed uint64
+	var data []byte
+	err := db.QueryRowContext(ctx, "SELECT seq, data FROM events WHERE session_id=? ORDER BY seq LIMIT 1", session).Scan(&floor, &data)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if e, ok := storedEvent(data, session, floor); !ok || e.Kind != core.HistoryCheckpointKind {
+		floor = 0
+	}
+	// The one store without this table is one no session has written to.
+	err = db.QueryRowContext(ctx, "SELECT COALESCE(MAX(seq),0) FROM transcript_records WHERE session_id=? AND kind=?", session, core.HistoryShedKind).Scan(&shed)
+	if err != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if floor == 0 && shed == 0 {
+		return nil
+	}
+	mark := fmt.Sprintf("%d/%d", floor, shed)
+	if last, err := s.conversations.Retained(ctx, session); err != nil || last == mark {
+		return err
+	}
+	return s.conversations.Follow(ctx, session, mark, floor, func(seq uint64) (core.Event, bool, error) {
+		var data []byte
+		err := db.QueryRowContext(ctx, "SELECT data FROM events WHERE session_id=? AND seq=?", session, seq).Scan(&data)
+		if err == sql.ErrNoRows {
+			return core.Event{}, false, nil
+		}
+		if err != nil {
+			return core.Event{}, false, err
+		}
+		e, ok := storedEvent(data, session, seq)
+		return e, ok, nil
+	})
 }
 
 // storedEvent decodes one row of the event store. The manager and a host-local

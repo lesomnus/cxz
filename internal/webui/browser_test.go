@@ -52,7 +52,7 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
 	resource.RegisterSessionServiceServer(g, f)
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, newFixtureInstallation())
+	resource.RegisterInstallationServiceServer(g, newFixtureInstallation(t))
 	library := newNodeSkills(t)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
@@ -148,7 +148,7 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	resource.RegisterAccountServiceServer(g, registered)
 	resource.RegisterSessionServiceServer(g, &browserFixture{assetRoot: t.TempDir()})
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, newFixtureInstallation())
+	resource.RegisterInstallationServiceServer(g, newFixtureInstallation(t))
 	rpc := testManagerRPC(t, g)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
@@ -181,11 +181,13 @@ type fixtureAccounts struct {
 
 type fixtureInstallation struct {
 	resource.UnimplementedInstallationServiceServer
-	docker *fixtureEngine
+	// policies is where the record limits are kept; see browser_records_test.go.
+	policies string
+	docker   *fixtureEngine
 }
 
-func newFixtureInstallation() fixtureInstallation {
-	return fixtureInstallation{docker: &fixtureEngine{state: "running", cache: "2GB"}}
+func newFixtureInstallation(t *testing.T) fixtureInstallation {
+	return fixtureInstallation{policies: t.TempDir(), docker: &fixtureEngine{state: "running", cache: "2GB"}}
 }
 
 // fixtureEngine is what the engine controls change.

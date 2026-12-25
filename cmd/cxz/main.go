@@ -1,12 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/kube"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"os"
 	"os/signal"
@@ -55,6 +57,7 @@ func defaultState() (string, error) {
 func run() error {
 	cxzupdate.Revision = buildRevision
 	cxzupdate.Version = version
+	sessionstore.Version = cmp.Or(version, cxzupdate.Current().Revision, "of an unknown version")
 	if len(os.Args) == 2 && os.Args[1] == "_use-capabilities" {
 		fmt.Println(`{"channels":1}`)
 		return nil
