@@ -119,7 +119,7 @@ func TestManagedTemplatePrecedenceAndImmutableSnapshots(t *testing.T) {
 	if err := preflight(&configured, seen); err != nil {
 		t.Fatal(err)
 	}
-	if seen.decide(&configured, false) == nil {
+	if seen.put(&configured, false) == nil {
 		t.Fatal("template bypassed trust preflight")
 	}
 }
@@ -159,7 +159,7 @@ func TestDefaultComposeTemplateWithHostOverride(t *testing.T) {
 	if !strings.Contains(string(compose), p.Workspace+":/workspace") {
 		t.Fatal("workspace variable not substituted into the Compose file", string(compose))
 	}
-	override, err := m.prepareComposeOverride(context.Background(), &configured, &trust{})
+	override, err := m.prepareComposeOverride(context.Background(), &configured, &trust{}, t.TempDir())
 	if err != nil || override.ComposeFile == "" || len(override.Digest) != 64 {
 		t.Fatal(override, err)
 	}

@@ -227,6 +227,7 @@ configuration cxz handed the devcontainer CLI, every Compose file in merge order
 and their merged result into a directory, then prints its path. Your
 `.devcontainer` is read, never written; see
 [the shared Compose override](docker.md#the-shared-compose-override).
+A file outside the workspace is named and [not shown](security.md#files-a-project-names).
 `devcontainer docker-compose` prints just the merged Compose configuration, for
 piping into `yq` or a diff.
 

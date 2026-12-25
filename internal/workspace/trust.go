@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,16 +24,31 @@ import (
 type trust struct {
 	rendered []byte
 	findings []string
+	// host is what of it reaches the host and is not among the findings, and
+	// hostFindings is how a person is told.
+	host         []access
+	hostFindings []string
+
+	// What preflight read, for [Manager.judge]: the configuration, where it is,
+	// and the Compose files it names.
+	config  map[string]any
+	file    string
+	compose []string
 }
+
+// hostConsent marks an answer that was given with what reaches the host in the
+// question. One without it was given before cxz asked about that, to findings
+// that did not name it, and is an answer to those only.
+const hostConsent = "host:"
 
 // saw records a document the provision rendered. The label travels with the
 // findings so a person can tell which file is asking.
 func (t *trust) saw(label string, doc map[string]any) error {
-	b, err := json.Marshal(canonical(doc))
+	b, err := trustDocument(label, doc)
 	if err != nil {
 		return err
 	}
-	t.rendered = append(append(t.rendered, label...), b...)
+	t.rendered = append(t.rendered, b...)
 	for _, f := range Findings(doc) {
 		t.findings = append(t.findings, label+f)
 	}
@@ -47,22 +63,108 @@ func (t *trust) Digest() string {
 	return hex.EncodeToString(sum[:])
 }
 
-// decide answers whether this provision may proceed, and records consent when
-// it is given. Nothing to say yes to means nothing to ask.
-func (t *trust) decide(p *Project, consent bool) error {
-	if len(t.findings) == 0 {
-		return nil
-	}
-	digest := t.Digest()
-	if consent {
-		p.TrustedConfig = digest
-		return nil
-	}
-	if p.TrustedConfig == digest {
-		return nil
-	}
-	return &configtrust.Required{Findings: t.findings}
+func trustDocument(label string, doc any) ([]byte, error) {
+	b, err := json.Marshal(canonical(doc))
+	return append([]byte(label), b...), err
 }
+
+// reaches records what the configuration asks of the host. What the findings
+// already say is not said again.
+func (t *trust) reaches(label string, found []access) {
+	for _, a := range found {
+		if a.known != "" && t.said(a) {
+			continue
+		}
+		t.host = append(t.host, a)
+		t.hostFindings = append(t.hostFindings, label+finding(a.at, a.what))
+	}
+}
+
+// said reports a finding of the same kind for the same place: the argument, or
+// the service, as the files of a service are merged and its lists renumbered.
+func (t *trust) said(a access) bool {
+	places := []string{fmt.Sprintf("%q: ", a.at)}
+	if parts := strings.Split(a.at, "/"); len(parts) > 3 && parts[1] == "services" {
+		at := strconv.Quote("/services/" + parts[2] + "/")
+		places = []string{at[:len(at)-1]}
+	} else if i, err := strconv.Atoi(parts[len(parts)-1]); err == nil && strings.HasPrefix(a.at, "/runArgs/") {
+		// A flag, and its value after it.
+		places = append(places, fmt.Sprintf("%q: ", item("/runArgs", i+1)))
+	}
+	for _, f := range t.findings {
+		_, f, _ = strings.Cut(f, "  - ")
+		if !strings.Contains(f, a.known) {
+			continue
+		}
+		for _, place := range places {
+			if strings.HasPrefix(f, place) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// consent is what an answer is remembered as. It goes by the configuration and,
+// where that reaches the host, by what was found: a file that is included, a
+// variable or a symbolic link can change what a configuration does without a
+// change to it.
+func (t *trust) consent() (string, error) {
+	if len(t.host) == 0 {
+		return t.Digest(), nil
+	}
+	h := sha256.New()
+	h.Write([]byte(t.Digest()))
+	for _, a := range t.host {
+		b, err := json.Marshal([]any{a.at, a.what, a.value})
+		if err != nil {
+			return "", err
+		}
+		h.Write(b)
+	}
+	return hostConsent + hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// answer is what a caller said to what a start would do, which is about.
+type answer struct {
+	about string
+	yes   bool
+}
+
+// answer is the caller's to the question as it stands, or the question if they
+// did not say yes and nobody has before. It is recorded by [trust.decide].
+func (t *trust) answer(p *Project, yes bool) (answer, error) {
+	about, err := t.consent()
+	if err != nil {
+		return answer{}, err
+	}
+	out := answer{about, yes}
+	asked := *p
+	return out, t.decide(&asked, out)
+}
+
+// decide answers whether this provision may proceed, and records consent when
+// it is given. Nothing to say yes to means nothing to ask, and a yes to
+// something else is none.
+func (t *trust) decide(p *Project, a answer) error {
+	if len(t.findings)+len(t.host) == 0 {
+		return nil
+	}
+	given, err := t.consent()
+	if err != nil {
+		return err
+	}
+	if a.yes && a.about == given {
+		p.TrustedConfig = given
+		return nil
+	}
+	if p.TrustedConfig == given {
+		return nil
+	}
+	return &configtrust.Required{Findings: slices.Concat(t.findings, t.hostFindings)}
+}
+
+func finding(at, what string) string { return fmt.Sprintf("  - %q: %s", at, what) }
 
 // canonical orders maps so that the same configuration renders to the same
 // bytes. encoding/json already sorts map keys; this exists for the slices it
@@ -91,12 +193,17 @@ func canonical(v any) any {
 }
 
 // Findings names what a rendered configuration asks for that cxz will not do
-// unless it is told to. It reports JSON Pointer locations, never configuration
+// unless it is told to, by its keys and by markers in its text. What needs
+// reading, such as a mount, is [reach]'s. An answer remembered without
+// [hostConsent] stands for as long as this finds the same, so what else is to be
+// found belongs there and not here.
+//
+// It reports JSON Pointer locations, never configuration
 // values, and detection stays conservative (including string markers) because
 // it is a question to ask a person, not a sandbox.
 func Findings(cfg map[string]any) []string {
 	var findings []string
-	add := func(path, reason string) { findings = append(findings, fmt.Sprintf("  - %q: %s", path, reason)) }
+	add := func(path, reason string) { findings = append(findings, finding(path, reason)) }
 	var walk func(any, string)
 	walk = func(v any, path string) {
 		switch x := v.(type) {

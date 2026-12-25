@@ -91,9 +91,16 @@ engine endpoint is root on that machine.
 
 ## Configuration trust
 
-Devcontainer configuration can run host-side initialization and ask for elevated
-settings. When startup needs that trust, cxz stops and offers an inline
-**Exit / Trust** choice; `--trust-config` answers it in advance.
+Devcontainer configuration can run host-side initialization, mount paths of the
+host and ask for elevated settings. When startup needs that trust, cxz stops, lists
+[what is asked](security.md#what-the-trust-check-sees) and offers an inline
+**Exit / Trust** choice; `--trust-config` answers it in advance. The answer holds
+until the configuration, or what it reaches, changes.
+
+After an update that made cxz name more of this, a project trusted earlier may ask
+once more. `cxz project recreate --yes @all` does not prompt: a project that has a
+question is left without a container and reported. Read its configuration and start
+it with `cxz up`, or pass `--trust-config` if you have read them all.
 
 Trusting a configuration means you have read it. It is not a sandbox — cxz is not
 protecting you from a hostile `initializeCommand`.

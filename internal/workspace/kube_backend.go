@@ -782,13 +782,29 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (*api.Re
 	} else if _, err = parseKubeProject(r.Config); err != nil {
 		return nil, fmt.Errorf("project settings: %w", err)
 	}
-	return m.operate(ctx, r, p.ID, startKind(r), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
-		return m.kubeStartPod(ctx, p, r)
+	// Before anything is made of it, as for a devcontainer.
+	asked, err := kubeTrust(p)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := asked.answer(p, r.TrustConfig)
+	if err != nil {
+		return nil, err
+	}
+	return m.operate(ctx, r, p.ID, startKind(r, answer), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		return m.kubeStartPod(ctx, p, r, answer)
 	})
 }
 
 // kubeStartPod is kubeStart's work, under the project's lock.
-func (m *Manager) kubeStartPod(ctx context.Context, p *Project, r *api.ProjectRequest) (result *api.Receipt, retErr error) {
+func (m *Manager) kubeStartPod(ctx context.Context, p *Project, r *api.ProjectRequest, answer answer) (result *api.Receipt, retErr error) {
+	asked, err := kubeTrust(p)
+	if err != nil {
+		return nil, err
+	}
+	if err = asked.decide(p, answer); err != nil {
+		return nil, err
+	}
 	defer m.recordFailure(ctx, p, &retErr)
 	p.Job.Attempt++
 	p.Job.State, p.Job.Step = "running", "pod"
