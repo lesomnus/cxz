@@ -67,12 +67,12 @@ cxz project set --name NAME --alias ALIAS PROJECT
 cxz project up PROJECT              # recreate and resume
 cxz project recreate --yes PROJECT  # rebuild; writable layer lost
 cxz project recreate --yes @all     # rebuild every running owned project
-cxz project stop PROJECT            # stop the container, keep it
+cxz project stop PROJECT            # stop the container, keep it; interrupts a running start
 cxz project start PROJECT           # start the container it already has
 cxz project remove PROJECT          # remove the container, keep everything else
 cxz project erase --yes PROJECT        # delete this project and its owned data
 cxz project ls                      # owned and foreign projects
-cxz project logs PROJECT            # provisioning output
+cxz project logs PROJECT            # provisioning output; alias, name, path or ID
 cxz project shell PROJECT
 cxz project exec PROJECT -- COMMAND...
 ```
@@ -425,7 +425,7 @@ notice.
 ```sh
 cxz web up                          # create or reconfigure the background gateway
 cxz web down                        # remove the container; configuration and token stay
-cxz web status [--format table|json]
+cxz web status [--format table|json]    # also how it stands with its hub
 cxz web serve                       # foreground, for developing cxz itself
 cxz web join [--token T | --token-file F] [--hub-ca-file F] [--print] HUB_ORIGIN
 ```

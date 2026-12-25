@@ -54,6 +54,27 @@ image build, hooks, agent installation, runtime readiness — with long steps
 repeating every ten seconds. It is stage reporting, not a percentage. `--format
 json` keeps stdout clean.
 
+A start belongs to the Manager once it is accepted. Closing the browser tab,
+pressing `Ctrl+C` or reaching the client's own deadline ends the waiting and not
+the start: it runs to its end, and the project then shows that it runs, or the
+reason it failed. The same holds for replacing a container after an image build
+on Kubernetes, and for `stop`, `down` and starting a session.
+
+- Asking again while a start runs joins it, and both get its answer. A start that
+  asks for something else (another configuration, agent or trust answer) waits
+  its turn.
+- `cxz project stop` and `cxz down` interrupt a start or image build that is
+  running, then stop or remove what it had made. So does erasing the project.
+- A start or image build is given up after two hours, a stop or removal after
+  fifteen minutes, and a session's start after thirty minutes.
+- An automatic update waits for a start that is running. If the Manager itself
+  stops, it interrupts the start and records the project as `interrupted`; start
+  it again.
+
+`recreate` is a removal followed by a start, and the client asks for the second.
+A client that leaves during the removal leaves the project without a container;
+start it to finish.
+
 ## One live session per project
 
 A project runs one agent at a time. Stop the current session (`s` in the project
@@ -234,10 +255,19 @@ Run it from the host, with native cxz servers and agents stopped. Containers are
 removed before volumes, and ownership labels are rechecked as it goes — a partial
 failure keeps the installation locator so you can retry.
 
+What Compose made for this installation's projects carries Compose's labels
+instead of cxz's. Purge takes it by the Compose project name cxz gave it
+(`cxz-<owner>-<project>`): the projects' networks, and the volumes the built-in
+devcontainer declares, which are each project's `command.history` and the Go
+caches `cxz-go-cache-mod` and `cxz-go-cache-build`. The caches are one for the
+machine. They go only if a project of this installation created them and no other
+container uses them; otherwise they are reported and stay.
+
 Never removed: your workspace sources, your personal Claude and Codex login
-directories outside cxz, the `cxz` binary, shared images and build caches, and any
-Docker resource cxz did not label. Unknown files inside the state directory are
-reported and left alone.
+directories outside cxz, the `cxz` binary, shared images and build caches, volumes
+that only your own Compose files declare, and any other Docker resource cxz did
+not label. In the state directory, `share/`, `devcontainer/`,
+`docker-compose.yaml` and files cxz does not know are reported and left alone.
 
 Purge does not touch other cxz installations and does not revoke tokens at the
 provider. **Back up before running it.**

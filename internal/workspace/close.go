@@ -1,6 +1,7 @@
 package workspace
 
 func (m *Manager) Close() {
+	m.stopOperations()
 	if m.auxStop != nil {
 		m.auxStop()
 		<-m.auxDone

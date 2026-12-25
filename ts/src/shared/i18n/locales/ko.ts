@@ -348,6 +348,9 @@ export const messages = {
   "Claude account login": "Claude 계정 로그인",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude 계정 인증이 만료되었습니다. 재로그인하면 세션이 재개됩니다.",
+  "Account {account} is not logged in. Log in on its account page, then start the session again.":
+    "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음 세션을 다시 시작하세요.",
+  "Open account": "계정 열기",
   "Log in again": "재로그인",
   "Session run changed. Open the menu again.":
     "세션 실행이 변경되었습니다. 메뉴를 다시 여세요.",

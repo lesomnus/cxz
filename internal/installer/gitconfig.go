@@ -67,7 +67,7 @@ mv -f "$tmp" /var/lib/cxz/host-git.json`
 }
 
 func SyncHostConfig(ctx context.Context, root string, out io.Writer, projects ...*api.Project) error {
-	if err := SyncGitHub(ctx, root, out, projects...); err != nil {
+	if _, err := SyncGitHub(ctx, root, out, projects...); err != nil {
 		return err
 	}
 	return SyncGitConfig(ctx, root, out, projects...)

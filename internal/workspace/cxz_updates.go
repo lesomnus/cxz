@@ -103,6 +103,9 @@ func (m *Manager) QuietForUpdate(ctx context.Context) (map[string]string, error)
 	wait.Wait()
 	runs := map[string]string{}
 	var blocked error
+	if n := m.working(); n > 0 {
+		blocked = fmt.Errorf("%d project or session start still running", n)
+	}
 	for _, a := range out {
 		for id, run := range a.sessions {
 			runs[id] = run
