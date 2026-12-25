@@ -84,7 +84,7 @@ type Manager struct {
 	// Woken, when set, is told that sessions run again that nobody resumed
 	// through this server's API, which is how it learns their state otherwise.
 	Woken func()
-	DB        *sql.DB
+	DB    *sql.DB
 	// Conversations is the installation's searchable record of what was said.
 	// The manager is where every project's events are consolidated, so it is
 	// where they are extracted; a nil index simply means nothing is indexed.

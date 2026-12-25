@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -221,5 +222,35 @@ func TestTheDefaultImageIsNotAskedAbout(t *testing.T) {
 	}
 	if err := r.try(false); err == nil || configtrust.IsRequired(err) || strings.Contains(r.said("cli"), "read-configuration") {
 		t.Fatal(err, r.said("cli"))
+	}
+}
+
+// What an image mounts is judged as what a configuration mounts: the files of a
+// project that is under /dev are the project's, and no device.
+func TestAnImageMayMountTheFilesOfAProjectUnderDev(t *testing.T) {
+	if _, err := os.Stat("/dev/shm"); err != nil {
+		t.Skip(err)
+	}
+	t.Setenv("TMPDIR", "/dev/shm")
+	r := newImageRig(t, imageConfig, nil)
+	work := r.project(t).Workspace
+	if !strings.HasPrefix(work, "/dev/shm/") {
+		t.Fatal(work)
+	}
+	for device, want := range map[string]string{
+		work + "/data": "",
+		work + "/../x": "gives access to a device of the host",
+		"/dev/sda1":    "gives access to a device of the host",
+	} {
+		b, err := json.Marshal(map[string]any{"mounts": []string{"type=volume,source=v,target=/v,volume-opt=type=none,volume-opt=o=bind,volume-opt=device=" + device}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.put(t, "local", string(b))
+		r.put(t, "remote", string(b))
+		err = r.CheckContainer(t.Context(), &api.ProjectRequest{Workspace: r.id})
+		if want == "" && configtrust.IsRequired(err) || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v", device, err)
+		}
 	}
 }

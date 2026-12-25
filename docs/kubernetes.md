@@ -247,6 +247,10 @@ as for a [devcontainer](security.md#what-the-trust-check-sees). `PodTemplate`
 resources are the cluster's and are not asked about. This does not replace the
 namespace's Pod Security level.
 
+Images are not part of the question. The `devcontainer.metadata` label that is
+[judged for a devcontainer](security.md#what-the-trust-check-sees) does nothing
+in a pod, so cxz neither reads it nor asks about it.
+
 Templates are read when a project's pod is created: a change applies on the
 project's next start, and a missing one fails it. The manager reads
 PodTemplates (its Role allows `get` and `list`); who writes them is the
@@ -514,6 +518,12 @@ does not, because an open browser tab reads all the time; so a conversation the
 browser has not loaded can only be read once the project is awake. The sessions
 that were running are resumed. What wakes the project waits for that, and people
 who arrive at the same time wait for the same start.
+
+Using a project is not trusting it. One whose `pod_template` asks for something
+that nobody has agreed to is not woken but refused with the question, and stays
+asleep until a person starts it and says yes. What was agreed to before it slept
+is not asked about again. Asking what a start would say (`ProjectService/Check`)
+does not wake it either.
 
 **How long it takes:** measured on k3s with `local-path` volumes on two Jetson
 Orin nodes, about 6 seconds from sending a message until it was accepted, where

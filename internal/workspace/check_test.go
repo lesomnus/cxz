@@ -142,3 +142,30 @@ func TestACheckOfAPod(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A label of an image is the Dev Container CLI's to act on. A pod is made
+// without it, so neither the project's image nor one that its pod_template names
+// is looked at, and nothing is said about them.
+func TestAPodIsNotAskedAboutItsImages(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"docker", "devcontainer"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\necho \"$0 $*\" >>"+dir+"/calls\n"), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	m := kubeManager(t, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { t.Error("the cluster was asked:", r.Method, r.URL) }))
+	t.Cleanup(m.Close)
+	for name, spec := range map[string]string{"quiet": ``, "asks": `"hostNetwork":true,`} {
+		if _, err := m.kubeRegister(t.Context(), name, `{"image":"example.invalid/image:1","pod_template":{"spec":{`+spec+`"containers":[{"name":"db","image":"example.invalid/db:1"}]}}}`); err != nil {
+			t.Fatal(err)
+		}
+		err := m.CheckContainer(t.Context(), &api.ProjectRequest{Workspace: name})
+		if configtrust.IsRequired(err) != (spec != "") || err != nil && strings.Contains(err.Error(), "image") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "calls")); len(b) > 0 {
+		t.Errorf("an image was looked at: %s", b)
+	}
+}
