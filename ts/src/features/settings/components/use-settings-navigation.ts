@@ -1,11 +1,15 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { SettingsTopic } from "#src/app/router.tsx";
 
-function scrollToTopic(
+const maximumTop = (root: HTMLDivElement) =>
+  Math.max(0, root.scrollHeight - root.clientHeight);
+const near = (left: number, right: number) => Math.abs(left - right) <= 1;
+
+/** Where the viewport is when a topic is at its top, as far as it scrolls. */
+function topicTop(
   root: HTMLDivElement,
   content: HTMLDivElement,
   value: string,
-  behavior: ScrollBehavior,
 ) {
   const section = content.querySelector<HTMLElement>(
     `[data-settings-topic="${value}"]`,
@@ -19,7 +23,7 @@ function scrollToTopic(
     section.getBoundingClientRect().top -
     root.getBoundingClientRect().top -
     inset;
-  root.scrollTo({ top: Math.max(0, top), behavior });
+  return Math.min(Math.max(0, top), maximumTop(root));
 }
 
 export function useSettingsNavigation(
@@ -33,17 +37,26 @@ export function useSettingsNavigation(
   const [active, setActive] = useState<SettingsTopic>(topic);
   const [compact, setCompact] = useState(true);
   const target = useRef<string | null>(topic);
+  // Where this hook last put the viewport, and whether it is still on its way.
+  const placed = useRef(0);
+  const moving = useRef(false);
+  const place = useCallback((value: string, behavior: ScrollBehavior) => {
+    const root = viewport.current;
+    const content = layout.current;
+    if (!root || !content) return;
+    const top = topicTop(root, content, value);
+    if (top === undefined) return;
+    placed.current = top;
+    root.scrollTo({ top, behavior });
+    moving.current = !near(root.scrollTop, top);
+  }, []);
   const choose = useCallback(
     (value: string, behavior: ScrollBehavior = "smooth") => {
       target.current = value;
+      moving.current = true;
       revealRef.current();
       requestAnimationFrame(() => {
-        const root = viewport.current;
-        const content = layout.current;
-        if (!root || !content) return;
-        scrollToTopic(
-          root,
-          content,
+        place(
           value,
           matchMedia("(prefers-reduced-motion: reduce)").matches
             ? "auto"
@@ -51,7 +64,7 @@ export function useSettingsNavigation(
         );
       });
     },
-    [],
+    [place],
   );
   useLayoutEffect(() => {
     const root = viewport.current;
@@ -61,6 +74,8 @@ export function useSettingsNavigation(
       ...content.querySelectorAll<HTMLElement>("[data-settings-topic]"),
     ];
     let frame = 0;
+    // The end as it was when the viewport was last at it, while it stays there.
+    let end: number | undefined;
     const updateActive = () => {
       frame = 0;
       if (!root.clientHeight) return;
@@ -71,12 +86,12 @@ export function useSettingsNavigation(
         if (section.getBoundingClientRect().top <= readingLine)
           current = section;
       }
-      const maximum = root.scrollHeight - root.clientHeight;
-      if (maximum > 0 && maximum - root.scrollTop <= 1)
+      const maximum = maximumTop(root);
+      if (maximum > 0 && near(maximum, root.scrollTop))
         current = sections.at(-1);
       if (current) setActive(current.dataset.settingsTopic as SettingsTopic);
     };
-    const resize = () => {
+    const resize = (entries: ResizeObserverEntry[] = []) => {
       if (!root.clientWidth) {
         setCompact(true);
         return;
@@ -90,10 +105,36 @@ export function useSettingsNavigation(
         );
       // Remote settings can grow earlier sections after a deep-link scroll.
       // Keep the chosen topic anchored until the user navigates the viewport.
-      if (target.current) scrollToTopic(root, content, target.current, "auto");
+      if (target.current) place(target.current, "auto");
+      // Nor does an earlier section filling in push the last one out of view
+      // of somebody who went to the end for it.
+      else if (
+        end !== undefined &&
+        entries.some(({ target }) =>
+          sections.slice(0, -1).includes(target as HTMLElement),
+        )
+      )
+        root.scrollTop = end = maximumTop(root);
       updateActive();
     };
     const scroll = () => {
+      if (root.clientHeight) {
+        const { scrollTop } = root;
+        const maximum = maximumTop(root);
+        // The content may have grown again since the scroll this reports.
+        if (maximum > 0 && near(maximum, scrollTop)) end = maximum;
+        else if (end === undefined || !near(end, scrollTop)) end = undefined;
+        // Not every way of scrolling is a gesture on the viewport: the
+        // scrollbar's thumb is beside it. Being elsewhere than the topic is
+        // having left it.
+        if (
+          target.current &&
+          !moving.current &&
+          !near(scrollTop, placed.current) &&
+          !near(scrollTop, topicTop(root, content, target.current) ?? scrollTop)
+        )
+          target.current = null;
+      }
       if (!frame) frame = requestAnimationFrame(updateActive);
     };
     const observer = new ResizeObserver(resize);
@@ -101,6 +142,10 @@ export function useSettingsNavigation(
     observer.observe(content);
     for (const section of sections) observer.observe(section);
     root.addEventListener("scroll", scroll, { passive: true });
+    const arrived = () => {
+      moving.current = false;
+    };
+    root.addEventListener("scrollend", arrived);
     const releaseTarget = () => {
       target.current = null;
     };
@@ -111,11 +156,12 @@ export function useSettingsNavigation(
     return () => {
       observer.disconnect();
       root.removeEventListener("scroll", scroll);
+      root.removeEventListener("scrollend", arrived);
       for (const event of gestures)
         root.removeEventListener(event, releaseTarget);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [place]);
   useLayoutEffect(() => {
     choose(topic, "auto");
   }, [topic, choose]);
