@@ -1,7 +1,7 @@
 // Package sessionstore is one session's conversation, in one file the session
-// owns. The journal is still the truth while this is derived; see
-// docs/plans/session-conversation-store.md for the stages and what each one
-// moves.
+// owns. The events in it are the record; every other table is derived from them
+// in the same file. The JSONL journal it replaced is converted once and not
+// written again. See docs/plans/session-conversation-store.md.
 //
 // The tables are the ones `internal/transcripthistory` already builds, with the
 // same names and the same columns, `session_id` included even though a file

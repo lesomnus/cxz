@@ -216,6 +216,13 @@ message Event {
   // to send. Nothing else on it is set, and a reader that advances its cursor
   // by what it receives must skip it. See proto/cxz/session.proto.
   bool heartbeat = 11;
+  // What was recorded with this event and can no longer be read, or was not
+  // recorded. See proto/cxz/session.proto.
+  repeated UnavailableContent unavailable = 13;
+}
+message UnavailableContent {
+  string category = 1; string field = 2; string state = 3;
+  int64 bytes = 4; int64 at_ms = 5;
 }
 // id is the id of the `Agent` call that started the subagent, which is what
 // ties its work back to that call and keeps two subagents in one turn apart.

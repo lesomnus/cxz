@@ -21,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/session.proto.
  */
 export const file_cxz_session: GenFile = /*@__PURE__*/
-  fileDesc("ChFjeHovc2Vzc2lvbi5wcm90bxIDY3h6IqMFCgdTZXNzaW9uEhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIXCgVhbGlhcxgEIAEoCUII6oIWBDABOAESDAoEbmFtZRgFIAEoCRIMCgRkZXNjGAYgASgJEiUKB3Byb2plY3QYCCABKAsyDC5jeHouUHJvamVjdEIG8oIWAkABEhUKBWFnZW50GAkgASgJQgbqghYCQAESFQoFbW9kZWwYCiABKAlCBuqCFgJAARIcCgpydW50aW1lX2lkGAsgASgJQgjqghYEMAFAARIbCgljbGllbnRfaWQYDCABKAlCCOqCFgQwAUABEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBABIiCgZzdGF0dXMYECABKAsyEi5jeHouU2Vzc2lvblN0YXR1cxIlCgdhY2NvdW50GBIgASgLMgwuY3h6LkFjY291bnRCBvKCFgJAARIuCgxhdXRoX2JpbmRpbmcYEyABKAsyEC5jeHouQXV0aEJpbmRpbmdCBvKCFgJAATp/yvwVMxIPggEAigEAkgEAmgEAogEAGiASBHBhZ2UaEAoMZGF0ZV9jcmVhdGVkEA8aBgoCaWQQAYq7FkQICDI8ChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmGgkKB3Byb2plY3QaCQoHYWNjb3VudCAyKMgBOgAqAEoECBEQElIGbGlzdGVkIqABCg1TZXNzaW9uU3RhdHVzEg0KBXN0YXRlGAEgASgJEg4KBnJ1bl9pZBgCIAEoCRIRCgl2ZW5kb3JfaWQYAyABKAkSEAoIbGFzdF9zZXEYBCABKAQSIgoHcGVuZGluZxgFIAMoCzIRLmN4ei5TZXNzaW9uRXZlbnQSFwoPcGVybWlzc2lvbl9tb2RlGAYgASgJEg4KBnF1ZXVlZBgHIAEoCSKBAgoMU2Vzc2lvbkV2ZW50Eg4KBnJ1bl9pZBgBIAEoCRILCgNzZXEYAiABKAQSDwoHdGltZV9tcxgDIAEoAxIMCgRraW5kGAQgASgJEgwKBHRleHQYBSABKAkSEgoKcmVxdWVzdF9pZBgGIAEoCRIPCgdwYXlsb2FkGAcgASgMEicKCHJlc3BvbnNlGAggASgLMhUuY3h6LlJlc3BvbnNlTWV0YWRhdGESJgoMdG9vbF9zdW1tYXJ5GAkgASgLMhAuY3h6LlRvb2xTdW1tYXJ5EhEKCWhlYXJ0YmVhdBgKIAEoCBIeCgVhZ2VudBgLIAEoCzIPLmN4ei5FdmVudEFnZW50IiYKCkV2ZW50QWdlbnQSCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCSK9AQoLVG9vbFN1bW1hcnkSDAoEbmFtZRgBIAEoCRINCgVzaGVsbBgCIAEoCRIPCgdjb21tYW5kGAMgASgJEg0KBXN0YXRlGAQgASgJEiMKBWZpbGVzGAUgAygLMhQuY3h6LlRvb2xGaWxlU3VtbWFyeRIVCg1vbWl0dGVkX2ZpbGVzGAYgASgNEgwKBGtpbmQYByABKAkSEwoLZGVzY3JpcHRpb24YCCABKAkSEgoKbWNwX3NlcnZlchgJIAEoCSKVAQoPVG9vbEZpbGVTdW1tYXJ5EgwKBHBhdGgYASABKAkSEQoJbW92ZV9wYXRoGAIgASgJEg4KBmFjdGlvbhgDIAEoCRINCgVhZGRlZBgEIAEoDRIPCgdyZW1vdmVkGAUgASgNEg0KBWxpbmVzGAYgASgNEg8KB21lYXN1cmUYByABKAkSEQoJcGVyX21hdGNoGAggASgIIpcBChBSZXNwb25zZU1ldGFkYXRhEg0KBW1vZGVsGAEgASgJEg4KBmVmZm9ydBgCIAEoCRIUCgxtb2RlbF9zb3VyY2UYAyABKAkSFQoNZWZmb3J0X3NvdXJjZRgEIAEoCRIPCgd0dXJuX2lkGAUgASgJEg0KBXBoYXNlGAYgASgJEhcKD2NvbXBsZXRpb25fanNvbhgHIAEoDEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_cxz_project, file_cxz_account, file_cxz_auth_binding, file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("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", [file_cxz_project, file_cxz_account, file_cxz_auth_binding, file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * The durable conversation identity. Runtime/run IDs and journal cursors are
@@ -242,6 +242,15 @@ export type SessionEvent = Message<"cxz.SessionEvent"> & {
    * @generated from field: cxz.EventAgent agent = 11;
    */
   agent?: EventAgent | undefined;
+
+  /**
+   * The parts of this record a reader cannot have. An empty field with nothing
+   * here was empty when it happened; an empty field named here was not, and a
+   * reader says which rather than showing nothing.
+   *
+   * @generated from field: repeated cxz.UnavailableContent unavailable = 12;
+   */
+  unavailable: UnavailableContent[];
 };
 
 /**
@@ -250,6 +259,52 @@ export type SessionEvent = Message<"cxz.SessionEvent"> & {
  */
 export const SessionEventSchema: GenMessage<SessionEvent> = /*@__PURE__*/
   messageDesc(file_cxz_session, 2);
+
+/**
+ * @generated from message cxz.UnavailableContent
+ */
+export type UnavailableContent = Message<"cxz.UnavailableContent"> & {
+  /**
+   * The record category whose policy decided it, such as work_detail.
+   *
+   * @generated from field: string category = 1;
+   */
+  category: string;
+
+  /**
+   * The field of the record it was in, such as text, payload or raw.
+   *
+   * @generated from field: string field = 2;
+   */
+  field: string;
+
+  /**
+   * expired: recorded, and since removed by a storage limit. not_recorded: the
+   * policy was not to record it. volatile_lost: held in memory and gone with it.
+   *
+   * @generated from field: string state = 3;
+   */
+  state: string;
+
+  /**
+   * How large it was, and when it was removed. Zero when that is not known.
+   *
+   * @generated from field: int64 bytes = 4;
+   */
+  bytes: bigint;
+
+  /**
+   * @generated from field: int64 at_ms = 5;
+   */
+  atMs: bigint;
+};
+
+/**
+ * Describes the message cxz.UnavailableContent.
+ * Use `create(UnavailableContentSchema)` to create a new message.
+ */
+export const UnavailableContentSchema: GenMessage<UnavailableContent> = /*@__PURE__*/
+  messageDesc(file_cxz_session, 3);
 
 /**
  * id is the id of the `Agent` call that started this subagent. It is the id
@@ -278,7 +333,7 @@ export type EventAgent = Message<"cxz.EventAgent"> & {
  * Use `create(EventAgentSchema)` to create a new message.
  */
 export const EventAgentSchema: GenMessage<EventAgent> = /*@__PURE__*/
-  messageDesc(file_cxz_session, 3);
+  messageDesc(file_cxz_session, 4);
 
 /**
  * @generated from message cxz.ToolSummary
@@ -346,7 +401,7 @@ export type ToolSummary = Message<"cxz.ToolSummary"> & {
  * Use `create(ToolSummarySchema)` to create a new message.
  */
 export const ToolSummarySchema: GenMessage<ToolSummary> = /*@__PURE__*/
-  messageDesc(file_cxz_session, 4);
+  messageDesc(file_cxz_session, 5);
 
 /**
  * Counts describe recorded diff hunks or submitted content/replacement spans.
@@ -401,7 +456,7 @@ export type ToolFileSummary = Message<"cxz.ToolFileSummary"> & {
  * Use `create(ToolFileSummarySchema)` to create a new message.
  */
 export const ToolFileSummarySchema: GenMessage<ToolFileSummary> = /*@__PURE__*/
-  messageDesc(file_cxz_session, 5);
+  messageDesc(file_cxz_session, 6);
 
 /**
  * Frozen response context; sources are response, settings or requested.
@@ -453,5 +508,5 @@ export type ResponseMetadata = Message<"cxz.ResponseMetadata"> & {
  * Use `create(ResponseMetadataSchema)` to create a new message.
  */
 export const ResponseMetadataSchema: GenMessage<ResponseMetadata> = /*@__PURE__*/
-  messageDesc(file_cxz_session, 6);
+  messageDesc(file_cxz_session, 7);
 

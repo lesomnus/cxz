@@ -137,6 +137,14 @@ the policy it records under, in a `record_policy` event at the point it takes
 effect, and that is what says the replies after it are not there because they were
 not kept. Replies recorded before stay until the stream's budget reaches them.
 
+**Content that is not there says why.** A record whose content was removed or was not
+recorded names it, with the category the content belonged to, its size and when it
+went, and one of three states: `expired` (recorded, then removed by a limit),
+`not_recorded` (the policy had it off) or `volatile_lost` (held in memory only). The
+web's and the TUI's tool details, `conversation_read` and the event APIs all carry
+it. A provider line an older version emptied is read as `expired`, of unknown size:
+that version did not write down how large it had been.
+
 When a session's stream passes its budget, the next check **empties the oldest
 payloads down to roughly 80% of it**, and says so in the journal with a
 `history_shed` record. This does not wait for the session to be idle, so a long

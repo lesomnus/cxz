@@ -582,6 +582,14 @@ export const messages = {
   Failed: "실패",
   "Input is not available in the loaded history.":
     "로드된 기록에 입력이 없습니다.",
+  "Not recorded: {what}. The history policy has it off.":
+    "기록하지 않음: {what}. 기록 정책에서 꺼져 있습니다.",
+  "Kept in memory only and lost at a restart: {what}.":
+    "메모리에만 보관되어 재시작 때 사라짐: {what}.",
+  "Removed by the history storage limit on {when}: {what}.":
+    "기록 저장 한도로 {when}에 제거됨: {what}.",
+  "Removed by the history storage limit: {what}.":
+    "기록 저장 한도로 제거됨: {what}.",
   "No output recorded yet.": "아직 기록된 출력이 없습니다.",
   "No resolution recorded in loaded history.":
     "로드된 기록에 승인 결과가 없습니다.",

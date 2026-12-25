@@ -515,6 +515,7 @@ type SessionEvent struct {
 	xxx_hidden_ToolSummary *ToolSummary           `protobuf:"bytes,9,opt,name=tool_summary,json=toolSummary"`
 	xxx_hidden_Heartbeat   bool                   `protobuf:"varint,10,opt,name=heartbeat"`
 	xxx_hidden_Agent       *EventAgent            `protobuf:"bytes,11,opt,name=agent"`
+	xxx_hidden_Unavailable *[]*UnavailableContent `protobuf:"bytes,12,rep,name=unavailable"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -621,6 +622,15 @@ func (x *SessionEvent) GetAgent() *EventAgent {
 	return nil
 }
 
+func (x *SessionEvent) GetUnavailable() []*UnavailableContent {
+	if x != nil {
+		if x.xxx_hidden_Unavailable != nil {
+			return *x.xxx_hidden_Unavailable
+		}
+	}
+	return nil
+}
+
 func (x *SessionEvent) SetRunId(v string) {
 	x.xxx_hidden_RunId = v
 }
@@ -666,6 +676,10 @@ func (x *SessionEvent) SetHeartbeat(v bool) {
 
 func (x *SessionEvent) SetAgent(v *EventAgent) {
 	x.xxx_hidden_Agent = v
+}
+
+func (x *SessionEvent) SetUnavailable(v []*UnavailableContent) {
+	x.xxx_hidden_Unavailable = &v
 }
 
 func (x *SessionEvent) HasResponse() bool {
@@ -734,6 +748,10 @@ type SessionEvent_builder struct {
 	// before this field existed carry nothing and are not the session's by
 	// default: they are unattributed. See cxz#368.
 	Agent *EventAgent
+	// The parts of this record a reader cannot have. An empty field with nothing
+	// here was empty when it happened; an empty field named here was not, and a
+	// reader says which rather than showing nothing.
+	Unavailable []*UnavailableContent
 }
 
 func (b0 SessionEvent_builder) Build() *SessionEvent {
@@ -751,6 +769,125 @@ func (b0 SessionEvent_builder) Build() *SessionEvent {
 	x.xxx_hidden_ToolSummary = b.ToolSummary
 	x.xxx_hidden_Heartbeat = b.Heartbeat
 	x.xxx_hidden_Agent = b.Agent
+	x.xxx_hidden_Unavailable = &b.Unavailable
+	return m0
+}
+
+type UnavailableContent struct {
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Category string                 `protobuf:"bytes,1,opt,name=category"`
+	xxx_hidden_Field    string                 `protobuf:"bytes,2,opt,name=field"`
+	xxx_hidden_State    string                 `protobuf:"bytes,3,opt,name=state"`
+	xxx_hidden_Bytes    int64                  `protobuf:"varint,4,opt,name=bytes"`
+	xxx_hidden_AtMs     int64                  `protobuf:"varint,5,opt,name=at_ms,json=atMs"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *UnavailableContent) Reset() {
+	*x = UnavailableContent{}
+	mi := &file_cxz_session_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnavailableContent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnavailableContent) ProtoMessage() {}
+
+func (x *UnavailableContent) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_session_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *UnavailableContent) GetCategory() string {
+	if x != nil {
+		return x.xxx_hidden_Category
+	}
+	return ""
+}
+
+func (x *UnavailableContent) GetField() string {
+	if x != nil {
+		return x.xxx_hidden_Field
+	}
+	return ""
+}
+
+func (x *UnavailableContent) GetState() string {
+	if x != nil {
+		return x.xxx_hidden_State
+	}
+	return ""
+}
+
+func (x *UnavailableContent) GetBytes() int64 {
+	if x != nil {
+		return x.xxx_hidden_Bytes
+	}
+	return 0
+}
+
+func (x *UnavailableContent) GetAtMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_AtMs
+	}
+	return 0
+}
+
+func (x *UnavailableContent) SetCategory(v string) {
+	x.xxx_hidden_Category = v
+}
+
+func (x *UnavailableContent) SetField(v string) {
+	x.xxx_hidden_Field = v
+}
+
+func (x *UnavailableContent) SetState(v string) {
+	x.xxx_hidden_State = v
+}
+
+func (x *UnavailableContent) SetBytes(v int64) {
+	x.xxx_hidden_Bytes = v
+}
+
+func (x *UnavailableContent) SetAtMs(v int64) {
+	x.xxx_hidden_AtMs = v
+}
+
+type UnavailableContent_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The record category whose policy decided it, such as work_detail.
+	Category string
+	// The field of the record it was in, such as text, payload or raw.
+	Field string
+	// expired: recorded, and since removed by a storage limit. not_recorded: the
+	// policy was not to record it. volatile_lost: held in memory and gone with it.
+	State string
+	// How large it was, and when it was removed. Zero when that is not known.
+	Bytes int64
+	AtMs  int64
+}
+
+func (b0 UnavailableContent_builder) Build() *UnavailableContent {
+	m0 := &UnavailableContent{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Category = b.Category
+	x.xxx_hidden_Field = b.Field
+	x.xxx_hidden_State = b.State
+	x.xxx_hidden_Bytes = b.Bytes
+	x.xxx_hidden_AtMs = b.AtMs
 	return m0
 }
 
@@ -768,7 +905,7 @@ type EventAgent struct {
 
 func (x *EventAgent) Reset() {
 	*x = EventAgent{}
-	mi := &file_cxz_session_proto_msgTypes[3]
+	mi := &file_cxz_session_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -780,7 +917,7 @@ func (x *EventAgent) String() string {
 func (*EventAgent) ProtoMessage() {}
 
 func (x *EventAgent) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_proto_msgTypes[3]
+	mi := &file_cxz_session_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -847,7 +984,7 @@ type ToolSummary struct {
 
 func (x *ToolSummary) Reset() {
 	*x = ToolSummary{}
-	mi := &file_cxz_session_proto_msgTypes[4]
+	mi := &file_cxz_session_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -859,7 +996,7 @@ func (x *ToolSummary) String() string {
 func (*ToolSummary) ProtoMessage() {}
 
 func (x *ToolSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_proto_msgTypes[4]
+	mi := &file_cxz_session_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1027,7 +1164,7 @@ type ToolFileSummary struct {
 
 func (x *ToolFileSummary) Reset() {
 	*x = ToolFileSummary{}
-	mi := &file_cxz_session_proto_msgTypes[5]
+	mi := &file_cxz_session_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1039,7 +1176,7 @@ func (x *ToolFileSummary) String() string {
 func (*ToolFileSummary) ProtoMessage() {}
 
 func (x *ToolFileSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_proto_msgTypes[5]
+	mi := &file_cxz_session_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1183,7 +1320,7 @@ type ResponseMetadata struct {
 
 func (x *ResponseMetadata) Reset() {
 	*x = ResponseMetadata{}
-	mi := &file_cxz_session_proto_msgTypes[6]
+	mi := &file_cxz_session_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1195,7 +1332,7 @@ func (x *ResponseMetadata) String() string {
 func (*ResponseMetadata) ProtoMessage() {}
 
 func (x *ResponseMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_session_proto_msgTypes[6]
+	mi := &file_cxz_session_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1355,7 +1492,7 @@ const file_cxz_session_proto_rawDesc = "" +
 	"\blast_seq\x18\x04 \x01(\x04R\alastSeq\x12+\n" +
 	"\apending\x18\x05 \x03(\v2\x11.cxz.SessionEventR\apending\x12'\n" +
 	"\x0fpermission_mode\x18\x06 \x01(\tR\x0epermissionMode\x12\x16\n" +
-	"\x06queued\x18\a \x01(\tR\x06queued\"\xde\x02\n" +
+	"\x06queued\x18\a \x01(\tR\x06queued\"\x99\x03\n" +
 	"\fSessionEvent\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x17\n" +
@@ -1369,7 +1506,14 @@ const file_cxz_session_proto_rawDesc = "" +
 	"\ftool_summary\x18\t \x01(\v2\x10.cxz.ToolSummaryR\vtoolSummary\x12\x1c\n" +
 	"\theartbeat\x18\n" +
 	" \x01(\bR\theartbeat\x12%\n" +
-	"\x05agent\x18\v \x01(\v2\x0f.cxz.EventAgentR\x05agent\"0\n" +
+	"\x05agent\x18\v \x01(\v2\x0f.cxz.EventAgentR\x05agent\x129\n" +
+	"\vunavailable\x18\f \x03(\v2\x17.cxz.UnavailableContentR\vunavailable\"\x87\x01\n" +
+	"\x12UnavailableContent\x12\x1a\n" +
+	"\bcategory\x18\x01 \x01(\tR\bcategory\x12\x14\n" +
+	"\x05field\x18\x02 \x01(\tR\x05field\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x14\n" +
+	"\x05bytes\x18\x04 \x01(\x03R\x05bytes\x12\x13\n" +
+	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"0\n" +
 	"\n" +
 	"EventAgent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -1403,38 +1547,40 @@ const file_cxz_session_proto_rawDesc = "" +
 	"\x05phase\x18\x06 \x01(\tR\x05phase\x12'\n" +
 	"\x0fcompletion_json\x18\a \x01(\fR\x0ecompletionJsonB'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
-var file_cxz_session_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_cxz_session_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_cxz_session_proto_goTypes = []any{
 	(*Session)(nil),               // 0: cxz.Session
 	(*SessionStatus)(nil),         // 1: cxz.SessionStatus
 	(*SessionEvent)(nil),          // 2: cxz.SessionEvent
-	(*EventAgent)(nil),            // 3: cxz.EventAgent
-	(*ToolSummary)(nil),           // 4: cxz.ToolSummary
-	(*ToolFileSummary)(nil),       // 5: cxz.ToolFileSummary
-	(*ResponseMetadata)(nil),      // 6: cxz.ResponseMetadata
-	(*Project)(nil),               // 7: cxz.Project
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
-	(*Account)(nil),               // 9: cxz.Account
-	(*AuthBinding)(nil),           // 10: cxz.AuthBinding
+	(*UnavailableContent)(nil),    // 3: cxz.UnavailableContent
+	(*EventAgent)(nil),            // 4: cxz.EventAgent
+	(*ToolSummary)(nil),           // 5: cxz.ToolSummary
+	(*ToolFileSummary)(nil),       // 6: cxz.ToolFileSummary
+	(*ResponseMetadata)(nil),      // 7: cxz.ResponseMetadata
+	(*Project)(nil),               // 8: cxz.Project
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*Account)(nil),               // 10: cxz.Account
+	(*AuthBinding)(nil),           // 11: cxz.AuthBinding
 }
 var file_cxz_session_proto_depIdxs = []int32{
-	7,  // 0: cxz.Session.project:type_name -> cxz.Project
-	8,  // 1: cxz.Session.date_updated:type_name -> google.protobuf.Timestamp
-	8,  // 2: cxz.Session.date_erased:type_name -> google.protobuf.Timestamp
-	8,  // 3: cxz.Session.date_created:type_name -> google.protobuf.Timestamp
+	8,  // 0: cxz.Session.project:type_name -> cxz.Project
+	9,  // 1: cxz.Session.date_updated:type_name -> google.protobuf.Timestamp
+	9,  // 2: cxz.Session.date_erased:type_name -> google.protobuf.Timestamp
+	9,  // 3: cxz.Session.date_created:type_name -> google.protobuf.Timestamp
 	1,  // 4: cxz.Session.status:type_name -> cxz.SessionStatus
-	9,  // 5: cxz.Session.account:type_name -> cxz.Account
-	10, // 6: cxz.Session.auth_binding:type_name -> cxz.AuthBinding
+	10, // 5: cxz.Session.account:type_name -> cxz.Account
+	11, // 6: cxz.Session.auth_binding:type_name -> cxz.AuthBinding
 	2,  // 7: cxz.SessionStatus.pending:type_name -> cxz.SessionEvent
-	6,  // 8: cxz.SessionEvent.response:type_name -> cxz.ResponseMetadata
-	4,  // 9: cxz.SessionEvent.tool_summary:type_name -> cxz.ToolSummary
-	3,  // 10: cxz.SessionEvent.agent:type_name -> cxz.EventAgent
-	5,  // 11: cxz.ToolSummary.files:type_name -> cxz.ToolFileSummary
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	7,  // 8: cxz.SessionEvent.response:type_name -> cxz.ResponseMetadata
+	5,  // 9: cxz.SessionEvent.tool_summary:type_name -> cxz.ToolSummary
+	4,  // 10: cxz.SessionEvent.agent:type_name -> cxz.EventAgent
+	3,  // 11: cxz.SessionEvent.unavailable:type_name -> cxz.UnavailableContent
+	6,  // 12: cxz.ToolSummary.files:type_name -> cxz.ToolFileSummary
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_cxz_session_proto_init() }
@@ -1451,7 +1597,7 @@ func file_cxz_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_session_proto_rawDesc), len(file_cxz_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/eventview"
+	"github.com/lesomnus/cxz/internal/historypolicy"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 )
@@ -369,7 +371,7 @@ func normalize(q *Query, now time.Time) error {
 	return nil
 }
 func rendered(e core.Event, q Query) (Event, bool) {
-	v := Event{Seq: e.Seq, Time: time.UnixMilli(e.TimeMS).UTC(), Kind: e.Kind}
+	v := Event{Seq: e.Seq, Time: time.UnixMilli(e.TimeMS).UTC(), Kind: e.Kind, Unavailable: unavailable(e)}
 	if q.View == "raw" {
 		if e.Kind != "raw" || len(e.Raw) == 0 {
 			return Event{}, false
@@ -396,6 +398,64 @@ func rendered(e core.Event, q Query) (Event, bool) {
 	}
 	return v, true
 }
+func unavailable(e core.Event) (out []Unavailable) {
+	for _, m := range eventview.Missing(e) {
+		v := Unavailable{Seq: e.Seq, Category: m.Category, Field: m.Field, State: m.State, Bytes: m.Bytes}
+		if m.AtMS != 0 {
+			at := time.UnixMilli(m.AtMS).UTC()
+			v.RemovedAt = &at
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// noteRecording says what the raw view lacks for a reason the records state: the
+// provider's lines the policy did not record, and the ones since removed. A
+// search that finds nothing would otherwise read as nothing having happened.
+func noteRecording(r *Reply, q Query, events []core.Event) {
+	if q.View != "raw" {
+		return
+	}
+	var since [2]uint64
+	var expired int
+	for _, e := range events {
+		if e.Seq > r.SnapshotSeq {
+			break
+		}
+		if e.Kind == "raw" && len(e.Raw) == 0 {
+			expired++
+		}
+		var applied historypolicy.Applied
+		if e.Kind != historypolicy.AppliedKind || json.Unmarshal(e.Payload, &applied) != nil {
+			continue
+		}
+		for i, c := range []historypolicy.Category{historypolicy.CategoryProviderStream, historypolicy.CategoryProviderReply} {
+			switch off := applied.Storage(c) == historypolicy.StorageOff; {
+			case !off:
+				since[i] = 0
+			case since[i] == 0:
+				since[i] = e.Seq
+			}
+		}
+	}
+	for i, what := range []string{"The provider's stream", "The provider's replies to cxz's own requests"} {
+		if since[i] != 0 {
+			note(r, fmt.Sprintf("%s after seq %d was not recorded: the history policy has it off.", what, since[i]))
+		}
+	}
+	if expired > 0 {
+		note(r, fmt.Sprintf("%d provider lines were removed by a storage limit; their sequences are retained.", expired))
+	}
+}
+
+func note(r *Reply, text string) {
+	if r.Message != "" {
+		r.Message += " "
+	}
+	r.Message += text
+}
+
 func cursor(q Query, op string, last uint64) string {
 	q.Cursor = ""
 	q.Output = ""
@@ -500,13 +560,13 @@ func (s *Store) run(ctx context.Context, q Query, search bool) (Reply, error) {
 		return Reply{}, fmt.Errorf("cursor is ahead of snapshot")
 	}
 	selected := map[uint64]bool{}
-	exists := map[uint64]bool{}
+	exists := map[uint64][]Unavailable{}
 	var candidates []Event
 	for _, e := range events {
 		if e.Seq > r.SnapshotSeq {
 			break
 		}
-		exists[e.Seq] = true
+		exists[e.Seq] = unavailable(e)
 		if out, ok := rendered(e, q); ok {
 			candidates = append(candidates, out)
 		}
@@ -517,10 +577,13 @@ func (s *Store) run(ctx context.Context, q Query, search bool) (Reply, error) {
 		}
 		idx := sort.Search(len(candidates), func(i int) bool { return candidates[i].Seq >= seq })
 		found := idx < len(candidates) && candidates[idx].Seq == seq
-		if !exists[seq] || seq <= r.TrimmedThrough {
+		if _, ok := exists[seq]; !ok || seq <= r.TrimmedThrough {
 			r.MissingSeqs = append(r.MissingSeqs, seq)
 		} else if !found {
 			r.UnavailableSeqs = append(r.UnavailableSeqs, seq)
+			if q.View == "raw" {
+				r.Unavailable = append(r.Unavailable, exists[seq]...)
+			}
 		}
 		if found {
 			for i := max(0, idx-q.Before); i < min(len(candidates), idx+q.After+1); i++ {
@@ -627,6 +690,7 @@ func (s *Store) run(ctx context.Context, q Query, search bool) (Reply, error) {
 	r.EventCount = count
 	// Last, so it is not overwritten by the body-budget message: both can be
 	// true of one reply and describe different limits.
+	noteRecording(&r, q, events)
 	noteUnreadable(&r, skipped)
 	if !search && q.Output == "file" {
 		if err = s.export(ctx, q, &r); err != nil {

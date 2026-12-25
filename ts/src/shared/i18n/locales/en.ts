@@ -583,6 +583,14 @@ export const messages = {
   Failed: "Failed",
   "Input is not available in the loaded history.":
     "Input is not available in the loaded history.",
+  "Not recorded: {what}. The history policy has it off.":
+    "Not recorded: {what}. The history policy has it off.",
+  "Kept in memory only and lost at a restart: {what}.":
+    "Kept in memory only and lost at a restart: {what}.",
+  "Removed by the history storage limit on {when}: {what}.":
+    "Removed by the history storage limit on {when}: {what}.",
+  "Removed by the history storage limit: {what}.":
+    "Removed by the history storage limit: {what}.",
   "No output recorded yet.": "No output recorded yet.",
   "No resolution recorded in loaded history.":
     "No resolution recorded in loaded history.",

@@ -264,6 +264,12 @@ credential. Neither revokes tokens at the provider — do that yourself. See
 
 ## Backups
 
-Back up the state volumes **and** your workspace. SQLite alone is not a backup: it
-holds projections built from the journal, plus resource metadata and audit history
-that cannot be rebuilt from journals. Back up all of it.
+Back up the state volumes **and** your workspace. A conversation is a SQLite file of
+its own, `conversation.db`, with recent commits possibly still in the
+`conversation.db-wal` beside it: copy the two together, or while the session is
+stopped. The installation's own databases hold what no conversation does —
+resource metadata and audit history — so back up all of it. See
+[history](history.md#backups).
+
+A backup outlives the limits that remove records from a session. What was removed
+from the session since is still in it.

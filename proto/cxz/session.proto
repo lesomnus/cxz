@@ -83,6 +83,23 @@ message SessionEvent {
   // before this field existed carry nothing and are not the session's by
   // default: they are unattributed. See cxz#368.
   EventAgent agent = 11;
+  // The parts of this record a reader cannot have. An empty field with nothing
+  // here was empty when it happened; an empty field named here was not, and a
+  // reader says which rather than showing nothing.
+  repeated UnavailableContent unavailable = 12;
+}
+
+message UnavailableContent {
+  // The record category whose policy decided it, such as work_detail.
+  string category = 1;
+  // The field of the record it was in, such as text, payload or raw.
+  string field = 2;
+  // expired: recorded, and since removed by a storage limit. not_recorded: the
+  // policy was not to record it. volatile_lost: held in memory and gone with it.
+  string state = 3;
+  // How large it was, and when it was removed. Zero when that is not known.
+  int64 bytes = 4;
+  int64 at_ms = 5;
 }
 
 // id is the id of the `Agent` call that started this subagent. It is the id
