@@ -10,6 +10,11 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 )
 
+// LeaseFile is where a runtime keeps the lease it granted, in its state
+// directory, so that a replacement does not take work before whoever asked for
+// it is done. Who replaces a runtime in another way has to remove it.
+const LeaseFile = "run/update-lease.json"
+
 // An update attempt used to leave no trace. The helper printed why it stopped
 // to its own stdout and was removed before the next tick, so a rollout that
 // could not succeed retried every 30 seconds for hours and the reason had to be

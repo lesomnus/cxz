@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -567,7 +568,12 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 	}
 	// The second init container runs in the project's image, so it can see
 	// that image's users; the cxz it runs is the one the first just copied.
-	prepare := []string{"/mnt/tools/cxz", "_kube-prepare", "--runtime", "/cxz/runtime/runtime.json"}
+	//
+	// The pod before this one may have been deleted under a maintenance lease
+	// (kube_rollout.go, kube_idle.go), which closed admission until it was gone.
+	// It is on the volume, and would keep this one closed until it expires.
+	lease := "/mnt/state/" + path.Base(projectspec.StateDir) + "/" + cxzupdate.LeaseFile
+	prepare := []string{"/mnt/tools/cxz", "_kube-prepare", "--remove", lease, "--runtime", "/cxz/runtime/runtime.json"}
 	if user != "" {
 		prepare = append(prepare, "--own", user, "/mnt/state/runtime.json", "/mnt/state", "/mnt/tools", "/mnt/workspace")
 	} else {
