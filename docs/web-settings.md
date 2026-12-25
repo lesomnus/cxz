@@ -30,7 +30,11 @@ filters, JSONL download and deletion. Its rotating OPFS data is separate from
 settings.json; see [browser client logs](web-client-logs.md).
 
 The resource sidebar's **Settings** button opens settings. Topics belong to the left
-panel, **General** first and **Editor** second; there are no top tabs. The settings
+panel, **General** first and **Editor** second; there are no top tabs. **Auxiliary
+AI**, **Skills** and **MCP servers** belong to the Manager of the selected
+connection rather than to this browser, and are not in settings.json; see
+[managing skills](web.md#managing-skills) and
+[managing MCP servers](web.md#managing-mcp-servers). The settings
 body stays centered at a bounded reading width, with global and session editor groups stacked.
 Production and the WASM sandbox use the same settings components. Editor
 controls save immediately; the JSON editor saves explicitly with **Save** or

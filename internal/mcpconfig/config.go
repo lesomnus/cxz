@@ -6,10 +6,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -38,6 +40,16 @@ type Entry struct {
 	// Set when this project decided for itself rather than inheriting.
 	Override  *bool
 	Effective bool
+	// What the environment and the headers define, without the values.
+	EnvKeys    []string
+	HeaderKeys []string
+}
+
+// Keep names values that a replaced definition takes over from the stored one,
+// for whoever edits what they cannot read back.
+type Keep struct {
+	Env     []string
+	Headers []string
 }
 
 // Listing is the registrations as one scope sees them. Every operation returns
@@ -157,7 +169,8 @@ func (c Config) Resolve(project string) Snapshot {
 
 // View strips the environment and the headers out of every entry. They are
 // what the caller wrote and never what it needs read back, and a list is the
-// one MCP reply that goes to every client that asks.
+// one MCP reply that goes to every client that asks. The names stay, so that an
+// edit can say which of them to keep.
 func (c Config) View(project string) Listing {
 	r := Listing{}
 	for id, s := range c.Servers {
@@ -166,6 +179,8 @@ func (c Config) View(project string) Listing {
 			v.Override = &b
 			v.Effective = b
 		}
+		v.EnvKeys = slices.Sorted(maps.Keys(s.Env))
+		v.HeaderKeys = slices.Sorted(maps.Keys(s.Headers))
 		v.Server.Env = nil
 		v.Server.Headers = nil
 		r.Entries = append(r.Entries, v)
@@ -183,10 +198,21 @@ func List(root, project string) (Listing, error) {
 // Put registers or replaces an external MCP. There is no project to name,
 // because a registration is the installation's; which projects see it is a
 // different decision with its own calls.
-func Put(root, id string, server Server) (Listing, error) {
+//
+// What keep names stays as it is stored unless server has a value for it. One
+// that is not stored fails the whole change: the caller believes in a value
+// that is gone, and saving without it would only show when an agent starts.
+func Put(root, id string, server Server, keep Keep) (Listing, error) {
 	return edit(root, "", id, func(c *Config) error {
 		if Builtin(id) || server.Kind == "builtin" {
 			return fmt.Errorf("built-in MCP cannot be replaced")
+		}
+		stored, e := c.Servers[id], error(nil)
+		if server.Env, e = kept("environment value", server.Env, stored.Env, keep.Env); e != nil {
+			return e
+		}
+		if server.Headers, e = kept("header", server.Headers, stored.Headers, keep.Headers); e != nil {
+			return e
 		}
 		if e := server.Validate(); e != nil {
 			return e
@@ -194,6 +220,27 @@ func Put(root, id string, server Server) (Listing, error) {
 		c.Servers[id] = server
 		return nil
 	})
+}
+
+func kept(what string, given, stored map[string]string, names []string) (map[string]string, error) {
+	if len(names) == 0 {
+		return given, nil
+	}
+	out := maps.Clone(given)
+	if out == nil {
+		out = map[string]string{}
+	}
+	for _, k := range names {
+		if _, ok := out[k]; ok {
+			continue
+		}
+		v, ok := stored[k]
+		if !ok {
+			return nil, fmt.Errorf("%s %q is not stored, so it cannot be kept", what, k)
+		}
+		out[k] = v
+	}
+	return out, nil
 }
 
 func Remove(root, id string) (Listing, error) {

@@ -327,6 +327,8 @@ type McpEntry struct {
 	xxx_hidden_Server      *McpServer             `protobuf:"bytes,2,opt,name=server"`
 	xxx_hidden_Override    bool                   `protobuf:"varint,3,opt,name=override"`
 	xxx_hidden_Effective   bool                   `protobuf:"varint,4,opt,name=effective"`
+	xxx_hidden_EnvKeys     []string               `protobuf:"bytes,5,rep,name=env_keys,json=envKeys"`
+	xxx_hidden_HeaderKeys  []string               `protobuf:"bytes,6,rep,name=header_keys,json=headerKeys"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -389,9 +391,23 @@ func (x *McpEntry) GetEffective() bool {
 	return false
 }
 
+func (x *McpEntry) GetEnvKeys() []string {
+	if x != nil {
+		return x.xxx_hidden_EnvKeys
+	}
+	return nil
+}
+
+func (x *McpEntry) GetHeaderKeys() []string {
+	if x != nil {
+		return x.xxx_hidden_HeaderKeys
+	}
+	return nil
+}
+
 func (x *McpEntry) SetId(v string) {
 	x.xxx_hidden_Id = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
 }
 
 func (x *McpEntry) SetServer(v *McpServer) {
@@ -400,12 +416,20 @@ func (x *McpEntry) SetServer(v *McpServer) {
 
 func (x *McpEntry) SetOverride(v bool) {
 	x.xxx_hidden_Override = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
 }
 
 func (x *McpEntry) SetEffective(v bool) {
 	x.xxx_hidden_Effective = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 4)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+}
+
+func (x *McpEntry) SetEnvKeys(v []string) {
+	x.xxx_hidden_EnvKeys = v
+}
+
+func (x *McpEntry) SetHeaderKeys(v []string) {
+	x.xxx_hidden_HeaderKeys = v
 }
 
 func (x *McpEntry) HasId() bool {
@@ -463,6 +487,10 @@ type McpEntry_builder struct {
 	// Set only when this project decided for itself; absent means it inherits.
 	Override  *bool
 	Effective *bool
+	// What server.env and server.headers define, by name and sorted. The values
+	// are not in any reply.
+	EnvKeys    []string
+	HeaderKeys []string
 }
 
 func (b0 McpEntry_builder) Build() *McpEntry {
@@ -470,25 +498,30 @@ func (b0 McpEntry_builder) Build() *McpEntry {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Server = b.Server
 	if b.Override != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
 		x.xxx_hidden_Override = *b.Override
 	}
 	if b.Effective != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 4)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
 		x.xxx_hidden_Effective = *b.Effective
 	}
+	x.xxx_hidden_EnvKeys = b.EnvKeys
+	x.xxx_hidden_HeaderKeys = b.HeaderKeys
 	return m0
 }
 
+// keeps says that Put knows keep_env and keep_headers. A Manager from before
+// them ignores both and would drop the values, so a client must not edit there.
 type McpServerList struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Entries     *[]*McpEntry           `protobuf:"bytes,1,rep,name=entries"`
 	xxx_hidden_Message     *string                `protobuf:"bytes,2,opt,name=message"`
+	xxx_hidden_Keeps       bool                   `protobuf:"varint,3,opt,name=keeps"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -539,13 +572,25 @@ func (x *McpServerList) GetMessage() string {
 	return ""
 }
 
+func (x *McpServerList) GetKeeps() bool {
+	if x != nil {
+		return x.xxx_hidden_Keeps
+	}
+	return false
+}
+
 func (x *McpServerList) SetEntries(v []*McpEntry) {
 	x.xxx_hidden_Entries = &v
 }
 
 func (x *McpServerList) SetMessage(v string) {
 	x.xxx_hidden_Message = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *McpServerList) SetKeeps(v bool) {
+	x.xxx_hidden_Keeps = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
 }
 
 func (x *McpServerList) HasMessage() bool {
@@ -555,9 +600,21 @@ func (x *McpServerList) HasMessage() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
 }
 
+func (x *McpServerList) HasKeeps() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
 func (x *McpServerList) ClearMessage() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
 	x.xxx_hidden_Message = nil
+}
+
+func (x *McpServerList) ClearKeeps() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Keeps = false
 }
 
 type McpServerList_builder struct {
@@ -565,6 +622,7 @@ type McpServerList_builder struct {
 
 	Entries []*McpEntry
 	Message *string
+	Keeps   *bool
 }
 
 func (b0 McpServerList_builder) Build() *McpServerList {
@@ -573,8 +631,12 @@ func (b0 McpServerList_builder) Build() *McpServerList {
 	_, _ = b, x
 	x.xxx_hidden_Entries = &b.Entries
 	if b.Message != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
 		x.xxx_hidden_Message = b.Message
+	}
+	if b.Keeps != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Keeps = *b.Keeps
 	}
 	return m0
 }
@@ -659,10 +721,15 @@ func (b0 McpServerListRequest_builder) Build() *McpServerListRequest {
 	return m0
 }
 
+// keep_env and keep_headers name what stays as it is stored. A definition is
+// replaced whole, and whoever edits one cannot read the values it had; naming
+// one that is not stored is refused. A value given in server wins over keeping.
 type McpServerPutRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id          *string                `protobuf:"bytes,1,opt,name=id"`
 	xxx_hidden_Server      *McpServer             `protobuf:"bytes,2,opt,name=server"`
+	xxx_hidden_KeepEnv     []string               `protobuf:"bytes,3,rep,name=keep_env,json=keepEnv"`
+	xxx_hidden_KeepHeaders []string               `protobuf:"bytes,4,rep,name=keep_headers,json=keepHeaders"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -711,13 +778,35 @@ func (x *McpServerPutRequest) GetServer() *McpServer {
 	return nil
 }
 
+func (x *McpServerPutRequest) GetKeepEnv() []string {
+	if x != nil {
+		return x.xxx_hidden_KeepEnv
+	}
+	return nil
+}
+
+func (x *McpServerPutRequest) GetKeepHeaders() []string {
+	if x != nil {
+		return x.xxx_hidden_KeepHeaders
+	}
+	return nil
+}
+
 func (x *McpServerPutRequest) SetId(v string) {
 	x.xxx_hidden_Id = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
 }
 
 func (x *McpServerPutRequest) SetServer(v *McpServer) {
 	x.xxx_hidden_Server = v
+}
+
+func (x *McpServerPutRequest) SetKeepEnv(v []string) {
+	x.xxx_hidden_KeepEnv = v
+}
+
+func (x *McpServerPutRequest) SetKeepHeaders(v []string) {
+	x.xxx_hidden_KeepHeaders = v
 }
 
 func (x *McpServerPutRequest) HasId() bool {
@@ -746,8 +835,10 @@ func (x *McpServerPutRequest) ClearServer() {
 type McpServerPutRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Id     *string
-	Server *McpServer
+	Id          *string
+	Server      *McpServer
+	KeepEnv     []string
+	KeepHeaders []string
 }
 
 func (b0 McpServerPutRequest_builder) Build() *McpServerPutRequest {
@@ -755,10 +846,12 @@ func (b0 McpServerPutRequest_builder) Build() *McpServerPutRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Server = b.Server
+	x.xxx_hidden_KeepEnv = b.KeepEnv
+	x.xxx_hidden_KeepHeaders = b.KeepHeaders
 	return m0
 }
 
@@ -1585,20 +1678,26 @@ const file_cxz_mcp_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"|\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb8\x01\n" +
 	"\bMcpEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12&\n" +
 	"\x06server\x18\x02 \x01(\v2\x0e.cxz.McpServerR\x06server\x12\x1a\n" +
 	"\boverride\x18\x03 \x01(\bR\boverride\x12\x1c\n" +
-	"\teffective\x18\x04 \x01(\bR\teffective\"R\n" +
+	"\teffective\x18\x04 \x01(\bR\teffective\x12\x19\n" +
+	"\benv_keys\x18\x05 \x03(\tR\aenvKeys\x12\x1f\n" +
+	"\vheader_keys\x18\x06 \x03(\tR\n" +
+	"headerKeys\"h\n" +
 	"\rMcpServerList\x12'\n" +
 	"\aentries\x18\x01 \x03(\v2\r.cxz.McpEntryR\aentries\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"&\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x12\x14\n" +
+	"\x05keeps\x18\x03 \x01(\bR\x05keeps\"&\n" +
 	"\x14McpServerListRequest\x12\x0e\n" +
-	"\x02in\x18\x01 \x01(\tR\x02in\"M\n" +
+	"\x02in\x18\x01 \x01(\tR\x02in\"\x8b\x01\n" +
 	"\x13McpServerPutRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12&\n" +
-	"\x06server\x18\x02 \x01(\v2\x0e.cxz.McpServerR\x06server\"(\n" +
+	"\x06server\x18\x02 \x01(\v2\x0e.cxz.McpServerR\x06server\x12\x19\n" +
+	"\bkeep_env\x18\x03 \x03(\tR\akeepEnv\x12!\n" +
+	"\fkeep_headers\x18\x04 \x03(\tR\vkeepHeaders\"(\n" +
 	"\x16McpServerRemoveRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"C\n" +
 	"\x17McpServerDefaultRequest\x12\x0e\n" +

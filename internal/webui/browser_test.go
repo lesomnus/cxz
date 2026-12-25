@@ -51,6 +51,10 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterSessionServiceServer(g, f)
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
 	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
+	library := newNodeSkills(t)
+	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
+	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
+	f.mcp = registerFixtureMcp(t, g)
 	go g.Serve(ln)
 	defer g.Stop()
 	conn, err := grpc.NewClient("passthrough:///fixture", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return ln.Dial() }))
@@ -135,7 +139,13 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	}
 	library := newNodeSkills(t)
 	g := grpc.NewServer()
-	resource.RegisterSkillServiceServer(g, library)
+	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
+	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
+	resource.RegisterProjectServiceServer(g, &fixtureProjects{})
+	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
+	resource.RegisterSessionServiceServer(g, &browserFixture{assetRoot: t.TempDir()})
+	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
+	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
 	rpc := testManagerRPC(t, g)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
@@ -307,6 +317,7 @@ type browserFixture struct {
 	resolved     bool
 	transcriptDB *sql.DB
 	assetRoot    string
+	mcp          *fixtureMcp
 }
 
 func (f *browserFixture) UploadAttachment(ctx context.Context, in assets.Upload, src io.Reader) (string, error) {

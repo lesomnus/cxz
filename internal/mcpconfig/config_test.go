@@ -1,6 +1,9 @@
 package mcpconfig
 
 import (
+	"maps"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -8,7 +11,7 @@ import (
 func TestDefaultsAndProjectOverrides(t *testing.T) {
 	root := t.TempDir()
 	for _, id := range []string{"A", "B", "C"} {
-		_, e := Put(root, id, Server{Name: id, Kind: "stdio", Command: "test", Enabled: id != "C"})
+		_, e := Put(root, id, Server{Name: id, Kind: "stdio", Command: "test", Enabled: id != "C"}, Keep{})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -51,7 +54,7 @@ func TestDefaultsAndProjectOverrides(t *testing.T) {
 }
 func TestConcurrentOverridesAndSecretRedaction(t *testing.T) {
 	root := t.TempDir()
-	_, e := Put(root, "a", Server{Name: "a", Kind: "stdio", Command: "test", Env: map[string]string{"TOKEN": "secret"}})
+	_, e := Put(root, "a", Server{Name: "a", Kind: "stdio", Command: "test", Env: map[string]string{"TOKEN": "secret"}}, Keep{})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -77,5 +80,65 @@ func TestConcurrentOverridesAndSecretRedaction(t *testing.T) {
 	}
 	if c.View("").Entries[0].Server.Env != nil {
 		t.Fatal("secret leaked")
+	}
+}
+
+// Whoever edits a definition cannot read its values, so they are kept by name.
+func TestPutKeepsWhatIsNamed(t *testing.T) {
+	root := t.TempDir()
+	put := func(s Server, keep Keep) (Listing, error) {
+		s.Name = "a"
+		return Put(root, "a", s, keep)
+	}
+	stored := func() Server {
+		c, e := Load(root)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return c.Servers["a"]
+	}
+	first := map[string]string{"TOKEN": "secret", "MODE": "fast", "OLD": "gone"}
+	if _, e := put(Server{Kind: "stdio", Command: "test", Env: first}, Keep{}); e != nil {
+		t.Fatal(e)
+	}
+	out, e := put(Server{Kind: "stdio", Command: "other", Env: map[string]string{"MODE": "slow"}}, Keep{Env: []string{"TOKEN", "MODE"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if v := stored(); v.Command != "other" || !maps.Equal(v.Env, map[string]string{"TOKEN": "secret", "MODE": "slow"}) {
+		t.Fatal(v)
+	}
+	if v := out.Entries[0]; !slices.Equal(v.EnvKeys, []string{"MODE", "TOKEN"}) || v.Server.Env != nil {
+		t.Fatal(v)
+	}
+
+	// Nothing is saved when a value that should be kept is not there.
+	_, e = put(Server{Kind: "stdio", Command: "third"}, Keep{Env: []string{"TOKEN", "OLD"}})
+	if e == nil || strings.Contains(e.Error(), "secret") {
+		t.Fatal(e)
+	}
+	if v := stored(); v.Command != "other" || len(v.Env) != 2 {
+		t.Fatal(v)
+	}
+	// An environment does not become an HTTP server's.
+	if _, e = put(Server{Kind: "http", URL: "https://example.test"}, Keep{Env: []string{"TOKEN"}}); e == nil {
+		t.Fatal("kept what the kind does not have")
+	}
+
+	if _, e = put(Server{Kind: "http", URL: "https://example.test", Headers: map[string]string{"Authorization": "secret"}}, Keep{}); e != nil {
+		t.Fatal(e)
+	}
+	if out, e = put(Server{Kind: "http", URL: "https://example.test/mcp"}, Keep{Headers: []string{"Authorization"}}); e != nil {
+		t.Fatal(e)
+	}
+	if v := stored(); v.Headers["Authorization"] != "secret" || len(v.Env) != 0 {
+		t.Fatal(v)
+	}
+	if v := out.Entries[0]; !slices.Equal(v.HeaderKeys, []string{"Authorization"}) || v.Server.Headers != nil {
+		t.Fatal(v)
+	}
+	// Without a name a definition is still replaced whole, as before.
+	if _, e = put(Server{Kind: "http", URL: "https://example.test"}, Keep{}); e != nil || len(stored().Headers) != 0 {
+		t.Fatal(e, stored())
 	}
 }

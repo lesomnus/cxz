@@ -21,6 +21,7 @@ func (c *Client) GetMcpServers(ctx context.Context, r *api.McpServersInput, opts
 func (c *Client) PutMcpServer(ctx context.Context, r *api.PutMcpServerInput, opts ...grpc.CallOption) (*api.McpServersReply, error) {
 	return mcpServersReply(c.mcpServers.Put(ctx, resource.McpServerPutRequest_builder{
 		Id: &r.Id, Server: resourceMcpServer(r.Server),
+		KeepEnv: r.KeepEnv, KeepHeaders: r.KeepHeaders,
 	}.Build(), opts...))
 }
 
@@ -117,6 +118,7 @@ func mcpServersReply(v *resource.McpServerList, err error) (*api.McpServersReply
 	for _, e := range v.GetEntries() {
 		entry := &api.McpEntry{
 			Id: e.GetId(), Server: runtimeMcpServer(e.GetServer()), Effective: e.GetEffective(),
+			EnvKeys: e.GetEnvKeys(), HeaderKeys: e.GetHeaderKeys(),
 		}
 		if e.HasOverride() {
 			override := e.GetOverride()

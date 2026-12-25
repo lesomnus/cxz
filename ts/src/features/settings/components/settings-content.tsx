@@ -12,6 +12,8 @@ const topics = () => [
   { value: "general", label: t("General") },
   { value: "editor", label: t("Editor") },
   { value: "auxiliary", label: t("Auxiliary AI") },
+  { value: "skills", label: t("Skills") },
+  { value: "mcp", label: t("MCP servers") },
   { value: "connections", label: t("Connections") },
 ];
 export function SettingsToolbar({

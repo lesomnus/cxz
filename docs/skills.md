@@ -23,6 +23,9 @@ cxz skill list                     # the installation's defaults
 cxz skill remove code-review       # delete it and every decision about it
 ```
 
+In a browser the same library is under [Settings → Skills](web.md#managing-skills),
+which also edits a skill's files in place.
+
 A skill is stored whole: `add` replaces what was under the name, and a file
 the new version does not have is gone. The name is the directory's, which the
 `name` in its frontmatter has to match: lowercase letters, digits and single
@@ -65,6 +68,8 @@ cxz skill inherit code-review --project web         # follow the default again
 cxz skill list --session tea                        # what that session sees, and why
 ```
 
+The web sets the first two; a session's decision needs the CLI.
+
 `list` reports each skill as `on`/`off` with `(inherited)`, `(project)` or
 `(session)`, so whose decision an answer is stays visible.
 
@@ -88,6 +93,9 @@ decided stays the node's.
   the project.
 - A skill only the node has is left alone, until its owner has the hub keep it.
 - Removing the node from the hub leaves every skill in place.
+
+A node cannot tell which of its skills a hub brought. Its Settings page says so
+only when it is opened through that hub, which can be asked.
 
 See [using it](web.md#skills-on-every-node) and [the design](plans/hub.md#phase-4-state-the-hub-owns).
 

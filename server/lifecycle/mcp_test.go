@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
@@ -29,8 +30,8 @@ func (f *mcpFixture) PutMcpServer(_ context.Context, r *api.PutMcpServerInput) (
 func (f *mcpFixture) GetMcpServers(_ context.Context, _ *api.McpServersInput) (*api.McpServersReply, error) {
 	on := true
 	return &api.McpServersReply{Entries: []*api.McpEntry{
-		{Id: "a", Server: &api.McpServer{Name: "a", Kind: "stdio", Command: "serve"}, Override: &on, Effective: true},
-		{Id: "b", Server: &api.McpServer{Name: "b", Kind: "http", Url: "https://example.test/mcp"}},
+		{Id: "a", Server: &api.McpServer{Name: "a", Kind: "stdio", Command: "serve"}, Override: &on, Effective: true, EnvKeys: []string{"TOKEN"}},
+		{Id: "b", Server: &api.McpServer{Name: "b", Kind: "http", Url: "https://example.test/mcp"}, HeaderKeys: []string{"Authorization"}},
 	}}, nil
 }
 
@@ -109,6 +110,33 @@ func TestMcpKindIsRefusedAtTheBoundary(t *testing.T) {
 	// And it comes back as the enum, not as whatever string the store holds.
 	if len(out.GetEntries()) != 1 || out.GetEntries()[0].GetServer().GetKind() != resource.McpKind_MCP_KIND_STDIO {
 		t.Fatal("the reply did not carry the kind back:", out.GetEntries())
+	}
+}
+
+// What stays as it is stored is named on the way in, and what there is to name
+// on the way out. A client that edits needs to know the first is understood.
+func TestMcpValuesAreKeptByName(t *testing.T) {
+	ctx := context.Background()
+	f, stack, done := mcpStack(t)
+	defer done()
+	_, err := layerOf(t, stack).McpServer().Put(ctx, resource.McpServerPutRequest_builder{
+		Id:      ptr("a"),
+		Server:  resource.McpServer_builder{Name: ptr("a"), Kind: ptr(resource.McpKind_MCP_KIND_STDIO), Command: ptr("serve")}.Build(),
+		KeepEnv: []string{"TOKEN"}, KeepHeaders: []string{"Authorization"},
+	}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(f.put.KeepEnv, []string{"TOKEN"}) || !slices.Equal(f.put.KeepHeaders, []string{"Authorization"}) {
+		t.Fatal(f.put)
+	}
+	out, err := layerOf(t, stack).McpServer().List(ctx, resource.McpServerListRequest_builder{}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !out.GetKeeps() || !slices.Equal(out.GetEntries()[0].GetEnvKeys(), []string{"TOKEN"}) ||
+		!slices.Equal(out.GetEntries()[1].GetHeaderKeys(), []string{"Authorization"}) {
+		t.Fatal(out)
 	}
 }
 

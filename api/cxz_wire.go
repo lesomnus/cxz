@@ -6955,6 +6955,8 @@ type McpEntry struct {
 	Server        *McpServer             `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
 	Override      *bool                  `protobuf:"varint,3,opt,name=override,proto3,oneof" json:"override,omitempty"`
 	Effective     bool                   `protobuf:"varint,4,opt,name=effective,proto3" json:"effective,omitempty"`
+	EnvKeys       []string               `protobuf:"bytes,5,rep,name=env_keys,json=envKeys,proto3" json:"env_keys,omitempty"`
+	HeaderKeys    []string               `protobuf:"bytes,6,rep,name=header_keys,json=headerKeys,proto3" json:"header_keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7015,6 +7017,20 @@ func (x *McpEntry) GetEffective() bool {
 		return x.Effective
 	}
 	return false
+}
+
+func (x *McpEntry) GetEnvKeys() []string {
+	if x != nil {
+		return x.EnvKeys
+	}
+	return nil
+}
+
+func (x *McpEntry) GetHeaderKeys() []string {
+	if x != nil {
+		return x.HeaderKeys
+	}
+	return nil
 }
 
 type McpServersReply struct {
@@ -7117,6 +7133,8 @@ type PutMcpServerInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Server        *McpServer             `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
+	KeepEnv       []string               `protobuf:"bytes,3,rep,name=keep_env,json=keepEnv,proto3" json:"keep_env,omitempty"`
+	KeepHeaders   []string               `protobuf:"bytes,4,rep,name=keep_headers,json=keepHeaders,proto3" json:"keep_headers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7161,6 +7179,20 @@ func (x *PutMcpServerInput) GetId() string {
 func (x *PutMcpServerInput) GetServer() *McpServer {
 	if x != nil {
 		return x.Server
+	}
+	return nil
+}
+
+func (x *PutMcpServerInput) GetKeepEnv() []string {
+	if x != nil {
+		return x.KeepEnv
+	}
+	return nil
+}
+
+func (x *PutMcpServerInput) GetKeepHeaders() []string {
+	if x != nil {
+		return x.KeepHeaders
 	}
 	return nil
 }
@@ -8742,21 +8774,26 @@ const file_cxz_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x96\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd2\x01\n" +
 	"\bMcpEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
 	"\x06server\x18\x02 \x01(\v2\x16.cxz.runtime.McpServerR\x06server\x12\x1f\n" +
 	"\boverride\x18\x03 \x01(\bH\x00R\boverride\x88\x01\x01\x12\x1c\n" +
-	"\teffective\x18\x04 \x01(\bR\teffectiveB\v\n" +
+	"\teffective\x18\x04 \x01(\bR\teffective\x12\x19\n" +
+	"\benv_keys\x18\x05 \x03(\tR\aenvKeys\x12\x1f\n" +
+	"\vheader_keys\x18\x06 \x03(\tR\n" +
+	"headerKeysB\v\n" +
 	"\t_override\"\\\n" +
 	"\x0fMcpServersReply\x12/\n" +
 	"\aentries\x18\x01 \x03(\v2\x15.cxz.runtime.McpEntryR\aentries\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"+\n" +
 	"\x0fMcpServersInput\x12\x18\n" +
-	"\aproject\x18\x01 \x01(\tR\aproject\"S\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"\x91\x01\n" +
 	"\x11PutMcpServerInput\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
-	"\x06server\x18\x02 \x01(\v2\x16.cxz.runtime.McpServerR\x06server\" \n" +
+	"\x06server\x18\x02 \x01(\v2\x16.cxz.runtime.McpServerR\x06server\x12\x19\n" +
+	"\bkeep_env\x18\x03 \x03(\tR\akeepEnv\x12!\n" +
+	"\fkeep_headers\x18\x04 \x03(\tR\vkeepHeaders\" \n" +
 	"\x0eMcpServerInput\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"A\n" +
 	"\x15McpServerDefaultInput\x12\x0e\n" +

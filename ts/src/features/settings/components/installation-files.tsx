@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { base64Decode, base64Encode } from "@bufbuild/protobuf/wire";
 import {
   ActionMenu,
   Button,
@@ -7,15 +8,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Switch,
-  ValueMenu,
 } from "@lesomnus/nox";
 import type { Connection } from "#src/shared/api/connection.ts";
-import { SourceEditor } from "#src/shared/editor/source-editor.tsx";
+import { fileBytes, openFile } from "#src/shared/editor/file-draft.ts";
+import {
+  type FileSet,
+  FileSetEditor,
+} from "#src/shared/editor/file-set-editor.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
-import styles from "./installation-files.module.css";
+import styles from "#src/shared/editor/file-set-editor.module.css";
 import tableStyles from "#src/shared/components/resource-table.module.css";
 
 type Kind = "compose" | "template";
@@ -24,12 +27,6 @@ type Source = {
   revision: string;
   files: Record<string, WireFile>;
   builtin?: boolean;
-};
-type DraftFile = WireFile & {
-  text?: string;
-  edited?: boolean;
-  crlf?: boolean;
-  bom?: boolean;
 };
 type ApplyResult = { revision: string; published: boolean; error?: string };
 
@@ -55,41 +52,22 @@ async function request<T>(
   return response.json();
 }
 
-function unpack(files: Source["files"]) {
-  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-  const result = new Map<string, DraftFile>();
-  for (const [name, file] of Object.entries(files).sort(([a], [b]) =>
-    a.localeCompare(b),
-  )) {
-    const bytes = Uint8Array.from(atob(file.data ?? ""), (c) =>
-      c.charCodeAt(0),
-    );
-    try {
-      const text = bytes.includes(0) ? undefined : decoder.decode(bytes);
-      result.set(name, {
-        ...file,
-        text,
-        crlf: text?.match(/\r?\n/)?.[0] === "\r\n",
-        bom: text?.startsWith("\uFEFF"),
-      });
-    } catch {
-      result.set(name, file);
-    }
-  }
-  return result;
-}
-
-function pack(file: DraftFile): WireFile {
-  if (file.text === undefined || !file.edited)
-    return { data: file.data ?? "", executable: file.executable };
-  const text = file.text.replace(/\r?\n/g, file.crlf ? "\r\n" : "\n");
-  const bom = file.bom && !text.startsWith("\uFEFF") ? "\uFEFF" : "";
-  const bytes = new TextEncoder().encode(bom + text);
-  let raw = "";
-  for (let offset = 0; offset < bytes.length; offset += 8192)
-    raw += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-  return { data: btoa(raw), executable: file.executable };
-}
+const unpack = (files: Source["files"]): FileSet =>
+  new Map(
+    Object.entries(files)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, { data, executable }]) => [
+        name,
+        openFile(base64Decode(data ?? ""), executable),
+      ]),
+  );
+const pack = (files: FileSet): Source["files"] =>
+  Object.fromEntries(
+    [...files].map(([name, file]) => [
+      name,
+      { data: base64Encode(fileBytes(file)), executable: file.executable },
+    ]),
+  );
 
 export function InstallationFileMenu({
   c,
@@ -149,9 +127,8 @@ function InstallationEditor({
 }) {
   const [open, setOpen] = useState(true);
   const [source, setSource] = useState<Source>();
-  const [files, setFiles] = useState(() => new Map<string, DraftFile>());
+  const [files, setFiles] = useState<FileSet>(() => new Map());
   const [selected, select] = useState("");
-  const [newName, setNewName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -160,7 +137,6 @@ function InstallationEditor({
   const [reload, setReload] = useState(0);
   const requestRef = useRef<AbortController | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const activeFile = files.get(selected);
   const isTemplate = kind === "template";
   useEffect(() => {
     const controller = new AbortController();
@@ -188,35 +164,9 @@ function InstallationEditor({
   }, [c, kind, reload]);
   useEffect(() => () => requestRef.current?.abort(), []);
 
-  function change(name: string, file: DraftFile) {
-    setFiles((current) => new Map(current).set(name, file));
-  }
-  function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = newName.trim();
-    if (
-      !name ||
-      files.has(name) ||
-      /[\\:\x00-\x1f]/u.test(name) ||
-      name.split("/").some((part) => !part || part === "." || part === "..")
-    ) {
-      setError(t("Enter a new relative file path."));
-      return;
-    }
-    change(name, { data: "", text: "" });
-    select(name);
-    setNewName("");
-    setError("");
-  }
-  function remove() {
-    const next = new Map(files);
-    next.delete(selected);
-    setFiles(next);
-    select(next.keys().next().value ?? "");
-  }
   async function apply() {
     if (!source || requestRef.current) return;
-    const next = restoreBuiltin ? new Map<string, DraftFile>() : files;
+    const next = restoreBuiltin ? new Map() : files;
     const controller = new AbortController();
     requestRef.current = controller;
     setBusy(true);
@@ -227,9 +177,7 @@ function InstallationEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           revision: source.revision,
-          files: Object.fromEntries(
-            [...next].map(([path, file]) => [path, pack(file)]),
-          ),
+          files: pack(next),
         }),
         signal: controller.signal,
       });
@@ -283,76 +231,16 @@ function InstallationEditor({
             )}
           </p>
         )}
-        {isTemplate && source && !restoreBuiltin && (
-          <>
-            <div className={styles.actions}>
-              {files.size > 0 && (
-                <ValueMenu
-                  label={t("Files")}
-                  value={selected}
-                  options={[...files.keys()].map((value) => ({
-                    value,
-                    label: value,
-                  }))}
-                  choose={select}
-                  disabled={busy}
-                />
-              )}
-              {activeFile && (
-                <>
-                  <Switch
-                    label={t("Executable")}
-                    checked={!!activeFile.executable}
-                    onChange={(executable) =>
-                      change(selected, { ...activeFile, executable })
-                    }
-                    disabled={busy}
-                  />
-                  <span>{t("Executable")}</span>
-                  <Button
-                    onClick={remove}
-                    disabled={busy || selected === "devcontainer.json"}
-                  >
-                    {t("Delete")}
-                  </Button>
-                </>
-              )}
-            </div>
-            <form className={styles.add} onSubmit={add}>
-              <input
-                aria-label={t("New file path")}
-                placeholder="scripts/setup.sh"
-                value={newName}
-                maxLength={1024}
-                onChange={(event) => setNewName(event.target.value)}
-                disabled={busy}
-              />
-              <Button type="submit" disabled={busy || !newName.trim()}>
-                {t("Add file")}
-              </Button>
-            </form>
-          </>
-        )}
-        {source && activeFile && !restoreBuiltin && (
-          <div className={styles.editor} inert={busy}>
-            {activeFile.text === undefined ? (
-              <p>
-                {t(
-                  "This binary file will be preserved when you apply changes.",
-                )}
-              </p>
-            ) : (
-              <SourceEditor
-                key={selected}
-                path={selected}
-                ariaLabel={selected}
-                value={activeFile.text}
-                onChange={(text) =>
-                  change(selected, { ...activeFile, text, edited: true })
-                }
-              />
-            )}
-          </div>
+        {source && !restoreBuiltin && (
+          <FileSetEditor
+            files={files}
+            change={setFiles}
+            selected={selected}
+            select={select}
+            required={isTemplate ? "devcontainer.json" : undefined}
+            single={!isTemplate}
+            busy={busy}
+          />
         )}
         {source && (
           <small>

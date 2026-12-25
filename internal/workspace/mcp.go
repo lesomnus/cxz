@@ -33,7 +33,7 @@ func (m *Manager) GetMcpServers(ctx context.Context, r *api.McpServersInput) (*a
 
 func (m *Manager) PutMcpServer(ctx context.Context, r *api.PutMcpServerInput) (*api.McpServersReply, error) {
 	return m.changeMCP(ctx, "", func(string) (mcpconfig.Listing, error) {
-		return mcpconfig.Put(m.Root, r.Id, mcpServer(r.Server))
+		return mcpconfig.Put(m.Root, r.Id, mcpServer(r.Server), mcpconfig.Keep{Env: r.KeepEnv, Headers: r.KeepHeaders})
 	})
 }
 
@@ -171,6 +171,7 @@ func mcpListing(v mcpconfig.Listing) *api.McpServersReply {
 	for _, e := range v.Entries {
 		out.Entries = append(out.Entries, &api.McpEntry{
 			Id: e.ID, Server: mcpServerOf(e.Server), Override: e.Override, Effective: e.Effective,
+			EnvKeys: e.EnvKeys, HeaderKeys: e.HeaderKeys,
 		})
 	}
 	return out

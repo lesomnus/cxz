@@ -70,6 +70,9 @@ type mcpEntryView struct {
 	Server    mcpconfig.Server `json:"server"`
 	Override  *bool            `json:"override,omitempty"`
 	Effective bool             `json:"effective"`
+	// Names only: the values are not in any reply.
+	EnvKeys    []string `json:"env_keys,omitempty"`
+	HeaderKeys []string `json:"header_keys,omitempty"`
 }
 type mcpSessionView struct {
 	LaunchDigest string            `json:"launch_digest,omitempty"`
@@ -112,6 +115,7 @@ func callMCP(ctx context.Context, client api.SessionsClient, op, project, sessio
 		s := e.GetServer()
 		out.Entries = append(out.Entries, mcpEntryView{
 			ID: e.GetId(), Effective: e.GetEffective(), Override: e.Override,
+			EnvKeys: e.GetEnvKeys(), HeaderKeys: e.GetHeaderKeys(),
 			Server: mcpconfig.Server{
 				Name: s.GetName(), Kind: s.GetKind(), Enabled: s.GetEnabled(),
 				Command: s.GetCommand(), Args: s.GetArgs(), Env: s.GetEnv(),

@@ -4,7 +4,10 @@ MCP registrations belong to the connected host manager, not the frontend machine
 Settings → MCP servers lists global defaults. Tab switches to the selected
 project. Enter/Space toggles activation; `i` removes a project override and
 inherits the global default again. `a` registers a local stdio or remote HTTP
-server (new registrations start disabled). Mouse clicks toggle rows too.
+server (new registrations start disabled). Mouse clicks toggle rows too. In a
+browser the same registrations are under
+[Settings → MCP servers](web.md#managing-mcp-servers), which also edits them and
+shows each session's connections.
 
 Project creation does not copy defaults. Projects inherit current global defaults
 unless an explicit on/off override exists. Changing P never changes Q. Changing
@@ -75,6 +78,23 @@ custom OAuth login UI, shared remote authentication broker, or legacy SSE-only
 adapter is included. Headers and environment values are stored in private files
 and omitted from list responses. This is private file storage, not an encrypted
 credential vault. Do not put credentials in names, command arguments or URLs.
+
+### Changing a definition
+
+A definition is replaced whole, and nobody can read its values back to send them
+again. `McpServerService.List` therefore names them, in `env_keys` and
+`header_keys` of an entry, and `Put` takes the names of those to keep, in `keep_env`
+and `keep_headers`:
+
+- a value given in `server` wins over keeping the stored one;
+- what is neither given nor kept is dropped, as it always was;
+- keeping one that is not stored fails, and nothing is saved.
+
+`keeps` in the list says that `Put` knows this. A Manager from before it would
+ignore the names and drop the values, so a client must not offer to edit there. A
+client from before it sends no names and replaces the definition whole, which is
+also what `cxz mcp add` does. Kept headers follow a changed URL: whoever may change
+a registration decides where its credentials are sent.
 
 ## Runtime ownership
 

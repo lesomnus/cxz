@@ -33,6 +33,8 @@ test("General is first, language menus preserve text position and segmented syst
     "General",
     "Editor",
     "Auxiliary AI",
+    "Skills",
+    "MCP servers",
     "Connections",
   ]);
   await expect(

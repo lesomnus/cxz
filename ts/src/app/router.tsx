@@ -35,7 +35,13 @@ export type ResourceView =
   | "errors"
   | "logs"
   | "not-found";
-export type SettingsTopic = "general" | "editor" | "auxiliary" | "connections";
+export type SettingsTopic =
+  | "general"
+  | "editor"
+  | "auxiliary"
+  | "skills"
+  | "mcp"
+  | "connections";
 type WorkspaceRouterContext = {
   shell: ComponentType<PropsWithChildren>;
   view: ComponentType;
@@ -266,6 +272,16 @@ const auxiliarySettingsRoute = createRoute({
   path: "auxiliary",
   staticData: { resource: "settings", settingsTopic: "auxiliary" },
 });
+const skillSettingsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "skill",
+  staticData: { resource: "settings", settingsTopic: "skills" },
+});
+const mcpSettingsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "mcp",
+  staticData: { resource: "settings", settingsTopic: "mcp" },
+});
 const logsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "log",
@@ -414,6 +430,8 @@ const routeTree = rootRoute.addChildren([
     generalRoute,
     editorRoute,
     auxiliarySettingsRoute,
+    skillSettingsRoute,
+    mcpSettingsRoute,
     connectionsRoute,
     legacyLogsRoute,
   ]),

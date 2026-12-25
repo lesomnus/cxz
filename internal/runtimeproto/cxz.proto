@@ -568,12 +568,18 @@ message McpEntry {
   // Set only when this project decided for itself; absent means it inherits.
   optional bool override = 3;
   bool effective = 4;
+  // The names in env and headers, whose values no reply carries.
+  repeated string env_keys = 5; repeated string header_keys = 6;
 }
 message McpServersReply { repeated McpEntry entries = 1; string message = 2; }
 // project scopes the view, as it does for skills. A registration is
 // installation-wide, so put and remove have nowhere to name one.
 message McpServersInput { string project = 1; }
-message PutMcpServerInput { string id = 1; McpServer server = 2; }
+// keep_env and keep_headers name values that stay as they are stored.
+message PutMcpServerInput {
+  string id = 1; McpServer server = 2;
+  repeated string keep_env = 3; repeated string keep_headers = 4;
+}
 message McpServerInput { string id = 1; }
 message McpServerDefaultInput { string id = 1; bool enabled = 2; }
 message ProjectMcpServerInput { string project = 1; string id = 2; bool enabled = 3; }

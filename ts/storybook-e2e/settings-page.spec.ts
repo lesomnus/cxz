@@ -135,7 +135,7 @@ test("settings panels are centered independently of the floating menu", async ({
   );
   await page.keyboard.press("Escape");
   await expect(topics(page)).toBeVisible({ timeout: 20000 });
-  await expect(page.locator("[data-settings-topic]")).toHaveCount(4);
+  await expect(page.locator("[data-settings-topic]")).toHaveCount(6);
   await expect(
     topics(page).getByRole("button", { name: "Auxiliary AI", exact: true }),
   ).toBeVisible();
@@ -343,3 +343,113 @@ test("Logs remain a separate page accessible from Profile", async ({
   ).toBeVisible();
   await expect(topics(page)).toHaveCount(0);
 });
+
+for (const width of [390, 1280])
+  test(`the skill library fits and edits in place at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/iframe.html?id=pages-settings--skills&viewMode=story");
+    const topic = page.getByRole("region", { name: "Skills", exact: true });
+    const table = topic.getByRole("table", { name: "Skills", exact: true });
+    const row = table.getByRole("row", { name: /code-review/ });
+    await expect(row).toBeVisible({ timeout: 20000 });
+    await expect(row.getByRole("cell", { name: /2026/ })).toHaveCount(
+      width < 600 ? 0 : 1,
+    );
+    const decision = topic.getByRole("combobox", {
+      name: "deploy in this project",
+    });
+    await expect(decision).toHaveText("On");
+    await expect(
+      topic.getByRole("combobox", { name: "code-review in this project" }),
+    ).toHaveText("Default (on)");
+    await page.screenshot({ path: info.outputPath("skills.png") });
+    // Everything a row offers is within the page, however narrow.
+    const area = (await topic.boundingBox())!;
+    for (const control of [
+      row.getByRole("switch"),
+      row.getByRole("button", { name: "Controls for code-review" }),
+      decision,
+      topic.getByRole("button", { name: "Add skill" }),
+    ]) {
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(area.x);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(
+        area.x + area.width + 1,
+      );
+    }
+    await row.getByRole("button", { name: "Controls for code-review" }).click();
+    await page.getByRole("menuitem", { name: "Edit files" }).click();
+    const dialog = page.getByRole("dialog", { name: "Files of code-review" });
+    await expect(dialog.locator(".monaco-editor")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("skill-files.png") });
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+
+for (const width of [390, 1280])
+  test(`MCP servers and what runs of them fit at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      "/iframe.html?id=pages-settings--mcp-servers&viewMode=story",
+    );
+    const topic = page.getByRole("region", {
+      name: "MCP servers",
+      exact: true,
+    });
+    const table = topic.getByRole("table", {
+      name: "MCP servers",
+      exact: true,
+    });
+    const controls = table.getByRole("button", {
+      name: "Controls for Playwright",
+    });
+    await expect(controls).toBeVisible({ timeout: 20000 });
+    await expect(topic).toContainText("The next agent start adds Playwright.");
+    await page.screenshot({ path: info.outputPath("mcp.png") });
+    const area = (await topic.boundingBox())!;
+    for (const control of [
+      controls,
+      table.getByRole("switch", { name: "Playwright on by default" }),
+      topic.getByRole("combobox", { name: "Playwright in this project" }),
+      topic
+        .getByRole("region", { name: "Browser tests" })
+        .getByRole("button", { name: "Controls for Playwright" }),
+      topic.getByRole("button", { name: "Add server" }),
+    ]) {
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(area.x);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(
+        area.x + area.width + 1,
+      );
+    }
+    await controls.click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit MCP server" });
+    const remove = dialog.getByRole("button", {
+      name: "Remove PLAYWRIGHT_BROWSERS_PATH",
+    });
+    await expect(remove).toBeVisible();
+    await page.screenshot({ path: info.outputPath("mcp-edit.png") });
+    const frame = (await dialog.boundingBox())!;
+    const last = (await remove.boundingBox())!;
+    expect(frame.x).toBeGreaterThanOrEqual(0);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(width);
+    expect(last.x + last.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });

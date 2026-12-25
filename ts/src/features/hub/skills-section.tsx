@@ -31,7 +31,7 @@ import resourceTableStyles from "#src/shared/components/resource-table.module.cs
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
-import { SkillAddDialog } from "./skill-add-dialog";
+import { SkillAddDialog } from "#src/features/skills/skill-add-dialog.tsx";
 import { SkillConflictDialog } from "./skill-conflict-dialog";
 import { useHubPoll } from "./use-hub-poll";
 import styles from "./hub.module.css";
@@ -228,10 +228,27 @@ export function SkillsSection() {
       )}
       {adding && (
         <SkillAddDialog
-          api={api}
-          skills={list?.skills ?? []}
-          failed={failed}
-          added={reload}
+          has={(name) =>
+            !!list?.skills.some((skill) => !skill.erased && skill.name === name)
+          }
+          store={async ({ name, files }, enabled) => {
+            try {
+              await api.put(name, files, enabled);
+            } catch (error) {
+              failed(error);
+              throw error;
+            }
+            reload();
+          }}
+          replaceNote={(name) =>
+            t(
+              "The hub already has {name}. This replaces it, on every node of yours too.",
+              { name },
+            )
+          }
+          enabledHint={t(
+            "Its name and description then reach every session on every node, unless a project or session decides otherwise.",
+          )}
           close={() => setAdding(false)}
         />
       )}
