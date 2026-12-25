@@ -42,17 +42,23 @@ func (l *Log) Retain(ctx context.Context, p historypolicy.RecordPolicy, before u
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	// The next record's number is one past the newest, so the newest stays.
-	before = min(before, lastSeq(l.events))
+	before = min(before, l.last())
 	pass := pass{log: l, limit: limit, remove: map[uint64]bool{}, replace: map[uint64]core.Event{}, unfinished: map[historypolicy.Category]bool{}}
 	pass.superseded(p)
-	pass.repeated()
+	if err = pass.repeated(ctx); err != nil {
+		return nil, false, err
+	}
 	for _, c := range []historypolicy.Category{
 		historypolicy.CategoryProviderReply, historypolicy.CategoryProviderStream,
 		historypolicy.CategoryWorkDetail, historypolicy.CategoryWorkDiff,
 		historypolicy.CategoryDiagnostic, historypolicy.CategoryTurnMetrics, historypolicy.CategoryWorkSummary,
 		historypolicy.CategoryAccountLimits, historypolicy.CategoryModelCatalog, historypolicy.CategoryAvailability,
 	} {
-		if r := pass.over(c, p, before, pending, now); r.Records > 0 {
+		r, err := pass.over(ctx, c, p, before, pending, now)
+		if err != nil {
+			return nil, false, err
+		}
+		if r.Records > 0 {
 			out = append(out, r)
 		}
 	}
@@ -91,7 +97,7 @@ func (p *pass) superseded(policy historypolicy.RecordPolicy) {
 			delete(a.latest, key)
 			continue
 		}
-		c := CategoryOf(p.log.events[i])
+		c := p.log.entries[i].category
 		values[c] = append(values[c], value{key, seq})
 	}
 	for c, v := range values {
@@ -114,8 +120,8 @@ func (p *pass) superseded(policy historypolicy.RecordPolicy) {
 		if !ok {
 			continue
 		}
-		e := p.log.events[i]
-		if e.Kind != "tool_output" && e.Kind != core.HistoryShedKind && policy.For(CategoryOf(e)).Keep != historypolicy.KeepLatest {
+		e := p.log.entries[i]
+		if e.kind != "tool_output" && e.kind != core.HistoryShedKind && policy.For(e.category).Keep != historypolicy.KeepLatest {
 			// Its past was asked for. It stays known, in case it no longer is.
 			p.stale = append(p.stale, seq)
 			continue
@@ -125,34 +131,44 @@ func (p *pass) superseded(policy historypolicy.RecordPolicy) {
 }
 
 // repeated stores records without what the call they belong to already says.
-func (p *pass) repeated() {
+func (p *pass) repeated(ctx context.Context) error {
 	read := 0
 	for n, seq := range p.log.account.fold {
 		if p.full() || read >= p.limit {
 			p.fold, p.more = append(p.fold, p.log.account.fold[n:]...), true
-			return
+			return nil
 		}
 		read++
-		if i, ok := p.log.at(seq); ok && len(p.log.events[i].Missing) == 0 {
-			if e, changed := p.log.folded(p.log.events[i]); changed {
-				p.replace[seq] = e
-			}
+		e, ok, err := p.log.store.Record(ctx, seq)
+		if err != nil {
+			return err
+		}
+		if !ok || len(e.Missing) > 0 {
+			continue
+		}
+		e, changed, err := p.log.folded(e)
+		if err != nil {
+			return err
+		}
+		if changed {
+			p.replace[seq] = e
 		}
 	}
+	return nil
 }
 
 // over takes the oldest records of a category until it is inside its limits.
-func (p *pass) over(c historypolicy.Category, policy historypolicy.RecordPolicy, before uint64, pending func(run, request string) bool, now time.Time) Removed {
+func (p *pass) over(ctx context.Context, c historypolicy.Category, policy historypolicy.RecordPolicy, before uint64, pending func(run, request string) bool, now time.Time) (Removed, error) {
 	out := Removed{Category: c}
 	size, sized := policy.Bytes(c)
 	most, counted := policy.Events(c)
 	u := p.log.account.usage[c]
 	if !(sized && u.Bytes > size) && !(counted && u.Events > most) && !p.log.account.unfinished[c] {
-		return out
+		return out, nil
 	}
 	if p.full() {
 		p.more, p.unfinished[c] = true, p.log.account.unfinished[c]
-		return out
+		return out, nil
 	}
 	var groups map[string][]uint64
 	if c == historypolicy.CategoryWorkSummary {
@@ -161,28 +177,35 @@ func (p *pass) over(c historypolicy.Category, policy historypolicy.RecordPolicy,
 	done := func() bool {
 		return !(sized && u.Bytes > size*8/10) && !(counted && u.Events > most*8/10)
 	}
-	for _, e := range p.log.events {
-		if e.Seq >= before || done() {
-			return out
+	for _, e := range p.log.entries {
+		if e.seq >= before || done() {
+			return out, nil
 		}
-		if CategoryOf(e) != c || p.remove[e.Seq] || !removable(e) {
+		if e.category != c || p.remove[e.seq] || !removable(e.kind) {
 			continue
 		}
-		if e.Kind == "approval" && pending(e.RunID, e.RequestID) {
+		if e.kind == "approval" && pending(e.run, e.request) {
 			continue
 		}
 		if p.full() {
 			p.more, p.unfinished[c] = true, true
-			return out
+			return out, nil
 		}
-		freed := Size(e)
+		freed := e.size
 		switch c {
 		case historypolicy.CategoryWorkDetail, historypolicy.CategoryWorkDiff:
-			if v, ok := p.replace[e.Seq]; ok {
-				e = v
+			whole, ok := p.replace[e.seq]
+			if !ok {
+				var err error
+				if whole, ok, err = p.log.store.Record(ctx, e.seq); err != nil {
+					return out, err
+				}
+				if !ok {
+					continue
+				}
 			}
-			kept := withoutDetail(e, c, now)
-			p.replace[e.Seq] = kept
+			kept := withoutDetail(whole, c, now)
+			p.replace[e.seq] = kept
 			out.Bytes += freed - Size(kept)
 			u.Bytes -= freed
 			u.Events--
@@ -190,44 +213,44 @@ func (p *pass) over(c historypolicy.Category, policy historypolicy.RecordPolicy,
 		case historypolicy.CategoryWorkSummary:
 			// All of an execution goes together, or what is left would be read
 			// as work of its own.
-			members := groups[execution(e.RunID, e.RequestID)]
+			members := groups[execution(e.run, e.request)]
 			if len(members) == 0 {
-				members = []uint64{e.Seq}
+				members = []uint64{e.seq}
 			}
 			if members[len(members)-1] >= before {
 				continue
 			}
 			for _, seq := range members {
 				i, _ := p.log.at(seq)
-				v := p.log.events[i]
+				v := p.log.entries[i]
 				if p.remove[seq] {
 					continue
 				}
 				p.remove[seq] = true
 				delete(p.replace, seq)
 				out.Records++
-				out.Bytes += Size(v)
-				if CategoryOf(v) == c {
-					u.Bytes -= Size(v)
+				out.Bytes += v.size
+				if v.category == c {
+					u.Bytes -= v.size
 					u.Events--
 				}
 			}
 		default:
-			p.remove[e.Seq] = true
+			p.remove[e.seq] = true
 			out.Records++
 			out.Bytes += freed
 			u.Bytes -= freed
 			u.Events--
 		}
-		out.Through = e.Seq
+		out.Through = e.seq
 	}
-	return out
+	return out, nil
 }
 
 // removable is whether a record may go while the conversation around it stays.
 // How a turn ended is what a session is resumed from.
-func removable(e core.Event) bool {
-	return e.Kind != "turn_end" && e.Kind != core.HistoryShedKind && e.Kind != core.HistoryTrimmedKind
+func removable(kind string) bool {
+	return kind != "turn_end" && kind != core.HistoryShedKind && kind != core.HistoryTrimmedKind
 }
 
 // executions are the records of each tool's run: its call, its output, its
@@ -235,18 +258,18 @@ func removable(e core.Event) bool {
 func (p *pass) executions() map[string][]uint64 {
 	out := map[string][]uint64{}
 	owner := map[string]string{}
-	for _, e := range p.log.events {
-		if e.RequestID == "" {
+	for _, e := range p.log.entries {
+		if e.request == "" {
 			continue
 		}
-		key := execution(e.RunID, e.RequestID)
-		switch e.Kind {
+		key := execution(e.run, e.request)
+		switch e.kind {
 		case "approval":
-			if question(e) {
+			if e.question {
 				continue
 			}
-			if id := transcripthistory.Related(eventview.FromCore(e)); id != "" {
-				owner[key] = execution(e.RunID, id)
+			if e.owner != "" {
+				owner[key] = e.owner
 			}
 		case "tool_call", "tool_output", "tool_result", "approval_resolved":
 		default:
@@ -256,7 +279,7 @@ func (p *pass) executions() map[string][]uint64 {
 			// Under both, so that whichever record is met first finds them all.
 			key = v
 		}
-		out[key] = append(out[key], e.Seq)
+		out[key] = append(out[key], e.seq)
 	}
 	for request, tool := range owner {
 		out[request] = out[tool]
@@ -269,30 +292,33 @@ func (p *pass) commit(ctx context.Context) error {
 	if len(p.remove)+len(p.replace) > 0 {
 		replace := make([]core.Event, 0, len(p.replace))
 		remove := make([]uint64, 0, len(p.remove))
-		for _, e := range l.events {
-			if p.remove[e.Seq] {
-				remove = append(remove, e.Seq)
-			} else if v, ok := p.replace[e.Seq]; ok {
+		for _, e := range l.entries {
+			if p.remove[e.seq] {
+				remove = append(remove, e.seq)
+			} else if v, ok := p.replace[e.seq]; ok {
 				replace = append(replace, v)
 			}
 		}
 		if err := l.store.Rewrite(ctx, remove, replace); err != nil {
 			return err
 		}
-		kept := make([]core.Event, 0, len(l.events)-len(remove))
-		for _, e := range l.events {
-			if p.remove[e.Seq] {
+		kept := make([]entry, 0, len(l.entries)-len(remove))
+		for _, e := range l.entries {
+			if p.remove[e.seq] {
 				l.count(e, -1)
 				continue
 			}
-			if v, ok := p.replace[e.Seq]; ok {
+			if v, ok := p.replace[e.seq]; ok {
 				l.count(e, -1)
-				l.count(v, 1)
-				e = v
+				owner := e.owner
+				if e = outline(v); e.owner == "" {
+					e.owner = owner
+				}
+				l.count(e, 1)
 			}
 			kept = append(kept, e)
 		}
-		l.events = kept
+		l.entries = kept
 	}
 	l.account.stale, l.account.fold, l.account.unfinished = p.stale, p.fold, p.unfinished
 	return nil

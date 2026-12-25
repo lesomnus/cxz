@@ -4,30 +4,27 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
-	"sort"
 	"sync"
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
 )
 
-// Log is a session's conversation as its supervisor holds it: every event in
-// memory, and the store those events are written to.
+// Log is a session's conversation as its supervisor holds it: an outline of every
+// record in memory, and the store the records are in.
 //
-// It has the shape `journal.Log` had, because a session reads its own
-// conversation through this for retention, fork and the snapshot it replays at
-// startup. What stage 5 changes is where the bytes land, not how a session uses
-// them -- so the shape stays and the file underneath is the store.
-// See cxz#278.
+// It has the shape `journal.Log` had, but not its memory: a conversation is as
+// large as its policy lets it be, and a supervisor that held all of it paid for
+// that whether or not anybody read a line. What is asked for is read from the
+// file. See cxz#278 and cxz#337.
 type Log struct {
-	store *Store
-	mu    sync.Mutex
-	// events is the whole conversation, as the journal kept it. A session has
-	// always held its own history in memory; reading it from a table rather
-	// than a file does not change that.
-	events []core.Event
-	// account is what those events take up, by category. See usage.go.
+	store   *Store
+	mu      sync.Mutex
+	path    string
+	entries []entry
+	// account is what those records take up, by category. See usage.go.
 	account account
 }
 
@@ -37,7 +34,10 @@ type Log struct {
 // store existed comes back that way, and after this nothing appends to that
 // file again. Convert is re-runnable, so a session that has already been
 // converted pays a single query for the privilege.
-func OpenLog(ctx context.Context, dir, session string) (*Log, error) {
+//
+// Each of visit is given every record it holds, in order, as they are read: what
+// a session starts from and what the log counts take one pass between them.
+func OpenLog(ctx context.Context, dir, session string, visit ...func(core.Event)) (*Log, error) {
 	if _, err := Convert(ctx, dir, session); err != nil {
 		return nil, err
 	}
@@ -45,18 +45,26 @@ func OpenLog(ctx context.Context, dir, session string) (*Log, error) {
 	if err != nil {
 		return nil, err
 	}
-	events, err := store.Events(ctx)
+	l := &Log{store: store, path: Path(dir), account: newAccount()}
+	if err = store.backfillBackgroundOrder(ctx); err == nil {
+		err = store.Walk(ctx, 0, math.MaxUint64, func(e core.Event) error {
+			for _, f := range visit {
+				f(e)
+			}
+			return l.add(e)
+		})
+	}
 	if err != nil {
 		store.Close()
 		return nil, err
 	}
-	if err = store.backfillBackgroundOrder(ctx, events); err != nil {
-		store.Close()
-		return nil, err
-	}
-	l := &Log{store: store, events: events}
-	l.recount()
 	return l, nil
+}
+
+// add takes a record that is in the file into account.
+func (l *Log) add(e core.Event) error {
+	l.entries = append(l.entries, outline(e))
+	return l.note(e)
 }
 
 // Store is the file this log writes, for the recorder that keeps the session's
@@ -84,7 +92,7 @@ func (l *Log) AppendBatch(batch []core.Event) ([]core.Event, error) {
 	}
 	batch = append([]core.Event(nil), batch...)
 	for i := range batch {
-		batch[i].Seq = lastSeq(l.events) + uint64(i) + 1
+		batch[i].Seq = l.last() + uint64(i) + 1
 		if batch[i].TimeMS == 0 {
 			batch[i].TimeMS = time.Now().UnixMilli()
 		}
@@ -93,21 +101,21 @@ func (l *Log) AppendBatch(batch []core.Event) ([]core.Event, error) {
 		return nil, err
 	}
 	for _, e := range batch {
-		l.events = append(l.events, e)
-		l.note(e)
+		if err := l.add(e); err != nil {
+			// It is recorded. What could not be read back only decides whether
+			// something said twice is said once.
+			fmt.Fprintln(os.Stderr, "conversation accounting:", err)
+		}
 	}
 	return batch, nil
 }
 
-func (l *Log) After(seq uint64, limit int) []core.Event {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	start := sort.Search(len(l.events), func(i int) bool { return l.events[i].Seq > seq })
-	end := start + min(len(l.events)-start, max(0, limit))
-	return append([]core.Event(nil), l.events[start:end]...)
+// All is every record. It is for a conversation known to be small; anything else
+// reads what it needs through Store().Walk.
+func (l *Log) All() []core.Event {
+	events, _ := l.store.Events(context.Background())
+	return events
 }
-
-func (l *Log) All() []core.Event { return l.After(0, int(^uint(0)>>1)) }
 
 // Compact replaces everything up to and including the checkpoint with the
 // checkpoint itself, and keeps the suffix.
@@ -120,28 +128,29 @@ func (l *Log) Compact(checkpoint core.Event) error {
 	if _, err := json.Marshal(checkpoint); err != nil {
 		return err
 	}
-	if len(l.events) == 0 || checkpoint.Seq < l.events[0].Seq || checkpoint.Seq > lastSeq(l.events) {
+	if len(l.entries) == 0 || checkpoint.Seq < l.entries[0].seq || checkpoint.Seq > l.last() {
 		return fmt.Errorf("checkpoint beyond conversation")
 	}
 	if err := l.store.Trim(context.Background(), checkpoint); err != nil {
 		return err
 	}
-	keep := []core.Event{checkpoint}
-	for _, e := range l.events {
-		if e.Seq > checkpoint.Seq {
-			keep = append(keep, e)
-		}
+	i, _ := l.at(checkpoint.Seq + 1)
+	kept := l.entries[i:]
+	for _, v := range l.entries[:i] {
+		l.count(v, -1)
 	}
-	l.events = keep
-	l.recount()
+	l.account.forget(checkpoint.Seq)
+	l.entries = append(make([]entry, 0, len(kept)+1), outline(checkpoint))
+	l.count(l.entries[0], 1)
+	l.entries = append(l.entries, kept...)
 	return nil
 }
 
-func lastSeq(events []core.Event) uint64 {
-	if len(events) == 0 {
+func (l *Log) last() uint64 {
+	if len(l.entries) == 0 {
 		return 0
 	}
-	return events[len(events)-1].Seq
+	return l.entries[len(l.entries)-1].seq
 }
 
 // Fence is how much of a session's store is on disk and when it last changed,

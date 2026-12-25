@@ -198,14 +198,14 @@ func Run(ctx context.Context, root, id string) error {
 	// A later maintenance pass must give this run's interrupted temporary
 	// files a fresh grace period after the process-group guard releases them.
 	_ = os.Remove(filepath.Join(accounts.Dir(profile, session.Account), "maintenance-idle"))
-	l, e := sessionstore.OpenLog(ctx, dir, session.ID)
+	old := resume{Snapshot: Replay(nil)}
+	l, e := sessionstore.OpenLog(ctx, dir, session.ID, old.add)
 	if e != nil {
 		return e
 	}
 	defer l.Close()
-	old := Replay(l.All())
 	s := &Supervisor{session: session, log: l, snap: core.Snapshot{State: "starting", RunID: core.ID(), VendorID: old.VendorID, PermissionMode: old.PermissionMode}, pending: map[string]core.Event{}, receipts: map[string]record{}, done: make(chan struct{})}
-	for _, v := range resumeEvents(l.All()) {
+	for _, v := range old.events {
 		if v.Kind == "setting" {
 			s.restoreSetting(v.Text, v.Payload)
 		}

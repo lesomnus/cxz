@@ -2,8 +2,11 @@ package sessionstore
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"maps"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -158,18 +161,42 @@ type account struct {
 
 func execution(run, request string) string { return run + "\x00" + request }
 
-func (l *Log) count(e core.Event, sign int) {
-	c := CategoryOf(e)
-	u := l.account.usage[c]
-	u.Bytes += int64(sign) * Size(e)
+func (l *Log) count(v entry, sign int) {
+	u := l.account.usage[v.category]
+	u.Bytes += int64(sign) * v.size
 	u.Events += sign
-	l.account.usage[c] = u
+	l.account.usage[v.category] = u
 }
 
-// note takes a record into account. The records before it are already.
-func (l *Log) note(e core.Event) {
+func newAccount() account {
+	return account{usage: map[historypolicy.Category]Usage{}, latest: map[string]uint64{}, outputs: map[string][]uint64{}, calls: map[string]uint64{}, approvals: map[string]uint64{}, options: map[string]uint64{}, open: map[string]bool{}}
+}
+
+// forget drops what the account says of records through a sequence, which are gone.
+func (a *account) forget(through uint64) {
+	gone := func(seq uint64) bool { return seq <= through }
+	for key, seq := range a.approvals {
+		if gone(seq) {
+			delete(a.open, key)
+		}
+	}
+	for _, m := range []map[string]uint64{a.latest, a.calls, a.approvals, a.options} {
+		maps.DeleteFunc(m, func(_ string, seq uint64) bool { return gone(seq) })
+	}
+	for key, pieces := range a.outputs {
+		if pieces = slices.DeleteFunc(pieces, gone); len(pieces) == 0 {
+			delete(a.outputs, key)
+		} else {
+			a.outputs[key] = pieces
+		}
+	}
+	a.stale, a.fold = slices.DeleteFunc(a.stale, gone), slices.DeleteFunc(a.fold, gone)
+}
+
+// note takes the newest entry's record into account. The ones before it are already.
+func (l *Log) note(e core.Event) error {
 	a := &l.account
-	l.count(e, 1)
+	l.count(l.entries[len(l.entries)-1], 1)
 	if key := latestKey(e); key != "" {
 		if old, ok := a.latest[key]; ok {
 			a.stale = append(a.stale, old)
@@ -177,7 +204,7 @@ func (l *Log) note(e core.Event) {
 		a.latest[key] = e.Seq
 	}
 	if e.RequestID == "" {
-		return
+		return nil
 	}
 	key := execution(e.RunID, e.RequestID)
 	switch e.Kind {
@@ -189,17 +216,21 @@ func (l *Log) note(e core.Event) {
 		a.outputs[key] = append(a.outputs[key], e.Seq)
 	case "tool_result":
 		if pieces := a.outputs[key]; len(pieces) > 0 {
-			if l.contains(e.Text, pieces) {
+			delete(a.outputs, key)
+			whole, err := l.contains(e.Text, pieces)
+			if err != nil {
+				return err
+			}
+			if whole {
 				a.stale = append(a.stale, pieces...)
 			}
-			delete(a.outputs, key)
 		}
 		if bytes.Contains(e.Payload, []byte(`"command"`)) {
 			a.fold = append(a.fold, e.Seq)
 		}
 	case "approval":
 		if question(e) {
-			return
+			return nil
 		}
 		a.approvals[key], a.open[key] = e.Seq, true
 		if old, ok := a.options[e.Text]; ok {
@@ -212,35 +243,26 @@ func (l *Log) note(e core.Event) {
 			a.fold = append(a.fold, seq)
 		}
 	}
+	return nil
 }
 
 // contains answers whether an output is made of the pieces it arrived in, so
 // that the pieces say nothing it does not.
-func (l *Log) contains(output string, pieces []uint64) bool {
+func (l *Log) contains(output string, pieces []uint64) (bool, error) {
 	var b strings.Builder
 	for _, seq := range pieces {
-		if i, ok := l.at(seq); ok {
-			b.WriteString(l.events[i].Text)
+		e, ok, err := l.store.Record(context.Background(), seq)
+		if err != nil {
+			return false, err
+		}
+		if ok {
+			b.WriteString(e.Text)
 		}
 		if b.Len() > len(output) {
-			return false
+			return false, nil
 		}
 	}
-	return strings.Contains(output, b.String())
-}
-
-func (l *Log) at(seq uint64) (int, bool) {
-	i := sort.Search(len(l.events), func(i int) bool { return l.events[i].Seq >= seq })
-	return i, i < len(l.events) && l.events[i].Seq == seq
-}
-
-// recount takes every record into account again, after the ones it leans on
-// were removed.
-func (l *Log) recount() {
-	l.account = account{usage: map[historypolicy.Category]Usage{}, latest: map[string]uint64{}, outputs: map[string][]uint64{}, calls: map[string]uint64{}, approvals: map[string]uint64{}, options: map[string]uint64{}, open: map[string]bool{}}
-	for _, e := range l.events {
-		l.note(e)
-	}
+	return strings.Contains(output, b.String()), nil
 }
 
 // Usage is what each category of the conversation takes up.
@@ -259,23 +281,26 @@ func (l *Log) Usage() map[historypolicy.Category]Usage {
 // folded is a record without what the call it belongs to already holds, and
 // whether that changed it. An approval keeps the choices the provider offered
 // only while it is the newest of its kind, and everything while it is open.
-func (l *Log) folded(e core.Event) (core.Event, bool) {
+func (l *Log) folded(e core.Event) (core.Event, bool, error) {
 	var root map[string]json.RawMessage
 	if json.Unmarshal(e.Payload, &root) != nil {
-		return e, false
+		return e, false, nil
 	}
 	switch e.Kind {
 	case "tool_result":
 		var item map[string]json.RawMessage
-		call, ok := l.call(e.RunID, e.RequestID)
+		call, ok, err := l.call(e.RunID, e.RequestID)
+		if err != nil {
+			return e, false, err
+		}
 		if !ok || json.Unmarshal(root["item"], &item) != nil || !same(item["command"], call.command) {
-			return e, false
+			return e, false, nil
 		}
 		delete(item, "command")
 		root["item"], _ = json.Marshal(item)
 	case "approval":
 		if l.account.open[execution(e.RunID, e.RequestID)] {
-			return e, false
+			return e, false, nil
 		}
 		latest := l.account.options[e.Text] == e.Seq
 		inner, nested := root, false
@@ -291,7 +316,11 @@ func (l *Log) folded(e core.Event) (core.Event, bool) {
 				request = v
 			}
 		}
-		if call, ok := l.call(e.RunID, request); ok {
+		call, ok, err := l.call(e.RunID, request)
+		if err != nil {
+			return e, false, err
+		}
+		if ok {
 			if same(inner["command"], call.command) {
 				delete(inner, "command")
 				delete(inner, "commandActions")
@@ -306,37 +335,41 @@ func (l *Log) folded(e core.Event) (core.Event, bool) {
 			}
 		}
 		if len(inner) == before {
-			return e, false
+			return e, false, nil
 		}
 		if nested {
 			root["params"], _ = json.Marshal(inner)
 		}
 	default:
-		return e, false
+		return e, false, nil
 	}
 	b, err := json.Marshal(root)
 	if err != nil {
-		return e, false
+		return e, false, nil
 	}
 	e.Payload = b
-	return e, true
+	return e, true, nil
 }
 
 type call struct{ payload, command json.RawMessage }
 
-func (l *Log) call(run, request string) (call, bool) {
+func (l *Log) call(run, request string) (call, bool, error) {
 	if request == "" {
-		return call{}, false
+		return call{}, false, nil
 	}
-	i, ok := l.at(l.account.calls[execution(run, request)])
-	if !ok || len(l.events[i].Missing) > 0 {
-		return call{}, false
+	seq, ok := l.account.calls[execution(run, request)]
+	if !ok {
+		return call{}, false, nil
+	}
+	e, ok, err := l.store.Record(context.Background(), seq)
+	if err != nil || !ok || len(e.Missing) > 0 {
+		return call{}, false, err
 	}
 	var p struct {
 		Item struct{ Command json.RawMessage }
 	}
-	_ = json.Unmarshal(l.events[i].Payload, &p)
-	return call{l.events[i].Payload, p.Item.Command}, true
+	_ = json.Unmarshal(e.Payload, &p)
+	return call{e.Payload, p.Item.Command}, true, nil
 }
 
 func same(a, b json.RawMessage) bool {
@@ -348,13 +381,17 @@ func same(a, b json.RawMessage) bool {
 }
 
 // Shed is what the conversation says was taken from a category so far.
-func (l *Log) Shed(c historypolicy.Category) core.HistoryBoundary {
+func (l *Log) Shed(c historypolicy.Category) (core.HistoryBoundary, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	var out core.HistoryBoundary
-	key := historypolicy.LatestKey(historypolicy.CategoryDiagnostic, core.HistoryShedKind, string(c))
-	if i, ok := l.at(l.account.latest[key]); ok {
-		_ = json.Unmarshal(l.events[i].Payload, &out)
+	seq, ok := l.account.latest[historypolicy.LatestKey(historypolicy.CategoryDiagnostic, core.HistoryShedKind, string(c))]
+	if !ok {
+		return out, nil
 	}
-	return out
+	e, ok, err := l.store.Record(context.Background(), seq)
+	if ok {
+		_ = json.Unmarshal(e.Payload, &out)
+	}
+	return out, err
 }

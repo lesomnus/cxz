@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"iter"
 	"math"
 	"os"
 	"sort"
@@ -40,37 +42,42 @@ func (s *Supervisor) settle(text string, r record) record {
 	s.receipts[r.Command.ClientID] = r
 	return r
 }
-func resumeEvents(events []core.Event) []core.Event {
-	var out []core.Event
-	for _, e := range events {
-		if e.Kind == core.ForkBoundaryKind {
-			out = nil
-			continue
-		}
-		if e.Kind == core.HistoryCheckpointKind {
-			var c core.HistoryCheckpoint
-			_ = json.Unmarshal(e.Payload, &c)
-			out = append(out, c.Resume...)
-		} else {
-			out = append(out, e)
-		}
-	}
-	return out
+
+// resume is what a session starts from, folded from its records one at a time:
+// where it was, and of the records only those that say what is still in force.
+type resume struct {
+	core.Snapshot
+	events []core.Event
 }
 
-// makeHistoryCheckpoint is the control state of events, for a conversation that
-// no longer holds them. Of the commands already answered it holds the last most,
-// or all of them for zero: whether an earlier one is a repeat is no longer known.
-func makeHistoryCheckpoint(events []core.Event, most int) (core.Event, error) {
-	if len(events) == 0 {
+func (r *resume) add(e core.Event) {
+	r.Snapshot = ReplayFrom(r.Snapshot, []core.Event{e})
+	switch e.Kind {
+	case core.ForkBoundaryKind:
+		r.events = nil
+	case core.HistoryCheckpointKind:
+		var c core.HistoryCheckpoint
+		_ = json.Unmarshal(e.Payload, &c)
+		r.events = append(r.events, c.Resume...)
+	case "background", "setting", historypolicy.AppliedKind, "intent", "receipt", "permission":
+		r.events = append(r.events, e)
+	}
+}
+
+// checkpoint is the control state of a conversation that no longer holds the
+// records it was folded from, standing where the last of them did. Of the commands
+// already answered it holds the last most, or all of them for zero: whether an
+// earlier one is a repeat is no longer known.
+func (r *resume) checkpoint(last core.Event, most int) (core.Event, error) {
+	snap := r.Snapshot
+	if last.Seq == 0 {
 		return core.Event{}, fmt.Errorf("empty checkpoint")
 	}
-	snap := Replay(events)
 	if len(snap.Pending) > 0 || (snap.State != "idle" && snap.State != "stopped" && snap.State != "failed" && snap.State != "interrupted") {
 		return core.Event{}, fmt.Errorf("checkpoint is not a completed turn boundary")
 	}
 	latest := map[string]core.Event{}
-	for _, e := range resumeEvents(events) {
+	for _, e := range r.events {
 		switch e.Kind {
 		case "background":
 			// Preserve the last normalized provider snapshot across retention,
@@ -118,7 +125,6 @@ func makeHistoryCheckpoint(events []core.Event, most int) (core.Event, error) {
 		c.Resume = append(c.Resume, latest[k])
 	}
 	payload, err := json.Marshal(c)
-	last := events[len(events)-1]
 	return core.Event{SessionID: last.SessionID, RunID: last.RunID, Seq: last.Seq, TimeMS: last.TimeMS, Kind: core.HistoryCheckpointKind, Payload: payload}, err
 }
 
@@ -146,13 +152,16 @@ func (s *Supervisor) retainHistory(root string) error {
 		_, ok := s.pending[request]
 		return ok
 	}
-	removed, more, err := s.log.Retain(context.Background(), p, settledBefore(s.log.All()), unanswered, retainRows, time.Now())
+	removed, more, err := s.log.Retain(context.Background(), p, settledBefore(s.log.Outline()), unanswered, retainRows, time.Now())
 	s.retaining = more
 	if err != nil {
 		return err
 	}
 	for _, r := range removed {
-		total := s.log.Shed(r.Category)
+		total, err := s.log.Shed(r.Category)
+		if err != nil {
+			return err
+		}
 		s.event(core.HistoryShedKind, "Older "+string(r.Category)+" was removed by its own storage limit; the conversation was kept.", "", core.HistoryBoundary{
 			Through: r.Through, Category: string(r.Category), Records: total.Records + r.Records, Bytes: total.Bytes + r.Bytes}, nil)
 	}
@@ -185,23 +194,29 @@ func (s *Supervisor) retainHistory(root string) error {
 			return nil
 		}
 	}
-	events := s.log.All()
 	// Pick the earliest safe boundary that leaves at most 80% of the budget.
 	// The latest completed turn is retained even if it alone exceeds the budget.
-	lastInput := -1
-	for i, e := range events {
+	var last, lastInput uint64
+	for e := range s.log.Outline() {
+		last = e.Seq
 		if e.Kind == "input" {
-			lastInput = i
+			lastInput = e.Seq
 		}
 	}
-	if lastInput < 0 {
-		lastInput = len(events) - 1
+	if lastInput == 0 {
+		lastInput = last
 	}
-	cut := -1
+	var cut core.Event
+	kept := resume{Snapshot: Replay(nil)}
 	pending := map[string]bool{}
 	run := ""
 	var background agentview.BackgroundState
-	for i, e := range events {
+	found := errors.New("found")
+	err = s.log.Store().Walk(context.Background(), 0, lastInput, func(e core.Event) error {
+		if e.Seq == lastInput {
+			return found
+		}
+		kept.add(e)
 		switch e.Kind {
 		case core.HistoryCheckpointKind:
 			var c core.HistoryCheckpoint
@@ -238,26 +253,26 @@ func (s *Supervisor) retainHistory(root string) error {
 			ended.bytes -= sessionstore.Size(e)
 			ended.events--
 		}
-		if i >= lastInput {
-			break
-		}
 		if e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted") && spoken.fits(8) && ended.fits(8) && len(pending) == 0 {
 			active := false
 			for _, task := range background.Tasks {
 				active = active || task.Active
 			}
-			if active {
-				continue
+			if !active {
+				cut = e
+				return found
 			}
-			cut = i
-			break
 		}
+		return nil
+	})
+	if err != nil && err != found {
+		return err
 	}
-	if cut < 0 {
+	if cut.Seq == 0 {
 		return nil
 	}
 	most, _ := p.Keys(historypolicy.CategoryControl)
-	checkpoint, err := makeHistoryCheckpoint(events[:cut+1], most)
+	checkpoint, err := kept.checkpoint(cut, most)
 	if err != nil {
 		return err
 	}
@@ -282,7 +297,9 @@ func (s *Supervisor) retainHistory(root string) error {
 		cancel()
 	}
 	// Release large command bodies in memory without forgetting duplicate IDs.
-	for _, e := range resumeEvents([]core.Event{checkpoint}) {
+	compacted := resume{}
+	compacted.add(checkpoint)
+	for _, e := range compacted.events {
 		if e.Kind == "receipt" {
 			var r record
 			_ = json.Unmarshal(e.Payload, &r)
@@ -325,30 +342,31 @@ const retainRows = 2000
 // settledBefore is the first record of the turns whose contents are left alone:
 // the one in flight and the one before it. The most recent turn is what a person
 // is looking at. Between turns, the one before is the last that completed.
-func settledBefore(events []core.Event) uint64 {
+func settledBefore(events iter.Seq[core.Event]) uint64 {
 	// A turn is bounded by the session's state, not by its input: a steered
 	// message is an input in the middle of a turn, and an answered question
 	// starts a turn without one.
-	previous, current, open := -1, -1, false
-	for i, e := range events {
+	var previous, current uint64
+	open := false
+	for e := range events {
 		switch e.Kind {
 		case "input", "state":
 			switch {
 			case e.Kind == "state" && (e.Text == "idle" || e.Text == "stopped" || e.Text == "failed" || e.Text == "interrupted"):
 				open = false
 			case !open && (e.Kind == "input" || e.Text == "working" || e.Text == "waiting_input"):
-				previous, current, open = current, i, true
+				previous, current, open = current, e.Seq, true
 			}
 		}
 	}
 	protected := current
-	if open && previous >= 0 {
+	if open && previous > 0 {
 		protected = previous
 	}
-	if protected < 0 {
+	if protected == 0 {
 		return math.MaxUint64
 	}
-	return events[protected].Seq
+	return protected
 }
 
 // Called under mu after completed turns and on the periodic check.

@@ -64,6 +64,15 @@ func kindsOf(l *Log) string {
 	return strings.Join(out, " ")
 }
 
+func record(t *testing.T, l *Log, seq uint64) core.Event {
+	t.Helper()
+	e, ok, err := l.store.Record(t.Context(), seq)
+	if err != nil || !ok {
+		t.Fatal("gone", seq, err)
+	}
+	return e
+}
+
 func jsonOf(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
 
 // check is that the account kept record by record is the one counted afresh, and
@@ -78,8 +87,12 @@ func check(t *testing.T, l *Log) {
 	if !bytes.Equal(jsonOf(stored), jsonOf(l.All())) {
 		t.Fatal("the file and the log differ")
 	}
-	fresh := &Log{events: stored}
-	fresh.recount()
+	fresh := &Log{store: l.store, account: newAccount()}
+	for _, e := range stored {
+		if err = fresh.add(e); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if want := fresh.Usage(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("counted %v, holds %v", got, want)
 	}
@@ -137,7 +150,7 @@ func TestAPassIsBoundedAndResumes(t *testing.T) {
 	if _, _, err := l.Retain(t.Context(), p, math.MaxUint64, never, 100, time.Now()); err == nil {
 		t.Fatal("retained a closed store")
 	}
-	if !reflect.DeepEqual(l.Usage(), before) || len(l.All()) != 4 {
+	if !reflect.DeepEqual(l.Usage(), before) || len(l.entries) != 4 {
 		t.Fatal("a failed pass forgot records")
 	}
 	l = open(t, dir)
@@ -172,11 +185,7 @@ func TestWorkOutlivesItsContents(t *testing.T) {
 		t.Fatal("records went", got)
 	}
 	at := func(seq uint64) core.Event {
-		i, ok := l.at(seq)
-		if !ok {
-			t.Fatal("gone", seq)
-		}
-		return l.events[i]
+		return record(t, l, seq)
 	}
 	if e := at(result.Seq); e.Text != "" || string(e.Payload) != `{"is_error":true,"tool_use_id":"w"}` || len(e.Missing) != 2 || e.Missing[1] != (core.Missing{Category: "work_detail", Field: "text", State: "expired", Bytes: int64(len(big)), AtMS: 9}) {
 		t.Fatalf("%s %+v", e.Payload, e.Missing)
@@ -264,7 +273,7 @@ func TestABudgetTakesOnlyItsOwn(t *testing.T) {
 				if e.Kind != "input" && e.Kind != "assistant" && e.Kind != "turn_end" && e.Kind != "intent" {
 					continue
 				}
-				if i, ok := l.at(e.Seq); !ok || l.events[i].Text != e.Text {
+				if record(t, l, e.Seq).Text != e.Text {
 					t.Fatal("took", e.Kind, e.Seq)
 				}
 			}
@@ -341,7 +350,7 @@ func TestWhatARecordRepeatsIsNotKeptTwice(t *testing.T) {
 	add(t, l, core.Event{Kind: "tool_output", Text: "one\n", RequestID: "t"})
 	add(t, l, core.Event{Kind: "tool_output", Text: "two\n", RequestID: "t"})
 	retain(t, l, historypolicy.RecordPolicy{})
-	if i, _ := l.at(first.Seq); !bytes.Equal(l.events[i].Payload, first.Payload) || strings.Count(kindsOf(l), "tool_output") != 2 {
+	if !bytes.Equal(record(t, l, first.Seq).Payload, first.Payload) || strings.Count(kindsOf(l), "tool_output") != 2 {
 		t.Fatal("touched what is still in use")
 	}
 	add(t, l, core.Event{Kind: "approval_resolved", Text: "allowed", RequestID: "1"})
@@ -359,8 +368,8 @@ func TestWhatARecordRepeatsIsNotKeptTwice(t *testing.T) {
 		second.Seq: `{"method":"exec","params":{"availableDecisions":["yes","no"],"itemId":"t"}}`,
 		result.Seq: `{"item":{"id":"t","type":"commandExecution"}}`,
 	} {
-		if i, _ := l.at(seq); string(l.events[i].Payload) != want || len(l.events[i].Missing) != 0 {
-			t.Errorf("%d: %s, want %s", seq, l.events[i].Payload, want)
+		if e := record(t, l, seq); string(e.Payload) != want || len(e.Missing) != 0 {
+			t.Errorf("%d: %s, want %s", seq, e.Payload, want)
 		}
 	}
 	if strings.Count(kindsOf(l), "tool_output") != 1 {
