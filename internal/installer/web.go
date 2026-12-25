@@ -204,6 +204,9 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	if cfg.TLSProxy {
 		args = append(args, "--tls-proxy")
 	}
+	if cfg.HostChanges {
+		args = append(args, "--host-changes")
+	}
 	if h := cfg.Hub; h != nil {
 		args = append(args, "--hub", h.Origin, "--hub-token-file", webconfig.HubTokenPath)
 		if h.CAFile != "" {

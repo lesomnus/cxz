@@ -105,6 +105,18 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	}
 }
 
+func TestHostChangesReachTheContainerOnlyWhenOn(t *testing.T) {
+	v, c, _ := webFixture(t)
+	for _, on := range []bool{false, true} {
+		c.HostChanges = on
+		args, err := webArgs(v, c, "", "", "")
+		// An image from before the flag still starts while it is off.
+		if err != nil || strings.Contains(strings.Join(args, " "), "--host-changes") != on {
+			t.Fatalf("%v: %v %v", on, args, err)
+		}
+	}
+}
+
 func fakeWebDocker(t *testing.T, root string) string {
 	t.Helper()
 	bin := t.TempDir()

@@ -34,20 +34,20 @@ type nodesFixture struct {
 	manager            grpc.ClientConnInterface // every gateway's
 }
 
-func newNodesFixture(t *testing.T) *nodesFixture {
+func newNodesFixture(t *testing.T, configure ...func(*Config)) *nodesFixture {
 	t.Helper()
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir())
+	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir(), configure...)
 	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
 	return f
 }
 
 // startNodesHub runs a hub on what is in dir, for as long as the test or until it
 // is stopped.
-func startNodesHub(t *testing.T, identity Identity, dir string) *nodesFixture {
+func startNodesHub(t *testing.T, identity Identity, dir string, configure ...func(*Config)) *nodesFixture {
 	t.Helper()
-	f := &nodesFixture{identityFixture: newIdentityFixture(t, identity, dir), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
+	f := &nodesFixture{identityFixture: newIdentityFixture(t, identity, dir, configure...), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
 	server := httptest.NewServer(f.handler)
 	t.Cleanup(server.Close)
 	f.url, _ = url.Parse(server.URL)
@@ -119,15 +119,19 @@ func (f *nodesFixture) gateway(t *testing.T, name, credential string) (stop func
 // attachGateway runs a real gateway attached to a hub, in front of a Manager that
 // answers a browser's calls with rpc and is reached for terminals over manager,
 // nil when a test opens none.
-func attachGateway(t *testing.T, hub *url.URL, name, credential string, manager grpc.ClientConnInterface, rpc http.Handler) (stop func()) {
+func attachGateway(t *testing.T, hub *url.URL, name, credential string, manager grpc.ClientConnInterface, rpc http.Handler, configure ...func(*Config)) (stop func()) {
 	t.Helper()
 	l := listenLoopback(t)
 	address := l.Addr().String()
+	config := Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}}
+	for _, edit := range configure {
+		edit(&config)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		err := serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}},
+		err := serve(ctx, config,
 			manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc, func() (net.Listener, error) { return l, nil })
 		if err != nil {
 			t.Errorf("%s: %v", name, err)

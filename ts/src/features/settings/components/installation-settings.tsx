@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Section, SectionGroup } from "@lesomnus/nox";
 import { EngineMode, type EngineInfo } from "#gen/cxz/installation_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { hostAccess } from "#src/shared/api/host.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
-import { CopyButton } from "#src/shared/components/copy-button.tsx";
 import { ResourceFields } from "#src/shared/components/resource-fields.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { ask, engineControls, pruneSummary } from "../installation";
+import { HostAccessSection } from "./host-access";
+import { HostCommands } from "./host-commands";
 import styles from "./installation-settings.module.css";
 
 // As long as `cxz docker up` waits; a first start pulls the engine's image.
@@ -46,6 +48,11 @@ export function InstallationSettings({ c }: { c: Connection }) {
   const forbidden = version.data?.kind === "forbidden";
   const build = version.data?.kind === "ready" ? version.data.value : undefined;
   const kubernetes = build?.projectBackend === "kubernetes";
+  const host = useRemote((signal) => hostAccess(c, signal), [c], {
+    // The sandbox has no gateway, and Kubernetes no host to change.
+    enabled:
+      seen && !!version.data && !forbidden && !kubernetes && !c.inProcess,
+  });
   return (
     <section
       ref={section}
@@ -114,13 +121,21 @@ export function InstallationSettings({ c }: { c: Connection }) {
               />
             )}
             {build?.error && <ErrorNotice error={build.error} local />}
-            {build && (kubernetes ? <KubernetesUpdate /> : <HostCommands />)}
+            {build && (kubernetes ? <KubernetesUpdate /> : <VersionCommands />)}
           </Section>
           <Engine
             c={c}
             ready={seen && !version.loading}
             kubernetes={kubernetes}
           />
+          {!kubernetes && !c.inProcess && (
+            <HostAccessSection
+              access={host.data}
+              known={!host.loading && !host.error && !!version.data}
+              error={host.error}
+              retry={() => void host.reload()}
+            />
+          )}
         </SectionGroup>
       )}
     </section>
@@ -137,7 +152,7 @@ function KubernetesUpdate() {
   );
 }
 
-function HostCommands() {
+function VersionCommands() {
   const commands = [
     ["cxz use", t("Shows what is installed and its channel or pin.")],
     [
@@ -164,17 +179,7 @@ function HostCommands() {
           "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.",
         )}
       </p>
-      <ul className={styles.commands} aria-label={t("Host commands")}>
-        {commands.map(([command, description]) => (
-          <li key={command}>
-            <div className={styles.command}>
-              <code>{command}</code>
-              <CopyButton value={command} />
-            </div>
-            <small>{description}</small>
-          </li>
-        ))}
-      </ul>
+      <HostCommands commands={commands} />
     </>
   );
 }

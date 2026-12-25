@@ -467,6 +467,38 @@ cxz web serve --config /path/to/web.json
   or rotating the token. It replaces/starts the web container. An invalid local
   certificate or token is rejected before stopping the old gateway.
 
+### Changing the host from a browser
+
+A browser reads the installation's host settings under
+[**Settings → Installation**](web-settings.md#host-settings), and changes them
+only where the gateway's configuration says so:
+
+```json
+{
+  "listen": "127.0.0.1:7350",
+  "origin": "http://127.0.0.1:7350",
+  "access_token_file": "web-token",
+  "host_changes": true
+}
+```
+
+- `host_changes` is off by default, read from the file only, and applied by the
+  next `cxz web up`. Read [what it hands out](security.md#changing-the-host-from-a-browser)
+  first.
+- An installed gateway has neither the host's files nor its Docker. The host
+  answers it, over the private socket of the
+  [installation file editor](web-settings.md#installation-files), while
+  `cxz web config-editor` runs there. `cxz web serve` needs no such helper.
+- The owner of the installation may: whoever signs in to a gateway of one owner,
+  at a [hub](#several-people-on-one-gateway) an administrator for the hub's own
+  installation, and for an attached node the person it belongs to. Each
+  installation goes by its own `host_changes`, whatever the hub in front of it
+  has.
+- Every change, refused ones too, is a line of the gateway's log:
+  `docker logs <manager-container>-web`. At a hub the hub logs it as well, with
+  the person's id.
+- Kubernetes has no host to change; the setting does nothing there.
+
 ### Several people on one gateway
 
 By default a gateway has one owner, and its access token is all of it. An

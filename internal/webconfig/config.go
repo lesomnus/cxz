@@ -40,6 +40,9 @@ type Config struct {
 	// Identity is who may sign in to this gateway and what they reach, when
 	// that is more than its one owner.
 	Identity *Identity `json:"identity,omitempty"`
+	// HostChanges lets whoever owns this installation change its host's settings
+	// from a browser.
+	HostChanges bool `json:"host_changes,omitempty"`
 }
 
 // Connection is another installation's gateway. The id is that installation's
@@ -114,7 +117,7 @@ func (c Config) Runtime() (webui.Config, error) {
 	if err != nil {
 		return webui.Config{}, err
 	}
-	v := webui.Config{Listen: c.Listen, Origin: c.Origin, Certificate: c.Certificate, Key: c.Key, Token: token, TLSProxy: c.TLSProxy, ConnectionAlias: c.ConnectionAlias}
+	v := webui.Config{Listen: c.Listen, Origin: c.Origin, Certificate: c.Certificate, Key: c.Key, Token: token, TLSProxy: c.TLSProxy, ConnectionAlias: c.ConnectionAlias, HostChanges: c.HostChanges}
 	if c.ConnectionID != "" {
 		v.ConnectionID, err = uuid.Parse(c.ConnectionID)
 		if err != nil || v.ConnectionID == uuid.Nil {

@@ -142,6 +142,38 @@ that people sign in to with an OpenID Connect provider:
   a secret in a skill. It holds no provider secret or session, and no login of a
   node ever comes to it. Sessions are in memory.
 
+### Changing the host from a browser
+
+A browser's session is a weaker credential than a shell on the host: it lasts up
+to twelve hours in a program that runs other people's pages, and whoever has it
+needs nothing else. So a browser changes what belongs to the host only if
+[`host_changes`](web.md#changing-the-host-from-a-browser) is on in that
+gateway's own `web.json`. It is off by default, and nothing a browser can do
+turns it on.
+
+With it on, a change also needs all of this:
+
+- **A live session of the installation's owner.** At a hub that is an
+  administrator for the hub's own installation, and for an attached node its
+  owner. An administrator of the hub cannot change somebody else's node.
+- **The gateway's exact origin** on the request, as for every other change.
+- **A browser.** Access tokens (`cxzp_…`) reach neither these settings nor
+  whether they may be changed.
+
+What it lets a session do is a fixed list of settings and actions. None takes a
+command or the path of a host file, and none answers with a token or a key.
+These stay on the host whatever the setting: switching, pinning or applying a
+cxz version, logins and tokens, certificates and keys, uninstalling and purging.
+
+Turning it on for a node trusts the hub with it too: the node sees only that its
+hub asks, and takes the hub's word for who. Changes, and refused attempts, are
+logged by the gateway with who asked, from which address, and what; contents are
+not logged.
+
+The [installation file editor](web-settings.md#installation-files) and the
+Docker engine's start, stop and cleanup are older than this setting and do not
+depend on it. Saving files with the editor is logged the same way.
+
 ## Journals contain your source
 
 Raw journals hold everything the agent saw and did, including file contents it read

@@ -25,6 +25,7 @@ import (
 	"github.com/lesomnus/cxz/internal/configtrust"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/editor"
+	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
@@ -79,6 +80,9 @@ func TestBrowserFixture(t *testing.T) {
 		Root:    t.TempDir(),
 		Publish: func(context.Context, projectconfig.Spec) error { return nil },
 	}
+	c.Host = fixtureHost(t)
+	// A hub that leaves it off, as every gateway does by itself.
+	c.HostChanges = c.Identity == nil
 	if c.Identity != nil {
 		fixtureSuspended(t, c.Identity.StateDir)
 	}
@@ -109,6 +113,12 @@ func TestBrowserFixture(t *testing.T) {
 	defer s.Close()
 	t.Log("web fixture ready")
 	time.Sleep(10 * time.Minute)
+}
+
+// fixtureHost is the host helper that `cxz web config-editor` runs, over a
+// directory of the test's own.
+func fixtureHost(*testing.T) http.Handler {
+	return hostadmin.Topics{}
 }
 
 // fixtureSuspended leaves somebody in the hub's store who came by a provider the
@@ -147,12 +157,14 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	resource.RegisterAccountServiceServer(g, fixtureAccounts{})
 	resource.RegisterSessionServiceServer(g, &browserFixture{assetRoot: t.TempDir()})
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
-	resource.RegisterInstallationServiceServer(g, fixtureInstallation{})
+	resource.RegisterInstallationServiceServer(g, fixtureInstallation{docker: &fixtureEngine{state: "running", cache: "2GB"}})
 	rpc := testManagerRPC(t, g)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
 	mux.HandleFunc("POST /fixture/attach", func(_ http.ResponseWriter, r *http.Request) {
-		attachGateway(t, at, "node", r.FormValue("credential"), nil, rpc)
+		attachGateway(t, at, "node", r.FormValue("credential"), nil, rpc, func(c *Config) {
+			c.Host, c.HostChanges = fixtureHost(t), true
+		})
 	})
 	mux.HandleFunc("POST /fixture/edit", func(_ http.ResponseWriter, r *http.Request) {
 		library.edit(t, r.FormValue("name"), r.FormValue("text"))

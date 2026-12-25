@@ -22,6 +22,7 @@ import (
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
+	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/resource"
 
@@ -46,6 +47,10 @@ type Config struct {
 	// here rather than handed to it.
 	Connections         []connectioncatalog.Remote
 	ConfigurationEditor http.Handler
+	// Host answers for the settings of the installation's host, nil when there is
+	// none to ask. HostChanges lets a browser change them; see hostRoute.
+	Host        http.Handler
+	HostChanges bool
 	// Attach is a hub this gateway dials out to and then serves, for when
 	// nothing can dial this gateway. A request arriving that way is the hub's,
 	// which authenticated the person; see attachedRequest.
@@ -204,6 +209,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 	}
 	mux.Handle(configeditor.Prefix, configuration)
 	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
+	mux.Handle(hostadmin.Prefix, &hostRoute{host: c.Host, changes: c.HostChanges})
 	fronted, err := newHub(c.Connections, func(r connectioncatalog.Remote) string {
 		return connectionPrefix + r.Name
 	})
@@ -237,14 +243,14 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		// arrived in the path, which is what lets a call this build does not
 		// know still reach an installation that does.
 		if scoped := auth.scoped(r); scoped != nil {
-			scoped.ServeHTTP(w, r)
+			auth.audited(w, r, scoped.key(), scoped)
 			return
 		}
 		if pdweb.Rpc(r) {
 			rpc.ServeHTTP(w, r)
 			return
 		}
-		mux.ServeHTTP(w, r)
+		auth.audited(w, r, "", mux)
 	})
 	wrapped := auth.wrap(handler)
 	served := scopeConnection(c.catalog(), wrapped)
@@ -284,7 +290,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 
 // installationPaths are answered by the Manager or the host, and so need a
 // session. What the mux serves besides is the browser UI's own files.
-var installationPaths = []string{"/cxz.", "/editor/", "/terminal/", "/login/", "/attachments/", "/rpc-stream/", configeditor.Prefix}
+var installationPaths = []string{"/cxz.", "/editor/", "/terminal/", "/login/", "/attachments/", "/rpc-stream/", configeditor.Prefix, hostadmin.Prefix}
 
 type attachedKey struct{}
 

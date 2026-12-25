@@ -44,6 +44,8 @@ func webServeFlags() flg.Flags {
 		stringFlag("connections-file", "Generated connections this gateway fronts", ""),
 		// Likewise; see webconfig.WriteIdentity.
 		stringFlag("identity-file", "Generated identity settings of a multi-user hub", ""),
+		// host_changes of the configuration, for the container that has no file.
+		switchFlag("host-changes", "Let the owner change host settings from a browser"),
 	)
 }
 
@@ -112,7 +114,7 @@ func webCommand() *xli.Command {
 		{Name: "status", Brief: "Report the gateway container, its origin and whether it is current", Flags: flg.Flags{stringFlag("config", "Web JSON settings (default: STATE/web.json)", ""), &flg.String{Name: "format", Brief: "Output format: table or json", Default: remoteDefault("table")}}, Handler: onRun(webStatus)},
 		{Name: "serve", Brief: "Run the gateway in this terminal; for developing cxz itself", Flags: webServeFlags(), Handler: onRun(serveWeb(false))},
 		webJoinCommand(),
-		{Name: "config-editor", Brief: "Serve the web configuration editor on this installation host", Handler: onRun(serveConfigurationEditor)},
+		{Name: "config-editor", Brief: "Serve host settings to the web gateway of this installation", Handler: onRun(serveConfigurationEditor)},
 	}
 	return group
 }
@@ -233,10 +235,14 @@ func serveWeb(published bool) func(context.Context, *xli.Command) error {
 				return err
 			}
 		}
+		if flg.MustGet[bool](c, "host-changes") {
+			cfg.HostChanges = true
+		}
 		config, err := cfg.Runtime()
 		if err != nil {
 			return err
 		}
+		config.Host = hostHandler(stateFrom(ctx), published)
 		config.ConfigurationEditor = configurationHandler(stateFrom(ctx), published)
 		if !published && config.Certificate == "" {
 			host, _, err := net.SplitHostPort(config.Listen)

@@ -47,3 +47,39 @@
   overflow-wrap: anywhere;
   font: 12px/1.6 var(--ui-font-mono);
 }
+.items {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space);
+  min-width: 0;
+}
+.item {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--ui-control-inset);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item code {
+  font: 12px/1.6 var(--ui-font-mono);
+}
+.item small {
+  color: var(--ui-muted);
+  line-height: 1.5;
+}
+.dialog {
+  display: grid;
+  gap: calc(2 * var(--ui-space));
+}
+.dialog p {
+  margin: 0;
+}

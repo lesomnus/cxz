@@ -32,7 +32,7 @@ type identityFixture struct {
 	canceled chan string
 }
 
-func newIdentityFixture(t *testing.T, identity Identity, dir string) *identityFixture {
+func newIdentityFixture(t *testing.T, identity Identity, dir string, configure ...func(*Config)) *identityFixture {
 	t.Helper()
 	f := &identityFixture{dir: dir, streams: make(chan string, 1), canceled: make(chan string, 1)}
 	answer := func(name string) http.Handler {
@@ -59,11 +59,15 @@ func newIdentityFixture(t *testing.T, identity Identity, dir string) *identityFi
 		t.Fatal(err)
 	}
 	identity.StateDir = dir
-	h, stop, err := Handler(Config{
+	config := Config{
 		Listen: "127.0.0.1:7350", Origin: identityOrigin, Token: identityToken, ConnectionAlias: "mine", Identity: &identity,
 		Connections:         []connectioncatalog.Remote{{Name: "far", Origin: far.URL, TokenFile: tokenFile}},
 		ConfigurationEditor: answer("host"),
-	}, nil, fstest.MapFS{"index.html": {Data: []byte("hub shell")}, "assets/app.js": {Data: []byte("app")}}, answer("manager"))
+	}
+	for _, edit := range configure {
+		edit(&config)
+	}
+	h, stop, err := Handler(config, nil, fstest.MapFS{"index.html": {Data: []byte("hub shell")}, "assets/app.js": {Data: []byte("app")}}, answer("manager"))
 	if err != nil {
 		t.Fatal(err)
 	}

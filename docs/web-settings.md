@@ -9,7 +9,8 @@ These values live on the installation host.
 
 `cxz web serve` edits the host's files directly. For a containerized gateway,
 refresh it with `cxz web up` after updating cxz, then run
-`cxz web config-editor` on the same host with the same cxz state directory. Keep
+`cxz web config-editor` on the same host with the same cxz state directory. It
+serves the [host settings](#host-settings) as well. Keep
 that process running while using the editor. The gateway connects to its private
 Unix socket and uses the existing browser sign-in. Use the host user who owns the
 configuration files. Host configuration editing is unavailable in the WASM sandbox.
@@ -56,6 +57,15 @@ Mode, image and override are not edited here. They belong to the host's
 `settings.jsonc`, from which `cxz docker up` publishes them, and a value saved
 from the web would be overwritten by the next one. Kubernetes installations have
 no shared engine, and the page says so.
+
+### Host settings
+
+**Changes from the web** says whether this page may change the settings of the
+installation's host, and whether the gateway reaches that host. Changing them is
+off by default; [turning it on](web.md#changing-the-host-from-a-browser) is done
+on the host. While it is off, what the page shows of the host is read-only and
+comes with the command to use there. An older host helper, or an older gateway,
+is named as such, with what to run.
 
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.

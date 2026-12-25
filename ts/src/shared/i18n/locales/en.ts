@@ -1045,6 +1045,26 @@ export const messages = {
   Reclaimable: "Reclaimable",
   "The engine is turned off in the settings of its host.":
     "The engine is turned off in the settings of its host.",
+  "Changes from the web": "Changes from the web",
+  "Changing host settings": "Changing host settings",
+  Allowed: "Allowed",
+  "Host helper": "Host helper",
+  "Older version": "Older version",
+  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
+    "This connection's gateway is older than host settings in the web. Update cxz on its host.",
+  'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
+    'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.',
+  "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
+    "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.",
+  "The helper on the host is older than this page. Update cxz there and start it again.":
+    "The helper on the host is older than this page. Update cxz there and start it again.",
+  "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
+    "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
+  "Serves this host's settings to the gateway.":
+    "Serves this host's settings to the gateway.",
+  "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
+    "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
+  "Check again": "Check again",
   "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
     "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
   "Installation files": "Installation files",

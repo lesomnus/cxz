@@ -1044,6 +1044,26 @@ export const messages = {
   Reclaimable: "회수 가능",
   "The engine is turned off in the settings of its host.":
     "호스트 설정에서 엔진이 꺼져 있습니다.",
+  "Changes from the web": "웹에서 변경",
+  "Changing host settings": "호스트 설정 변경",
+  Allowed: "허용",
+  "Host helper": "호스트 도우미",
+  "Older version": "이전 버전",
+  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
+    "이 연결의 게이트웨이는 웹의 호스트 설정을 지원하지 않는 이전 버전입니다. 그 호스트에서 cxz를 업데이트하세요.",
+  'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
+    '여기서는 호스트 설정을 볼 수만 있습니다. 웹에서 바꾸려면 설치된 호스트의 web.json에 "host_changes": true를 추가하고 아래 명령을 실행하세요. 브라우저 세션은 호스트의 셸보다 탈취되기 쉬워서 기본값은 꺼짐입니다.',
+  "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
+    "web.json을 적용하고 이 페이지의 서버를 교체합니다. 모두 다시 로그인해야 하며, 에이전트는 계속 실행됩니다.",
+  "The helper on the host is older than this page. Update cxz there and start it again.":
+    "호스트의 도우미가 이 페이지보다 이전 버전입니다. 호스트에서 cxz를 업데이트하고 다시 시작하세요.",
+  "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
+    "게이트웨이는 호스트의 파일에 접근할 수 없습니다. 호스트 설정을 보고 바꾸려면 그 호스트에서 이 명령을 계속 실행해 두세요.",
+  "Serves this host's settings to the gateway.":
+    "이 호스트의 설정을 게이트웨이에 제공합니다.",
+  "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
+    "모든 변경은 게이트웨이 로그에 남습니다. 버전 전환, 로그인, 키, 인증서, 제거는 호스트에서만 할 수 있습니다.",
+  "Check again": "다시 확인",
   "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
     "모드, 이미지, 오버라이드는 설치된 호스트의 settings.jsonc에 있고 `cxz docker up`이 거기서 적용합니다. 여기서 저장해도 덮어쓰이므로 그 호스트에서 `cxz edit`로 바꾸세요.",
   "Installation files": "설치 설정 파일",

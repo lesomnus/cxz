@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/configeditor"
+	"github.com/lesomnus/cxz/internal/hostadmin"
 )
 
 func TestWebConfigurationProxyForwardsOnlyToHostSocket(t *testing.T) {
@@ -42,5 +44,26 @@ func TestWebConfigurationProxyForwardsOnlyToHostSocket(t *testing.T) {
 	proxy.ServeHTTP(w, r)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("proxy response: %d %s", w.Code, w.Body.String())
+	}
+}
+
+// Without the helper on the host, or without its socket, a gateway says so in
+// the form its page reads.
+func TestHostSettingsNeedTheHelper(t *testing.T) {
+	t.Setenv(configeditor.SocketEnv, "")
+	if hostHandler("/var/lib/cxz", true) != nil {
+		t.Fatal("a gateway without the socket has a host to ask")
+	}
+	t.Setenv(configeditor.SocketEnv, filepath.Join(t.TempDir(), "host.sock"))
+	w := httptest.NewRecorder()
+	hostHandler("/var/lib/cxz", true).ServeHTTP(w, httptest.NewRequest(http.MethodGet, hostadmin.Prefix, nil))
+	var said struct{ Message string }
+	if err := json.Unmarshal(w.Body.Bytes(), &said); err != nil || w.Code != http.StatusServiceUnavailable || said.Message != hostUnavailable {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	w = httptest.NewRecorder()
+	hostHandler(t.TempDir(), false).ServeHTTP(w, httptest.NewRequest(http.MethodGet, hostadmin.Prefix, nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("web serve on the host itself: %d %s", w.Code, w.Body)
 	}
 }

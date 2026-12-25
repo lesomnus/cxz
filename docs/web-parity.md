@@ -84,6 +84,10 @@ authentication store, search index, or memory library.
   per-project activation, and each session's connection states, logs and
   reconnect. See [managing MCP servers](web.md#managing-mcp-servers).
 
+- **Host settings**: [Settings → Installation](web-settings.md#host-settings)
+  says whether this browser may change the settings of the installation's host,
+  which its gateway decides and by default refuses.
+
 ## Composer support
 
 The composer menu and local slash commands open shared memory, usage, background
