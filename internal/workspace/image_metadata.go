@@ -225,9 +225,6 @@ func (m *Manager) settleImages(ctx context.Context, p *Project, t *trust) error 
 	if len(t.missing) == 0 {
 		return nil
 	}
-	if err := m.checkpoint(ctx, p, "image"); err != nil {
-		return err
-	}
 	for _, name := range t.missing {
 		if _, err := dockerx.Run(ctx, "pull", "--quiet", "--", name); err != nil {
 			return err

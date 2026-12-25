@@ -34,6 +34,9 @@ type Runtime interface {
 	api.SessionsServer
 	assets.Uploader
 	RegisterProject(context.Context, string, string) (*api.Project, error)
+	// CheckContainer answers what StartContainer would refuse or ask if it had
+	// to make a container, and does nothing.
+	CheckContainer(context.Context, *api.ProjectRequest) error
 	ResourceSnapshot(context.Context) (*api.ProjectList, *api.SessionList, error)
 	// SetSessionTitle persists a manual title for a resolved runtime ID without
 	// executing auxiliary AI or calling back into the resource layer.

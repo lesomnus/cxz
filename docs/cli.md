@@ -78,6 +78,9 @@ cxz project exec PROJECT -- COMMAND...
 ```
 
 `up` prepares and returns without creating a session or starting an agent.
+A configuration that would be refused, or that is not [trusted](security.md#what-the-trust-check-sees),
+stops `recreate` before the old container is removed.
+
 `recreate` requires `--yes` because the writable layer is lost and attached editors
 disconnect.
 

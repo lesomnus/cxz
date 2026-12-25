@@ -47,7 +47,3 @@ export function trustFindings(error: unknown): TrustFinding[] | undefined {
     kind: findingClasses.find((v) => v === classes[i]) ?? "unknown",
   }));
 }
-
-export function trustRequired(error: unknown): string[] | undefined {
-  return trustFindings(error)?.map((v) => v.text);
-}

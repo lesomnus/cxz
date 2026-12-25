@@ -779,21 +779,27 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (*api.Re
 		if p, err = m.kubeRegister(ctx, name, r.Config); err != nil {
 			return nil, err
 		}
-	} else if _, err = parseKubeProject(r.Config); err != nil {
-		return nil, fmt.Errorf("project settings: %w", err)
 	}
 	// Before anything is made of it, as for a devcontainer.
-	asked, err := kubeTrust(p)
-	if err != nil {
-		return nil, err
-	}
-	answer, err := asked.answer(p, r.TrustConfig)
+	answer, err := kubeAsk(p, r)
 	if err != nil {
 		return nil, err
 	}
 	return m.operate(ctx, r, p.ID, startKind(r, answer), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
 		return m.kubeStartPod(ctx, p, r, answer)
 	})
+}
+
+// kubeAsk is [Manager.ask] for a pod.
+func kubeAsk(p *Project, r *api.ProjectRequest) (answer, error) {
+	if _, err := parseKubeProject(r.Config); err != nil {
+		return answer{}, fmt.Errorf("project settings: %w", err)
+	}
+	asked, err := kubeTrust(p)
+	if err != nil {
+		return answer{}, err
+	}
+	return asked.answer(p, r.TrustConfig)
 }
 
 // kubeStartPod is kubeStart's work, under the project's lock.

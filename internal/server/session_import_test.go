@@ -145,6 +145,10 @@ type relayingManager struct {
 	agents  []string
 }
 
+func (*relayingManager) CheckContainer(context.Context, *api.ProjectRequest) error {
+	return nil
+}
+
 func (m *relayingManager) RegisterProject(context.Context, string, string) (*api.Project, error) {
 	return m.project, nil
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
-import { trustFindings, trustRequired } from "./config-trust";
+import { trustFindings } from "./config-trust";
 
 // What internal/configtrust sends: the findings between a fixed first and
 // last line, and an ErrorInfo that says which question this is.
@@ -40,7 +40,7 @@ function refused(
 
 describe("configuration trust", () => {
   it("lists the findings a person is asked to accept", () => {
-    expect(trustRequired(refused())).toEqual([
+    expect(trustFindings(refused())?.map((v) => v.text)).toEqual([
       'configuration "/w/.devcontainer/docker-compose.yaml":  - "/services/dev/privileged": privileged container requested',
       'configuration merged devcontainer.compose:  - "/services/dev/volumes/5/source": Docker socket reference detected',
     ]);
@@ -59,12 +59,12 @@ describe("configuration trust", () => {
   });
   it("asks only on the structured signal", () => {
     expect(
-      trustRequired(new ConnectError(message, Code.FailedPrecondition)),
+      trustFindings(new ConnectError(message, Code.FailedPrecondition)),
     ).toBeUndefined();
-    expect(trustRequired(refused("PROJECT_LOGIN_REQUIRED"))).toBeUndefined();
+    expect(trustFindings(refused("PROJECT_LOGIN_REQUIRED"))).toBeUndefined();
     expect(
-      trustRequired(refused("TRUST_REQUIRED", "cxz.auth")),
+      trustFindings(refused("TRUST_REQUIRED", "cxz.auth")),
     ).toBeUndefined();
-    expect(trustRequired(new Error(message))).toBeUndefined();
+    expect(trustFindings(new Error(message))).toBeUndefined();
   });
 });

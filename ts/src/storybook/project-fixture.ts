@@ -64,6 +64,41 @@ export function projectFixture(
       dateUpdated: timestampFromDate(new Date(now - 60000)),
     }),
   );
+  // A configuration that asks for something dangerous is refused until the
+  // start says yes to it, the way internal/configtrust refuses it.
+  const refuse = (request: { trustConfig: boolean }) => {
+    if (failure === "trust" && !request.trustConfig) {
+      const error = new ConnectError(
+        [
+          "devcontainer configuration requires explicit trust:",
+          'configuration "/host/workspace/.devcontainer/docker-compose.yaml":  - "/services/dev/privileged": privileged container requested',
+          "inspect these settings and explicitly pass --trust-config if trusted (configuration values omitted)",
+        ].join("\n"),
+        Code.FailedPrecondition,
+      );
+      error.details = [
+        {
+          type: "google.rpc.ErrorInfo",
+          value: new BinaryWriter()
+            .tag(1, WireType.LengthDelimited)
+            .string("TRUST_REQUIRED")
+            .tag(2, WireType.LengthDelimited)
+            .string("cxz.config")
+            .tag(3, WireType.LengthDelimited)
+            .bytes(
+              new BinaryWriter()
+                .tag(1, WireType.LengthDelimited)
+                .string("classes")
+                .tag(2, WireType.LengthDelimited)
+                .string("privilege")
+                .finish(),
+            )
+            .finish(),
+        },
+      ];
+      throw error;
+    }
+  };
   const event = (seq: number, kind: string, text: string, payload?: unknown) =>
     create(SessionEventSchema, {
       runId: "current-run",
@@ -255,8 +290,10 @@ export function projectFixture(
           throw new ConnectError("directory not found", Code.NotFound);
         yield { entries };
       },
-      // A configuration that asks for something dangerous is refused until the
-      // start says yes to it, the way internal/configtrust refuses it.
+      check: (request) => {
+        refuse(request);
+        return {};
+      },
       start: (request, context) => {
         const index = projects.findIndex(
           (p) =>
@@ -275,37 +312,7 @@ export function projectFixture(
           config: request.config,
           signal: context.signal,
         });
-        if (failure === "trust" && !request.trustConfig) {
-          const error = new ConnectError(
-            [
-              "devcontainer configuration requires explicit trust:",
-              'configuration "/host/workspace/.devcontainer/docker-compose.yaml":  - "/services/dev/privileged": privileged container requested',
-              "inspect these settings and explicitly pass --trust-config if trusted (configuration values omitted)",
-            ].join("\n"),
-            Code.FailedPrecondition,
-          );
-          error.details = [
-            {
-              type: "google.rpc.ErrorInfo",
-              value: new BinaryWriter()
-                .tag(1, WireType.LengthDelimited)
-                .string("TRUST_REQUIRED")
-                .tag(2, WireType.LengthDelimited)
-                .string("cxz.config")
-                .tag(3, WireType.LengthDelimited)
-                .bytes(
-                  new BinaryWriter()
-                    .tag(1, WireType.LengthDelimited)
-                    .string("classes")
-                    .tag(2, WireType.LengthDelimited)
-                    .string("privilege")
-                    .finish(),
-                )
-                .finish(),
-            },
-          ];
-          throw error;
-        }
+        refuse(request);
         const updated = clone(ProjectSchema, projects[index]!);
         if (request.config) updated.config = request.config;
         updated.status!.containerState = ContainerState.RUNNING;

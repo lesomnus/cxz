@@ -28,6 +28,9 @@ type fixture struct {
 	up      *api.ProjectRequest
 	looks   int
 	lookErr error
+	// What CheckContainer was asked, and answers.
+	checked *api.ProjectRequest
+	refusal error
 }
 
 func TestUnversionedProtoNamespace(t *testing.T) {
@@ -51,6 +54,11 @@ func (f *fixture) SetSessionTitle(_ context.Context, id, title string) (string, 
 	}
 	f.s.Title = title
 	return title, nil
+}
+
+func (f *fixture) CheckContainer(_ context.Context, r *api.ProjectRequest) error {
+	f.checked = r
+	return f.refusal
 }
 
 // Stopping moves the container the way the manager does: the project record is

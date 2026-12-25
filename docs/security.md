@@ -48,7 +48,7 @@ pass these on, from a browser's session and from an access token alike:
 | `InstallationService/StartEngine` | only without a spec, which starts the engine as its host has saved it |
 | `InstallationService/SaveDevcontainer` | refused |
 | `InstallationService/SaveSharedFiles` | refused |
-| `ProjectService/Start` with `trust_config` | from a browser's session; refused for an access token |
+| `ProjectService/Start` and `Check` with `trust_config` | from a browser's session; refused for an access token |
 
 A hub refuses them as well as the node's own gateway, so a node with an older cxz
 is covered once its hub is updated. The answer says what to run on the host:

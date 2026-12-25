@@ -443,7 +443,11 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (*a
 			return nil, err
 		}
 	}
-	answer, err := m.ask(ctx, p, r)
+	containers, err := m.owned(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	_, answer, err := m.ask(ctx, p, r, len(containers) == 0)
 	if err != nil {
 		return nil, err
 	}
@@ -456,7 +460,8 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (*a
 // a caller who has not said yes neither starts anything nor waits with someone
 // who has. What it reads may change before the start's turn comes, so the
 // answer is good only for what was read here, and the start decides again.
-func (m *Manager) ask(ctx context.Context, p *Project, r *api.ProjectRequest) (answer, error) {
+// makes says that the start is to make a container, and not to start one.
+func (m *Manager) ask(ctx context.Context, p *Project, r *api.ProjectRequest, makes bool) (*trust, answer, error) {
 	asked := *p
 	if r.Config != "" {
 		asked.Config = r.Config
@@ -464,27 +469,46 @@ func (m *Manager) ask(ctx context.Context, p *Project, r *api.ProjectRequest) (a
 	// Not the project's own directory: a start may be running from it.
 	dir := filepath.Join(m.Root, "projects")
 	if err := os.MkdirAll(dir, 0700); err != nil {
-		return answer{}, err
+		return nil, answer{}, err
 	}
 	dir, err := os.MkdirTemp(dir, askPrefix)
 	if err != nil {
-		return answer{}, err
+		return nil, answer{}, err
 	}
 	defer os.RemoveAll(dir)
 	rendered, err := m.render(ctx, &asked, dir)
 	if err != nil {
-		return answer{}, err
+		return nil, answer{}, err
 	}
-	containers, err := m.owned(ctx, p)
-	if err != nil {
-		return answer{}, err
-	}
-	if len(containers) == 0 {
+	if makes {
 		if err = m.readImages(ctx, p, rendered.trust); err != nil {
-			return answer{}, err
+			return nil, answer{}, err
 		}
 	}
-	return rendered.trust.answer(p, r.TrustConfig)
+	said, err := rendered.trust.answer(p, r.TrustConfig)
+	return rendered.trust, said, err
+}
+
+// CheckContainer refuses and asks what StartContainer would if the project had
+// no container, and leaves the project and the container it has alone. Nothing
+// is claimed for it, so a start may be running.
+func (m *Manager) CheckContainer(ctx context.Context, r *api.ProjectRequest) error {
+	p, err := m.resolve(ctx, r.Workspace)
+	if err != nil {
+		return err
+	}
+	if m.kube != nil {
+		_, err = kubeAsk(p, r)
+		return err
+	}
+	asked := *p
+	t, _, err := m.ask(ctx, &asked, r, true)
+	if err != nil {
+		return err
+	}
+	// An image that is not here is only what its registry says it is, or
+	// nothing at all. The person has said what they are going to say by now.
+	return m.settleImages(ctx, &asked, t)
 }
 
 // startKind tells starts apart by what was read for them and by whether it was
@@ -564,6 +588,11 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 	// now rather than calling the unknown a change.
 	if p.ContainerID != "" && p.ConfigDigest != "" && p.ConfigDigest != rendered.trust.Digest() {
 		return nil, fmt.Errorf("configuration changed; run cxz project recreate to apply it to the existing container")
+	}
+	if len(rendered.trust.missing) > 0 {
+		if e = m.checkpoint(ctx, p, "image"); e != nil {
+			return nil, e
+		}
 	}
 	if e = m.settleImages(ctx, p, rendered.trust); e != nil {
 		return nil, e

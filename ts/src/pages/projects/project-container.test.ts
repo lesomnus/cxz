@@ -1,9 +1,11 @@
 import { ContainerState } from "#gen/cxz/project_pb";
+import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectSchema, ProjectStatusSchema } from "#gen/cxz/project_pb";
 import {
+  checkContainer,
   removeContainer,
   startContainer,
   stopContainer,
@@ -27,6 +29,7 @@ function fixture() {
       stop: vi.fn().mockResolvedValue(answered),
       start: vi.fn().mockResolvedValue(answered),
       remove: vi.fn().mockResolvedValue(answered),
+      check: vi.fn().mockResolvedValue({}),
       erase: vi.fn(),
       get: vi.fn(),
     },
@@ -197,5 +200,98 @@ describe("a start that its caller did not see the end of", () => {
     const f = became({ provisionState: "running" }, refused);
     await expect(startContainer(f.connection, f.project)).rejects.toBe(refused);
     expect(f.c.projects.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("checking a configuration before the container goes", () => {
+  const asks = (...findings: string[]) => {
+    const error = new ConnectError(
+      [
+        "devcontainer configuration requires explicit trust:",
+        ...findings,
+        "inspect these settings and explicitly pass --trust-config if trusted",
+      ].join("\n"),
+      Code.FailedPrecondition,
+    );
+    error.details = [
+      {
+        type: "google.rpc.ErrorInfo",
+        value: new BinaryWriter()
+          .tag(1, WireType.LengthDelimited)
+          .string("TRUST_REQUIRED")
+          .tag(2, WireType.LengthDelimited)
+          .string("cxz.config")
+          .finish(),
+      },
+    ];
+    return error;
+  };
+  // What the manager answers without a yes and with one, in turn.
+  async function check(
+    answers: { no?: unknown[]; yes?: unknown[] },
+    agreed?: string[],
+  ) {
+    const f = fixture();
+    const { no = [], yes = [] } = answers;
+    f.c.projects.check.mockImplementation(async ({ trustConfig }) => {
+      const error = (trustConfig ? yes : no).shift();
+      if (error) throw error;
+      return {};
+    });
+    const asked = await checkContainer(
+      f.connection,
+      f.project,
+      "next.json",
+      agreed?.map((text) => ({ text })),
+    ).finally(() => {
+      expect(f.c.projects.remove).not.toHaveBeenCalled();
+      expect(f.c.projects.start).not.toHaveBeenCalled();
+    });
+    return {
+      asked: asked?.map(({ text }) => text),
+      trusted: f.c.projects.check.mock.calls.filter(
+        ([request]) => request.trustConfig,
+      ).length,
+    };
+  }
+  it("has nothing to ask about an ordinary one", async () => {
+    expect(await check({})).toEqual({ asked: undefined, trusted: 0 });
+  });
+  it("asks before anyone said yes", async () => {
+    expect(await check({ no: [asks("a")] })).toEqual({
+      asked: ["a"],
+      trusted: 0,
+    });
+  });
+  it("takes a yes to what was shown", async () => {
+    expect(await check({ no: [asks("a")] }, ["a"])).toEqual({
+      asked: undefined,
+      trusted: 1,
+    });
+  });
+  it("asks again when it is not what was shown", async () => {
+    expect(await check({ no: [asks("a", "b")] }, ["a"])).toEqual({
+      asked: ["a", "b"],
+      trusted: 0,
+    });
+  });
+  it("asks about all of it when the image brings up more", async () => {
+    expect(
+      await check(
+        { no: [asks("a"), asks("a", "image")], yes: [asks("image")] },
+        ["a"],
+      ),
+    ).toEqual({ asked: ["a", "image"], trusted: 1 });
+  });
+  it("passes on a refusal", async () => {
+    const refusal = new ConnectError("outside", Code.InvalidArgument);
+    await expect(check({ no: [refusal] })).rejects.toBe(refusal);
+  });
+  it("leaves it to the start of an older manager", async () => {
+    const older = new ConnectError("unknown method", Code.Unimplemented);
+    expect(await check({ no: [older] })).toEqual({
+      asked: undefined,
+      trusted: 0,
+    });
   });
 });

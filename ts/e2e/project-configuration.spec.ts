@@ -16,7 +16,7 @@ test("a project shows the configuration in effect and changes it", async ({
   const calls: { method: string; config?: string; trustConfig?: boolean }[] =
     [];
   page.on("request", (request) => {
-    const method = /cxz\.ProjectService\/(Start|Stop|Remove)$/.exec(
+    const method = /cxz\.ProjectService\/(Check|Start|Stop|Remove)$/.exec(
       new URL(request.url()).pathname,
     )?.[1];
     if (!method) return;
@@ -66,17 +66,35 @@ test("a project shows the configuration in effect and changes it", async ({
     exact: true,
   });
   await expect(trust.getByRole("listitem")).toHaveText([
-    `configuration "/host/workspace/${config}":  - "/privileged": privileged container requested`,
-    `configuration "/host/workspace/${config}":  - "/mounts/0": bind mount of "/etc", outside the workspace`,
+    `Privilegesconfiguration "/host/workspace/${config}":  - "/privileged": privileged container requested`,
+    `Host pathconfiguration "/host/workspace/${config}":  - "/mounts/0": bind mount of "/etc", outside the workspace`,
   ]);
+  // Nothing is lost by being asked, or by saying no.
+  await expect(trust).toContainText("Lost: running work");
+  await trust.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(trust).toHaveCount(0);
+  await expect(information).not.toContainText(config);
+  expect(calls).toEqual([{ method: "Check", config, trustConfig: undefined }]);
+
+  await information
+    .getByRole("button", { name: "Change configuration", exact: true })
+    .click();
+  await form
+    .getByRole("textbox", { name: "Devcontainer configuration", exact: true })
+    .fill(config);
+  await form
+    .getByRole("button", { name: "Recreate container", exact: true })
+    .click();
   await trust
     .getByRole("button", { name: "Trust and start", exact: true })
     .click();
   await expect(trust).toHaveCount(0);
   await expect(information).toContainText(config);
-  expect(calls).toEqual([
+  expect(calls.slice(1)).toEqual([
+    { method: "Check", config, trustConfig: undefined },
+    { method: "Check", config, trustConfig: undefined },
+    { method: "Check", config, trustConfig: true },
     { method: "Remove", config: undefined, trustConfig: undefined },
-    { method: "Start", config, trustConfig: undefined },
     { method: "Start", config, trustConfig: true },
   ]);
 });
@@ -88,6 +106,10 @@ test("a configuration that leads out of the workspace is not shown and is refuse
   await page.request.post("/auth/login", {
     headers: { Origin: new URL(baseURL!).origin },
     data: { token: "a".repeat(32) },
+  });
+  let removals = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/cxz.ProjectService/Remove")) removals++;
   });
   const note =
     'Not shown: "/host/workspace/.devcontainer/devcontainer.json" is outside the project\'s workspace /host/workspace. This devcontainer is image or Dockerfile based, so there are no Compose files to merge.';
@@ -143,12 +165,14 @@ test("a configuration that leads out of the workspace is not shown and is refuse
   await expect(form.getByRole("alert")).toHaveText(
     '"/host/other/devcontainer.json" is outside the project\'s workspace /host/workspace',
   );
-  await expect(form).toContainText("The previous container has been removed.");
+  await expect(form).toContainText("Lost: running work");
+  expect(removals).toBe(0);
   // Another file can be chosen where this one was refused.
   await path.fill(".devcontainer/devcontainer.json");
   await form
-    .getByRole("button", { name: "Start with this file", exact: true })
+    .getByRole("button", { name: "Recreate container", exact: true })
     .click();
   await expect(form).toHaveCount(0);
   await expect(information).toContainText(".devcontainer/devcontainer.json");
+  expect(removals).toBe(1);
 });

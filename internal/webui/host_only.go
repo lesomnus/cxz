@@ -57,11 +57,11 @@ const (
 // served ends in one.
 func refuseHostOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, token := tokenSession(r); token && strings.HasSuffix(r.URL.Path, resource.ProjectService_Start_FullMethodName) && !startsUntrusted(r) {
+		if _, token := tokenSession(r); token && raisesTrust(r.URL.Path) && !startsUntrusted(r) {
 			refuseCall(w, r, noTrust)
 			return
 		}
-		method, says := hostOnlyCall(r.URL.Path)
+		method, says := pathEnds(r.URL.Path, hostOnly)
 		if method == "" {
 			next.ServeHTTP(w, r)
 			return
@@ -74,13 +74,18 @@ func refuseHostOnly(next http.Handler) http.Handler {
 	})
 }
 
-func hostOnlyCall(path string) (method, says string) {
-	for method, says := range hostOnly {
-		if strings.HasSuffix(path, method) {
-			return method, says
+func pathEnds(path string, in map[string]string) (end, says string) {
+	for end, says := range in {
+		if strings.HasSuffix(path, end) {
+			return end, says
 		}
 	}
 	return "", ""
+}
+
+// raisesTrust reports the calls that can say yes to a configuration.
+func raisesTrust(path string) bool {
+	return strings.HasSuffix(path, resource.ProjectService_Start_FullMethodName) || strings.HasSuffix(path, resource.ProjectService_Check_FullMethodName)
 }
 
 // startsAsSaved reports a request to start the engine that says nothing else.

@@ -24,7 +24,7 @@ import {
   startContainer,
   stopContainer,
 } from "./project-container";
-import { TrustFindings } from "./trust-findings";
+import { TrustQuestion } from "./trust-findings";
 import styles from "./project-actions.module.css";
 import actionStyles from "#src/shared/components/resource-action.module.css";
 import {
@@ -425,21 +425,13 @@ export function ProjectActions({
           <p>
             <strong>{trust.map((v) => label(v.project)).join(", ")}</strong>
           </p>
-          <p>
-            {t(
-              "This project's devcontainer configuration asks for access beyond its container. Start it only if you trust this configuration.",
-            )}
-          </p>
-          <TrustFindings
+          <TrustQuestion
             groups={trust.map((v) => ({
               id: projectId(v.project),
               label: trust.length > 1 ? label(v.project) : undefined,
               findings: v.findings,
             }))}
           />
-          <p className="muted">
-            {t("You will be asked again if the configuration changes.")}
-          </p>
           {visibleTrustFailures.length > 1 && (
             <ul className={styles.failures}>
               {visibleTrustFailures.map((f) => (
