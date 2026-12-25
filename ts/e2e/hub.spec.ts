@@ -414,10 +414,13 @@ test("somebody without nodes adds one, and it opens once it attaches", async ({
   expect(hub.nodes).toHaveLength(0);
   await name.fill("box");
   await dialog.getByRole("button", { name: "Add node" }).click();
-  await expect(dialog.locator("code")).toHaveText([
+  await expect(dialog.locator("li code")).toHaveText([
     `cxz web join --token ${"1".repeat(64)} https://127.0.0.1:18081`,
     "cxz web up",
   ]);
+  await expect(dialog).toContainText(
+    "comes from a private CA, the machine does not know it. Put this before the hub's address in the first command: --hub-ca-file CA.pem",
+  );
   await expect(dialog).toContainText("shown once");
   await expect(dialog.getByRole("button", { name: "Copy" })).toHaveCount(2);
   // The only place the token is told does not go away by accident.

@@ -18,6 +18,10 @@ const JoinPath = Path + "/join"
 // ErrJoinRefused is a join token the hub does not take. It does not say why.
 var ErrJoinRefused = errors.New("the join token is invalid, expired or already used")
 
+// ErrHubUntrusted is a hub whose certificate comes from a CA that what verifies
+// it does not have. A proxy on the way that is not trusted is not this.
+var ErrHubUntrusted = errors.New("the hub's certificate is from a CA that is not trusted here")
+
 // Joined is what a hub answers a join token with: which node this gateway now
 // is there, and the credential it attaches with.
 type Joined struct {

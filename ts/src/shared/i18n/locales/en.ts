@@ -1335,5 +1335,7 @@ export const messages = {
     "Your session has ended. Sign in to go on where you were. Message drafts in this tab are kept.",
   "If the hub refuses you, its administrator no longer admits this account.":
     "If the hub refuses you, its administrator no longer admits this account.",
+  "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
+    "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:",
 } as const;
 export type Message = keyof typeof messages;

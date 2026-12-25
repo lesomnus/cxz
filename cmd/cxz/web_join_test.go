@@ -3,8 +3,11 @@
 package main
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"io"
+	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -205,5 +208,39 @@ func TestWebJoinRefusals(t *testing.T) {
 	// None of those used the token up.
 	if result := xlitest.Run(t, newRoot(t.TempDir()), "web", "join", "--print", "--token", good, f.origin); result.Err != nil {
 		t.Fatal(result.Err)
+	}
+}
+
+// The hub's own page cannot tell that a machine does not know its CA, so what
+// the machine says has to lead to the flag.
+func TestWebJoinNamesTheFlagForAPrivateCA(t *testing.T) {
+	asked := 0
+	hub := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked++
+		io.WriteString(w, `{"id":"1","name":"box","token":"credential-0123456789abcdef01234567"}`)
+	}))
+	hub.Config.ErrorLog = log.New(io.Discard, "", 0)
+	dir := t.TempDir()
+	ca, other := filepath.Join(dir, "ca.pem"), filepath.Join(dir, "other.pem")
+	loopback := net.ParseIP("127.0.0.1")
+	hub.TLS = &tls.Config{Certificates: []tls.Certificate{writeCertificate(t, ca, "hub.test", loopback)}}
+	writeCertificate(t, other, "hub.test", loopback)
+	hub.StartTLS()
+	defer hub.Close()
+	join := func(flags ...string) error {
+		args := append([]string{"web", "join", "--print", "--token", "once"}, flags...)
+		return xlitest.Run(t, newRoot(t.TempDir()), append(args, hub.URL)...).Err
+	}
+	if err := join(); err == nil || !strings.Contains(err.Error(), "with --hub-ca-file FILE") {
+		t.Fatal(err)
+	}
+	if err := join("--hub-ca-file", other); err == nil || !strings.Contains(err.Error(), "not the one in --hub-ca-file "+other) {
+		t.Fatal(err)
+	}
+	if asked != 0 {
+		t.Fatal("an unverified hub was given the token")
+	}
+	if err := join("--hub-ca-file", ca); err != nil {
+		t.Fatal(err)
 	}
 }

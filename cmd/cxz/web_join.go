@@ -76,6 +76,12 @@ func webJoin(ctx context.Context, c *xli.Command) error {
 	if errors.Is(err, attach.ErrJoinRefused) {
 		return fmt.Errorf("%w; ask %s for another", err, origin)
 	}
+	if errors.Is(err, attach.ErrHubUntrusted) {
+		if caFile != "" {
+			return fmt.Errorf("%w; it is not the one in --hub-ca-file %s", err, caFile)
+		}
+		return fmt.Errorf("%w; for a private CA, give its certificate with --hub-ca-file FILE. The join token was not used", err)
+	}
 	if err != nil {
 		return err
 	}
