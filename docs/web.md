@@ -385,7 +385,7 @@ the Docker engine host at the same absolute paths — a normal host-local Docker
 install satisfies this; remote engines need the files explicitly shared.
 
 ```sh
-cxz web status           # container, origin, token, image skew
+cxz web status           # container, origin, token, image skew, hub attachment
 cxz web down             # remove the container; configuration and token stay
 ```
 
@@ -394,6 +394,13 @@ cxz web down             # remove the container; configuration and token stay
 version switch that could not refresh it, the gateway serves the previous
 version's UI against this version's Manager, which is the one skew a browser
 cannot show you.
+
+Its `hub` line says how a gateway that [dials a hub](#attaching-your-own-machine-to-a-hub)
+stands with it: `attached` or `retrying`, since when, and the last error while it
+retries. `not configured` is a gateway without a hub, and `unknown` one started
+before it kept this; `cxz web up` replaces it. JSON output has the same under
+`hub`. The gateway keeps this in memory of its own (a 64 KiB tmpfs), and its log
+has a line each time it is attached or detached.
 
 ## Configuration and lifecycle
 

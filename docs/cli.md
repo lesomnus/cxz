@@ -374,7 +374,7 @@ notice.
 ```sh
 cxz web up                          # create or reconfigure the background gateway
 cxz web down                        # remove the container; configuration and token stay
-cxz web status [--format table|json]
+cxz web status [--format table|json]    # also how it stands with its hub
 cxz web serve                       # foreground, for developing cxz itself
 cxz web join [--token T | --token-file F] [--hub-ca-file F] [--print] HUB_ORIGIN
 ```

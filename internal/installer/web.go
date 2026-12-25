@@ -154,6 +154,11 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	if cfg.Certificate != "" {
 		mounts = append(mounts, [2]string{cfg.Certificate, "certificate.pem"}, [2]string{cfg.Key, "key.pem"})
 	}
+	// The one place the container can write: memory, holding how it stands with
+	// the hub, for WebStatus to read. As a variable, an older image ignores it.
+	if cfg.Hub != nil {
+		args = append(args, "--tmpfs", webui.AttachStateDir+":rw,noexec,nosuid,nodev,size=64k,mode=0700", "-e", webui.AttachStateEnv+"="+webui.AttachStatePath)
+	}
 	for _, pair := range mounts {
 		args = append(args, "--mount", "type=bind,source="+pair[0]+",target=/web/"+pair[1]+",readonly")
 	}
@@ -333,6 +338,8 @@ type WebState struct {
 	Image             string `json:"image,omitempty"`
 	ManagerImage      string `json:"manager_image,omitempty"`
 	NeedsRefresh      bool   `json:"needs_refresh"`
+	// Hub is what the running gateway says of the hub it attaches to.
+	Hub webui.AttachState `json:"hub"`
 }
 
 // WebStatus reports rather than fails: a host with no Manager, no configuration
@@ -340,7 +347,10 @@ type WebState struct {
 // question that cannot be answered -- a broken Docker, an unowned container of
 // the same name -- is returned as one.
 func WebStatus(ctx context.Context, root string, cfg webconfig.Config, configPath string) (WebState, error) {
-	s := WebState{ConfigPath: configPath, Origin: cfg.Origin, Listen: cfg.Listen, TLS: cfg.Certificate != "", TokenFile: cfg.TokenFile, State: "not installed"}
+	s := WebState{ConfigPath: configPath, Origin: cfg.Origin, Listen: cfg.Listen, TLS: cfg.Certificate != "", TokenFile: cfg.TokenFile, State: "not installed", Hub: webui.AttachState{State: "not configured"}}
+	if cfg.Hub != nil {
+		s.Hub = webui.AttachState{Hub: cfg.Hub.Origin, State: "gateway is not running"}
+	}
 	if cfg.TokenFile != "" {
 		_, err := os.Stat(cfg.TokenFile)
 		s.TokenPresent = err == nil
@@ -375,7 +385,24 @@ func WebStatus(ctx context.Context, root string, cfg webconfig.Config, configPat
 	// A gateway left behind by a version switch serves last version's UI against
 	// this version's Manager, which is the one skew a reader cannot see.
 	s.NeedsRefresh = c.State.Running && c.Config.Image != v.Image
+	if cfg.Hub != nil && c.State.Running {
+		s.Hub = attachState(ctx, c.ID, cfg.Hub.Origin)
+	}
 	return s, nil
+}
+
+// attachState asks the gateway, not the configuration: that one names a hub says
+// nothing about whether the hub took the gateway, or whether the gateway running
+// was started with it.
+func attachState(ctx context.Context, container, origin string) webui.AttachState {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	var s webui.AttachState
+	b, err := dockerx.Run(ctx, "exec", container, "cat", webui.AttachStatePath)
+	if err != nil || json.Unmarshal(b, &s) != nil || s.State == "" {
+		return webui.AttachState{Hub: origin, State: "unknown", LastError: "the running gateway does not report it; run cxz web up"}
+	}
+	return s
 }
 
 func readLeaf(path string) (*x509.Certificate, error) {
