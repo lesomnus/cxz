@@ -505,8 +505,8 @@ counts until it ends. A terminal counts while something runs in it, or if it was
 used in the last five minutes; one that is only left open does not. A process
 that detached from its terminal, such as a server started with `nohup`, does
 not count either: set `never` for a project that should serve. `idle_stop`
-counts from there, so a project sleeps about five minutes later than the setting
-says, and the time starts over when the manager restarts.
+counts from there, so a project with a session running sleeps about five minutes
+later than the setting says. The time starts over when the manager restarts.
 
 **What wakes it:** sending a message or a file, resuming or creating
 a session, opening a terminal, `cxz project exec`, `shell` and `start`. Reading
