@@ -23,3 +23,10 @@ func Unreachable(err error) bool {
 func Disconnected(err error) bool {
 	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
 }
+
+// Unanswered reports an error from Call that means the time to answer ran out.
+// Whether the supervisor did what it was asked is not known.
+func Unanswered(err error) bool {
+	var timeout interface{ Timeout() bool }
+	return errors.As(err, &timeout) && timeout.Timeout()
+}
