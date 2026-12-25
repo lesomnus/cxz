@@ -864,6 +864,8 @@ sign in. Without an `identity` block a gateway has one installation-owner
 capability, not multi-user accounts or per-project ACLs.
 The browser token therefore authorizes conversation reads and available actions
 across the connected Manager's projects. Do not distribute it to untrusted users.
+It cannot change the Docker engine's settings or the default devcontainer, which
+[are the host's](security.md#what-a-browser-or-an-access-token-cannot-set).
 
 With an [`identity`](#several-people-on-one-gateway) a session belongs to a user:
 

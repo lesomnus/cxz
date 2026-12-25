@@ -32,6 +32,29 @@ history before repeating a task.
 - A capability is a secret proving access to a specific project or account. Public
   IDs and aliases are not capabilities.
 
+### What a browser or an access token cannot set
+
+Some settings decide what runs with the privileges of the installation's host.
+The shared Docker engine is a privileged container, so whoever chooses its image
+or its mounts is root there, and the default devcontainer sets the mounts and
+privileges of every project that has none of its own. A web gateway refuses to
+pass these on, from a browser's session and from an access token alike:
+
+| Call | Through a gateway |
+|---|---|
+| `InstallationService/SaveEngine` | refused |
+| `InstallationService/StartEngine` | only without a spec, which starts the engine as its host has saved it |
+| `InstallationService/SaveDevcontainer` | refused |
+
+A hub refuses them as well as the node's own gateway, so a node with an older cxz
+is covered once its hub is updated. The answer says what to run on the host:
+`cxz edit`, then `cxz docker up`. The Manager itself still takes them from `cxz`
+on its host, and over `ssh://`, `mtls://` and `tcp://`, whose clients are the
+installation's owner.
+
+This is no sandbox either. A session or a token can still tell an agent what to
+do, and start a project whose own devcontainer asks for the host.
+
 ### Reaching the manager from another machine
 
 Three links, and what each one proves:
@@ -90,7 +113,9 @@ that people sign in to with an OpenID Connect provider:
   the node's place, not reach the node or anything else on the hub.
 - **An access token is its owner, for programs.** Whoever holds one can do, on
   every node of that person, all that the person can in the browser except open a
-  terminal, an editor or an agent login. That is not a sandbox: they can read
+  terminal, an editor or an agent login. Neither can set
+  [what decides over the host](#what-a-browser-or-an-access-token-cannot-set).
+  That is not a sandbox: they can read
   every conversation and tell an agent what to do, and an agent runs commands. An
   administrator's token reaches the hub's own installation and configured
   connections too. It cannot sign in, make or revoke tokens, or add, rename or

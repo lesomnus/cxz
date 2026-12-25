@@ -246,7 +246,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		}
 		mux.ServeHTTP(w, r)
 	})
-	wrapped := auth.wrap(handler)
+	wrapped := auth.wrap(refuseHostOnly(handler))
 	served := scopeConnection(c.catalog(), wrapped)
 	if auth.members != nil {
 		served = auth.byAccessToken(auth.scopeMember(served, wrapped))
