@@ -3,7 +3,9 @@ package attach
 import (
 	"errors"
 	"io"
+	"net"
 	"os"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -56,4 +58,51 @@ func TestAStreamsReadDeadlineLosesNothing(t *testing.T) {
 		read("", io.EOF)
 		read("", io.EOF)
 	})
+}
+
+// Closing a connection whose peer stopped reading ends the write that waits for
+// it, rather than waiting too. Once Close is settled nothing touches the writer.
+func TestCloseEndsAStalledWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		pr, pw := io.Pipe()
+		defer pr.Close()
+		aborted := false
+		in, _ := io.Pipe()
+		c := newStreamConn(in, pw, nil, in.Close)
+		c.abort = func() error { aborted = true; return pw.Close() }
+		wrote := make(chan error, 1)
+		go func() {
+			_, err := c.Write([]byte("nobody reads this"))
+			wrote <- err
+		}()
+		synctest.Wait()
+		start := time.Now()
+		if err := c.Close(); err != nil {
+			t.Fatal(err)
+		}
+		c.settle()
+		if !aborted || time.Since(start) != 0 {
+			t.Fatal("waited", aborted, time.Since(start))
+		}
+		if err := <-wrote; err == nil {
+			t.Fatal("a write nobody read succeeded")
+		}
+		if _, err := c.Write([]byte("late")); !errors.Is(err, net.ErrClosed) {
+			t.Fatal("wrote after close", err)
+		}
+	})
+}
+
+// With no write under way there is nothing to abort, and the stream ends in
+// order.
+func TestCloseDoesNotAbortAnIdleStream(t *testing.T) {
+	c := newStreamConn(strings.NewReader(""), io.Discard, nil, nil)
+	c.abort = func() error { t.Error("aborted"); return nil }
+	if _, err := c.Write([]byte("all of it")); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(c.Close(), c.Close()); err != nil {
+		t.Fatal(err)
+	}
+	c.settle()
 }

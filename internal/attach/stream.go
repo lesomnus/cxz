@@ -16,10 +16,13 @@ type streamConn struct {
 	w     io.Writer
 	flush func() error
 	stop  func() error
+	// abort makes a Write that is under way return, where stop does not. It
+	// may cost what that Write had left to say.
+	abort func() error
 
-	mu     sync.Mutex
-	closed bool
-	done   chan struct{}
+	writing sync.Mutex // held through each write
+	closing sync.Mutex // held while Close decides
+	done    chan struct{}
 
 	in inbound
 }
@@ -83,11 +86,12 @@ func (c *streamConn) fill() {
 }
 
 // Write is refused once closed: on the gateway side the writer is a handler's
-// ResponseWriter, which must not be touched after the handler returns.
+// ResponseWriter, which must not be touched after the handler returns. See
+// settle.
 func (c *streamConn) Write(p []byte) (int, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed {
+	c.writing.Lock()
+	defer c.writing.Unlock()
+	if c.closed() {
 		return 0, net.ErrClosed
 	}
 	n, err := c.w.Write(p)
@@ -97,19 +101,50 @@ func (c *streamConn) Write(p []byte) (int, error) {
 	return n, err
 }
 
+func (c *streamConn) closed() bool {
+	select {
+	case <-c.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// Close does not wait for a Write under way, which ends only when the peer
+// reads and may never: it makes that Write fail, as closing a socket does.
 func (c *streamConn) Close() error {
-	c.mu.Lock()
-	if c.closed {
-		c.mu.Unlock()
+	if !c.close() {
 		return nil
 	}
-	c.closed = true
-	close(c.done)
-	c.mu.Unlock()
 	if c.stop != nil {
 		return c.stop()
 	}
 	return nil
+}
+
+func (c *streamConn) close() bool {
+	c.closing.Lock()
+	defer c.closing.Unlock()
+	if c.closed() {
+		return false
+	}
+	close(c.done)
+	// A Write that takes the lock from here on sees that it is closed.
+	if c.writing.TryLock() {
+		c.writing.Unlock()
+	} else if c.abort != nil {
+		_ = c.abort()
+	}
+	return true
+}
+
+// settle waits, after Close, until neither a Write nor Close touches the writer
+// any more.
+func (c *streamConn) settle() {
+	c.closing.Lock()
+	c.closing.Unlock()
+	c.writing.Lock()
+	c.writing.Unlock()
 }
 
 func (c *streamConn) LocalAddr() net.Addr  { return addr{} }
@@ -140,8 +175,8 @@ func (c *streamConn) SetReadDeadline(t time.Time) error {
 
 func (c *streamConn) SetDeadline(t time.Time) error { return c.SetReadDeadline(t) }
 
-// SetWriteDeadline does nothing: a write is bounded by the connection under
-// the stream, which pings.
+// SetWriteDeadline does nothing. Nothing here asks for one: a stalled write ends
+// when the connection is closed, or the one under the stream dies.
 func (c *streamConn) SetWriteDeadline(time.Time) error { return nil }
 
 type addr struct{}

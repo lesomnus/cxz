@@ -554,6 +554,11 @@ func (a *browserAuth) identity() string {
 }
 
 func Serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Handler) error {
+	return serve(ctx, c, conn, assets, rpc, func() (net.Listener, error) { return net.Listen("tcp", c.Listen) })
+}
+
+// serve is Serve on the listener listen opens, once the handler is ready.
+func serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Handler, listen func() (net.Listener, error)) error {
 	h, closeHandler, err := Handler(c, conn, assets, rpc)
 	if err != nil {
 		return err
@@ -575,7 +580,12 @@ func Serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets 
 			}
 		}()
 	}
-	s := &http.Server{Addr: c.Listen, Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
+	l, err := listen()
+	if err != nil {
+		return err
+	}
+	defer l.Close()
+	s := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
 	done := make(chan struct{})
 	defer close(done)
 	go func() {
@@ -586,9 +596,9 @@ func Serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets 
 		}
 	}()
 	if c.plaintext() {
-		err = s.ListenAndServe()
+		err = s.Serve(l)
 	} else {
-		err = s.ListenAndServeTLS(c.Certificate, c.Key)
+		err = s.ServeTLS(l, c.Certificate, c.Key)
 	}
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil

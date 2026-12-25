@@ -381,3 +381,83 @@ func TestTheGatewayCanSpeakFirstOnAWebSocket(t *testing.T) {
 		t.Fatalf("got %q, %v", data, err)
 	}
 }
+
+// A browser that stops reading its WebSocket fills the stream under it, and the
+// gateway's write waits. Closing the WebSocket does not, and lets the handler
+// the stream belongs to return.
+func TestAGatewayClosesAWebSocketNobodyReads(t *testing.T) {
+	gateway, hub := net.Pipe()
+	stalled, closed, returned := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	served := Server(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		var written atomic.Int64
+		failed := make(chan struct{})
+		go func() {
+			defer close(failed)
+			for c.Write(context.Background(), websocket.MessageBinary, make([]byte, 64<<10)) == nil {
+				written.Add(1)
+			}
+		}()
+		// It has stalled once a while goes by without a message getting through.
+		for last := int64(-1); last != written.Load(); time.Sleep(200 * time.Millisecond) {
+			last = written.Load()
+		}
+		close(stalled)
+		c.CloseNow()
+		<-failed
+		close(closed)
+	}))
+	inner := served.Handler
+	served.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(returned)
+		inner.ServeHTTP(w, r)
+	})
+	listener := listen(func(ctx context.Context) (net.Conn, error) {
+		if gateway == nil {
+			<-ctx.Done()
+			return nil, ctx.Err()
+		}
+		c := gateway
+		gateway = nil
+		return c, nil
+	}, nil)
+	defer listener.Close()
+	defer served.Close()
+	go func() { _ = served.Serve(listener) }()
+	slot := &Slot{}
+	defer slot.Close()
+	if err := slot.Attach(hub); err != nil {
+		t.Fatal(err)
+	}
+
+	r, _ := http.NewRequest(http.MethodGet, "http://gateway/ws", nil)
+	for k, v := range map[string]string{"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="} {
+		r.Header.Set(k, v)
+	}
+	res, err := slot.RoundTrip(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatal(res.Status)
+	}
+	for _, step := range []struct {
+		name string
+		done chan struct{}
+	}{{"stall", stalled}, {"close", closed}, {"return", returned}} {
+		select {
+		case <-step.done:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("the handler did not %s", step.name)
+		}
+	}
+	// Only that stream ended.
+	if !slot.Attached() {
+		t.Fatal("the attachment was lost with it")
+	}
+}
