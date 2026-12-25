@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/server"
 	"github.com/lesomnus/cxz/internal/sessionstore"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -28,12 +29,7 @@ func TestLifecycle(t *testing.T) {
 	// The daemon inherits this environment. Running inside a cxz session would
 	// otherwise start it as a project runtime and look for a runtime.json.
 	t.Setenv("CXZ_PROJECT_ID", "")
-	// Short paths are intentional: Linux Unix sockets have a 108-byte path limit.
-	root, e := os.MkdirTemp("", "cxz-it-")
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer os.RemoveAll(root)
+	root := ownedRoot(t, "cxz-it-")
 	repo, e := filepath.Abs("../..")
 	if e != nil {
 		t.Fatal(e)
@@ -55,8 +51,8 @@ func TestLifecycle(t *testing.T) {
 	state := filepath.Join(root, "state")
 	work := filepath.Join(root, "work")
 	os.Mkdir(work, 0700)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
+	// Every wait below has its own limit; this one is for the whole.
+	ctx := testwait.ContextFor(t, 9*time.Minute)
 	conn, e := server.Dial(state)
 	if e != nil {
 		t.Fatal(e)
@@ -64,6 +60,7 @@ func TestLifecycle(t *testing.T) {
 	defer conn.Close()
 	client := resourceclient.New(conn)
 	var daemon *exec.Cmd
+	var reap func()
 	var log *os.File
 	start := func() {
 		var e error
@@ -77,23 +74,31 @@ func TestLifecycle(t *testing.T) {
 		if e = daemon.Start(); e != nil {
 			t.Fatal(e)
 		}
-		deadline := time.Now().Add(10 * time.Second)
-		for time.Now().Before(deadline) {
-			c, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
-			_, e = client.List(c, &api.Empty{})
-			cancel()
-			if e == nil {
-				return
+		exited := make(chan error, 1)
+		go func(d *exec.Cmd) { exited <- d.Wait() }(daemon)
+		reap = func() { daemon.Process.Kill(); <-exited }
+		// Up when it answers, and not coming up once it has exited. It opens its
+		// databases and syncs a copy of itself first.
+		ended := false
+		if testwait.Until(t, func() bool {
+			select {
+			case err := <-exited:
+				exited <- err
+				ended = true
+				return true
+			default:
 			}
-			time.Sleep(50 * time.Millisecond)
+			_, e = client.List(ctx, &api.Empty{})
+			return e == nil
+		}) && !ended {
+			return
 		}
 		b, _ := os.ReadFile(filepath.Join(root, "daemon.log"))
-		t.Fatalf("daemon failed: %v %s", e, b)
+		t.Fatalf("daemon failed: exited=%v %v %s", ended, e, b)
 	}
 	killDaemon := func() {
 		if daemon != nil {
-			daemon.Process.Kill()
-			daemon.Wait()
+			reap()
 			daemon = nil
 			log.Close()
 		}
@@ -136,6 +141,11 @@ func TestLifecycle(t *testing.T) {
 		if err != nil || string(data) != want {
 			t.Fatalf("mapped instructions missing or stale for %s: %v", key, err)
 		}
+		// Claude does not read that file itself; this is the one it is given.
+		data, err = os.ReadFile(filepath.Join(accounts.Dir(accounts.SessionRoot(state, key), "test-claude"), "delivery", "instructions.md"))
+		if err != nil || !strings.Contains(string(data), strings.TrimSpace(want)) {
+			t.Fatalf("mapped instructions not handed to the agent for %s: %v %s", key, err, data)
+		}
 	}
 	if e = client.EnsureAccount(ctx, "test-claude", "claude"); e != nil {
 		t.Fatal(e)
@@ -154,8 +164,8 @@ func TestLifecycle(t *testing.T) {
 		}
 	}
 	beforeLogin, err := client.List(ctx, &api.Empty{})
-	if err != nil || len(beforeLogin.Sessions) != 1 || beforeLogin.Sessions[0].State != "failed" || beforeLogin.Sessions[0].RunId != "" {
-		t.Fatal("failed start did not retain its session", beforeLogin, err)
+	if err != nil || len(beforeLogin.Sessions) != 1 || beforeLogin.Sessions[0].State != "created" || beforeLogin.Sessions[0].RunId != "" {
+		t.Fatal("a start refused for its login did not leave the session not started", beforeLogin, err)
 	}
 	if _, err := os.Stat(core.Dir(state, beforeLogin.Sessions[0].Id)); !os.IsNotExist(err) {
 		t.Fatal("runtime manifest created before login", err)
@@ -291,16 +301,11 @@ func TestLifecycle(t *testing.T) {
 	}
 	await := func(state string) *api.Session {
 		t.Helper()
-		deadline := time.Now().Add(8 * time.Second)
-		for time.Now().Before(deadline) {
-			v := get()
-			if v.State == state {
-				return v
-			}
-			time.Sleep(30 * time.Millisecond)
+		var v *api.Session
+		if !testwait.Until(t, func() bool { v = get(); return v.State == state }) {
+			t.Fatalf("expected %s got %s", state, v.State)
 		}
-		t.Fatalf("expected %s got %s", state, get().State)
-		return nil
+		return v
 	}
 	// The state get reports comes from the resource projection, which trails the
 	// supervisor and is not a progress clock either: sessionStatus deliberately
@@ -313,23 +318,23 @@ func TestLifecycle(t *testing.T) {
 	// neither answer can duplicate a prompt.
 	send := func(text string) *api.Input {
 		t.Helper()
-		deadline := time.Now().Add(8 * time.Second)
-		for {
+		var r *api.Input
+		var v *api.Receipt
+		var e error
+		testwait.Until(t, func() bool {
 			s = get()
-			r := &api.Input{SessionId: id, RunId: s.RunId, ClientId: core.ID(), Text: text}
-			v, e := client.Send(ctx, r)
-			if e == nil && (v.GetStatus() == "accepted" || v.GetStatus() == "queued") {
-				return r
-			}
-			if e == nil || !strings.Contains(e.Error(), "already waiting") || time.Now().After(deadline) {
-				t.Fatalf("send: %v %v", v, e)
-			}
-			time.Sleep(30 * time.Millisecond)
+			r = &api.Input{SessionId: id, RunId: s.RunId, ClientId: core.ID(), Text: text}
+			v, e = client.Send(ctx, r)
+			return e == nil || !strings.Contains(e.Error(), "already waiting")
+		})
+		if e != nil || (v.GetStatus() != "accepted" && v.GetStatus() != "queued") {
+			t.Fatalf("send: %v %v", v, e)
 		}
+		return r
 	}
 	readUntil := func(after uint64, predicate func(*api.Event) bool) []*api.Event {
 		t.Helper()
-		c, cancel := context.WithTimeout(ctx, 8*time.Second)
+		c, cancel := context.WithTimeout(ctx, 3*time.Minute)
 		defer cancel()
 		stream, e := client.Watch(c, &api.WatchRequest{SessionId: id, AfterSeq: after})
 		if e != nil {
@@ -414,7 +419,7 @@ func TestLifecycle(t *testing.T) {
 		if _, err := client.Send(ctx, &api.Input{SessionId: child.Id, RunId: child.RunId, ClientId: "child-input", Text: "fork-context"}); err != nil {
 			t.Fatal(err)
 		}
-		streamCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+		streamCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 		defer cancel()
 		stream, err := client.Watch(streamCtx, &api.WatchRequest{SessionId: child.Id, AfterSeq: child.LastSeq})
 		if err != nil {
@@ -438,15 +443,14 @@ func TestLifecycle(t *testing.T) {
 		// (internal/supervisor/supervisor.go:568 emits vendor, then the
 		// message's own events), so it is on its way; asking for it in the
 		// same instant is asking a projection to be synchronous. See cxz#212.
-		for deadline := time.Now().Add(10 * time.Second); ; {
-			child, err = client.Get(ctx, &api.SessionRef{Id: child.Id})
-			if err == nil && child.VendorId != "" && child.VendorId != source.VendorId {
-				break
+		if !testwait.Until(t, func() bool {
+			var got *api.Session
+			if got, err = client.Get(ctx, &api.SessionRef{Id: child.Id}); err == nil {
+				child = got
 			}
-			if time.Now().After(deadline) {
-				t.Fatal("child reused provider identity", child, err)
-			}
-			time.Sleep(50 * time.Millisecond)
+			return err == nil && child.VendorId != "" && child.VendorId != source.VendorId
+		}) {
+			t.Fatal("child reused provider identity", child, err)
 		}
 		parent, err := client.History(ctx, &api.WatchRequest{SessionId: source.Id, Limit: 1000})
 		if err != nil {
@@ -487,7 +491,7 @@ func TestLifecycle(t *testing.T) {
 		// be from before it, and a watch from there would answer with it again.
 		ask := func(session *api.Session, after uint64, text string) (string, uint64) {
 			t.Helper()
-			streamCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+			streamCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 			defer cancel()
 			stream, err := client.Watch(streamCtx, &api.WatchRequest{SessionId: session.Id, AfterSeq: after})
 			if err != nil {
@@ -652,7 +656,8 @@ func TestLifecycle(t *testing.T) {
 	// it. The slot belongs to the session, not to a frontend, so it comes back
 	// over the resource API and any client sees the same one waiting.
 	beforeQueue := get().LastSeq
-	send("slow")
+	release := filepath.Join(work, "release")
+	send("hold") // until release is there, so the turn outlasts what is asked of it
 	s = await("working")
 	queued := &api.Input{SessionId: id, RunId: s.RunId, ClientId: core.ID(), Text: "sent mid turn"}
 	if v, e := client.Send(ctx, queued); e != nil || v.GetStatus() != "queued" {
@@ -660,19 +665,17 @@ func TestLifecycle(t *testing.T) {
 	}
 	awaitQueued := func(want string) {
 		t.Helper()
-		deadline := time.Now().Add(8 * time.Second)
-		for time.Now().Before(deadline) {
-			if get().Queued == want {
-				return
-			}
-			time.Sleep(30 * time.Millisecond)
+		if !testwait.Until(t, func() bool { return get().Queued == want }) {
+			t.Fatalf("the waiting message is %q, want %q", get().Queued, want)
 		}
-		t.Fatalf("the waiting message is %q, want %q", get().Queued, want)
 	}
 	awaitQueued("sent mid turn")
 	// One slot, so the second message is refused rather than silently dropped.
 	if _, e = client.Send(ctx, &api.Input{SessionId: id, RunId: s.RunId, ClientId: core.ID(), Text: "and another"}); e == nil {
 		t.Fatal("a second message was accepted into a full slot")
+	}
+	if err := os.WriteFile(release, nil, 0600); err != nil {
+		t.Fatal(err)
 	}
 	readUntil(beforeQueue, func(v *api.Event) bool { return v.Kind == "input" && v.Text == "sent mid turn" })
 	await("idle")
@@ -776,15 +779,11 @@ func TestLifecycle(t *testing.T) {
 	if _, err := client.Send(ctx, &api.Input{SessionId: second.Id, RunId: second.RunId, ClientId: core.ID(), Text: "approval isolated"}); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
 	var other *api.Session
-	for time.Now().Before(deadline) {
+	testwait.Until(t, func() bool {
 		other, _ = client.Get(ctx, &api.SessionRef{Id: second.Id})
-		if other != nil && other.State == "waiting_input" {
-			break
-		}
-		time.Sleep(30 * time.Millisecond)
-	}
+		return other != nil && other.State == "waiting_input"
+	})
 	if other == nil || other.State != "waiting_input" || other.PermissionMode == "full" || len(other.Pending) != 1 {
 		t.Fatal("session policy leaked", other)
 	}
@@ -992,13 +991,8 @@ func TestLifecycle(t *testing.T) {
 		}
 		return n
 	}
-	for deadline := time.Now().Add(8 * time.Second); time.Now().Before(deadline); {
-		if n := stored(); n >= 0 && n <= 1<<20 {
-			break
-		}
-		time.Sleep(30 * time.Millisecond)
-	}
-	if n := stored(); n < 0 || n > 1<<20 {
+	var n int64
+	if !testwait.Until(t, func() bool { n = stored(); return n >= 0 && n <= 1<<20 }) {
 		logs, _ := os.ReadFile(filepath.Join(core.Dir(state, id), "supervisor.log"))
 		var failures []string
 		for _, line := range strings.Split(string(logs), "\n") {

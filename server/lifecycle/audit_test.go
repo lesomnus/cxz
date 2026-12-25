@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/projectid"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc"
@@ -72,8 +72,7 @@ func (f *auditFixture) AuxStatus(context.Context, *api.AuxStatusInput) (*api.Aux
 
 func auditStack(t *testing.T) (context.Context, *sql.DB, resource.Server, Layer, *auditFixture) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	t.Cleanup(cancel)
+	ctx := testwait.Context(t)
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "resources.db") + "?_pragma=foreign_keys(1)", MaxOpenConns: 1}).Open(ctx)
 	if err != nil {
 		t.Fatal(err)

@@ -156,8 +156,8 @@ devcontainer settings. `--model` defaults to this client's setting.
 
 Each Claude session has [a login of its own](accounts.md#the-two-login-shapes). On a
 terminal the command shows the provider's URL; open it in any browser, paste the code
-it gives, and press Enter. The code is not shown. `Ctrl+C` gives up, which leaves the
-project and no session. Without a terminal, or with `--exit-on-error`, it is refused
+it gives, and press Enter. The code is not shown. `Ctrl+C` gives up, and the session
+[stays, not started](accounts.md#the-two-login-shapes). Without a terminal, or with `--exit-on-error`, it is refused
 before anything is made: run the same command on a terminal. A Codex account is
 logged in once for the installation, so its sessions can be made from a script.
 
@@ -306,10 +306,10 @@ cxz github sync                                # host gh credentials into projec
 cxz gitconfig sync                             # refresh host Git settings in all running projects
 ```
 
-Registering and logging in are separate. See [accounts](accounts.md). `add` and `ls`
+Registering and logging in are separate. See [accounts](accounts.md). All but `login`
 also work [on another machine](#which-commands-reach-another-machine). There, a Codex
 account is logged in with `cxz --endpoint NAME ai login ALIAS`, and a Claude account
-with each session.
+with each session: `session new`, or `session resume` for one that is there.
 
 ## Settings
 
@@ -465,8 +465,10 @@ session, as in `work::SESSION`, sends these there:
 - the TUI, `cxz` without a subcommand, and `chat`
 - every `session` command
 - `project ls`, `project set` and `conversation search`
-- `account ls` and `account add`
-- `docker prune` and `manager records`
+- every `account` command but `login`, and `binding ls`. `account status` says there
+  what is saved for the account, not for one session
+- `docker status`, `up`, `down` and `prune`, and `manager records`. `docker up` uses
+  the settings saved on that machine
 - `ai`, `mcp`, `skill` and `devcontainer render`
 
 `session new` and `project set` take `CONNECTION::PROJECT`. Without either, the
@@ -475,8 +477,10 @@ there is one, it is asked, except by `session export`, `import` and `erase`, `ai
 `mcp`, `skill` and `devcontainer render`, which prefer the default connection. `chat`
 also looks in the [other connections](#one-conversation).
 
-The other commands work on this machine's installation whatever `--endpoint` says,
-but most refuse a `hub://` one.
+The other commands that work on an installation, such as `project up` and `erase`,
+`docker sync`, `account login`, `github sync`, `uninstall` and `purge`, are about this
+machine's. They refuse an endpoint that is another machine, also one from
+`CXZ_ENDPOINT`, rather than work here instead. `local://` names this machine.
 
 ### A hub
 
@@ -509,7 +513,7 @@ hub, with these exceptions. The command says so when it meets one:
 |---|---|
 | `session import` | A direct connection |
 | `session new` of a Claude account | The browser or a direct connection: it needs a login, and an access token cannot carry one |
-| `ai login` | A direct connection, or on the machine |
+| `ai login`, and `session resume` of a session that needs a login | A direct connection, or on the machine |
 | `session new --trust-config` | Trust the configuration in the browser or on the machine, then repeat without it |
 | In the TUI: `/terminal`, logins, attaching a file from your machine, and `/@redact`, since the hub reads what it forwards | A direct connection or the browser |
 
@@ -544,7 +548,8 @@ cxz purge --yes [--groups containers,projects,state,tools,networks,local]
 ```
 
 `session erase --yes` permanently deletes one session and its history, profile,
-attachments, published memory and resource record. It stops the agent first.
+attachments, published memory and resource record, and this computer's
+[unsent draft](tui.md#unsent-drafts) for it. It stops the agent first.
 `purge` deletes the whole installation, credentials included. Both require
 `--yes`; only installation-wide purge supports `--dry-run`. Session visibility
 is a client filter, not a recoverable server deletion. See

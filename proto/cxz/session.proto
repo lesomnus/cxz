@@ -50,6 +50,10 @@ message SessionStatus {
   repeated SessionEvent pending = 5;
   string permission_mode = 6;
   string queued = 7;
+  // The first start was refused for want of a login, and the session is still
+  // not started. A login made since is in its project's runtime, so erasing the
+  // session has to ask there, which it need not for one never started at all.
+  bool login_asked = 8;
 }
 
 message SessionEvent {

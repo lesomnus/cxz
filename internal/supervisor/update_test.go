@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -177,6 +178,35 @@ func TestProcessesQuietWithLiveBridge(t *testing.T) {
 		if !bridge && !strings.Contains(busy, "sh (pid ") {
 			t.Fatal("the refusal does not name what is running:", busy)
 		}
+	}
+}
+
+// A child that left the agent's process group is still its child. The kernel
+// this runs on may not have the file that lists children.
+func TestBusyProcessFindsAChildInItsOwnSession(t *testing.T) {
+	setsid, err := exec.LookPath("setsid")
+	if err != nil {
+		t.Skip(err)
+	}
+	s, _ := displaySupervisor(t, "claude")
+	s.cmd = exec.Command("sh", "-c", setsid+" sleep 60 & wait")
+	s.cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := s.cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.cmd.Process.Kill(); _ = s.cmd.Wait() })
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		busy := s.busyProcess()
+		if pid, found := strings.CutPrefix(busy, "sleep (pid "); found {
+			n, _ := strconv.Atoi(strings.TrimRight(pid, ")"))
+			_ = syscall.Kill(n, syscall.SIGKILL)
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("a running child was not found: %q", busy)
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 

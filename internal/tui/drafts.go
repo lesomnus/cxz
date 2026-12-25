@@ -277,3 +277,9 @@ func (m *model) sentDraft(id string) {
 		m.notice = "The sent draft's file could not be removed: " + safeText(err.Error())
 	}
 }
+
+// ForgetDraft removes what was typed for a session and not sent, for a session
+// that is no longer there. root is the client's state directory.
+func ForgetDraft(root, session string) error {
+	return newDraftStore(versionpin.Client{Root: root}, root != "").remove(session)
+}

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/server"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
@@ -108,8 +110,7 @@ func (rawCodec) Name() string { return "proto" }
 // A session on another machine, from nothing: the project by its path there,
 // the login by the person at this terminal, and the conversation after it.
 func TestSessionNewWithALoginOnATerminal(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
-	defer cancel()
+	ctx := testwait.ContextFor(t, 9*time.Minute)
 	d := startDaemon(t, ctx)
 	p, err := d.client.AddProject(ctx, d.work, "", "shelf", "")
 	if err != nil {
@@ -136,23 +137,33 @@ func TestSessionNewWithALoginOnATerminal(t *testing.T) {
 	}
 	args := []string{"--state", here, "session", "new", "--account", "test-claude", "far::shelf"}
 
-	// A script is told what to do, and nothing is left behind.
+	// A script is told what to do, and nothing is made.
 	cmd := exec.CommandContext(ctx, d.bin, args...)
 	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "run the same command on a terminal") {
 		t.Fatalf("%v %s", err, out)
 	}
-	none := func() {
+	// Those whose login is given up are kept, not started, and one is said how
+	// to go on with.
+	left := func(n int) []*api.Session {
 		t.Helper()
-		if list, err := d.client.List(ctx, &api.Empty{}); err != nil || len(list.Sessions) != 0 {
-			t.Fatal("a session without a login was left", list, err)
+		list, err := d.client.List(ctx, &api.Empty{})
+		if err != nil || len(list.Sessions) != n {
+			t.Fatal(n, "sessions expected:", list, err)
 		}
+		for _, s := range list.Sessions {
+			if s.State != "created" {
+				t.Fatal("not as it was left", s)
+			}
+		}
+		return list.Sessions
 	}
-	none()
+	left(0)
 
 	prompt := func(v string) bool {
 		return strings.Contains(v, "https://example.invalid/login") && strings.Contains(v, "Paste code >")
 	}
 	// The wrong code is the provider's to refuse, and Ctrl+C is the person's.
+	abandoned := 0
 	for typed, want := range map[string]string{"nonsense\n": "wrong code", "\x03": "login canceled"} {
 		s := openScreen(t, ctx, d.bin, args...)
 		s.wait("the login", prompt)
@@ -162,29 +173,47 @@ func TestSessionNewWithALoginOnATerminal(t *testing.T) {
 			if err == nil || !strings.Contains(s.text(), want) {
 				t.Fatalf("%q: %v\n%s", typed, err, s.text())
 			}
-		case <-time.After(20 * time.Second):
+		case <-testwait.Context(t).Done():
 			t.Fatalf("%q did not end the login:\n%s", typed, s.text())
 		}
-		none()
+		abandoned++
+		if !slices.ContainsFunc(left(abandoned), func(v *api.Session) bool { return strings.Contains(s.text(), "session resume far::"+v.Alias) }) {
+			t.Fatal("not told how to go on:\n" + s.text())
+		}
 	}
+	first := left(2)[0]
 
 	s := openScreen(t, ctx, d.bin, args...)
 	s.wait("the login", prompt)
 	s.pty.Write([]byte("fixture#state\n"))
 	select {
 	case err = <-s.done:
-	case <-time.After(30 * time.Second):
+	case <-testwait.Context(t).Done():
 		t.Fatal("the session never came:\n" + s.text())
 	}
 	list, listErr := d.client.List(ctx, &api.Empty{})
-	if err != nil || listErr != nil || len(list.Sessions) != 1 {
+	if err != nil || listErr != nil || len(list.Sessions) != 3 {
 		t.Fatal(err, listErr, list, s.text())
 	}
-	made := list.Sessions[0]
+	made := list.Sessions[slices.IndexFunc(list.Sessions, func(v *api.Session) bool { return v.State != "created" })]
 	d.endWith(t, made.Id)
 	if made.Account != "test-claude" || made.Workspace != d.work || strings.Contains(s.text(), "fixture#state") || !strings.Contains(s.text(), "cxz chat far::"+made.Alias) {
 		t.Fatalf("%+v\n%s", made, s.text())
 	}
+	// The first one is gone on with where it was left.
+	s = openScreen(t, ctx, d.bin, "--state", here, "session", "resume", "far::"+first.Alias)
+	s.wait("the login again", prompt)
+	s.pty.Write([]byte("fixture#state\n"))
+	select {
+	case err = <-s.done:
+	case <-testwait.Context(t).Done():
+		t.Fatal("the session never came:\n" + s.text())
+	}
+	d.endWith(t, first.Id)
+	if again, e := d.client.Get(ctx, &api.SessionRef{Id: first.Id}); err != nil || e != nil || again.RunId == "" {
+		t.Fatal(err, e, again, s.text())
+	}
+
 	// The command it ends with leads into the conversation.
 	s = openScreen(t, ctx, d.bin, "--state", here, "chat", "far::"+made.Alias)
 	s.wait("the conversation", func(v string) bool { return strings.Contains(v, "shelf") })

@@ -79,7 +79,7 @@ Paste never submits, however it arrives.
 Each session has a draft of its own. What is in it when you leave, by `Ctrl+D` or by
 the terminal closing, is there the next time you open that session on this computer.
 Pasted text and finished uploads come with it. It is forgotten once it is sent or
-cleared, or after 90 days.
+cleared, when the session is erased from this computer, or after 90 days.
 
 Drafts are files under `drafts` in the client's state directory, readable by you
 only. They are never sent to the server, so another computer does not have them. The

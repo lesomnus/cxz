@@ -3,8 +3,8 @@ package server
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"os"
-	"sync"
 
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
@@ -17,8 +17,8 @@ import (
 )
 
 type sessionProjection struct {
-	mu       sync.Mutex
-	floor    uint64
+	mu         projectionMutex
+	floor      uint64
 	snapshot   core.Snapshot
 	background map[string]*agentview.BackgroundState
 	// catalogs is the latest model catalog per run. It is reduced state like the
@@ -40,6 +40,28 @@ type sessionProjection struct {
 	derived bool
 }
 
+// projectionMutex is a mutex whose waiter can give up. A page of a long
+// conversation is read under it, and a projection with a budget that waited for
+// one regardless held up every other session the observer had to project.
+type projectionMutex chan struct{}
+
+func (m projectionMutex) Lock()   { m <- struct{}{} }
+func (m projectionMutex) Unlock() { <-m }
+
+func (m projectionMutex) LockContext(ctx context.Context) error {
+	select {
+	case m <- struct{}{}:
+		return nil
+	default:
+	}
+	select {
+	case m <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("waiting for another read of the session: %w", ctx.Err())
+	}
+}
+
 type catalogRecord struct {
 	payload []byte
 	seq     uint64
@@ -56,11 +78,15 @@ func (s *Server) lockProjection(ctx context.Context, m core.Session) (*sessionPr
 	}
 	p := s.projections[m.ID]
 	if p == nil {
-		p = &sessionProjection{}
+		p = &sessionProjection{mu: make(projectionMutex, 1)}
 		s.projections[m.ID] = p
 	}
 	s.projectionMu.Unlock()
-	observe.Wait(ctx, "session projection", p.mu.Lock)
+	var waited error
+	observe.Wait(ctx, "session projection", func() { waited = p.mu.LockContext(ctx) })
+	if waited != nil {
+		return nil, waited
+	}
 	ok := false
 	defer func() {
 		if !ok {

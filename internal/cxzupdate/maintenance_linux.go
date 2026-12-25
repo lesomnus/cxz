@@ -46,7 +46,7 @@ type Gate struct {
 
 func NewGate(root string) *Gate {
 	g := &Gate{root: root}
-	b, e := os.ReadFile(filepath.Join(root, "run", "update-lease.json"))
+	b, e := os.ReadFile(filepath.Join(root, LeaseFile))
 	if e == nil {
 		g.err = json.Unmarshal(b, &g.held)
 	}
@@ -147,7 +147,7 @@ func (g *Gate) hold(id string, check func() error) error {
 		return RecoveryBlocked("foreign_lease", "another update owns this server")
 	}
 	l := lease{ID: id, Until: time.Now().Add(10 * time.Minute)}
-	if e := core.WriteJSON(filepath.Join(g.root, "run", "update-lease.json"), l); e != nil {
+	if e := core.WriteJSON(filepath.Join(g.root, LeaseFile), l); e != nil {
 		g.mu.Unlock()
 		return e
 	}
@@ -170,7 +170,7 @@ func (g *Gate) release(id string) error {
 	if g.held.ID != "" && g.held.ID != id {
 		return fmt.Errorf("update lease owner mismatch")
 	}
-	if e := os.Remove(filepath.Join(g.root, "run", "update-lease.json")); e != nil && !os.IsNotExist(e) {
+	if e := os.Remove(filepath.Join(g.root, LeaseFile)); e != nil && !os.IsNotExist(e) {
 		return e
 	}
 	g.held = lease{}

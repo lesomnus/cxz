@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -22,6 +23,7 @@ import (
 	"github.com/lesomnus/cxz/internal/historywire"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/settings"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/xli/xlitest"
 	"golang.org/x/sys/unix"
@@ -82,6 +84,31 @@ func (f farSessions) session(id, alias string) *resource.Session {
 }
 func (f farSessions) List(context.Context, *resource.SessionListRequest) (*resource.SessionListResponse, error) {
 	return &resource.SessionListResponse{}, nil
+}
+
+// waiting is a session that was left at its login.
+func (f farSessions) waiting() *resource.Session {
+	return resource.Session_builder{RuntimeId: lampID, Alias: "lamp", Agent: "claude", ClientId: "made-with", Account: resource.Account_builder{Alias: "main"}.Build(), Project: project("Web shop", "web"), Status: resource.SessionStatus_builder{State: "created"}.Build()}.Build()
+}
+func (f farSessions) Get(_ context.Context, r *resource.SessionGetRequest) (*resource.Session, error) {
+	if r.GetRef().GetAlias() != "lamp" && r.GetRef().GetRuntimeId() != lampID {
+		return nil, status.Error(codes.NotFound, "Session not found")
+	}
+	return f.waiting(), nil
+}
+func (f farSessions) Resume(_ context.Context, r *resource.SessionControl) (*resource.Session, error) {
+	f.called("resume")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.loggedIn {
+		s, _ := status.New(codes.FailedPrecondition, "missing login").WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED", Metadata: map[string]string{"account": "profile", "session_key": "made-with"}})
+		return nil, s.Err()
+	}
+	return f.session(lampID, "lamp"), nil
+}
+func (f farSessions) Erase(_ context.Context, r *resource.SessionRef) (*resource.SessionEraseResponse, error) {
+	f.called("erase", r.GetAlias()+r.GetRuntimeId())
+	return resource.SessionEraseResponse_builder{Erased: ptr(true)}.Build(), nil
 }
 func (f farSessions) Patch(_ context.Context, r *resource.SessionPatchRequest) (*resource.Session, error) {
 	f.called("rename", r.GetRef().GetAlias()+r.GetRef().GetRuntimeId(), r.GetAlias())
@@ -175,6 +202,18 @@ func (f farAccounts) Add(_ context.Context, r *resource.AccountAddRequest) (*res
 func (f farAccounts) LoginInfo(context.Context, *resource.AccountRef) (*resource.AccountLoginInfo, error) {
 	return resource.AccountLoginInfo_builder{Owner: ptr("far"), Account: ptr("profile"), Agent: ptr("codex"), Backend: ptr(accounts.BrokeredAccessToken)}.Build(), nil
 }
+func (f farAccounts) Patch(_ context.Context, r *resource.AccountPatchRequest) (*resource.Account, error) {
+	f.called("patch account", string(r.GetRef().GetId()))
+	return resource.Account_builder{Alias: "main", Agent: "claude", Retired: r.GetRetired()}.Build(), nil
+}
+func (f farAccounts) Status(_ context.Context, r *resource.AccountRef) (*resource.AccountAuthStatus, error) {
+	f.called("account status", string(r.GetId()))
+	return resource.AccountAuthStatus_builder{Message: ptr("saved there")}.Build(), nil
+}
+func (f farBindings) List(context.Context, *resource.AuthBindingListRequest) (*resource.AuthBindingListResponse, error) {
+	f.called("list bindings")
+	return &resource.AuthBindingListResponse{}, nil
+}
 func (f farBindings) Add(context.Context, *resource.AuthBindingAddRequest) (*resource.AuthBinding, error) {
 	return resource.AuthBinding_builder{BindingId: "binding"}.Build(), nil
 }
@@ -185,6 +224,18 @@ func (f farInstallation) Engine(context.Context, *resource.EngineRequest) (*reso
 		state = "stopped"
 	}
 	return resource.EngineInfo_builder{State: &state, BuildCache: ptr("4.2GB"), Reclaimable: ptr("3.1GB")}.Build(), nil
+}
+func (f farInstallation) StartEngine(_ context.Context, r *resource.StartEngineRequest) (*resource.EngineReply, error) {
+	f.called("start engine", fmt.Sprint(r.HasSpec()))
+	return resource.EngineReply_builder{Status: ptr("running")}.Build(), nil
+}
+func (f farInstallation) StopEngine(context.Context, *resource.EngineRequest) (*resource.EngineReply, error) {
+	f.called("stop engine")
+	return resource.EngineReply_builder{Status: ptr("stopped")}.Build(), nil
+}
+func (f farInstallation) EngineStatus(context.Context, *resource.EngineRequest) (*resource.EngineReply, error) {
+	f.called("engine status")
+	return resource.EngineReply_builder{Status: ptr("running")}.Build(), nil
 }
 func (f farInstallation) PruneEngine(context.Context, *resource.EngineRequest) (*resource.EngineReply, error) {
 	f.called("prune")
@@ -347,7 +398,7 @@ func onPty(t *testing.T, run func(ctx context.Context, tty *os.File) error, reac
 	}
 	defer master.Close()
 	defer tty.Close()
-	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	ctx, cancel := context.WithCancel(testwait.Context(t))
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { done <- run(ctx, tty) }()
@@ -543,5 +594,106 @@ func TestRecordsOnAConnection(t *testing.T) {
 	}
 	if got := run("set"); got.Err == nil {
 		t.Fatal("set nothing")
+	}
+}
+
+// A command that is given another machine works on that one or refuses. It does
+// not do it here.
+func TestAnEndpointIsHonouredOrRefused(t *testing.T) {
+	f := &farManager{}
+	state := f.serve(t)
+	for want, args := range map[string][]string{
+		"start engine false": {"docker", "up"},
+		"stop engine":        {"docker", "down"},
+		"engine status":      {"docker", "status"},
+		"account status b":   {"account", "status", "shared"},
+		"patch account a":    {"account", "retire", "main"},
+		"list bindings":      {"binding", "ls", "main"},
+		"":                   {"account", "get", "main"},
+	} {
+		got := xlitest.Run(t, newRoot(state), append([]string{"--endpoint", "far"}, args...)...)
+		if got.Err != nil || strings.Join(f.take(), ",") != want {
+			t.Errorf("%v: %v", args, got)
+		}
+	}
+	for _, args := range [][]string{
+		{"docker", "sync"},
+		{"account", "login", "shared"},
+		{"project", "stop", "web"},
+		{"project", "up", "."},
+		{"project", "erase", "--yes", "web"},
+		{"github", "sync"},
+		{"gitconfig", "sync"},
+		{"purge", "--dry-run"},
+		{"uninstall"},
+	} {
+		for _, endpoint := range []string{"far", "tcp://127.0.0.1:1", "nonsense"} {
+			got := xlitest.Run(t, newRoot(state), append([]string{"--endpoint", endpoint}, args...)...)
+			if got.Err == nil || !strings.Contains(got.Err.Error(), endpoint) || strings.Contains(got.Err.Error(), "not installed") {
+				t.Errorf("%s %v: %v", endpoint, args, got.Err)
+			}
+		}
+		t.Setenv("CXZ_ENDPOINT", "far")
+		if got := xlitest.Run(t, newRoot(state), args...); got.Err == nil || !strings.Contains(got.Err.Error(), "CXZ_ENDPOINT") {
+			t.Errorf("%v: %v", args, got.Err)
+		}
+		t.Setenv("CXZ_ENDPOINT", "")
+	}
+	// This machine by name is this machine.
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "local://", "project", "stop", "web"); got.Err == nil || !strings.Contains(got.Err.Error(), "not installed") {
+		t.Error(got.Err)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "login", "shared"); !strings.Contains(got.Err.Error(), "cxz --endpoint far ai login") {
+		t.Error(got.Err)
+	}
+	if calls := f.take(); len(calls) != 0 {
+		t.Error("refused after", calls)
+	}
+}
+
+func TestSessionResumeAsksForTheLoginItWasLeftAt(t *testing.T) {
+	f := &farManager{}
+	state := f.serve(t)
+	if got := xlitest.Run(t, newRoot(state), "session", "resume", "far::lamp"); got.Err == nil || !strings.Contains(got.Err.Error(), "on a terminal") {
+		t.Fatal(got.Err)
+	}
+	f.take()
+	seen, err := onPty(t, func(ctx context.Context, tty *os.File) error {
+		root := newRoot(state)
+		root.ReadCloser, root.Writer, root.ErrWriter = tty, tty, tty
+		return root.Run(ctx, []string{"session", "resume", "far::lamp"})
+	}, func(master *os.File, seen string) bool {
+		if !strings.Contains(seen, "Paste code > ") {
+			return false
+		}
+		time.Sleep(100 * time.Millisecond)
+		master.WriteString("code\n")
+		return true
+	})
+	// By the account's name, not by the profile the refusal names.
+	if calls := f.take(); err != nil || len(calls) != 3 || !strings.HasPrefix(calls[1], "login main ") {
+		t.Fatalf("%q %v %q", calls, err, seen)
+	}
+}
+
+func TestSessionEraseForgetsTheDraft(t *testing.T) {
+	f := &farManager{}
+	state := f.serve(t)
+	drafts := filepath.Join(state, "drafts")
+	os.Mkdir(drafts, 0700)
+	mine, other := filepath.Join(drafts, lampID+".json"), filepath.Join(drafts, deskID+".json")
+	for _, path := range []string{mine, other} {
+		if err := os.WriteFile(path, []byte("{}"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := xlitest.Run(t, newRoot(state), "session", "erase", "--yes", "far::lamp"); got.Err != nil || got.Stderr != "" {
+		t.Fatal(got)
+	}
+	if _, err := os.Stat(mine); !os.IsNotExist(err) {
+		t.Fatal("the draft stayed", err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Fatal(err)
 	}
 }

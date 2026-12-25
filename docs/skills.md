@@ -2,9 +2,8 @@
 
 An [Agent Skill](https://agentskills.io/specification) is a directory holding a
 `SKILL.md` with YAML frontmatter (`name`, `description`) and optional
-`scripts/`, `references/` and `assets/`. Both supported agents read skills from
-their own configuration directory, which cxz gives each session, so one library
-serves either of them and nothing has to be declared per provider.
+`scripts/`, `references/` and `assets/`. Both supported agents read the format,
+so one library serves either of them and nothing has to be declared per provider.
 
 cxz stores the library once per installation and decides who sees each skill:
 the installation's default, a project's decision, and a session's. A skill
@@ -113,6 +112,13 @@ apply at the session's **next agent start**; saving never restarts an agent.
 Resuming a session keeps its conversation, so turning a skill on for a session
 is: decide, then restart that session.
 
+Codex reads that directory itself. Claude is started without any of its settings
+sources, because the agent can write its configuration directory and a
+`settings.json` there could allow tools without asking; that leaves out the skills
+beside it too. So cxz also lays the session's skills out as a Claude plugin named
+`cxz`, made again on every start, and hands Claude that. Claude lists such a skill
+as `cxz:<name>`; `/<name>` works as well.
+
 cxz owns that directory. A name it does not deliver to the session is one it
 delivered before and no longer does, so it is removed — turning a skill off
 takes it away rather than leaving it behind. Dot-prefixed entries are left
@@ -126,7 +132,8 @@ carries for every session.
 ## What this is not for
 
 Skills that belong to a repository and can be committed should live in the
-repository, where both agents already read them, version control covers them,
-and people not using cxz still get them. This library is for the ones that
+repository, where version control covers them and people not using cxz still get
+them. Codex reads them there. A Claude session in cxz does not: it loads neither
+the repository's `.claude/` nor its `CLAUDE.md`, for the reason above. This library is for the ones that
 cannot be committed: personal workflow, organisation-internal procedure, or a
 skill for a repository you do not own.

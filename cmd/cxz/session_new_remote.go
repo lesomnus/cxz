@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"io"
 	"path"
 	"time"
 
@@ -94,14 +93,8 @@ func newRemoteSession(ctx context.Context, client api.SessionsClient, c *xli.Com
 	if err != nil {
 		return err
 	}
-	// Said before a container is made for a session that cannot be started.
-	if backend.Info().Workflow == "session-login" {
-		if endpoint.Scheme == "hub" {
-			return fmt.Errorf("a new session of account %s needs a login of its own, and a hub does not carry logins for an access token; create it in the hub's web page, or over a direct connection to the machine", name)
-		}
-		if !canLogIn(c) {
-			return fmt.Errorf("a new session of account %s needs a login of its own: a person opens a URL and pastes a code back; run the same command on a terminal (without --exit-on-error)", name)
-		}
+	if err := unattendedLogin(c, name, backend, endpoint); err != nil {
+		return err
 	}
 	model := cmp.Or(flg.MustGet[string](c, "model"), cfg.Model(account.GetAgent()))
 	request := &api.ProjectRequest{
@@ -122,15 +115,9 @@ func newRemoteSession(ctx context.Context, client api.SessionsClient, c *xli.Com
 			return err
 		}
 		fmt.Fprintf(c.ErrWriter, "Log in as %s (%s) for this session in %s. Each session has independent credentials.\n", alias, account.GetAgent(), tableCell(cmp.Or(p.Name, p.Alias, p.Workspace)))
-		err = terminalLogin(ctx, c, func(ctx context.Context, in io.ReadCloser, out io.Writer) error {
-			_, err := resources.LoginSession(ctx, accounts.SessionLogin{Project: p.Id, Account: alias, Key: key, Input: in, Output: out})
-			if status.Code(err) == codes.Unimplemented {
-				return fmt.Errorf("that machine's cxz cannot do this login; update it, run cxz install --recreate there, and recreate the project")
-			}
-			return err
-		})
+		err = sessionLogin(ctx, c, resources, p.Id, alias, key)
 		if err != nil {
-			dropUnstarted(context.WithoutCancel(ctx), c, resources, key)
+			leftNotStarted(ctx, c, resources, key)
 		}
 		return err
 	}, c.ErrWriter)
@@ -144,25 +131,4 @@ func newRemoteSession(ctx context.Context, client api.SessionsClient, c *xli.Com
 		fmt.Fprintf(c.ErrWriter, "Open it with cxz chat %s\n", multiclient.Scope(connection, cmp.Or(s.Alias, s.Id)))
 	}
 	return nil
-}
-
-// dropUnstarted erases the session that this command made and that never ran,
-// for want of its login. The manager records it before it asks for one, and
-// trying again would add another each time.
-func dropUnstarted(ctx context.Context, c *xli.Command, client *resourceclient.Client, key string) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	list, err := client.List(ctx, &api.Empty{})
-	if err != nil {
-		fmt.Fprintln(c.ErrWriter, "cxz: could not check for a session left without a login:", err)
-		return
-	}
-	for _, s := range list.Sessions {
-		if key == "" || s.CreateId != key || s.State != "failed" || s.VendorId != "" {
-			continue
-		}
-		if _, err := client.EraseSession(ctx, &api.SessionEraseInput{SessionId: s.Id}); err != nil {
-			fmt.Fprintf(c.ErrWriter, "cxz: session %s was left without a login; remove it with cxz session erase: %v\n", cmp.Or(s.Alias, s.Id), err)
-		}
-	}
 }

@@ -81,9 +81,10 @@ func (m *model) requestOlderHistory(warm bool) tea.Cmd {
 	m.historyLoading[id] = end
 	snapshot := m.cursor[id]
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(m.ctx, 10*time.Second)
-		defer cancel()
-		reply, err := m.fetchTranscript(ctx, id, &api.TranscriptRequest{BeforeSeq: end + 1, SnapshotSeq: snapshot}, "older")
+		// Only the fetch has a deadline, its own. Drawing what came is not the
+		// network's to time out: on a slow host that dropped a page already
+		// here, and the next attempt at it as well.
+		reply, err := m.fetchTranscript(m.ctx, id, &api.TranscriptRequest{BeforeSeq: end + 1, SnapshotSeq: snapshot}, "older")
 		page := historyPage{id: id, start: start, end: end, err: err, generation: generation}
 		if reply != nil {
 			page.rows, page.events = reply.Events, reply.Metadata
@@ -98,7 +99,7 @@ func (m *model) requestOlderHistory(warm bool) tea.Cmd {
 				page.start = page.floor
 			}
 		}
-		return m.prepareHistoryPage(ctx, page, agent, width)
+		return m.prepareHistoryPage(m.ctx, page, agent, width)
 	}
 }
 

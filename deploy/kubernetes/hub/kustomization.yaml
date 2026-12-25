@@ -1,0 +1,24 @@
+# A cxz hub: see docs/kubernetes.md#a-hub and ../examples/hub.
+#
+# An overlay provides:
+#   - the namespace;
+#   - the cxz-hub Secret: web-token (the built-in administrator's, 64 hex
+#     characters), and oidc-client-secret when people sign in with a provider;
+#   - the cxz-hub-tls Secret (kubernetes.io/tls), for the origin's name;
+#   - the origin, in CXZ_HUB_ORIGIN;
+#   - the cxz-hub ConfigMap's identity.json;
+#   - how the Service is reached from outside;
+#   - the image tag (images:).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - hub.yaml
+# Who may sign in: the identity block of docs/web.md, with paths in this
+# container. As it is, only the access token signs in. The name carries a hash
+# of the content, so a change starts the hub again: it reads this only then.
+configMapGenerator:
+  - name: cxz-hub
+    files: [identity.json]
+labels:
+  - pairs: {app.kubernetes.io/part-of: cxz}
+    includeSelectors: false

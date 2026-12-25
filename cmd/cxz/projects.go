@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"github.com/charmbracelet/x/term"
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installer"
+	"github.com/lesomnus/cxz/internal/kube"
 	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/internal/resourceclient"
@@ -183,6 +185,15 @@ func projectCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 			return fmt.Errorf("agent does not match account")
 		}
 		agent = a.GetAgent()
+		if command == "new" {
+			backend, err := accounts.Resolve(agent, a.GetAuthBackend())
+			if err != nil {
+				return err
+			}
+			if err := unattendedLogin(c, account, backend, transport.Endpoint{}); err != nil {
+				return err
+			}
+		}
 	}
 	model, _ := flg.Get[string](c, "model")
 	cfg := settings.From(ctx)
@@ -289,7 +300,11 @@ func projectCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 			return err
 		}
 		fmt.Fprintln(c.ErrWriter, "cxz: workspace ready; starting project account login, then connecting the session")
-		return projectAccountWorkflow(ctx, resources, c, a, "login", request.Workspace, false, key)
+		if err := projectAccountWorkflow(ctx, resources, c, a, "login", request.Workspace, false, key); err != nil {
+			leftNotStarted(ctx, c, resources, key)
+			return err
+		}
+		return nil
 	})
 	if e != nil {
 		return e
@@ -313,6 +328,18 @@ func projectExec(ctx context.Context, client api.SessionsClient, c *xli.Command)
 	if e != nil {
 		return e
 	}
+	if match != nil && match.State == "stopped" && match.ProvisionStep == "asleep" {
+		// Idle, and so scaled down by cxz: using it is what brings it back.
+		if _, e = client.StartContainer(ctx, &api.ProjectRequest{Workspace: match.Id, ClientId: core.ID()}); e != nil {
+			return e
+		}
+		if projects, e = client.Projects(ctx, &api.Empty{}); e != nil {
+			return e
+		}
+		if match, e = projectref.Resolve(projects.Projects, name); e != nil {
+			return e
+		}
+	}
 	if match == nil || match.State != "running" {
 		return fmt.Errorf("no running owned project %s", name)
 	}
@@ -333,11 +360,7 @@ func projectExec(ctx context.Context, client api.SessionsClient, c *xli.Command)
 	if os.Getenv("CXZ_BACKEND") == "kubernetes" {
 		// Run beside a manager on Kubernetes: the project is a pod, and cxz
 		// carries the same exec into it.
-		self, err := os.Executable()
-		if err != nil {
-			return err
-		}
-		process = exec.CommandContext(ctx, self, append([]string{"_kube-exec"}, workspace.KubeExecArgs(flags[1:])...)...)
+		process = kube.Command(ctx, workspace.KubeExecArgs(flags[1:])...)
 	}
 	process.Stdin = c.ReadCloser
 	process.Stdout = c.Writer

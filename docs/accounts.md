@@ -31,6 +31,12 @@ workspace will happily edit the same file.
 are never imported implicitly: if a session has no login, it fails rather than
 falling back to `ANTHROPIC_API_KEY` or whatever is in your environment.
 
+**Being logged in to Claude or Codex on the host does not log cxz in.** cxz does not
+use, read or change `~/.claude` or `~/.codex`. Each login is made through cxz: for
+Claude once per session, so a second session with the same account, and the same
+account on another machine, each ask again; for Codex once per account on each
+installation.
+
 ## The two login shapes
 
 | | Claude | Codex |
@@ -51,7 +57,11 @@ gives `PROJECT_LOGIN_REQUIRED` instead, which a login for that session satisfies
 
 **Claude** keeps an independent login for every session, including sessions sharing
 one account, because the account has no limit on how many tokens it issues.
-Creating a session interactively opens the login flow. To log in again later, stop
+Creating a session interactively opens the login flow. A session left without
+completing it stays in the list as not started, however it was created and on
+whichever machine; start it to be asked again, or erase it. On the command line that
+is `cxz session resume SESSION` on a terminal, or `cxz session erase --yes SESSION`.
+Without a terminal `cxz session new` refuses such an account before it makes anything. To log in again later, stop
 that one session and:
 
 ```sh
@@ -297,12 +307,11 @@ an account.
 
 ### On another machine
 
-`cxz --endpoint NAME account ls` and `account add` work on the installation of a
-[connection](remote.md), and `session new` there does the login of a new Claude
-session [on your terminal](cli.md#a-session-on-another-machine). A Codex account's
-central login is `cxz --endpoint NAME ai login ALIAS`. The other account commands work
-on this machine's installation only, `account login` for an existing Claude session
-among them.
+Every `cxz account` command but `login` works on the installation of a
+[connection](remote.md), with `--endpoint NAME`. A Claude session there is logged in on
+your terminal by [`session new`](cli.md#a-session-on-another-machine), or by
+`session resume` when it is there and needs one. A Codex account's central login is
+`cxz --endpoint NAME ai login ALIAS`.
 
 Through a [hub](cli.md#a-hub) an access token can list and add accounts and start
 sessions of a Codex account that is logged in. It cannot carry a login.

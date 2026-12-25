@@ -2,14 +2,13 @@ package lifecycle
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/internal/taskapi"
 	"github.com/lesomnus/cxz/internal/taskmcp"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/grpc"
@@ -20,8 +19,7 @@ import (
 
 func TestTaskLinkContract(t *testing.T) {
 	f, stack, _ := taskStack(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	conn := taskConn(t, stack)
 	tasks := resource.NewTaskServiceClient(conn)
 	links := resource.NewTaskLinkServiceClient(conn)
@@ -191,8 +189,7 @@ func TestOneTaskCannotCollectLinksWithoutEnd(t *testing.T) {
 
 func TestTheAgentCanSeeAndRemoveWhatBlocksIt(t *testing.T) {
 	f, stack, _ := taskStack(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	conn := taskConn(t, stack)
 	session := f.sessions[0]
 	s, err := taskmcp.New(conn, taskmcp.Binding{Project: f.p.Id, Session: session.Id, Run: session.RunId})
@@ -313,8 +310,7 @@ func errorOf(v *mcp.CallToolResult) error {
 // own project follows it, and another project's finds nothing.
 func TestTaskLinkWatchByReferenceStaysInItsProject(t *testing.T) {
 	f, stack, _ := taskStack(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	conn := taskConn(t, stack)
 	tasks := resource.NewTaskServiceClient(conn)
 	links := resource.NewTaskLinkServiceClient(conn)

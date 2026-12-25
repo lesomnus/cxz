@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -294,6 +295,11 @@ func TestHubLoginRefusals(t *testing.T) {
 	}
 	if r := xlitest.Run(t, newRoot(t.TempDir()), "hub", "nodes"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz hub login") {
 		t.Fatal(r.Err)
+	}
+	private := httptest.NewTLSServer(http.NotFoundHandler())
+	defer private.Close()
+	if r := (&xlitest.Harness{Cmd: newRoot(t.TempDir()), Stdin: token}).Run(t, "hub", "login", private.URL); r.Err == nil || !strings.Contains(r.Err.Error(), "--hub-ca-file") {
+		t.Fatal("a hub behind a private CA does not say what to give:", r.Err)
 	}
 	file := filepath.Join(t.TempDir(), "token")
 	os.WriteFile(file, []byte(token+"\n"), 0600)

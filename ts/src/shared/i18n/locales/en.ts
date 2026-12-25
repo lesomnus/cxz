@@ -1181,6 +1181,8 @@ export const messages = {
     "Removes the project container. The project, its sessions, conversation history and volumes are retained; starting again builds a new container.",
   "No container": "No container",
   "Not started": "Not started",
+  "Turn interrupted": "Turn interrupted",
+  "Turn failed": "Turn failed",
   "Waiting for input": "Waiting for input",
   "Project tasks": "Project tasks",
   "Open task board": "Open task board",
@@ -1245,6 +1247,9 @@ export const messages = {
   "The project container is running.": "The project container is running.",
   "The project container exists and has not been started.":
     "The project container exists and has not been started.",
+  Asleep: "Asleep",
+  "The project was idle and is asleep. Its data is retained. Resuming a session or opening a terminal starts it again.":
+    "The project was idle and is asleep. Its data is retained. Resuming a session or opening a terminal starts it again.",
   "The project container is stopped. Its data is retained.":
     "The project container is stopped. Its data is retained.",
   "This project has no container.": "This project has no container.",
@@ -1551,6 +1556,8 @@ export const messages = {
     "If the hub refuses you, its administrator no longer admits this account.",
   "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
     "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:",
+  "If this hub's certificate comes from a private CA, that machine does not know it. Put this before the hub's address:":
+    "If this hub's certificate comes from a private CA, that machine does not know it. Put this before the hub's address:",
   "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
     "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.",
   "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":

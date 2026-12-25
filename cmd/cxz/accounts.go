@@ -28,9 +28,9 @@ import (
 func accountCommands() *xli.Command {
 	parent := &xli.Command{Name: "account", Brief: "Register isolated agent authentication profiles", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) })}
 	for _, op := range []string{"add", "list", "get", "login", "status", "bindings", "unpin", "retire", "restore"} {
-		c := &xli.Command{Name: op, Handler: withClient(accountCommand)}
-		if op == "add" || op == "list" {
-			c.Handler = withConnection(accountCommand)
+		c := &xli.Command{Name: op, Handler: withConnection(accountCommand)}
+		if op == "login" {
+			c.Handler = withClient(accountCommand)
 		}
 		if op == "unpin" {
 			c.Brief = "Forget which provider account this one logged in to, so the next login may reach a different one"
@@ -89,6 +89,16 @@ func accountCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 	}
 	if c.Name == "get" {
 		return writeResource(c, a)
+	}
+	if c.Name == "status" && goesRemote(ctx, c) {
+		if _, set := flg.Get[string](c, "project"); set || flg.MustGet[string](c, "session") != "" {
+			return fmt.Errorf("the status of one session's login is only to be had on its machine; leave out --session and --project")
+		}
+		v, err := resources.Accounts.Status(ctx, resource.AccountRef_builder{Id: a.GetId()}.Build())
+		if err != nil {
+			return err
+		}
+		return writeResource(c, v)
 	}
 	if c.Name == "unpin" {
 		if a.GetLoginIdentity() == "" {
