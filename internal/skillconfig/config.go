@@ -604,33 +604,9 @@ func loadPlan(root string) (*Plan, error) {
 // before and no longer does, and it goes. Dot-prefixed entries are left alone
 // -- that is where the provider keeps its own skills.
 func ApplyRuntime(root, session, agent, config, home, workspace string) error {
-	b, err := LoadRuntime(root)
+	b, keep, err := forSession(root, session)
 	if err != nil {
 		return err
-	}
-	plan, err := loadPlan(root)
-	if err != nil {
-		return err
-	}
-	keep := map[string]bool{}
-	if plan == nil {
-		for _, name := range Delivered(b) {
-			keep[name] = true
-		}
-	} else {
-		for _, name := range plan.For(session) {
-			keep[name] = true
-		}
-		mine := filemap.Bundle{}
-		for _, f := range b.Files {
-			rest, ok := strings.CutPrefix(filepath.ToSlash(f.Dst), "${AGENT_CONFIG_DIR}/skills/")
-			name, _, _ := strings.Cut(rest, "/")
-			if ok && !keep[name] {
-				continue
-			}
-			mine.Files = append(mine.Files, f)
-		}
-		b = mine
 	}
 	dir := filepath.Join(config, "skills")
 	entries, err := os.ReadDir(dir)
@@ -646,6 +622,43 @@ func ApplyRuntime(root, session, agent, config, home, workspace string) error {
 		}
 	}
 	return filemap.ApplyBundle(b, agent, config, home, workspace)
+}
+
+// Runtime is the files of the skills one session gets.
+func Runtime(root, session string) (filemap.Bundle, error) {
+	b, _, err := forSession(root, session)
+	return b, err
+}
+
+func forSession(root, session string) (filemap.Bundle, map[string]bool, error) {
+	b, err := LoadRuntime(root)
+	if err != nil {
+		return b, nil, err
+	}
+	plan, err := loadPlan(root)
+	if err != nil {
+		return b, nil, err
+	}
+	keep := map[string]bool{}
+	if plan == nil {
+		for _, name := range Delivered(b) {
+			keep[name] = true
+		}
+		return b, keep, nil
+	}
+	for _, name := range plan.For(session) {
+		keep[name] = true
+	}
+	mine := filemap.Bundle{}
+	for _, f := range b.Files {
+		rest, ok := strings.CutPrefix(filepath.ToSlash(f.Dst), "${AGENT_CONFIG_DIR}/skills/")
+		name, _, _ := strings.Cut(rest, "/")
+		if ok && !keep[name] {
+			continue
+		}
+		mine.Files = append(mine.Files, f)
+	}
+	return mine, keep, nil
 }
 
 // ForgetProject drops a project's decisions and its sessions'; the project is

@@ -144,7 +144,9 @@ an already running supervisor; update the project runtime and restart the sessio
 
 ## Pinned versions
 
-Claude 2.1.267, Codex 0.154.0, devcontainer CLI 0.89.0. Codex integration follows
+Claude 2.1.267, Codex 0.154.0, devcontainer CLI 0.89.0. The two agents' are what
+an installation starts from: the manager looks for newer releases once a day, so
+sessions usually run a later one. Codex integration follows
 its generated schema and the official
 [app-server protocol](https://learn.chatgpt.com/docs/app-server).
 

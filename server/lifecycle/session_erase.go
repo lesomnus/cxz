@@ -24,13 +24,20 @@ func (s SessionServer) Erase(ctx context.Context, ref *resource.SessionRef) (*re
 	s.shared.transition.Lock()
 	defer s.shared.transition.Unlock()
 	v, err := s.Next().Session().Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
-	if err == nil && v.GetStatus().GetState() == "created" {
+	if err == nil && untouched(v) {
 		return s.eraseSession(ctx, ref)
 	}
 	if err := s.sync(ctx); err != nil {
 		return nil, err
 	}
 	return s.eraseSession(ctx, ref)
+}
+
+// untouched is a session no runtime can have anything of. One left at the login
+// is not started either, but the login may have been made since, and its
+// credential has to go with the session.
+func untouched(v *resource.Session) bool {
+	return v.GetStatus().GetState() == "created" && !v.GetStatus().GetLoginAsked()
 }
 
 // Caller holds transition so account erasure can reuse the same purge without
@@ -67,7 +74,7 @@ func (s SessionServer) eraseSession(ctx context.Context, ref *resource.SessionRe
 			}
 		}
 	}
-	if v.GetStatus().GetState() != "created" {
+	if !untouched(v) {
 		forgetAuxiliary(ctx, s.shared.runtime, v.GetRuntimeId())
 		if _, err = s.shared.runtime.EraseSession(ctx, &api.SessionEraseInput{SessionId: v.GetRuntimeId(), ProjectId: projectid.String(v.GetProject().GetId()), CreateId: v.GetClientId()}); err != nil {
 			return nil, err

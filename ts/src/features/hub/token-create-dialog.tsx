@@ -152,6 +152,14 @@ export function TokenCreateDialog({
               <code>{loginCommand(origin)}</code>
               <CopyButton value={loginCommand(origin)} />
             </div>
+            {origin.startsWith("https:") && (
+              <p className={styles.hint}>
+                {t(
+                  "If this hub's certificate comes from a private CA, that machine does not know it. Put this before the hub's address:",
+                )}{" "}
+                <code>--hub-ca-file CA.pem</code>
+              </p>
+            )}
             <p className={styles.hint}>
               {t("It works until:")}{" "}
               <DateTime value={Date.parse(made.date_expires)} />
