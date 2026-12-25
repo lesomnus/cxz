@@ -74,7 +74,7 @@ test("a project shows the configuration in effect and changes it", async ({
   await trust.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(trust).toHaveCount(0);
   await expect(information).not.toContainText(config);
-  expect(calls).toEqual([{ method: "Check", config, trustConfig: undefined }]);
+  expect(calls).toEqual([{ method: "Check", config, trustConfig: false }]);
 
   await information
     .getByRole("button", { name: "Change configuration", exact: true })
@@ -91,8 +91,8 @@ test("a project shows the configuration in effect and changes it", async ({
   await expect(trust).toHaveCount(0);
   await expect(information).toContainText(config);
   expect(calls.slice(1)).toEqual([
-    { method: "Check", config, trustConfig: undefined },
-    { method: "Check", config, trustConfig: undefined },
+    { method: "Check", config, trustConfig: false },
+    { method: "Check", config, trustConfig: false },
     { method: "Check", config, trustConfig: true },
     { method: "Remove", config: undefined, trustConfig: undefined },
     { method: "Start", config, trustConfig: true },
