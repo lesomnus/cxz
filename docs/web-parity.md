@@ -87,6 +87,9 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Manager installation**: see the workspace root, the Manager's image and the
+  projects that another root would leave outside. Changing them stays on the
+  host.
 
 ## Composer support
 

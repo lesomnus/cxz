@@ -1047,6 +1047,27 @@ export const messages = {
   "Changes from the web": "웹에서 변경",
   "Changing host settings": "호스트 설정 변경",
   Allowed: "허용",
+  "Manager installation": "Manager 설치",
+  "Workspace root": "워크스페이스 루트",
+  "Manager image": "Manager 이미지",
+  Container: "컨테이너",
+  "An installation with root {root} and image {image} was started and is not what runs. Run `cxz install` on the host to see why.":
+    "루트 {root}, 이미지 {image}(으)로 시작한 설치가 현재 실행 중인 것과 다릅니다. 호스트에서 `cxz install`을 실행해 원인을 확인하세요.",
+  "Projects can only be directories of the host inside the workspace root, and only those are given to the Manager. The Manager image is this installation's version; changing it is a version switch.":
+    "프로젝트는 워크스페이스 루트 안의 호스트 디렉터리만 쓸 수 있고, Manager에도 그 디렉터리만 제공됩니다. Manager 이미지가 곧 이 설치의 버전이므로, 이미지를 바꾸는 것은 버전 전환입니다.",
+  "Preview another workspace root": "다른 워크스페이스 루트 미리 보기",
+  "Enter an absolute path without . and ...":
+    ".이나 ..이 없는 절대 경로를 입력하세요.",
+  "This is the root it has.": "현재 루트와 같습니다.",
+  "These projects would be outside. Nothing of them is moved or deleted, but the Manager no longer sees their files: setting up or recreating their containers fails until the root covers them again.":
+    "다음 프로젝트는 새 루트 밖에 놓입니다. 옮기거나 삭제하지는 않지만 Manager가 파일을 볼 수 없으므로, 루트가 다시 포함할 때까지 컨테이너를 만들거나 재생성할 수 없습니다.",
+  "Projects outside the new root": "새 루트 밖의 프로젝트",
+  "Every project of this installation stays inside it.":
+    "이 설치의 모든 프로젝트가 새 루트 안에 있습니다.",
+  "It takes a reinstallation on the host, which checks the path and that the Manager is its own. The Manager is replaced and this page reconnects; data and containers are kept.":
+    "호스트에서 다시 설치해야 하며, 이때 경로와 Manager의 소유권을 확인합니다. Manager가 교체되고 이 페이지는 다시 연결됩니다. 데이터와 컨테이너는 유지됩니다.",
+  "Replaces the Manager with the same image and the new root. Run it when no work is in progress.":
+    "같은 이미지와 새 루트로 Manager를 교체합니다. 진행 중인 작업이 없을 때 실행하세요.",
   "Host helper": "호스트 도우미",
   "Older version": "이전 버전",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":

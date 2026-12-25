@@ -67,6 +67,20 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Manager installation
+
+What `cxz install` was given: the [workspace root](installation.md#the-workspace-root)
+that every project has to be inside of, and the Manager's image. It is read from
+the running Manager, and an installation that was started and is not what runs is
+named.
+
+**Preview another workspace root** lists the projects that would be outside and
+shows the command that changes it. It changes nothing itself, whatever
+`host_changes` says: the root decides which directories of the host projects can
+mount, and the image is the version of cxz. `cxz install --recreate` on the host
+checks the path and the Manager's ownership. The command keeps the image, since
+without one `--recreate` builds another.
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 

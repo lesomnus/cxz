@@ -12,6 +12,7 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { ask, engineControls, pruneSummary } from "../installation";
 import { HostAccessSection } from "./host-access";
 import { HostCommands } from "./host-commands";
+import { HostInstall } from "./host-install";
 import styles from "./installation-settings.module.css";
 
 // As long as `cxz docker up` waits; a first start pulls the engine's image.
@@ -136,6 +137,7 @@ export function InstallationSettings({ c }: { c: Connection }) {
               retry={() => void host.reload()}
             />
           )}
+          <HostInstall c={c} access={host.data} />
         </SectionGroup>
       )}
     </section>

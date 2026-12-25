@@ -1048,6 +1048,27 @@ export const messages = {
   "Changes from the web": "Changes from the web",
   "Changing host settings": "Changing host settings",
   Allowed: "Allowed",
+  "Manager installation": "Manager installation",
+  "Workspace root": "Workspace root",
+  "Manager image": "Manager image",
+  Container: "Container",
+  "An installation with root {root} and image {image} was started and is not what runs. Run `cxz install` on the host to see why.":
+    "An installation with root {root} and image {image} was started and is not what runs. Run `cxz install` on the host to see why.",
+  "Projects can only be directories of the host inside the workspace root, and only those are given to the Manager. The Manager image is this installation's version; changing it is a version switch.":
+    "Projects can only be directories of the host inside the workspace root, and only those are given to the Manager. The Manager image is this installation's version; changing it is a version switch.",
+  "Preview another workspace root": "Preview another workspace root",
+  "Enter an absolute path without . and ...":
+    "Enter an absolute path without . and ...",
+  "This is the root it has.": "This is the root it has.",
+  "These projects would be outside. Nothing of them is moved or deleted, but the Manager no longer sees their files: setting up or recreating their containers fails until the root covers them again.":
+    "These projects would be outside. Nothing of them is moved or deleted, but the Manager no longer sees their files: setting up or recreating their containers fails until the root covers them again.",
+  "Projects outside the new root": "Projects outside the new root",
+  "Every project of this installation stays inside it.":
+    "Every project of this installation stays inside it.",
+  "It takes a reinstallation on the host, which checks the path and that the Manager is its own. The Manager is replaced and this page reconnects; data and containers are kept.":
+    "It takes a reinstallation on the host, which checks the path and that the Manager is its own. The Manager is replaced and this page reconnects; data and containers are kept.",
+  "Replaces the Manager with the same image and the new root. Run it when no work is in progress.":
+    "Replaces the Manager with the same image and the new root. Run it when no work is in progress.",
   "Host helper": "Host helper",
   "Older version": "Older version",
   "This connection's gateway is older than host settings in the web. Update cxz on its host.":
