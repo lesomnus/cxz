@@ -113,7 +113,7 @@ func (h *hub) renameNode(r *remote, name string) {
 // came with is still the node's. Removing a node and joining again take the
 // credential away first and [remote.drop] what is attached second, so holding
 // the same lock over both steps here leaves nothing attached by an old one. It is
-// the same with suspending its owner. The worker that brings it skills is told
+// the same with suspending its owner. The worker that brings it things is told
 // of the attachment before it can be dropped again.
 func (h *hub) attachNode(ctx context.Context, r *remote, credential string, conn net.Conn) error {
 	r.attaching.Lock()
@@ -129,7 +129,7 @@ func (h *hub) attachNode(ctx context.Context, r *remote, credential string, conn
 	if err := r.slot.Attach(conn); err != nil {
 		return err
 	}
-	h.skills.attached(r)
+	h.mirror.attached(r)
 	return nil
 }
 

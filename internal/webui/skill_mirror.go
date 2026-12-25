@@ -3,242 +3,35 @@ package webui
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 	"slices"
-	"strings"
-	"sync"
 	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
 )
 
-// skillMirror brings the skills people keep at this hub to their nodes. There
-// is one worker for each attached node, and it does not follow events: it
-// compares what the hub has with what the node says it holds, and does what is
-// missing. So a node that was away, a call whose answer was lost and a hub that
-// restarted are all the same case.
-//
-// Contents the hub never gave a node are its owner's own work there, and are
-// neither replaced nor erased; see [skillWorker.settle].
-type skillMirror struct {
-	store *hubstore.Store
-	ctx   context.Context
-	stop  context.CancelFunc
-	wg    sync.WaitGroup
+// skillWriteLimit is longer than reading may take because a Manager answers only
+// once every running project was given the change.
+const skillWriteLimit = 2 * time.Minute
 
-	mu      sync.Mutex
-	closed  bool
-	workers map[uuid.UUID]*skillWorker
-}
+type skillReport = nodeReport[*resource.Skill]
 
-// How long things take. They are variables for tests.
-var (
-	// skillInterval is how often a node is compared when nothing asks for it,
-	// which is how a change made on the node itself is noticed.
-	skillInterval = time.Minute
-	// skillRetry is the first wait after a node could not be compared. It
-	// doubles up to skillInterval.
-	skillRetry = 5 * time.Second
-	// skillRefusedFor is how long a node that refused a skill is not sent the
-	// same one again, unless something changed or it attached anew.
-	skillRefusedFor = 10 * time.Minute
-	skillReadLimit  = 30 * time.Second
-	// skillWriteLimit is longer because a Manager answers only once every
-	// running project was given the change.
-	skillWriteLimit = 2 * time.Minute
-)
-
-func newSkillMirror(store *hubstore.Store) *skillMirror {
-	ctx, stop := context.WithCancel(context.Background())
-	return &skillMirror{store: store, ctx: ctx, stop: stop, workers: map[uuid.UUID]*skillWorker{}}
-}
-
-// attached starts the worker of a node that just attached, in place of the one
-// of the attachment before.
-func (m *skillMirror) attached(r *remote) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.closed {
-		return
-	}
-	prev := m.workers[r.ID]
-	ctx, cancel := context.WithCancel(m.ctx)
-	w := &skillWorker{store: m.store, node: r, api: newNodeSkillsClient(r), gone: r.slot.Gone(), wake: make(chan struct{}, 1), cancel: cancel, done: make(chan struct{})}
-	m.workers[r.ID] = w
-	m.wg.Go(func() {
-		defer close(w.done)
-		defer cancel()
-		if prev != nil {
-			prev.cancel()
-			<-prev.done
-		}
-		w.run(ctx)
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		if m.workers[r.ID] == w {
-			delete(m.workers, r.ID)
-		}
-	})
-}
-
-// changed has nodes compared now rather than at their next turn.
-func (m *skillMirror) changed(nodes ...*remote) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, r := range nodes {
-		if w := m.workers[r.ID]; w != nil {
-			select {
-			case w.wake <- struct{}{}:
-			default:
-			}
-		}
-	}
-}
-
-// report is what the node's worker last found, and whether it has one, which
-// is while it is attached.
-func (m *skillMirror) report(node uuid.UUID) (skillReport, bool) {
-	m.mu.Lock()
-	w := m.workers[node]
-	m.mu.Unlock()
-	if w == nil {
-		return skillReport{}, false
-	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.report, true
-}
-
-// close ends every worker and waits for them, so that the store can be closed.
-func (m *skillMirror) close() {
-	m.mu.Lock()
-	m.closed = true
-	m.mu.Unlock()
-	m.stop()
-	m.wg.Wait()
-}
-
-// skillReport is what is known of a node as a whole.
-type skillReport struct {
-	// checked is whether the node has answered since it attached.
-	checked bool
-	// outdated is a node whose Manager does not have skills, or not all of what
-	// is needed to bring some.
-	outdated bool
-	err      string
-	// holds is the node's library.
-	holds []*resource.Skill
-}
-
+// skillWorker brings the skills a node's owner keeps at this hub to the node.
 type skillWorker struct {
-	store *hubstore.Store
-	node  *remote
-	api   nodeSkillsClient
-	// gone is closed when the attachment this is for has ended.
-	gone   <-chan struct{}
-	wake   chan struct{}
-	cancel context.CancelFunc
-	done   chan struct{}
-
-	mu     sync.Mutex
-	report skillReport
+	kindWorker[*resource.Skill]
+	api nodeSkillsClient
 }
 
-func (w *skillWorker) run(ctx context.Context) {
-	timer := time.NewTimer(0)
-	defer timer.Stop()
-	asked, wait := true, skillRetry
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-w.gone:
-			return
-		case <-w.wake:
-			asked = true
-		case <-timer.C:
-		}
-		if w.over(ctx) {
-			return // Several may have been ready.
-		}
-		if w.compare(ctx, asked) {
-			wait = skillRetry
-			timer.Reset(skillInterval)
-		} else {
-			timer.Reset(wait)
-			wait = min(2*wait, skillInterval)
-		}
-		asked = false
-	}
-}
-
-// over reports that there is no node to talk to any more. A call that fails then
-// says nothing about the node.
-func (w *skillWorker) over(ctx context.Context) bool {
-	select {
-	case <-w.gone:
-		return true
-	default:
-		return ctx.Err() != nil
-	}
-}
-
-// compare is one pass over the node. It reports whether it got through, rather
-// than having to be tried again soon. asked is whether something happened, as
-// opposed to time having passed.
-func (w *skillWorker) compare(ctx context.Context, asked bool) bool {
-	holds, err := w.api.list(ctx)
-	if err == nil {
-		w.found(func(r *skillReport) { r.checked, r.holds = true, holds })
-		var again bool
-		if again, err = w.settleAll(ctx, holds, asked); err == nil {
-			w.ended("", false)
-			return !again
-		}
-	}
-	if w.over(ctx) || errors.Is(err, attach.ErrNotAttached) {
-		return false
-	}
-	if connect.CodeOf(err) == connect.CodeUnimplemented {
-		// Nothing to try again soon: it takes an update of the node, which is
-		// noticed at the next turn or when it attaches again.
-		w.ended("", true)
-		return true
-	}
-	w.ended(brief(err), false)
-	return false
-}
-
-func (w *skillWorker) found(change func(*skillReport)) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	change(&w.report)
-}
-
-// ended records how a pass ended, and logs it if that is news.
-func (w *skillWorker) ended(message string, outdated bool) {
-	w.mu.Lock()
-	news := message != w.report.err || outdated != w.report.outdated
-	w.report.err, w.report.outdated = message, outdated
-	if outdated {
-		w.report.checked, w.report.holds = true, nil
-	}
-	w.mu.Unlock()
-	switch {
-	case !news:
-	case outdated:
-		log.Printf("cxz web: node %s: its Manager is too old to be brought skills", w.node.ID)
-	case message != "":
-		log.Printf("cxz web: node %s: skills: %s", w.node.ID, message)
-	}
+func newSkillWorker(w *nodeWorker) *skillWorker {
+	s := &skillWorker{api: newNodeSkillsClient(w.node)}
+	s.kindWorker = kindWorker[*resource.Skill]{nodeWorker: w, what: "skills", list: s.api.list, settleAll: s.settleAll}
+	return s
 }
 
 // settleAll brings every skill of the owner's to the node. again is whether
@@ -267,11 +60,11 @@ func (w *skillWorker) settleAll(ctx context.Context, holds []*resource.Skill, as
 		if !ok {
 			st = hubstore.NodeSkill{Node: w.node.ID, Skill: skill.ID}
 		}
-		p := &settling{w: w, skill: skill, st: st, held: held[skill.Name], resend: asked || st.Status != hubstore.SkillFailed || st.Revision != skill.Revision || time.Since(st.Updated) > skillRefusedFor}
+		p := &settling{w: w, skill: skill, st: st, held: held[skill.Name], resend: asked || st.Status != hubstore.SkillFailed || st.Revision != skill.Revision || time.Since(st.Updated) > mirrorRefusedFor}
 		err := p.settle(ctx)
 		switch {
 		case err == nil:
-		case errors.Is(err, hubstore.ErrStale), errors.Is(err, hubstore.ErrNoSkill), errors.Is(err, errHeldChanged):
+		case moved(err), errors.Is(err, hubstore.ErrNoSkill):
 			again = true
 		default:
 			return again, err
@@ -279,9 +72,6 @@ func (w *skillWorker) settleAll(ctx context.Context, holds []*resource.Skill, as
 	}
 	return again, nil
 }
-
-// errHeldChanged is a node whose skill is no longer what the pass saw.
-var errHeldChanged = errors.New("the node's skill changed meanwhile")
 
 // settling is one skill at one node.
 type settling struct {
@@ -419,35 +209,13 @@ func (p *settling) conflict(ctx context.Context, digest string) error {
 	return p.record(ctx)
 }
 
-// failed records a skill the node refused, which is no reason not to go on
-// with the others. An error that is about the node and not about the skill is
-// returned.
+// failed records a skill the node refused.
 func (p *settling) failed(ctx context.Context, err error) error {
-	if p.w.over(ctx) || errors.Is(err, attach.ErrNotAttached) {
-		return err
+	if other := p.w.refused(ctx, err); other != nil {
+		return other
 	}
-	switch connect.CodeOf(err) {
-	case connect.CodeAlreadyExists, connect.CodeAborted, connect.CodeNotFound:
-		return errHeldChanged
-	case connect.CodeInvalidArgument, connect.CodeFailedPrecondition, connect.CodeResourceExhausted, connect.CodeInternal, connect.CodeUnknown, connect.CodeDeadlineExceeded:
-		p.st.Status, p.st.Revision, p.st.Error = hubstore.SkillFailed, p.skill.Revision, brief(err)
-		return p.record(ctx)
-	}
-	return err
-}
-
-// brief is an error to keep and to show. Its words may be the node's.
-func brief(err error) string {
-	message := err.Error()
-	var wire *connect.Error
-	if errors.As(err, &wire) {
-		message = wire.Message()
-	}
-	message = strings.ToValidUTF8(message, "?")
-	if r := []rune(message); len(r) > 300 {
-		message = string(r[:300]) + "…"
-	}
-	return message
+	p.st.Status, p.st.Revision, p.st.Error = hubstore.SkillFailed, p.skill.Revision, brief(err)
+	return p.record(ctx)
 }
 
 // maxNodeAnswer is how much of a node's answer the hub reads: a skill's worth,
@@ -479,19 +247,9 @@ func newNodeSkillsClient(r *remote) nodeSkillsClient {
 	}
 }
 
-func call[Req, Res any](ctx context.Context, c *connect.Client[Req, Res], limit time.Duration, req *Req) (*Res, error) {
-	ctx, cancel := context.WithTimeout(ctx, limit)
-	defer cancel()
-	res, err := c.CallUnary(ctx, connect.NewRequest(req))
-	if err != nil {
-		return nil, err
-	}
-	return res.Msg, nil
-}
-
 func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
 	// A library is smaller than one page; see [skillconfig.MaxSkills].
-	res, err := call(ctx, c.listing, skillReadLimit, resource.SkillListRequest_builder{Size: 500}.Build())
+	res, err := call(ctx, c.listing, mirrorReadLimit, resource.SkillListRequest_builder{Size: 500}.Build())
 	if err != nil {
 		return nil, err
 	}
@@ -523,7 +281,7 @@ func (c nodeSkillsClient) erase(ctx context.Context, name string) error {
 }
 
 func (c nodeSkillsClient) download(ctx context.Context, name string) ([]skillconfig.File, error) {
-	res, err := call(ctx, c.reading, skillReadLimit, skillNamed(name))
+	res, err := call(ctx, c.reading, mirrorReadLimit, skillNamed(name))
 	if err != nil {
 		return nil, err
 	}

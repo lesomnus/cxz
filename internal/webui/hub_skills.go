@@ -91,7 +91,7 @@ func (a *browserAuth) serveSkills(w http.ResponseWriter, r *http.Request, user h
 func (a *browserAuth) changedSkill(w http.ResponseWriter, user hubstore.User, err error) {
 	switch {
 	case err == nil:
-		a.hub.skills.changed(a.hub.nodesOf(user.ID)...)
+		a.hub.mirror.changed(user.ID)
 		w.WriteHeader(http.StatusNoContent)
 	case errors.Is(err, hubstore.ErrNoSkill):
 		http.Error(w, "no such skill", http.StatusNotFound)
@@ -261,7 +261,7 @@ func (a *browserAuth) listSkills(w http.ResponseWriter, r *http.Request, user hu
 	nodes := a.hub.nodesOf(user.ID)
 	held := map[uuid.UUID]map[string]bool{}
 	for _, node := range nodes {
-		report, _ := a.hub.skills.report(node.ID)
+		report, _ := a.hub.mirror.skills(node.ID)
 		held[node.ID] = map[string]bool{}
 		for _, v := range report.holds {
 			held[node.ID][v.GetName()] = true
@@ -293,7 +293,7 @@ func (a *browserAuth) listSkills(w http.ResponseWriter, r *http.Request, user hu
 		if !node.joined.Load() {
 			continue
 		}
-		report, attached := a.hub.skills.report(node.ID)
+		report, attached := a.hub.mirror.skills(node.ID)
 		host := skillHostView{ID: node.ID, Name: node.Name(), Attached: attached, Outdated: report.outdated, Error: report.err, Local: []localSkillView{}}
 		for _, v := range report.holds {
 			if !names[v.GetName()] && held[node.ID][v.GetName()] {

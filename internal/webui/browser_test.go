@@ -90,7 +90,7 @@ func TestBrowserFixture(t *testing.T) {
 	}
 	defer stop()
 	if c.Identity != nil {
-		skillInterval = 500 * time.Millisecond
+		mirrorInterval = 500 * time.Millisecond
 		h = fixtureNodes(t, c.Origin, h)
 	}
 	s := httptest.NewUnstartedServer(h)
