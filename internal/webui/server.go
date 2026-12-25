@@ -59,13 +59,7 @@ type Config struct {
 // http://127.0.0.1 as a secure context, so the UI keeps every API that needs
 // one, and the bytes TLS would protect never reach a network. A name resolving
 // elsewhere is not this, so only the literals are accepted.
-func Loopback(host string) bool {
-	if host == "localhost" {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
+func Loopback(host string) bool { return attach.Loopback(host) }
 
 func (c Config) Validate() error {
 	if c.ConnectionAlias != "" && !connectioncatalog.Addressable(c.ConnectionAlias) {
@@ -102,7 +96,7 @@ func (c Config) Validate() error {
 		return fmt.Errorf("web access token must contain at least 32 bytes")
 	}
 	if a := c.Attach; a != nil {
-		if err := ValidateHub(a.Origin); err != nil {
+		if err := attach.ValidateOrigin(a.Origin); err != nil {
 			return err
 		}
 		if len(a.Token) < 32 {
@@ -110,19 +104,6 @@ func (c Config) Validate() error {
 		}
 	}
 	return c.Identity.validate()
-}
-
-// ValidateHub reports an origin that is no hub a gateway may attach to.
-func ValidateHub(h *url.URL) error {
-	if h == nil || (h.Scheme != "https" && h.Scheme != "http") || h.Host == "" || h.User != nil || (h.Path != "" && h.Path != "/") || h.RawQuery != "" || h.Fragment != "" {
-		return fmt.Errorf("hub must be https://host[:port], or http://127.0.0.1[:port], without a path")
-	}
-	// The attach credential and everything served afterwards cross this
-	// connection; only a loopback hub may carry them in plaintext.
-	if h.Scheme == "http" && !Loopback(h.Hostname()) {
-		return fmt.Errorf("hub %q must use https; http is accepted only for a loopback address", h)
-	}
-	return nil
 }
 
 func (c Config) plaintext() bool { return c.Certificate == "" && c.Key == "" }

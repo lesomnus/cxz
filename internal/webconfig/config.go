@@ -3,7 +3,6 @@ package webconfig
 
 import (
 	"crypto/tls"
-	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -202,27 +201,10 @@ func (h *Hub) target() (*attach.Target, error) {
 		return nil, fmt.Errorf("hub token: %w", err)
 	}
 	t := &attach.Target{Origin: origin, Token: token}
-	if t.TLS, err = HubTLS(h.CAFile); err != nil {
+	if t.TLS, err = attach.VerifyWith(h.CAFile); err != nil {
 		return nil, err
 	}
 	return t, nil
-}
-
-// HubTLS verifies a hub by the CA in a file, or, without one, by the system's:
-// nil.
-func HubTLS(caFile string) (*tls.Config, error) {
-	if caFile == "" {
-		return nil, nil
-	}
-	pem, err := os.ReadFile(caFile)
-	if err != nil {
-		return nil, fmt.Errorf("hub CA: %w", err)
-	}
-	pool := x509.NewCertPool()
-	if !pool.AppendCertsFromPEM(pem) {
-		return nil, fmt.Errorf("hub CA: %s holds no PEM certificate", caFile)
-	}
-	return &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}, nil
 }
 
 // SetHub replaces the hub in a configuration file and leaves the rest of the

@@ -16,7 +16,6 @@ import (
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/webconfig"
-	"github.com/lesomnus/cxz/internal/webui"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
@@ -41,7 +40,7 @@ func webJoin(ctx context.Context, c *xli.Command) error {
 	if err != nil {
 		return fmt.Errorf("hub must be https://host[:port]")
 	}
-	if err = webui.ValidateHub(origin); err != nil {
+	if err = attach.ValidateOrigin(origin); err != nil {
 		return err
 	}
 	origin.Path = ""
@@ -51,7 +50,7 @@ func webJoin(ctx context.Context, c *xli.Command) error {
 			return err
 		}
 	}
-	verify, err := webconfig.HubTLS(caFile)
+	verify, err := attach.VerifyWith(caFile)
 	if err != nil {
 		return err
 	}
