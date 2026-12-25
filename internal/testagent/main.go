@@ -127,6 +127,17 @@ func main() {
 				emit(map[string]any{"type": "control_request", "request_id": fmt.Sprintf("request-%d", requests), "request": map[string]any{"subtype": "can_use_tool", "tool_name": tool, "input": input}})
 			case v.Message.Content == "slow":
 				go func() { time.Sleep(2 * time.Second); finish("slow complete") }()
+			case v.Message.Content == "hold":
+				// Until the test says so.
+				go func() {
+					for {
+						if _, err := os.Stat("release"); err == nil {
+							break
+						}
+						time.Sleep(10 * time.Millisecond)
+					}
+					finish("held")
+				}()
 			case v.Message.Content == "wait":
 			case v.Message.Content == "spawn-child":
 				child := exec.Command("sh", "-c", "sleep 2; printf orphan > orphan.txt")
