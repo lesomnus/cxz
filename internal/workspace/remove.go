@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/cxz/internal/assets"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/mcpconfig"
+	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/wisp"
@@ -351,5 +352,5 @@ func removeComposeNetworks(ctx context.Context, run removalDocker, owner, projec
 
 // composeProjectName is the Compose project a compose devcontainer runs as.
 func composeProjectName(owner, project string) string {
-	return "cxz-" + owner[:12] + "-" + project
+	return projectid.ComposeName(owner, project)
 }

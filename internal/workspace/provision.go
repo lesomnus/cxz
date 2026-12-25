@@ -321,7 +321,7 @@ type upResult struct {
 func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, configPath string, existing bool) (upResult, error) {
 	var out upResult
 	cmd := exec.CommandContext(ctx, "devcontainer", m.upArgs(p, configFile, configPath, existing)...)
-	cmd.Env = append(os.Environ(), provisionEnv("cxz-"+m.Owner[:12]+"-"+p.storageID())...)
+	cmd.Env = append(os.Environ(), provisionEnv(composeProjectName(m.Owner, p.storageID()))...)
 	var stdout bytes.Buffer
 	path := filepath.Join(m.Root, "projects", p.storageID(), "provision.log")
 	log, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
