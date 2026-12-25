@@ -216,6 +216,29 @@ func TestOnlyFrontMatterThatDescribesIsKept(t *testing.T) {
 	}
 }
 
+func TestLinksInACircleEnd(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{".claude/skills/loop/SKILL.md": "Loop.", ".claude/commands/a.md": "A.", ".claude/skills/bad\xff/SKILL.md": "x"})
+	for i := range 30 {
+		for _, at := range []string{".claude/skills/loop", ".claude/commands"} {
+			if err := os.Symlink(".", filepath.Join(dir, at, fmt.Sprintf("x%02d", i))); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	c := Read(dir, nil)
+	if i := item(t, c, KindSkill, "loop"); i.Delivered || i.Note != NoteLarge {
+		t.Fatal(i)
+	}
+	if len(c.Files) > MaxFiles {
+		t.Fatal(len(c.Files))
+	}
+	// Any other string cannot be sent.
+	if i := item(t, c, KindSkill, "bad\uFFFD"); i.Delivered {
+		t.Fatal(i)
+	}
+}
+
 func TestAWorkspaceWithNothingOrNotThere(t *testing.T) {
 	if c := Read(t.TempDir(), nil); c.Instructions != "" || len(c.Items)+len(c.Files) != 0 {
 		t.Fatal(c)

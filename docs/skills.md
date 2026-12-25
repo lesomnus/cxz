@@ -166,6 +166,7 @@ workspace is followed, and one that leads out of it is not.
 | An instructions file | 64 KiB, and 128 KiB and 32 files together. A longer one is cut after a whole line, and Claude is told to read the rest |
 | Skills, commands, agents | 64 of each, 512 files and 2 MiB together, 256 KiB for each `SKILL.md`, command or agent |
 | Descriptions | 1024 bytes, for an agent 4096 |
+| Looking | 4096 files and directories of `.claude`, eight directories deep |
 
 **What Claude Code does and this does not:**
 

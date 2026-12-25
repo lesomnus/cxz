@@ -45,6 +45,9 @@ const (
 	maxAgentDescription = 4096
 	maxListed           = 1024
 	maxDepth            = 8
+	// maxOpened is how many files and directories are looked at. Links can
+	// make a few directories an endless tree.
+	maxOpened = 4096
 )
 
 // Why an item is not given, or not whole.
@@ -143,9 +146,11 @@ type reader struct {
 	names Names
 	out   Content
 	bytes int
-	text  strings.Builder
-	left  int
-	seen  map[string]bool
+	// opened counts towards maxOpened.
+	opened int
+	text   strings.Builder
+	left   int
+	seen   map[string]bool
 }
 
 // Read reads the workspace as it is now. What cannot be used is left out and
@@ -167,6 +172,11 @@ func Read(workspace string, taken Names) Content {
 	r.skills()
 	r.definitions(KindCommand, ".claude/commands", "commands")
 	r.definitions(KindAgent, ".claude/agents", "agents")
+	for i := range r.out.Items {
+		// A file name can be any bytes; what is said about it is text.
+		v := &r.out.Items[i]
+		v.Name, v.Path, v.Description = strings.ToValidUTF8(v.Name, "\uFFFD"), strings.ToValidUTF8(v.Path, "\uFFFD"), strings.ToValidUTF8(v.Description, "\uFFFD")
+	}
 	return r.out
 }
 
@@ -390,6 +400,9 @@ func (r *reader) files(from, to, at string, budget *int, files *[]filemap.File, 
 			whole = false
 			continue
 		}
+		if r.opened++; r.opened > maxOpened {
+			return false, false
+		}
 		b, st, more, err := r.w.Read(path.Join(from, rel), int64(*budget))
 		switch {
 		case err == nil && (more || len(*files) >= MaxFiles):
@@ -418,6 +431,9 @@ func (r *reader) definitions(kind, dir, to string) {
 func (r *reader) definitionsIn(kind, dir, to, at string, depth int) {
 	for _, name := range r.list(path.Join(dir, at)) {
 		rel := path.Join(at, name)
+		if r.opened++; r.opened > maxOpened {
+			return
+		}
 		base, md := strings.CutSuffix(name, ".md")
 		b, st, more, err := r.w.Read(path.Join(dir, rel), maxDefinition)
 		if errors.Is(err, wsfile.ErrNotFile) && st.IsDir() && depth < maxDepth {
