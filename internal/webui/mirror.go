@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -46,6 +47,9 @@ var (
 	// same again, unless something changed or it attached anew.
 	mirrorRefusedFor = 10 * time.Minute
 	mirrorReadLimit  = 30 * time.Second
+	// mirrorWriteLimit is longer because a Manager answers a skill only once every
+	// running project was given it, and an account only between other work on them.
+	mirrorWriteLimit = 2 * time.Minute
 )
 
 func newMirror(store *hubstore.Store) *mirror {
@@ -64,7 +68,7 @@ func (m *mirror) attached(r *remote) {
 	prev := m.workers[r.ID]
 	ctx, cancel := context.WithCancel(m.ctx)
 	w := &nodeWorker{store: m.store, node: r, gone: r.slot.Gone(), wake: make(chan struct{}, 1), cancel: cancel, done: make(chan struct{})}
-	w.skills = newSkillWorker(w)
+	w.accounts, w.skills = newAccountWorker(w, func() { m.changed(r.owner) }), newSkillWorker(w)
 	m.workers[r.ID] = w
 	m.wg.Go(func() {
 		defer close(w.done)
@@ -112,6 +116,14 @@ func (m *mirror) skills(node uuid.UUID) (skillReport, bool) {
 	return skillReport{}, false
 }
 
+// accounts is the same for its accounts.
+func (m *mirror) accounts(node uuid.UUID) (accountReport, bool) {
+	if w := m.worker(node); w != nil {
+		return w.accounts.last(), true
+	}
+	return accountReport{}, false
+}
+
 // close ends every worker and waits for them, so that the store can be closed.
 func (m *mirror) close() {
 	m.mu.Lock()
@@ -131,7 +143,8 @@ type nodeWorker struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 
-	skills *skillWorker
+	accounts *accountWorker
+	skills   *skillWorker
 }
 
 func (w *nodeWorker) run(ctx context.Context) {
@@ -166,7 +179,13 @@ func (w *nodeWorker) run(ctx context.Context) {
 // than having to be tried again soon. asked is whether something happened, as
 // opposed to time having passed.
 func (w *nodeWorker) compare(ctx context.Context, asked bool) bool {
-	return w.skills.compare(ctx, asked)
+	// Accounts first: they are small, and a skill may take minutes. What one kind
+	// runs into is no reason not to bring the other.
+	accounts := w.accounts.compare(ctx, asked)
+	if w.over(ctx) {
+		return false
+	}
+	return w.skills.compare(ctx, asked) && accounts
 }
 
 // over reports that there is no node to talk to any more. A call that fails then
@@ -298,6 +317,17 @@ func brief(err error) string {
 		message = string(r[:300]) + "…"
 	}
 	return message
+}
+
+// maxNodeAnswer is how much of a node's answer the hub reads: a skill's worth,
+// and what is around it.
+const maxNodeAnswer = 4 << 20
+
+// nodeClient is what the hub itself asks a node with, over the connection the
+// node opened. It has none of the timeout of [hubClient], which is for asking
+// about a sign-in: each [call] has its own.
+func nodeClient(r *remote) *http.Client {
+	return &http.Client{Transport: r.slot, CheckRedirect: r.client.CheckRedirect}
 }
 
 func call[Req, Res any](ctx context.Context, c *connect.Client[Req, Res], limit time.Duration, req *Req) (*Res, error) {

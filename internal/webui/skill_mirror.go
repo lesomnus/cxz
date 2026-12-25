@@ -3,7 +3,6 @@ package webui
 import (
 	"context"
 	"errors"
-	"net/http"
 	"slices"
 	"time"
 
@@ -15,10 +14,6 @@ import (
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
 )
-
-// skillWriteLimit is longer than reading may take because a Manager answers only
-// once every running project was given the change.
-const skillWriteLimit = 2 * time.Minute
 
 type skillReport = nodeReport[*resource.Skill]
 
@@ -218,10 +213,6 @@ func (p *settling) failed(ctx context.Context, err error) error {
 	return p.record(ctx)
 }
 
-// maxNodeAnswer is how much of a node's answer the hub reads: a skill's worth,
-// and what is around it.
-const maxNodeAnswer = 4 << 20
-
 // nodeSkillsClient calls a node's Manager over the connection the node opened.
 // The hub is the one asking here, and not a browser through it: the node takes
 // either for its owner, because it is the connection that is trusted.
@@ -234,9 +225,7 @@ type nodeSkillsClient struct {
 }
 
 func newNodeSkillsClient(r *remote) nodeSkillsClient {
-	// Without the timeout of [hubClient], which is for asking about a sign-in:
-	// each call here has its own.
-	client := &http.Client{Transport: r.slot, CheckRedirect: r.client.CheckRedirect}
+	client := nodeClient(r)
 	at, limit := r.target.String(), connect.WithReadMaxBytes(maxNodeAnswer)
 	return nodeSkillsClient{
 		listing:  connect.NewClient[resource.SkillListRequest, resource.SkillListResponse](client, at+resource.SkillService_List_FullMethodName, limit),
@@ -260,7 +249,7 @@ func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
 }
 
 func (c nodeSkillsClient) add(ctx context.Context, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
-	return call(ctx, c.adding, skillWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Files: skillFiles(files)}.Build())
+	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Files: skillFiles(files)}.Build())
 }
 
 // patch replaces what the node holds, provided it still is what was seen there.
@@ -272,11 +261,11 @@ func (c nodeSkillsClient) patch(ctx context.Context, held *resource.Skill, v hub
 	} else {
 		req.DateUpdatedForce = proto.Bool(true)
 	}
-	return call(ctx, c.patching, skillWriteLimit, req.Build())
+	return call(ctx, c.patching, mirrorWriteLimit, req.Build())
 }
 
 func (c nodeSkillsClient) erase(ctx context.Context, name string) error {
-	_, err := call(ctx, c.erasing, skillWriteLimit, skillNamed(name))
+	_, err := call(ctx, c.erasing, mirrorWriteLimit, skillNamed(name))
 	return err
 }
 

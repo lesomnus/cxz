@@ -326,7 +326,7 @@ func (a *browserAuth) createNode(w http.ResponseWriter, r *http.Request, user hu
 
 // renameNode changes what a node is called, and nothing that is under way: the
 // remote stays the one it is, with its attachment and the worker that brings it
-// skills.
+// skills and accounts.
 func (a *browserAuth) renameNode(w http.ResponseWriter, r *http.Request, user hubstore.User, node *remote) {
 	name, ok := readNodeName(w, r)
 	if !ok {

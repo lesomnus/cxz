@@ -105,15 +105,21 @@ func (a *browserAuth) changedSkill(w http.ResponseWriter, user hubstore.User, er
 }
 
 func decodeSkillRequest(w http.ResponseWriter, r *http.Request, limit int64, into any) bool {
+	return decodeRequest(w, r, limit, fmt.Sprintf("a skill holds at most %d MiB", skillconfig.MaxBytes>>20), into)
+}
+
+// decodeRequest reads what somebody asks of the hub, and answers when that is not
+// what it should be. large is what to say of a body over the limit.
+func decodeRequest(w http.ResponseWriter, r *http.Request, limit int64, large string, into any) bool {
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	d.DisallowUnknownFields()
 	err := d.Decode(into)
-	var large *http.MaxBytesError
+	var over *http.MaxBytesError
 	switch {
 	case err == nil:
 		return true
-	case errors.As(err, &large):
-		http.Error(w, fmt.Sprintf("a skill holds at most %d MiB", skillconfig.MaxBytes>>20), http.StatusRequestEntityTooLarge)
+	case errors.As(err, &over):
+		http.Error(w, large, http.StatusRequestEntityTooLarge)
 	default:
 		http.Error(w, "the request is not what was expected", http.StatusBadRequest)
 	}
