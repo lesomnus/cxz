@@ -508,18 +508,32 @@ func (s *Server) recorded(ctx context.Context, m core.Session) (core.Snapshot, e
 	defer p.mu.Unlock()
 	return p.snapshot, nil
 }
+
+// halfBudget leaves a caller with a deadline half the time it has left. A
+// supervisor that does not answer takes all it is given, and the recorded state
+// that stands in for its answer is of no use to a caller with no time to save
+// it: the observer's every attempt at such a session failed. See cxz#397.
+func halfBudget(ctx context.Context) (context.Context, context.CancelFunc) {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, time.Until(deadline)/2)
+}
 func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, error) {
 	snap, err := s.recorded(ctx, m)
 	if err != nil {
 		return nil, err
 	}
 	var live core.Snapshot
-	err = supervisor.Call(ctx, s.root, m.ID, "status", nil, &live)
+	ask, cancel := halfBudget(ctx)
+	defer cancel()
+	err = supervisor.Call(ask, s.root, m.ID, "status", nil, &live)
 	if supervisor.Disconnected(err) {
 		// It was there and went away while being asked, as one does right
 		// after a Stop. Asking again says whether it is gone.
 		live = core.Snapshot{}
-		err = supervisor.Call(ctx, s.root, m.ID, "status", nil, &live)
+		err = supervisor.Call(ask, s.root, m.ID, "status", nil, &live)
 	}
 	if err == nil {
 		snap = live
