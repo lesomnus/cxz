@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
@@ -159,5 +160,26 @@ func TestProfileKeysAreFilledInFromTheirOwnTable(t *testing.T) {
 	after := wholeAccount(t, stack, "work")
 	if after.GetProfileKey() != "chosen" || after.GetRetired() || !after.GetDateUpdated().AsTime().Equal(a.GetDateUpdated().AsTime()) {
 		t.Fatal(after)
+	}
+}
+
+// A hub finds out whether a Manager knows of profile keys without making an
+// account on one that does not: it asks for what either refuses, and goes by which
+// of the two reasons it is given. So the key is looked at before the name, and the
+// refusal says what it is about. See nodeAccountsClient.keyed in internal/webui.
+func TestARefusedProfileKeySaysSoBeforeAnythingElse(t *testing.T) {
+	stack, _ := accountStack(t)
+	probe := resource.AccountAddRequest_builder{Alias: "probe", Name: "\n", Agent: "claude"}
+	_, err := stack.Account().Add(t.Context(), probe.Build())
+	if status.Code(err) != codes.InvalidArgument || strings.Contains(err.Error(), "profile key") {
+		t.Fatal(err)
+	}
+	probe.ProfileKey = ptr("-")
+	_, err = stack.Account().Add(t.Context(), probe.Build())
+	if status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "profile key") {
+		t.Fatal(err)
+	}
+	if page, err := stack.Account().List(t.Context(), &resource.AccountListRequest{}); err != nil || len(page.GetItems()) != 0 {
+		t.Fatal(page, err)
 	}
 }
