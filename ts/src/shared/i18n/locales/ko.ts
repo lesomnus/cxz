@@ -1061,6 +1061,25 @@ export const messages = {
     "게이트웨이는 호스트의 파일에 접근할 수 없습니다. 호스트 설정을 보고 바꾸려면 그 호스트에서 이 명령을 계속 실행해 두세요.",
   "Serves this host's settings to the gateway.":
     "이 호스트의 설정을 게이트웨이에 제공합니다.",
+  "Automatic updates": "자동 업데이트",
+  "Pauses automatic updates; enable resumes them.":
+    "자동 업데이트를 일시 중지합니다. enable로 다시 켭니다.",
+  "Automatic updates are on.": "자동 업데이트를 켰습니다.",
+  "Automatic updates are paused.": "자동 업데이트를 일시 중지했습니다.",
+  Paused: "일시 중지됨",
+  "Last checked": "마지막 확인",
+  Never: "없음",
+  "Last result": "마지막 결과",
+  "Pinned to {version}, so nothing updates by itself. Unpin it on the host with cxz use --unpin.":
+    "{version}에 고정되어 있어 자동으로 업데이트되지 않습니다. 호스트에서 cxz use --unpin으로 고정을 해제하세요.",
+  "This installation was made with CXZ_AUTO_UPDATE off, which only installing it again on the host changes.":
+    "이 설치는 CXZ_AUTO_UPDATE를 끈 상태로 만들어졌습니다. 호스트에서 다시 설치해야만 바꿀 수 있습니다.",
+  "The channel, the version and applying an update are chosen on the host.":
+    "채널과 버전 선택, 업데이트 적용은 호스트에서 합니다.",
+  "Pause automatic updates": "자동 업데이트 일시 중지",
+  "Resume automatic updates": "자동 업데이트 다시 켜기",
+  "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.":
+    "채널에 새 버전이 나오면 자동으로 설치됩니다. 세션이 유휴 상태가 되면 Manager와 에이전트를 다시 시작하며, 실행 중인 작업은 끝날 때까지 기다립니다.",
   "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
     "모든 변경은 게이트웨이 로그에 남습니다. 버전 전환, 로그인, 키, 인증서, 제거는 호스트에서만 할 수 있습니다.",
   "Check again": "다시 확인",

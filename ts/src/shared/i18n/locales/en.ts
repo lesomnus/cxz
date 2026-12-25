@@ -1062,6 +1062,25 @@ export const messages = {
     "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
   "Serves this host's settings to the gateway.":
     "Serves this host's settings to the gateway.",
+  "Automatic updates": "Automatic updates",
+  "Pauses automatic updates; enable resumes them.":
+    "Pauses automatic updates; enable resumes them.",
+  "Automatic updates are on.": "Automatic updates are on.",
+  "Automatic updates are paused.": "Automatic updates are paused.",
+  Paused: "Paused",
+  "Last checked": "Last checked",
+  Never: "Never",
+  "Last result": "Last result",
+  "Pinned to {version}, so nothing updates by itself. Unpin it on the host with cxz use --unpin.":
+    "Pinned to {version}, so nothing updates by itself. Unpin it on the host with cxz use --unpin.",
+  "This installation was made with CXZ_AUTO_UPDATE off, which only installing it again on the host changes.":
+    "This installation was made with CXZ_AUTO_UPDATE off, which only installing it again on the host changes.",
+  "The channel, the version and applying an update are chosen on the host.":
+    "The channel, the version and applying an update are chosen on the host.",
+  "Pause automatic updates": "Pause automatic updates",
+  "Resume automatic updates": "Resume automatic updates",
+  "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.":
+    "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.",
   "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
     "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
   "Check again": "Check again",

@@ -87,6 +87,8 @@ authentication store, search index, or memory library.
 - **Host settings**: [Settings → Installation](web-settings.md#host-settings)
   says whether this browser may change the settings of the installation's host,
   which its gateway decides and by default refuses.
+- **Automatic updates**: their state and channel, paused and resumed. Choosing a
+  version or a channel, and applying an update, stay on the host.
 
 ## Composer support
 

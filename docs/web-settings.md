@@ -67,6 +67,19 @@ on the host. While it is off, what the page shows of the host is read-only and
 comes with the command to use there. An older host helper, or an older gateway,
 is named as such, with what to run.
 
+#### Automatic updates
+
+Whether the installation updates itself, its channel, and what came of the last
+look at it: what `cxz self-update status --server` says.
+
+- With changes allowed, automatic updates are paused and resumed there. Resuming
+  is confirmed first, since a new version then restarts the Manager and agents
+  once their sessions are idle. Running work is waited for.
+- A pinned installation, or one made with `CXZ_AUTO_UPDATE` off, says so and has
+  no button.
+- The channel, a pin and applying an update stay with
+  [the host's commands](updates.md).
+
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.
 
