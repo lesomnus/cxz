@@ -123,9 +123,19 @@ client window directly:
 
 ### The vendor stream
 
-The journal keeps what the provider sent, byte for byte, beside what it meant.
+The journal keeps what the provider streamed, byte for byte, beside what it meant.
 That record is worth having — it is what the raw context view reads and what a
 provider bug is diagnosed from — and it is also where the bytes are.
+
+What it does **not** keep is the provider's replies to cxz's own requests: its
+answers about quota, models, settings and approvals, and the results of the calls
+cxz makes. cxz records what each of them says as an event of its own, and in five
+measured sessions the replies themselves were 62-99% of what was left of the
+stream. The quota event holds the reported limits and when they were read, and
+not the rest of that reply. Nothing is left where a reply was: the session records
+the policy it records under, in a `record_policy` event at the point it takes
+effect, and that is what says the replies after it are not there because they were
+not kept. Replies recorded before stay until the stream's budget reaches them.
 
 When a session's stream passes its budget, the next check **empties the oldest
 payloads down to roughly 80% of it**, and says so in the journal with a

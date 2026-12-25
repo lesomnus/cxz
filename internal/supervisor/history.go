@@ -23,8 +23,18 @@ func commandDigest(c core.Command) string {
 func compactRecord(r record) record {
 	if r.Digest == "" {
 		r.Digest = commandDigest(r.Command)
+		r.Setting = r.Op == "send" && isSettingCommand(r.Command.Text)
 	}
 	r.Command = core.Command{ClientID: r.Command.ClientID, RunID: r.Command.RunID}
+	return r
+}
+
+// settle records the outcome of a command. What the command said is in the
+// intent before it; what a repeated one is recognized by is its digest.
+func (s *Supervisor) settle(text string, r record) record {
+	r = compactRecord(r)
+	s.event("receipt", text, r.Command.ClientID, r, nil)
+	s.receipts[r.Command.ClientID] = r
 	return r
 }
 func resumeEvents(events []core.Event) []core.Event {
@@ -61,6 +71,8 @@ func makeHistoryCheckpoint(events []core.Event) (core.Event, error) {
 			latest["background:"+e.RunID] = e
 		case "setting":
 			latest["setting:"+e.Text] = e
+		case historypolicy.AppliedKind:
+			latest["policy"] = e
 		case "intent", "receipt", "permission":
 			if e.RequestID == "" {
 				continue
@@ -331,6 +343,7 @@ func shedBoundary(events []core.Event, target int64) uint64 {
 
 // Called under mu after completed turns and on the periodic check.
 func (s *Supervisor) maintainHistory(root string) {
+	s.applyRecording(root)
 	if err := s.retainHistory(root); err != nil {
 		fmt.Fprintln(os.Stderr, "history retention:", err)
 	}

@@ -128,8 +128,22 @@ func (p RecordPolicy) Keys(c Category) (int, bool) {
 	return *v.Keys, true
 }
 
-// Records reports whether a category is recorded at all, and where.
-func (p RecordPolicy) Storage(c Category) Storage { return p.For(c).Storage }
+// CanTurnOff reports whether a session still works when this category is not
+// recorded. The provider's own stream and replies are a second copy of what cxz
+// records from them; everything else has a reader that would be left with a
+// hole it cannot explain.
+func CanTurnOff(c Category) bool {
+	return c == CategoryProviderStream || c == CategoryProviderReply
+}
+
+// Storage reports whether a category is recorded at all, and where. What cannot
+// be turned off is recorded whatever a hand-edited policy asks for.
+func (p RecordPolicy) Storage(c Category) Storage {
+	if v := p.For(c).Storage; v == StorageOff && CanTurnOff(c) {
+		return StorageOff
+	}
+	return StorageDisk
+}
 
 func (p RecordPolicy) Validate() error {
 	names := make([]string, 0, len(p.Categories))
@@ -155,6 +169,12 @@ func (p RecordPolicy) Validate() error {
 		}
 		if Control(c) && (v.Storage == StorageMemory || v.Storage == StorageOff) {
 			return fmt.Errorf("%s holds what a restart and a duplicate command need; it cannot be %s", name, v.Storage)
+		}
+		if v.Storage == StorageMemory {
+			return fmt.Errorf("%s: this version cannot keep records in memory (disk or off)", name)
+		}
+		if v.Storage == StorageOff && !CanTurnOff(c) {
+			return fmt.Errorf("%s cannot be turned off", name)
 		}
 		keep := v.Keep
 		if keep == "" {

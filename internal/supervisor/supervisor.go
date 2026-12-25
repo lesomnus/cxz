@@ -26,6 +26,7 @@ import (
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
+	"github.com/lesomnus/cxz/internal/historypolicy"
 	"github.com/lesomnus/cxz/internal/sessionfork"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/skillconfig"
@@ -86,6 +87,8 @@ type Supervisor struct {
 	// poll that answers what the conversation already says records nothing.
 	// See latest.go.
 	latest map[string]string
+	// recording is what of this session is written down. See recording.go.
+	recording recording
 	// shedThrough is the last raw event of a shed that is not finished, or zero.
 	// See shedRaw.
 	shedThrough uint64
@@ -100,7 +103,10 @@ type Supervisor struct {
 	forkHistory func(sessionfork.HistorySource) sessionfork.HistorySource
 }
 type record struct {
-	Digest  string       `json:"digest,omitempty"`
+	Digest string `json:"digest,omitempty"`
+	// Setting marks a command that changed a setting rather than speaking to the
+	// agent, once its text is gone.
+	Setting bool         `json:"setting,omitempty"`
 	Op      string       `json:"op"`
 	Command core.Command `json:"command"`
 	Status  string       `json:"status"`
@@ -204,6 +210,9 @@ func Run(ctx context.Context, root, id string) error {
 		if v.Kind == "setting" {
 			s.restoreSetting(v.Text, v.Payload)
 		}
+		if v.Kind == historypolicy.AppliedKind {
+			s.recording.restore(v)
+		}
 		if v.Kind == "intent" || v.Kind == "receipt" || (v.Kind == "permission" && v.RequestID != "") {
 			var r record
 			if json.Unmarshal(v.Payload, &r) == nil {
@@ -215,6 +224,7 @@ func Run(ctx context.Context, root, id string) error {
 	s.recordState(ctx)
 	s.quotaRoot = root
 	s.event("state", "starting", "", nil, nil)
+	s.applyRecording(root)
 	// A message was waiting for an agent that no longer exists. This run is not
 	// the one it was addressed to, so it is not delivered -- but it was the
 	// user's text, and it is not going to vanish without being said.
@@ -233,7 +243,7 @@ func Run(ctx context.Context, root, id string) error {
 		// a fresh empty thread is safe only when no send intent ever existed.
 		hasInput := false
 		for _, r := range s.receipts {
-			if r.Op == "send" && !isSettingCommand(r.Command.Text) {
+			if r.Op == "send" && !r.Setting && !isSettingCommand(r.Command.Text) {
 				hasInput = true
 			}
 		}
@@ -543,8 +553,11 @@ func readLine(r *bufio.Reader, limit int) ([]byte, bool, error) {
 func (s *Supervisor) recordOverflow(fragment []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.event("raw", "", "", nil, fragment)
-	s.event("diagnostic", fmt.Sprintf("agent message exceeded %d bytes; the first %d were recorded and the session stopped reading", MaxLineBytes, len(fragment)), "", nil, nil)
+	kept := "the first %d were recorded and"
+	if !s.recordRaw(fragment) {
+		kept = "the %d that arrived were not recorded, and"
+	}
+	s.event("diagnostic", fmt.Sprintf("agent message exceeded %d bytes; "+kept+" the session stopped reading", MaxLineBytes, len(fragment)), "", nil, nil)
 }
 func (s *Supervisor) consume(raw []byte) {
 	s.mu.Lock()
@@ -557,14 +570,21 @@ func (s *Supervisor) consume(raw []byte) {
 		for _, e := range s.batch {
 			completed = completed || e.Kind == "turn_end"
 		}
-		committed, err := s.log.AppendBatch(s.batch)
+		// A reply that changed nothing leaves nothing to record.
+		var committed []core.Event
+		var err error
+		if len(s.batch) > 0 {
+			committed, err = s.log.AppendBatch(s.batch)
+		}
 		s.buffering = false
 		s.batch = nil
 		if err != nil {
 			s.kill()
 			panic(fmt.Sprintf("conversation durability failure: %v", err))
 		}
-		s.recordState(context.Background())
+		if len(committed) > 0 {
+			s.recordState(context.Background())
+		}
 		for _, e := range committed {
 			s.telemetry.Observe(e)
 		}
@@ -574,7 +594,7 @@ func (s *Supervisor) consume(raw []byte) {
 			s.maintainHistory(s.quotaRoot)
 		}
 	}()
-	s.event("raw", "", "", nil, raw)
+	s.recordRaw(raw)
 	if s.codex != nil {
 		s.codex.consume(raw)
 		return
@@ -968,8 +988,7 @@ func (s *Supervisor) executeLocked(op string, c core.Command) (core.Receipt, err
 		}
 	}
 	r.Status = "accepted"
-	s.event("receipt", op, c.ClientID, r, nil)
-	s.receipts[c.ClientID] = r
+	r = s.settle(op, r)
 	receipt.Status = r.Status
 	return receipt, nil
 }

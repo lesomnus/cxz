@@ -81,7 +81,7 @@ linked guides explain existing behavior; correct these documents when code chang
 | ID | Capability | Behavioral contract |
 |---|---|---|
 | OPS-01 | Version identity | Identify client, Manager and available upstream versions/channels; do not present one component version as all components. |
-| OPS-02 | History budgets | Configure server display-history retention, the verbatim vendor stream budget, and the client rendering window separately; state when records are permanently pruned. Bound the vendor stream apart from the conversation so telemetry cannot evict what was said. |
+| OPS-02 | History budgets | Configure server display-history retention, the verbatim vendor stream budget, and the client rendering window separately; state when records are permanently pruned. Bound the vendor stream apart from the conversation so telemetry cannot evict what was said. Do not record the provider's verbatim replies to cxz's own requests by default; record in the conversation which policy it was recorded under, from where on. |
 | OPS-03 | Docker maintenance | Inspect engine health/cache and explicitly activate, deactivate or clean unused build cache with the appropriate confirmations. A Kubernetes installation has no shared engine and says so. |
 | OPS-04 | Updates and recovery | Check and configure updates, switch channel/pin and recover via rollback; bound automatic runtime recovery retries, expose per-project retry state and allow explicit safe retry; report component-specific restart consequences. |
 | OPS-05 | Host configuration | Edit host settings/shared sources/file mappings and synchronize gh credentials or gitconfig without confusing client files with server files. |
