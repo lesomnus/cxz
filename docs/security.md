@@ -88,6 +88,23 @@ that people sign in to with an OpenID Connect provider:
 - **An attach credential is worth the same, until it is replaced.** It is in
   `STATE/web-hub-token`, readable by its owner only. Whoever copies it can take
   the node's place, not reach the node or anything else on the hub.
+- **An access token is its owner, for programs.** Whoever holds one can do, on
+  every node of that person, all that the person can in the browser except open a
+  terminal, an editor or an agent login. That is not a sandbox: they can read
+  every conversation and tell an agent what to do, and an agent runs commands. An
+  administrator's token reaches the hub's own installation and configured
+  connections too. It cannot sign in, make or revoke tokens, or add, rename or
+  remove nodes, so the hub lets nobody turn one into another way in. What was done
+  on a node with it stays done.
+  The hub stores only its hash. The client keeps the token itself in
+  `STATE/hub-logins.json`, readable by its owner only. It is never taken from a
+  URL, and neither side logs it.
+  A token ends after 90 days, or up to a year if its owner says so. Revoke it in
+  the browser when a machine is lost: requests and streams under way end at once.
+  `cxz hub logout` only forgets it on that machine. Suspending somebody refuses
+  their tokens, and removing them from `admins` takes that from their tokens, both
+  with the restart that reads the new configuration. An account disabled at the
+  provider leaves its tokens good, as below.
 - **The provider decides who has which email**, and `admins` and the allow lists
   go by email. So a sign-in is refused unless the provider states that the
   address is verified. `accept_unverified_email` drops that for a provider that
@@ -102,9 +119,10 @@ that people sign in to with an OpenID Connect provider:
   else of theirs. It is no revocation: whoever is put back has all of it again.
   To revoke a node, remove it.
 - **The hub does not see an account that is disabled at the provider.** It asks
-  the provider only while somebody signs in. A session lasts up to twelve hours
-  and an attached node has no end, so disabling the account alone leaves the
-  person's machines attached to the hub and their session open until it expires.
+  the provider only while somebody signs in. A session lasts up to twelve hours,
+  an access token up to a year, and an attached node has no end, so disabling the
+  account alone leaves the person's machines attached to the hub, and their
+  session and tokens good until they expire.
   Take them off the allow lists and start the hub again as well.
   [What the hub can check](plans/hub.md#somebody-who-is-not-admitted-any-more) is
   what the provider said when they last tried to sign in.
@@ -120,7 +138,7 @@ that people sign in to with an OpenID Connect provider:
   What was edited on a node is not overwritten without its owner's say.
 - The hub's container can write to one directory, `state_dir`. It holds names,
   emails, whether the provider called them verified, nodes and the contents of
-  skills, and of join tokens and attach credentials only the hashes. Do not put
+  skills, and of join tokens, attach credentials and access tokens only the hashes. Do not put
   a secret in a skill. It holds no provider secret or session, and no login of a
   node ever comes to it. Sessions are in memory.
 

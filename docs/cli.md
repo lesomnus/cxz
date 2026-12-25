@@ -11,7 +11,7 @@ source <(cxz completion zsh)
 ```
 
 Root help and completion group commands by purpose. **Resources** contains
-`project`, `session`, `account`, `binding`, and the locally configured `connection`.
+`project`, `session`, `account`, `binding`, the locally configured `connection`, and `hub`.
 **Workspace** contains workspace lifecycle, web access, and configuration commands.
 **Integration** contains `devcontainer`, `github`, `gitconfig`, `docker`, and
 shell `completion`.
@@ -41,7 +41,7 @@ passed through verbatim.
 
 | | |
 |---|---|
-| `--endpoint NAME_OR_URL` | A connection name, or `ssh://`, `tcp://`, `local://`, `unix://`. Or `CXZ_ENDPOINT`. |
+| `--endpoint NAME_OR_URL` | A connection name, or `ssh://`, `mtls://`, `tcp://`, `hub://`, `local://`, `unix://`. Or `CXZ_ENDPOINT`. [Which commands use it](#which-commands-reach-another-machine). |
 | `--token-file FILE` | Bearer token for a `tcp://` endpoint. Or `CXZ_TOKEN_FILE`. |
 | `--session ID_OR_ALIAS` | Which session the TUI opens on. |
 | `--state DIR` | Client and runtime state directory. Use the same one consistently. |
@@ -318,8 +318,59 @@ cxz terminal-info                   # terminal environment and palette; no manag
 cxz --endpoint ssh://user@host
 cxz --endpoint mtls://host:7349             # needs cxz connection enroll
 cxz --endpoint tcp://host:7349 --token-file FILE
+cxz --endpoint hub://cxz.example/box        # needs cxz hub login
 cxz --no-enroll                             # never enroll or renew over SSH this run
 ```
+
+### Which commands reach another machine
+
+`--endpoint` (or `CXZ_ENDPOINT`), or a connection's name before a project or
+session, as in `work::SESSION`, sends these there:
+
+- the TUI, `cxz` without a subcommand
+- `session ls`, `get`, `send`, `cancel`, `reply`, `interrupt`, `resume`, `stop`,
+  `events`, `export`, `import` and `erase`
+- `project ls` and `conversation search`
+- `ai`, `mcp`, `skill` and `devcontainer render`
+
+Without either, `session ls` to `events`, `project ls` and
+`conversation search` ask this machine's installation, and the default
+connection if there is none here. The other commands work on this machine's
+installation whatever `--endpoint` says, but refuse a `hub://` one.
+
+### A hub
+
+```sh
+cxz hub login [--token-file F] [--hub-ca-file F] ORIGIN   # keep an access token
+cxz hub nodes [--format table|json] [ORIGIN]              # your nodes, and their targets
+cxz hub logout [ORIGIN]                                   # forget the token here
+```
+
+Uses your nodes on a [hub](web.md#using-your-nodes-from-the-command-line) with a
+personal access token, without a route to them. Available on Windows and Linux.
+
+`login` asks for the token, or reads it from stdin or `--token-file`. There is no
+flag for the token itself, which other programs could read there. It is tried
+before it is kept, in `STATE/hub-logins.json`. `HTTPS_PROXY` and `NO_PROXY` are
+honoured; `--hub-ca-file` verifies the hub only, not an `https://` proxy.
+`logout` does not revoke the token; do that in the hub's settings.
+
+A node's target is `hub://HOST[:PORT]/NODE`, with its name or id. Give it to
+`--endpoint`, or name it in `settings.jsonc`:
+
+```jsonc
+"connections": { "box": { "target": "hub://cxz.example/box" } }
+```
+
+Everything listed [above](#which-commands-reach-another-machine) works through a
+hub except `session import`, which is refused. So are, in the TUI:
+
+- `/terminal` and signing an account in
+- attaching a file from your machine
+- `/@redact`, since the hub reads what it forwards
+
+Use a direct connection or the browser for those. `project up`, `account`,
+`github sync` and the other commands about one machine have to run on it.
 
 On the manager host:
 

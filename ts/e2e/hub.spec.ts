@@ -43,6 +43,8 @@ class Hub {
   user?: User;
   nodes: Node[] = [];
   methods = { token: true, oidc: true };
+  /** Whether it is of a version that has access tokens. */
+  accessTokens = true;
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
@@ -95,6 +97,10 @@ class Hub {
       return this.manage(route, request, pathname, searchParams, user, text);
     if (pathname === "/hub/skills")
       return route.fulfill({ json: { skills: [], nodes: [] } });
+    if (pathname === "/hub/tokens")
+      return this.accessTokens
+        ? route.fulfill({ json: { tokens: [] } })
+        : text(404, "404 page not found");
     const scoped = /^\/c\/([^/]+)(\/.*)$/.exec(pathname);
     if (scoped) {
       const node = this.nodes.find(
@@ -424,6 +430,23 @@ test("somebody without nodes adds one, and it opens once it attaches", async ({
   );
   // None of this is any business of the hub's own installation.
   expect(hub.installation).toEqual([]);
+});
+
+test("a hub without access tokens does not offer them", async ({ page }) => {
+  const hub = new Hub();
+  hub.user = alice;
+  hub.node(alice, "box", "attached");
+  const section = page.getByRole("region", { name: "Access tokens" });
+  await open(page, hub, "/setting/connection");
+  await expect(section).toContainText("No access tokens yet.");
+
+  hub.accessTokens = false;
+  const asked = page.waitForResponse("**/hub/tokens");
+  await page.reload();
+  expect((await asked).status()).toBe(404);
+  await expect(mine(page)).toBeVisible();
+  await expect(section).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("a second node joins without disturbing the first, is rotated and removed", async ({

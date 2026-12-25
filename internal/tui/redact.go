@@ -36,7 +36,8 @@ type redactSent struct {
 // itself through a helper it starts, which keeps the secret on one machine. A
 // client that reached the daemon from elsewhere cannot start that helper, so the
 // manager is asked to -- but only over a link that does not expose the secret on
-// the way, which rules out the authenticated-plaintext TCP surface.
+// the way, which rules out the authenticated-plaintext TCP surface, and a hub, which
+// reads what it forwards.
 func (m *model) secretStore(ctx context.Context) secretFiles {
 	if m.redactStore != nil {
 		return m.redactStore
@@ -269,7 +270,7 @@ func (m *model) sendRedactions(draft string) tea.Cmd {
 	lifetime := m.contextFor(s.Id)
 	store := m.secretStore(lifetime)
 	if store == nil {
-		m.notice = "Secrets over an exposed TCP connection would cross the network in the clear; connect over ssh:// or on the daemon host"
+		m.notice = "Secrets would be readable on the way, on the network over tcp:// or at the hub over hub://; connect over ssh:// or on the daemon host"
 		m.showError(m.notice)
 		return nil
 	}

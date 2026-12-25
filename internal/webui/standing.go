@@ -117,8 +117,10 @@ func (a *browserAuth) turnAway(r *http.Request, claim hubstore.SignIn) {
 	}
 }
 
-// endSessions ends every session of a user, and the streams open under them.
+// endSessions ends every session of a user, and the streams open under them or
+// under an access token of theirs.
 func (a *browserAuth) endSessions(user uuid.UUID) {
+	a.members.uses.end(func(u *tokenUse) bool { return u.user == user })
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for k, s := range a.sessions {

@@ -17,6 +17,7 @@ import (
 	"github.com/lesomnus/cxz/internal/installer"
 	"github.com/lesomnus/cxz/internal/mcpruntime"
 	"github.com/lesomnus/cxz/internal/memoryview"
+	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/server"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -66,6 +67,12 @@ func withClient(fn clientFunc) xli.Handler {
 		if c.Name == "cxz" && (cfg.Connections != nil || flg.MustGet[string](c, "endpoint") != "") {
 			return runRemote(ctx, root, remoteOptions{endpoint: flg.MustGet[string](c, "endpoint"), tokenFile: flg.MustGet[string](c, "token-file"), session: flg.MustGet[string](c, "session"), noEnroll: flg.MustGet[bool](c, "no-enroll")})
 		}
+		// The rest of these commands are about this machine's installation, and
+		// --endpoint changes nothing for them. Somebody who names a node of a
+		// hub is not to have it done here instead.
+		if endpoint, _ := selectedEndpoint(cfg, root, inheritedFlag(c, "endpoint")); endpoint.Scheme == "hub" {
+			return fmt.Errorf("cxz %s is not available through a hub; run it on the machine", commandPath(c))
+		}
 		ctx = settings.With(ctx, cfg)
 		ctx = tui.WithRecordingDirectory(ctx, filepath.Join(root, "recordings"))
 		if _, err := transport.Load(root); os.IsNotExist(err) {
@@ -86,6 +93,59 @@ func withClient(fn clientFunc) xli.Handler {
 		defer client.Close()
 		return fn(ctx, client, c)
 	})
+}
+
+// withConnection is [withClient] for a command that means the same wherever the
+// installation is. It goes where --endpoint or CONNECTION::SESSION says. Without
+// either it is about this machine, and where there is no installation, about the
+// default connection.
+func withConnection(fn clientFunc) xli.Handler {
+	local := withClient(fn)
+	remote := onRun(func(ctx context.Context, c *xli.Command) error {
+		project, session := "", ""
+		if c.Args.Get("SESSION") != nil {
+			session = arg.MustGet[string](c, "SESSION")
+		}
+		client, closeClient, err := configConnect(ctx, c, &project, &session)
+		if err != nil {
+			return err
+		}
+		defer closeClient()
+		return fn(ctx, client, c)
+	})
+	return xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
+		if goesRemote(ctx, c) {
+			return remote.Handle(ctx, c, next)
+		}
+		return local.Handle(ctx, c, next)
+	})
+}
+
+func goesRemote(ctx context.Context, c *xli.Command) bool {
+	if inheritedFlag(c, "endpoint") != "" {
+		return true
+	}
+	if c.Args.Get("SESSION") != nil {
+		if source, _ := multiclient.Split(arg.MustGet[string](c, "SESSION")); source != "" {
+			return true
+		}
+	}
+	root := stateFrom(ctx)
+	if _, err := transport.Load(root); !os.IsNotExist(err) || os.Getenv("CXZ_PROJECT_ID") != "" {
+		return false
+	}
+	if _, err := os.Stat(server.Socket(root)); !os.IsNotExist(err) {
+		return false
+	}
+	cfg, err := settings.Load(root)
+	return err == nil && cfg.Connections != nil
+}
+
+func commandPath(c *xli.Command) string {
+	if c.HasParent() && c.Parent().HasParent() {
+		return commandPath(c.Parent()) + " " + c.Name
+	}
+	return c.Name
 }
 
 func stringArg(name string, optional bool) *arg.String {
@@ -164,7 +224,7 @@ func newRoot(state string) *xli.Command {
 		root.Commands = append(root.Commands, newProjectCommand(name))
 	}
 	root.Commands = append(root.Commands, projectMetadataCommands(), projectContainerCommands())
-	root.Commands = append(root.Commands, devcontainerCommand(), webCommand(), internalWebCommand(), connectionCommand(), conversationCommand())
+	root.Commands = append(root.Commands, devcontainerCommand(), webCommand(), internalWebCommand(), connectionCommand(), hubCommand(), conversationCommand())
 	root.Commands = append(root.Commands, pkiInternalCommands()...)
 	root.Commands = append(root.Commands, githubCommands(), gitconfigCommands())
 	root.Commands = append(root.Commands, accountCommands())
@@ -273,10 +333,11 @@ func internalCommands() xli.Commands {
 }
 
 func newSessionCommand(name string) *xli.Command {
-	c := &xli.Command{Name: name, Brief: map[string]string{"ls": "List sessions as JSON", "projects": "List owned and foreign projects as JSON", "get": "Get session status", "send": "Send one message", "cancel": "Take back the message waiting to be sent", "reply": "Answer a pending approval/question", "interrupt": "Interrupt active turn", "resume": "Explicitly resume session", "stop": "Terminate session agent", "events": "Stream journal events", "_new-local": "Internal local integration entrypoint"}[name], Handler: withClient(sessionCommand)}
+	c := &xli.Command{Name: name, Brief: map[string]string{"ls": "List sessions as JSON", "projects": "List owned and foreign projects as JSON", "get": "Get session status", "send": "Send one message", "cancel": "Take back the message waiting to be sent", "reply": "Answer a pending approval/question", "interrupt": "Interrupt active turn", "resume": "Explicitly resume session", "stop": "Terminate session agent", "events": "Stream journal events", "_new-local": "Internal local integration entrypoint"}[name], Handler: withConnection(sessionCommand)}
 	if name == "_new-local" {
 		c.Category = "Internal runtime"
 		c.Args = arg.Args{stringArg("ACCOUNT", false), stringArg("WORKSPACE", false), stringArg("TITLE", true)}
+		c.Handler = withClient(sessionCommand)
 		return c
 	}
 	if name != "ls" && name != "projects" {
@@ -314,7 +375,8 @@ func sessionCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		}
 		result, err = client.Create(call, &api.CreateRequest{Workspace: path, Title: arg.MustGet[string](c, "TITLE"), ClientId: core.ID(), Account: arg.MustGet[string](c, "ACCOUNT")})
 	case "events":
-		stream, e := client.Watch(ctx, &api.WatchRequest{SessionId: arg.MustGet[string](c, "SESSION"), AfterSeq: arg.MustGet[uint64](c, "AFTER_SEQ")})
+		_, id := multiclient.Split(arg.MustGet[string](c, "SESSION"))
+		stream, e := client.Watch(ctx, &api.WatchRequest{SessionId: id, AfterSeq: arg.MustGet[uint64](c, "AFTER_SEQ")})
 		if e != nil {
 			return e
 		}
@@ -336,7 +398,7 @@ func sessionCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 			}
 		}
 	default:
-		id := arg.MustGet[string](c, "SESSION")
+		_, id := multiclient.Split(arg.MustGet[string](c, "SESSION"))
 		s, e := client.Get(call, &api.SessionRef{Id: id})
 		if e != nil {
 			return e

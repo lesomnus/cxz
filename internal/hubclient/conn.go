@@ -1,0 +1,369 @@
+package hubclient
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+	"unicode"
+
+	"connectrpc.com/connect"
+	"github.com/google/uuid"
+	"google.golang.org/genproto/googleapis/rpc/status"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	grpcstatus "google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+
+	"github.com/lesomnus/cxz/internal/attach"
+)
+
+// maxAnswer is the largest message read, as on every other transport.
+const maxAnswer = 24 << 20
+
+// Conn is a node as a gRPC connection, so that whatever calls a Manager calls
+// one behind a hub without knowing. What goes over the wire is Connect, which is
+// what a hub forwards and a node's gateway serves: gRPC itself needs HTTP/2 and
+// trailers at every hop, and neither the hub's proxy nor the Manager's side of a
+// gateway has them.
+//
+// One call or one answer that is a stream works. A call that sends a stream does
+// not: that half would be HTTP/1.1's to carry both ways at once, and what has it
+// are terminals and logins, which the hub refuses to a token anyway.
+type Conn struct {
+	client *http.Client
+	base   string
+}
+
+var _ grpc.ClientConnInterface = (*Conn)(nil)
+
+// Dial makes the connection to a node, by its name or id. Nothing is sent before
+// the first call.
+func (l Login) Dial(node string) (*Conn, error) {
+	client, err := l.client()
+	if err != nil {
+		return nil, err
+	}
+	// A name may look like an id, so it says that it is one.
+	if _, err := uuid.Parse(node); err != nil && !strings.HasPrefix(node, "@") {
+		node = "@" + node
+	}
+	return &Conn{client: client, base: l.Origin + "/c/" + url.PathEscape(node)}, nil
+}
+
+func (l Login) client() (*http.Client, error) {
+	origin, err := url.Parse(l.Origin)
+	if err != nil {
+		return nil, fmt.Errorf("hub origin is not a URL")
+	}
+	if err = attach.ValidateOrigin(origin); err != nil {
+		return nil, err
+	}
+	verify, err := attach.VerifyWith(l.CAFile)
+	if err != nil {
+		return nil, err
+	}
+	return &http.Client{
+		Transport: &authorized{base: attach.Target{Origin: origin, TLS: verify}.Transport(), login: l},
+		// The token is for the hub that was named, and nowhere it points to.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}, nil
+}
+
+func (c *Conn) Close() error {
+	c.client.CloseIdleConnections()
+	return nil
+}
+
+// Node is one of the nodes a hub lists.
+type Node struct {
+	ID           string     `json:"id"`
+	Name         string     `json:"name"`
+	State        string     `json:"state"`
+	LastAttached *time.Time `json:"date_last_attached,omitempty"`
+}
+
+// Nodes asks the hub for the nodes of whoever the token is.
+func (l Login) Nodes(ctx context.Context) ([]Node, error) {
+	client, err := l.client()
+	if err != nil {
+		return nil, err
+	}
+	defer client.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.Origin+"/hub/nodes", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, plain(err)
+	}
+	defer res.Body.Close()
+	var v struct {
+		Nodes []Node `json:"nodes"`
+	}
+	// A gateway that is no hub answers this path with its page.
+	if kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type")); kind != "application/json" ||
+		json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&v) != nil || v.Nodes == nil {
+		return nil, fmt.Errorf("%s is not a hub that people sign in to", l.Origin)
+	}
+	return v.Nodes, nil
+}
+
+// plain is an error in the hub's words alone, without the URL and the code that
+// were put around them on the way.
+func plain(err error) error {
+	var said *connect.Error
+	if errors.As(err, &said) {
+		return errors.New(said.Message())
+	}
+	return err
+}
+
+// authorized shows the token with each request, and turns what the hub itself
+// refuses into an error in the hub's words. A node's own answers pass as they
+// are: those are Connect's, errors too.
+type authorized struct {
+	base  *http.Transport
+	login Login
+}
+
+func (t *authorized) CloseIdleConnections() { t.base.CloseIdleConnections() }
+
+func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("Authorization", "Bearer "+t.login.Token)
+	res, err := t.base.RoundTrip(r)
+	if err != nil {
+		if r.Context().Err() != nil {
+			return nil, err
+		}
+		return nil, connect.NewError(connect.CodeUnavailable, fmt.Errorf("reach hub %s: %w", t.login.Origin, err))
+	}
+	kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
+	if res.StatusCode == http.StatusOK || strings.HasPrefix(kind, "application/") {
+		return res, nil
+	}
+	defer res.Body.Close()
+	said := http.StatusText(res.StatusCode)
+	if kind == "text/plain" {
+		b, _ := io.ReadAll(io.LimitReader(res.Body, 512))
+		if text := printable(string(b)); text != "" {
+			said = text
+		}
+	}
+	code := connect.CodeUnknown
+	switch res.StatusCode {
+	case http.StatusUnauthorized:
+		code = connect.CodeUnauthenticated
+		said += "; make a token in the hub's settings and run cxz hub login " + t.login.Origin
+	case http.StatusForbidden:
+		code = connect.CodePermissionDenied
+	case http.StatusNotFound, http.StatusMethodNotAllowed:
+		code = connect.CodeUnimplemented
+	case http.StatusRequestEntityTooLarge:
+		code = connect.CodeResourceExhausted
+	case http.StatusTooManyRequests, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		code = connect.CodeUnavailable
+	}
+	return nil, connect.NewError(code, fmt.Errorf("hub %s: %s", t.login.Host(), said))
+}
+
+func printable(s string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return ' '
+	}, strings.ToValidUTF8(s, "?")))
+}
+
+// frame is a message as it is on the wire. The caller has the types; Connect's
+// client would want them at compile time.
+type frame struct{ data []byte }
+
+type frames struct{}
+
+func (frames) Name() string                  { return "proto" }
+func (frames) Marshal(v any) ([]byte, error) { return v.(*frame).data, nil }
+func (frames) Unmarshal(b []byte, v any) error {
+	v.(*frame).data = bytes.Clone(b) // b is Connect's to use again
+	return nil
+}
+
+func (c *Conn) procedure(method string) *connect.Client[frame, frame] {
+	return connect.NewClient[frame, frame](c.client, c.base+method, connect.WithCodec(frames{}), connect.WithReadMaxBytes(maxAnswer))
+}
+
+func request(ctx context.Context, message any) (*connect.Request[frame], error) {
+	m, ok := message.(proto.Message)
+	if !ok {
+		return nil, grpcstatus.Errorf(codes.Internal, "%T is no protobuf message", message)
+	}
+	data, err := proto.Marshal(m)
+	if err != nil {
+		return nil, grpcstatus.Error(codes.Internal, err.Error())
+	}
+	req := connect.NewRequest(&frame{data})
+	md, _ := metadata.FromOutgoingContext(ctx)
+	for name, values := range md {
+		for _, v := range values {
+			if strings.HasSuffix(name, "-bin") {
+				v = connect.EncodeBinaryHeader([]byte(v))
+			}
+			req.Header().Add(name, v) // authorization is replaced; see [authorized]
+		}
+	}
+	return req, nil
+}
+
+func read(f *frame, into any) error {
+	m, ok := into.(proto.Message)
+	if !ok {
+		return grpcstatus.Errorf(codes.Internal, "%T is no protobuf message", into)
+	}
+	if err := proto.Unmarshal(f.data, m); err != nil {
+		return grpcstatus.Error(codes.Internal, "the node's answer is not readable: "+err.Error())
+	}
+	return nil
+}
+
+func (c *Conn) Invoke(ctx context.Context, method string, args, reply any, opts ...grpc.CallOption) error {
+	req, err := request(ctx, args)
+	if err != nil {
+		return err
+	}
+	res, err := c.procedure(method).CallUnary(ctx, req)
+	if err != nil {
+		return asStatus(err)
+	}
+	for _, o := range opts {
+		switch o := o.(type) {
+		case grpc.HeaderCallOption:
+			*o.HeaderAddr = asMetadata(res.Header())
+		case grpc.TrailerCallOption:
+			*o.TrailerAddr = asMetadata(res.Trailer())
+		}
+	}
+	return read(res.Msg, reply)
+}
+
+func (c *Conn) NewStream(ctx context.Context, desc *grpc.StreamDesc, method string, _ ...grpc.CallOption) (grpc.ClientStream, error) {
+	if desc.ClientStreams {
+		// Not Unimplemented, which callers take for a Manager to be updated.
+		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "%s is not available through a hub; use a direct connection to the machine", method[strings.LastIndexByte(method, '/')+1:])
+	}
+	return &stream{ctx: ctx, client: c.procedure(method), opened: make(chan struct{})}, nil
+}
+
+// stream is an answer in many messages to one request.
+type stream struct {
+	ctx    context.Context
+	client *connect.Client[frame, frame]
+
+	sent   bool
+	opened chan struct{}
+	in     *connect.ServerStreamForClient[frame]
+	err    error
+}
+
+// SendMsg does not wait for the node: a stream with nothing to say yet answers
+// nothing, not even that it is one.
+func (s *stream) SendMsg(message any) error {
+	if s.sent {
+		return grpcstatus.Error(codes.Internal, "a second request on a stream that takes one")
+	}
+	req, err := request(s.ctx, message)
+	if err != nil {
+		return err
+	}
+	s.sent = true
+	go func() {
+		defer close(s.opened)
+		s.in, s.err = s.client.CallServerStream(s.ctx, req)
+	}()
+	return nil
+}
+
+func (s *stream) CloseSend() error         { return nil }
+func (s *stream) Context() context.Context { return s.ctx }
+
+func (s *stream) wait() error {
+	select {
+	case <-s.opened:
+		return s.err
+	case <-s.ctx.Done():
+		return s.ctx.Err()
+	}
+}
+
+func (s *stream) RecvMsg(message any) error {
+	if err := s.wait(); err != nil {
+		return asStatus(err)
+	}
+	if s.in.Receive() {
+		return read(s.in.Msg(), message)
+	}
+	err := s.in.Err()
+	_ = s.in.Close()
+	if err == nil {
+		return io.EOF
+	}
+	return asStatus(err)
+}
+
+func (s *stream) Header() (metadata.MD, error) {
+	if err := s.wait(); err != nil {
+		return nil, asStatus(err)
+	}
+	return asMetadata(s.in.ResponseHeader()), nil
+}
+
+func (s *stream) Trailer() metadata.MD {
+	if s.wait() != nil {
+		return nil
+	}
+	return asMetadata(s.in.ResponseTrailer())
+}
+
+func asMetadata(h http.Header) metadata.MD {
+	md := metadata.MD{}
+	for name, values := range h {
+		md.Append(name, values...)
+	}
+	return md
+}
+
+// asStatus is an error as gRPC's callers know one. The codes are the same
+// numbers in both.
+func asStatus(err error) error {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		var said *connect.Error
+		if !errors.As(err, &said) {
+			return grpcstatus.FromContextError(err).Err()
+		}
+	}
+	var said *connect.Error
+	if !errors.As(err, &said) {
+		if _, ok := grpcstatus.FromError(err); ok {
+			return err
+		}
+		return grpcstatus.Error(codes.Unavailable, err.Error())
+	}
+	v := &status.Status{Code: int32(said.Code()), Message: said.Message()}
+	for _, d := range said.Details() {
+		v.Details = append(v.Details, &anypb.Any{TypeUrl: "type.googleapis.com/" + d.Type(), Value: d.Bytes()})
+	}
+	return grpcstatus.FromProto(v).Err()
+}

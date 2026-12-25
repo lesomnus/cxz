@@ -328,7 +328,7 @@ func (a *browserAuth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		signInRefused(w, refused.status, refused.message)
 		return
 	}
-	claim.Admin = listed(a.members.config.Admins, claim.Email)
+	claim.Admin = a.members.administers(hubstore.User{Issuer: claim.Issuer, Email: claim.Email})
 	if _, refused = a.signIn(w, r, claim); refused != nil {
 		signInRefused(w, refused.status, refused.message)
 		return

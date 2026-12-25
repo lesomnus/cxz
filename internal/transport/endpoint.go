@@ -19,6 +19,9 @@ import (
 
 type Endpoint struct {
 	Scheme, Address, User, Port, State, Binary string
+	// Node is which of a hub's connections this is, by name or id. Address is
+	// the hub then, and the client's login for it says how it is reached.
+	Node string
 }
 
 type remoteKey struct{}
@@ -46,7 +49,8 @@ func Scheme(ctx context.Context) string { v, _ := ctx.Value(schemeKey{}).(string
 
 // Confidential reports whether the connection keeps what crosses it from the
 // network: a local client never puts it there, ssh encrypts it, and mtls is TLS
-// to a peer whose certificate this installation signed.
+// to a peer whose certificate this installation signed. A hub is none of these:
+// it is TLS to somebody in between, who reads what they forward.
 func Confidential(ctx context.Context) bool {
 	return !IsRemote(ctx) || Scheme(ctx) == "ssh" || Scheme(ctx) == "mtls"
 }
@@ -58,6 +62,7 @@ func LocalOnly(ctx context.Context, operation string) error {
 }
 
 var sshHost = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.:-]*$`)
+var hubNode = regexp.MustCompile(`^@?[a-z0-9][a-z0-9-]{0,39}$`)
 var sshUser = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$`)
 
 func ParseEndpoint(raw string) (Endpoint, error) {
@@ -76,8 +81,15 @@ func ParseEndpoint(raw string) (Endpoint, error) {
 		e.Address = u.Path
 		return e, nil
 	}
+	if u.Scheme == "hub" {
+		e.Node = strings.TrimSuffix(strings.TrimPrefix(u.Path, "/"), "/")
+		if u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" || !hubNode.MatchString(e.Node) {
+			return e, fmt.Errorf("hub endpoint must be hub://host[:port]/NODE, with a node's name or id and no credentials; see cxz hub nodes")
+		}
+		return e, nil
+	}
 	if u.Fragment != "" || u.Opaque != "" || (u.Path != "" && u.Path != "/") {
-		return e, fmt.Errorf("endpoint must use ssh://[user@]host[:port], mtls://host:port or tcp://host:port")
+		return e, fmt.Errorf("endpoint must use ssh://[user@]host[:port], mtls://host:port, tcp://host:port or hub://host[:port]/NODE")
 	}
 	q, err := url.ParseQuery(u.RawQuery)
 	if err != nil {
@@ -131,7 +143,7 @@ func ParseEndpoint(raw string) (Endpoint, error) {
 			return e, fmt.Errorf("invalid %s port", u.Scheme)
 		}
 	default:
-		return e, fmt.Errorf("unsupported endpoint scheme; use ssh://, mtls://, tcp://, local:// or unix:///path")
+		return e, fmt.Errorf("unsupported endpoint scheme; use ssh://, mtls://, tcp://, hub://, local:// or unix:///path")
 	}
 	return e, nil
 }
@@ -256,8 +268,8 @@ func DialEndpoint(raw, token string, id *Identity) (*grpc.ClientConn, error) {
 		}
 		return Remote("passthrough:///"+e.Address, token)
 	}
-	if e.Scheme == "local" {
-		return nil, fmt.Errorf("local:// requires a client state directory")
+	if e.Scheme == "local" || e.Scheme == "hub" {
+		return nil, fmt.Errorf("%s:// requires a client state directory", e.Scheme)
 	}
 	if e.Scheme == "unix" {
 		return grpc.NewClient("passthrough:///cxz-unix", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(24*1024*1024)), grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {

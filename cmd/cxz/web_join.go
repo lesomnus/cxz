@@ -3,11 +3,9 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -16,7 +14,6 @@ import (
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/webconfig"
-	"github.com/lesomnus/cxz/internal/webui"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
@@ -41,7 +38,7 @@ func webJoin(ctx context.Context, c *xli.Command) error {
 	if err != nil {
 		return fmt.Errorf("hub must be https://host[:port]")
 	}
-	if err = webui.ValidateHub(origin); err != nil {
+	if err = attach.ValidateOrigin(origin); err != nil {
 		return err
 	}
 	origin.Path = ""
@@ -51,7 +48,7 @@ func webJoin(ctx context.Context, c *xli.Command) error {
 			return err
 		}
 	}
-	verify, err := webconfig.HubTLS(caFile)
+	verify, err := attach.VerifyWith(caFile)
 	if err != nil {
 		return err
 	}
@@ -128,12 +125,12 @@ func joinToken(c *xli.Command) (string, error) {
 			return "", err
 		}
 		defer f.Close()
-		token, err = readJoinToken(f)
+		token, err = firstLine(f)
 	default:
 		if term.IsTerminal(int(os.Stdin.Fd())) {
 			fmt.Fprint(c.ErrWriter, "Join token: ")
 		}
-		token, err = readJoinToken(c.ReadCloser)
+		token, err = firstLine(c.ReadCloser)
 	}
 	if err != nil {
 		return "", err
@@ -142,13 +139,4 @@ func joinToken(c *xli.Command) (string, error) {
 		return "", fmt.Errorf("a join token is one word, as the hub showed it")
 	}
 	return token, nil
-}
-
-// readJoinToken takes one line, so that a terminal needs no end of file.
-func readJoinToken(r io.Reader) (string, error) {
-	line, err := bufio.NewReader(io.LimitReader(r, 4096)).ReadString('\n')
-	if errors.Is(err, io.EOF) {
-		err = nil
-	}
-	return line, err
 }

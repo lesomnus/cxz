@@ -21,12 +21,12 @@ import (
 )
 
 func TestEndpointValidation(t *testing.T) {
-	for _, raw := range []string{"ssh://user@host:2222?state=%2Ftmp%2Fmy+state&binary=%2Fopt%2Fcxz", "ssh://my-host", "ssh://user@[::1]:22", "tcp://127.0.0.1:7349", "tcp://[::1]:7349"} {
+	for _, raw := range []string{"ssh://user@host:2222?state=%2Ftmp%2Fmy+state&binary=%2Fopt%2Fcxz", "ssh://my-host", "ssh://user@[::1]:22", "tcp://127.0.0.1:7349", "tcp://[::1]:7349", "hub://cxz.example/box", "hub://127.0.0.1:7443/@box", "hub://cxz.example/01a2aa89-cdf8-78ba-b6ff-193b232eaf96/"} {
 		if _, err := ParseEndpoint(raw); err != nil {
 			t.Fatal(raw, err)
 		}
 	}
-	for _, raw := range []string{"", "https://host", "ssh://-oProxyCommand=x", "ssh://user:password@host", "ssh://host?exec=touch", "ssh://host?state=a&state=b", "ssh://host/path", "tcp://host", "tcp://host:0", "tcp://host:99999", "tcp://user@host:1234", "tcp://host:1234?token=x", "ssh://host#x", "ssh://host?binary=%00"} {
+	for _, raw := range []string{"", "https://host", "ssh://-oProxyCommand=x", "ssh://user:password@host", "ssh://host?exec=touch", "ssh://host?state=a&state=b", "ssh://host/path", "tcp://host", "tcp://host:0", "tcp://host:99999", "tcp://user@host:1234", "tcp://host:1234?token=x", "ssh://host#x", "ssh://host?binary=%00", "hub://cxz.example", "hub://cxz.example/", "hub:///box", "hub://token@cxz.example/box", "hub://cxz.example/box?token=x", "hub://cxz.example/box/more", "hub://cxz.example/..", "hub://cxz.example/%2e%2e%2fx", "hub://cxz.example/Box"} {
 		if _, err := ParseEndpoint(raw); err == nil {
 			t.Fatal("accepted", raw)
 		}
@@ -204,6 +204,7 @@ func TestConfidentialFollowsTheScheme(t *testing.T) {
 		{"unix", WithScheme(WithLocal(ctx), "unix"), false, true},
 		{"ssh", WithScheme(WithRemote(ctx), "ssh"), true, true},
 		{"tcp", WithScheme(WithRemote(ctx), "tcp"), true, false},
+		{"hub", WithScheme(WithRemote(ctx), "hub"), true, false},
 		{"remote of unknown scheme", WithRemote(ctx), true, false},
 	} {
 		if got := IsRemote(c.ctx); got != c.remote {

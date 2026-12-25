@@ -19,6 +19,7 @@ import {
 import { ConnectionScope } from "#src/shared/navigation/resource-route.ts";
 import { NodesSection } from "#src/features/hub/nodes-section.tsx";
 import { SkillsSection } from "#src/features/hub/skills-section.tsx";
+import { TokensSection } from "#src/features/hub/tokens-section.tsx";
 import {
   HubSession,
   WorkspaceConnectionAccess,
@@ -213,6 +214,9 @@ export function ConnectionsSettings({
           </div>
           <div className={styles.nodes}>
             <SkillsSection />
+          </div>
+          <div className={styles.nodes}>
+            <TokensSection />
           </div>
         </>
       )}
