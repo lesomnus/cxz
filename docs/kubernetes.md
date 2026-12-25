@@ -23,6 +23,8 @@ deploy/kubernetes/
   base/                   the manager, its Role, volume, Services and settings
   components/clickhouse/  a usage database of the installation's own
   examples/alice/         one person's overlay, to copy
+  hub/                    a gateway several people sign in to, without a manager
+  examples/hub/           an organisation's hub, to copy
 ```
 
 The [example overlay](../deploy/kubernetes/examples/alice/kustomization.yaml)
@@ -344,27 +346,43 @@ network: choose `tls` when that network is not trusted.
 
 ### Several people on one gateway
 
-The manifests run a gateway with one owner. Making it
-[a hub people sign in to](web.md#several-people-on-one-gateway) is not packaged
-as a component, and has not been tried on a cluster. An overlay would need:
+A gateway with an [`identity`](web.md#several-people-on-one-gateway) is a hub
+that people sign in to as themselves, each to attach and open machines of their
+own. `deploy/kubernetes/hub` runs one by itself: a Deployment, a volume for
+`hub.db`, the identity settings and a Service. It has no manager and starts no
+projects, so it has no access to the cluster's API, and runs without root.
 
-- `--identity-file /etc/cxz-hub/identity.json` among the `web` container's
-  arguments. The file is the `identity` object by itself, mounted from a
-  ConfigMap, with absolute paths of this container.
-- The provider's client secret, mounted from a Secret at the path
-  `client_secret_file` names, and the file `ca_file` names if there is one.
-- A writable place for `state_dir`. The volume the pod already has will do,
-  through a `subPath` as the usage collector has, so that the gateway still
-  sees none of the manager's databases:
+Copy the [example overlay](../deploy/kubernetes/examples/hub/kustomization.yaml)
+and change what it marks with `CHANGE`:
 
-  ```yaml
-  - {name: state, subPath: hub, mountPath: /var/lib/cxz-hub}
-  ```
+- **the origin**, `CXZ_HUB_ORIGIN`: exactly what people type, https and, unless
+  it is 443, with the port;
+- **the `cxz-hub-tls` Secret**: a certificate for that name. The hub ends TLS
+  itself;
+- **the `cxz-hub` Secret**: `web-token`, the built-in administrator's, and
+  `oidc-client-secret`;
+- **`identity.json`**: the `identity` object by itself, with paths in the
+  container. Register `<origin>/auth/oidc/callback` with the provider. A changed
+  file starts the hub again. For a provider with a private certificate, add its
+  CA to the `cxz-hub` Secret and name it in `ca_file`;
+- **how the Service is reached**: it is ClusterIP in the base and a
+  LoadBalancer in the example. The base assumes no Ingress controller. Whatever
+  is in front has to pass TLS through, or, if it ends TLS, needs `--tls-proxy`
+  in place of the two `--tls-` arguments and a way to the pod you trust.
 
-One gateway writes that directory at a time, which the Deployment's single
-replica and `Recreate` strategy already ensure.
+```sh
+kubectl create namespace cxz-hub
+kubectl -n cxz-hub create secret tls cxz-hub-tls --cert=tls.crt --key=tls.key
+kubectl apply -k overlays/hub
+```
 
-The other way round, a gateway on a cluster can attach to such a hub with
+There is one hub: `hub.db` is SQLite, and the machines attached are connections
+of that process. Do not scale it. When its pod is replaced, people sign in
+again, and their machines attach again by themselves, in about 20 seconds.
+Back up the `cxz-hub` volume: without it everybody has to attach their machines
+again.
+
+An installation on a cluster attaches to a hub, this one or any other, with
 `deploy/kubernetes/components/attach`. `cxz web join --print` gets the credential
 for its Secret; see
 [attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).

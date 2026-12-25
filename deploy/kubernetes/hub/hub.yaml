@@ -1,0 +1,105 @@
+# The hub: a browser gateway that several people sign in to, each to attach and
+# open the machines of their own. It has no manager beside it and runs no
+# projects, so it needs no access to the cluster's API.
+#
+# hub.db is on this volume: who has signed in, their nodes, skills, accounts
+# and the hashes of their tokens. Losing it means everybody attaches their
+# machines again. No credential in it can be read back.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cxz-hub
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cxz-hub
+spec:
+  # hub.db is SQLite, and the attached machines are connections of one process:
+  # there is exactly one hub. Recreate ends the old one before the next opens
+  # the file. Nodes attach again by themselves.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: cxz-hub}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: cxz-hub}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: hub
+          image: ghcr.io/lesomnus/cxz:edge
+          # The origin is exactly what people type, and the certificate is for
+          # its name. Browsers need https for anything but a loopback address.
+          args:
+            - --state
+            - /var/lib/cxz
+            - -x
+            - _web-serve
+            - --listen
+            - 0.0.0.0:7350
+            - --origin
+            - $(CXZ_HUB_ORIGIN)
+            - --tls-cert
+            - /etc/cxz-hub/tls/tls.crt
+            - --tls-key
+            - /etc/cxz-hub/tls/tls.key
+            - --access-token-file
+            - /etc/cxz-hub/secret/web-token
+            - --identity-file
+            - /etc/cxz-hub/identity/identity.json
+          env:
+            - {name: CXZ_HUB_ORIGIN, value: "https://cxz.example"}
+          ports: [{name: https, containerPort: 7350}]
+          # A request without the origin's Host is refused, so the probe only
+          # connects. Once: each try is a failed TLS handshake in the log.
+          startupProbe:
+            tcpSocket: {port: https}
+            periodSeconds: 1
+            failureThreshold: 60
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: store, mountPath: /var/lib/cxz-hub}
+            - {name: identity, mountPath: /etc/cxz-hub/identity, readOnly: true}
+            - {name: secret, mountPath: /etc/cxz-hub/secret, readOnly: true}
+            - {name: tls, mountPath: /etc/cxz-hub/tls, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            - {name: state, mountPath: /var/lib/cxz}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+      volumes:
+        - name: store
+          persistentVolumeClaim: {claimName: cxz-hub}
+        - name: identity
+          configMap: {name: cxz-hub}
+        - name: secret
+          secret: {secretName: cxz-hub}
+        - name: tls
+          secret: {secretName: cxz-hub-tls}
+        - {name: tmp, emptyDir: {}}
+        # Where a gateway looks for a manager's socket. There is none.
+        - {name: state, emptyDir: {}}
+---
+# Inside the cluster only. Publish it in the overlay with what the cluster has:
+# a LoadBalancer or NodePort Service, or a route that passes TLS through.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cxz-hub
+spec:
+  selector: {app.kubernetes.io/name: cxz-hub}
+  ports:
+    - {name: https, port: 443, targetPort: https}
