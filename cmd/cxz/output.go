@@ -114,6 +114,12 @@ func renderOutput(c *xli.Command, b []byte, event bool) error {
 				return err
 			}
 		}
+		for _, row := range list {
+			// Down for being idle, and not because someone stopped it.
+			if m, ok := row.(map[string]any); ok && m["state"] == "stopped" && m["provision_step"] == "asleep" {
+				m["state"] = "asleep"
+			}
+		}
 		preferred := []string{"id", "alias", "name", "agent", "account", "state", "workspace"}
 		if c.HasParent() {
 			switch c.Parent().Name {
