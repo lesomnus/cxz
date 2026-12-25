@@ -10,6 +10,7 @@ import (
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/flg"
+	"io"
 	"path/filepath"
 	"runtime"
 )
@@ -47,14 +48,22 @@ func configConnect(ctx context.Context, c *xli.Command, project, session *string
 	tokenFile := inheritedFlag(c, "token-file")
 	projectSource, projectName := multiclient.Split(*project)
 	sessionSource, sessionName := multiclient.Split(*session)
-	if projectSource != "" {
+	switch {
+	case projectSource != "":
 		selected = projectSource
+	case sessionSource != "" && *project == "":
+		selected = sessionSource
 	}
 	if selected == "" && cfg.Connections != nil {
 		selected = cfg.Connections.DefaultName()
 	}
 	if sessionSource != "" && sessionSource != selected {
 		return nil, nil, fmt.Errorf("project and session belong to different connections")
+	}
+	if source := projectSource + sessionSource; source != "" {
+		if cfg.Connections == nil || cfg.Connections.Entries[selected].Target == "" {
+			return nil, nil, fmt.Errorf("unknown connection %q; use cxz connection ls", selected)
+		}
 	}
 	*project, *session = projectName, sessionName
 	endpoint := selected
@@ -63,6 +72,14 @@ func configConnect(ctx context.Context, c *xli.Command, project, session *string
 			v := entry.Resolve(root)
 			endpoint = v.Target
 			tokenFile = v.TokenFile
+			// Its certificate is kept under the connection's name.
+			if e, _ := transport.ParseEndpoint(endpoint); e.Scheme == "mtls" {
+				reached, err := openConnection(ctx, root, selected, entry, false, io.Discard)
+				if err != nil {
+					return nil, nil, err
+				}
+				return resourceclient.New(reached.Conn), func() { reached.Conn.Close() }, nil
+			}
 		}
 	}
 	if endpoint == "" {
@@ -87,4 +104,15 @@ func configConnect(ctx context.Context, c *xli.Command, project, session *string
 		return nil, nil, e
 	}
 	return resourceclient.New(conn), func() { conn.Close() }, nil
+}
+
+// selectedEndpoint is where the endpoint somebody gave leads: a configured
+// connection by name, or an address.
+func selectedEndpoint(cfg settings.Config, state, selected string) (transport.Endpoint, error) {
+	if cfg.Connections != nil {
+		if entry, ok := cfg.Connections.Entries[selected]; ok {
+			selected = entry.Resolve(state).Target
+		}
+	}
+	return transport.ParseEndpoint(selected)
 }
