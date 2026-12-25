@@ -424,12 +424,12 @@ Manager state volume's `run` subdirectory, the token file, and the certificate
 and key when those are configured, all read-only; it receives no Docker socket
 and no database mount. A gateway with an [`identity`](#several-people-on-one-gateway)
 also gets its `state_dir`, the only mount it can write to, and the provider's
-client secret, read-only. Configured files must exist on both the command host and
+client secret and `ca_file`, read-only. Configured files must exist on both the command host and
 the Docker engine host at the same absolute paths — a normal host-local Docker
 install satisfies this; remote engines need the files explicitly shared.
 
 ```sh
-cxz web status           # container, origin, token, image skew
+cxz web status           # container, origin, token, image skew, hub attachment
 cxz web down             # remove the container; configuration and token stay
 ```
 
@@ -438,6 +438,13 @@ cxz web down             # remove the container; configuration and token stay
 version switch that could not refresh it, the gateway serves the previous
 version's UI against this version's Manager, which is the one skew a browser
 cannot show you.
+
+Its `hub` line says how a gateway that [dials a hub](#attaching-your-own-machine-to-a-hub)
+stands with it: `attached` or `retrying`, since when, and the last error while it
+retries. `not configured` is a gateway without a hub, and `unknown` one started
+before it kept this; `cxz web up` replaces it. JSON output has the same under
+`hub`. The gateway keeps this in memory of its own (a 64 KiB tmpfs), and its log
+has a line each time it is attached or detached.
 
 ## Configuration and lifecycle
 
@@ -488,6 +495,7 @@ themselves, with an OpenID Connect provider:
       "issuer": "https://login.example/tenant",
       "client_id": "cxz",
       "client_secret_file": "oidc-client-secret",
+      "ca_file": "provider-ca.pem",
       "scopes": ["openid", "email", "profile"],
       "allowed_emails": [],
       "allowed_domains": ["example.com"],
@@ -536,6 +544,13 @@ the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
   accepts them; read [when that is safe](security.md#several-people-on-one-web-gateway)
   first. `email_verified: false` is refused either way.
 - An issuer uses `https`, or `http` on a loopback address.
+- `ca_file` is only for a provider whose certificate no public authority issued;
+  leave it out otherwise. It holds one or more PEM certificates, which are
+  trusted for calls to the provider in addition to the system's authorities.
+  Without it such a provider's sign-in answers 503, and the gateway's log says
+  `certificate signed by unknown authority`. The file is read when the gateway
+  starts, so run `cxz web up` after changing it. People's browsers open the
+  provider's page too and have to trust that authority by themselves.
 
 These settings are read from the file only; there are no flags for them. On
 Kubernetes the gateway takes them another way; see
@@ -588,7 +603,7 @@ it last was. The menu of a node has:
   when the new token is used.
 - **Remove**. The node's connection and open streams end at once and it cannot
   come back. The machine's gateway keeps trying until `hub` is taken out of its
-  configuration.
+  configuration. The hub's log says which user removed which node, by their ids.
 
 A node that logs `this node is suspended` belongs to somebody the hub no longer
 admits. It keeps trying, and needs nothing done once they are admitted again.
@@ -854,7 +869,8 @@ Events is a separate ordered stream from resource Watch.
 
 Both the Manager and web frontend need this architecture change. Updating only
 the UI or frontend against an older Manager produces a `502` explaining that
-the Manager Connect endpoint is unavailable. Update/restart the Manager first,
+the Manager Connect endpoint is unavailable; a Manager that is stopped is
+reported as not reachable instead. Update/restart the Manager first,
 then refresh the web frontend. Projects do not need recreation for this listener
 change. A foreground `web serve` is refreshed by restarting that process.
 

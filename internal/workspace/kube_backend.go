@@ -769,7 +769,7 @@ func (m *Manager) kubeProjects(ctx context.Context, all []*Project) (*api.Projec
 
 // kubeStart is StartContainer for a pod. One verb whether the pod exists or
 // not: what a person asked for is that the project runs.
-func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (result *api.Receipt, retErr error) {
+func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (*api.Receipt, error) {
 	name := r.Workspace
 	if name == "" || name == KubernetesWorkspace {
 		return nil, fmt.Errorf("project reference required")
@@ -782,12 +782,13 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (result 
 	} else if _, err = parseKubeProject(r.Config); err != nil {
 		return nil, fmt.Errorf("project settings: %w", err)
 	}
-	lock := m.projectLock(p.ID)
-	lock.Lock()
-	defer lock.Unlock()
-	if p, err = m.resolve(ctx, p.ID); err != nil {
-		return nil, err
-	}
+	return m.operate(ctx, r, p.ID, startKind(r), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		return m.kubeStartPod(ctx, p, r)
+	})
+}
+
+// kubeStartPod is kubeStart's work, under the project's lock.
+func (m *Manager) kubeStartPod(ctx context.Context, p *Project, r *api.ProjectRequest) (result *api.Receipt, retErr error) {
 	// Before anything is made of it, as for a devcontainer.
 	asked, err := kubeTrust(p)
 	if err != nil {
@@ -800,10 +801,10 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (result 
 	p.Job.Attempt++
 	p.Job.State, p.Job.Step = "running", "pod"
 	p.Job.UpdatedAt = time.Now().UnixMilli()
-	if err = m.save(ctx, p); err != nil {
+	if err := m.save(ctx, p); err != nil {
 		return nil, err
 	}
-	if err = m.kubeUp(ctx, p); err != nil {
+	if err := m.kubeUp(ctx, p); err != nil {
 		return nil, err
 	}
 	agent := r.Agent
@@ -818,7 +819,7 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (result 
 	p.Error = ""
 	p.Job.State, p.Job.Step = "complete", "ready"
 	p.Job.UpdatedAt = time.Now().UnixMilli()
-	if err = m.save(ctx, p); err != nil {
+	if err := m.save(ctx, p); err != nil {
 		return nil, err
 	}
 	return &api.Receipt{ClientId: r.ClientId, Status: "started"}, nil

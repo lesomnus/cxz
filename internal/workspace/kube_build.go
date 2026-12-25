@@ -74,12 +74,16 @@ func (m *Manager) BuildProject(ctx context.Context, r *api.BuildProjectInput) (*
 	if err != nil {
 		return nil, err
 	}
-	lock := m.projectLock(p.ID)
-	lock.Lock()
-	defer lock.Unlock()
-	if p, err = m.resolve(ctx, p.ID); err != nil {
-		return nil, err
-	}
+	kind := operationKind{name: "build", key: fmt.Sprintf("%q %q", r.Dockerfile, r.Context), limit: provisionLimit, provisions: true}
+	return m.operate(ctx, &api.ProjectRequest{ClientId: r.ClientId}, p.ID, kind, nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		return m.buildProject(ctx, p, r)
+	})
+}
+
+// buildProject is BuildProject's work, under the project's lock.
+func (m *Manager) buildProject(ctx context.Context, p *Project, r *api.BuildProjectInput) (_ *api.Receipt, retErr error) {
+	settings := m.kubeSettings.Build
+	var err error
 	if p.Kube == nil {
 		p.Kube = &KubeProject{}
 	}
@@ -123,6 +127,11 @@ func (m *Manager) BuildProject(ctx context.Context, r *api.BuildProjectInput) (*
 		"--opt", "filename="+path.Base(build.Dockerfile),
 		"--output", output,
 		"--metadata-file", metadata)
+	// From here a failure is recorded: the caller may not be there to be told.
+	if err = m.checkpoint(ctx, p, "build"); err != nil {
+		return nil, err
+	}
+	defer m.recordFailure(ctx, p, &retErr)
 	logPath := filepath.Join(m.Root, "projects", p.storageID(), "build.log")
 	log, err := os.OpenFile(logPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
 	if err != nil {
@@ -152,10 +161,10 @@ func (m *Manager) BuildProject(ctx context.Context, r *api.BuildProjectInput) (*
 	// By digest: the image the build made, whatever the tag points to later.
 	p.Kube.Build = &build
 	p.Kube.Built = p.kubeImageRepository(pull) + "@" + result.Digest
-	if err = m.save(ctx, p); err != nil {
+	// The workspace and sessions are on the volume; only the pod is replaced.
+	if err = m.checkpoint(ctx, p, "pod"); err != nil {
 		return nil, err
 	}
-	// The workspace and sessions are on the volume; only the pod is replaced.
 	m.quiesce(ctx, p)
 	if err = m.kubeDeletePod(ctx, p); err != nil {
 		return nil, err

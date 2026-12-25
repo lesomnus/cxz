@@ -205,7 +205,7 @@ func (a *browserAuth) serveNodes(w http.ResponseWriter, r *http.Request, user hu
 	}
 	switch {
 	case action == "" && r.Method == http.MethodDelete:
-		a.deleteNode(w, r, node)
+		a.deleteNode(w, r, user, node)
 	case action == "" && r.Method == http.MethodPatch:
 		if node.owner != user.ID {
 			http.Error(w, "only a node's owner may rename it", http.StatusForbidden)
@@ -367,7 +367,7 @@ func (a *browserAuth) reissue(w http.ResponseWriter, r *http.Request, node *remo
 	writeJSON(w, issuedToken{token, expires})
 }
 
-func (a *browserAuth) deleteNode(w http.ResponseWriter, r *http.Request, node *remote) {
+func (a *browserAuth) deleteNode(w http.ResponseWriter, r *http.Request, user hubstore.User, node *remote) {
 	a.hub.changing.Lock()
 	err := a.members.store.DeleteNode(r.Context(), node.ID)
 	if err == nil {
@@ -382,6 +382,7 @@ func (a *browserAuth) deleteNode(w http.ResponseWriter, r *http.Request, node *r
 		unavailable(w, err)
 		return
 	}
+	log.Printf("cxz web: node %s of user %s removed by user %s from %s", node.ID, node.owner, user.ID, r.RemoteAddr)
 	node.drop()
 	w.WriteHeader(http.StatusNoContent)
 }

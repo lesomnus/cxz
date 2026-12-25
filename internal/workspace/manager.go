@@ -44,6 +44,7 @@ type Project struct {
 }
 type Runtime struct{ ProjectID, LegacyProjectID, Workspace, Token, Claude, Codex string }
 type Manager struct {
+	operations operations // see operation.go
 	// Set once the telemetry store is reachable, possibly after startup; read
 	// through telemetryClient from request handlers.
 	telemetry       atomic.Pointer[telemetrystore.Client]
@@ -402,7 +403,10 @@ func (m *Manager) Projects(ctx context.Context) (*api.ProjectList, error) {
 	}
 	return out, nil
 }
-func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (result *api.Receipt, retErr error) {
+
+// StartContainer makes the project run. Once accepted the start is the
+// manager's: ctx leaving ends the wait for it and not the start itself.
+func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (*api.Receipt, error) {
 	if err := settings.ValidateModel(r.Model); err != nil {
 		return nil, err
 	}
@@ -420,17 +424,9 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 	if e == nil {
 		path = existing.Workspace
 	} else {
-		path, e = filepath.Abs(path)
+		path, e = m.workspaceDirectory(path)
 		if e != nil {
 			return nil, e
-		}
-		path, e = filepath.EvalSymlinks(path)
-		if e != nil {
-			return nil, e
-		}
-		rel, e := filepath.Rel(m.WorkspaceRoot, path)
-		if e != nil || rel == ".." || strings.HasPrefix(rel, "../") {
-			return nil, fmt.Errorf("workspace is outside installed workspace root %s", m.WorkspaceRoot)
 		}
 		existing, _ = m.resolve(ctx, path)
 	}
@@ -445,12 +441,17 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 			return nil, err
 		}
 	}
-	lock := m.projectLock(p.ID)
-	lock.Lock()
-	defer lock.Unlock()
-	if latest, err := m.resolve(ctx, p.ID); err == nil {
-		p = latest
-	}
+	return m.operate(ctx, r, p.ID, startKind(r), nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		return m.start(ctx, p, r)
+	})
+}
+
+func startKind(r *api.ProjectRequest) operationKind {
+	return operationKind{name: "start", key: fmt.Sprintf("%q %q %t", r.Config, r.Agent, r.TrustConfig), limit: provisionLimit, provisions: true}
+}
+
+// start is StartContainer's work, under the project's lock.
+func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest) (result *api.Receipt, retErr error) {
 	if r.Config != "" {
 		p.Config = r.Config
 	}
@@ -484,16 +485,8 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 	if e = m.checkpoint(ctx, p, "inventory"); e != nil {
 		return nil, e
 	}
-	defer func() {
-		if retErr != nil {
-			p.Job.State = "failed"
-			p.Error = retErr.Error()
-			if err := m.save(context.WithoutCancel(ctx), p); err != nil {
-				retErr = fmt.Errorf("%w; recording failure: %v", retErr, err)
-			}
-		}
-	}()
-	foreign, e := dockerx.List(ctx, "label=devcontainer.local_folder="+path)
+	defer m.recordFailure(ctx, p, &retErr)
+	foreign, e := dockerx.List(ctx, "label=devcontainer.local_folder="+p.Workspace)
 	if e != nil {
 		return nil, e
 	}
@@ -539,8 +532,6 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 		kind = "claude"
 	}
 	if e = m.provision(ctx, p, kind, override, configFile); e != nil {
-		p.Error = e.Error()
-		_ = m.save(context.WithoutCancel(ctx), p)
 		return nil, e
 	}
 	p.Error = ""
@@ -590,7 +581,7 @@ func (m *Manager) StartContainer(ctx context.Context, r *api.ProjectRequest) (re
 	return &api.Receipt{ClientId: r.ClientId, Status: "created"}, nil
 }
 func (m *Manager) RemoveContainer(ctx context.Context, r *api.ProjectRequest) (*api.Receipt, error) {
-	return m.containerOp(ctx, r, (*Manager).removeContainer, "removed; project, sessions, history and volumes retained")
+	return m.containerOp(ctx, r, "remove", (*Manager).removeContainer, "removed; project, sessions, history and volumes retained")
 }
 
 // A session is stopped within stopBudget and the project as a whole within

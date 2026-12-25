@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"text/tabwriter"
+	"time"
 
 	"github.com/lesomnus/cxz/internal/installer"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -193,6 +194,7 @@ func webStatus(ctx context.Context, c *xli.Command) error {
 	if state.NeedsRefresh {
 		rows = append(rows, [2]string{"refresh", "the gateway is older than the Manager; run cxz web up"})
 	}
+	rows = append(rows, [2]string{"hub", hubLine(state.Hub)})
 	for _, row := range rows {
 		if row[1] == "" {
 			continue
@@ -200,6 +202,21 @@ func webStatus(ctx context.Context, c *xli.Command) error {
 		fmt.Fprintf(w, "%s\t%s\n", row[0], row[1])
 	}
 	return w.Flush()
+}
+
+func hubLine(s webui.AttachState) string {
+	line := s.State
+	if s.Hub != "" {
+		line = s.Hub + " · " + line
+	}
+	if s.Since != nil {
+		line += " since " + s.Since.Local().Format(time.RFC3339)
+	}
+	if s.LastError != "" {
+		// Quoted, because a hub or a proxy can have written part of it.
+		line += fmt.Sprintf(" · %q", s.LastError)
+	}
+	return line
 }
 
 // serveWeb runs the gateway in this process. published means the listener is

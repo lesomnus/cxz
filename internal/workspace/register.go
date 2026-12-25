@@ -2,15 +2,49 @@ package workspace
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceclient"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+// workspaceDirectory is the real path of a directory the Manager can mount. Its
+// refusals reach whoever typed the path, who has no other way to learn the root.
+func (m *Manager) workspaceDirectory(path string) (string, error) {
+	refuse := func(code codes.Code, why string) (string, error) {
+		return "", status.Errorf(code, "workspace %q %s; choose a directory under the workspace root %s", path, why, m.WorkspaceRoot)
+	}
+	if !filepath.IsAbs(path) {
+		return refuse(codes.InvalidArgument, "is not an absolute path")
+	}
+	real, err := filepath.EvalSymlinks(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return refuse(codes.NotFound, "does not exist on the Manager's host, or is outside what it can see")
+	}
+	if err != nil {
+		return refuse(codes.InvalidArgument, "cannot be read")
+	}
+	rel, err := filepath.Rel(m.WorkspaceRoot, real)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		return refuse(codes.InvalidArgument, "is outside what this installation may use")
+	}
+	st, err := os.Stat(real)
+	if err != nil {
+		return refuse(codes.InvalidArgument, "cannot be read")
+	}
+	if !st.IsDir() {
+		return refuse(codes.InvalidArgument, "is not a directory")
+	}
+	return real, nil
+}
 
 // Register records workspace intent only. Docker operations belong to Up.
 func (m *Manager) Register(ctx context.Context, path, config string) (*api.Project, error) {
@@ -24,24 +58,9 @@ func (m *Manager) Register(ctx context.Context, path, config string) (*api.Proje
 	if p, err := m.resolve(ctx, path); err == nil {
 		return projectView(p), nil
 	}
-	path, err := filepath.Abs(path)
+	path, err := m.workspaceDirectory(path)
 	if err != nil {
 		return nil, err
-	}
-	path, err = filepath.EvalSymlinks(path)
-	if err != nil {
-		return nil, err
-	}
-	st, err := os.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !st.IsDir() {
-		return nil, fmt.Errorf("workspace must be a directory")
-	}
-	rel, err := filepath.Rel(m.WorkspaceRoot, path)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
-		return nil, fmt.Errorf("workspace outside installed root")
 	}
 	lock := m.projectLock(path)
 	lock.Lock()
@@ -72,6 +91,12 @@ func (m *Manager) CreateSession(ctx context.Context, r *api.CreateRequest) (*api
 	if r.Agent == "" {
 		r.Agent = "claude"
 	}
+	// Preparing the CLI can be a download of hundreds of megabytes.
+	ctx, _, end, err := m.begin(ctx, sessionLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer end()
 	p, err := m.resolve(ctx, r.Workspace)
 	if err != nil {
 		return nil, err

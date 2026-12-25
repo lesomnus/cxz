@@ -13,9 +13,11 @@ import (
 	"github.com/lesomnus/cxz/internal/assets"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/mcpconfig"
+	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/wisp"
+	"google.golang.org/grpc/codes"
 )
 
 // RemoveProject never follows workspace or user-configured mount paths. Only
@@ -55,6 +57,9 @@ func (m *Manager) removeProject(ctx context.Context, id string, sessions []strin
 	// read from its record below and the archived ones arrive as an argument.
 	forget := append([]string(nil), sessions...)
 	defer func() { m.forgetConversations(ctx, id, forget) }()
+	if err := m.interruptProvisioning(ctx, id, &interruption{codes.Aborted, "interrupted because the project is being erased", "interrupted"}); err != nil {
+		return err
+	}
 	lock := m.projectLock(id)
 	lock.Lock()
 	defer lock.Unlock()
@@ -351,5 +356,5 @@ func removeComposeNetworks(ctx context.Context, run removalDocker, owner, projec
 
 // composeProjectName is the Compose project a compose devcontainer runs as.
 func composeProjectName(owner, project string) string {
-	return "cxz-" + owner[:12] + "-" + project
+	return projectid.ComposeName(owner, project)
 }
