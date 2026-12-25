@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
@@ -123,6 +124,7 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 		return nil, status.Error(codes.FailedPrecondition, "stale run_id")
 	}
 	first := awaitingFirstRun(v)
+	refused := false
 	var out *api.Session
 	if first {
 		state := proto.CloneOf(v.GetStatus())
@@ -136,7 +138,12 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 			if result != nil {
 				cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 				defer cancel()
+				// Nothing ran and nothing went wrong: it is still not started.
 				state.SetState("failed")
+				if refused {
+					state.SetState("created")
+					state.SetLoginAsked(true)
+				}
 				_, _ = s.Next().Session().Patch(cleanup, resource.SessionPatchRequest_builder{Ref: sessionRef(v.GetRuntimeId()), Status: state, DateUpdated: pending.GetDateUpdated()}.Build())
 			}
 		}()
@@ -146,6 +153,7 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 		}
 		out, err = s.shared.runtime.Create(ctx, &api.CreateRequest{Workspace: v.GetProject().GetWorkspace(), Title: v.GetName(), Agent: v.GetAgent(), Model: v.GetModel(), ClientId: v.GetClientId(), Account: account, AuthBackend: v.GetAccount().GetAuthBackend(), AuthBinding: v.GetAuthBinding().GetBindingId()})
 		if err != nil {
+			refused = accounts.IsLoginRequired(err)
 			return nil, err
 		}
 		if out.Id != v.GetRuntimeId() {

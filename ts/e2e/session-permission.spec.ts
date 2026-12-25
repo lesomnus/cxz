@@ -118,3 +118,37 @@ test("a stopped session says why its permission mode cannot change", async ({
     dialog.getByRole("button", { name: "Change", exact: true }),
   ).toBeDisabled();
 });
+
+test("an interrupted turn is said in words", async ({ page }) => {
+  const frame = (value: unknown, flags = 0) => {
+    const body = Buffer.from(JSON.stringify(value));
+    const head = Buffer.alloc(5);
+    head[0] = flags;
+    head.writeUInt32BE(body.length, 1);
+    return Buffer.concat([head, body]);
+  };
+  const event = (seq: string, kind: string, text: string) => ({
+    seq,
+    kind,
+    text,
+    runId: "run",
+    timeMs: "1710000000000",
+  });
+  const events = [
+    event("1", "input", "Count to ten"),
+    event("2", "turn_end", "interrupted"),
+  ];
+  await page.route("**/cxz.SessionService/Transcript", (route) =>
+    route.fulfill({ json: { events, snapshotSeq: "2" } }),
+  );
+  await page.route("**/cxz.SessionService/Rows", (route) =>
+    route.fulfill({
+      contentType: "application/connect+json",
+      body: Buffer.concat([frame({}, 2)]),
+    }),
+  );
+  await openConversation(page);
+  const transcript = page.locator(".conversation");
+  await expect(transcript).toContainText("Turn interrupted");
+  await expect(transcript).not.toContainText("turn_end");
+});

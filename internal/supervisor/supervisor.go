@@ -266,9 +266,6 @@ func Run(ctx context.Context, root, id string) error {
 		}
 		args = mcpArgs(args, session.Kind, exe, root, session.ID, launch.Config)
 		s.mcpInstructions = mcpruntime.Instructions(launch.Config)
-		if session.Kind != "codex" && s.mcpInstructions != "" {
-			args = append(args, "--append-system-prompt", s.mcpInstructions)
-		}
 	}
 	auth, err := accounts.LaunchSession(root, session, os.Environ())
 	if err != nil {
@@ -280,6 +277,13 @@ func Run(ctx context.Context, root, id string) error {
 	}
 	if err := filemap.Apply(root, session.Kind, auth.ConfigDir, home, session.Workspace); err != nil {
 		return err
+	}
+	if session.Kind != "codex" {
+		delivered, err := deliverClaude(root, session, s.mcpInstructions)
+		if err != nil {
+			return err
+		}
+		args = append(args, delivered...)
 	}
 	args = append(args, auth.Args...)
 	s.telemetry, args, auth.Env = telemetry.Prepare(root, session, s.snap.RunID, args, auth.Env)

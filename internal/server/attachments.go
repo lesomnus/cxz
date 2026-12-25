@@ -21,11 +21,12 @@ func (s *Server) Attach(ctx context.Context, r *api.AttachmentInput) (*api.Attac
 		return nil, status.Error(codes.InvalidArgument, "attachment must contain 1 byte to 1 MiB")
 	}
 	if s.manager != nil {
-		conn, client, err := s.manager.ClientFor(ctx, r.SessionId)
+		conn, client, run, err := s.manager.ClientForInput(ctx, r.SessionId, r.RunId)
 		if err != nil {
 			return nil, err
 		}
 		defer conn.Close()
+		r.RunId = run
 		return client.Attach(ctx, r)
 	}
 	m, err := s.manifest(ctx, r.SessionId)

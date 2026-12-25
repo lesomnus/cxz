@@ -20,22 +20,27 @@ export function ProjectStateIcon({
   state,
   outdated = false,
   starting = false,
+  asleep = false,
   failure,
 }: {
   state: ContainerState;
   outdated?: boolean;
   /** It is being prepared, whatever its container is meanwhile. */
   starting?: boolean;
+  /** Stopped for being idle, and started again by using it. */
+  asleep?: boolean;
   /** Why the last attempt to do something with it failed. */
   failure?: string;
 }) {
   const label = starting
     ? t("Starting")
-    : outdated
-      ? t("{state}, runtime update pending", {
-          state: t(containerStateName(state)),
-        })
-      : t(containerStateName(state));
+    : asleep
+      ? t("Asleep")
+      : outdated
+        ? t("{state}, runtime update pending", {
+            state: t(containerStateName(state)),
+          })
+        : t(containerStateName(state));
   const descriptions = {
     [ContainerState.RUNNING]: t("The project container is running."),
     [ContainerState.CREATED]: t(
@@ -53,7 +58,12 @@ export function ProjectStateIcon({
         <>
           {starting
             ? t("The project is being started, which can take minutes.")
-            : (descriptions[state] ?? descriptions[ContainerState.UNSPECIFIED])}
+            : asleep
+              ? t(
+                  "The project was idle and is asleep. Its data is retained. Resuming a session or opening a terminal starts it again.",
+                )
+              : (descriptions[state] ??
+                descriptions[ContainerState.UNSPECIFIED])}
           {failure && !starting && <> {failure}</>}
           {outdated && (
             <>

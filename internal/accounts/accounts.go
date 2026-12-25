@@ -42,6 +42,17 @@ func CentralLoginError(err error) error {
 	return st.Err()
 }
 
+// IsLoginRequired is whether err is a start refused for want of a login, a
+// project's or a central one, as a runtime reports it.
+func IsLoginRequired(err error) bool {
+	for _, detail := range status.Convert(err).Details() {
+		if info, ok := detail.(*errdetails.ErrorInfo); ok && info.Domain == "cxz.auth" && (info.Reason == "PROJECT_LOGIN_REQUIRED" || info.Reason == "CENTRAL_LOGIN_REQUIRED") {
+			return true
+		}
+	}
+	return false
+}
+
 func Validate(alias, agent string) error {
 	if !aliasPattern.MatchString(alias) {
 		return fmt.Errorf("account alias must be 1–63 lowercase letters, digits or hyphens, starting with a letter")

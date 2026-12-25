@@ -41,6 +41,8 @@ type Project struct {
 	Job                         ProvisionJob
 	// Kube is the project's own settings when it runs as a Kubernetes pod.
 	Kube *KubeProject `json:",omitempty"`
+	// Asleep is set while cxz keeps the project's pod down for being idle.
+	Asleep *KubeSleep `json:",omitempty"`
 }
 type Runtime struct{ ProjectID, LegacyProjectID, Workspace, Token, Claude, Codex string }
 type Manager struct {
@@ -74,7 +76,13 @@ type Manager struct {
 	// project. See kube_backend.go.
 	kube         *kube.Client
 	kubeSettings KubeSettings
-	DB           *sql.DB
+	// idleSince is when each project was first seen idle, without having been
+	// busy since. Only the idle loop uses it.
+	idleSince map[string]time.Time
+	// Woken, when set, is told that sessions run again that nobody resumed
+	// through this server's API, which is how it learns their state otherwise.
+	Woken func()
+	DB        *sql.DB
 	// Conversations is the installation's searchable record of what was said.
 	// The manager is where every project's events are consolidated, so it is
 	// where they are extracted; a nil index simply means nothing is indexed.

@@ -21,7 +21,7 @@ import {
   resourceHandle,
   useResourceRoutes,
 } from "#src/shared/navigation/resource-route.ts";
-import { containerState, starting } from "./project-state";
+import { asleep, containerState, starting } from "./project-state";
 import { ProjectStateIcon } from "./project-state-icon";
 import { ProjectActions } from "./project-actions";
 import { projectActivitySessions } from "./project-session-activity";
@@ -142,6 +142,7 @@ export function ProjectTable({
                   state={state}
                   outdated={project.status?.runtimeOutdated}
                   starting={starting(project)}
+                  asleep={asleep(project)}
                   failure={project.status?.error}
                 />
               </TableCell>

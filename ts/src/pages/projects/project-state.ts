@@ -30,3 +30,10 @@ export const running = (project: Project) =>
  */
 export const starting = (project: Project) =>
   project.status?.provisionState === "running";
+/**
+ * Stopped by cxz for being idle, on Kubernetes, and started again by using it.
+ * One a person stopped stays stopped.
+ */
+export const asleep = (project: Project) =>
+  containerState(project) === ContainerState.STOPPED &&
+  project.status?.provisionStep === "asleep";

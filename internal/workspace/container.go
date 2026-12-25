@@ -47,6 +47,7 @@ func (m *Manager) stopContainer(ctx context.Context, p *Project) (retErr error) 
 		if err := m.kubeDeletePod(ctx, p); err != nil {
 			return err
 		}
+		p.Asleep = nil // a person's stop is not undone by using the project
 		p.Error = ""
 		p.Job.State, p.Job.Step = "complete", "stopped"
 		p.Job.UpdatedAt = time.Now().UnixMilli()
@@ -131,6 +132,7 @@ func (m *Manager) removeContainer(ctx context.Context, p *Project) (retErr error
 			return err
 		}
 		p.ContainerID = ""
+		p.Asleep = nil
 		p.Error = ""
 		p.Job.State, p.Job.Step = "complete", "down"
 		p.Job.UpdatedAt = time.Now().UnixMilli()

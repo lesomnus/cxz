@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"google.golang.org/grpc/codes"
@@ -48,15 +49,34 @@ func (m *Manager) workspaceDirectory(path string) (string, error) {
 
 // Register records workspace intent only. Docker operations belong to Up.
 func (m *Manager) Register(ctx context.Context, path, config string) (*api.Project, error) {
+	p, err := m.register(ctx, path, config)
+	if err != nil {
+		return nil, err
+	}
+	return m.observedView(ctx, p), nil
+}
+
+// observedView is projectView with what its container is doing. Whoever just
+// registered a project offers to start it only when that is known.
+func (m *Manager) observedView(ctx context.Context, p *Project) *api.Project {
 	if m.kube != nil {
-		p, err := m.kubeRegister(ctx, path, config)
-		if err != nil {
-			return nil, err
+		if list, err := m.kubeProjects(ctx, []*Project{p}); err == nil && len(list.Projects) == 1 {
+			return list.Projects[0]
 		}
-		return projectView(p), nil
+		return projectView(p)
+	}
+	inventory, err := dockerx.List(ctx, "label=cxz.owner="+m.Owner)
+	v := projectView(p)
+	v.State, v.ContainerName = containerState(p, inventory, err), containerName(p, inventory, err)
+	return v
+}
+
+func (m *Manager) register(ctx context.Context, path, config string) (*Project, error) {
+	if m.kube != nil {
+		return m.kubeRegister(ctx, path, config)
 	}
 	if p, err := m.resolve(ctx, path); err == nil {
-		return projectView(p), nil
+		return p, nil
 	}
 	path, err := m.workspaceDirectory(path)
 	if err != nil {
@@ -71,7 +91,7 @@ func (m *Manager) Register(ctx context.Context, path, config string) (*api.Proje
 	lock.Lock()
 	defer lock.Unlock()
 	if p, err := m.resolve(ctx, path); err == nil {
-		return projectView(p), nil
+		return p, nil
 	}
 	if len(m.Owner) < 12 {
 		return nil, fmt.Errorf("invalid manager owner")
@@ -81,7 +101,7 @@ func (m *Manager) Register(ctx context.Context, path, config string) (*api.Proje
 	if err = m.save(ctx, p); err != nil {
 		return nil, err
 	}
-	return projectView(p), nil
+	return p, nil
 }
 func projectView(p *Project) *api.Project {
 	return &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, Error: p.Error, ProvisionState: p.Job.State, ProvisionStep: p.Job.Step, ProvisionAttempt: p.Job.Attempt}
@@ -104,6 +124,9 @@ func (m *Manager) CreateSession(ctx context.Context, r *api.CreateRequest) (*api
 	defer end()
 	p, err := m.resolve(ctx, r.Workspace)
 	if err != nil {
+		return nil, err
+	}
+	if err = m.kubeWake(ctx, p); err != nil {
 		return nil, err
 	}
 	lock := m.projectLock(p.ID)

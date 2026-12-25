@@ -197,7 +197,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     executionState,
     turn,
     queued,
-    permissionMode,
+    permissionMode: followedMode,
   } = cached;
   const { setEvents, setMetadata, setPending, setQueued } = feed;
   const { seq: requestedSeq } = useWorkspaceRoute();
@@ -551,6 +551,9 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
   const transcript = useMemo(() => transcriptRows(events), [events]);
   const aux = useSessionAux(c, id);
   const s = current.data;
+  // A session keeps its first mode without a record of it, so one that was opened
+  // before it ran has it only in the resource.
+  const permissionMode = followedMode || (s?.status?.permissionMode ?? "");
   const accountId = key(s?.account?.id);
   const subscribeAccount = useCallback(
     (changed: () => void) =>

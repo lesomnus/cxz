@@ -15,6 +15,10 @@ properties:
     type: string
     description: Capacity of the project's persistent volume.
     examples: ["20Gi"]
+  idle_stop:
+    type: string
+    description: How long the project may be idle before its pod is removed until it is used again, or never. Replaces the installation's setting.
+    examples: ["30m", never]
   requests:
     $ref: "#/definitions/resources"
     description: Resources requested for the project container.

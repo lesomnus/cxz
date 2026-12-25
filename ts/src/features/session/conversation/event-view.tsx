@@ -6,6 +6,7 @@ import {
 } from "#src/features/session/model/event-source.ts";
 import type { LoadEventDetails } from "#src/features/session/model/session-history.ts";
 import { Markdown } from "#src/shared/content/markdown.tsx";
+import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { ActivityCard } from "./activity-card";
 import { EventDetails } from "./event-details";
@@ -25,6 +26,13 @@ import type { ToolActivity } from "#src/features/session/model/tool-activity.ts"
 import { ToolActivityView } from "./tool-activity-view";
 import { isDiagnosticEvent } from "#src/features/session/model/event-diagnostic.ts";
 import { DiagnosticCard } from "./diagnostic-card";
+
+// The two ways a turn ends that the transcript has a row of its own for.
+function turnEnd(e: { kind: string; text: string }) {
+  if (e.kind !== "turn_end") return;
+  if (e.text === "interrupted") return t("Turn interrupted");
+  if (e.text === "failed") return t("Turn failed");
+}
 
 export const EventView = memo(
   function EventView({
@@ -86,7 +94,9 @@ export const EventView = memo(
       <ActivityCard
         seq={e.seq}
         timeMs={e.timeMs}
-        title={e.kind === "approval" ? approvalTitle(e) : e.kind}
+        title={
+          e.kind === "approval" ? approvalTitle(e) : (turnEnd(e) ?? e.kind)
+        }
         details={() => (
           <EventDetails
             source={eventSource(e)}
@@ -96,7 +106,7 @@ export const EventView = memo(
       >
         {e.kind === "approval"
           ? approvalTitle(e)
-          : `${e.kind} · ${e.text.slice(0, 160)}`}
+          : (turnEnd(e) ?? `${e.kind} · ${e.text.slice(0, 160)}`)}
       </ActivityCard>
     );
   },

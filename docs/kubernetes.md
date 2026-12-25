@@ -23,6 +23,8 @@ deploy/kubernetes/
   base/                   the manager, its Role, volume, Services and settings
   components/clickhouse/  a usage database of the installation's own
   examples/alice/         one person's overlay, to copy
+  hub/                    a gateway several people sign in to, without a manager
+  examples/hub/           an organisation's hub, to copy
 ```
 
 The [example overlay](../deploy/kubernetes/examples/alice/kustomization.yaml)
@@ -106,7 +108,8 @@ The `cxz-kubernetes` ConfigMap is how projects run:
   "limits": {"memory": "4Gi"},
   "image_pull_policy": "IfNotPresent",
   "ready_timeout": "10m",
-  "runtime_rollout": "idle"
+  "runtime_rollout": "idle",
+  "idle_stop": "never"
 }
 ```
 
@@ -120,6 +123,9 @@ The `cxz-kubernetes` ConfigMap is how projects run:
 - `runtime_rollout` is what happens to project pods after the manager is
   updated: `idle` replaces them once their sessions are idle, `manual` only
   reports them. See [Updates](#updates).
+- `idle_stop` is how long a project may do nothing before its pod is removed
+  until it is used again, such as `30m`; at least `1m`. Empty or `never`, the
+  default, keeps pods. See [Idle projects](#idle-projects).
 - `requests` are what the scheduler places by; `limits` are the most a project
   may use. Give requests for the usual load and limits for the peak. See
   [Resources](#resources).
@@ -127,8 +133,8 @@ The `cxz-kubernetes` ConfigMap is how projects run:
 Restart the manager after changing it (`kubectl rollout restart
 deploy/cxz-manager`); projects take it on their next start.
 
-A project may override `image`, `user`, `storage`, `requests` and `limits`, and
-add [pod templates](#pod-templates), when it is added. In the web dialog, edit
+A project may override `image`, `user`, `storage`, `requests`, `limits` and
+`idle_stop`, and add [pod templates](#pod-templates), when it is added. In the web dialog, edit
 these settings in the form or switch to the schema-aware YAML editor. The CLI
 accepts YAML, JSON, or an image reference.
 
@@ -344,27 +350,43 @@ network: choose `tls` when that network is not trusted.
 
 ### Several people on one gateway
 
-The manifests run a gateway with one owner. Making it
-[a hub people sign in to](web.md#several-people-on-one-gateway) is not packaged
-as a component, and has not been tried on a cluster. An overlay would need:
+A gateway with an [`identity`](web.md#several-people-on-one-gateway) is a hub
+that people sign in to as themselves, each to attach and open machines of their
+own. `deploy/kubernetes/hub` runs one by itself: a Deployment, a volume for
+`hub.db`, the identity settings and a Service. It has no manager and starts no
+projects, so it has no access to the cluster's API, and runs without root.
 
-- `--identity-file /etc/cxz-hub/identity.json` among the `web` container's
-  arguments. The file is the `identity` object by itself, mounted from a
-  ConfigMap, with absolute paths of this container.
-- The provider's client secret, mounted from a Secret at the path
-  `client_secret_file` names, and the file `ca_file` names if there is one.
-- A writable place for `state_dir`. The volume the pod already has will do,
-  through a `subPath` as the usage collector has, so that the gateway still
-  sees none of the manager's databases:
+Copy the [example overlay](../deploy/kubernetes/examples/hub/kustomization.yaml)
+and change what it marks with `CHANGE`:
 
-  ```yaml
-  - {name: state, subPath: hub, mountPath: /var/lib/cxz-hub}
-  ```
+- **the origin**, `CXZ_HUB_ORIGIN`: exactly what people type, https and, unless
+  it is 443, with the port;
+- **the `cxz-hub-tls` Secret**: a certificate for that name. The hub ends TLS
+  itself;
+- **the `cxz-hub` Secret**: `web-token`, the built-in administrator's, and
+  `oidc-client-secret`;
+- **`identity.json`**: the `identity` object by itself, with paths in the
+  container. Register `<origin>/auth/oidc/callback` with the provider. A changed
+  file starts the hub again. For a provider with a private certificate, add its
+  CA to the `cxz-hub` Secret and name it in `ca_file`;
+- **how the Service is reached**: it is ClusterIP in the base and a
+  LoadBalancer in the example. The base assumes no Ingress controller. Whatever
+  is in front has to pass TLS through, or, if it ends TLS, needs `--tls-proxy`
+  in place of the two `--tls-` arguments and a way to the pod you trust.
 
-One gateway writes that directory at a time, which the Deployment's single
-replica and `Recreate` strategy already ensure.
+```sh
+kubectl create namespace cxz-hub
+kubectl -n cxz-hub create secret tls cxz-hub-tls --cert=tls.crt --key=tls.key
+kubectl apply -k overlays/hub
+```
 
-The other way round, a gateway on a cluster can attach to such a hub with
+There is one hub: `hub.db` is SQLite, and the machines attached are connections
+of that process. Do not scale it. When its pod is replaced, people sign in
+again, and their machines attach again by themselves, in about 20 seconds.
+Back up the `cxz-hub` volume: without it everybody has to attach their machines
+again.
+
+An installation on a cluster attaches to a hub, this one or any other, with
 `deploy/kubernetes/components/attach`. `cxz web join --print` gets the credential
 for its Secret; see
 [attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).
@@ -446,8 +468,18 @@ The workspace starts empty. Clone into it from a terminal or a session.
 | Operation | What happens |
 |---|---|
 | start | Create the volume claim, secret and pod if missing; wait until the runtime answers |
-| stop, remove | Delete the pod; keep the volume |
+| stop | Delete the pod; keep the volume. The project is `stopped` |
+| remove | The same, and the project is `absent`, as before its first start |
 | erase | Delete the pod, the volume claim and the secret |
+
+A start that fails says why, with the last lines of the container that failed,
+and deletes the pod, so that it does not hold the CPU and memory it asked for.
+A pod whose runtime has run is kept, for its log. A project that no node has
+room for waits for up to `ready_timeout` and shows the scheduler's reason
+meanwhile; `cxz project stop` ends the wait.
+
+Closing a terminal ends what runs in it, as closing an SSH connection does. Use
+a session, or `nohup`, for work that should go on.
 
 A volume claim is bound to the node its first pod ran on when the storage class
 is node-local (`local-path`); the project comes back to that node. A network
@@ -455,6 +487,45 @@ storage class lets it move.
 
 The first start of a project downloads its agent CLI into `tools/` in the
 background; creating a session waits for it.
+
+## Idle projects
+
+With `idle_stop` set, a project that has done nothing for that long gives its CPU
+and memory back to the cluster: cxz deletes its pod and keeps its volume. The
+project is **asleep**: `asleep` in `cxz project ls`, and in JSON `state`
+`stopped` with `provision_step` `asleep`. Using it starts it again.
+
+It is off unless you set it, for the installation or for one project; `never`
+keeps one project awake where the installation sets a time.
+
+**What counts as idle** is what an [update](#updates) waits for: no turn, tool,
+approval, waiting message or background process for five minutes. In addition
+nobody may be using the pod directly. A command run with `cxz project exec`
+counts until it ends. A terminal counts while something runs in it, or if it was
+used in the last five minutes; one that is only left open does not. A process
+that detached from its terminal, such as a server started with `nohup`, does
+not count either: set `never` for a project that should serve. `idle_stop`
+counts from there, so a project with a session running sleeps about five minutes
+later than the setting says. The time starts over when the manager restarts.
+
+**What wakes it:** sending a message or a file, resuming or creating
+a session, opening a terminal, `cxz project exec`, `shell` and `start`. Reading
+does not, because an open browser tab reads all the time; so a conversation the
+browser has not loaded can only be read once the project is awake. The sessions
+that were running are resumed. What wakes the project waits for that, and people
+who arrive at the same time wait for the same start.
+
+**How long it takes:** measured on k3s with `local-path` volumes on two Jetson
+Orin nodes, about 6 seconds from sending a message until it was accepted, where
+the image is on the node. An image that has to be pulled comes on top: a first
+start took 21 seconds, 13 of them for `devcontainers/base:ubuntu`. A network
+volume that has to be attached adds its own time, which was not measured, nor was
+what a provider needs to load a long conversation again.
+
+**What it does not do:** a project a person stopped stays stopped, whoever uses
+it. On a node-local storage class the project returns to the node its volume is
+on, and waits if that node has no room left. The volume itself is not given
+back. A sleeping project's event is `ProjectAsleep` in `kubectl get events`.
 
 ## Updates
 
@@ -484,6 +555,7 @@ version is still the one a person declared.
   and the replacement.
 - **One at a time:** at most one pod is replaced per minute, so a manager update
   does not restart every project at once.
+- **Terminals** open in the project are closed.
 - **Sessions:** the workspace and conversations are on the project's volume.
   Sessions that were running before are resumed afterwards. A session someone
   stopped stays stopped. Agent CLIs are refreshed as on any start.
@@ -519,8 +591,8 @@ before these annotations existed is taken to speak the current protocol.
   lifecycle hooks and a Docker engine inside projects are not available, and
   [asking for one is refused](#devcontainer-settings).
 - **Conversation history needs the project running.** The manager cannot read a
-  pod's volume, so it asks the project's runtime; a stopped project's history is
-  not readable until it starts.
+  pod's volume, so it asks the project's runtime; the history of a project that
+  is stopped or asleep is not readable until it starts.
 - **Auxiliary AI** (summaries, suggestions, titles) is off: it runs in containers
   of a Docker engine.
 - GitHub credential sync and host git configuration are Docker's: mount your

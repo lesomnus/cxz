@@ -15,7 +15,10 @@ func claudeSessionArgs(session core.Session, effort, resume string) []string {
 
 func claudeArgs() []string {
 	// Use Claude's default tool set. Built-in /context and /compact are enabled;
-	// workspace/user settings, hooks and MCP remain isolated as before.
+	// workspace/user settings, hooks and MCP remain isolated as before: the agent
+	// can write its own configuration directory, and a settings.json loaded from
+	// there could allow tools without asking. What cxz itself puts there reaches
+	// Claude by deliverClaude instead.
 	return []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--permission-mode", "manual", "--permission-prompts", "host", "--permission-prompt-tool", "stdio", "--setting-sources=", "--strict-mcp-config", "--mcp-config", `{"mcpServers":{}}`, "--settings", `{"permissions":{"defaultMode":"manual","allow":[],"deny":[],"ask":["Bash","Edit","Write"]},"disableAllHooks":true}`}
 }
 

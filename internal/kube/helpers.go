@@ -8,3 +8,7 @@ var Helpers = map[string]func(args []string) error{}
 
 // RuntimeBinary is cxz inside a project pod.
 const RuntimeBinary = "/cxz/tools/cxz"
+
+// RuntimeContainer is the project's own container in its pod; any other is a
+// sidecar.
+const RuntimeContainer = "runtime"

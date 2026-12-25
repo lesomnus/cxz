@@ -346,7 +346,14 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 	if s.manager == nil {
 		s.updateGate.Run(func() { s.recoverAgentUpdates(ctx) })
 	}
+	woken := make(chan struct{}, 1)
 	if s.manager != nil {
+		s.manager.Woken = func() {
+			select {
+			case woken <- struct{}{}:
+			default:
+			}
+		}
 		updatesCtx, cancelUpdates := context.WithCancel(ctx)
 		secretsDone := make(chan struct{})
 		go func() { defer close(secretsDone); s.manager.RunSecretSweep(updatesCtx) }()
@@ -360,6 +367,9 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		rolloutDone := make(chan struct{})
 		go func() { defer close(rolloutDone); s.manager.RunKubeRollout(updatesCtx) }()
 		defer func() { cancelUpdates(); <-rolloutDone }()
+		idleDone := make(chan struct{})
+		go func() { defer close(idleDone); s.manager.RunKubeIdle(updatesCtx) }()
+		defer func() { cancelUpdates(); <-idleDone }()
 		defer func() { cancelUpdates(); <-updatesDone }()
 	} else {
 		recoveryCtx, cancelRecovery := context.WithCancel(ctx)
@@ -379,9 +389,10 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 			case <-watchCtx.Done():
 				return
 			case <-ticker.C:
-				if err := layer.Reconcile(watchCtx); err != nil && watchCtx.Err() == nil {
-					fmt.Fprintln(os.Stderr, "resource reconciliation:", err)
-				}
+			case <-woken:
+			}
+			if err := layer.Reconcile(watchCtx); err != nil && watchCtx.Err() == nil {
+				fmt.Fprintln(os.Stderr, "resource reconciliation:", err)
 			}
 		}
 	}()
@@ -864,11 +875,12 @@ func (s *Server) commandUnlocked(ctx context.Context, id, op string, c core.Comm
 }
 func (s *Server) Send(ctx context.Context, r *api.Input) (*api.Receipt, error) {
 	if s.manager != nil {
-		c, client, e := s.manager.ClientFor(ctx, r.SessionId)
+		c, client, run, e := s.manager.ClientForInput(ctx, r.SessionId, r.RunId)
 		if e != nil {
 			return nil, e
 		}
 		defer c.Close()
+		r.RunId = run
 		return client.Send(ctx, r)
 	}
 	// Cancelling takes back what is waiting; it is not a message of its own.
@@ -905,6 +917,9 @@ func (s *Server) Interrupt(ctx context.Context, r *api.Control) (*api.Receipt, e
 }
 func (s *Server) Stop(ctx context.Context, r *api.Control) (*api.Receipt, error) {
 	if s.manager != nil {
+		if asleep, e := s.manager.StopAsleep(ctx, r.SessionId); e != nil || asleep {
+			return &api.Receipt{ClientId: r.ClientId, Status: "stopped"}, e
+		}
 		c, client, e := s.manager.ClientFor(ctx, r.SessionId)
 		if e != nil {
 			return nil, e

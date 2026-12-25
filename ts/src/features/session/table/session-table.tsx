@@ -445,6 +445,8 @@ function stateLabel(s: Session) {
       return t("Waiting for input");
     case "idle":
       return t("Idle");
+    case "created":
+      return t("Not started");
     case "stopped":
       return t("Stopped");
     case "interrupted":

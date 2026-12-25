@@ -65,6 +65,15 @@ A mapping copies a host file or directory into each session:
 ]
 ```
 
+Codex reads its configuration directory itself. Claude is started without any of
+its settings sources, so of what is mapped into `${AGENT_CONFIG_DIR}` cxz hands it
+these, again on every start:
+
+- `CLAUDE.md`, added to the system prompt. `@path` imports in it are not followed.
+- `skills/`, `agents/` and `commands/`, as a plugin named `cxz`.
+
+Anything else there, `settings.json` included, is copied and has no effect on Claude.
+
 A directory source is copied recursively, preserving the executable bit. A mapping
 may be limited to one agent.
 

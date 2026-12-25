@@ -368,6 +368,7 @@ type SessionStatus struct {
 	xxx_hidden_Pending        *[]*SessionEvent       `protobuf:"bytes,5,rep,name=pending"`
 	xxx_hidden_PermissionMode string                 `protobuf:"bytes,6,opt,name=permission_mode,json=permissionMode"`
 	xxx_hidden_Queued         string                 `protobuf:"bytes,7,opt,name=queued"`
+	xxx_hidden_LoginAsked     bool                   `protobuf:"varint,8,opt,name=login_asked,json=loginAsked"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -448,6 +449,13 @@ func (x *SessionStatus) GetQueued() string {
 	return ""
 }
 
+func (x *SessionStatus) GetLoginAsked() bool {
+	if x != nil {
+		return x.xxx_hidden_LoginAsked
+	}
+	return false
+}
+
 func (x *SessionStatus) SetState(v string) {
 	x.xxx_hidden_State = v
 }
@@ -476,6 +484,10 @@ func (x *SessionStatus) SetQueued(v string) {
 	x.xxx_hidden_Queued = v
 }
 
+func (x *SessionStatus) SetLoginAsked(v bool) {
+	x.xxx_hidden_LoginAsked = v
+}
+
 type SessionStatus_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -486,6 +498,10 @@ type SessionStatus_builder struct {
 	Pending        []*SessionEvent
 	PermissionMode string
 	Queued         string
+	// The first start was refused for want of a login, and the session is still
+	// not started. A login made since is in its project's runtime, so erasing the
+	// session has to ask there, which it need not for one never started at all.
+	LoginAsked bool
 }
 
 func (b0 SessionStatus_builder) Build() *SessionStatus {
@@ -499,6 +515,7 @@ func (b0 SessionStatus_builder) Build() *SessionStatus {
 	x.xxx_hidden_Pending = &b.Pending
 	x.xxx_hidden_PermissionMode = b.PermissionMode
 	x.xxx_hidden_Queued = b.Queued
+	x.xxx_hidden_LoginAsked = b.LoginAsked
 	return m0
 }
 
@@ -1485,7 +1502,7 @@ const file_cxz_session_proto_rawDesc = "" +
 	"\x02id\x1a\x05\n" +
 	"\x03ref\x1a\t\n" +
 	"\aproject\x1a\t\n" +
-	"\aaccount 2(\xc8\x01:\x00*\x00J\x04\b\x11\x10\x12R\x06listed\"\xe2\x01\n" +
+	"\aaccount 2(\xc8\x01:\x00*\x00J\x04\b\x11\x10\x12R\x06listed\"\x83\x02\n" +
 	"\rSessionStatus\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1b\n" +
@@ -1493,7 +1510,9 @@ const file_cxz_session_proto_rawDesc = "" +
 	"\blast_seq\x18\x04 \x01(\x04R\alastSeq\x12+\n" +
 	"\apending\x18\x05 \x03(\v2\x11.cxz.SessionEventR\apending\x12'\n" +
 	"\x0fpermission_mode\x18\x06 \x01(\tR\x0epermissionMode\x12\x16\n" +
-	"\x06queued\x18\a \x01(\tR\x06queued\"\x99\x03\n" +
+	"\x06queued\x18\a \x01(\tR\x06queued\x12\x1f\n" +
+	"\vlogin_asked\x18\b \x01(\bR\n" +
+	"loginAsked\"\x99\x03\n" +
 	"\fSessionEvent\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x17\n" +

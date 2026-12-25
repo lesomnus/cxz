@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -53,6 +54,9 @@ type KubeSettings struct {
 	// older manager's: "idle" replaces it once its sessions are idle, "manual"
 	// only reports it. See kube_rollout.go.
 	RuntimeRollout string `json:"runtime_rollout,omitempty"`
+	// IdleStop is how long a project may do nothing before its pod is deleted
+	// until it is needed again; empty or "never" keeps it. See kube_idle.go.
+	IdleStop string `json:"idle_stop,omitempty"`
 	// PodTemplates name PodTemplates in the namespace merged into every
 	// project's pod, in order: a credential, a node selector. See
 	// kube_podtemplate.go.
@@ -72,6 +76,8 @@ type KubeProject struct {
 	// names and the project does not is gone. Absent or empty inherits it.
 	Requests map[string]string `json:"requests,omitempty"`
 	Limits   map[string]string `json:"limits,omitempty"`
+	// IdleStop replaces the installation's.
+	IdleStop string `json:"idle_stop,omitempty"`
 	// PodTemplates follow the installation's; PodTemplate, a PodTemplate's
 	// template inline, is merged last.
 	PodTemplates []string       `json:"pod_templates,omitempty"`
@@ -89,6 +95,9 @@ func loadKubeSettings() (KubeSettings, error) {
 		return s, fmt.Errorf("CXZ_KUBERNETES ready_timeout: %w", err)
 	}
 	if err := validResources(s.Requests, s.Limits); err != nil {
+		return s, fmt.Errorf("CXZ_KUBERNETES %w", err)
+	}
+	if _, err := parseIdleStop(s.IdleStop); err != nil {
 		return s, fmt.Errorf("CXZ_KUBERNETES %w", err)
 	}
 	switch s.RuntimeRollout {
@@ -240,6 +249,56 @@ func (m *Manager) kubeRegister(ctx context.Context, handle, config string) (*Pro
 	return p, m.save(ctx, p)
 }
 
+type kubeContainerStatus struct {
+	Name         string             `json:"name"`
+	Ready        bool               `json:"ready"`
+	RestartCount int                `json:"restartCount"`
+	State        kubeContainerState `json:"state"`
+	LastState    kubeContainerState `json:"lastState"`
+}
+
+type kubeContainerState struct {
+	Waiting *struct {
+		Reason  string `json:"reason"`
+		Message string `json:"message"`
+	} `json:"waiting"`
+	Running *struct {
+		StartedAt string `json:"startedAt"`
+	} `json:"running"`
+	Terminated *kubeTerminated `json:"terminated"`
+}
+
+// Message is the end of the container's output, see terminationMessagePolicy.
+type kubeTerminated struct {
+	Reason   string `json:"reason"`
+	ExitCode int    `json:"exitCode"`
+	Message  string `json:"message"`
+}
+
+func (t *kubeTerminated) String() string {
+	out := fmt.Sprintf("%s (exit %d)", t.Reason, t.ExitCode)
+	if message := strings.TrimSpace(t.Message); message != "" {
+		out += ": " + message
+	}
+	return out
+}
+
+// problem is why the container does not run, when that is not only a matter
+// of time.
+func (c kubeContainerStatus) problem() string {
+	if w := c.State.Waiting; w != nil && (strings.Contains(w.Reason, "Err") || strings.HasSuffix(w.Reason, "BackOff") || w.Reason == "InvalidImageName") {
+		// "back-off restarting" says less than what it is backing off from.
+		if t := c.LastState.Terminated; t != nil {
+			return c.Name + ": " + t.String()
+		}
+		return c.Name + ": " + w.Reason + ": " + w.Message
+	}
+	if t := c.State.Terminated; t != nil && t.ExitCode != 0 {
+		return c.Name + ": " + t.String()
+	}
+	return ""
+}
+
 type kubePod struct {
 	Metadata struct {
 		Name              string            `json:"name"`
@@ -254,37 +313,18 @@ type kubePod struct {
 		} `json:"initContainers"`
 	} `json:"spec"`
 	Status struct {
-		Phase             string `json:"phase"`
-		PodIP             string `json:"podIP"`
-		Reason            string `json:"reason"`
-		Message           string `json:"message"`
-		ContainerStatuses []struct {
-			Name  string `json:"name"`
-			Ready bool   `json:"ready"`
-			State struct {
-				Waiting *struct {
-					Reason  string `json:"reason"`
-					Message string `json:"message"`
-				} `json:"waiting"`
-				Terminated *struct {
-					Reason   string `json:"reason"`
-					ExitCode int    `json:"exitCode"`
-				} `json:"terminated"`
-			} `json:"state"`
-		} `json:"containerStatuses"`
-		InitContainerStatuses []struct {
-			Name  string `json:"name"`
-			State struct {
-				Waiting *struct {
-					Reason  string `json:"reason"`
-					Message string `json:"message"`
-				} `json:"waiting"`
-				Terminated *struct {
-					Reason   string `json:"reason"`
-					ExitCode int    `json:"exitCode"`
-				} `json:"terminated"`
-			} `json:"state"`
-		} `json:"initContainerStatuses"`
+		Phase      string `json:"phase"`
+		PodIP      string `json:"podIP"`
+		Reason     string `json:"reason"`
+		Message    string `json:"message"`
+		Conditions []struct {
+			Type    string `json:"type"`
+			Status  string `json:"status"`
+			Reason  string `json:"reason"`
+			Message string `json:"message"`
+		} `json:"conditions"`
+		ContainerStatuses     []kubeContainerStatus `json:"containerStatuses"`
+		InitContainerStatuses []kubeContainerStatus `json:"initContainerStatuses"`
 	} `json:"status"`
 }
 
@@ -293,7 +333,7 @@ func (p kubePod) ready() bool {
 		return false
 	}
 	for _, c := range p.Status.ContainerStatuses {
-		if c.Name == "runtime" {
+		if c.Name == runtimeContainer {
 			return c.Ready
 		}
 	}
@@ -304,22 +344,45 @@ func (p kubePod) ready() bool {
 // will not pull, a crashing container. Empty while it is only slow.
 func (p kubePod) problem() string {
 	for _, c := range p.Status.InitContainerStatuses {
-		if w := c.State.Waiting; w != nil && (strings.Contains(w.Reason, "Err") || w.Reason == "CrashLoopBackOff") {
-			return c.Name + ": " + w.Reason + ": " + w.Message
-		}
-		if t := c.State.Terminated; t != nil && t.ExitCode != 0 {
-			return c.Name + ": " + t.Reason + fmt.Sprintf(" (exit %d)", t.ExitCode)
+		if problem := c.problem(); problem != "" {
+			return problem
 		}
 	}
 	for _, c := range p.Status.ContainerStatuses {
-		if w := c.State.Waiting; w != nil && (strings.Contains(w.Reason, "Err") || w.Reason == "CrashLoopBackOff") {
-			return c.Name + ": " + w.Reason + ": " + w.Message
+		if c.State.Terminated != nil {
+			continue // about to be restarted; a second failure waits, and says so
+		}
+		if problem := c.problem(); problem != "" {
+			return problem
 		}
 	}
 	if p.Status.Phase == "Failed" {
 		return "pod failed: " + p.Status.Reason + " " + p.Status.Message
 	}
 	return ""
+}
+
+// waiting is what a pod that has no problem is waiting for, when it says so.
+// A pod no node has room for is one: room may be made, by a node that is added
+// or a pod that goes, so it is not a failure until the start gives up.
+func (p kubePod) waiting() string {
+	for _, c := range p.Status.Conditions {
+		if c.Type == "PodScheduled" && c.Status == "False" {
+			return c.Reason + ": " + c.Message
+		}
+	}
+	return ""
+}
+
+// began reports whether the runtime has ever run in this pod. One in which it
+// has not holds nothing that would be lost with it.
+func (p kubePod) began() bool {
+	for _, c := range p.Status.ContainerStatuses {
+		if c.Name == runtimeContainer {
+			return c.RestartCount > 0 || c.State.Running != nil || c.State.Terminated != nil || c.LastState.Terminated != nil
+		}
+	}
+	return false
 }
 
 func (m *Manager) kubePod(ctx context.Context, p *Project) (*kubePod, error) {
@@ -431,7 +494,9 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 	if err != nil {
 		return err
 	}
-	if pod != nil && (pod.Status.Phase == "Failed" || pod.Status.Phase == "Succeeded") {
+	// One that finished is not started again, and one that is stuck was made
+	// from settings that may have been corrected since.
+	if pod != nil && (pod.Status.Phase == "Failed" || pod.Status.Phase == "Succeeded" || pod.problem() != "" && !pod.began()) {
 		if err = m.kubeDeletePod(ctx, p); err != nil {
 			return err
 		}
@@ -458,7 +523,7 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 		}
 	}
 	if err = m.kubeWaitReady(ctx, p); err != nil {
-		return err
+		return m.kubeAbandon(ctx, p, err)
 	}
 	p.ContainerID = name
 	p.RemoteUser = user
@@ -511,7 +576,12 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 	}
 	// The second init container runs in the project's image, so it can see
 	// that image's users; the cxz it runs is the one the first just copied.
-	prepare := []string{"/mnt/tools/cxz", "_kube-prepare", "--runtime", "/cxz/runtime/runtime.json"}
+	//
+	// The pod before this one may have been deleted under a maintenance lease
+	// (kube_rollout.go, kube_idle.go), which closed admission until it was gone.
+	// It is on the volume, and would keep this one closed until it expires.
+	lease := "/mnt/state/" + path.Base(projectspec.StateDir) + "/" + cxzupdate.LeaseFile
+	prepare := []string{"/mnt/tools/cxz", "_kube-prepare", "--remove", lease, "--runtime", "/cxz/runtime/runtime.json"}
 	if user != "" {
 		prepare = append(prepare, "--own", user, "/mnt/state/runtime.json", "/mnt/state", "/mnt/tools", "/mnt/workspace")
 	} else {
@@ -560,8 +630,9 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 			"initContainers": []any{
 				map[string]any{
 					"name": "tools", "image": m.kubeSettings.ToolsImage, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
-					"command":      []string{"cxz", "_kube-prepare", "--copy-self", "/mnt/tools", "--copy", "/usr/local/bin/buildctl"},
-					"volumeMounts": []any{map[string]any{"name": "project", "subPath": "tools", "mountPath": "/mnt/tools"}},
+					"command":                  []string{"cxz", "_kube-prepare", "--copy-self", "/mnt/tools", "--copy", "/usr/local/bin/buildctl"},
+					"volumeMounts":             []any{map[string]any{"name": "project", "subPath": "tools", "mountPath": "/mnt/tools"}},
+					"terminationMessagePolicy": "FallbackToLogsOnError",
 				},
 				map[string]any{
 					"name": "prepare", "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
@@ -573,18 +644,20 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 						map[string]any{"name": "project", "subPath": "workspace", "mountPath": "/mnt/workspace"},
 						map[string]any{"name": "runtime", "mountPath": "/cxz/runtime", "readOnly": true},
 					},
+					"terminationMessagePolicy": "FallbackToLogsOnError",
 				},
 			},
 			"containers": []any{map[string]any{
-				"name": "runtime", "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
-				"command":         command,
-				"workingDir":      spec.Workspace,
-				"env":             env,
-				"ports":           []any{map[string]any{"name": "runtime", "containerPort": projectspec.Port}},
-				"readinessProbe":  map[string]any{"tcpSocket": map[string]any{"port": projectspec.Port}, "periodSeconds": 2, "failureThreshold": 3},
-				"securityContext": map[string]any{"runAsUser": 0},
-				"resources":       resources,
-				"volumeMounts":    mounts,
+				"name": kube.RuntimeContainer, "image": image, "imagePullPolicy": m.kubeSettings.ImagePullPolicy,
+				"command":                  command,
+				"workingDir":               spec.Workspace,
+				"terminationMessagePolicy": "FallbackToLogsOnError",
+				"env":                      env,
+				"ports":                    []any{map[string]any{"name": "runtime", "containerPort": projectspec.Port}},
+				"readinessProbe":           map[string]any{"tcpSocket": map[string]any{"port": projectspec.Port}, "periodSeconds": 2, "failureThreshold": 3},
+				"securityContext":          map[string]any{"runAsUser": 0},
+				"resources":                resources,
+				"volumeMounts":             mounts,
 			}},
 			"volumes":          volumes,
 			"imagePullSecrets": pullSecrets,
@@ -592,10 +665,31 @@ func (m *Manager) kubePodObject(p *Project, spec projectspec.Spec, image, user s
 	}
 }
 
+// kubeAbandon removes the pod of a start that failed, unless its runtime has
+// run: left alone it would hold the CPU and memory it requested, and retry an
+// image that is not there, for as long as nobody looks. The volume stays. A
+// manager that is only stopping leaves the pod to finish starting.
+func (m *Manager) kubeAbandon(ctx context.Context, p *Project, failure error) error {
+	if errors.Is(context.Cause(ctx), errManagerStopping) {
+		return failure
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	pod, err := m.kubePod(ctx, p)
+	if err == nil && pod != nil && !pod.began() {
+		err = m.kube.Delete(ctx, m.kube.Path("pods", m.kubeResource(p)))
+	}
+	if err != nil {
+		return fmt.Errorf("%w; removing its pod: %v", failure, err)
+	}
+	return failure
+}
+
 func (m *Manager) kubeWaitReady(ctx context.Context, p *Project) error {
 	timeout, _ := time.ParseDuration(m.kubeSettings.ReadyTimeout)
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	waiting := ""
 	for {
 		pod, err := m.kubePod(ctx, p)
 		if err != nil {
@@ -605,12 +699,26 @@ func (m *Manager) kubeWaitReady(ctx context.Context, p *Project) error {
 			if pod.ready() {
 				return nil
 			}
+			if now := pod.waiting(); now != waiting {
+				// Shown while it waits, which can be for all of ready_timeout.
+				waiting = now
+				p.Error = ""
+				if waiting != "" {
+					p.Error = "waiting to be placed on a node: " + waiting
+				}
+				if err := m.save(ctx, p); err != nil {
+					return err
+				}
+			}
 			if problem := pod.problem(); problem != "" {
 				return fmt.Errorf("project pod %s: %s", m.kubeResource(p), problem)
 			}
 		}
 		select {
 		case <-ctx.Done():
+			if waiting != "" {
+				return fmt.Errorf("project pod %s was not placed on a node within %s: %s", m.kubeResource(p), timeout, waiting)
+			}
 			return fmt.Errorf("project pod %s did not become ready within %s", m.kubeResource(p), timeout)
 		case <-time.After(time.Second):
 		}
@@ -680,7 +788,10 @@ func (m *Manager) kubeAddress(ctx context.Context, p *Project) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	stopped := &Precondition{Message: "project is stopped; run cxz project up"}
+	stopped := &Precondition{Message: "project is stopped; run cxz project start"}
+	if p.Asleep != nil {
+		stopped.Message = "project is asleep because it was idle; it starts again when you resume a session or start the project"
+	}
 	if pod == nil {
 		return "", &runtimeAbsentError{stopped}
 	}
@@ -697,11 +808,7 @@ func (m *Manager) containerCommand(ctx context.Context, args ...string) *exec.Cm
 	if m.kube == nil {
 		return exec.CommandContext(ctx, "docker", append([]string{"exec"}, args...)...)
 	}
-	self, err := os.Executable()
-	if err != nil {
-		self = "cxz"
-	}
-	return exec.CommandContext(ctx, self, append([]string{"_kube-exec"}, KubeExecArgs(args)...)...)
+	return kube.Command(ctx, KubeExecArgs(args)...)
 }
 
 // containerRun is dockerx.Run(ctx, "exec", args...) for the project's backend.
@@ -756,13 +863,22 @@ func (m *Manager) kubeProjects(ctx context.Context, all []*Project) (*api.Projec
 		if lookErr == nil {
 			observed := states[p.storageID()]
 			state, outdated = observed.state, observed.outdated
-			if state == "" {
-				state = "absent"
-			} else {
+			switch {
+			case state != "":
 				name = m.kubeResource(p)
+			case p.ContainerID != "":
+				// Stopping deletes the pod, so none is what a stopped project
+				// has. One that never ran, or was removed, records no pod.
+				state = "stopped"
+			default:
+				state = "absent"
 			}
 		}
-		out.Projects = append(out.Projects, &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, ContainerName: name, State: state, Error: p.Error, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, ProvisionState: p.Job.State, ProvisionStep: p.Job.Step, ProvisionAttempt: p.Job.Attempt, RuntimeOutdated: outdated})
+		step := p.Job.Step
+		if p.Asleep != nil && state == "stopped" && p.Job.State != "running" {
+			step = stepAsleep
+		}
+		out.Projects = append(out.Projects, &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, ContainerName: name, State: state, Error: p.Error, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, ProvisionState: p.Job.State, ProvisionStep: step, ProvisionAttempt: p.Job.Attempt, RuntimeOutdated: outdated})
 	}
 	return out, nil
 }
@@ -824,11 +940,16 @@ func (m *Manager) kubeStartPod(ctx context.Context, p *Project, r *api.ProjectRe
 	// creating a session prepares it again under the same lock, so it is not
 	// worth making the start wait.
 	go m.kubePrepareAgent(p.ID, agent)
+	asleep := p.Asleep
+	p.Asleep = nil
 	p.Error = ""
 	p.Job.State, p.Job.Step = "complete", "ready"
 	p.Job.UpdatedAt = time.Now().UnixMilli()
 	if err := m.save(ctx, p); err != nil {
 		return nil, err
+	}
+	if asleep != nil {
+		m.kubeResume(ctx, p, asleep.Sessions)
 	}
 	return &api.Receipt{ClientId: r.ClientId, Status: "started"}, nil
 }

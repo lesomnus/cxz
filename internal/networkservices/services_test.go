@@ -239,7 +239,15 @@ func (f *fixture) createCount() int {
 }
 func TestRefreshClonesConfigurationAndIsIdempotent(t *testing.T) {
 	f := newFixture(t)
-	before, _ := json.Marshal(f.current(t, "web").HostConfig)
+	// How a gateway is attached to a hub is all in its container.
+	f.mu.Lock()
+	web := f.containers["web"]
+	web.HostConfig["Tmpfs"] = map[string]string{"/run/cxz-web": "rw,size=64k"}
+	web.HostConfig["Mounts"] = []map[string]any{{"Type": "bind", "Source": "/host/hub-token", "Target": "/web/hub-token", "ReadOnly": true}}
+	web.Config["Env"] = []string{"PRESERVE=yes", "CXZ_WEB_ATTACH_STATE=/run/cxz-web/attach.json"}
+	web.Config["Cmd"] = append(web.Config["Cmd"].([]string), "--hub", "https://hub.test", "--hub-token-file", "/web/hub-token")
+	f.mu.Unlock()
+	configs := map[string]*fixtureContainer{"web": f.current(t, "web"), "remote": f.current(t, "remote")}
 	report, err := Refresh(t.Context(), f.root, "manager", f.owner)
 	if err != nil || report.Web.NeedsRefresh || report.Relay.NeedsRefresh {
 		t.Fatalf("%+v %v", report, err)
@@ -249,9 +257,17 @@ func TestRefreshClonesConfigurationAndIsIdempotent(t *testing.T) {
 		if v.ID == role || v.Config["Image"] != "image:new" || !v.State.Running {
 			t.Fatal("service not replaced", v)
 		}
+		before, _ := json.Marshal(configs[role].HostConfig)
 		after, _ := json.Marshal(v.HostConfig)
 		if string(before) != string(after) {
 			t.Fatal("HostConfig changed", string(after))
+		}
+		for _, key := range []string{"Env", "Cmd"} {
+			before, _ := json.Marshal(configs[role].Config[key])
+			after, _ := json.Marshal(v.Config[key])
+			if string(before) != string(after) {
+				t.Fatal(key, "changed", string(after))
+			}
 		}
 	}
 	count := f.createCount()

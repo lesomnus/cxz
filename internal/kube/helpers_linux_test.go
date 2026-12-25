@@ -35,6 +35,18 @@ func TestPrepare(t *testing.T) {
 	if _, err = os.Stat(filepath.Join(dir, "workspace")); err != nil {
 		t.Fatal("a directory to own was not created", err)
 	}
+	stale := filepath.Join(dir, "lease")
+	if err = os.WriteFile(stale, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second finds none
+		if err = Prepare([]string{"--remove", stale}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err = os.Stat(stale); !os.IsNotExist(err) {
+		t.Fatal("a stale file was kept", err)
+	}
 	if err = Prepare([]string{"--runtime", src}); err == nil {
 		t.Fatal("--runtime without a destination was accepted")
 	}

@@ -4,12 +4,14 @@ package kube
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"golang.org/x/term"
 )
@@ -33,6 +35,12 @@ func ExecCommand(args []string) error {
 		return fmt.Errorf("_kube-exec: need a pod and a command")
 	}
 	pod, command := rest[0], rest[1:]
+	if *tty {
+		env = terminalEnv(env, os.Getenv(terminalVar))
+		if execID(env) == "" {
+			env = append(env, ExecIDVar+"="+rand.Text())
+		}
+	}
 	if *name != "" || *workdir != "" || len(env) > 0 {
 		wrapped := []string{RuntimeBinary, "_run-as"}
 		if *name != "" {
@@ -45,6 +53,9 @@ func ExecCommand(args []string) error {
 			wrapped = append(wrapped, "--env", kv)
 		}
 		command = append(append(wrapped, "--"), command...)
+		if *tty {
+			command = quietTerminal(command)
+		}
 	}
 	cfg, err := Load()
 	if err != nil {
@@ -54,7 +65,7 @@ func ExecCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP, os.Interrupt)
 	defer stop()
 	o := ExecOptions{Pod: pod, Command: command, Stdout: os.Stdout, Stderr: os.Stderr, TTY: *tty}
 	if *interactive {
@@ -87,6 +98,13 @@ func ExecCommand(args []string) error {
 	}
 	err = c.Exec(ctx, o)
 	var exit *ExitError
+	if *tty && err != nil && !errors.As(err, &exit) {
+		// The command has not ended; whoever had its terminal is gone, or the
+		// connection to it. The pod is not told of either.
+		hang, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = c.Hangup(hang, pod, execID(env))
+		cancel()
+	}
 	if errors.As(err, &exit) {
 		os.Exit(exit.Code)
 	}
