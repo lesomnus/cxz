@@ -139,12 +139,12 @@ func templateCompose(rendered map[string]projectconfig.TemplateFile, dir string)
 			foreign = append(foreign, name)
 			continue
 		}
-		files, variables, err := projectconfig.HostReads(name, f.Data)
+		use, err := projectconfig.HostUses(name, f.Data)
 		if err != nil {
 			return nil, nil, nil, nil, err
 		}
-		names, foreign = append(names, name), append(foreign, files...)
-		for _, v := range variables {
+		names, foreign = append(names, name), append(foreign, use.Files...)
+		for _, v := range use.Variables {
 			environ = append(environ, v+"=${"+v+"}")
 		}
 	}

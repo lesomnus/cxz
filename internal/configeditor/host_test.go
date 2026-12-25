@@ -142,6 +142,7 @@ func TestABrowserAddsNothingThatTheHostReads(t *testing.T) {
 		own + "    command: ${CXZ_TEST_SECRET}\n",
 		own + "    environment: [CXZ_TEST_SECRET]\n",
 		"secrets: {s: {environment: CXZ_TEST_SECRET}}\n",
+		"services: {a: {provider: {type: ./plugin}}}\n",
 	} {
 		code, out, said := f.put(t, "compose", compose(text))
 		if code != http.StatusForbidden && code != http.StatusUnprocessableEntity || strings.Contains(out.Message, "hunter2") || said != "" {
@@ -181,6 +182,12 @@ func TestABrowserEditsTheTemplate(t *testing.T) {
 	const command = `{"image":"alpine","initializeCommand":"./setup.sh"}`
 	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": command, "setup.sh": "x"}, "anything"); code != http.StatusForbidden || config() != privileged {
 		t.Fatal(code, out, config())
+	}
+	// Its Compose files are no way around that.
+	for _, text := range []string{"services: {dev: {provider: {type: ./x}}}", "include: [/etc/passwd]\nservices: {dev: {image: x}}", "services: {dev: {image: $CXZ_TEST_SECRET}}"} {
+		if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": `{"dockerComposeFile":"c.yaml","service":"dev","workspaceFolder":"/w"}`, "c.yaml": text}, "anything"); code != http.StatusForbidden || config() != privileged {
+			t.Fatal(text, code, out, config())
+		}
 	}
 	// One that the host's owner gave a command stays theirs, with its scripts.
 	write(t, filepath.Join(f.Root, projectconfig.TemplateDirectory, "devcontainer.json"), command)

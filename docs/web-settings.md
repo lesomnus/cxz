@@ -210,9 +210,9 @@ Connections**.
   [the trust check](security.md#what-the-trust-check-sees) looks for in a
   project's own files. Projects are not asked about these.
 - What the host itself would read or run is not added here: another file by
-  `include` or `extends`, a variable of the host's environment, and a template
-  with an `initializeCommand`. What the override already has of the first two
-  stays. Add them on the host.
+  `include` or `extends`, a variable of the host's environment, a Compose
+  `provider`, and an `initializeCommand`. What is already there stays, but a
+  template that runs a command is edited on the host as a whole.
 - If the Manager could not be given a saved file, the page says so and **Retry**
   sends it again.
 - **Use the built-in template** deletes the installation's own.

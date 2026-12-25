@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -18,28 +19,33 @@ import (
 
 var variable = regexp.MustCompile(`\$\{?([A-Za-z_][A-Za-z0-9_]*)`)
 
-// HostReads are what [SnapshotFile] takes from the host for a Compose file
-// besides the file itself: other files, as they are named, and variables of the
-// environment. What it takes ends up in the snapshot, where whoever wrote the
-// file can read it.
-//
-// The file is read by the parser that resolves it, so that nothing is a key to
-// one and not to the other. A file that a container reads, or a path that it
-// mounts, is not among these. path is where the file is, as for [SnapshotFile].
-func HostReads(path string, b []byte) (files, variables []string, err error) {
+// HostUse is what resolving configuration has whoever resolves it do, as opposed
+// to what it gives to a container: that is not among these.
+type HostUse struct {
+	// Files are other files that are read, and Variables those of the
+	// environment. Both end up in the result, where whoever wrote the
+	// configuration can read them.
+	Files, Variables []string
+	// Commands are run outside the containers.
+	Commands []string
+}
+
+// HostUses is the [HostUse] of a Compose file at file. The file is read by the
+// parser that resolves it, so that nothing is a key to one and not to the other.
+func HostUses(file string, b []byte) (use HostUse, err error) {
 	if len(b) > MaxBytes {
-		return nil, nil, fmt.Errorf("Compose file exceeds 256 KiB")
+		return use, fmt.Errorf("Compose file exceeds 256 KiB")
 	}
 	var original map[string]any
 	if err := yaml.Unmarshal(b, &original); err != nil && err != io.EOF {
-		return nil, nil, err
+		return use, err
 	}
 	if len(original) == 0 {
-		return nil, nil, nil
+		return use, nil
 	}
 	model, err := loader.LoadModelWithContext(context.Background(), types.ConfigDetails{
-		WorkingDir: filepath.Dir(path), Environment: types.Mapping{},
-		ConfigFiles: []types.ConfigFile{{Filename: path, Content: b}},
+		WorkingDir: filepath.Dir(file), Environment: types.Mapping{},
+		ConfigFiles: []types.ConfigFile{{Filename: file, Content: b}},
 	}, func(o *loader.Options) {
 		o.SkipValidation = true
 		o.SkipNormalization = true
@@ -51,9 +57,9 @@ func HostReads(path string, b []byte) (files, variables []string, err error) {
 		o.SetProjectName("cxz-override", true)
 	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("Compose override: %w", err)
+		return use, fmt.Errorf("Compose override: %w", err)
 	}
-	named, included := map[string]bool{}, map[string]bool{}
+	named, included, commands := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	pass := func(v any) {
 		if name, ok := v.(string); ok && !strings.Contains(name, "=") {
 			named[name] = true
@@ -77,6 +83,9 @@ func HostReads(path string, b []byte) (files, variables []string, err error) {
 		}
 	}
 	section("services", func(v map[string]any) {
+		if v["provider"] != nil {
+			commands["provider "+compact(v["provider"])] = true
+		}
 		if from, ok := v["extends"].(map[string]any); ok && from["file"] != nil {
 			included["extends "+compact(from["file"])] = true
 		}
@@ -114,8 +123,44 @@ func HostReads(path string, b []byte) (files, variables []string, err error) {
 		}
 	}
 	walk(model)
-	return slices.Sorted(maps.Keys(included)), slices.Sorted(maps.Keys(named)), nil
+	return HostUse{slices.Sorted(maps.Keys(included)), slices.Sorted(maps.Keys(named)), slices.Sorted(maps.Keys(commands))}, nil
 }
+
+// HostUses is the [HostUse] of the devcontainer.json of a template and of the
+// Compose files it names.
+func (t *DefaultTemplate) HostUses() (use HostUse, err error) {
+	if t == nil {
+		return use, nil
+	}
+	cfg, err := templateConfig(t.Files["devcontainer.json"].Data)
+	if err != nil {
+		return use, err
+	}
+	if v := cfg["initializeCommand"]; v != nil {
+		use.Commands = append(use.Commands, "initializeCommand "+compact(v))
+	}
+	names, ok := cfg["dockerComposeFile"].([]any)
+	if !ok && cfg["dockerComposeFile"] != nil {
+		names = []any{cfg["dockerComposeFile"]}
+	}
+	for _, v := range names {
+		name, _ := v.(string)
+		f, ok := t.Files[path.Clean(name)]
+		if !ok {
+			use.Files = append(use.Files, "dockerComposeFile "+compact(v))
+			continue
+		}
+		// What cxz fills in is not a variable.
+		of, err := HostUses(filepath.Join(string(filepath.Separator), name), templateVariable.ReplaceAll(f.Data, []byte("cxz")))
+		if err != nil {
+			return use, err
+		}
+		use.Files, use.Variables, use.Commands = append(use.Files, of.Files...), append(use.Variables, of.Variables...), append(use.Commands, of.Commands...)
+	}
+	return use, nil
+}
+
+var templateVariable = regexp.MustCompile(`\$\{cxz:[A-Za-z]+\}`)
 
 func compact(v any) string {
 	b, err := json.Marshal(v)

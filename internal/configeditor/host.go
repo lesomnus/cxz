@@ -69,7 +69,9 @@ func (e Editor) Host() http.Handler {
 	})
 }
 
-const templateRuns = "the template runs a command on the host (initializeCommand), so it is changed there"
+func templateRuns(use projectconfig.HostUse) string {
+	return "the template runs a command on the host (" + strings.Join(use.Commands, ", ") + "), so it is changed there"
+}
 
 func (e Editor) standing() (Standing, error) {
 	var out Standing
@@ -88,8 +90,10 @@ func (e Editor) standing() (Standing, error) {
 		return out, nil
 	}
 	out.Template = template != nil
-	if template.HostCommand() {
-		out.TemplateLocked = templateRuns
+	if use, err := template.HostUses(); err != nil {
+		out.TemplateLocked = first(err)
+	} else if len(use.Commands) > 0 {
+		out.TemplateLocked = templateRuns(use)
 	}
 	return out, nil
 }
@@ -133,37 +137,48 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 	return result, said, nil
 }
 
-// hostOnly refuses what a browser adds that the host itself would do.
+// hostOnly refuses what a browser adds that the host, or the Manager in its
+// place, would do itself.
 func hostOnly(c change) error {
-	if c.spec.Template.HostCommand() && !maps.EqualFunc(c.before, c.after, func(a, b projectconfig.TemplateFile) bool {
-		return a.Executable == b.Executable && string(a.Data) == string(b.Data)
-	}) {
-		return hostadmin.Refuse(http.StatusForbidden, templateRuns)
-	}
-	f, ok := c.after[projectconfig.Filename]
-	if c.path == "" || !ok {
-		return nil
-	}
-	files, variables, err := projectconfig.HostReads(c.path, f.Data)
+	is, err := uses(c.path, c.after)
 	if err != nil {
 		return hostadmin.Refuse(http.StatusUnprocessableEntity, first(err))
 	}
-	// One that cannot be read has nothing in it that may stay.
-	hadFiles, hadVariables, _ := projectconfig.HostReads(c.path, c.before[projectconfig.Filename].Data)
-	added := func(is, was []string) []string {
-		return slices.DeleteFunc(is, func(v string) bool { return slices.Contains(was, v) })
+	// Files that cannot be read have nothing in them that may stay.
+	was, _ := uses(c.path, c.before)
+	if c.path == "" && len(is.Commands) > 0 && !maps.EqualFunc(c.before, c.after, func(a, b projectconfig.TemplateFile) bool {
+		return a.Executable == b.Executable && string(a.Data) == string(b.Data)
+	}) {
+		// Any of its files may be what the command runs.
+		return hostadmin.Refuse(http.StatusForbidden, templateRuns(is))
 	}
 	var what []string
-	if v := added(files, hadFiles); len(v) > 0 {
-		what = append(what, "other files ("+strings.Join(v, ", ")+")")
-	}
-	if v := added(variables, hadVariables); len(v) > 0 {
-		what = append(what, "variables of its environment ("+strings.Join(v, ", ")+")")
+	for _, v := range []struct {
+		does    string
+		is, was []string
+	}{
+		{"read other files", is.Files, was.Files},
+		{"read variables of its environment", is.Variables, was.Variables},
+		{"run a command", is.Commands, was.Commands},
+	} {
+		if added := slices.DeleteFunc(v.is, func(s string) bool { return slices.Contains(v.was, s) }); len(added) > 0 {
+			what = append(what, v.does+" ("+strings.Join(added, ", ")+")")
+		}
 	}
 	if len(what) > 0 {
-		return hostadmin.Refuse(http.StatusForbidden, "the host would read "+strings.Join(what, " and ")+" for this; add that on the host with cxz edit docker-compose")
+		return hostadmin.Refuse(http.StatusForbidden, "the host itself would "+strings.Join(what, " and ")+" for this, so it is added on the host only")
 	}
 	return nil
+}
+
+func uses(path string, files Files) (projectconfig.HostUse, error) {
+	if path != "" {
+		return projectconfig.HostUses(path, files[projectconfig.Filename].Data)
+	}
+	if len(files) == 0 {
+		return projectconfig.HostUse{}, nil
+	}
+	return (&projectconfig.DefaultTemplate{Files: files}).HostUses()
 }
 
 // adds are the findings of a change that were not there before it.

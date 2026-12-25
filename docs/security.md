@@ -285,8 +285,8 @@ container may do on the host, and a start does not ask about them. So whoever
 reach and has to agree, which the log counts. That is a guard against a mistake,
 not against a stolen session: that one can agree too. What would make the host
 itself disclose something is refused in any case: a file or a variable of its
-environment that Compose would read, and a command that the template runs outside
-a container.
+environment that Compose would read, and a command that runs outside a container:
+`initializeCommand` and a Compose `provider`.
 
 The Docker engine's start, stop and cleanup are older than this setting and do not
 depend on it.
