@@ -192,7 +192,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 	editorProxy := &editorProxy{client: resource.NewProjectServiceClient(conn), connected: make(map[string]editorConnection)}
 	mux := http.NewServeMux()
 	mux.Handle("/", spaFiles(assets))
-	mux.Handle("/editor/", editorProxy)
+	mux.Handle("/editor/", answeringWhileSent(editorProxy))
 	mux.Handle("/terminal/", &terminalProxy{client: resource.NewProjectServiceClient(conn)})
 	mux.Handle("/login/", &loginProxy{client: resource.NewProjectServiceClient(conn)})
 	mux.Handle("/attachments/", &attachmentRoute{raw: rpc})
@@ -203,7 +203,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 			http.Error(w, "Start cxz web config-editor on the installation host.", http.StatusServiceUnavailable)
 		})
 	}
-	mux.Handle(configeditor.Prefix, configuration)
+	mux.Handle(configeditor.Prefix, answeringWhileSent(configuration))
 	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
 	fronted, err := newHub(c.Connections, func(r connectioncatalog.Remote) string {
 		return connectionPrefix + r.Name
