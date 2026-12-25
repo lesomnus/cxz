@@ -685,44 +685,65 @@ func (m *Manager) kubeAbandon(ctx context.Context, p *Project, failure error) er
 	return failure
 }
 
+// kubeWaitReady waits for ready_timeout at most. The time running out, wherever
+// in the loop it does, is answered with what the pod was waiting for.
 func (m *Manager) kubeWaitReady(ctx context.Context, p *Project) error {
 	timeout, _ := time.ParseDuration(m.kubeSettings.ReadyTimeout)
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	wait, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	waiting := ""
-	for {
-		pod, err := m.kubePod(ctx, p)
-		if err != nil {
+	// look reports whether the pod is ready, and an error if it will not be.
+	look := func(ask context.Context) (bool, error) {
+		pod, err := m.kubePod(ask, p)
+		if err != nil || pod == nil {
+			return false, err
+		}
+		if pod.ready() {
+			return true, nil
+		}
+		if now := pod.waiting(); now != waiting {
+			// Shown while it waits, which can be for all of ready_timeout.
+			waiting = now
+			p.Error = ""
+			if waiting != "" {
+				p.Error = "waiting to be placed on a node: " + waiting
+			}
+			if err := m.save(ctx, p); err != nil {
+				return false, err
+			}
+		}
+		if problem := pod.problem(); problem != "" {
+			return false, fmt.Errorf("project pod %s: %s", m.kubeResource(p), problem)
+		}
+		return false, nil
+	}
+	for wait.Err() == nil {
+		ready, err := look(wait)
+		if ready {
+			return nil
+		}
+		if err != nil && (wait.Err() == nil || !errors.Is(err, context.DeadlineExceeded)) {
 			return err
 		}
-		if pod != nil {
-			if pod.ready() {
-				return nil
-			}
-			if now := pod.waiting(); now != waiting {
-				// Shown while it waits, which can be for all of ready_timeout.
-				waiting = now
-				p.Error = ""
-				if waiting != "" {
-					p.Error = "waiting to be placed on a node: " + waiting
-				}
-				if err := m.save(ctx, p); err != nil {
-					return err
-				}
-			}
-			if problem := pod.problem(); problem != "" {
-				return fmt.Errorf("project pod %s: %s", m.kubeResource(p), problem)
-			}
-		}
 		select {
-		case <-ctx.Done():
-			if waiting != "" {
-				return fmt.Errorf("project pod %s was not placed on a node within %s: %s", m.kubeResource(p), timeout, waiting)
-			}
-			return fmt.Errorf("project pod %s did not become ready within %s", m.kubeResource(p), timeout)
+		case <-wait.Done():
 		case <-time.After(time.Second):
 		}
 	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	// Once more, with time of its own: the last look may have been cut short,
+	// and on a slow host it may have been the only one.
+	last, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	if ready, err := look(last); ready || err != nil {
+		return err
+	}
+	if waiting != "" {
+		return fmt.Errorf("project pod %s was not placed on a node within %s: %s", m.kubeResource(p), timeout, waiting)
+	}
+	return fmt.Errorf("project pod %s did not become ready within %s", m.kubeResource(p), timeout)
 }
 
 func (m *Manager) kubeDeletePod(ctx context.Context, p *Project) error {
