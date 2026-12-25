@@ -80,6 +80,9 @@ func resumeSession(ctx context.Context, client api.SessionsClient, c *xli.Comman
 		return nil, err
 	}
 	name := cmp.Or(s.Alias, s.Id)
+	if s.Agent != "claude" {
+		return nil, fmt.Errorf("session %s needs a login; on its machine, run cxz account login --session %s %s: %w", name, name, s.Account, err)
+	}
 	if goesRemote(ctx, c) {
 		if _, endpoint, e := remoteTarget(c); e == nil && endpoint.Scheme == "hub" {
 			return nil, fmt.Errorf("session %s needs a login, and a hub does not carry logins for an access token; do it over a direct connection or on the machine: %w", name, err)

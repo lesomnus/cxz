@@ -180,6 +180,7 @@ func (f farAccounts) all() []*resource.Account {
 	return []*resource.Account{
 		resource.Account_builder{Id: []byte("a"), Alias: "main", Agent: "claude", AuthBackend: accounts.ProjectLocalOAuth}.Build(),
 		resource.Account_builder{Id: []byte("b"), Alias: "shared", Agent: "codex", AuthBackend: accounts.BrokeredAccessToken}.Build(),
+		resource.Account_builder{Id: []byte("c"), Alias: "own", Agent: "codex", AuthBackend: accounts.ProjectLocalOAuth}.Build(),
 	}
 }
 func (f farAccounts) List(context.Context, *resource.AccountListRequest) (*resource.AccountListResponse, error) {
@@ -355,6 +356,7 @@ func TestRemoteSessionNewWithoutATerminal(t *testing.T) {
 	state := f.serve(t)
 	for want, args := range map[string][]string{
 		"on a terminal":         {"--account", "main", "far::web"},
+		"on that machine":       {"--account", "own", "far::web"},
 		"name a project":        {"--account", "main", "far::"},
 		`no project "other"`:    {"--account", "main", "far::other"},
 		"Account not found":     {"--account", "nobody", "far::web"},

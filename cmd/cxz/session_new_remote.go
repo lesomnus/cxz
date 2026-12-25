@@ -93,6 +93,9 @@ func newRemoteSession(ctx context.Context, client api.SessionsClient, c *xli.Com
 	if err != nil {
 		return err
 	}
+	if backend.Info().Workflow == "session-login" && account.GetAgent() != "claude" {
+		return fmt.Errorf("account %s logs in with each session, which can only be done from another machine for Claude; create the session on that machine", name)
+	}
 	if err := unattendedLogin(c, name, backend, endpoint); err != nil {
 		return err
 	}
