@@ -324,6 +324,13 @@ func TestCodexPreviewTabsAndMissingPayloads(t *testing.T) {
 		t.Fatal(p)
 	}
 
+	// A newer record holds the output only as its text.
+	m.events["s"][1] = &api.Event{Seq: 2, RunId: "r", Kind: "tool_result", RequestId: "cmd", Text: "hello once", Payload: []byte(`{"item":{"type":"commandExecution","exitCode":0}}`)}
+	setRows(m, "s", m.events["s"])
+	if p = preview(m, 1); p.source != "hello once" || p.language != "text" {
+		t.Fatal(p.source, p.language)
+	}
+
 	// A call with nothing back yet says so rather than showing an empty tab.
 	m.events["s"] = m.events["s"][:1]
 	setRows(m, "s", m.events["s"])

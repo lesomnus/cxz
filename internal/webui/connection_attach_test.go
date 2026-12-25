@@ -66,10 +66,11 @@ func newAttachFixture(t *testing.T) *attachFixture {
 	go func() { _ = server.Serve(l) }()
 	t.Cleanup(func() { server.Close() })
 
-	// The remote's own listener: picked first so its origin is known.
+	// The remote's own listener: opened first so its origin is known, and kept
+	// so that nothing else takes the port.
 	rl := listenLoopback(t)
+	t.Cleanup(func() { rl.Close() })
 	f.remote = "http://" + rl.Addr().String()
-	rl.Close()
 	hubURL, _ := url.Parse(f.hub)
 	rpc := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "remote rpc "+r.URL.Path)
@@ -79,10 +80,10 @@ func newAttachFixture(t *testing.T) *attachFixture {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			err := Serve(ctx, Config{
+			err := serve(ctx, Config{
 				Listen: rl.Addr().String(), Origin: f.remote, Token: f.remoteToken,
 				Attach: &attach.Target{Origin: hubURL, Token: attachToken},
-			}, f.manager, fstest.MapFS{"index.html": {Data: []byte("remote shell")}}, rpc)
+			}, f.manager, fstest.MapFS{"index.html": {Data: []byte("remote shell")}}, rpc, func() (net.Listener, error) { return rl, nil })
 			if err != nil {
 				t.Errorf("remote: %v", err)
 			}
@@ -156,6 +157,18 @@ func (f *attachFixture) waitAttached(t *testing.T, session string) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+// The remote starts on the port its origin was made from, so nothing else may
+// take that port before it does.
+func TestTheRemotesPortIsHeldUntilItStarts(t *testing.T) {
+	f := newAttachFixture(t)
+	if l, err := net.Listen("tcp", strings.TrimPrefix(f.remote, "http://")); err == nil {
+		l.Close()
+		t.Fatal("the port was free to take")
+	}
+	f.start()
+	f.waitAttached(t, f.signIn(t))
 }
 
 func TestAnAttachedRemoteIsServedOverTheConnectionItOpened(t *testing.T) {
