@@ -1336,4 +1336,8 @@ export const messages = {
     "허브가 로그인을 거부하면 관리자가 이 계정을 더 이상 허용하지 않는 것입니다.",
   "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
     "이 허브의 인증서를 사설 CA가 발급했다면 머신은 그 인증서를 신뢰하지 않습니다. 첫 명령의 허브 주소 앞에 다음을 넣으세요:",
+  "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
+    "붙여넣지 않았습니다. 터미널은 한 번에 1 MiB까지만 받습니다. 대신 파일을 사용하세요.",
+  "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
+    "셸이 입력을 읽지 않는데 대기 중인 입력이 너무 많아(최대 1 MiB) 터미널을 닫았습니다. 다시 연결하면 새로 시작합니다.",
 } satisfies LanguagePack;

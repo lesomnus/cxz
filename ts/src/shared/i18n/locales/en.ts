@@ -1337,5 +1337,9 @@ export const messages = {
     "If the hub refuses you, its administrator no longer admits this account.",
   "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:":
     "If this hub's certificate comes from a private CA, the machine does not know it. Put this before the hub's address in the first command:",
+  "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.":
+    "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.",
+  "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
+    "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.",
 } as const;
 export type Message = keyof typeof messages;

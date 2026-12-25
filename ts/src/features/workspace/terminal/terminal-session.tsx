@@ -69,6 +69,11 @@ export function TerminalSession({
   const [generation, reconnect] = useState(0);
   const [state, setState] = useState("Connecting…");
   const [ended, setEnded] = useState(false);
+  // Said beside a shell that goes on, unlike what `state` says.
+  const [refusal, setRefusal] = useState("");
+  const refusalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const showing = useRef(visible);
   showing.current = visible && focused;
   useEffect(() => {
@@ -78,6 +83,7 @@ export function TerminalSession({
     setState("Connecting…");
     setEnded(false);
     setClipboardNotice("");
+    setRefusal("");
     void (async () => {
       const [{ Terminal }, { FitAddon }] = await Promise.all([
         import("@xterm/xterm"),
@@ -154,7 +160,12 @@ export function TerminalSession({
       link.current = transport;
       const data = term.onData((value) => {
         try {
-          transport.input(value);
+          if (transport.input(value)) return;
+          clearTimeout(refusalTimer.current);
+          setRefusal(
+            "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.",
+          );
+          refusalTimer.current = setTimeout(() => setRefusal(""), 8000);
         } catch (error) {
           transport.close();
           setState(String(error));
@@ -168,6 +179,7 @@ export function TerminalSession({
       observer.observe(screen.current!);
       cleanup = () => {
         clearTimeout(noticeTimer.current);
+        clearTimeout(refusalTimer.current);
         disposeKeyboard();
         disposeCopy();
         observer.disconnect();
@@ -204,10 +216,12 @@ export function TerminalSession({
     }),
     [],
   );
-  const visibleState = useLocalError(state);
+  // Why a shell ended belongs beside it, also when the error center has it.
+  const visibleState = useLocalError(state, false, ended);
   useEffect(
-    () => onStatus(id, { state: visibleState, ended, clipboardNotice }),
-    [id, visibleState, ended, clipboardNotice, onStatus],
+    () =>
+      onStatus(id, { state: visibleState || refusal, ended, clipboardNotice }),
+    [id, visibleState, refusal, ended, clipboardNotice, onStatus],
   );
   useLayoutEffect(() => {
     const host = getHost(groupId);
