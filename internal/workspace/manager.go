@@ -507,7 +507,6 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 	if e != nil {
 		return nil, e
 	}
-	configFile, override := rendered.configFile, rendered.override
 	// Everything that will be acted on has been rendered, so this is where the
 	// one question gets asked -- before an image is built or a container made.
 	if e = rendered.trust.decide(p, answer); e != nil {
@@ -563,7 +562,7 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 	if kind == "" {
 		kind = "claude"
 	}
-	if e = m.provision(ctx, p, kind, override, configFile); e != nil {
+	if e = m.provision(ctx, p, kind, rendered); e != nil {
 		return nil, e
 	}
 	p.Error = ""

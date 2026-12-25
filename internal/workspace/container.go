@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -98,6 +99,9 @@ func (m *Manager) startContainer(ctx context.Context, p *Project, agent string, 
 		return err
 	}
 	if err = m.checkpoint(ctx, p, "start"); err != nil {
+		return err
+	}
+	if err = m.unchanged(ctx, p, config); err != nil {
 		return err
 	}
 	result, err := m.devcontainerUp(ctx, p, config.configFile, m.overrideConfig(p), true)
@@ -304,6 +308,33 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 		r.compose(model)
 	}
 	t.reaches(fmt.Sprintf("configuration %q, as Compose resolves it:", t.compose[0]), r.found)
+}
+
+// unchanged renders once more, immediately before the files are used, and
+// refuses to go on if they are not what was decided on. The CLI and Compose
+// read them by name, so this is as close as it gets; see docs/security.md.
+func (m *Manager) unchanged(ctx context.Context, p *Project, was rendered) error {
+	dir, err := os.MkdirTemp(filepath.Join(m.Root, "projects"), askPrefix)
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	now, err := m.render(ctx, p, dir)
+	if err != nil {
+		return err
+	}
+	before, err := was.trust.consent()
+	if err != nil {
+		return err
+	}
+	after, err := now.trust.consent()
+	if err != nil {
+		return err
+	}
+	if before != after || was.trust.Digest() != now.trust.Digest() || !bytes.Equal(was.trust.raw, now.trust.raw) {
+		return &Precondition{Message: "the configuration changed while the project was starting; start it again"}
+	}
+	return nil
 }
 
 // overrideConfig is the configuration cxz rendered for the container that

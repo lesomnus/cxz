@@ -77,7 +77,7 @@ or the capability, and never a command or an environment value:
 | a volume of the cxz installation, or another container's | the same, `--volumes-from`, `volumes_from` |
 | privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
 | a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
-| a command on the host | `initializeCommand`, a Compose `provider` |
+| a command on the host | `initializeCommand`, with the files of the workspace it names; a Compose `provider` |
 | what cxz cannot judge | a `runArgs` or Compose key it does not know, a feature that is not in the project, Compose files it cannot resolve |
 
 Compose files are judged as Compose resolves them, with `include`, `extends`,
@@ -98,11 +98,14 @@ What it does **not** see:
 - **What an image says.** The `devcontainer.metadata` label of an image, or of the
   one a Dockerfile starts from, can ask for mounts and privileges, and the Dev
   Container CLI grants them. cxz does not read it. Use images you trust.
-- **What a trusted command runs.** Trusting `initializeCommand: ./init.sh` is for
-  the command. An agent can change the script later, and the next start runs it on
-  the host.
-- **What changes in between.** Files and links can change after they were read and
-  before Docker uses them.
+- **What a trusted script runs in turn.** Trusting `initializeCommand: ./init.sh`
+  is for the command and for the files of the workspace that it names, as they
+  are now. What such a script runs or reads itself, or what `make` finds in its
+  Makefile, can change without a question.
+- **What changes in the last moment.** Just before the container is made or
+  started, cxz reads everything again and stops if it is not what was decided on.
+  The Dev Container CLI and Compose then read the Compose files, Dockerfiles and
+  scripts themselves, by name, and a build takes minutes.
 - **Named volumes that are not cxz's**, networks, published ports, and what
   `${localEnv:…}` or a Compose variable puts into the container from the manager's
   environment.

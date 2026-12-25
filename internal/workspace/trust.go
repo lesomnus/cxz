@@ -32,6 +32,7 @@ type trust struct {
 	// What preflight read, for [Manager.judge]: the configuration, where it is,
 	// and the Compose files it names.
 	config  map[string]any
+	raw     []byte
 	file    string
 	compose []string
 }
