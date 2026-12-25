@@ -72,7 +72,7 @@ func TestBackgroundOrderSurvivesStoreAndBackfillsLegacyRecords(t *testing.T) {
 		t.Fatal("invented ordering or deleted an unrecoverable task", task)
 	}
 	// Migration is idempotent and never invents a date from restart time.
-	if err = log.Store().backfillBackgroundOrder(ctx, nil); err != nil {
+	if err = log.Store().backfillBackgroundOrder(ctx); err != nil {
 		t.Fatal(err)
 	}
 	again, _ := log.Store().Background(ctx)
@@ -129,7 +129,7 @@ func TestBackgroundCommandBackfillsVersionTwoWithoutChangingTiming(t *testing.T)
 	if recovered["codex"].Tasks["unknown"] != states["codex"].Tasks["unknown"] {
 		t.Fatal("guessed a command without a retained source")
 	}
-	if err = log.Store().backfillBackgroundOrder(ctx, nil); err != nil {
+	if err = log.Store().backfillBackgroundOrder(ctx); err != nil {
 		t.Fatal(err)
 	}
 	again, _ := log.Store().Background(ctx)

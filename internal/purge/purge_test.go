@@ -28,11 +28,34 @@ func (f *fakeDocker) run(_ context.Context, args ...string) ([]byte, error) {
 		if kind == "ps" {
 			kind = "container"
 		}
-		var ids []string
-		for key := range f.items {
-			if strings.HasPrefix(key, kind+":") {
-				ids = append(ids, strings.TrimPrefix(key, kind+":"))
+		filter, format := "", false
+		for i, arg := range args {
+			if arg == "--filter" {
+				filter = args[i+1]
 			}
+			format = format || arg == "--format"
+		}
+		var ids []string
+		for key, item := range f.items {
+			id, ok := strings.CutPrefix(key, kind+":")
+			if !ok {
+				continue
+			}
+			labels, _ := item["Labels"].(map[string]string)
+			if config, ok := item["Config"].(map[string]any); ok {
+				labels, _ = config["Labels"].(map[string]string)
+			}
+			if volume, ok := strings.CutPrefix(filter, "volume="); ok {
+				if item["volume"] != volume {
+					continue
+				}
+			} else if label, value, exact := strings.Cut(strings.TrimPrefix(filter, "label="), "="); labels[label] == "" || exact && labels[label] != value {
+				continue
+			}
+			if format {
+				id += " " + labels[composeProject]
+			}
+			ids = append(ids, id)
 		}
 		return []byte(strings.Join(ids, "\n")), nil
 	}

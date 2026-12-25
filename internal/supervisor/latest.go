@@ -37,11 +37,34 @@ func latestKey(kind, text string) string { return kind + "\x00" + text }
 // approximate (internal/tui/quota.go). The marker is what carries that, at
 // about a tenth of the payload's size.
 func (s *Supervisor) publishQuota(text string, payload json.RawMessage) {
+	payload = onlyLimits(payload)
 	if s.latestUnchanged(latestKey("usage", text), payload) {
 		s.event("usage_status", agentview.QuotaObserved, "", nil, nil)
 		return
 	}
 	s.event("usage", text, "", payload, nil)
+}
+
+// onlyLimits is a Codex quota report without what nothing displays.
+func onlyLimits(payload json.RawMessage) json.RawMessage {
+	var all, limits map[string]json.RawMessage
+	if json.Unmarshal(payload, &all) != nil {
+		return payload
+	}
+	limits = map[string]json.RawMessage{}
+	for _, name := range []string{"rateLimits", "rateLimitsByLimitId"} {
+		if v, ok := all[name]; ok {
+			limits[name] = v
+		}
+	}
+	if len(limits) == 0 || len(limits) == len(all) {
+		return payload
+	}
+	b, err := json.Marshal(limits)
+	if err != nil {
+		return payload
+	}
+	return b
 }
 
 // latestUnchanged answers whether this is the value already recorded under

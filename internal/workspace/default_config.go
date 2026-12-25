@@ -8,20 +8,22 @@ import (
 	"github.com/lesomnus/cxz/internal/projectconfig"
 )
 
+// configurationPath is the project's own configuration, or nothing if it has
+// none. It is refused if it is not in the workspace.
 func configurationPath(p *Project) (string, error) {
 	if p.Config != "" {
 		file := p.Config
 		if !filepath.IsAbs(file) {
 			file = filepath.Join(p.Workspace, file)
 		}
-		return file, nil
+		return file, inWorkspace(p.Workspace, file)
 	}
 	files := Discover(p.Workspace)
 	switch len(files) {
 	case 0:
 		return "", nil
 	case 1:
-		return files[0], nil
+		return files[0], inWorkspace(p.Workspace, files[0])
 	default:
 		return "", fmt.Errorf("multiple devcontainer configurations: specify --config (%s)", strings.Join(files, ", "))
 	}

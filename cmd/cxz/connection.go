@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"strconv"
 	"text/tabwriter"
 
@@ -30,11 +29,7 @@ func connectionCommand() *xli.Command {
 	return group
 }
 func connectionSettings(c *xli.Command) (settings.Config, string, error) {
-	root := c
-	for root.HasParent() {
-		root = root.Parent()
-	}
-	state, err := filepath.Abs(flg.MustGet[string](root, "state"))
+	state, err := stateDirectory(c)
 	if err != nil {
 		return settings.Config{}, "", err
 	}

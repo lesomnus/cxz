@@ -46,6 +46,12 @@ func String(id []byte) string {
 	return v.String()
 }
 
+// ComposeName is the Compose project a project's devcontainer runs as. Its
+// resources carry this name as a label, and nothing else of cxz's.
+func ComposeName(owner, project string) string {
+	return "cxz-" + owner[:12] + "-" + project
+}
+
 func Same(a, b string) bool { return a != "" && b != "" && Canonical(a) == Canonical(b) }
 
 func Legacy(id string) bool {

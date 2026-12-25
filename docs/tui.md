@@ -1,7 +1,9 @@
 # The TUI
 
-`cxz` with no subcommand opens the TUI, and it is the only way in. Subcommands
-print and exit; there is no `attach`, no `watch`, no `connect`.
+`cxz` with no subcommand opens the TUI. [`cxz chat SESSION`](cli.md#one-conversation)
+opens it on one session, at the end of its conversation or, with `--at SEQ`, at an
+event in it. Other subcommands print and exit; there is no `attach`, no `watch`, no
+`connect`.
 
 Everything here is local rendering and input. The agent, its history and its
 pending requests live on the server, so detaching changes nothing about the

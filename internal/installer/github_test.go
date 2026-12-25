@@ -34,13 +34,23 @@ esac
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := SyncGitHub(context.Background(), root, &out); err != nil {
+	if none, err := SyncGitHub(context.Background(), root, &out); err != nil || none || !strings.Contains(out.String(), "synced") {
 		t.Fatal(err)
 	}
 	args, _ := os.ReadFile(os.Getenv("CXZ_TEST_ARGS"))
 	in, _ := os.ReadFile(os.Getenv("CXZ_TEST_STDIN"))
 	if strings.Contains(string(args)+out.String(), "secret-fixture") || !strings.Contains(string(in), "secret-fixture") {
 		t.Fatal("credential transport not private")
+	}
+
+	// A host without gh has nothing to sync, and saying it did sends people
+	// looking for the fault in their projects.
+	if err := os.WriteFile(filepath.Join(os.Getenv("GH_CONFIG_DIR"), "hosts.yml"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if none, err := SyncGitHub(context.Background(), root, &out); err != nil || !none || strings.Contains(out.String(), "synced") || !strings.Contains(out.String(), "no gh credentials") {
+		t.Fatal(none, err, out.String())
 	}
 }
 
@@ -65,7 +75,7 @@ func ghFixture(t *testing.T, config, script string) {
 
 func TestGitHubSnapshotKeychainAndSanitization(t *testing.T) {
 	ghFixture(t, "github.com:\n  user: work\n  users:\n    inactive:\n      oauth_token: do-not-export\n", `printf '%s\n' keychain-fixture`)
-	b, err := githubSnapshot(context.Background())
+	b, _, err := githubSnapshot(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +83,7 @@ func TestGitHubSnapshotKeychainAndSanitization(t *testing.T) {
 		t.Fatal("wrong active credential export")
 	}
 	ghFixture(t, "github.com:\n  user: work\n", `echo super-secret-token >&2; exit 1`)
-	_, err = githubSnapshot(context.Background())
+	_, _, err = githubSnapshot(context.Background())
 	if err == nil || strings.Contains(err.Error(), "super-secret") {
 		t.Fatal("missing or unsafe error")
 	}
@@ -82,7 +92,7 @@ func TestGitHubSnapshotKeychainAndSanitization(t *testing.T) {
 func TestGitHubSnapshotEnvAndLogout(t *testing.T) {
 	ghFixture(t, "github.com:\n  oauth_token: old-fixture\n", "")
 	t.Setenv("GH_TOKEN", "environment-fixture")
-	b, err := githubSnapshot(context.Background())
+	b, _, err := githubSnapshot(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +100,7 @@ func TestGitHubSnapshotEnvAndLogout(t *testing.T) {
 		t.Fatal("environment precedence lost")
 	}
 	ghFixture(t, "{}", "")
-	b, err = githubSnapshot(context.Background())
+	b, _, err = githubSnapshot(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +112,7 @@ func TestGitHubSnapshotEnvAndLogout(t *testing.T) {
 
 func TestGitHubSnapshotPlainFileWithoutCLI(t *testing.T) {
 	ghFixture(t, "github.com:\n  oauth_token: file-fixture\n  user: work\n", "")
-	b, err := githubSnapshot(context.Background())
+	b, _, err := githubSnapshot(context.Background())
 	if err != nil || !strings.Contains(string(b), "file-fixture") {
 		t.Fatal("file export failed")
 	}

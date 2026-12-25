@@ -12,23 +12,25 @@ import (
 	"runtime/debug"
 	"strings"
 
+	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/webui"
 )
 
 //go:embed web-source.Dockerfile
 var webSourceDockerfile []byte
 
-var webRevisionFlag = regexp.MustCompile(`(?:^|\s)main\.buildRevision=([0-9a-f]{40})(?:\s|$)`)
 var webRevision = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
-func uiSourceRevision(settings []debug.BuildSetting) string {
+// The executable's own record comes first: -trimpath, which every documented
+// build uses, leaves -ldflags out of the build info, and a build in an image has
+// no repository to take vcs.revision from.
+func uiSourceRevision(recorded string, settings []debug.BuildSetting) string {
+	if webRevision.MatchString(recorded) {
+		return recorded
+	}
 	revision, modified := "", ""
 	for _, setting := range settings {
 		switch setting.Key {
-		case "-ldflags":
-			if match := webRevisionFlag.FindStringSubmatch(setting.Value); len(match) > 1 {
-				return match[1]
-			}
 		case "vcs.revision":
 			revision = setting.Value
 		case "vcs.modified":
@@ -51,11 +53,13 @@ func managerUIBuild() (recipe []byte, directory, revision string, err error) {
 		}
 		return dockerfile, directory, "", nil
 	}
+	var settings []debug.BuildSetting
 	if info, ok := debug.ReadBuildInfo(); ok {
-		revision = uiSourceRevision(info.Settings)
+		settings = info.Settings
 	}
+	revision = uiSourceRevision(cxzupdate.Revision, settings)
 	if revision == "" {
-		return nil, "", "", fmt.Errorf("local manager image needs a built UI or a recorded source revision; run npm run --prefix ts build and set CXZ_WEB_ASSETS_DIR, or install --image with a published image")
+		return nil, "", "", fmt.Errorf("local manager image needs a built UI or a recorded source revision (BUILD_HASH, a full commit hash, for docker buildx bake build); run npm run --prefix ts build and set CXZ_WEB_ASSETS_DIR, or install --image with a published image")
 	}
 	recipe = append([]byte(nil), webSourceDockerfile...)
 	recipe = append(recipe, []byte(strings.Replace(string(dockerfile), "COPY webui/ /usr/local/share/cxz/webui/", "COPY --from=cxz-web /src/internal/webui/assets/ /usr/local/share/cxz/webui/", 1))...)

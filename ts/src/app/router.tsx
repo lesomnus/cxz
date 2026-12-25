@@ -41,6 +41,7 @@ export type SettingsTopic =
   | "auxiliary"
   | "skills"
   | "mcp"
+  | "records"
   | "installation"
   | "connections";
 type WorkspaceRouterContext = {
@@ -286,6 +287,11 @@ const mcpSettingsRoute = createRoute({
   path: "mcp",
   staticData: { resource: "settings", settingsTopic: "mcp" },
 });
+const recordSettingsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "record",
+  staticData: { resource: "settings", settingsTopic: "records" },
+});
 const installationRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "installation",
@@ -441,6 +447,7 @@ const routeTree = rootRoute.addChildren([
     auxiliarySettingsRoute,
     skillSettingsRoute,
     mcpSettingsRoute,
+    recordSettingsRoute,
     installationRoute,
     connectionsRoute,
     legacyLogsRoute,

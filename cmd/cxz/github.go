@@ -36,13 +36,17 @@ func githubSync(ctx context.Context, client api.SessionsClient, c *xli.Command) 
 	}
 	// The manager snapshot is written even with no running project; stopped ones
 	// take their copy from it when they are next provisioned.
-	if err := installer.SyncGitHub(ctx, stateFrom(ctx), nil, running...); err != nil {
+	none, err := installer.SyncGitHub(ctx, stateFrom(ctx), nil, running...)
+	if err != nil {
 		return err
 	}
 	rest := len(list.GetProjects()) - len(running)
 	line := fmt.Sprintf("cxz: host gh credentials synced to %d running project(s)", len(running))
 	if rest > 0 {
 		line += fmt.Sprintf("; %d more apply at their next up", rest)
+	}
+	if none {
+		line = "cxz: no gh credentials on this host; projects get none"
 	}
 	fmt.Fprintln(c.ErrWriter, line)
 	return nil

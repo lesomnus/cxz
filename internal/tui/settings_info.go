@@ -7,6 +7,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/engine"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/historywire"
 )
 
 // engineAction names the call behind each button. The label is still a string
@@ -40,10 +41,8 @@ func readSettingsInfo(ctx context.Context, client api.SessionsClient) (settingsI
 	if policy, err := client.GetHistoryPolicy(ctx, &api.Empty{}); err != nil {
 		out.HistoryError = err.Error()
 	} else {
-		out.History = &historypolicy.Policy{
-			Disabled: policy.Disabled, MaxMiB: int(policy.MaxMib), RawMiB: int(policy.RawMib),
-			WindowMiB: int(policy.WindowMib), WindowTurns: int(policy.WindowTurns),
-		}
+		p := historywire.ToPolicy(policy, historypolicy.Policy{})
+		out.History, out.HistoryCategories = &p, len(policy.Effective) > 0
 	}
 	if build, err := client.GetInstallationVersion(ctx, &api.Empty{}); err != nil {
 		out.CXZError = err.Error()

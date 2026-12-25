@@ -254,7 +254,8 @@ connection:
 
 The Windows frontend provides the TUI, `cxz edit` for local settings and model
 preferences, `cxz self-update`, and connection management. It uses `VISUAL`,
-`EDITOR`, then Notepad.
+`EDITOR`, then Notepad. `cxz session ls` and `cxz chat` work with the sessions of a
+remote cxz; creating one and the other session commands need Linux.
 
 It reads console modifier flags directly, so `Ctrl+Enter` works without the
 terminal-capability guesswork Unix needs, and it decodes console records without

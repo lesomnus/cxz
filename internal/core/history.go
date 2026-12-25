@@ -5,10 +5,10 @@ import "encoding/json"
 const HistoryCheckpointKind = "history_checkpoint"
 const HistoryTrimmedKind = "history_trimmed"
 
-// HistoryShedKind records that the verbatim vendor stream was removed up to a
-// point while the conversation around it was kept. It is deliberately not
-// HistoryTrimmedKind: that one carries a floor, and a floor says everything
-// below it is gone.
+// HistoryShedKind records that the oldest records of one category were removed, or
+// their contents were, while the conversation around them was kept. It is
+// deliberately not HistoryTrimmedKind: that one carries a floor, and a floor says
+// everything below it is gone.
 const HistoryShedKind = "history_shed"
 
 // HistoryCheckpoint contains control state only, never provider conversation files.
@@ -20,6 +20,11 @@ type HistoryCheckpoint struct {
 }
 type HistoryBoundary struct {
 	Through uint64 `json:"through"`
+	// What a HistoryShedKind took, since the conversation began. A record without
+	// a category was made when the provider's lines were all that could be.
+	Category string `json:"category,omitempty"`
+	Records  int    `json:"records,omitempty"`
+	Bytes    int64  `json:"bytes,omitempty"`
 }
 
 func HistoryFloor(kind string, payload []byte) uint64 {

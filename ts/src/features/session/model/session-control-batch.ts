@@ -2,6 +2,10 @@ import { create } from "@bufbuild/protobuf";
 import type { Session } from "#gen/cxz/session_pb";
 import { SessionRefSchema } from "#gen/cxz/session_svc_pb";
 import { ref, type Connection } from "#src/shared/api/connection.ts";
+import {
+  centralLoginMessage,
+  requiredCentralLogin,
+} from "#src/features/accounts/login-required.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import {
   manageSession,
@@ -102,7 +106,12 @@ export async function settleSessions<T>(
       try {
         results[index] = { target, ok: true, value: await run(target) };
       } catch (error) {
-        results[index] = { target, ok: false, error: String(error) };
+        const account = requiredCentralLogin(error);
+        results[index] = {
+          target,
+          ok: false,
+          error: account ? centralLoginMessage(account) : String(error),
+        };
       }
       settled?.();
     }

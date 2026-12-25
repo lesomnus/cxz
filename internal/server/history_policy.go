@@ -5,6 +5,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/historywire"
 )
 
 // A project runtime keeps the budgets it was given and applies them to its own
@@ -19,28 +20,22 @@ func (s *Server) GetHistoryPolicy(ctx context.Context, in *api.Empty) (*api.Hist
 	if err != nil {
 		return nil, err
 	}
-	return runtimeHistoryPolicy(p), nil
+	return historywire.FromPolicy(p), nil
 }
 
 func (s *Server) SetHistoryPolicy(ctx context.Context, in *api.HistoryPolicy) (*api.HistoryPolicy, error) {
 	if s.manager != nil {
 		return s.manager.SetHistoryPolicy(ctx, in)
 	}
-	p := historypolicy.Policy{
-		Disabled: in.Disabled, MaxMiB: int(in.MaxMib), RawMiB: int(in.RawMib),
-		WindowMiB: int(in.WindowMib), WindowTurns: int(in.WindowTurns),
+	stored, err := historypolicy.Load(s.root)
+	if err != nil && in.Records == nil {
+		return nil, err
 	}
+	p := historywire.ToPolicy(in, stored)
 	if err := historypolicy.Save(s.root, p); err != nil {
 		return nil, err
 	}
 	return s.GetHistoryPolicy(ctx, &api.Empty{})
-}
-
-func runtimeHistoryPolicy(p historypolicy.Policy) *api.HistoryPolicy {
-	return &api.HistoryPolicy{
-		Disabled: p.Disabled, MaxMib: int32(p.MaxMiB), RawMib: int32(p.RawMiB),
-		WindowMib: int32(p.WindowMiB), WindowTurns: int32(p.WindowTurns),
-	}
 }
 
 // GetHistoryFloor says how far this runtime has trimmed, so that a manager's

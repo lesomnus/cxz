@@ -5,8 +5,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -16,7 +18,6 @@ import (
 	"github.com/lesomnus/xli/flg"
 	"os"
 	"os/exec"
-	"regexp"
 	"time"
 )
 
@@ -82,6 +83,18 @@ func doctorCommand() *xli.Command {
 	})}
 }
 
+// A project registered before IDs were UUIDs keeps its log under its old ID,
+// which a UUID cannot be turned back into. The Manager leaves a link from one to
+// the other among the exports; any other project has a directory there, or nothing.
+const provisionLogScript = `d=$(readlink "$1/assets/exports/$2") || d=$2; exec tail -n "$3" -- "$1/projects/$d/provision.log"`
+
+func provisionLogCommand(state, id string, lines uint64) ([]string, error) {
+	if _, err := uuid.Parse(id); err != nil || projectid.Canonical(id) != id {
+		return nil, fmt.Errorf("the Manager reported an invalid project ID %q", id)
+	}
+	return []string{"sh", "-c", provisionLogScript, "cxz-provision-log", state, id, fmt.Sprint(lines)}, nil
+}
+
 func logsCommand() *xli.Command {
 	return &xli.Command{Name: "logs", Brief: "Show manager logs or project provisioning logs; may contain private hook output", Args: arg.Args{stringArg("PROJECT", true)}, Flags: flg.Flags{&flg.Uint64{Name: "tail", Default: ptr(uint64(100)), Brief: "Lines, 1–10000"}}, Handler: onRun(func(ctx context.Context, c *xli.Command) error {
 		n := flg.MustGet[uint64](c, "tail")
@@ -109,15 +122,20 @@ func logsCommand() *xli.Command {
 			if err != nil {
 				return err
 			}
+			if st, err := os.Stat(name); err == nil && st.IsDir() {
+				if name, err = dockerx.EnginePath(name); err != nil {
+					return err
+				}
+			}
 			p, err := projectref.Resolve(list.Projects, name)
 			if err != nil {
 				return err
 			}
-			id := p.Id
-			if !regexp.MustCompile(`^[a-f0-9]{24}$`).MatchString(id) {
-				return fmt.Errorf("owned project not found; use cxz project ls")
+			command, err := provisionLogCommand("/var/lib/cxz", p.Id, n)
+			if err != nil {
+				return err
 			}
-			args = []string{"exec", v.Container, "tail", "-n", fmt.Sprint(n), "--", "/var/lib/cxz/projects/" + id + "/provision.log"}
+			args = append([]string{"exec", v.Container}, command...)
 		}
 		cmd := exec.CommandContext(ctx, "docker", args...)
 		// Docker logs uses stderr for the container's stderr. Keep streams intact.

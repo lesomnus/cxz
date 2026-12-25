@@ -482,7 +482,10 @@ export class CachedConversation {
         const page = await this.history.nativePage(after, signal);
         if (signal.aborted) return;
         this.setMetadata((old) => mergeMetadata(old, page.events));
-        if (after > 0n && page.events[0]?.seq > after + 1n)
+        // A number that is not there says nothing: records are removed one by
+        // one, each by its own limit. The boundary marker says the conversation
+        // up to it is gone, which is what this cache was still showing.
+        if (after > 0n && page.events[0]?.kind === "history_trimmed")
           this.patch({ gap: true });
         pending = pendingAfter(pending, page.events, snapshotSeq);
         for (const e of page.events) {

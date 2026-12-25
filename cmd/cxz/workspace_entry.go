@@ -64,7 +64,14 @@ func workspaceEntry(ctx context.Context, client api.SessionsClient, c *xli.Comma
 
 func localTUI(ctx context.Context, client api.SessionsClient, c *xli.Command, selected string) error {
 	if resources, ok := client.(*resourceclient.Client); ok && os.Getenv("CXZ_PROJECT_ID") == "" {
-		return projectTUI(ctx, resources, c, nil, selected, false)
+		var project *api.Project
+		if selected != "" {
+			var err error
+			if project, selected, err = tui.Locate(ctx, client, selected); err != nil {
+				return err
+			}
+		}
+		return projectTUI(ctx, resources, c, project, selected, false)
 	}
 	return tui.RunSelected(ctx, client, selected)
 }

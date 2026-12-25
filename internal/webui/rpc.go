@@ -40,11 +40,24 @@ func ManagerProxy(root string) (http.Handler, func()) {
 				_ = json.NewEncoder(w).Encode(struct {
 					Code    string `json:"code"`
 					Message string `json:"message"`
-				}{Code: "unavailable", Message: "Manager Connect endpoint unavailable; update and restart the Manager"})
+				}{Code: "unavailable", Message: managerUnavailable(r.Context(), root)})
 			}
 		},
 	}
 	return proxy, upstream.CloseIdleConnections
+}
+
+// managerUnavailable tells a Manager that is not there from one too old to have a
+// Connect listener. The latter still answers on its native socket.
+func managerUnavailable(ctx context.Context, root string) string {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", transport.Socket(root))
+	if err != nil {
+		return "Manager is not reachable; check on its host that it is running"
+	}
+	conn.Close()
+	return "Manager Connect endpoint unavailable; update and restart the Manager"
 }
 
 func boolPointer(v bool) *bool { return &v }

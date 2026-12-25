@@ -17,7 +17,11 @@ import { attachSummaries } from "#src/features/session/model/session-aux.ts";
 import { useSessionAux } from "#src/features/session/model/use-session-aux.ts";
 import { QuestionCard } from "#src/features/session/questions/question-card.tsx";
 import { ApprovalControls } from "#src/features/session/questions/approval-controls.tsx";
-import { requiredSessionLogin } from "#src/features/accounts/login-required.ts";
+import {
+  centralLoginMessage,
+  requiredCentralLogin,
+  requiredSessionLogin,
+} from "#src/features/accounts/login-required.ts";
 import { ConversationComposer } from "#src/features/session/composer/conversation-composer.tsx";
 import {
   downloadArgument,
@@ -173,7 +177,8 @@ export function Conversation(props: ConversationProps) {
   );
 }
 function ConversationContent({ c, id, projects }: ConversationProps) {
-  const { sessionLocation, resourceLocation } = useResourceRoutes();
+  const { sessionLocation, resourceLocation, accountLocation } =
+    useResourceRoutes();
   const conversationArea = useRef<HTMLElement>(null);
   useLocale();
   const navigate = useNavigate();
@@ -225,6 +230,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     backgroundEnabled,
   );
   const [error, setError] = useState("");
+  const [loginAccount, setLoginAccount] = useState("");
   const [draft, setDraft] = useState(c.drafts.get(id) ?? "");
   const [busy, setBusy] = useState(false);
   const [terminalVisible, setTerminalVisible] = useState(false);
@@ -762,10 +768,16 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     lock.current = true;
     setBusy(true);
     setError("");
+    setLoginAccount("");
     try {
       await fn(s);
       return true;
     } catch (e) {
+      const account = requiredCentralLogin(e);
+      if (account) {
+        setLoginAccount(account);
+        return false;
+      }
       setError(
         describeFailure?.(e) ??
           (isAPIError(e, c.errors)
@@ -979,6 +991,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
             updated.status?.runId ?? "",
           );
         } catch (error) {
+          if (requiredCentralLogin(error)) throw error;
           setError(
             t("Account changed. Could not start the session. {error}", {
               error:
@@ -1331,6 +1344,20 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
           className={`error ${errorStyles.error} ${errorStyles.notice}`}
           error={error || String(current.error)}
         />
+      )}
+      {loginAccount && (
+        <div
+          className={`error ${errorStyles.error} ${errorStyles.notice} ${errorStyles.action}`}
+          role="alert"
+        >
+          {centralLoginMessage(loginAccount)}
+          <Button
+            type="button"
+            onClick={() => void navigate(accountLocation(loginAccount))}
+          >
+            {t("Open account")}
+          </Button>
+        </div>
       )}
       {needsLogin && (
         // `error` is what `.conversation > .error` lays out against the

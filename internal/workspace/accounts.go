@@ -32,7 +32,7 @@ func (m *Manager) connectAccount(ctx context.Context, p *Project, account, backe
 	}
 	grant, err := accounts.IssueGrant(m.Root, scope, account)
 	if err != nil {
-		return err
+		return accounts.CentralLoginError(err)
 	}
 	raw, err := json.Marshal(grant)
 	if err != nil {
@@ -47,6 +47,11 @@ func (m *Manager) connectAccount(ctx context.Context, p *Project, account, backe
 }
 
 func (m *Manager) ResumeSession(ctx context.Context, r *api.Control) (*api.Session, error) {
+	ctx, _, end, err := m.begin(ctx, sessionLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer end()
 	all, err := m.all(ctx)
 	if err != nil {
 		return nil, err

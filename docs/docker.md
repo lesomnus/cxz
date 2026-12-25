@@ -173,9 +173,9 @@ fresh machine, so the default does not use it. A devcontainer `mounts` entry
 demand, shared by every project naming it — which is why an image-based template
 cannot get per-project volumes this way.
 
-These volumes carry Compose's labels, not cxz's, so `cxz purge` leaves them
-alongside everything else it did not label. Remove them with `docker volume rm`
-if you want them gone.
+These volumes carry Compose's labels, not cxz's. `cxz purge` removes the three
+that the built-in default declares, [under conditions](projects.md#purge), and
+leaves every other: remove those with `docker volume rm` if you want them gone.
 
 Limits: 256 files and 1 MiB total, regular files only — no symlinks, since they
 could not be snapshotted meaningfully. The executable bit is preserved, so
@@ -188,6 +188,15 @@ feature.
 
 The built-in default is the worked example — it is a template, under
 [`internal/projectconfig/devcontainer/`](../internal/projectconfig/devcontainer/).
+
+### What a project's own devcontainer is asked about
+
+A project's own configuration that mounts host paths outside the workspace or
+raises its privileges has to be [trusted](security.md#what-the-trust-check-sees)
+first. The built-in default asks for neither. Your default template and the shared
+override are yours, set on this host: what they mount is not asked about per
+project, though `privileged`, the host's namespaces, the Docker socket and
+`initializeCommand` still are.
 
 ### Not the same as the shared Compose override
 

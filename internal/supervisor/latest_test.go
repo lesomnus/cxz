@@ -133,7 +133,7 @@ func TestTrimAsksForPolledStateAgain(t *testing.T) {
 	}
 	s.event("input", "work", "", nil, nil)
 	s.event("state", "idle", "", nil, nil)
-	checkpoint, err := makeHistoryCheckpoint(s.log.All())
+	checkpoint, err := makeHistoryCheckpoint(s.log.All(), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

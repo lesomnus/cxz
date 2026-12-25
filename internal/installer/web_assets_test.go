@@ -16,17 +16,19 @@ func TestUISourceRevisionRequiresExactRevision(t *testing.T) {
 	revision := strings.Repeat("a", 40)
 	for _, tc := range []struct {
 		name     string
+		recorded string
 		settings []debug.BuildSetting
 		want     string
 	}{
-		{"release", []debug.BuildSetting{{Key: "-ldflags", Value: "-s -w -X main.buildRevision=" + revision}}, revision},
-		{"clean checkout", []debug.BuildSetting{{Key: "vcs.revision", Value: revision}, {Key: "vcs.modified", Value: "false"}}, revision},
-		{"dirty checkout", []debug.BuildSetting{{Key: "vcs.revision", Value: revision}, {Key: "vcs.modified", Value: "true"}}, ""},
-		{"missing metadata", nil, ""},
-		{"moving branch", []debug.BuildSetting{{Key: "-ldflags", Value: "-X main.buildRevision=main"}}, ""},
+		{"trimmed build outside a repository", revision, []debug.BuildSetting{{Key: "-trimpath", Value: "true"}}, revision},
+		{"clean checkout", "", []debug.BuildSetting{{Key: "vcs.revision", Value: revision}, {Key: "vcs.modified", Value: "false"}}, revision},
+		{"dirty checkout", "", []debug.BuildSetting{{Key: "vcs.revision", Value: revision}, {Key: "vcs.modified", Value: "true"}}, ""},
+		{"missing metadata", "", nil, ""},
+		{"moving branch", "main", nil, ""},
+		{"bake without a revision", "local", nil, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := uiSourceRevision(tc.settings); got != tc.want {
+			if got := uiSourceRevision(tc.recorded, tc.settings); got != tc.want {
 				t.Fatalf("%q", got)
 			}
 		})

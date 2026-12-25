@@ -87,6 +87,7 @@ things as `cxz edit share` and `cxz config files` on the host.
   a file is removed.
 - A file or a list of mappings that changed on the host meanwhile is not
   overwritten; open it again.
+
 #### Web gateway
 
 The gateway behind this page: its browser address and listen address, how it is
@@ -103,6 +104,7 @@ token and the private key are never shown.
   working: open the new one and sign in again. Agents keep running.
 - Replacing the sign-in token, the certificate or its key stays on the host, with
   the commands shown.
+
 #### Remote access
 
 The [relay](remote.md#on-the-host-run-a-relay) that cxz's own clients come in by:
@@ -115,6 +117,7 @@ made. Stopping disconnects every client that came through it; it asks first, and
 agents keep running. A relay older than the Manager is brought up to date on the
 host. Where it listens, and issuing and revoking certificates, stay on the host:
 each writes certificates, and the root key is there.
+
 #### Manager installation
 
 What `cxz install` was given: the [workspace root](installation.md#the-workspace-root)
@@ -128,6 +131,7 @@ shows the command that changes it. It changes nothing itself, whatever
 mount, and the image is the version of cxz. `cxz install --recreate` on the host
 checks the path and the Manager's ownership. The command keeps the image, since
 without one `--recreate` builds another.
+
 #### Git and GitHub
 
 Two things that projects take over from the host's user, apart from each other.
@@ -143,6 +147,7 @@ Two things that projects take over from the host's user, apart from each other.
   login writes its token into projects, which stays on the host:
   `cxz github sync`. The token is not read for this page, and is in no answer and
   no log.
+
 #### Engine settings
 
 What the host has saved for the [shared Docker engine](docker.md#the-shared-docker-engine),
@@ -163,6 +168,7 @@ apart from the state of the engine that runs: `docker.mode`, `docker.image` and 
 - What the override says is read, like a shared file, only with changes allowed,
   since its `environment` may hold a credential.
 - Clearing the override stops using its file and does not delete it.
+
 #### Automatic updates
 
 Whether the installation updates itself, its channel, and what came of the last

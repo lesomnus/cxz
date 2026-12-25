@@ -19,3 +19,10 @@ func TestMCPOriginRoundTrip(t *testing.T) {
 		t.Fatal("MCP server was lost at the resource boundary", got)
 	}
 }
+
+func TestUnavailableContentRoundTrip(t *testing.T) {
+	e := &api.Event{SessionId: "s", Seq: 1, Kind: "tool_result", Unavailable: []*api.UnavailableContent{{Category: "work_detail", Field: "text", State: "expired", Bytes: 9, AtMs: 7}, {Category: "provider_stream", Field: "raw", State: "expired"}}}
+	if got := FromResource("s", ToResource(e)); !proto.Equal(got, e) {
+		t.Fatal("why it is missing was lost at the resource boundary", got)
+	}
+}

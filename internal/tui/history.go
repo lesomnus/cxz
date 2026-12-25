@@ -207,8 +207,11 @@ func (m *model) applyHistoryPage(page historyPage) bool {
 	} else {
 		m.rows[page.id] = append(page.rows, m.rows[page.id]...)
 	}
+	// On the way back to a position nobody is reading what is on screen, so none
+	// of it has to be kept: however far back that is, the window stays a window.
+	restoring := m.autoRestorePosition > 0
 	keep := 0.0
-	if !page.initial {
+	if !page.initial && !restoring {
 		keep = m.readerAnchor(page.id)
 	}
 	trimmed := m.limitHistory(page.id, !page.initial, keep)
@@ -216,16 +219,20 @@ func (m *model) applyHistoryPage(page historyPage) bool {
 		height, offset := m.view.TotalLineCount(), m.view.YOffset
 		opening := m.historyOpening[page.id]
 		m.render()
-		if page.initial || opening {
+		if restoring && m.autoRestorePosition == 0 {
+			// This page held the position, and render has scrolled to it.
+		} else if page.initial || opening {
 			m.view.GotoBottom()
-			if !page.started.IsZero() {
-				m.debugRecorder.Add(debugEvent{Kind: "history_first_render", Duration: time.Since(page.started).Microseconds(), Count: len(page.rows)})
-			}
 		} else {
 			// Preserve the previously visible line when older content is prepended.
 			m.view.SetYOffset(offset + m.view.TotalLineCount() - height)
 			if trimmed {
 				m.restoreHistoryAnchor(anchor)
+			}
+		}
+		if page.initial || opening {
+			if !page.started.IsZero() {
+				m.debugRecorder.Add(debugEvent{Kind: "history_first_render", Duration: time.Since(page.started).Microseconds(), Count: len(page.rows)})
 			}
 		}
 	}

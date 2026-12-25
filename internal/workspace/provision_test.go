@@ -43,11 +43,11 @@ func TestPreflightBeforeRecreate(t *testing.T) {
 		t.Fatal(err)
 	}
 	// preflight reads; the decision is the caller's, and it names the file.
-	err := seen.decide(p, false)
+	err := seen.put(p, false)
 	if err == nil || !strings.Contains(err.Error(), "compose.yaml") || !strings.Contains(err.Error(), "/services/dev/privileged") {
 		t.Fatal("missing Compose trust diagnostic before destructive recreation", err)
 	}
-	if e := seen.decide(p, true); e != nil {
+	if e := seen.put(p, true); e != nil {
 		t.Fatal(e)
 	}
 	if p.TrustedConfig != seen.Digest() {
@@ -58,7 +58,7 @@ func TestPreflightBeforeRecreate(t *testing.T) {
 	if e := preflight(p, again); e != nil {
 		t.Fatal(e)
 	}
-	if e := again.decide(p, false); e != nil {
+	if e := again.put(p, false); e != nil {
 		t.Fatal("asked again for a configuration already consented to", e)
 	}
 	put(".devcontainer/compose.yaml", "services:\n  dev:\n    image: alpine\n    privileged: true\n    pid: host\n")
@@ -66,7 +66,7 @@ func TestPreflightBeforeRecreate(t *testing.T) {
 	if e := preflight(p, changed); e != nil {
 		t.Fatal(e)
 	}
-	if changed.decide(p, false) == nil {
+	if changed.put(p, false) == nil {
 		t.Fatal("a configuration that grew a finding was accepted on an old consent")
 	}
 	put(".devcontainer/other/devcontainer.json", `{"image":"alpine"}`)
@@ -99,7 +99,7 @@ func TestTrustReasons(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.path+c.reason, func(t *testing.T) {
-			err := (&trust{findings: Findings(c.cfg)}).decide(&Project{}, false)
+			err := (&trust{findings: Findings(c.cfg)}).put(&Project{}, false)
 			if err == nil {
 				t.Fatal("trust check bypassed")
 			}
@@ -111,7 +111,7 @@ func TestTrustReasons(t *testing.T) {
 			if strings.Contains(err.Error(), "PRIVATE_VALUE") {
 				t.Fatal("configuration value leaked")
 			}
-			if err := (&trust{findings: Findings(c.cfg)}).decide(&Project{}, true); err != nil {
+			if err := (&trust{findings: Findings(c.cfg)}).put(&Project{}, true); err != nil {
 				t.Fatal("explicit trust rejected", err)
 			}
 		})
@@ -121,7 +121,7 @@ func TestTrustReasons(t *testing.T) {
 func TestTrustReportsAllDeterministically(t *testing.T) {
 	cfg := map[string]any{"privileged": true, "initializeCommand": "echo SECRET", "runArgs": []any{"--pid=host", "--privileged"}, "mounts": []any{"/SECRET/docker.sock"}}
 	report := func() string {
-		return (&trust{findings: Findings(cfg)}).decide(&Project{}, false).Error()
+		return (&trust{findings: Findings(cfg)}).put(&Project{}, false).Error()
 	}
 	first := report()
 	if strings.Count(first, "  - ") != 5 || strings.Contains(first, "SECRET") {
@@ -148,7 +148,7 @@ func TestPreflightDevcontainerTrustLocation(t *testing.T) {
 	if err := preflight(&Project{Workspace: root, Config: file}, seen); err != nil {
 		t.Fatal(err)
 	}
-	err := seen.decide(&Project{}, false)
+	err := seen.put(&Project{}, false)
 	if err == nil || !strings.Contains(err.Error(), file) || !strings.Contains(err.Error(), "/initializeCommand") || strings.Contains(err.Error(), "PRIVATE_VALUE") {
 		t.Fatal("missing or unsafe source diagnostic", err)
 	}

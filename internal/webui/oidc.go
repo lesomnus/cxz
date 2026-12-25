@@ -6,6 +6,7 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -72,20 +73,27 @@ func newOIDCLogin(c OIDC, origin string) (*oidcLogin, error) {
 		return nil, err
 	}
 	client := hubClient()
-	client.Transport = providerTransport{}
+	next := http.DefaultTransport
+	if c.RootCAs != nil {
+		// Otherwise as the default, whose proxy settings apply here too.
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = &tls.Config{RootCAs: c.RootCAs, MinVersion: tls.VersionTLS12}
+		next = transport
+	}
+	client.Transport = providerTransport{next}
 	return &oidcLogin{config: c, redirect: origin + oidcCallbackPath, client: client, seal: seal}, nil
 }
 
 // providerTransport refuses to send anything in the clear. Most of what is
 // called is what discovery published rather than what was configured, and the
 // client's secret goes there.
-type providerTransport struct{}
+type providerTransport struct{ next http.RoundTripper }
 
-func (providerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+func (t providerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if !carriesSecrets(r.URL) {
 		return nil, fmt.Errorf("provider endpoint %s does not use https", r.URL.Redacted())
 	}
-	return http.DefaultTransport.RoundTrip(r)
+	return t.next.RoundTrip(r)
 }
 
 // discover asks the provider about itself the first time somebody signs in, and

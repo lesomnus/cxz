@@ -14,6 +14,7 @@ const topics = () => [
   { value: "auxiliary", label: t("Auxiliary AI") },
   { value: "skills", label: t("Skills") },
   { value: "mcp", label: t("MCP servers") },
+  { value: "records", label: t("Session records") },
   { value: "installation", label: t("Installation") },
   { value: "connections", label: t("Connections") },
 ];

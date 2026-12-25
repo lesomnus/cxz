@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -78,8 +79,8 @@ func Settled(snapshot core.Snapshot) error {
 // Snapshot checks that the conversation can be forked and fixes the provider
 // history the child will get, answering with the request to give Prepare. It
 // only looks at files, so it is short enough to run under a lock that status
-// reads need. The caller takes snapshot and events in the same critical section.
-func Snapshot(root string, source core.Session, snapshot core.Snapshot, events []core.Event, request Request) (Request, error) {
+// reads need. spoken is whether the conversation has an input in it.
+func Snapshot(root string, source core.Session, snapshot core.Snapshot, spoken bool, request Request) (Request, error) {
 	if !runtimeID.MatchString(request.ID) || request.ClientID == "" || len(request.ClientID) > 1024 {
 		return request, fmt.Errorf("invalid fork identity")
 	}
@@ -93,10 +94,8 @@ func Snapshot(root string, source core.Session, snapshot core.Snapshot, events [
 		return request, fmt.Errorf("fork is unsupported for this agent")
 	}
 	if snapshot.VendorID == "" {
-		for _, event := range events {
-			if event.Kind == "input" {
-				return request, fmt.Errorf("provider conversation identity is unavailable")
-			}
+		if spoken {
+			return request, fmt.Errorf("provider conversation identity is unavailable")
 		}
 		return request, nil
 	}
@@ -121,7 +120,8 @@ func historyFolder(kind string) string {
 // Prepare makes the child. It takes the snapshot itself when the caller did
 // not, which is right for a source nothing is writing to.
 func Prepare(ctx context.Context, root string, source core.Session, snapshot core.Snapshot, events []core.Event, request Request) (result core.Session, err error) {
-	if request, err = Snapshot(root, source, snapshot, events, request); err != nil {
+	spoken := slices.ContainsFunc(events, func(e core.Event) bool { return e.Kind == "input" })
+	if request, err = Snapshot(root, source, snapshot, spoken, request); err != nil {
 		return result, err
 	}
 	target := source

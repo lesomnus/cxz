@@ -112,6 +112,12 @@ describe("default template", () => {
   it("is not certain when only the project's own file is missing", () => {
     expect(defaultTemplate(rendered(written))).toBe("unknown");
   });
+  it("says nothing when the project's own file was left out", () => {
+    const reply = rendered(written);
+    reply.note =
+      'Not shown: "/w/.devcontainer/devcontainer.json" is outside the project\'s workspace /w. This devcontainer is image or Dockerfile based, so there are no Compose files to merge.';
+    expect(defaultTemplate(reply)).toBeUndefined();
+  });
   it("says nothing about a project with its own file", () => {
     expect(
       defaultTemplate(

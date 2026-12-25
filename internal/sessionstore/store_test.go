@@ -320,12 +320,9 @@ func TestAStoreIsStamped(t *testing.T) {
 	}
 }
 
-// Bytes answers for the conversation, not for the file it lives in. The file
-// keeps the pages a delete frees, and the pages in use carry the index, the
-// derived projection and the overflow of blobs that are still there, so a
-// retention policy measured against either one trims and never gets under its
-// budget. See cxz#286.
-func TestBytesCountsTheConversationAndNotTheFile(t *testing.T) {
+// Usage answers for the conversation, not for the file it lives in: a policy
+// measured against the file trims and never gets under its budget. See cxz#286.
+func TestUsageCountsTheConversationAndNotTheFile(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	l, err := OpenLog(ctx, dir, "s")
@@ -344,21 +341,15 @@ func TestBytesCountsTheConversationAndNotTheFile(t *testing.T) {
 			t.Fatal(i, err)
 		}
 	}
-	full, err := l.Size()
-	if err != nil {
-		t.Fatal(err)
-	}
-	events := l.All()
-	var sum int64
-	for _, e := range events {
-		b, err := json.Marshal(e)
-		if err != nil {
-			t.Fatal(err)
+	total := func() (n int64) {
+		for _, u := range l.Usage() {
+			n += u.Bytes
 		}
-		sum += int64(len(b))
+		return n
 	}
-	if full != sum {
-		t.Fatalf("size %d is not the conversation's %d", full, sum)
+	full, events := total(), l.All()
+	if full < 24*64*1024 || full > 25*64*1024 {
+		t.Fatalf("size %d is not the conversation's", full)
 	}
 	// Trim to the last turn and the size has to follow it down. The file does
 	// not: it stays at its high-water mark, which is the whole point.
@@ -367,10 +358,7 @@ func TestBytesCountsTheConversationAndNotTheFile(t *testing.T) {
 	if err = l.Compact(checkpoint); err != nil {
 		t.Fatal(err)
 	}
-	trimmed, err := l.Size()
-	if err != nil {
-		t.Fatal(err)
-	}
+	trimmed := total()
 	if trimmed >= full/2 {
 		t.Fatalf("a trim of nearly everything moved the size %d -> %d", full, trimmed)
 	}

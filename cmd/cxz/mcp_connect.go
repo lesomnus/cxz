@@ -32,11 +32,20 @@ func inheritedFlag(c *xli.Command, name string) string {
 	return ""
 }
 
+// stateDirectory is the root command's --state. It is read there rather than by
+// [inheritedFlag] because a subcommand may filter by a --state of its own.
+func stateDirectory(c *xli.Command) (string, error) {
+	for c.HasParent() {
+		c = c.Parent()
+	}
+	return filepath.Abs(flg.MustGet[string](c, "state"))
+}
+
 // configConnect picks the connection a project belongs to, so a command that
 // names a project reaches the installation holding it rather than the default.
 // project and session are rewritten to the names that connection knows.
 func configConnect(ctx context.Context, c *xli.Command, project, session *string) (api.SessionsClient, func(), error) {
-	root, e := filepath.Abs(inheritedFlag(c, "state"))
+	root, e := stateDirectory(c)
 	if e != nil {
 		return nil, nil, e
 	}

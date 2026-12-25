@@ -91,29 +91,134 @@ Past it, the bytes that did arrive are kept as the vendor record, the truncation
 is reported as a diagnostic in the transcript, and the session stops reading. It
 does not resume from the middle of a message it cannot parse.
 
-## Three independent budgets
+## What is kept, and for how long
 
-| | Where | Default | What it bounds |
+A session records different things, and each has a limit of its own. Going over
+one takes the oldest of **that** category and nothing of another: telemetry cannot
+evict the conversation it arrived with.
+
+| Category | What it is | Default | Over it |
 |---|---|---|---|
-| **Vendor stream** | Manager | 20 MiB per session | The verbatim provider stream inside the journal |
-| **Server retention** | Manager | 100 MiB per session | The journal's events, as recorded |
-| **Client window** | TUI | 10 MiB or 200 turns | What one frontend holds in memory |
+| `conversation` | What was said, questions and their answers | 64 MiB | Whole turns are removed; see below |
+| `turn_metrics` | What each turn used | 8 MiB | Oldest usage reports are removed |
+| `work_summary` | That a tool ran, on what, and how it ended | 16 MiB | Oldest tool runs are removed |
+| `work_detail` | Tool input, output and results | 32 MiB | Contents are removed; the work stays listed |
+| `work_diff` | File changes | 8 MiB | The same |
+| `provider_stream` | The provider's lines, verbatim | 20 MiB | Oldest lines are removed |
+| `provider_reply` | The provider's replies to cxz, verbatim | not recorded | Oldest lines are removed |
+| `diagnostic` | Diagnostics, errors, update notices | 4 MiB | Oldest are removed |
+| `account_limits`, `model_catalog`, `availability` | Present values | 64, 8 and 32 values | Only the newest of each is kept |
+| `control` | What a restart and a repeated command need | 4096 commands | Never removed on its own |
 
-They are unrelated. Trimming the client window does not delete anything; exceeding
-either server budget does.
+Each category that has a size also has a limit on the number of its records. Sizes
+are of the recorded contents, not of the file.
 
-The vendor stream has its own budget because it is most of a journal's bytes and
-none of its conversation. One measured installation held 275 MiB of journal, of
-which the verbatim stream was 194 MiB and everything that had been *said* was
-0.35 MiB — about one part in eight hundred. Under a single budget those 194 MiB
-are what reaches the limit, and the trim that follows removes turns: telemetry
-evicting the conversation it arrived with. Shedding the stream first is what
-keeps that from happening.
+Below its limit a category keeps everything; over it, the next check brings it down
+to four fifths. Checks run after completed turns and once a minute, during a turn as
+well as between turns, and a large backlog is worked off in steps a few seconds
+apart. The turn in flight and the one before it are never touched, and neither is an
+approval nobody has answered. A session can therefore exceed a limit by what those
+two turns produced.
 
-`Ctrl+.` exposes all three. Server history choices are 25/50/100/250/500 MiB or
+**The contents of work go before the fact of it.** A tool's record that is over
+1 KiB counts as `work_detail` or `work_diff`. When it goes, the record keeps the
+command, the paths, the status and the line counts the transcript shows, and says
+how large the contents were and when they were removed.
+
+**A present value is not history.** A model catalog or an account's remaining quota
+is asked for every minute. Only the newest report is kept for each run and for each
+set of limits a report covers, so a weekly limit is not lost to a report that only
+mentions the five-hour one.
+
+**What two records both hold is kept once.** An answered approval loses the command
+or input its tool call already holds, and the choices the provider offers with every
+approval stay on the newest one only. The pieces a running command's output arrived
+in are removed once the result holds all of them.
+
+Where lines or whole records were removed, a `history_shed` record says which
+category, through which sequence, and how many records and bytes in total. The search
+index drops what a session no longer holds the next time it is caught up.
+
+The limits are set for the installation, not per project or session (for sessions
+from before an upgrade see [below](#the-files-format-and-going-back)): in the TUI under
+Settings → What a session records, on the web under Settings → Session records. Both
+confirm a change first. A save goes to every running project at once and names each
+that did not take it: a stopped one takes it when it starts, and one whose runtime is
+from before these limits keeps to the two it knows until it is recreated. Where a
+person has no TUI, they are under `categories` in the installation's
+`history-policy.json`, which also takes what the settings do not show — the number of
+records (`events`) and of present values (`keys`):
+
+```json
+{ "categories": { "work_detail": { "mib": 64 }, "provider_reply": { "storage": "disk" } } }
+```
+
+A limit that is left out is the default and `0` is unlimited. Only `provider_stream`
+and `provider_reply` can be `"storage": "off"`; the present values can be
+`"keep": "history"`. Any other request is refused. An edit to the file reaches running
+projects at their next start or the next save.
+
+The older settings still work. `max_mib` (default 100) scales the limits above and
+never takes the conversation below 64 MiB; `raw_mib` (default 20) is the limit of
+`provider_stream`; turning removal off turns off every line of the table.
+
+**An upgrade removes nothing.** A session recorded before there were limits per
+category goes on being kept by the rule it had: `raw_mib` for the provider's lines,
+which are emptied oldest first, and `max_mib` for everything together, over which the
+oldest completed turns go. However much of one category it holds, none of the limits
+in the table is applied to it. New sessions have them from the start, and so does a
+fork or an import, which is a new session; the one it was made from stays whole.
+
+That ends when a person saves the limits in the settings. The confirmation says that
+sessions from before are included and that what they hold over a limit is permanently
+removed, the oldest first; it does not say how much, because finding out means
+reading every one of them. The save is recorded in `history-policy.json` as
+`"apply_to_existing": true` and goes for every session, also one that is upgraded
+later. It is asked once and cannot be taken back. Limits written into the file by
+hand, or saved by an older client, do not include sessions from before.
+
+### The file's format, and going back
+
+This version writes conversations in format 3. A session is brought to it when it is
+next started, in one transaction: what a restart needs — settings, command receipts,
+background work — moves out of the one record that every removal of turns used to
+write again whole, into a table with a row for each. Interrupted, the upgrade did not
+happen and the next start does it. Sessions that are not started stay as they are,
+and reading, exporting and forking them works in either format. Archives have not
+changed: either version imports the other's.
+
+**An older cxz can read an upgraded session and cannot continue it.** It would not
+find the receipts and settings, and so could run an answered command twice. It
+refuses to start the session: versions before this one say `recorded by a newer cxz
+(compat 3, this build understands 2)` in the session's `supervisor.log`, and this one
+and later say which version to use. A fork made by the older version, of a session
+that was upgraded, starts without the settings that were made before its oldest turn.
+
+Until an upgraded session has been started once more, the record the upgrade rewrote
+is still in the file, and with the session stopped it can be put back for an older
+version:
+
+```sql
+UPDATE events SET data = (SELECT data FROM replaced r WHERE r.seq = events.seq)
+  WHERE seq IN (SELECT seq FROM replaced);
+UPDATE meta SET value = '2' WHERE key IN ('schema', 'compat')
+  AND (EXISTS (SELECT 1 FROM replaced) OR NOT EXISTS (SELECT 1 FROM control));
+DELETE FROM control WHERE EXISTS (SELECT 1 FROM replaced);
+DELETE FROM replaced;
+```
+
+It changes nothing where there is nothing to put back: after the second start, or once
+turns were removed. The way back is then an export made by this version, which the
+older one imports as a new session.
+
+### The client window's own limit
+
+What one frontend holds in memory is unrelated: 10 MiB or 200 turns by default in the
+TUI. Trimming it deletes nothing.
+
+`Ctrl+.` exposes it beside the overall history budget and the vendor stream's. Server history choices are 25/50/100/250/500 MiB or
 unlimited and vendor stream choices are 5/20/50/100/500 MiB, both with a
-confirmation, and both apply to running projects. The vendor stream has no "off":
-turning retention off is one switch, and a budget large enough keeps all of it.
+confirmation, and both apply to running projects.
 Client choices are 5/10/20/50 MiB and 100/200/500/1000 turns. `cxz edit` sets the
 client window directly:
 
@@ -123,35 +228,38 @@ client window directly:
 
 ### The vendor stream
 
-The journal keeps what the provider sent, byte for byte, beside what it meant.
+The journal keeps what the provider streamed, byte for byte, beside what it meant.
 That record is worth having — it is what the raw context view reads and what a
 provider bug is diagnosed from — and it is also where the bytes are.
 
-When a session's stream passes its budget, the next check **empties the oldest
-payloads down to roughly 80% of it**, and says so in the journal with a
-`history_shed` record. This does not wait for the session to be idle, so a long
-turn does not hold it up; a large backlog is emptied in steps a few seconds apart. The events stay: a raw event with nothing in it still says
-that a turn produced a stream, where a removed one would be indistinguishable
-from a turn that never had one. The most recent turn is never shed — that is the
-one the raw view is usually opened on — and while a turn is running, neither is
-the one before it. A session can therefore exceed the budget by what those two
-turns produced.
+What it does **not** keep is the provider's replies to cxz's own requests: its
+answers about quota, models, settings and approvals, and the results of the calls
+cxz makes. cxz records what each of them says as an event of its own, and in five
+measured sessions the replies themselves were 62-99% of what was left of the
+stream. The quota event holds the reported limits and when they were read, and
+not the rest of that reply. Nothing is left where a reply was: the session records
+the policy it records under, in a `record_policy` event at the point it takes
+effect, and that is what says the replies after it are not there because they were
+not kept. Replies recorded before stay until the stream's budget reaches them.
 
-What this costs is the raw view of older turns, which stops showing those events.
-What it buys is that the conversation is no longer what gets removed to make
-room.
+**Content that is not there says why.** A record whose content was removed or was not
+recorded names it, with the category the content belonged to, its size and when it
+went, and one of three states: `expired` (recorded, then removed by a limit),
+`not_recorded` (the policy had it off) or `volatile_lost` (held in memory only). The
+web's and the TUI's tool details, `conversation_read` and the event APIs all carry
+it. A provider line an older version emptied is read as `expired`, of unknown size:
+that version did not write down how large it had been.
 
-### Server retention
+### Removing turns
 
-Once a session's journal passes the limit — after the stream has been shed, which
-in practice is most of what was over it — a safe idle check removes its oldest
-**completed turns**, down to roughly 80% of the budget, leaving a versioned control
-checkpoint at the last removed position. Checks run after completed turns and once a
-minute; a stopped session is checked when it resumes.
+Once the conversation passes its own limit, a safe idle check removes the oldest
+**completed turns**, down to roughly 80% of it, leaving a versioned control
+checkpoint at the last removed position. This is the only removal that waits for the
+session to be idle. The checkpoint keeps the last 4096 commands' receipts; whether an
+earlier command is a repeat is no longer known.
 
-The limit measures the recorded events, not the file. A trim deletes events and
-rebuilds the transcript rows from what is left, but it does not return pages to the
-filesystem, so `conversation.db` stays at the largest size it reached.
+A removal deletes records but does not return pages to the filesystem, so
+`conversation.db` stays at the largest size it reached.
 
 Removal is on turn boundaries, so a conversation never loses half an exchange.
 Nothing is removed while a turn is in flight.

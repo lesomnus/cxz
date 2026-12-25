@@ -53,8 +53,8 @@ What each step does:
    and its token is supplied to projects; Claude logs in per session.
 2. **`cxz up` prepares, it does not start an agent.** It uses the directory's
    `devcontainer.json`, or a plain Debian devcontainer if there is none.
-3. **`cxz` with no subcommand is the TUI**, and the only way in. Subcommands print
-   and exit.
+3. **`cxz` with no subcommand is the TUI**, and `cxz chat SESSION` opens it on one
+   session. Other subcommands print and exit.
 
 ## Concepts
 

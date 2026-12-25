@@ -46,6 +46,12 @@ func Convert(ctx context.Context, dir, session string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if len(events) > 0 {
+		// It is as old as any session an upgrade finds. See overall.go.
+		if _, err = s.db.ExecContext(ctx, markOverall); err != nil {
+			return 0, err
+		}
+	}
 	n, err := s.Fill(ctx, events, through)
 	if err != nil {
 		return n, fmt.Errorf("convert %s at %d: %w", session, n, err)

@@ -94,6 +94,11 @@ registry login.
 
 **`edge` moves.** Record a digest when you need an exact build.
 
+`BUILD_HASH` is what `cxz version` reports as the revision, and what `cxz install`
+builds the browser UI from when no built UI is at hand. A binary built without a
+full, pushed commit hash there cannot install a local image; name one with
+`--image`, or a built UI with `CXZ_WEB_ASSETS_DIR`.
+
 The build context excludes workspace state and credentials. Tests run on the CI
 runner, not inside the Docker build. `docker-bake.hcl` defines outputs, platforms,
 tags and image metadata.

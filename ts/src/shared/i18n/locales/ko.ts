@@ -348,6 +348,9 @@ export const messages = {
   "Claude account login": "Claude 계정 로그인",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude 계정 인증이 만료되었습니다. 재로그인하면 세션이 재개됩니다.",
+  "Account {account} is not logged in. Log in on its account page, then start the session again.":
+    "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음 세션을 다시 시작하세요.",
+  "Open account": "계정 열기",
   "Log in again": "재로그인",
   "Session run changed. Open the menu again.":
     "세션 실행이 변경되었습니다. 메뉴를 다시 여세요.",
@@ -582,6 +585,14 @@ export const messages = {
   Failed: "실패",
   "Input is not available in the loaded history.":
     "로드된 기록에 입력이 없습니다.",
+  "Not recorded: {what}. The history policy has it off.":
+    "기록하지 않음: {what}. 기록 정책에서 꺼져 있습니다.",
+  "Kept in memory only and lost at a restart: {what}.":
+    "메모리에만 보관되어 재시작 때 사라짐: {what}.",
+  "Removed by the history storage limit on {when}: {what}.":
+    "기록 저장 한도로 {when}에 제거됨: {what}.",
+  "Removed by the history storage limit: {what}.":
+    "기록 저장 한도로 제거됨: {what}.",
   "No output recorded yet.": "아직 기록된 출력이 없습니다.",
   "No resolution recorded in loaded history.":
     "로드된 기록에 승인 결과가 없습니다.",
@@ -1520,6 +1531,8 @@ export const messages = {
     "컨테이너를 삭제하고 이 파일로 새로 만듭니다. 몇 분 걸릴 수 있습니다. 프로젝트가 시작되고 모든 세션은 중지됩니다. 끝날 때까지 이 페이지를 열어 두세요.",
   "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
     "사라지는 것: 실행 중인 작업과 직접 설치한 패키지처럼 컨테이너 안에만 기록된 모든 내용. 유지되는 것: 워크스페이스, 세션, 대화 기록, 볼륨.",
+  "The configuration changed after you were asked. This is what it asks for now.":
+    "확인한 뒤에 구성이 바뀌었습니다. 지금 요청하는 내용은 다음과 같습니다.",
   "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
     "이전 컨테이너는 삭제되었습니다. 여기서 그만두면 프로젝트를 시작할 때까지 중지된 상태로 남습니다.",
   "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
@@ -1767,4 +1780,57 @@ export const messages = {
     "붙여넣지 않았습니다. 터미널은 한 번에 1 MiB까지만 받습니다. 대신 파일을 사용하세요.",
   "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
     "셸이 입력을 읽지 않는데 대기 중인 입력이 너무 많아(최대 1 MiB) 터미널을 닫았습니다. 다시 연결하면 새로 시작합니다.",
+  "Session records": "세션 기록",
+  "What sessions of this Manager record, for all of its projects.":
+    "이 Manager의 세션이 기록하는 내용입니다. 모든 프로젝트에 적용됩니다.",
+  "This Manager does not offer limits per kind of record. Update cxz there.":
+    "이 Manager는 기록 종류별 한도를 지원하지 않습니다. 그곳의 cxz를 업데이트하세요.",
+  "Kept per session": "세션별 보관량",
+  "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
+    "한 종류가 한도를 넘어도 다른 종류의 기록은 줄지 않습니다. 재시작에 필요한 내용은 항상 보관하며, 제공자의 자체 파일에는 영향이 없습니다.",
+  "Removal is off on this Manager, so no limit applies until it is on.":
+    "이 Manager에서는 기록 제거가 꺼져 있어, 켤 때까지 한도가 적용되지 않습니다.",
+  Record: "기록",
+  Limit: "한도",
+  "Limit of {name}": "{name} 한도",
+  "Change what is recorded?": "기록 설정을 변경할까요?",
+  "Records over this limit are permanently removed from every session, the oldest first.":
+    "이 한도를 넘는 기록은 모든 세션에서 오래된 것부터 영구히 제거됩니다.",
+  "Nothing that is recorded now is removed by this.":
+    "이 변경으로 지금 있는 기록이 제거되지는 않습니다.",
+  "Saved. Running sessions apply it at their next check.":
+    "저장했습니다. 실행 중인 세션은 다음 확인 때 적용합니다.",
+  "Whole turns are removed, the oldest first.":
+    "오래된 턴부터 턴 단위로 제거합니다.",
+  "Tool input and output": "도구 입력과 출력",
+  "Old contents are removed. That it was done, and on what, stays.":
+    "오래된 내용을 제거합니다. 무엇을 대상으로 실행했는지는 남습니다.",
+  "File changes": "파일 변경",
+  "Old contents are removed. Which files changed stays.":
+    "오래된 내용을 제거합니다. 어떤 파일이 바뀌었는지는 남습니다.",
+  "Work done": "수행한 작업",
+  "The oldest tool runs are removed.": "가장 오래된 도구 실행부터 제거합니다.",
+  "Usage per turn": "턴별 사용량",
+  "The oldest usage reports are removed.":
+    "가장 오래된 사용량 보고부터 제거합니다.",
+  "Provider stream, verbatim": "제공자 스트림 원문",
+  "The oldest lines are removed. The conversation made from them stays.":
+    "가장 오래된 줄부터 제거합니다. 이를 바탕으로 만든 대화는 남습니다.",
+  "Provider replies, verbatim": "제공자 응답 원문",
+  "Applies to what is recorded from now on.":
+    "앞으로 기록하는 내용부터 적용됩니다.",
+  "The oldest are removed.": "가장 오래된 것부터 제거합니다.",
+  "{size} MiB": "{size} MiB",
+  Unlimited: "무제한",
+  "Not recorded": "기록 안 함",
+  Recorded: "기록함",
+  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
+    "{name}: 런타임이 이 한도보다 오래되어, 알고 있는 한도만 적용합니다.",
+  "{name}: not applied. {message}": "{name}: 적용하지 못했습니다. {message}",
+  "Stopped projects that take it when they start: {count}":
+    "시작할 때 적용할 중지된 프로젝트: {count}",
+  "This limit itself removes nothing that is recorded now.":
+    "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
+  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
+    "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
 } satisfies LanguagePack;

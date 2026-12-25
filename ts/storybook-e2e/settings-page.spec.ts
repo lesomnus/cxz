@@ -135,7 +135,7 @@ test("settings panels are centered independently of the floating menu", async ({
   );
   await page.keyboard.press("Escape");
   await expect(topics(page)).toBeVisible({ timeout: 20000 });
-  await expect(page.locator("[data-settings-topic]")).toHaveCount(7);
+  await expect(page.locator("[data-settings-topic]")).toHaveCount(8);
   await expect(
     topics(page).getByRole("button", { name: "Auxiliary AI", exact: true }),
   ).toBeVisible();

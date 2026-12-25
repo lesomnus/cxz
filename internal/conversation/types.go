@@ -53,6 +53,19 @@ type Event struct {
 	RawBase64 []byte          `json:"raw_base64,omitempty"`
 	LineStart int             `json:"line_start,omitempty"`
 	LineEnd   int             `json:"line_end,omitempty"`
+	// What this record held and no longer does.
+	Unavailable []Unavailable `json:"unavailable,omitempty"`
+}
+
+// Unavailable is content a record no longer holds: category and state are the
+// names of docs/history.md, and bytes is zero when the size is not known.
+type Unavailable struct {
+	Seq       uint64     `json:"seq"`
+	Category  string     `json:"category"`
+	Field     string     `json:"field"`
+	State     string     `json:"state"`
+	Bytes     int64      `json:"bytes,omitempty"`
+	RemovedAt *time.Time `json:"removed_at,omitempty"`
 }
 type Hit struct {
 	Seq   uint64    `json:"seq"`
@@ -77,14 +90,17 @@ type Reply struct {
 	MissingSeqs      []uint64   `json:"missing_seqs,omitempty"`
 	UnavailableSeqs  []uint64   `json:"unavailable_seqs,omitempty"`
 	OversizedSeqs    []uint64   `json:"oversized_seqs,omitempty"`
-	UnreadableSeqs   []uint64   `json:"unreadable_seqs,omitempty"`
-	NextCursor       string     `json:"next_cursor,omitempty"`
-	HasMore          bool       `json:"has_more"`
-	Path             string     `json:"path,omitempty"`
-	MetadataPath     string     `json:"metadata_path,omitempty"`
-	EventCount       int        `json:"event_count,omitempty"`
-	FileBytes        int        `json:"file_bytes,omitempty"`
-	Message          string     `json:"message,omitempty"`
+	// Unavailable says why, for those of UnavailableSeqs whose content was
+	// recorded once.
+	Unavailable    []Unavailable `json:"unavailable,omitempty"`
+	UnreadableSeqs []uint64      `json:"unreadable_seqs,omitempty"`
+	NextCursor     string        `json:"next_cursor,omitempty"`
+	HasMore        bool          `json:"has_more"`
+	Path           string        `json:"path,omitempty"`
+	MetadataPath   string        `json:"metadata_path,omitempty"`
+	EventCount     int           `json:"event_count,omitempty"`
+	FileBytes      int           `json:"file_bytes,omitempty"`
+	Message        string        `json:"message,omitempty"`
 }
 type Registry func(context.Context) ([]Session, error)
 type Store struct {

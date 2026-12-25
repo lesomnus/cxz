@@ -350,6 +350,9 @@ export const messages = {
   "Claude account login": "Claude account login",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude account authentication expired. Log in again to resume this session.",
+  "Account {account} is not logged in. Log in on its account page, then start the session again.":
+    "Account {account} is not logged in. Log in on its account page, then start the session again.",
+  "Open account": "Open account",
   "Log in again": "Log in again",
   "Session run changed. Open the menu again.":
     "Session run changed. Open the menu again.",
@@ -583,6 +586,14 @@ export const messages = {
   Failed: "Failed",
   "Input is not available in the loaded history.":
     "Input is not available in the loaded history.",
+  "Not recorded: {what}. The history policy has it off.":
+    "Not recorded: {what}. The history policy has it off.",
+  "Kept in memory only and lost at a restart: {what}.":
+    "Kept in memory only and lost at a restart: {what}.",
+  "Removed by the history storage limit on {when}: {what}.":
+    "Removed by the history storage limit on {when}: {what}.",
+  "Removed by the history storage limit: {what}.":
+    "Removed by the history storage limit: {what}.",
   "No output recorded yet.": "No output recorded yet.",
   "No resolution recorded in loaded history.":
     "No resolution recorded in loaded history.",
@@ -1521,6 +1532,8 @@ export const messages = {
     "The container is removed and a new one is built from this file, which can take minutes. The project is started and all its sessions are stopped. Keep this page open until it finishes.",
   "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.":
     "Lost: running work, and everything written only inside the container, such as packages installed by hand. Kept: the workspace, sessions, conversation history and volumes.",
+  "The configuration changed after you were asked. This is what it asks for now.":
+    "The configuration changed after you were asked. This is what it asks for now.",
   "The previous container has been removed. If you stop here, the project stays stopped until you start it.":
     "The previous container has been removed. If you stop here, the project stays stopped until you start it.",
   "This project has no container. One is built from this file, which can take minutes, and the project is started. Keep this page open until it finishes.":
@@ -1770,5 +1783,58 @@ export const messages = {
     "Not pasted: the terminal takes at most 1 MiB at once. Use a file instead.",
   "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.":
     "The shell is not reading and too much input was waiting (1 MiB at most), so the terminal was closed. Reconnect to start another.",
+  "Session records": "Session records",
+  "What sessions of this Manager record, for all of its projects.":
+    "What sessions of this Manager record, for all of its projects.",
+  "This Manager does not offer limits per kind of record. Update cxz there.":
+    "This Manager does not offer limits per kind of record. Update cxz there.",
+  "Kept per session": "Kept per session",
+  "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
+    "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.",
+  "Removal is off on this Manager, so no limit applies until it is on.":
+    "Removal is off on this Manager, so no limit applies until it is on.",
+  Record: "Record",
+  Limit: "Limit",
+  "Limit of {name}": "Limit of {name}",
+  "Change what is recorded?": "Change what is recorded?",
+  "Records over this limit are permanently removed from every session, the oldest first.":
+    "Records over this limit are permanently removed from every session, the oldest first.",
+  "Nothing that is recorded now is removed by this.":
+    "Nothing that is recorded now is removed by this.",
+  "Saved. Running sessions apply it at their next check.":
+    "Saved. Running sessions apply it at their next check.",
+  "Whole turns are removed, the oldest first.":
+    "Whole turns are removed, the oldest first.",
+  "Tool input and output": "Tool input and output",
+  "Old contents are removed. That it was done, and on what, stays.":
+    "Old contents are removed. That it was done, and on what, stays.",
+  "File changes": "File changes",
+  "Old contents are removed. Which files changed stays.":
+    "Old contents are removed. Which files changed stays.",
+  "Work done": "Work done",
+  "The oldest tool runs are removed.": "The oldest tool runs are removed.",
+  "Usage per turn": "Usage per turn",
+  "The oldest usage reports are removed.":
+    "The oldest usage reports are removed.",
+  "Provider stream, verbatim": "Provider stream, verbatim",
+  "The oldest lines are removed. The conversation made from them stays.":
+    "The oldest lines are removed. The conversation made from them stays.",
+  "Provider replies, verbatim": "Provider replies, verbatim",
+  "Applies to what is recorded from now on.":
+    "Applies to what is recorded from now on.",
+  "The oldest are removed.": "The oldest are removed.",
+  "{size} MiB": "{size} MiB",
+  Unlimited: "Unlimited",
+  "Not recorded": "Not recorded",
+  Recorded: "Recorded",
+  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
+    "{name}: its runtime is older than these limits and keeps to the ones it knows.",
+  "{name}: not applied. {message}": "{name}: not applied. {message}",
+  "Stopped projects that take it when they start: {count}":
+    "Stopped projects that take it when they start: {count}",
+  "This limit itself removes nothing that is recorded now.":
+    "This limit itself removes nothing that is recorded now.",
+  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
+    "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
 } as const;
 export type Message = keyof typeof messages;

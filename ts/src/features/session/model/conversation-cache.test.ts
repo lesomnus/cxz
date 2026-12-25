@@ -633,3 +633,20 @@ it("follows the saved permission mode through the journal, past a stale catalog"
   );
   expect(feed.snapshot().permissionMode).toBe("full");
 });
+
+it("reports a gap for a removed conversation, not for removed records", async () => {
+  for (const [kind, gap] of [
+    ["assistant", false],
+    ["history_trimmed", true],
+  ] as const) {
+    const { sessions, open } = fixture();
+    // Sequence 2 to 8 is not there. Records expire one by one, so that alone
+    // says nothing about the conversation.
+    sessions.history.mockImplementation(async ({ afterSeq }) => ({
+      events: afterSeq < 9n ? [event(9n, kind)] : [],
+    }));
+    const { feed, stop } = await open(kind);
+    expect(!!feed.snapshot().gap).toBe(gap);
+    stop();
+  }
+});

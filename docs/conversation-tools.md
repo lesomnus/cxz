@@ -109,7 +109,11 @@ Newly appended events are excluded from the existing snapshot. Retention can
 still remove old records while a cursor is in use. Responses expose
 `history_truncated`, `trimmed_through`, `first_seq`, and `first_time`. Explicit
 missing selections appear in `missing_seqs`; events present but unavailable in
-the selected view appear in `unavailable_seqs`. Thus callers can distinguish an
+the selected view appear in `unavailable_seqs`. For those whose content was recorded
+once and has since been removed, `unavailable` says which category and field it was,
+its state and, when known, its size and when it went. A `view: raw` reply says in
+`message` when the provider's lines were not recorded at all, and from which sequence
+on. Thus callers can distinguish an
 empty match from an incomplete retained history. A session with no conversation
 store or journal, such as one that never started, answers empty and says so in
 `message`. No provider transcript fallback

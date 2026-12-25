@@ -1,6 +1,7 @@
 package webconfig
 
 import (
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -26,23 +27,27 @@ type Identity struct {
 }
 
 type OIDC struct {
-	Issuer           string   `json:"issuer"`
-	ClientID         string   `json:"client_id"`
-	ClientSecretFile string   `json:"client_secret_file"`
-	Scopes           []string `json:"scopes,omitempty"`
-	AllowedEmails    []string `json:"allowed_emails,omitempty"`
-	AllowedDomains   []string `json:"allowed_domains,omitempty"`
+	Issuer           string `json:"issuer"`
+	ClientID         string `json:"client_id"`
+	ClientSecretFile string `json:"client_secret_file"`
+	// CAFile holds the PEM certificates of authorities the provider is trusted
+	// by, besides the system's.
+	CAFile         string   `json:"ca_file,omitempty"`
+	Scopes         []string `json:"scopes,omitempty"`
+	AllowedEmails  []string `json:"allowed_emails,omitempty"`
+	AllowedDomains []string `json:"allowed_domains,omitempty"`
 	// AcceptUnverifiedEmail is for a provider that sends no email_verified and
 	// whose directory the operator controls.
 	AcceptUnverifiedEmail bool `json:"accept_unverified_email,omitempty"`
 }
 
 // Where an installed gateway finds its identity settings, the directory it may
-// write to, and the provider's client secret.
+// write to, and the provider's client secret and CA.
 const (
 	IdentityPath         = "/web/identity.json"
 	IdentityStateDir     = "/web/hub"
 	OIDCClientSecretPath = "/web/oidc-client-secret"
+	OIDCCAPath           = "/web/oidc-ca.pem"
 )
 
 // TokenLoginEnabled reports whether the access token signs anybody in.
@@ -56,7 +61,7 @@ func (v *Identity) paths() []*string {
 	}
 	out := []*string{&v.StateDir}
 	if v.OIDC != nil {
-		out = append(out, &v.OIDC.ClientSecretFile)
+		out = append(out, &v.OIDC.ClientSecretFile, &v.OIDC.CAFile)
 	}
 	return out
 }
@@ -72,9 +77,34 @@ func (c Config) identity() (*webui.Identity, error) {
 		if err != nil {
 			return nil, fmt.Errorf("identity oidc client_secret_file: %w", err)
 		}
-		out.OIDC = &webui.OIDC{Issuer: o.Issuer, ClientID: o.ClientID, ClientSecret: secret, Scopes: o.Scopes, AllowedEmails: o.AllowedEmails, AllowedDomains: o.AllowedDomains, AcceptUnverifiedEmail: o.AcceptUnverifiedEmail}
+		roots, err := providerRoots(o.CAFile)
+		if err != nil {
+			return nil, fmt.Errorf("identity oidc ca_file: %w", err)
+		}
+		out.OIDC = &webui.OIDC{Issuer: o.Issuer, ClientID: o.ClientID, ClientSecret: secret, RootCAs: roots, Scopes: o.Scopes, AllowedEmails: o.AllowedEmails, AllowedDomains: o.AllowedDomains, AcceptUnverifiedEmail: o.AcceptUnverifiedEmail}
 	}
 	return out, nil
+}
+
+// providerRoots is the system's authorities and those in a file, or, without
+// one, nil: the system's alone. They are added and not replaced, unlike a hub's
+// ca_file, because discovery may name endpoints of the provider elsewhere.
+func providerRoots(caFile string) (*x509.CertPool, error) {
+	if caFile == "" {
+		return nil, nil
+	}
+	pem, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := x509.SystemCertPool()
+	if err != nil {
+		return nil, fmt.Errorf("system roots: %w", err)
+	}
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, fmt.Errorf("%s holds no PEM certificate", caFile)
+	}
+	return pool, nil
 }
 
 // readSecret reads a secret whose shape is the provider's to choose, unlike a
@@ -137,6 +167,9 @@ func WriteIdentity(root string, v *Identity) (string, error) {
 	if v.OIDC != nil {
 		oidc := *v.OIDC
 		oidc.ClientSecretFile = OIDCClientSecretPath
+		if oidc.CAFile != "" {
+			oidc.CAFile = OIDCCAPath
+		}
 		out.OIDC = &oidc
 	}
 	return path, core.WriteJSON(path, out)

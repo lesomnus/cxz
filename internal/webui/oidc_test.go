@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"html"
@@ -51,13 +52,12 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 	p := &fakeProvider{key: key}
 	mux := http.NewServeMux()
 	p.server = httptest.NewUnstartedServer(mux)
-	issuer := p.issuer()
 	reply := func(w http.ResponseWriter, v any) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(v)
 	}
 	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
-		reply(w, map[string]any{"issuer": issuer, "authorization_endpoint": issuer + "/authorize", "token_endpoint": issuer + "/token", "jwks_uri": issuer + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}})
+		reply(w, map[string]any{"issuer": p.issuer(), "authorization_endpoint": p.issuer() + "/authorize", "token_endpoint": p.issuer() + "/token", "jwks_uri": p.issuer() + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}})
 	})
 	mux.HandleFunc("/keys", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, map[string]any{"keys": []any{map[string]string{"kty": "RSA", "alg": "RS256", "use": "sig", "kid": "k",
@@ -73,7 +73,7 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 			reply(w, map[string]string{"error": "invalid_grant"})
 			return
 		}
-		claims := map[string]any{"iss": issuer, "aud": providerClient, "sub": "alice", "email": "alice@example.com", "email_verified": true, "name": "Alice", "nonce": p.nonce,
+		claims := map[string]any{"iss": p.issuer(), "aud": providerClient, "sub": "alice", "email": "alice@example.com", "email_verified": true, "name": "Alice", "nonce": p.nonce,
 			"iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix()}
 		if p.claims != nil {
 			p.claims(claims)
@@ -92,7 +92,13 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 	return p
 }
 
-func (p *fakeProvider) issuer() string { return "http://" + p.server.Listener.Addr().String() }
+func (p *fakeProvider) issuer() string {
+	scheme := "http://"
+	if p.server.TLS != nil {
+		scheme = "https://"
+	}
+	return scheme + p.server.Listener.Addr().String()
+}
 
 func (p *fakeProvider) config() *OIDC {
 	return &OIDC{Issuer: p.issuer(), ClientID: providerClient, ClientSecret: providerSecret}
@@ -375,6 +381,30 @@ func TestOIDCSignInTheHubCannotFinish(t *testing.T) {
 	path, cookie = f.begin(t, p, "")
 	f.stop()
 	refused(t, f.callback(path, cookie), http.StatusServiceUnavailable, "sign-in unavailable")
+}
+
+// Every call to the provider, not only discovery, has to trust its authority.
+func TestOIDCProviderBehindAPrivateCA(t *testing.T) {
+	p := newFakeProvider(t)
+	p.server.StartTLS()
+	f := newIdentityFixture(t, Identity{OIDC: p.config()}, t.TempDir())
+	refused(t, f.get("/auth/oidc/login", ""), http.StatusServiceUnavailable, "The identity provider cannot be reached. Try again shortly.")
+
+	c := p.config()
+	c.RootCAs = x509.NewCertPool()
+	c.RootCAs.AddCert(p.server.Certificate())
+	f = newIdentityFixture(t, Identity{OIDC: c}, t.TempDir())
+	if f.person(t, p, "alice", "alice@example.com") == "" {
+		t.Fatal("not signed in")
+	}
+	// The transport is the default one but for whom it trusts.
+	login, err := newOIDCLogin(*c, identityOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transport := login.client.Transport.(providerTransport).next.(*http.Transport); transport.Proxy == nil || transport == http.DefaultTransport {
+		t.Fatal("proxy settings do not apply, or the default transport was changed")
+	}
 }
 
 func TestOIDCReturnsOnlyToAPageOfThisOrigin(t *testing.T) {

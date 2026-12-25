@@ -80,8 +80,12 @@ func (s *Supervisor) serveFork(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	taken := timing.Phase("snapshot")
-	session, snap, events := s.session, s.snap, s.log.All()
-	request, err := sessionfork.Snapshot(s.quotaRoot, session, snap, events, request)
+	session, snap := s.session, s.snap
+	spoken := false
+	for e := range s.log.Outline() {
+		spoken = spoken || e.Kind == "input"
+	}
+	request, err := sessionfork.Snapshot(s.quotaRoot, session, snap, spoken, request)
 	taken()
 	if err != nil {
 		s.mu.Unlock()
@@ -107,6 +111,16 @@ func (s *Supervisor) serveFork(w http.ResponseWriter, r *http.Request) bool {
 		close(f.done)
 	}()
 
+	// Read outside the lock: a conversation takes long enough to read that a
+	// status or an interrupt should not wait for it. Nothing through the snapshot's
+	// last record is added to meanwhile.
+	reading := timing.Phase("read")
+	events, err := s.log.Copy(ctx, snap.LastSeq)
+	reading()
+	if err != nil {
+		http.Error(w, err.Error(), 409)
+		return true
+	}
 	child, err := sessionfork.Prepare(ctx, s.quotaRoot, session, snap, events, request)
 	fmt.Fprintln(os.Stderr, timing.Line(session.ID, request.ID, err))
 	if err != nil {

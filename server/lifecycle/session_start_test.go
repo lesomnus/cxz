@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -129,5 +130,79 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	}
 	if _, err = stack.Session().Erase(ctx, resource.SessionRef_builder{Id: unstarted.GetId()}.Build()); err != nil || f.erases != 0 {
 		t.Fatal("erase unstarted called runtime", f.erases, err)
+	}
+}
+
+type slowSessionStart struct {
+	sessionStartFixture
+	asked, release chan struct{}
+}
+
+func (f *slowSessionStart) Create(ctx context.Context, r *api.CreateRequest) (*api.Session, error) {
+	close(f.asked)
+	select {
+	case <-f.release:
+		return f.sessionStartFixture.Create(ctx, r)
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func TestSessionStartOutlivesItsCaller(t *testing.T) {
+	ctx := t.Context()
+	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "db"), MaxOpenConns: 1}).Open(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	f := &slowSessionStart{
+		sessionStartFixture: sessionStartFixture{fixture: fixture{p: &api.Project{Id: "project", Workspace: "/work", Name: "Work", State: "running"}}},
+		asked:               make(chan struct{}), release: make(chan struct{}),
+	}
+	stack, err := Build(ctx, db, f, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stack.Project().Add(ctx, resource.ProjectAddRequest_builder{Workspace: "/work"}.Build()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stack.Account().Add(ctx, resource.AccountAddRequest_builder{Alias: "work", Agent: "codex", AuthBackend: accounts.BrokeredAccessToken}.Build()); err != nil {
+		t.Fatal(err)
+	}
+	b, err := stack.AuthBinding().Add(ctx, resource.AuthBindingAddRequest_builder{Project: projectRef("project"), Account: accountRef("work")}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	added, err := stack.Session().Add(ctx, resource.SessionAddRequest_builder{Project: projectRef("project"), Account: accountRef("work"), AuthBinding: bindingRef(b.GetBindingId()), ClientId: "slow"}.Build())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := resource.SessionRef_builder{Id: added.GetId()}.Build()
+	call, leave := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() {
+		_, err := stack.Session().Start(call, resource.SessionControl_builder{Ref: ref, ClientId: ptr("start")}.Build())
+		done <- err
+	}()
+	<-f.asked
+	leave()
+	if err = <-done; status.Code(err) != codes.Canceled {
+		t.Error("the caller that left was not let go", err)
+	}
+	state := func() string {
+		v, err := stack.Session().Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v.GetStatus().GetState()
+	}
+	if v := state(); v != "starting" {
+		t.Fatal("the start did not go on:", v)
+	}
+	close(f.release)
+	for deadline := time.Now().Add(20 * time.Second); state() != "idle"; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the session never started:", state())
+		}
 	}
 }

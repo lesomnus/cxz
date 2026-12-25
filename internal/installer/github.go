@@ -100,10 +100,10 @@ func githubProtocol(config map[string]any) string {
 
 // Only the active credential for each configured host is exported. Neither
 // command errors nor YAML errors may include secret-bearing output.
-func githubSnapshot(ctx context.Context) ([]byte, error) {
+func githubSnapshot(ctx context.Context) ([]byte, int, error) {
 	hosts, err := githubHosts()
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	result := map[string]map[string]string{}
 	gh, _ := exec.LookPath("gh")
@@ -131,41 +131,44 @@ func githubSnapshot(ctx context.Context) ([]byte, error) {
 			if e == nil {
 				token = strings.TrimSpace(string(value))
 			} else {
-				return nil, fmt.Errorf("cannot export host gh credential; unlock the keychain or log in with gh")
+				return nil, 0, fmt.Errorf("cannot export host gh credential; unlock the keychain or log in with gh")
 			}
 		}
 		if token == "" {
-			return nil, fmt.Errorf("host gh credential is in a keychain; install gh on the host to export it")
+			return nil, 0, fmt.Errorf("host gh credential is in a keychain; install gh on the host to export it")
 		}
 		if strings.ContainsAny(token, "\r\n\x00") || len(token) > 65536 {
-			return nil, fmt.Errorf("invalid host gh token")
+			return nil, 0, fmt.Errorf("invalid host gh token")
 		}
 		user, _ := config["user"].(string)
 		result[host] = map[string]string{"oauth_token": token, "git_protocol": githubProtocol(config), "user": user}
 	}
-	return yaml.Marshal(result)
+	b, err := yaml.Marshal(result)
+	return b, len(result), err
 }
 
+// SyncGitHub answers whether this host turned out to have no credential. It then
+// still replaces the Manager's copy, so logging out here reaches projects too.
 // Snapshot travels through stdin, not Docker argv/env or a host bind mount.
 // The daemon's owned state volume is private; projects receive their own copy.
-func SyncGitHub(ctx context.Context, root string, out io.Writer, projects ...*api.Project) error {
+func SyncGitHub(ctx context.Context, root string, out io.Writer, projects ...*api.Project) (none bool, err error) {
 	v, err := transport.Load(root)
 	if os.IsNotExist(err) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
-	b, err := githubSnapshot(ctx)
+	b, hosts, err := githubSnapshot(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	c, err := dockerx.Inspect(ctx, v.Container)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if c.Config.Labels["cxz.owner"] != v.Owner || c.Config.Labels["cxz.role"] != "daemon" {
-		return fmt.Errorf("refusing gh sync to unowned manager")
+		return false, fmt.Errorf("refusing gh sync to unowned manager")
 	}
 	script := `set -eu
 umask 077
@@ -177,24 +180,28 @@ trap 'rm -f "$tmp"' EXIT
 cat > "$tmp"
 mv -f "$tmp" /var/lib/cxz/host-gh/hosts.yml`
 	if err = dockerx.Input(ctx, bytes.NewReader(b), "exec", "-i", v.Container, "sh", "-c", script); err != nil {
-		return fmt.Errorf("could not sync host gh credentials to manager")
+		return false, fmt.Errorf("could not sync host gh credentials to manager")
 	}
 	for _, p := range projects {
 		if _, err = dockerx.Owned(ctx, p.ContainerId, v.Owner, p.Id); err != nil {
-			return err
+			return false, err
 		}
 		user := p.RemoteUser
 		if user == "" {
 			user = "root"
 		}
 		if err = githubauth.Inject(ctx, p.ContainerId, user, b); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if out != nil {
-		fmt.Fprintln(out, "cxz: host gh credentials synced (project provisioning applies them)")
+		if hosts == 0 {
+			fmt.Fprintln(out, "cxz: no gh credentials on this host; projects get none")
+		} else {
+			fmt.Fprintf(out, "cxz: gh credentials for %d host(s) synced (project provisioning applies them)\n", hosts)
+		}
 	}
-	return nil
+	return hosts == 0, nil
 }
 
 func readyWithGitHub(ctx context.Context, root string, v transport.Installation, out io.Writer) error {

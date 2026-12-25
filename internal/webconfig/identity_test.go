@@ -1,6 +1,9 @@
 package webconfig
 
 import (
+	"crypto/x509"
+	"encoding/pem"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +14,17 @@ func TestIdentitySettings(t *testing.T) {
 	dir := t.TempDir()
 	for name, body := range map[string]string{"token": strings.Repeat("a", 64), "secret": "short\n", "empty": "\n"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	server := httptest.NewTLSServer(nil)
+	defer server.Close()
+	ca := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
+	if err := os.Mkdir(filepath.Join(dir, "certs"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"ca.pem", "certs/ca.pem"} {
+		if err := os.WriteFile(filepath.Join(dir, name), ca, 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -43,6 +57,10 @@ func TestIdentitySettings(t *testing.T) {
 		{"no client", `,"identity":{"state_dir":"hub","oidc":{"issuer":"https://login.example","client_secret_file":"secret"}}`, "client_id"},
 		{"no secret", `,"identity":{"state_dir":"hub","oidc":{"issuer":"https://login.example","client_id":"cxz"}}`, "client_secret_file"},
 		{"empty secret", `,"identity":{"state_dir":"hub","oidc":{"issuer":"https://login.example","client_id":"cxz","client_secret_file":"empty"}}`, "client_secret_file"},
+		{"private CA", `,"identity":{"state_dir":"hub","oidc":{` + provider + `,"ca_file":"ca.pem"}}`, ""},
+		{"missing CA", `,"identity":{"state_dir":"hub","oidc":{` + provider + `,"ca_file":"absent.pem"}}`, "ca_file"},
+		{"CA that is no certificate", `,"identity":{"state_dir":"hub","oidc":{` + provider + `,"ca_file":"secret"}}`, "no PEM certificate"},
+		{"CA in the state directory", `,"identity":{"state_dir":"certs","oidc":{` + provider + `,"ca_file":"certs/ca.pem"}}`, "directory of its own"},
 		{"scopes without openid", `,"identity":{"state_dir":"hub","oidc":{` + provider + `,"scopes":["email"]}}`, "openid"},
 		{"admin that is no email", `,"identity":{"state_dir":"hub","admins":["alice"]}`, "email"},
 		{"domain that is an email", `,"identity":{"state_dir":"hub","oidc":{` + provider + `,"allowed_domains":["@example.com"]}}`, "domain"},
@@ -64,6 +82,25 @@ func TestIdentitySettings(t *testing.T) {
 		})
 	}
 
+	t.Run("roots", func(t *testing.T) {
+		c, err := runtime(t, `,"identity":{"state_dir":"hub","oidc":{`+provider+`,"ca_file":"ca.pem"}}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := c.Runtime()
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := x509.SystemCertPool()
+		if err != nil {
+			t.Fatal(err)
+		}
+		want.AppendCertsFromPEM(ca)
+		if v.Identity.OIDC.RootCAs == nil || !v.Identity.OIDC.RootCAs.Equal(want) {
+			t.Fatal("the CA was not added to the system's")
+		}
+	})
+
 	c, err := runtime(t, `,"identity":{"state_dir":"hub","token_login":false,"oidc":{`+provider+`}}`)
 	if err != nil {
 		t.Fatal(err)
@@ -71,6 +108,9 @@ func TestIdentitySettings(t *testing.T) {
 	v, err := c.Runtime()
 	if err != nil || v.Identity.TokenLogin || v.Identity.OIDC.ClientSecret != "short" {
 		t.Fatalf("%+v %v", v.Identity, err)
+	}
+	if v.Identity.OIDC.RootCAs != nil {
+		t.Fatal("roots without a ca_file")
 	}
 	if v.Identity.OIDC.AcceptUnverifiedEmail {
 		t.Fatal("unverified emails are accepted unless asked")

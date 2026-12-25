@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,9 @@ import (
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/core"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 var aliasPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
@@ -21,6 +25,21 @@ type LoginRequired struct{ Account string }
 
 func (e *LoginRequired) Error() string {
 	return fmt.Sprintf("account %s needs login; run cxz account login %s", e.Account, e.Account)
+}
+
+// CentralLoginError reports a missing central login the way a missing project
+// login is reported, as a precondition naming the account. The reason differs
+// because the remedy does: a login made for one session cannot satisfy it.
+func CentralLoginError(err error) error {
+	var missing *LoginRequired
+	if !errors.As(err, &missing) {
+		return err
+	}
+	st := status.New(codes.FailedPrecondition, err.Error())
+	if detailed, e := st.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "CENTRAL_LOGIN_REQUIRED", Metadata: map[string]string{"account": missing.Account}}); e == nil {
+		st = detailed
+	}
+	return st.Err()
 }
 
 func Validate(alias, agent string) error {

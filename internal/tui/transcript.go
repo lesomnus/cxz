@@ -235,9 +235,40 @@ func toolDetailsReport(subject *api.Event, events []*api.Event) string {
 		out = append(out, fmt.Sprintf("Tool result · event %d\n%s\n%s", result.Seq, result.Text, indented(result.Payload)))
 	}
 	if len(out) == 0 {
-		return fmt.Sprintf("Tool · event %d\n%s\n%s", subject.Seq, subject.Text, indented(subject.Payload))
+		out = append(out, fmt.Sprintf("Tool · event %d\n%s\n%s", subject.Seq, subject.Text, indented(subject.Payload)))
+		call = subject
+	}
+	for _, e := range []*api.Event{call, result} {
+		if note := unavailableNote(e); note != "" {
+			out = append(out, note)
+		}
 	}
 	return strings.Join(out, "\n\n")
+}
+
+// unavailableNote says what a record held and no longer does, so that what is
+// missing is not read as never having been there.
+func unavailableNote(e *api.Event) string {
+	var out []string
+	for _, m := range e.GetUnavailable() {
+		size := "of unknown size"
+		if m.Bytes > 0 {
+			size = humanCount(float64(m.Bytes)) + "B"
+		}
+		why := map[string]string{
+			"expired":       "was removed by the history storage limit",
+			"not_recorded":  "was not recorded: the history policy has it off",
+			"volatile_lost": "was kept in memory only and did not survive a restart",
+		}[m.State]
+		if why == "" {
+			why = "is not available (" + m.State + ")"
+		}
+		if m.AtMs > 0 {
+			why += time.UnixMilli(m.AtMs).Format(" on 2006-01-02 15:04")
+		}
+		out = append(out, fmt.Sprintf("event %d · %s (%s, %s) %s", e.Seq, m.Field, m.Category, size, why))
+	}
+	return strings.Join(out, "\n")
 }
 
 func indented(payload []byte) string {

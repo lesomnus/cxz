@@ -45,13 +45,20 @@ safely idle, which is why updates wait rather than interrupt. See
 
 ## Durability
 
-Each session has a **journal**: an fsynced, append-only, ordered record of inputs,
-replies, tool activity, approvals and state changes. With the manifests beside it,
-that is what recovery is driven from.
+Each session has a **journal**: an fsynced, ordered record of inputs, replies, tool
+activity, approvals and state changes. It is the session's own SQLite database,
+`conversation.db`, and that session's supervisor is the only writer. With the
+manifests beside it, that is what recovery is driven from. Records are only ever
+added, except where a [storage limit](history.md) removes the oldest. What a restart
+needs of removed turns — settings, command receipts, background work — is in a table
+of its own, by key. The supervisor keeps an outline of the records in memory and
+reads what they hold from the file.
 
-SQLite holds projections built from journals — the runtime registry and event cache
-in `cxz.db`, resources and audit rows in `resources.db`. Projections can be rebuilt
-from journals; resource metadata and audit history cannot. Back up the volumes.
+The rows a transcript is read from are in the same file. They are derived from the
+recorded events and are rebuilt from them when their format changes. Outside it,
+`cxz.db` holds the runtime registry, `conversations.db` the search index and
+`resources.db` the resources and audit rows. The index can be rebuilt from the
+sessions' events; resource metadata and audit history cannot. Back up the volumes.
 
 Audit retains explicit resource-management changes, including session creation,
 manual metadata edits, archiving and restoration. Conversation sends and reads,
@@ -61,12 +68,10 @@ facts remain in their journals or state stores. Audit filtering is independent o
 the resource Watch recorder, so clients still receive state changes. Existing
 audit rows are retained; conversation-history retention does not trim this table.
 
-Journal reads are incremental: the runtime remembers the byte offset and sequence it
-last projected and reads only complete appended records, so loading a long history
-never replays the whole file. The cursor advances only after the database
-transaction commits, and an incomplete trailing record waits for the next read. A
-journal shorter than what the database has already recorded is an error, not a
-silent truncation.
+A page of a conversation is read straight from the session's database, through an
+index over its events, so loading a long history never replays the whole of it and
+works while the project is stopped. An event and the rows derived from it are
+visible to a reader only once committed.
 
 ## Resource API
 

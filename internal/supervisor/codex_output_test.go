@@ -49,12 +49,12 @@ func TestCodexKeepsOutputItsTextDoesNotHold(t *testing.T) {
 		`{"item":null}`,
 		`[]`,
 	} {
-		if got := withoutOutput(json.RawMessage(params), "output"); string(got) != params {
+		if got := recordedItem(json.RawMessage(params), "output"); string(got) != params {
 			t.Errorf("%s became %s", params, got)
 		}
 	}
 	empty := `{"item":{"aggregatedOutput":""}}`
-	if got := withoutOutput(json.RawMessage(empty), ""); string(got) != empty {
+	if got := recordedItem(json.RawMessage(empty), ""); string(got) != empty {
 		t.Errorf("%s became %s", empty, got)
 	}
 }

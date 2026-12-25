@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/core"
@@ -11,11 +12,15 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/tailscale/hujson"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // provisionTail is the last thing the devcontainer CLI said before it gave up.
@@ -321,7 +326,12 @@ type upResult struct {
 func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, configPath string, existing bool) (upResult, error) {
 	var out upResult
 	cmd := exec.CommandContext(ctx, "devcontainer", m.upArgs(p, configFile, configPath, existing)...)
-	cmd.Env = append(os.Environ(), provisionEnv("cxz-"+m.Owner[:12]+"-"+p.storageID())...)
+	// The CLI runs Docker and Compose as children, and killing it alone leaves
+	// them building. Its group is asked first, so that they can clean up.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
+	cmd.WaitDelay = 3 * time.Second
+	cmd.Env = append(os.Environ(), provisionEnv(composeProjectName(m.Owner, p.storageID()))...)
 	var stdout bytes.Buffer
 	path := filepath.Join(m.Root, "projects", p.storageID(), "provision.log")
 	log, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
@@ -331,6 +341,12 @@ func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, co
 	cmd.Stdout = &stdout
 	cmd.Stderr = log
 	err = cmd.Run()
+	if ctx.Err() != nil && cmd.Process != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	if errors.Is(err, exec.ErrWaitDelay) && ctx.Err() == nil {
+		err = nil // It succeeded; something it left running holds its output.
+	}
 	log.Close()
 	if err != nil {
 		return out, fmt.Errorf("devcontainer up failed: %w%s", err, provisionTail(path))
@@ -409,7 +425,14 @@ func preflight(p *Project, t *trust) error {
 	if !filepath.IsAbs(file) {
 		file = filepath.Join(p.Workspace, file)
 	}
-	b, e := os.ReadFile(file)
+	// What comes from the workspace stays in it, or is not quoted. cxz's own
+	// template is elsewhere.
+	own := !within(p.Workspace, filepath.Clean(file))
+	read := func(name string) ([]byte, error) { return readProjectFile(p.Workspace, name) }
+	if own {
+		read = os.ReadFile
+	}
+	b, e := read(file)
 	if e != nil {
 		return e
 	}
@@ -424,6 +447,7 @@ func preflight(p *Project, t *trust) error {
 	if e = t.saw(fmt.Sprintf("configuration %q:", file), cfg); e != nil {
 		return e
 	}
+	t.config, t.file = cfg, file
 	var files []any
 	switch v := cfg["dockerComposeFile"].(type) {
 	case string:
@@ -439,17 +463,27 @@ func preflight(p *Project, t *trust) error {
 		if !filepath.IsAbs(name) {
 			name = filepath.Join(filepath.Dir(file), name)
 		}
-		b, e = os.ReadFile(name)
-		if e != nil {
-			return e
+		b, e = read(name)
+		outside := isOutside(e)
+		if outside {
+			// Asked about below; an error would say what is in it, or whether
+			// it is there.
+			b, e = os.ReadFile(name)
 		}
 		var compose map[string]any
-		if e = yaml.Unmarshal(b, &compose); e != nil {
+		if e == nil {
+			e = yaml.Unmarshal(b, &compose)
+		}
+		if e != nil && outside {
+			return status.Errorf(codes.InvalidArgument, "%s is outside the project's workspace and cannot be read as a Compose file", name)
+		}
+		if e != nil {
 			return e
 		}
 		if e = t.saw(fmt.Sprintf("configuration %q:", name), compose); e != nil {
 			return e
 		}
+		t.compose = append(t.compose, name)
 	}
 	return nil
 }
