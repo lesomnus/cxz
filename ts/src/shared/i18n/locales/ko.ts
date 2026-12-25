@@ -439,6 +439,28 @@ export const messages = {
   "No machine has used its join token yet.":
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",
+  "Access tokens": "액세스 토큰",
+  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
+    "다른 컴퓨터의 cxz가 이 허브를 거쳐 내 노드를 쓸 수 있게 합니다. 토큰으로는 내 모든 노드에서 내가 할 수 있는 일을 할 수 있지만, 터미널과 편집기는 열 수 없습니다.",
+  "New token": "새 토큰",
+  "New access token": "새 액세스 토큰",
+  "No access tokens yet.": "아직 액세스 토큰이 없습니다.",
+  "Last used": "마지막 사용",
+  Expires: "만료",
+  expired: "만료됨",
+  Revoke: "폐기",
+  "Revoke access token": "액세스 토큰 폐기",
+  "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
+    "{name} 토큰을 폐기할까요? 이 토큰을 쓰는 연결은 바로 끊기며, 다시 쓰려면 새 토큰이 필요합니다.",
+  "Give the token a name.": "토큰 이름을 입력하세요.",
+  "Choose from 1 to {most} days.": "1~{most}일 중에서 정하세요.",
+  "Where it is used, such as my laptop": "쓰는 곳. 예: 내 노트북",
+  "Days until it expires": "만료까지 남은 일수",
+  "Copy the token now. It is shown once, here.":
+    "지금 토큰을 복사하세요. 여기서 한 번만 표시됩니다.",
+  "Run this where you use it, and paste the token:":
+    "토큰을 쓸 곳에서 다음 명령을 실행하고 토큰을 붙여 넣으세요.",
+  "It works until:": "만료 시각:",
   "Your skills": "내 스킬",
   "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
     "이 허브에 보관하고 내 모든 노드에 전달합니다. 세션에는 다음 시작부터 적용됩니다.",

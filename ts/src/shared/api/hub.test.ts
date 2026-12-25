@@ -3,11 +3,14 @@ import {
   connectionName,
   HubNodes,
   type HubNode,
+  HubTokens,
   hubUser,
   joinCommands,
   listIsBehind,
+  loginCommand,
   providerSignIn,
   signInMethods,
+  tokenExpired,
 } from "./hub";
 import type { RoutableConnection } from "./routable-connections";
 
@@ -119,6 +122,49 @@ it("asks the hub's origin for nodes and passes on what it says", async () => {
     message: "that name is taken",
   });
   expect(fetch.mock.calls[0]![1]!.body).toBe('{"name":"box"}');
+});
+
+it("makes, lists and revokes access tokens at the hub's origin", async () => {
+  const tokens = new HubTokens(origin);
+  let fetch = answer(Response.json({ tokens: [] }));
+  expect(await tokens.list()).toEqual([]);
+  expect(fetch.mock.calls[0]![0]).toBe(`${origin}/hub/tokens`);
+
+  fetch = answer(Response.json({ id: "1", token: "cxzp_1" }, { status: 201 }));
+  expect((await tokens.create("laptop", 30)).token).toBe("cxzp_1");
+  expect(fetch.mock.calls[0]).toMatchObject([
+    `${origin}/hub/tokens`,
+    { method: "POST", body: '{"name":"laptop","days":30}' },
+  ]);
+
+  fetch = answer(new Response(null, { status: 204 }));
+  await tokens.revoke("some id");
+  expect(fetch.mock.calls[0]).toMatchObject([
+    `${origin}/hub/tokens/some%20id`,
+    { method: "DELETE" },
+  ]);
+
+  answer(new Response("too many access tokens\n", { status: 409 }));
+  await expect(tokens.create("more", 1)).rejects.toMatchObject({
+    status: 409,
+    message: "too many access tokens",
+  });
+});
+
+it("does not put an access token on a command line", () => {
+  expect(loginCommand(origin)).toBe("cxz hub login https://hub.example");
+});
+
+it("knows an access token whose time is over", () => {
+  const token = {
+    id: "1",
+    name: "laptop",
+    date_created: "2026-01-01T00:00:00Z",
+    date_expires: "2026-04-01T00:00:00Z",
+  };
+  const end = Date.parse(token.date_expires);
+  expect(tokenExpired(token, end - 1)).toBe(false);
+  expect(tokenExpired(token, end)).toBe(true);
 });
 
 it("puts flags before the hub, as the command wants them", () => {

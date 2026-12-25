@@ -129,6 +129,47 @@ export class HubNodes {
   }
 }
 
+/** A personal access token, by all that is told of it after it is made. */
+export type AccessToken = {
+  id: string;
+  name: string;
+  date_created: string;
+  date_expires: string;
+  date_last_used?: string;
+};
+export type MadeAccessToken = AccessToken & { token: string };
+
+/** For how long a token may be good, as the hub has it. */
+export const accessTokenDays = { default: 90, most: 365 };
+
+export const tokenExpired = (token: AccessToken, now = Date.now()) =>
+  Date.parse(token.date_expires) <= now;
+
+export class HubTokens {
+  constructor(private readonly origin = "") {}
+
+  async list(signal?: AbortSignal): Promise<AccessToken[]> {
+    const response = await askHub(`${this.origin}/hub/tokens`, { signal });
+    return (await response.json()).tokens;
+  }
+  async create(name: string, days: number): Promise<MadeAccessToken> {
+    const response = await askHub(`${this.origin}/hub/tokens`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, days }),
+    });
+    return response.json();
+  }
+  async revoke(id: string) {
+    await askHub(`${this.origin}/hub/tokens/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  }
+}
+
+/** It asks for the token, which on a command line other programs could read. */
+export const loginCommand = (origin: string) => `cxz hub login ${origin}`;
+
 /** A request to one of the hub's own routes; what it refuses is a HubError. */
 export async function askHub(url: string, init: RequestInit) {
   const response = await fetch(url, { cache: "no-store", ...init });

@@ -426,6 +426,28 @@ export const messages = {
   "No machine has used its join token yet.":
     "No machine has used its join token yet.",
   Open: "Open",
+  "Access tokens": "Access tokens",
+  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
+    "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.",
+  "New token": "New token",
+  "New access token": "New access token",
+  "No access tokens yet.": "No access tokens yet.",
+  "Last used": "Last used",
+  Expires: "Expires",
+  expired: "expired",
+  Revoke: "Revoke",
+  "Revoke access token": "Revoke access token",
+  "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
+    "Revoke {name}? Whatever uses it is cut off now and needs a new token.",
+  "Give the token a name.": "Give the token a name.",
+  "Choose from 1 to {most} days.": "Choose from 1 to {most} days.",
+  "Where it is used, such as my laptop": "Where it is used, such as my laptop",
+  "Days until it expires": "Days until it expires",
+  "Copy the token now. It is shown once, here.":
+    "Copy the token now. It is shown once, here.",
+  "Run this where you use it, and paste the token:":
+    "Run this where you use it, and paste the token:",
+  "It works until:": "It works until:",
   "Your skills": "Your skills",
   "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.":
     "Kept at this hub and brought to every node of yours. Sessions see a skill from their next start.",
