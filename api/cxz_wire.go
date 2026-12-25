@@ -8389,6 +8389,7 @@ type InstallationVersion struct {
 	Pin            string                 `protobuf:"bytes,4,opt,name=pin,proto3" json:"pin,omitempty"`
 	Error          string                 `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
 	ProjectBackend string                 `protobuf:"bytes,6,opt,name=project_backend,json=projectBackend,proto3" json:"project_backend,omitempty"`
+	InstallationId string                 `protobuf:"bytes,7,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -8463,6 +8464,109 @@ func (x *InstallationVersion) GetProjectBackend() string {
 		return x.ProjectBackend
 	}
 	return ""
+}
+
+func (x *InstallationVersion) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+type ModelDefault struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Agent         string                 `protobuf:"bytes,1,opt,name=agent,proto3" json:"agent,omitempty"`
+	Model         string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelDefault) Reset() {
+	*x = ModelDefault{}
+	mi := &file_cxz_proto_msgTypes[123]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelDefault) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelDefault) ProtoMessage() {}
+
+func (x *ModelDefault) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[123]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelDefault.ProtoReflect.Descriptor instead.
+func (*ModelDefault) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *ModelDefault) GetAgent() string {
+	if x != nil {
+		return x.Agent
+	}
+	return ""
+}
+
+func (x *ModelDefault) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+type ModelDefaults struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*ModelDefault        `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelDefaults) Reset() {
+	*x = ModelDefaults{}
+	mi := &file_cxz_proto_msgTypes[124]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelDefaults) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelDefaults) ProtoMessage() {}
+
+func (x *ModelDefaults) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[124]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelDefaults.ProtoReflect.Descriptor instead.
+func (*ModelDefaults) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{124}
+}
+
+func (x *ModelDefaults) GetItems() []*ModelDefault {
+	if x != nil {
+		return x.Items
+	}
+	return nil
 }
 
 var File_cxz_proto protoreflect.FileDescriptor
@@ -9191,14 +9295,20 @@ const file_cxz_proto_rawDesc = "" +
 	"buildCache\x12 \n" +
 	"\vreclaimable\x18\b \x01(\tR\vreclaimable\x12\x1f\n" +
 	"\vusage_error\x18\t \x01(\tR\n" +
-	"usageError\"\xb6\x01\n" +
+	"usageError\"\xdf\x01\n" +
 	"\x13InstallationVersion\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\tR\brevision\x12\x18\n" +
 	"\achannel\x18\x03 \x01(\tR\achannel\x12\x10\n" +
 	"\x03pin\x18\x04 \x01(\tR\x03pin\x12\x14\n" +
 	"\x05error\x18\x05 \x01(\tR\x05error\x12'\n" +
-	"\x0fproject_backend\x18\x06 \x01(\tR\x0eprojectBackend2\x89*\n" +
+	"\x0fproject_backend\x18\x06 \x01(\tR\x0eprojectBackend\x12'\n" +
+	"\x0finstallation_id\x18\a \x01(\tR\x0einstallationId\":\n" +
+	"\fModelDefault\x12\x14\n" +
+	"\x05agent\x18\x01 \x01(\tR\x05agent\x12\x14\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\"@\n" +
+	"\rModelDefaults\x12/\n" +
+	"\x05items\x18\x01 \x03(\v2\x19.cxz.runtime.ModelDefaultR\x05items2\x97+\n" +
 	"\bSessions\x12D\n" +
 	"\fDevcontainer\x12\x1e.cxz.runtime.DevcontainerInput\x1a\x14.cxz.runtime.Receipt\x12D\n" +
 	"\n" +
@@ -9209,7 +9319,9 @@ const file_cxz_proto_rawDesc = "" +
 	"\vPruneEngine\x12\x12.cxz.runtime.Empty\x1a\x18.cxz.runtime.EngineReply\x12<\n" +
 	"\fEngineStatus\x12\x12.cxz.runtime.Empty\x1a\x18.cxz.runtime.EngineReply\x12<\n" +
 	"\rGetEngineInfo\x12\x12.cxz.runtime.Empty\x1a\x17.cxz.runtime.EngineInfo\x12N\n" +
-	"\x16GetInstallationVersion\x12\x12.cxz.runtime.Empty\x1a .cxz.runtime.InstallationVersion\x12D\n" +
+	"\x16GetInstallationVersion\x12\x12.cxz.runtime.Empty\x1a .cxz.runtime.InstallationVersion\x12B\n" +
+	"\x10GetModelDefaults\x12\x12.cxz.runtime.Empty\x1a\x1a.cxz.runtime.ModelDefaults\x12H\n" +
+	"\x0fSetModelDefault\x12\x19.cxz.runtime.ModelDefault\x1a\x1a.cxz.runtime.ModelDefaults\x12D\n" +
 	"\fFileMappings\x12\x1e.cxz.runtime.FileMappingsInput\x1a\x14.cxz.runtime.Receipt\x12:\n" +
 	"\x06Create\x12\x1a.cxz.runtime.CreateRequest\x1a\x14.cxz.runtime.Session\x12B\n" +
 	"\vForkSession\x12\x1d.cxz.runtime.SessionForkInput\x1a\x14.cxz.runtime.Session\x12N\n" +
@@ -9300,7 +9412,7 @@ func file_cxz_proto_rawDescGZIP() []byte {
 	return file_cxz_proto_rawDescData
 }
 
-var file_cxz_proto_msgTypes = make([]protoimpl.MessageInfo, 127)
+var file_cxz_proto_msgTypes = make([]protoimpl.MessageInfo, 129)
 var file_cxz_proto_goTypes = []any{
 	(*Empty)(nil),                      // 0: cxz.runtime.Empty
 	(*CreateRequest)(nil),              // 1: cxz.runtime.CreateRequest
@@ -9425,10 +9537,12 @@ var file_cxz_proto_goTypes = []any{
 	(*EngineReply)(nil),                // 120: cxz.runtime.EngineReply
 	(*EngineInfo)(nil),                 // 121: cxz.runtime.EngineInfo
 	(*InstallationVersion)(nil),        // 122: cxz.runtime.InstallationVersion
-	nil,                                // 123: cxz.runtime.McpServer.EnvEntry
-	nil,                                // 124: cxz.runtime.McpServer.HeadersEntry
-	nil,                                // 125: cxz.runtime.McpSessionStatus.ServersEntry
-	nil,                                // 126: cxz.runtime.SyncMcpServersInput.ServersEntry
+	(*ModelDefault)(nil),               // 123: cxz.runtime.ModelDefault
+	(*ModelDefaults)(nil),              // 124: cxz.runtime.ModelDefaults
+	nil,                                // 125: cxz.runtime.McpServer.EnvEntry
+	nil,                                // 126: cxz.runtime.McpServer.HeadersEntry
+	nil,                                // 127: cxz.runtime.McpSessionStatus.ServersEntry
+	nil,                                // 128: cxz.runtime.SyncMcpServersInput.ServersEntry
 }
 var file_cxz_proto_depIdxs = []int32{
 	17,  // 0: cxz.runtime.Session.pending:type_name -> cxz.runtime.Event
@@ -9470,176 +9584,181 @@ var file_cxz_proto_depIdxs = []int32{
 	94,  // 36: cxz.runtime.SkillPutInput.files:type_name -> cxz.runtime.SkillFile
 	94,  // 37: cxz.runtime.SkillFiles.files:type_name -> cxz.runtime.SkillFile
 	99,  // 38: cxz.runtime.RenderDevcontainerReply.files:type_name -> cxz.runtime.RenderedFile
-	123, // 39: cxz.runtime.McpServer.env:type_name -> cxz.runtime.McpServer.EnvEntry
-	124, // 40: cxz.runtime.McpServer.headers:type_name -> cxz.runtime.McpServer.HeadersEntry
+	125, // 39: cxz.runtime.McpServer.env:type_name -> cxz.runtime.McpServer.EnvEntry
+	126, // 40: cxz.runtime.McpServer.headers:type_name -> cxz.runtime.McpServer.HeadersEntry
 	101, // 41: cxz.runtime.McpEntry.server:type_name -> cxz.runtime.McpServer
 	102, // 42: cxz.runtime.McpServersReply.entries:type_name -> cxz.runtime.McpEntry
 	101, // 43: cxz.runtime.PutMcpServerInput.server:type_name -> cxz.runtime.McpServer
-	125, // 44: cxz.runtime.McpSessionStatus.servers:type_name -> cxz.runtime.McpSessionStatus.ServersEntry
+	127, // 44: cxz.runtime.McpSessionStatus.servers:type_name -> cxz.runtime.McpSessionStatus.ServersEntry
 	111, // 45: cxz.runtime.McpSessionsReply.sessions:type_name -> cxz.runtime.McpSessionStatus
-	126, // 46: cxz.runtime.SyncMcpServersInput.servers:type_name -> cxz.runtime.SyncMcpServersInput.ServersEntry
+	128, // 46: cxz.runtime.SyncMcpServersInput.servers:type_name -> cxz.runtime.SyncMcpServersInput.ServersEntry
 	117, // 47: cxz.runtime.SaveEngineInput.spec:type_name -> cxz.runtime.EngineSpec
 	117, // 48: cxz.runtime.StartEngineInput.spec:type_name -> cxz.runtime.EngineSpec
-	101, // 49: cxz.runtime.SyncMcpServersInput.ServersEntry.value:type_name -> cxz.runtime.McpServer
-	44,  // 50: cxz.runtime.Sessions.Devcontainer:input_type -> cxz.runtime.DevcontainerInput
-	118, // 51: cxz.runtime.Sessions.SaveEngine:input_type -> cxz.runtime.SaveEngineInput
-	119, // 52: cxz.runtime.Sessions.StartEngine:input_type -> cxz.runtime.StartEngineInput
-	0,   // 53: cxz.runtime.Sessions.StopEngine:input_type -> cxz.runtime.Empty
-	0,   // 54: cxz.runtime.Sessions.PruneEngine:input_type -> cxz.runtime.Empty
-	0,   // 55: cxz.runtime.Sessions.EngineStatus:input_type -> cxz.runtime.Empty
-	0,   // 56: cxz.runtime.Sessions.GetEngineInfo:input_type -> cxz.runtime.Empty
-	0,   // 57: cxz.runtime.Sessions.GetInstallationVersion:input_type -> cxz.runtime.Empty
-	37,  // 58: cxz.runtime.Sessions.FileMappings:input_type -> cxz.runtime.FileMappingsInput
-	1,   // 59: cxz.runtime.Sessions.Create:input_type -> cxz.runtime.CreateRequest
-	2,   // 60: cxz.runtime.Sessions.ForkSession:input_type -> cxz.runtime.SessionForkInput
-	3,   // 61: cxz.runtime.Sessions.SwitchSessionAccount:input_type -> cxz.runtime.SessionAccountInput
-	0,   // 62: cxz.runtime.Sessions.List:input_type -> cxz.runtime.Empty
-	4,   // 63: cxz.runtime.Sessions.Get:input_type -> cxz.runtime.SessionRef
-	40,  // 64: cxz.runtime.Sessions.CopyMemory:input_type -> cxz.runtime.CopyMemoryRequest
-	38,  // 65: cxz.runtime.Sessions.Memory:input_type -> cxz.runtime.MemoryRequest
-	34,  // 66: cxz.runtime.Sessions.Logs:input_type -> cxz.runtime.LogsRequest
-	4,   // 67: cxz.runtime.Sessions.SessionStorage:input_type -> cxz.runtime.SessionRef
-	33,  // 68: cxz.runtime.Sessions.Permission:input_type -> cxz.runtime.PermissionInput
-	7,   // 69: cxz.runtime.Sessions.Send:input_type -> cxz.runtime.Input
-	8,   // 70: cxz.runtime.Sessions.Attach:input_type -> cxz.runtime.AttachmentInput
-	10,  // 71: cxz.runtime.Sessions.Activity:input_type -> cxz.runtime.ActivityInput
-	11,  // 72: cxz.runtime.Sessions.UpdateAgent:input_type -> cxz.runtime.AgentUpdateInput
-	13,  // 73: cxz.runtime.Sessions.Reply:input_type -> cxz.runtime.Answer
-	14,  // 74: cxz.runtime.Sessions.Interrupt:input_type -> cxz.runtime.Control
-	14,  // 75: cxz.runtime.Sessions.Resume:input_type -> cxz.runtime.Control
-	14,  // 76: cxz.runtime.Sessions.Stop:input_type -> cxz.runtime.Control
-	16,  // 77: cxz.runtime.Sessions.Watch:input_type -> cxz.runtime.WatchRequest
-	16,  // 78: cxz.runtime.Sessions.History:input_type -> cxz.runtime.WatchRequest
-	22,  // 79: cxz.runtime.Sessions.Transcript:input_type -> cxz.runtime.TranscriptRequest
-	24,  // 80: cxz.runtime.Sessions.Rows:input_type -> cxz.runtime.RowsRequest
-	26,  // 81: cxz.runtime.Sessions.EventDetails:input_type -> cxz.runtime.EventDetailsRequest
-	4,   // 82: cxz.runtime.Sessions.Background:input_type -> cxz.runtime.SessionRef
-	42,  // 83: cxz.runtime.Sessions.Models:input_type -> cxz.runtime.ModelsRequest
-	45,  // 84: cxz.runtime.Sessions.Search:input_type -> cxz.runtime.SearchRequest
-	0,   // 85: cxz.runtime.Sessions.Projects:input_type -> cxz.runtime.Empty
-	30,  // 86: cxz.runtime.Sessions.StartContainer:input_type -> cxz.runtime.ProjectRequest
-	29,  // 87: cxz.runtime.Sessions.BuildProject:input_type -> cxz.runtime.BuildProjectInput
-	30,  // 88: cxz.runtime.Sessions.StopContainer:input_type -> cxz.runtime.ProjectRequest
-	30,  // 89: cxz.runtime.Sessions.RemoveContainer:input_type -> cxz.runtime.ProjectRequest
-	58,  // 90: cxz.runtime.Sessions.AuxRun:input_type -> cxz.runtime.AuxRunInput
-	59,  // 91: cxz.runtime.Sessions.AuxCancel:input_type -> cxz.runtime.AuxCancelInput
-	61,  // 92: cxz.runtime.Sessions.AuxStatus:input_type -> cxz.runtime.AuxStatusInput
-	61,  // 93: cxz.runtime.Sessions.AuxEvents:input_type -> cxz.runtime.AuxStatusInput
-	63,  // 94: cxz.runtime.Sessions.AuxPrefer:input_type -> cxz.runtime.AuxPreferInput
-	60,  // 95: cxz.runtime.Sessions.AuxForget:input_type -> cxz.runtime.AuxForgetInput
-	0,   // 96: cxz.runtime.Sessions.AuxConfig:input_type -> cxz.runtime.Empty
-	65,  // 97: cxz.runtime.Sessions.AuxSetConfig:input_type -> cxz.runtime.AuxSetConfigInput
-	66,  // 98: cxz.runtime.Sessions.AuxModels:input_type -> cxz.runtime.AuxModelsInput
-	68,  // 99: cxz.runtime.Sessions.AuxLoginInfo:input_type -> cxz.runtime.AuxLoginInfoInput
-	73,  // 100: cxz.runtime.Sessions.EraseSession:input_type -> cxz.runtime.SessionEraseInput
-	0,   // 101: cxz.runtime.Sessions.GetHistoryPolicy:input_type -> cxz.runtime.Empty
-	76,  // 102: cxz.runtime.Sessions.SetHistoryPolicy:input_type -> cxz.runtime.HistoryPolicy
-	4,   // 103: cxz.runtime.Sessions.GetHistoryFloor:input_type -> cxz.runtime.SessionRef
-	70,  // 104: cxz.runtime.Sessions.PutSecretFile:input_type -> cxz.runtime.PutSecretFileInput
-	71,  // 105: cxz.runtime.Sessions.DeleteSecretFile:input_type -> cxz.runtime.DeleteSecretFileInput
-	0,   // 106: cxz.runtime.Sessions.ListSkills:input_type -> cxz.runtime.Empty
-	95,  // 107: cxz.runtime.Sessions.PutSkill:input_type -> cxz.runtime.SkillPutInput
-	88,  // 108: cxz.runtime.Sessions.SetSkillEnabled:input_type -> cxz.runtime.SkillEnabledInput
-	89,  // 109: cxz.runtime.Sessions.EraseSkill:input_type -> cxz.runtime.SkillNameInput
-	96,  // 110: cxz.runtime.Sessions.GetSkill:input_type -> cxz.runtime.SkillGetInput
-	90,  // 111: cxz.runtime.Sessions.SetSkillActivation:input_type -> cxz.runtime.SkillActivationInput
-	91,  // 112: cxz.runtime.Sessions.PatchSkillActivation:input_type -> cxz.runtime.SkillActivationPatchInput
-	92,  // 113: cxz.runtime.Sessions.EraseSkillActivation:input_type -> cxz.runtime.SkillActivationEraseInput
-	81,  // 114: cxz.runtime.Sessions.ResolveSkills:input_type -> cxz.runtime.SkillsInput
-	93,  // 115: cxz.runtime.Sessions.SyncSkills:input_type -> cxz.runtime.SyncSkillsInput
-	98,  // 116: cxz.runtime.Sessions.RenderDevcontainer:input_type -> cxz.runtime.RenderDevcontainerInput
-	104, // 117: cxz.runtime.Sessions.GetMcpServers:input_type -> cxz.runtime.McpServersInput
-	105, // 118: cxz.runtime.Sessions.PutMcpServer:input_type -> cxz.runtime.PutMcpServerInput
-	106, // 119: cxz.runtime.Sessions.RemoveMcpServer:input_type -> cxz.runtime.McpServerInput
-	107, // 120: cxz.runtime.Sessions.SetMcpServerDefault:input_type -> cxz.runtime.McpServerDefaultInput
-	108, // 121: cxz.runtime.Sessions.SetProjectMcpServer:input_type -> cxz.runtime.ProjectMcpServerInput
-	109, // 122: cxz.runtime.Sessions.ClearProjectMcpServer:input_type -> cxz.runtime.ClearProjectMcpServerInput
-	110, // 123: cxz.runtime.Sessions.McpSessions:input_type -> cxz.runtime.McpSessionsInput
-	113, // 124: cxz.runtime.Sessions.SyncMcpServers:input_type -> cxz.runtime.SyncMcpServersInput
-	114, // 125: cxz.runtime.Sessions.McpLogs:input_type -> cxz.runtime.McpLogsInput
-	116, // 126: cxz.runtime.Sessions.RestartMcp:input_type -> cxz.runtime.RestartMcpInput
-	15,  // 127: cxz.runtime.Sessions.Devcontainer:output_type -> cxz.runtime.Receipt
-	120, // 128: cxz.runtime.Sessions.SaveEngine:output_type -> cxz.runtime.EngineReply
-	120, // 129: cxz.runtime.Sessions.StartEngine:output_type -> cxz.runtime.EngineReply
-	120, // 130: cxz.runtime.Sessions.StopEngine:output_type -> cxz.runtime.EngineReply
-	120, // 131: cxz.runtime.Sessions.PruneEngine:output_type -> cxz.runtime.EngineReply
-	120, // 132: cxz.runtime.Sessions.EngineStatus:output_type -> cxz.runtime.EngineReply
-	121, // 133: cxz.runtime.Sessions.GetEngineInfo:output_type -> cxz.runtime.EngineInfo
-	122, // 134: cxz.runtime.Sessions.GetInstallationVersion:output_type -> cxz.runtime.InstallationVersion
-	15,  // 135: cxz.runtime.Sessions.FileMappings:output_type -> cxz.runtime.Receipt
-	5,   // 136: cxz.runtime.Sessions.Create:output_type -> cxz.runtime.Session
-	5,   // 137: cxz.runtime.Sessions.ForkSession:output_type -> cxz.runtime.Session
-	5,   // 138: cxz.runtime.Sessions.SwitchSessionAccount:output_type -> cxz.runtime.Session
-	6,   // 139: cxz.runtime.Sessions.List:output_type -> cxz.runtime.SessionList
-	5,   // 140: cxz.runtime.Sessions.Get:output_type -> cxz.runtime.Session
-	15,  // 141: cxz.runtime.Sessions.CopyMemory:output_type -> cxz.runtime.Receipt
-	39,  // 142: cxz.runtime.Sessions.Memory:output_type -> cxz.runtime.MemoryReply
-	35,  // 143: cxz.runtime.Sessions.Logs:output_type -> cxz.runtime.LogsReply
-	36,  // 144: cxz.runtime.Sessions.SessionStorage:output_type -> cxz.runtime.StorageUsage
-	15,  // 145: cxz.runtime.Sessions.Permission:output_type -> cxz.runtime.Receipt
-	15,  // 146: cxz.runtime.Sessions.Send:output_type -> cxz.runtime.Receipt
-	9,   // 147: cxz.runtime.Sessions.Attach:output_type -> cxz.runtime.Attachment
-	15,  // 148: cxz.runtime.Sessions.Activity:output_type -> cxz.runtime.Receipt
-	12,  // 149: cxz.runtime.Sessions.UpdateAgent:output_type -> cxz.runtime.AgentUpdateStatus
-	15,  // 150: cxz.runtime.Sessions.Reply:output_type -> cxz.runtime.Receipt
-	15,  // 151: cxz.runtime.Sessions.Interrupt:output_type -> cxz.runtime.Receipt
-	5,   // 152: cxz.runtime.Sessions.Resume:output_type -> cxz.runtime.Session
-	15,  // 153: cxz.runtime.Sessions.Stop:output_type -> cxz.runtime.Receipt
-	17,  // 154: cxz.runtime.Sessions.Watch:output_type -> cxz.runtime.Event
-	28,  // 155: cxz.runtime.Sessions.History:output_type -> cxz.runtime.EventBatch
-	23,  // 156: cxz.runtime.Sessions.Transcript:output_type -> cxz.runtime.TranscriptReply
-	25,  // 157: cxz.runtime.Sessions.Rows:output_type -> cxz.runtime.Row
-	28,  // 158: cxz.runtime.Sessions.EventDetails:output_type -> cxz.runtime.EventBatch
-	41,  // 159: cxz.runtime.Sessions.Background:output_type -> cxz.runtime.BackgroundReply
-	43,  // 160: cxz.runtime.Sessions.Models:output_type -> cxz.runtime.ModelsReply
-	50,  // 161: cxz.runtime.Sessions.Search:output_type -> cxz.runtime.SearchReply
-	32,  // 162: cxz.runtime.Sessions.Projects:output_type -> cxz.runtime.ProjectList
-	15,  // 163: cxz.runtime.Sessions.StartContainer:output_type -> cxz.runtime.Receipt
-	15,  // 164: cxz.runtime.Sessions.BuildProject:output_type -> cxz.runtime.Receipt
-	15,  // 165: cxz.runtime.Sessions.StopContainer:output_type -> cxz.runtime.Receipt
-	15,  // 166: cxz.runtime.Sessions.RemoveContainer:output_type -> cxz.runtime.Receipt
-	62,  // 167: cxz.runtime.Sessions.AuxRun:output_type -> cxz.runtime.AuxState
-	62,  // 168: cxz.runtime.Sessions.AuxCancel:output_type -> cxz.runtime.AuxState
-	62,  // 169: cxz.runtime.Sessions.AuxStatus:output_type -> cxz.runtime.AuxState
-	62,  // 170: cxz.runtime.Sessions.AuxEvents:output_type -> cxz.runtime.AuxState
-	62,  // 171: cxz.runtime.Sessions.AuxPrefer:output_type -> cxz.runtime.AuxState
-	15,  // 172: cxz.runtime.Sessions.AuxForget:output_type -> cxz.runtime.Receipt
-	64,  // 173: cxz.runtime.Sessions.AuxConfig:output_type -> cxz.runtime.AuxConfigReply
-	64,  // 174: cxz.runtime.Sessions.AuxSetConfig:output_type -> cxz.runtime.AuxConfigReply
-	67,  // 175: cxz.runtime.Sessions.AuxModels:output_type -> cxz.runtime.AuxModelsReply
-	69,  // 176: cxz.runtime.Sessions.AuxLoginInfo:output_type -> cxz.runtime.AuxLoginInfoReply
-	75,  // 177: cxz.runtime.Sessions.EraseSession:output_type -> cxz.runtime.SessionEraseReply
-	76,  // 178: cxz.runtime.Sessions.GetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
-	76,  // 179: cxz.runtime.Sessions.SetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
-	80,  // 180: cxz.runtime.Sessions.GetHistoryFloor:output_type -> cxz.runtime.HistoryFloorReply
-	72,  // 181: cxz.runtime.Sessions.PutSecretFile:output_type -> cxz.runtime.SecretFileReply
-	72,  // 182: cxz.runtime.Sessions.DeleteSecretFile:output_type -> cxz.runtime.SecretFileReply
-	86,  // 183: cxz.runtime.Sessions.ListSkills:output_type -> cxz.runtime.SkillRecords
-	87,  // 184: cxz.runtime.Sessions.PutSkill:output_type -> cxz.runtime.SkillPutReply
-	84,  // 185: cxz.runtime.Sessions.SetSkillEnabled:output_type -> cxz.runtime.SkillRecord
-	84,  // 186: cxz.runtime.Sessions.EraseSkill:output_type -> cxz.runtime.SkillRecord
-	97,  // 187: cxz.runtime.Sessions.GetSkill:output_type -> cxz.runtime.SkillFiles
-	85,  // 188: cxz.runtime.Sessions.SetSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
-	85,  // 189: cxz.runtime.Sessions.PatchSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
-	85,  // 190: cxz.runtime.Sessions.EraseSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
-	83,  // 191: cxz.runtime.Sessions.ResolveSkills:output_type -> cxz.runtime.SkillsReply
-	15,  // 192: cxz.runtime.Sessions.SyncSkills:output_type -> cxz.runtime.Receipt
-	100, // 193: cxz.runtime.Sessions.RenderDevcontainer:output_type -> cxz.runtime.RenderDevcontainerReply
-	103, // 194: cxz.runtime.Sessions.GetMcpServers:output_type -> cxz.runtime.McpServersReply
-	103, // 195: cxz.runtime.Sessions.PutMcpServer:output_type -> cxz.runtime.McpServersReply
-	103, // 196: cxz.runtime.Sessions.RemoveMcpServer:output_type -> cxz.runtime.McpServersReply
-	103, // 197: cxz.runtime.Sessions.SetMcpServerDefault:output_type -> cxz.runtime.McpServersReply
-	103, // 198: cxz.runtime.Sessions.SetProjectMcpServer:output_type -> cxz.runtime.McpServersReply
-	103, // 199: cxz.runtime.Sessions.ClearProjectMcpServer:output_type -> cxz.runtime.McpServersReply
-	112, // 200: cxz.runtime.Sessions.McpSessions:output_type -> cxz.runtime.McpSessionsReply
-	15,  // 201: cxz.runtime.Sessions.SyncMcpServers:output_type -> cxz.runtime.Receipt
-	115, // 202: cxz.runtime.Sessions.McpLogs:output_type -> cxz.runtime.McpLogsReply
-	15,  // 203: cxz.runtime.Sessions.RestartMcp:output_type -> cxz.runtime.Receipt
-	127, // [127:204] is the sub-list for method output_type
-	50,  // [50:127] is the sub-list for method input_type
-	50,  // [50:50] is the sub-list for extension type_name
-	50,  // [50:50] is the sub-list for extension extendee
-	0,   // [0:50] is the sub-list for field type_name
+	123, // 49: cxz.runtime.ModelDefaults.items:type_name -> cxz.runtime.ModelDefault
+	101, // 50: cxz.runtime.SyncMcpServersInput.ServersEntry.value:type_name -> cxz.runtime.McpServer
+	44,  // 51: cxz.runtime.Sessions.Devcontainer:input_type -> cxz.runtime.DevcontainerInput
+	118, // 52: cxz.runtime.Sessions.SaveEngine:input_type -> cxz.runtime.SaveEngineInput
+	119, // 53: cxz.runtime.Sessions.StartEngine:input_type -> cxz.runtime.StartEngineInput
+	0,   // 54: cxz.runtime.Sessions.StopEngine:input_type -> cxz.runtime.Empty
+	0,   // 55: cxz.runtime.Sessions.PruneEngine:input_type -> cxz.runtime.Empty
+	0,   // 56: cxz.runtime.Sessions.EngineStatus:input_type -> cxz.runtime.Empty
+	0,   // 57: cxz.runtime.Sessions.GetEngineInfo:input_type -> cxz.runtime.Empty
+	0,   // 58: cxz.runtime.Sessions.GetInstallationVersion:input_type -> cxz.runtime.Empty
+	0,   // 59: cxz.runtime.Sessions.GetModelDefaults:input_type -> cxz.runtime.Empty
+	123, // 60: cxz.runtime.Sessions.SetModelDefault:input_type -> cxz.runtime.ModelDefault
+	37,  // 61: cxz.runtime.Sessions.FileMappings:input_type -> cxz.runtime.FileMappingsInput
+	1,   // 62: cxz.runtime.Sessions.Create:input_type -> cxz.runtime.CreateRequest
+	2,   // 63: cxz.runtime.Sessions.ForkSession:input_type -> cxz.runtime.SessionForkInput
+	3,   // 64: cxz.runtime.Sessions.SwitchSessionAccount:input_type -> cxz.runtime.SessionAccountInput
+	0,   // 65: cxz.runtime.Sessions.List:input_type -> cxz.runtime.Empty
+	4,   // 66: cxz.runtime.Sessions.Get:input_type -> cxz.runtime.SessionRef
+	40,  // 67: cxz.runtime.Sessions.CopyMemory:input_type -> cxz.runtime.CopyMemoryRequest
+	38,  // 68: cxz.runtime.Sessions.Memory:input_type -> cxz.runtime.MemoryRequest
+	34,  // 69: cxz.runtime.Sessions.Logs:input_type -> cxz.runtime.LogsRequest
+	4,   // 70: cxz.runtime.Sessions.SessionStorage:input_type -> cxz.runtime.SessionRef
+	33,  // 71: cxz.runtime.Sessions.Permission:input_type -> cxz.runtime.PermissionInput
+	7,   // 72: cxz.runtime.Sessions.Send:input_type -> cxz.runtime.Input
+	8,   // 73: cxz.runtime.Sessions.Attach:input_type -> cxz.runtime.AttachmentInput
+	10,  // 74: cxz.runtime.Sessions.Activity:input_type -> cxz.runtime.ActivityInput
+	11,  // 75: cxz.runtime.Sessions.UpdateAgent:input_type -> cxz.runtime.AgentUpdateInput
+	13,  // 76: cxz.runtime.Sessions.Reply:input_type -> cxz.runtime.Answer
+	14,  // 77: cxz.runtime.Sessions.Interrupt:input_type -> cxz.runtime.Control
+	14,  // 78: cxz.runtime.Sessions.Resume:input_type -> cxz.runtime.Control
+	14,  // 79: cxz.runtime.Sessions.Stop:input_type -> cxz.runtime.Control
+	16,  // 80: cxz.runtime.Sessions.Watch:input_type -> cxz.runtime.WatchRequest
+	16,  // 81: cxz.runtime.Sessions.History:input_type -> cxz.runtime.WatchRequest
+	22,  // 82: cxz.runtime.Sessions.Transcript:input_type -> cxz.runtime.TranscriptRequest
+	24,  // 83: cxz.runtime.Sessions.Rows:input_type -> cxz.runtime.RowsRequest
+	26,  // 84: cxz.runtime.Sessions.EventDetails:input_type -> cxz.runtime.EventDetailsRequest
+	4,   // 85: cxz.runtime.Sessions.Background:input_type -> cxz.runtime.SessionRef
+	42,  // 86: cxz.runtime.Sessions.Models:input_type -> cxz.runtime.ModelsRequest
+	45,  // 87: cxz.runtime.Sessions.Search:input_type -> cxz.runtime.SearchRequest
+	0,   // 88: cxz.runtime.Sessions.Projects:input_type -> cxz.runtime.Empty
+	30,  // 89: cxz.runtime.Sessions.StartContainer:input_type -> cxz.runtime.ProjectRequest
+	29,  // 90: cxz.runtime.Sessions.BuildProject:input_type -> cxz.runtime.BuildProjectInput
+	30,  // 91: cxz.runtime.Sessions.StopContainer:input_type -> cxz.runtime.ProjectRequest
+	30,  // 92: cxz.runtime.Sessions.RemoveContainer:input_type -> cxz.runtime.ProjectRequest
+	58,  // 93: cxz.runtime.Sessions.AuxRun:input_type -> cxz.runtime.AuxRunInput
+	59,  // 94: cxz.runtime.Sessions.AuxCancel:input_type -> cxz.runtime.AuxCancelInput
+	61,  // 95: cxz.runtime.Sessions.AuxStatus:input_type -> cxz.runtime.AuxStatusInput
+	61,  // 96: cxz.runtime.Sessions.AuxEvents:input_type -> cxz.runtime.AuxStatusInput
+	63,  // 97: cxz.runtime.Sessions.AuxPrefer:input_type -> cxz.runtime.AuxPreferInput
+	60,  // 98: cxz.runtime.Sessions.AuxForget:input_type -> cxz.runtime.AuxForgetInput
+	0,   // 99: cxz.runtime.Sessions.AuxConfig:input_type -> cxz.runtime.Empty
+	65,  // 100: cxz.runtime.Sessions.AuxSetConfig:input_type -> cxz.runtime.AuxSetConfigInput
+	66,  // 101: cxz.runtime.Sessions.AuxModels:input_type -> cxz.runtime.AuxModelsInput
+	68,  // 102: cxz.runtime.Sessions.AuxLoginInfo:input_type -> cxz.runtime.AuxLoginInfoInput
+	73,  // 103: cxz.runtime.Sessions.EraseSession:input_type -> cxz.runtime.SessionEraseInput
+	0,   // 104: cxz.runtime.Sessions.GetHistoryPolicy:input_type -> cxz.runtime.Empty
+	76,  // 105: cxz.runtime.Sessions.SetHistoryPolicy:input_type -> cxz.runtime.HistoryPolicy
+	4,   // 106: cxz.runtime.Sessions.GetHistoryFloor:input_type -> cxz.runtime.SessionRef
+	70,  // 107: cxz.runtime.Sessions.PutSecretFile:input_type -> cxz.runtime.PutSecretFileInput
+	71,  // 108: cxz.runtime.Sessions.DeleteSecretFile:input_type -> cxz.runtime.DeleteSecretFileInput
+	0,   // 109: cxz.runtime.Sessions.ListSkills:input_type -> cxz.runtime.Empty
+	95,  // 110: cxz.runtime.Sessions.PutSkill:input_type -> cxz.runtime.SkillPutInput
+	88,  // 111: cxz.runtime.Sessions.SetSkillEnabled:input_type -> cxz.runtime.SkillEnabledInput
+	89,  // 112: cxz.runtime.Sessions.EraseSkill:input_type -> cxz.runtime.SkillNameInput
+	96,  // 113: cxz.runtime.Sessions.GetSkill:input_type -> cxz.runtime.SkillGetInput
+	90,  // 114: cxz.runtime.Sessions.SetSkillActivation:input_type -> cxz.runtime.SkillActivationInput
+	91,  // 115: cxz.runtime.Sessions.PatchSkillActivation:input_type -> cxz.runtime.SkillActivationPatchInput
+	92,  // 116: cxz.runtime.Sessions.EraseSkillActivation:input_type -> cxz.runtime.SkillActivationEraseInput
+	81,  // 117: cxz.runtime.Sessions.ResolveSkills:input_type -> cxz.runtime.SkillsInput
+	93,  // 118: cxz.runtime.Sessions.SyncSkills:input_type -> cxz.runtime.SyncSkillsInput
+	98,  // 119: cxz.runtime.Sessions.RenderDevcontainer:input_type -> cxz.runtime.RenderDevcontainerInput
+	104, // 120: cxz.runtime.Sessions.GetMcpServers:input_type -> cxz.runtime.McpServersInput
+	105, // 121: cxz.runtime.Sessions.PutMcpServer:input_type -> cxz.runtime.PutMcpServerInput
+	106, // 122: cxz.runtime.Sessions.RemoveMcpServer:input_type -> cxz.runtime.McpServerInput
+	107, // 123: cxz.runtime.Sessions.SetMcpServerDefault:input_type -> cxz.runtime.McpServerDefaultInput
+	108, // 124: cxz.runtime.Sessions.SetProjectMcpServer:input_type -> cxz.runtime.ProjectMcpServerInput
+	109, // 125: cxz.runtime.Sessions.ClearProjectMcpServer:input_type -> cxz.runtime.ClearProjectMcpServerInput
+	110, // 126: cxz.runtime.Sessions.McpSessions:input_type -> cxz.runtime.McpSessionsInput
+	113, // 127: cxz.runtime.Sessions.SyncMcpServers:input_type -> cxz.runtime.SyncMcpServersInput
+	114, // 128: cxz.runtime.Sessions.McpLogs:input_type -> cxz.runtime.McpLogsInput
+	116, // 129: cxz.runtime.Sessions.RestartMcp:input_type -> cxz.runtime.RestartMcpInput
+	15,  // 130: cxz.runtime.Sessions.Devcontainer:output_type -> cxz.runtime.Receipt
+	120, // 131: cxz.runtime.Sessions.SaveEngine:output_type -> cxz.runtime.EngineReply
+	120, // 132: cxz.runtime.Sessions.StartEngine:output_type -> cxz.runtime.EngineReply
+	120, // 133: cxz.runtime.Sessions.StopEngine:output_type -> cxz.runtime.EngineReply
+	120, // 134: cxz.runtime.Sessions.PruneEngine:output_type -> cxz.runtime.EngineReply
+	120, // 135: cxz.runtime.Sessions.EngineStatus:output_type -> cxz.runtime.EngineReply
+	121, // 136: cxz.runtime.Sessions.GetEngineInfo:output_type -> cxz.runtime.EngineInfo
+	122, // 137: cxz.runtime.Sessions.GetInstallationVersion:output_type -> cxz.runtime.InstallationVersion
+	124, // 138: cxz.runtime.Sessions.GetModelDefaults:output_type -> cxz.runtime.ModelDefaults
+	124, // 139: cxz.runtime.Sessions.SetModelDefault:output_type -> cxz.runtime.ModelDefaults
+	15,  // 140: cxz.runtime.Sessions.FileMappings:output_type -> cxz.runtime.Receipt
+	5,   // 141: cxz.runtime.Sessions.Create:output_type -> cxz.runtime.Session
+	5,   // 142: cxz.runtime.Sessions.ForkSession:output_type -> cxz.runtime.Session
+	5,   // 143: cxz.runtime.Sessions.SwitchSessionAccount:output_type -> cxz.runtime.Session
+	6,   // 144: cxz.runtime.Sessions.List:output_type -> cxz.runtime.SessionList
+	5,   // 145: cxz.runtime.Sessions.Get:output_type -> cxz.runtime.Session
+	15,  // 146: cxz.runtime.Sessions.CopyMemory:output_type -> cxz.runtime.Receipt
+	39,  // 147: cxz.runtime.Sessions.Memory:output_type -> cxz.runtime.MemoryReply
+	35,  // 148: cxz.runtime.Sessions.Logs:output_type -> cxz.runtime.LogsReply
+	36,  // 149: cxz.runtime.Sessions.SessionStorage:output_type -> cxz.runtime.StorageUsage
+	15,  // 150: cxz.runtime.Sessions.Permission:output_type -> cxz.runtime.Receipt
+	15,  // 151: cxz.runtime.Sessions.Send:output_type -> cxz.runtime.Receipt
+	9,   // 152: cxz.runtime.Sessions.Attach:output_type -> cxz.runtime.Attachment
+	15,  // 153: cxz.runtime.Sessions.Activity:output_type -> cxz.runtime.Receipt
+	12,  // 154: cxz.runtime.Sessions.UpdateAgent:output_type -> cxz.runtime.AgentUpdateStatus
+	15,  // 155: cxz.runtime.Sessions.Reply:output_type -> cxz.runtime.Receipt
+	15,  // 156: cxz.runtime.Sessions.Interrupt:output_type -> cxz.runtime.Receipt
+	5,   // 157: cxz.runtime.Sessions.Resume:output_type -> cxz.runtime.Session
+	15,  // 158: cxz.runtime.Sessions.Stop:output_type -> cxz.runtime.Receipt
+	17,  // 159: cxz.runtime.Sessions.Watch:output_type -> cxz.runtime.Event
+	28,  // 160: cxz.runtime.Sessions.History:output_type -> cxz.runtime.EventBatch
+	23,  // 161: cxz.runtime.Sessions.Transcript:output_type -> cxz.runtime.TranscriptReply
+	25,  // 162: cxz.runtime.Sessions.Rows:output_type -> cxz.runtime.Row
+	28,  // 163: cxz.runtime.Sessions.EventDetails:output_type -> cxz.runtime.EventBatch
+	41,  // 164: cxz.runtime.Sessions.Background:output_type -> cxz.runtime.BackgroundReply
+	43,  // 165: cxz.runtime.Sessions.Models:output_type -> cxz.runtime.ModelsReply
+	50,  // 166: cxz.runtime.Sessions.Search:output_type -> cxz.runtime.SearchReply
+	32,  // 167: cxz.runtime.Sessions.Projects:output_type -> cxz.runtime.ProjectList
+	15,  // 168: cxz.runtime.Sessions.StartContainer:output_type -> cxz.runtime.Receipt
+	15,  // 169: cxz.runtime.Sessions.BuildProject:output_type -> cxz.runtime.Receipt
+	15,  // 170: cxz.runtime.Sessions.StopContainer:output_type -> cxz.runtime.Receipt
+	15,  // 171: cxz.runtime.Sessions.RemoveContainer:output_type -> cxz.runtime.Receipt
+	62,  // 172: cxz.runtime.Sessions.AuxRun:output_type -> cxz.runtime.AuxState
+	62,  // 173: cxz.runtime.Sessions.AuxCancel:output_type -> cxz.runtime.AuxState
+	62,  // 174: cxz.runtime.Sessions.AuxStatus:output_type -> cxz.runtime.AuxState
+	62,  // 175: cxz.runtime.Sessions.AuxEvents:output_type -> cxz.runtime.AuxState
+	62,  // 176: cxz.runtime.Sessions.AuxPrefer:output_type -> cxz.runtime.AuxState
+	15,  // 177: cxz.runtime.Sessions.AuxForget:output_type -> cxz.runtime.Receipt
+	64,  // 178: cxz.runtime.Sessions.AuxConfig:output_type -> cxz.runtime.AuxConfigReply
+	64,  // 179: cxz.runtime.Sessions.AuxSetConfig:output_type -> cxz.runtime.AuxConfigReply
+	67,  // 180: cxz.runtime.Sessions.AuxModels:output_type -> cxz.runtime.AuxModelsReply
+	69,  // 181: cxz.runtime.Sessions.AuxLoginInfo:output_type -> cxz.runtime.AuxLoginInfoReply
+	75,  // 182: cxz.runtime.Sessions.EraseSession:output_type -> cxz.runtime.SessionEraseReply
+	76,  // 183: cxz.runtime.Sessions.GetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
+	76,  // 184: cxz.runtime.Sessions.SetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
+	80,  // 185: cxz.runtime.Sessions.GetHistoryFloor:output_type -> cxz.runtime.HistoryFloorReply
+	72,  // 186: cxz.runtime.Sessions.PutSecretFile:output_type -> cxz.runtime.SecretFileReply
+	72,  // 187: cxz.runtime.Sessions.DeleteSecretFile:output_type -> cxz.runtime.SecretFileReply
+	86,  // 188: cxz.runtime.Sessions.ListSkills:output_type -> cxz.runtime.SkillRecords
+	87,  // 189: cxz.runtime.Sessions.PutSkill:output_type -> cxz.runtime.SkillPutReply
+	84,  // 190: cxz.runtime.Sessions.SetSkillEnabled:output_type -> cxz.runtime.SkillRecord
+	84,  // 191: cxz.runtime.Sessions.EraseSkill:output_type -> cxz.runtime.SkillRecord
+	97,  // 192: cxz.runtime.Sessions.GetSkill:output_type -> cxz.runtime.SkillFiles
+	85,  // 193: cxz.runtime.Sessions.SetSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
+	85,  // 194: cxz.runtime.Sessions.PatchSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
+	85,  // 195: cxz.runtime.Sessions.EraseSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
+	83,  // 196: cxz.runtime.Sessions.ResolveSkills:output_type -> cxz.runtime.SkillsReply
+	15,  // 197: cxz.runtime.Sessions.SyncSkills:output_type -> cxz.runtime.Receipt
+	100, // 198: cxz.runtime.Sessions.RenderDevcontainer:output_type -> cxz.runtime.RenderDevcontainerReply
+	103, // 199: cxz.runtime.Sessions.GetMcpServers:output_type -> cxz.runtime.McpServersReply
+	103, // 200: cxz.runtime.Sessions.PutMcpServer:output_type -> cxz.runtime.McpServersReply
+	103, // 201: cxz.runtime.Sessions.RemoveMcpServer:output_type -> cxz.runtime.McpServersReply
+	103, // 202: cxz.runtime.Sessions.SetMcpServerDefault:output_type -> cxz.runtime.McpServersReply
+	103, // 203: cxz.runtime.Sessions.SetProjectMcpServer:output_type -> cxz.runtime.McpServersReply
+	103, // 204: cxz.runtime.Sessions.ClearProjectMcpServer:output_type -> cxz.runtime.McpServersReply
+	112, // 205: cxz.runtime.Sessions.McpSessions:output_type -> cxz.runtime.McpSessionsReply
+	15,  // 206: cxz.runtime.Sessions.SyncMcpServers:output_type -> cxz.runtime.Receipt
+	115, // 207: cxz.runtime.Sessions.McpLogs:output_type -> cxz.runtime.McpLogsReply
+	15,  // 208: cxz.runtime.Sessions.RestartMcp:output_type -> cxz.runtime.Receipt
+	130, // [130:209] is the sub-list for method output_type
+	51,  // [51:130] is the sub-list for method input_type
+	51,  // [51:51] is the sub-list for extension type_name
+	51,  // [51:51] is the sub-list for extension extendee
+	0,   // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_cxz_proto_init() }
@@ -9656,7 +9775,7 @@ func file_cxz_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_proto_rawDesc), len(file_cxz_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   127,
+			NumMessages:   129,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

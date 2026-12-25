@@ -16,8 +16,8 @@ import (
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/memoryclient"
+	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/projectid"
-	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
@@ -118,7 +118,11 @@ func (m *model) startAccountWorkflow(alias, provider, sessionID string, create b
 		creator = func(ctx context.Context, projectID, alias string, input io.Reader, output, _ io.Writer) (*api.Session, error) {
 			ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 			defer cancel()
-			key, model := core.ID(), settings.From(ctx).Model(provider)
+			model, err := modeldefault.For(ctx, client, provider)
+			if err != nil {
+				return nil, err
+			}
+			key := core.ID()
 			open := func() (*api.Session, error) {
 				if inProject {
 					return client.Create(ctx, &api.CreateRequest{Workspace: workspace, Agent: provider, Model: model, ClientId: key, Account: alias})
