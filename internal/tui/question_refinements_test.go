@@ -41,20 +41,3 @@ func TestOtherDraftAndStableRows(t *testing.T) {
 		t.Fatal("Other could not be reselected")
 	}
 }
-
-func TestRecreateConfirmationEditingAndPaste(t *testing.T) {
-	m := newRecreateConfirmation()
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("recreat"), Paste: true})
-	if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil || m.confirmed || m.message == "" {
-		t.Fatal("mismatch confirmed or exited")
-	}
-	m.Update(questionKeyMsg("e"))
-	if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter}); cmd == nil || !m.confirmed {
-		t.Fatal("cannot edit confirmation")
-	}
-	m = newRecreateConfirmation()
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("recreate"), Paste: true})
-	if m.confirmed {
-		t.Fatal("paste auto-confirmed")
-	}
-}

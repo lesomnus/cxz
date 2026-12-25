@@ -1,7 +1,7 @@
 # CLI reference
 
-`cxz` with no subcommand opens [the TUI](tui.md). Every subcommand prints its result
-and exits — nothing attaches.
+`cxz` with no subcommand opens [the TUI](tui.md), and [`cxz chat`](#one-conversation)
+opens it on one session. Every other subcommand prints its result and exits.
 
 `--help` is generated for every command and works without a running manager, as
 does completion:
@@ -11,7 +11,7 @@ source <(cxz completion zsh)
 ```
 
 Root help and completion group commands by purpose. **Resources** contains
-`project`, `session`, `account`, `binding`, the locally configured `connection`, and `hub`.
+`chat`, `project`, `session`, `account`, `binding`, the locally configured `connection`, and `hub`.
 **Workspace** contains workspace lifecycle, web access, and configuration commands.
 **Integration** contains `devcontainer`, `github`, `gitconfig`, `docker`, and
 shell `completion`.
@@ -43,7 +43,7 @@ passed through verbatim.
 |---|---|
 | `--endpoint NAME_OR_URL` | A connection name, or `ssh://`, `mtls://`, `tcp://`, `hub://`, `local://`, `unix://`. Or `CXZ_ENDPOINT`. [Which commands use it](#which-commands-reach-another-machine). |
 | `--token-file FILE` | Bearer token for a `tcp://` endpoint. Or `CXZ_TOKEN_FILE`. |
-| `--session ID_OR_ALIAS` | Which session the TUI opens on. |
+| `--session SESSION` | Which session the TUI opens on: ID, alias or `CONNECTION::SESSION`. |
 | `--state DIR` | Client and runtime state directory. Use the same one consistently. |
 | `--format table\|json` | JSON preserves every field; table is for reading. |
 | `-x`, `--exit-on-error` | Return errors instead of offering interactive recovery. |
@@ -102,7 +102,7 @@ display name.
 
 ```sh
 cxz session new --account ACCOUNT [--model ID] [--name NAME] [--alias ALIAS] WORKSPACE
-cxz session ls
+cxz session ls [--project PROJECT] [--state STATE] [--all-connections] [--format table|json|tsv]
 cxz session get ID
 cxz session send ID "text"
 cxz session cancel ID                # take back a message the agent has not taken
@@ -115,8 +115,10 @@ cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
 ```
 
-`--account` is required from a script; interactive runs offer a picker. Sessions
-accept their alias anywhere an ID is taken.
+`--account` is required; only the TUI's `n` offers a picker. Sessions accept their
+alias anywhere an ID is taken, and shell completion offers both. Completion does not
+start `ssh`, so an SSH connection completes only once it is
+[enrolled](remote.md#mutual-tls-on-your-own-network).
 
 `send` into a running turn is not refused: cxz holds the message and reports
 `queued`, then gives it to the agent at the first moment it can take one. Only
@@ -126,6 +128,69 @@ waiting. See [sending while the agent works](tui.md#sending-while-the-agent-work
 
 Event streams reconnect by cursor. Mutations are never retried blindly; these APIs
 accept an idempotency key so retrying is your decision.
+
+### Listing sessions
+
+`session ls` puts the most recently active first: the last time a session changed
+state, asked something or was renamed. **ATTENTION** says what the agent waits for a
+person to do, `approval` or `question`; a request the session's permission mode
+answers by itself is not shown.
+
+| | |
+|---|---|
+| `--project PROJECT` | Only this project's: name, alias, path or ID. Repeatable. |
+| `--state STATE` | Only `created`, `starting`, `idle`, `working`, `waiting_input`, `interrupted`, `stopped` or `failed`. Repeatable. Before `session`, `--state` is still the state directory. |
+| `--all-connections` | Every configured connection's sessions, as `CONNECTION::ID`. One that does not answer is named on stderr and the rest are listed. |
+
+`--format json` keeps every field. `ref` is what the other commands take for the
+session, and `updated_at` is in milliseconds, like `created_at`.
+
+`--format tsv` is for `cut`, `awk` and pickers: one session per line, no header,
+nothing shortened. Tabs and line breaks inside a value become spaces, and a value
+that is missing leaves its column empty. New columns are only added at the end.
+
+| | | |
+|---|---|---|
+| 1 | session | The ID, or `CONNECTION::ID` with `--all-connections` or a connection named by `--endpoint`. What `cxz chat` takes. |
+| 2 | alias | |
+| 3 | project | Its name, else its alias or workspace. |
+| 4 | title | |
+| 5 | state | |
+| 6 | attention | `approval`, `question` or empty. |
+| 7 | agent | |
+| 8 | account | |
+| 9 | activity | RFC 3339, in UTC. |
+| 10 | connection | Empty where column 1 names none. |
+| 11 | workspace | |
+
+### One conversation
+
+```sh
+cxz chat SESSION
+cxz chat --at SEQ SESSION            # open at an event, such as a search result's #SEQ
+cxz chat work::SESSION               # on a configured connection
+cxz --endpoint hub://cxz.example/box chat SESSION
+```
+
+Opens the TUI on that session. `Ctrl+D` leaves; the agent keeps running. It needs a
+terminal: from a script, use `session send` and `session events`.
+
+A `SESSION` without a connection is looked for where `session ls` looks, and then in
+the other configured connections. If several of those have it, it is refused with the
+full names to choose from.
+
+With [fzf](https://github.com/junegunn/fzf), choosing a session is one line:
+
+```sh
+cxz chat "$(cxz session ls --format tsv | fzf | cut -f1)"
+```
+
+or, showing only some of the columns and every connection:
+
+```sh
+cxz chat "$(cxz session ls --all-connections --format tsv |
+  fzf --delimiter '\t' --with-nth 2,3,4,5,6 | cut -f1)"
+```
 
 ### Moving a session
 
@@ -164,7 +229,8 @@ different `--name` or `--alias` makes another session.
 **No login is carried.** The session continues under the destination's account,
 and whether a provider accepts another account resuming a transcript is
 **untested**. Kubernetes projects are **not supported yet**, in either direction.
-These two commands are not in the Windows client. See
+These two commands are not in the Windows client, whose only session commands are
+`session ls` and `chat`. See
 [moving a session](projects.md#moving-a-session-to-another-installation) for
 everything that is and is not carried.
 
@@ -177,6 +243,7 @@ cxz conversation search --project NAME --exclude NAME TEXT
 cxz conversation search --since 2026-08-01 --until 2026-09-01 TEXT
 cxz conversation search --window 7d --limit 50 --snippet 300 TEXT
 cxz conversation search --continue CURSOR
+cxz chat --at SEQ SESSION                    # read on from a result's #SEQ
 cxz conversation search --tools --progress TEXT
 ```
 
@@ -328,7 +395,7 @@ cxz --no-enroll                             # never enroll or renew over SSH thi
 `--endpoint` (or `CXZ_ENDPOINT`), or a connection's name before a project or
 session, as in `work::SESSION`, sends these there:
 
-- the TUI, `cxz` without a subcommand
+- the TUI, `cxz` without a subcommand, and `chat`
 - `session ls`, `get`, `send`, `cancel`, `reply`, `interrupt`, `resume`, `stop`,
   `events`, `export`, `import` and `erase`
 - `project ls` and `conversation search`
@@ -337,7 +404,8 @@ session, as in `work::SESSION`, sends these there:
 Without either, `session ls` to `events`, `project ls` and
 `conversation search` ask this machine's installation, and the default
 connection if there is none here. The other commands work on this machine's
-installation whatever `--endpoint` says, but refuse a `hub://` one.
+installation whatever `--endpoint` says, but refuse a `hub://` one. `chat` also looks
+in the [other connections](#one-conversation).
 
 ### A hub
 

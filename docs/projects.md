@@ -144,7 +144,8 @@ Table output by default, `--format json` for scripts:
 
 ```sh
 cxz project ls
-cxz session ls
+cxz session ls                       # also --format tsv, for pickers
+cxz chat SESSION                     # opens the conversation
 cxz session get ID
 cxz session send ID "text"
 cxz session reply ID REQUEST_ID allow|deny [ANSWERS_JSON]
