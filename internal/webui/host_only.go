@@ -22,6 +22,9 @@ import (
 // mounts and the privileges of the container of every project that brings none
 // of its own. Whoever sets either has the host.
 //
+// The files shared with every project's agents are theirs to run: an agent's
+// settings and hooks among them.
+//
 // The Manager takes them from `cxz` on its host and from a client with a
 // certificate, both of which are the host's owner. A session of a browser and an
 // access token are less than that, so no gateway passes them on.
@@ -29,6 +32,7 @@ var hostOnly = map[string]string{
 	resource.InstallationService_SaveEngine_FullMethodName:       "The Docker engine's settings are changed on the installation's host: run cxz edit there, then cxz docker up.",
 	resource.InstallationService_StartEngine_FullMethodName:      "The Docker engine is started from here with the settings its host has saved only. To start it with others, run cxz edit on the host, then cxz docker up.",
 	resource.InstallationService_SaveDevcontainer_FullMethodName: "The default devcontainer is changed on the installation's host: run cxz edit there.",
+	resource.InstallationService_SaveSharedFiles_FullMethodName:  "The files shared with agents are changed on the installation's host: run cxz settings files there.",
 }
 
 // noTrust is said to an access token that starts a project and trusts its

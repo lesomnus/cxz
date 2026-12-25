@@ -51,6 +51,11 @@ func (m *hostManager) SaveDevcontainer(_ context.Context, r *resource.SaveDevcon
 	return &resource.InstallationReceipt{}, nil
 }
 
+func (m *hostManager) SaveSharedFiles(_ context.Context, r *resource.SaveSharedFilesRequest) (*resource.InstallationReceipt, error) {
+	m.calls <- "files " + string(r.GetBundle())
+	return &resource.InstallationReceipt{}, nil
+}
+
 func (m *hostManager) reached(t *testing.T) string {
 	t.Helper()
 	select {
@@ -77,6 +82,7 @@ const (
 	saveEngine       = resource.InstallationService_SaveEngine_FullMethodName
 	startEngine      = resource.InstallationService_StartEngine_FullMethodName
 	saveDevcontainer = resource.InstallationService_SaveDevcontainer_FullMethodName
+	saveSharedFiles  = resource.InstallationService_SaveSharedFiles_FullMethodName
 	startProject     = resource.ProjectService_Start_FullMethodName
 )
 
@@ -120,6 +126,7 @@ func hostOnlyCases(t *testing.T) []hostOnlyCase {
 		{saveEngine, resource.SaveEngineRequest_builder{Spec: evilSpec()}.Build()},
 		{startEngine, resource.StartEngineRequest_builder{Spec: evilSpec()}.Build()},
 		{saveDevcontainer, resource.SaveDevcontainerRequest_builder{Spec: []byte(`{"template":{}}`)}.Build()},
+		{saveSharedFiles, resource.SaveSharedFilesRequest_builder{Bundle: []byte(`{}`)}.Build()},
 	} {
 		js, pb := marshal(v.message)
 		out = append(out, encodings(v.path, js, pb)...)
@@ -257,6 +264,13 @@ func TestNoGatewayPassesOnWhatDecidesOverTheHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := m.reached(t); !strings.HasPrefix(got, "start evil") {
+		t.Fatal(got)
+	}
+	files := connect.NewClient[resource.SaveSharedFilesRequest, resource.InstallationReceipt](direct.Client(), direct.URL+saveSharedFiles)
+	if _, err := files.CallUnary(t.Context(), connect.NewRequest(resource.SaveSharedFilesRequest_builder{Bundle: []byte("{}")}.Build())); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.reached(t); got != "files {}" {
 		t.Fatal(got)
 	}
 }
