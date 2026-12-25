@@ -760,7 +760,8 @@ Events is a separate ordered stream from resource Watch.
 
 Both the Manager and web frontend need this architecture change. Updating only
 the UI or frontend against an older Manager produces a `502` explaining that
-the Manager Connect endpoint is unavailable. Update/restart the Manager first,
+the Manager Connect endpoint is unavailable; a Manager that is stopped is
+reported as not reachable instead. Update/restart the Manager first,
 then refresh the web frontend. Projects do not need recreation for this listener
 change. A foreground `web serve` is refreshed by restarting that process.
 
