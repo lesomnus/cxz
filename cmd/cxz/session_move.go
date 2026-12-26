@@ -152,6 +152,9 @@ func (m *sessionMover) move(ctx context.Context, session, project string) (*reso
 	case "arriving":
 		return nil, fmt.Errorf("session %s is itself still arriving from %s; finish that move first", m.from, source.GetMove().GetLabel())
 	}
+	if source, err = m.settled(ctx, session, source); err != nil {
+		return nil, err
+	}
 	switch state := source.GetStatus().GetState(); state {
 	case "stopped", "interrupted", "failed":
 	case "created":
@@ -203,6 +206,27 @@ func (m *sessionMover) move(ctx context.Context, session, project string) (*reso
 		return nil, fmt.Errorf("the session was copied to %s and is held there, because it could not be marked as moved where it was; run the same command again: %w", label, err)
 	}
 	return m.finish(ctx, source)
+}
+
+// stopWait is how long a session may take to be known as stopped: a manager can
+// need its next look at the project for it, which is every 30 seconds.
+var stopWait, stopPoll = 45 * time.Second, 500 * time.Millisecond
+
+// settled waits for a session that is stopping, since `session stop` answers
+// before the session has.
+func (m *sessionMover) settled(ctx context.Context, session string, v *resource.Session) (*resource.Session, error) {
+	for end := time.Now().Add(stopWait); v.GetStatus().GetState() == "stopping" && time.Now().Before(end); {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(stopPoll):
+		}
+		var err error
+		if v, err = m.source.Session(ctx, session); err != nil {
+			return nil, err
+		}
+	}
+	return v, nil
 }
 
 // supported asks both ends for a step without saying which, before anything is

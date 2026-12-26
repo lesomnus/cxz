@@ -514,8 +514,8 @@ also looks in the [other connections](#one-conversation).
 
 The other commands that work on an installation, such as `project up` and `erase`,
 `docker sync`, `account login`, `github sync`, `install`, `uninstall`, `purge`,
-`manager logs`, `web` and `expose`, are about this machine's. `use` and `self-update`
-are about the cxz you run, on Windows too. They refuse an endpoint that is another
+`manager logs`, `config files`, `edit share`, `edit docker-compose`, `web` and
+`expose`, are about this machine's. `use` and `self-update` are about the cxz you run, on Windows too. They refuse an endpoint that is another
 machine, also one from `CXZ_ENDPOINT`, rather than work here instead. `local://`
 names this machine: with `CXZ_ENDPOINT` set, update this client with
 `cxz --endpoint local:// self-update`.

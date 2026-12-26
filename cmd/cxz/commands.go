@@ -219,6 +219,14 @@ func newRoot(state string) *xli.Command {
 			for _, sub := range c.Commands {
 				guardHere(sub)
 			}
+		case "config":
+			// The rest are this client's own preferences.
+			guardHere(c.Commands.Get("files"))
+		case "edit":
+			// Of itself it edits what connections there are, too.
+			for _, sub := range c.Commands {
+				guardHere(sub)
+			}
 		}
 	}
 	reorganizeCommands(root)
