@@ -77,28 +77,44 @@ func TestBrowserFixture(t *testing.T) {
 	}
 	// A hub of several people, with its one built-in administrator.
 	if os.Getenv("CXZ_WEB_FIXTURE_HUB") == "1" {
-		c = Config{Listen: "127.0.0.1:18083", Origin: "http://127.0.0.1:18083", Token: strings.Repeat("a", 32), Identity: &Identity{StateDir: t.TempDir(), TokenLogin: true}}
+		c = Config{Listen: "127.0.0.1:18083", Origin: "http://127.0.0.1:18083", Token: strings.Repeat("a", 32), Identity: &Identity{TokenLogin: true}}
 	}
 	editor := fixtureEditor(t)
 	c.ConfigurationEditor = editor
 	c.Host = fixtureHost(t, editor)
 	// A hub that leaves it off, as every gateway does by itself.
 	c.HostChanges = c.Identity == nil
-	if c.Identity != nil {
-		fixtureSuspended(t, c.Identity.StateDir)
-	}
 	assets, err := Assets("../../internal/webui/assets")
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, stop, err := Handler(c, conn, assets, testManagerRPC(t, g, attachmenthttp.Handler{Uploader: f}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stop()
-	if c.Identity != nil {
+	rpc := testManagerRPC(t, g, attachmenthttp.Handler{Uploader: f})
+	var h http.Handler
+	if c.Identity == nil {
+		served, stop, err := Handler(c, conn, assets, rpc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer stop()
+		h = served
+	} else {
 		mirrorInterval = 500 * time.Millisecond
-		h = fixtureNodes(t, c.Origin, h)
+		hub := &fixtureHub{start: func() (http.Handler, func()) {
+			identity := *c.Identity
+			identity.StateDir = t.TempDir()
+			fixtureSuspended(t, identity.StateDir)
+			c := c
+			c.Identity = &identity
+			served, stop, err := Handler(c, conn, assets, rpc)
+			if err != nil {
+				t.Error(err)
+				return http.NotFoundHandler(), func() {}
+			}
+			return fixtureNodes(t, c.Origin, served), stop
+		}}
+		hub.reset()
+		defer func() { hub.stop() }()
+		h = hub
 	}
 	s := httptest.NewUnstartedServer(h)
 	s.Listener.Close()
@@ -164,6 +180,37 @@ func fixtureSuspended(t *testing.T, dir string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// fixtureHub is a hub that starts over when asked to, so that no test finds
+// what another one left, or failed to take away. Who was signed in is not
+// anymore.
+type fixtureHub struct {
+	start func() (http.Handler, func())
+
+	mu     sync.RWMutex
+	served http.Handler
+	stop   func()
+}
+
+func (h *fixtureHub) reset() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.stop != nil {
+		h.stop()
+	}
+	h.served, h.stop = h.start()
+}
+
+func (h *fixtureHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && r.URL.Path == "/fixture/reset" {
+		h.reset()
+		return
+	}
+	h.mu.RLock()
+	served := h.served
+	h.mu.RUnlock()
+	served.ServeHTTP(w, r)
 }
 
 // fixtureNodes adds the machines a browser cannot be: a gateway attached with a

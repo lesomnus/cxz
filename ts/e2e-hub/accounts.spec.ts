@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { reset, signIn } from "./hub.ts";
+
+test.beforeEach(({ request }) => reset(request));
 
 // A real hub and a real gateway attached to it, in front of a Manager's own
 // account service. Only the logins are missing.
@@ -7,9 +10,7 @@ test("an account kept at the hub is on the node, which keeps what is its own", a
   request,
 }) => {
   const held = async () => (await request.get("/fixture/accounts")).json();
-  await page.goto("/setting/connection");
-  await page.getByLabel("Web access token").fill("a".repeat(32));
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await signIn(page);
   const section = page.getByRole("region", { name: "Your accounts" });
   await expect(section).toContainText("No accounts yet.");
 
@@ -108,10 +109,4 @@ test("an account kept at the hub is on the node, which keeps what is its own", a
   await page.getByRole("menuitem", { name: "Restore" }).click();
   await expect(work).toContainText("box: each session logs in");
   expect(await held()).toMatchObject({ work: "Job" });
-
-  // The other tests of this hub start without nodes.
-  await page.evaluate(
-    (id) => fetch(`/hub/nodes/${id}`, { method: "DELETE" }),
-    node.id,
-  );
 });

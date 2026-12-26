@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { reset, signIn } from "./hub.ts";
+
+test.beforeEach(({ request }) => reset(request));
 
 // The token is made in the browser and used as a program uses it: a request of
 // its own, with neither the page's cookie nor its Origin.
@@ -14,9 +17,7 @@ test("an access token is shown once, works without a browser and is revoked", as
       headers: { Authorization: `Bearer ${token}` },
     });
 
-  await page.goto("/setting/connection");
-  await page.getByLabel("Web access token").fill("a".repeat(32));
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await signIn(page);
   const section = page.getByRole("region", { name: "Access tokens" });
   await expect(section).toContainText("No access tokens yet.");
 

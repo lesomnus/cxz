@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { reset, signIn } from "./hub.ts";
+
+test.beforeEach(({ request }) => reset(request));
 
 // The hub's gateway leaves host changes off and the node's has them on, as each
 // one's own configuration says. Both are real gateways.
@@ -6,9 +9,7 @@ test("each gateway decides by itself whether its host is changed from a browser"
   page,
   request,
 }) => {
-  await page.goto("/setting/installation");
-  await page.getByLabel("Web access token").fill("a".repeat(32));
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await signIn(page, "installation");
   const section = page.getByRole("region", {
     name: "Changes from the web",
     exact: true,
