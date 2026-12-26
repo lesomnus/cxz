@@ -97,6 +97,17 @@ func (m *Manager) TelemetryStats(ctx context.Context, scope, id string, from, to
 	return reply, true, err
 }
 
+// TelemetryAccountStats is [Manager.TelemetryStats] for everything, with each
+// account's share told besides.
+func (m *Manager) TelemetryAccountStats(ctx context.Context, from, to int64) (*resource.ConversationStatsReply, bool, error) {
+	store := m.telemetryClient()
+	if store == nil {
+		return nil, false, nil
+	}
+	reply, err := store.AccountStats(ctx, from, to)
+	return reply, true, err
+}
+
 // StartTelemetry schedules installation maintenance after the Manager can serve
 // health checks. Docker downloads/schema setup never delay session control.
 func (m *Manager) StartTelemetry(ctx context.Context) {

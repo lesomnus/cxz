@@ -149,6 +149,11 @@ type nodeView struct {
 	Joined       *time.Time `json:"date_joined,omitempty"`
 	LastAttached *time.Time `json:"date_last_attached,omitempty"`
 	Owner        *ownerView `json:"owner,omitempty"`
+	// KeptAccounts are the profile keys of the accounts there that this hub keeps
+	// for the one who asks. An account of the node's own may have the same key as
+	// another node's, so only this says which are one account. It is absent from
+	// others' nodes and never null in one's own.
+	KeptAccounts *[]string `json:"kept_accounts,omitempty"`
 }
 
 type ownerView struct {
@@ -248,12 +253,21 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 			}
 		}
 	}
+	kept, err := a.keptAccounts(r, user)
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
 	out := []nodeView{}
 	for _, n := range nodes {
 		if !all && n.Owner != user.ID {
 			continue
 		}
 		v := a.viewNode(n)
+		if n.Owner == user.ID {
+			keys := append([]string{}, kept[n.ID]...)
+			v.KeptAccounts = &keys
+		}
 		if all {
 			v.Owner = cmp.Or(owners[n.Owner], &ownerView{ID: n.Owner})
 		}

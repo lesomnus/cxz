@@ -19,7 +19,8 @@ func frontendRoot(state string, extra ...*xli.Command) *xli.Command {
 		Synop: "Without a command, cxz lists the sessions; cxz chat SESSION opens one.",
 		Flags: append(remoteFlags(), &flg.String{Name: "state", Brief: "Local client settings and recordings directory", Default: &state}, formatFlag()), Handler: rootHandler(withRemote)}
 	session := &xli.Command{Name: "session", Brief: "List agent conversation sessions", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) }), Commands: xli.Commands{sessionListCommand(withRemote)}}
-	root.Commands = xli.Commands{chatCommand(), session, connectionCommand(), hubCommand(), aiCommand(), mcpCommand(), skillCommand(), editCommand(), devcontainerCommand(), selfUpdateCommand(), useCommand(),
+	account := &xli.Command{Name: "account", Brief: "Inspect agent accounts", Handler: session.Handler, Commands: xli.Commands{accountUsageCommand(withRemote)}}
+	root.Commands = xli.Commands{chatCommand(), session, account, connectionCommand(), hubCommand(), aiCommand(), mcpCommand(), skillCommand(), editCommand(), devcontainerCommand(), selfUpdateCommand(), useCommand(),
 		{Name: "terminal-info", Brief: "Print terminal environment and palette codes", Flags: flg.Flags{switchFlag("plain", "Print a text report")}, Handler: xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
 			return tui.RunTerminalInfo(ctx, c.ReadCloser, c.Writer, true)
 		})},

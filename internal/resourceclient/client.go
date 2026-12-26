@@ -353,3 +353,6 @@ func (c *Client) CopyMemory(ctx context.Context, r *api.CopyMemoryRequest, opts 
 	}
 	return &api.Receipt{Status: out.GetStatus()}, nil
 }
+
+// Conn is what the calls go over, for a caller that makes its own.
+func (c *Client) Conn() grpc.ClientConnInterface { return c.connection }

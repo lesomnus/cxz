@@ -43,7 +43,7 @@ var (
 		"conversation search": "word",
 
 		"account add": "codex work", "account ls": "", "account get": "main", "account status": "main", "account unpin": "main",
-		"account retire": "main", "account restore": "main", "binding ls": "main",
+		"account retire": "main", "account restore": "main", "account usage": "", "binding ls": "main",
 
 		"ai list": "", "ai set": "summary", "ai disable": "summary", "ai models": "main", "ai login": "main", "ai status": "lamp", "ai cancel": "lamp", "ai title": "lamp",
 		"mcp list": "", "mcp add": "name MCP", "mcp remove": "x", "mcp enable": "x", "mcp disable": "x", "mcp inherit": "--project web x", "mcp logs": "x", "mcp restart": "x",

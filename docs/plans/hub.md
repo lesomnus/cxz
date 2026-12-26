@@ -201,7 +201,9 @@ JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*
 A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
 `date_last_attached` once there are any. `state` is `pending` until it first
 joins, then `attached` or `detached`. It is `suspended` instead of any of these
-while its owner is [not admitted](#somebody-who-is-not-admitted-any-more). `owner`
+while its owner is [not admitted](#somebody-who-is-not-admitted-any-more).
+`kept_accounts` is on the caller's own nodes only: the profile keys of the
+[accounts](#accounts) there that the hub keeps, or none as `[]`. `owner`
 has a `name` when it has no email. Errors are plain text: 400 for a name that
 cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
 that does not exist or is somebody else's.
@@ -445,14 +447,20 @@ it holds, while it is attached. A gateway without `identity` has none of this.
 
 Usage is not state the hub owns, and the hub keeps none. A person's total is made
 in their browser, which asks `ConversationStats` of each connection it can open
-([usage of all connections](../web.md#usage-of-all-connections)). Refs cxz#413.
+([usage of all connections](../web.md#usage-of-all-connections)), or by
+[`cxz account usage`](../cli.md#usage-by-account). Refs cxz#413.
 
 - The hub holds no ClickHouse credential and is in no query's path. A node that
   is away costs its own row, not the answer.
-- Totals of one account over several nodes rest on `profile_key`. The statistics
-  do not carry it; the browser reads it from each node's `Account.List` and asks
-  for that account's usage by id. An account the hub keeps, below, has the
-  same key everywhere and so is one row.
+- One account over several nodes is one that the hub keeps, below. It has the same
+  id on each, and a node answers for all of its accounts at once. Any other
+  account is its node's own, also with the same alias or profile key.
+- What the hub adds is which those are, as `kept_accounts` of a node. An adopted
+  account has the key its node made of its alias, so its key does not show it. It
+  is the keys only, and only for the caller's own nodes, where `Account.List`
+  shows the same keys; so a token may read it as well, although `/hub/accounts`
+  stays closed to one. See
+  [the rules](../conversation-stats.md#one-account-over-several-servers).
 - A node's id is made by the hub when the node is, and is not one the machine
   knows itself by. What tells that the hub's own installation is attached a second
   time as a node is the [installation ID](../installation.md#installation-id) each
@@ -601,7 +609,7 @@ and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
 
 | Request | |
 | --- | --- |
-| `GET /hub/nodes` | the caller's nodes |
+| `GET /hub/nodes` | the caller's nodes, with the keys of the accounts the hub keeps there |
 | `POST /cxz.ConnectionService/List` | the catalogue |
 | `POST /c/HANDLE/cxz.*Service/*`, `payday.*` | a call to a connection |
 | `POST /cxz.*Service/*`, `payday.*` | a call to the hub's own installation |

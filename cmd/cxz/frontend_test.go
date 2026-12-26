@@ -30,13 +30,16 @@ func TestFrontendCommands(t *testing.T) {
 		}
 	}
 	// What needs an installation here is not offered.
-	for _, name := range []string{"project", "account", "manager", "install"} {
+	for _, name := range []string{"project", "manager", "install"} {
 		if root.Commands.Get(name) != nil {
 			t.Error("the frontend has", name)
 		}
 	}
 	if n := len(root.Commands.Get("session").Commands); n != 1 {
 		t.Error("the frontend has", n, "session commands")
+	}
+	if account := root.Commands.Get("account").Commands; len(account) != 1 || account.Get("usage") == nil {
+		t.Error("the frontend has", len(account), "account commands")
 	}
 }
 

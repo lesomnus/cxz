@@ -1770,11 +1770,20 @@ export const messages = {
   "Daily activity is without {name}: {reason}":
     "Daily activity is without {name}: {reason}",
   "The same installation, counted once": "The same installation, counted once",
-  "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.":
-    "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.",
+  "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.":
+    "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.",
+  "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}":
+    "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}",
+  "{name} has {count} more accounts than are listed.":
+    "{name} has {count} more accounts than are listed.",
+  "It has {count} more accounts than it lists.":
+    "It has {count} more accounts than it lists.",
+  "Only on {name}": "Only on {name}",
+  "No registered account": "No registered account",
+  "Incomplete: {count} of {total} nodes, without {names}":
+    "Incomplete: {count} of {total} nodes, without {names}",
   "Accounts of {name} are unavailable: {reason}":
     "Accounts of {name} are unavailable: {reason}",
-  "Partial, without {names}": "Partial, without {names}",
   "Unavailable: {reason}": "Unavailable: {reason}",
   "No answer within {seconds} seconds.": "No answer within {seconds} seconds.",
   "This version of cxz does not report usage. Update it.":

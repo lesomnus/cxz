@@ -53,6 +53,7 @@ func accountCommands() *xli.Command {
 		}
 		parent.Commands = append(parent.Commands, c)
 	}
+	parent.Commands = append(parent.Commands, accountUsageCommand(withConnection))
 	parent.Commands = append(parent.Commands, &xli.Command{Name: "backends", Brief: "List supported agent/auth backend mappings", Handler: onRun(func(_ context.Context, c *xli.Command) error {
 		return writeOutput(c, accounts.Catalog())
 	})})

@@ -164,6 +164,10 @@ func testPipeline(t *testing.T) {
 			if stats.GetTotal().GetCostReportedTurns() != 0 || stats.GetComplete() {
 				t.Fatal("unknown cost/coverage reported as known", stats)
 			}
+			all, err := client.AccountStats(ctx, now-1000, now+1000)
+			if err != nil || len(all.GetAccounts()) != 1 || hex.EncodeToString(all.GetAccounts()[0].GetAccount().GetId()) != account || !proto.Equal(all.GetAccounts()[0].GetTotal(), stats.GetTotal()) || !proto.Equal(all.GetTotal(), stats.GetTotal()) {
+				t.Fatal("asked for with every other, the account has other usage", all, err)
+			}
 			break
 		}
 		select {
