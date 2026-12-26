@@ -390,7 +390,8 @@ cxz ai title --text TITLE SESSION    # name it without a model
 ```
 
 Background summaries, next-message suggestions and session titles, on their own
-account. `set` and `disable` name a kind, `models` and `login` name an account,
+account. `models` also answers before a login, with `needs_login` and what the agent
+offers to anyone. `set` and `disable` name a kind, `models` and `login` name an account,
 and the rest name a session. Generating a title needs a configured title profile
 and an idle session; naming one with `--text` needs neither, and either way
 automatic naming for that session ends. See

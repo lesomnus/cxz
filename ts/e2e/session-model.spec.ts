@@ -192,6 +192,63 @@ test("a new session starts from the installation's default, set in Settings", as
   await expect(saved).toHaveText("Provider default");
 });
 
+test("a default model is chosen before anybody logs in, from the agent's list or typed", async ({
+  page,
+}) => {
+  await creation(page);
+  await page.route("**/cxz.AccountService/Models", (route) =>
+    route.fulfill({
+      json: {
+        needsLogin: true,
+        models: [
+          { id: "default", name: "Default (recommended)", default: true },
+          { id: "opus", name: "Opus" },
+        ],
+      },
+    }),
+  );
+  await page.goto("/setting/installation");
+  const claude = page.locator('[data-model-default="claude"]');
+  const saved = claude.getByRole("combobox", {
+    name: "Default model for Claude",
+    exact: true,
+  });
+  await expect(claude.getByRole("status")).toContainText(
+    "What the agent offers.",
+  );
+  await saved.click();
+  await page.getByRole("option", { name: "Opus" }).click();
+  await expect(saved).toHaveText("Opus");
+
+  await saved.click();
+  await page.getByRole("option", { name: "Another model…" }).click();
+  const typed = claude.getByRole("textbox", { name: "Model ID", exact: true });
+  const save = claude.getByRole("button", { name: "Save", exact: true });
+  await expect(typed).toBeFocused();
+  await expect(save).toBeDisabled();
+  await typed.fill("-bad");
+  await expect(save).toBeDisabled();
+  await typed.fill("two words");
+  await expect(save).toBeDisabled();
+  await typed.press("Escape");
+  await expect(typed).toHaveCount(0);
+  await expect(saved).toHaveText("Opus");
+
+  await saved.click();
+  await page.getByRole("option", { name: "Another model…" }).click();
+  await typed.fill(" claude-fixture-9[1m] ");
+  await typed.press("Enter");
+  await expect(typed).toHaveCount(0);
+  await expect(saved).toHaveText("claude-fixture-9[1m]");
+  await page.reload();
+  await expect(saved).toHaveText("claude-fixture-9[1m]");
+
+  // The fixture's installation outlives this test.
+  await saved.click();
+  await page.getByRole("option", { name: "Provider default" }).click();
+  await expect(saved).toHaveText("Provider default");
+});
+
 test("a save that failed shows what the installation has", async ({ page }) => {
   await creation(page);
   let kept: { agent: string; model: string }[] = [];

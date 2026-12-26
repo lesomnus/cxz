@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, Form, FormField, Section, ValueMenu } from "@lesomnus/nox";
 import type { Account } from "#gen/cxz/account_pb";
 import type { InstallationModelDefaults } from "#gen/cxz/installation_pb";
@@ -8,7 +8,10 @@ import {
   listAccounts,
 } from "#src/features/accounts/account-data.ts";
 import { catalogTime } from "#src/features/session/composer/model-settings.tsx";
-import { sessionModelOptions } from "#src/features/session/components/session-model-field.tsx";
+import {
+  modelsWithoutLoginNote,
+  sessionModelOptions,
+} from "#src/features/session/components/session-model-field.tsx";
 import type { Connection } from "#src/shared/api/connection.ts";
 import {
   ACCOUNT_INFO_TTL,
@@ -28,6 +31,8 @@ import { useSettings } from "#src/shared/settings/settings.ts";
 import { modelDefault, readModelDefaults, type Answer } from "../installation";
 import styles from "./installation-settings.module.css";
 
+/** No model ID has a space. */
+const otherModel = " other";
 const names = { claude: "Claude", codex: "Codex" };
 
 /** The model each agent's new sessions start with on this installation. */
@@ -133,6 +138,9 @@ function AgentModelDefault({
   const [alias, setAlias] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** A model that is not in the list, while it is being typed. */
+  const [typed, setTyped] = useState<string>();
+  const id = useId();
   const account =
     accounts.find((account) => account.alias === alias) ?? accounts[0];
   const catalog = useAccountModels(c, account);
@@ -140,16 +148,27 @@ function AgentModelDefault({
   const own = browserSessionModel(snapshot.document, agent);
   const name = names[agent];
 
+  // The rule of the installation, which refuses the rest.
+  const typedInvalid = !!typed?.trim() && !/^[^\s-]\S*$/.test(typed.trim());
+
   async function run(change: () => Promise<void> | void) {
     setBusy(true);
     setError("");
     try {
       await change();
+      return true;
     } catch (error) {
       setError(String(error));
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+  async function saveTyped() {
+    const model = typed?.trim();
+    if (busy || !model || typedInvalid) return;
+    // What was typed stays for another try when it was not saved.
+    if (model === value || (await run(() => save(model)))) setTyped(undefined);
   }
   return (
     <div
@@ -164,16 +183,57 @@ function AgentModelDefault({
             label={t("Default model for {agent}", { agent: name })}
             searchable={models.length > 8}
             value={value}
-            options={sessionModelOptions(models, value).map((option) => ({
-              ...option,
-              icon: <AgentBrand agent={agent} />,
-            }))}
+            options={[
+              ...sessionModelOptions(models, value).map((option) => ({
+                ...option,
+                icon: <AgentBrand agent={agent} />,
+              })),
+              {
+                value: otherModel,
+                label: t("Another model…"),
+                muted: true,
+                separatorBefore: true,
+              },
+            ]}
             choose={(model) => {
+              if (model === otherModel) {
+                setTyped("");
+                return;
+              }
+              setTyped(undefined);
               if (model !== value) void run(() => save(model));
             }}
             disabled={!known || busy}
           />
         </FormField>
+        {typed !== undefined && (
+          <FormField label={t("Model ID")} htmlFor={`${id}-model`}>
+            <input
+              id={`${id}-model`}
+              value={typed}
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={200}
+              disabled={busy}
+              aria-invalid={typedInvalid || undefined}
+              aria-describedby={typedInvalid ? `${id}-rule` : undefined}
+              onChange={(event) => setTyped(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  saveTyped();
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setTyped(undefined);
+                }
+              }}
+            />
+          </FormField>
+        )}
         {accounts.length > 1 && (
           <FormField label={t("Model list from")}>
             <ValueMenu
@@ -186,6 +246,24 @@ function AgentModelDefault({
           </FormField>
         )}
       </Form>
+      {typed !== undefined && (
+        <div className={styles.catalog}>
+          <small id={`${id}-rule`}>
+            {t(
+              "An ID or alias as the agent takes it, without spaces. It is not checked against the list.",
+            )}
+          </small>
+          <Button disabled={busy} onClick={() => setTyped(undefined)}>
+            {t("Cancel")}
+          </Button>
+          <Button
+            disabled={busy || !typed.trim() || typedInvalid}
+            onClick={saveTyped}
+          >
+            {t("Save")}
+          </Button>
+        </div>
+      )}
       <div className={styles.catalog}>
         <small role="status">
           {!account
@@ -199,9 +277,7 @@ function AgentModelDefault({
               : catalog.error
                 ? t("Model choices are unavailable for this account.")
                 : catalog.needsLogin
-                  ? t(
-                      "Reading this account's models needs a login under Settings › Auxiliary AI.",
-                    )
+                  ? modelsWithoutLoginNote(models.length)
                   : catalog.data &&
                     t("Reported for {account} at {time}.", {
                       account: account.name || account.alias,
