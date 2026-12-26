@@ -36,8 +36,8 @@ type trust struct {
 	file    string
 	compose []string
 
-	// judged is whether the project brought the configuration, and model is its
-	// Compose files as Compose resolves them.
+	// judged is whether the configuration is not all cxz's own, and model is its
+	// Compose files as Compose resolves them, with the shared override.
 	judged bool
 	model  map[string]any
 	// images is what the image adds, from [Manager.readImages], and missing the

@@ -271,7 +271,19 @@ type RelayState struct {
 	Clients      []any  `json:"clients,omitempty"`
 }
 
+// RelayStatus reports the relay, and who may use it, for which it creates the
+// installation root if there is none.
 func RelayStatus(ctx context.Context, root string) (RelayState, error) {
+	return relayStatus(ctx, root, true)
+}
+
+// LookAtRelay is [RelayStatus] that creates nothing: where no relay was ever set
+// up, it says so.
+func LookAtRelay(ctx context.Context, root string) (RelayState, error) {
+	return relayStatus(ctx, root, false)
+}
+
+func relayStatus(ctx context.Context, root string, create bool) (RelayState, error) {
 	s := RelayState{State: "not installed"}
 	if b, err := os.ReadFile(filepath.Join(root, "relay-installation.json")); err == nil {
 		var cfg RelayConfig
@@ -293,6 +305,9 @@ func RelayStatus(ctx context.Context, root string) (RelayState, error) {
 	}
 	v.Image = manager.Config.Image
 	s.Container, s.ManagerImage = relayName(v), v.Image
+	if s.ConfigPath == "" && !create {
+		return s, nil
+	}
 	if issued, err := dockerx.Run(ctx, "exec", v.Container, "/usr/local/bin/cxz", "--state", "/var/lib/cxz", "_pki", "issued"); err == nil {
 		var report struct {
 			Root   string `json:"root"`
@@ -312,4 +327,53 @@ func RelayStatus(ctx context.Context, root string) (RelayState, error) {
 	s.State, s.Image = c.State.Status, c.Config.Image
 	s.NeedsRefresh = c.State.Running && c.Config.Image != v.Image
 	return s, nil
+}
+
+// StartRelay and StopRelay start and stop the relay as `cxz expose up` made it.
+// They issue nothing and configure nothing. A stopped relay stays stopped, also
+// through an update.
+func StartRelay(ctx context.Context, root string) error {
+	return withRelay(ctx, root, func(ctx context.Context, v transport.Installation, c dockerx.Container) error {
+		manager, err := dockerx.Owned(ctx, v.Container, v.Owner, "")
+		if err != nil {
+			return err
+		}
+		if c.Config.Image != manager.Config.Image {
+			return fmt.Errorf("the relay is older than the Manager; run cxz expose up")
+		}
+		_, err = dockerx.Run(ctx, "start", c.ID)
+		return err
+	})
+}
+
+func StopRelay(ctx context.Context, root string) error {
+	return withRelay(ctx, root, func(ctx context.Context, _ transport.Installation, c dockerx.Container) error {
+		_, err := dockerx.Run(ctx, "stop", "--time", "10", c.ID)
+		return err
+	})
+}
+
+func withRelay(ctx context.Context, root string, run func(context.Context, transport.Installation, dockerx.Container) error) error {
+	lock, err := core.Lock(filepath.Join(root, "install.lock"))
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	v, err := transport.Load(root)
+	if err != nil {
+		return fmt.Errorf("install the Manager first: %w", err)
+	}
+	ctx, release, err := networkservices.LockHost(ctx, v.Container, v.Owner)
+	if err != nil {
+		return err
+	}
+	defer release()
+	c, exists, err := findRelay(ctx, v)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return fmt.Errorf("no relay is set up; run cxz expose up")
+	}
+	return run(ctx, v, c)
 }

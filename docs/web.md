@@ -483,6 +483,38 @@ cxz web serve --config /path/to/web.json
   or rotating the token. It replaces/starts the web container. An invalid local
   certificate or token is rejected before stopping the old gateway.
 
+### Changing the host from a browser
+
+A browser reads the installation's host settings under
+[**Settings → Installation**](web-settings.md#host-settings), and changes them
+only where the gateway's configuration says so:
+
+```json
+{
+  "listen": "127.0.0.1:7350",
+  "origin": "http://127.0.0.1:7350",
+  "access_token_file": "web-token",
+  "host_changes": true
+}
+```
+
+- `host_changes` is off by default, read from the file only, and applied by the
+  next `cxz web up`. Read [what it hands out](security.md#changing-the-host-from-a-browser)
+  first.
+- An installed gateway has neither the host's files nor its Docker. The host
+  answers it, over the private socket of the
+  [installation file editor](web-settings.md#installation-files), while
+  `cxz web config-editor` runs there. `cxz web serve` needs no such helper.
+- The owner of the installation may: whoever signs in to a gateway of one owner,
+  at a [hub](#several-people-on-one-gateway) an administrator for the hub's own
+  installation, and for an attached node the person it belongs to. Each
+  installation goes by its own `host_changes`, whatever the hub in front of it
+  has.
+- Every change, refused ones too, is a line of the gateway's log:
+  `docker logs <manager-container>-web`. At a hub the hub logs it as well, with
+  the person's id.
+- Kubernetes has no host to change; the setting does nothing there.
+
 ### Several people on one gateway
 
 By default a gateway has one owner, and its access token is all of it. An
@@ -866,8 +898,8 @@ goes wrong later, such as a failed build, leaves the project without a container
 A manager older than this check says all of it only once the container is gone.
 
 The shared Compose override and the default template are for every project and
-decide over the host, so the web shows them but [does not change
-them](web-settings.md#installation-files).
+decide over the host, so the web shows them but changes them only where the host
+allows it, as [devcontainer defaults](web-settings.md#devcontainer-defaults).
 
 While the project is running, the dialog lists the devcontainer files it finds
 in the workspace folder of the container. Otherwise, or when that folder is not
@@ -875,9 +907,8 @@ the workspace's root, type the path relative to the workspace. A chosen file
 cannot be cleared again: the manager reads an empty choice as "keep the current
 one". The files themselves are edited in the workspace.
 
-The page does not say which projects use the default template or need to be
-recreated. The manager records a digest of the configuration a container was
-built from, but no RPC reports it.
+[Settings → Installation](web-settings.md#project-containers) says which projects
+use the default template and which need to be recreated.
 
 A Kubernetes project has [settings](kubernetes.md#devcontainer-settings) instead
 of a file. They are set when the project is added and no RPC changes or returns
@@ -907,7 +938,7 @@ them, so the page offers neither action.
 | MCP servers | [Registrations](#managing-mcp-servers) with write-only secrets, defaults, per-project activation; connection state, logs and reconnect of each session |
 | Skills | The Manager's [skill library](#managing-skills): add, edit files, default, per-project activation and removal |
 | Settings | Browser-local JSON document, language/theme, editor fonts/indentation/palette, terminal behavior, voice input and sounds |
-| Installation | [Version, channel and pin](web-settings.md#installation) (read-only, with the host commands); shared Docker engine status, start, stop and build-cache cleanup |
+| Installation | [Version, channel and pin](web-settings.md#installation) (read-only, with the host commands); shared Docker engine status, start, stop and build-cache cleanup; [host settings](web-settings.md#host-settings) where the host allows it |
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
@@ -915,7 +946,7 @@ them, so the page offers neither action.
 
 There is no UI yet for MCP schema elicitation forms, the overall history budget
 (`cxz manager records`),
-changing the installed version or the Docker engine's settings, logs/debug
+changing the installed version, logs/debug
 recording, multiple composer cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's
 RPC availability is independent of which UI controls exist.

@@ -1,0 +1,143 @@
+package webui
+
+import (
+	"bytes"
+	"encoding/json"
+	"log"
+	"net/http"
+	"strings"
+
+	"github.com/lesomnus/cxz/internal/configeditor"
+	"github.com/lesomnus/cxz/internal/hostadmin"
+)
+
+// hostRoute lets the owner of an installation see and change its host's
+// settings. [browserAuth.wrap] has let nobody else through: at a hub, for its
+// own installation an administrator, and for a node its owner.
+//
+// Changing them is off unless the configuration of this gateway, not of a hub in
+// front of it, has it on: a browser's session is easier to come by than a shell
+// on the host.
+type hostRoute struct {
+	host    http.Handler // nil when there is none to ask
+	changes bool
+}
+
+// hostAccess is the answer at [hostadmin.Prefix] itself.
+type hostAccess struct {
+	Changes bool `json:"changes"`
+	// Host is whether the host answers: "ready", "unavailable", or "outdated"
+	// for one that is older than this route.
+	Host   string   `json:"host"`
+	Topics []string `json:"topics"`
+}
+
+func (h *hostRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// [accessTokenRoute] does not have this route; refused here too, since it
+	// must never get it.
+	if _, program := tokenSession(r); program {
+		http.Error(w, "an access token is not accepted for this; use the browser", http.StatusForbidden)
+		return
+	}
+	if r.URL.Path == hostadmin.Prefix {
+		if hostadmin.Changes(r) {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		writeJSON(w, h.access(r))
+		return
+	}
+	if hostadmin.Changes(r) && !h.changes {
+		hostadmin.Fail(w, hostadmin.Refuse(http.StatusForbidden, "this gateway does not change host settings; set host_changes in its web.json on the host and run cxz web up"))
+		return
+	}
+	if h.host == nil {
+		hostadmin.Fail(w, hostadmin.Refuse(http.StatusServiceUnavailable, "Start cxz web config-editor on the installation host."))
+		return
+	}
+	h.host.ServeHTTP(w, r)
+}
+
+func (h *hostRoute) access(r *http.Request) hostAccess {
+	out := hostAccess{Changes: h.changes, Host: "unavailable", Topics: []string{}}
+	if h.host == nil {
+		return out
+	}
+	answer := &hostAnswer{header: http.Header{}, status: http.StatusOK}
+	h.host.ServeHTTP(answer, r)
+	switch {
+	case answer.status == http.StatusNotFound:
+		out.Host = "outdated"
+	case answer.status == http.StatusOK && json.Unmarshal(answer.body.Bytes(), &out) == nil:
+		// Only the topics are the host's to say.
+		out.Changes, out.Host = h.changes, "ready"
+	}
+	return out
+}
+
+type hostAnswer struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func (a *hostAnswer) Header() http.Header         { return a.header }
+func (a *hostAnswer) WriteHeader(status int)      { a.status = status }
+func (a *hostAnswer) Write(p []byte) (int, error) { return a.body.Write(p) }
+
+// changesHost reports a request to change the host's settings, at this
+// installation or at a connection.
+func changesHost(r *http.Request) bool {
+	return hostadmin.Changes(r) && (strings.HasPrefix(r.URL.Path, hostadmin.Prefix) || strings.HasPrefix(r.URL.Path, configeditor.Prefix))
+}
+
+// audited logs who changed what on a host, from where, and what came of it,
+// refusals included. connection is "" for this gateway's own installation. At a
+// connection it is logged twice: here, where the person is known, and there.
+func (a *browserAuth) audited(w http.ResponseWriter, r *http.Request, connection string, next http.Handler) {
+	if !changesHost(r) {
+		next.ServeHTTP(w, r)
+		return
+	}
+	at := "this installation"
+	if connection != "" {
+		at = "connection " + connection
+	}
+	who, method, path := a.actor(r), r.Method, r.URL.Path
+	out := &statusRecorder{ResponseWriter: w}
+	defer func() {
+		log.Printf("cxz web: host change at %s by %s from %s: %s %q: %d %q", at, who, r.RemoteAddr, method, path, out.status, out.Header().Get(hostadmin.ChangeHeader))
+	}()
+	next.ServeHTTP(out, r)
+}
+
+func (a *browserAuth) actor(r *http.Request) string {
+	if attachedRequest(r) {
+		return "the hub it is attached to"
+	}
+	if s, ok := a.sessionOf(r); ok && a.members != nil {
+		return "user " + s.user.ID.String()
+	}
+	return "its owner"
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(status int) {
+	if r.status == 0 {
+		r.status = status
+	}
+	r.ResponseWriter.WriteHeader(status)
+}
+
+func (r *statusRecorder) Write(p []byte) (int, error) {
+	if r.status == 0 {
+		r.status = http.StatusOK
+	}
+	return r.ResponseWriter.Write(p)
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }

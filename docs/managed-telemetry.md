@@ -87,6 +87,9 @@ These are the defaults; zero selects the default duration/queue size. Retention
 accepts 1–3660 days and the queue 1–1024 MiB. Apply changes with
 `cxz install --recreate`. Automatic Manager updates preserve the environment
 configuration. A manual installation/recreation reads the host settings again.
+The same two are saved in the web under
+[Settings → Installation](web-settings.md#usage-collection) where its host allows
+changes, next to what is in force; applying them stays with that command.
 `telemetry.enabled` is still accepted, so existing settings load, but it has no
 effect: an installation that had disabled telemetry starts its containers again
 and reuses the data volume it kept. A server/runtime update is required;

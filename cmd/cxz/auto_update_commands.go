@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/xli/flg"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -157,6 +158,15 @@ func localUpdateCommand(ctx context.Context, root, action string) ([]byte, error
 		attempts = attempts[len(attempts)-5:]
 	}
 	out := map[string]any{"channel": channel, "enabled": policy.Active(), "running": cxzupdate.Current(), "update": state, "attempts": attempts}
+	if pin, e := versionpin.Load(root); e != nil {
+		return nil, e
+	} else if pin.Pinned() {
+		out["pinned"] = pin.Version
+	}
+	// The policy says nothing of it: the manager was installed never to update.
+	if v := os.Getenv("CXZ_AUTO_UPDATE"); v == "0" || strings.EqualFold(v, "false") {
+		out["held_by_environment"] = true
+	}
 	if container, owner := os.Getenv("CXZ_MANAGER_CONTAINER"), os.Getenv("CXZ_OWNER"); container != "" && owner != "" {
 		out["network_services"] = networkservices.Inspect(ctx, container, owner)
 	}

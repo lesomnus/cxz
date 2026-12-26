@@ -150,3 +150,24 @@ func TestAnAttachedConnectionHasNoOrigin(t *testing.T) {
 		t.Fatal("an attached connection with an origin was accepted")
 	}
 }
+
+func TestHostChangesAreOffUnlessTheFileSaysSo(t *testing.T) {
+	for body, want := range map[string]bool{`{}`: false, `{"host_changes":false}`: false, `{"host_changes":true}`: true} {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "web.json")
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "token"), []byte(strings.Repeat("a", 32)), 0600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := Load(path, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Origin, c.TokenFile = "http://127.0.0.1:7350", filepath.Join(dir, "token")
+		if v, err := c.Runtime(); err != nil || v.HostChanges != want {
+			t.Fatalf("%s: %v %v", body, v.HostChanges, err)
+		}
+	}
+}

@@ -22,6 +22,7 @@ const routes = [
   "/login/",
   "/attachments/",
   "/configuration/",
+  "/host/",
 ];
 const isGatewayPath = (path) =>
   path.startsWith("/rpc-stream/") ||

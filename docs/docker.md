@@ -193,10 +193,9 @@ The built-in default is the worked example — it is a template, under
 
 A project's own configuration that mounts host paths outside the workspace or
 raises its privileges has to be [trusted](security.md#what-the-trust-check-sees)
-first. The built-in default asks for neither. Your default template and the shared
-override are yours, set on this host: what they mount is not asked about per
-project, though `privileged`, the host's namespaces, the Docker socket and
-`initializeCommand` still are.
+first. The built-in default asks for neither. What your default template and the
+shared override reach is asked about in the same way, once for each project that
+gets them and again when it changes.
 
 ### Not the same as the shared Compose override
 

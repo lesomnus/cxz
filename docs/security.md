@@ -67,7 +67,7 @@ pass these on, from a browser's session and from an access token alike:
 | `InstallationService/SaveEngine` | refused |
 | `InstallationService/StartEngine` | only without a spec, which starts the engine as its host has saved it |
 | `InstallationService/SaveDevcontainer` | refused |
-| `/configuration/compose`, `/configuration/template`: the same settings as files | a browser's session reads them; changing them is refused, and an access token gets neither |
+| `/configuration/compose`, `/configuration/template`: the same settings as files | a browser's session reads them; changing them is refused here, and an access token gets neither |
 | `InstallationService/SaveSharedFiles` | refused |
 | `ProjectService/Start` and `Check` with `trust_config` | from a browser's session; refused for an access token |
 
@@ -76,6 +76,11 @@ is covered once its hub is updated. The answer says what to run on the host:
 `cxz edit`, then `cxz docker up`; `cxz edit docker-compose`; `cxz config files`. The Manager itself still takes them from `cxz`
 on its host, and over `ssh://`, `mtls://` and `tcp://`, whose clients are the
 installation's owner.
+
+Where the host allows [changes from a browser](#changing-the-host-from-a-browser),
+its owner edits the [engine settings](web-settings.md#engine-settings) and the
+[devcontainer defaults](web-settings.md#devcontainer-defaults). Those go to the helper on
+the host, not through these calls, which stay refused, and never for a token.
 
 This is no sandbox either. A session or a token can still tell an agent what to
 do, and an agent can write its project's devcontainer. Starting that is what the
@@ -122,8 +127,12 @@ else. A container that exists is started without looking at its image.
 Projects trusted before cxz named these are asked once more if there is something
 they were never told.
 
-The [default devcontainer and the shared override](docker.md) are the
-installation's own, set on its host, so a project is not asked about their mounts.
+The installation's [default template and shared override](docker.md) are part of
+it. Whoever sets them decides for the installation, not for each project: what
+they reach on the host is in the question, under their own name, and in what an
+answer is for. So when they begin to reach the host, or reach more, every project
+that gets them is asked before its container starts, whatever it said yes to
+before. The template that is built into cxz reaches nothing and asks nothing.
 
 What it does **not** see:
 
@@ -303,6 +312,52 @@ that people sign in to with an OpenID Connect provider:
   access tokens only the hashes. Do not put
   a secret in a skill. It holds no provider secret or session, and no login of a
   node ever comes to it. Sessions are in memory.
+
+### Changing the host from a browser
+
+A browser's session is a weaker credential than a shell on the host: it lasts up
+to twelve hours in a program that runs other people's pages, and whoever has it
+needs nothing else. So a browser changes what belongs to the host only if
+[`host_changes`](web.md#changing-the-host-from-a-browser) is on in that
+gateway's own `web.json`. It is off by default, and nothing a browser can do
+turns it on.
+
+With it on, a change also needs all of this:
+
+- **A live session of the installation's owner.** At a hub that is an
+  administrator for the hub's own installation, and for an attached node its
+  owner. An administrator of the hub cannot change somebody else's node.
+- **The gateway's exact origin** on the request, as for every other change.
+- **A browser.** Access tokens (`cxzp_…`) reach neither these settings nor
+  whether they may be changed.
+
+What it lets a session do is a fixed list of settings and actions. None takes a
+command or the path of a host file, and none answers with a token or a key.
+These stay on the host whatever the setting: switching, pinning or applying a
+cxz version, logins and tokens, certificates and keys, uninstalling and purging.
+
+Turning it on for a node trusts the hub with it too: the node sees only that its
+hub asks, and takes the hub's word for who. Changes, and refused attempts, are
+logged by the gateway with who asked, from which address, and what; contents are
+not logged.
+
+The shared Compose override and the default template are given to every project's
+container. So whoever [saves them here](web-settings.md#devcontainer-defaults) is
+shown what they newly reach on the host and has to agree, and the log names each
+of these. That is a guard against a mistake, not against a stolen session: that
+one can agree too. It is not a project's yes: each is still
+[asked](#what-the-trust-check-sees) before its container starts with it. What
+would make the host itself disclose something is refused in any case: a file or a
+variable of its environment that Compose would read, and a command that runs
+outside a container: `initializeCommand` and a Compose `provider`. Neither file is
+read or written through a symbolic link: one that somebody put there is edited on
+the host.
+
+The Docker engine's start, stop and cleanup are older than this setting and do not
+depend on it.
+Starting the engine uses the settings its host has saved: a gateway
+[refuses others](#what-a-browser-or-an-access-token-cannot-set) whether this is on
+or not.
 
 ## Journals contain your source
 

@@ -2,14 +2,26 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Section, SectionGroup } from "@lesomnus/nox";
 import { EngineMode, type EngineInfo } from "#gen/cxz/installation_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { hostAccess } from "#src/shared/api/host.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
-import { CopyButton } from "#src/shared/components/copy-button.tsx";
 import { ResourceFields } from "#src/shared/components/resource-fields.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { ask, engineControls, pruneSummary } from "../installation";
+import { HostAccessSection } from "./host-access";
+import { HostCommands } from "./host-commands";
+import { HostDevcontainer } from "./host-devcontainer";
+import { HostShare } from "./host-share";
+import { HostGateway } from "./host-gateway";
+import { HostRelay } from "./host-relay";
+import { HostInstall } from "./host-install";
+import { HostGit } from "./host-git";
+import { HostEngine } from "./host-engine";
+import { HostTelemetry } from "./host-telemetry";
+import { HostUpdates } from "./host-updates";
+import { ProjectStandings } from "./project-standings";
 import { ModelDefaults } from "./model-defaults";
 import styles from "./installation-settings.module.css";
 
@@ -47,6 +59,11 @@ export function InstallationSettings({ c }: { c: Connection }) {
   const forbidden = version.data?.kind === "forbidden";
   const build = version.data?.kind === "ready" ? version.data.value : undefined;
   const kubernetes = build?.projectBackend === "kubernetes";
+  const host = useRemote((signal) => hostAccess(c, signal), [c], {
+    // The sandbox has no gateway, and Kubernetes no host to change.
+    enabled:
+      seen && !!version.data && !forbidden && !kubernetes && !c.inProcess,
+  });
   return (
     <section
       ref={section}
@@ -115,14 +132,35 @@ export function InstallationSettings({ c }: { c: Connection }) {
               />
             )}
             {build?.error && <ErrorNotice error={build.error} local />}
-            {build && (kubernetes ? <KubernetesUpdate /> : <HostCommands />)}
+            {build && (kubernetes ? <KubernetesUpdate /> : <VersionCommands />)}
           </Section>
           <ModelDefaults c={c} ready={seen && !version.loading} />
           <Engine
             c={c}
             ready={seen && !version.loading}
             kubernetes={kubernetes}
+            hostSettings={
+              host.data?.host === "ready" && host.data.topics.includes("engine")
+            }
           />
+          {!kubernetes && !c.inProcess && (
+            <HostAccessSection
+              access={host.data}
+              known={!host.loading && !host.error && !!version.data}
+              error={host.error}
+              retry={() => void host.reload()}
+            />
+          )}
+          <HostShare c={c} access={host.data} />
+          <HostGateway c={c} access={host.data} />
+          <HostRelay c={c} access={host.data} />
+          <HostInstall c={c} access={host.data} />
+          <HostGit c={c} access={host.data} />
+          <HostEngine c={c} access={host.data} />
+          <HostUpdates c={c} access={host.data} />
+          <HostTelemetry c={c} access={host.data} />
+          <HostDevcontainer c={c} access={host.data} />
+          {build && !kubernetes && <ProjectStandings c={c} />}
         </SectionGroup>
       )}
     </section>
@@ -139,7 +177,7 @@ function KubernetesUpdate() {
   );
 }
 
-function HostCommands() {
+function VersionCommands() {
   const commands = [
     ["cxz use", t("Shows what is installed and its channel or pin.")],
     [
@@ -166,17 +204,7 @@ function HostCommands() {
           "The version is changed on the installation's own host, not from the web: a switch interrupts running work and replaces the server of this page.",
         )}
       </p>
-      <ul className={styles.commands} aria-label={t("Host commands")}>
-        {commands.map(([command, description]) => (
-          <li key={command}>
-            <div className={styles.command}>
-              <code>{command}</code>
-              <CopyButton value={command} />
-            </div>
-            <small>{description}</small>
-          </li>
-        ))}
-      </ul>
+      <HostCommands commands={commands} />
     </>
   );
 }
@@ -185,10 +213,13 @@ function Engine({
   c,
   ready,
   kubernetes,
+  hostSettings,
 }: {
   c: Connection;
   ready: boolean;
   kubernetes: boolean;
+  /** Whether the host's own settings of the engine are shown below. */
+  hostSettings: boolean;
 }) {
   const engine = useRemote(
     (signal) =>
@@ -280,6 +311,7 @@ function Engine({
         <EngineStatus
           info={info}
           busy={busy || engine.loading}
+          hostSettings={hostSettings}
           start={() => void start()}
           confirm={setConfirm}
           refresh={() => {
@@ -333,12 +365,14 @@ function Engine({
 function EngineStatus({
   info,
   busy,
+  hostSettings,
   start,
   confirm,
   refresh,
 }: {
   info?: EngineInfo;
   busy: boolean;
+  hostSettings: boolean;
   start: () => void;
   confirm: (action: "stop" | "prune") => void;
   refresh: () => void;
@@ -421,11 +455,13 @@ function EngineStatus({
           {t("Refresh")}
         </Button>
       </div>
-      <p className={styles.note}>
-        {t(
-          "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
-        )}
-      </p>
+      {!hostSettings && (
+        <p className={styles.note}>
+          {t(
+            "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
+          )}
+        </p>
+      )}
     </>
   );
 }

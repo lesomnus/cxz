@@ -5,9 +5,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,16 +21,15 @@ import (
 	"github.com/lesomnus/cxz/internal/versionpin"
 )
 
-// Only the active credential for each configured host is exported. Neither
-// command errors nor YAML errors may include secret-bearing output.
-func githubSnapshot(ctx context.Context) ([]byte, int, error) {
+// githubHosts is the host's gh configuration, with its tokens if they are in it.
+func githubHosts() (map[string]map[string]any, error) {
 	dir := os.Getenv("GH_CONFIG_DIR")
 	if dir == "" {
 		dir = os.Getenv("XDG_CONFIG_HOME")
 		if dir == "" {
 			home, err := os.UserHomeDir()
 			if err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			dir = filepath.Join(home, ".config")
 		}
@@ -37,14 +38,14 @@ func githubSnapshot(ctx context.Context) ([]byte, int, error) {
 	hosts := map[string]map[string]any{}
 	b, err := os.ReadFile(filepath.Join(dir, "hosts.yml"))
 	if err != nil && !os.IsNotExist(err) {
-		return nil, 0, fmt.Errorf("cannot read host gh configuration")
+		return nil, fmt.Errorf("cannot read host gh configuration")
 	}
 	if len(b) > 1<<20 {
-		return nil, 0, fmt.Errorf("host gh configuration exceeds 1 MiB")
+		return nil, fmt.Errorf("host gh configuration exceeds 1 MiB")
 	}
 	if len(b) > 0 {
 		if yaml.Unmarshal(b, &hosts) != nil {
-			return nil, 0, fmt.Errorf("invalid host gh configuration")
+			return nil, fmt.Errorf("invalid host gh configuration")
 		}
 	}
 	if hosts == nil {
@@ -60,12 +61,53 @@ func githubSnapshot(ctx context.Context) ([]byte, int, error) {
 			hosts[host] = map[string]any{}
 		}
 	}
+	for host := range hosts {
+		if strings.ContainsAny(host, "/\\\r\n\x00 ") || strings.HasPrefix(host, "-") || host == "" {
+			return nil, fmt.Errorf("invalid gh host name")
+		}
+	}
+	return hosts, nil
+}
+
+// GitHubHost is a host that gh is logged in to, without the credential.
+type GitHubHost struct {
+	Host     string `json:"host"`
+	User     string `json:"user,omitempty"`
+	Protocol string `json:"protocol"`
+}
+
+// GitHubHosts is whose credentials [SyncGitHub] would copy. It does not read one
+// from a keychain, so it does not know that they work.
+func GitHubHosts() ([]GitHubHost, error) {
+	hosts, err := githubHosts()
+	if err != nil {
+		return nil, err
+	}
+	out := []GitHubHost{}
+	for _, host := range slices.Sorted(maps.Keys(hosts)) {
+		user, _ := hosts[host]["user"].(string)
+		out = append(out, GitHubHost{Host: host, User: user, Protocol: githubProtocol(hosts[host])})
+	}
+	return out, nil
+}
+
+func githubProtocol(config map[string]any) string {
+	if config["git_protocol"] == "ssh" {
+		return "ssh"
+	}
+	return "https"
+}
+
+// Only the active credential for each configured host is exported. Neither
+// command errors nor YAML errors may include secret-bearing output.
+func githubSnapshot(ctx context.Context) ([]byte, int, error) {
+	hosts, err := githubHosts()
+	if err != nil {
+		return nil, 0, err
+	}
 	result := map[string]map[string]string{}
 	gh, _ := exec.LookPath("gh")
 	for host, config := range hosts {
-		if strings.ContainsAny(host, "/\\\r\n\x00 ") || strings.HasPrefix(host, "-") || host == "" {
-			return nil, 0, fmt.Errorf("invalid gh host name")
-		}
 		token, _ := config["oauth_token"].(string)
 		envToken := ""
 		keys := []string{"GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"}
@@ -99,13 +141,9 @@ func githubSnapshot(ctx context.Context) ([]byte, int, error) {
 			return nil, 0, fmt.Errorf("invalid host gh token")
 		}
 		user, _ := config["user"].(string)
-		protocol, _ := config["git_protocol"].(string)
-		if protocol != "ssh" {
-			protocol = "https"
-		}
-		result[host] = map[string]string{"oauth_token": token, "git_protocol": protocol, "user": user}
+		result[host] = map[string]string{"oauth_token": token, "git_protocol": githubProtocol(config), "user": user}
 	}
-	b, err = yaml.Marshal(result)
+	b, err := yaml.Marshal(result)
 	return b, len(result), err
 }
 
