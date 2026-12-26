@@ -1,7 +1,7 @@
 # cxz
 
 Run **Claude Code and Codex in devcontainers cxz owns**, with durable history and
-a TUI you can walk away from.
+conversations you can walk away from.
 
 The agent runs on the server, not in your terminal. Close the terminal, lose the
 network, replace the manager — the conversation continues and is waiting where you
@@ -40,12 +40,14 @@ and returns. Projects must live under the workspace root you give it.
 cxz account add codex personal    # register an authentication profile
 cxz account login personal        # Codex logs in once, centrally
 cxz up .                          # prepare this project's container
-cxz                               # open the TUI
+cxz session new --account personal .   # start a conversation
+cxz                               # list the sessions
+cxz chat SESSION                  # open one
 ```
 
-Then, in the TUI: `n` creates a session, `Enter` opens it, type, `Ctrl+S` sends.
+`SESSION` is the alias in the list. Then type; `Ctrl+S` sends.
 
-`Ctrl+D` detaches and the agent keeps working. Run `cxz` again whenever.
+`Ctrl+D` leaves and the agent keeps working. Run `cxz chat` again whenever.
 
 What each step does:
 
@@ -53,8 +55,9 @@ What each step does:
    and its token is supplied to projects; Claude logs in per session.
 2. **`cxz up` prepares, it does not start an agent.** It uses the directory's
    `devcontainer.json`, or a plain Debian devcontainer if there is none.
-3. **`cxz` with no subcommand is the TUI**, and `cxz chat SESSION` opens it on one
-   session. Other subcommands print and exit.
+3. **`cxz chat` is the TUI**, the conversation of one session. For several at once,
+   use several terminals or tmux. `cxz` with no subcommand lists the sessions, and
+   the other subcommands print and exit.
 
 ## Concepts
 
@@ -74,14 +77,15 @@ component previews, see the [Storybook guide](docs/storybook.md).
 ## Commands you will actually use
 
 ```sh
-cxz                                   # the TUI
+cxz                                   # list the sessions
+cxz chat lamp                         # open one, by its alias
 cxz up .                              # prepare a project
 cxz down .                            # remove its containers, keep everything else
 cxz project exec web -- go test ./...  # run something in the container
 cxz project shell web
 cxz session new --account personal .   # start a conversation from a script
 cxz project ls                        # add --format json for scripts
-cxz --endpoint ssh://user@host        # the same TUI, someone else's installation
+cxz --endpoint ssh://user@host        # the sessions of another installation
 ```
 
 Flags come before positional arguments. Every command has `--help`, and help works
@@ -91,14 +95,12 @@ without a running manager.
 
 | | |
 |---|---|
-| `n` / `a` | New session / accounts (project list) |
-| `Ctrl+Q` | Back to the project list; the agent keeps running |
 | `Ctrl+S` | Send. `Enter` inserts a newline |
 | `Tab` | Between pending approvals and the composer |
 | `Enter` / `Backspace` | Allow / deny the focused approval |
 | `F4` or `Esc` `Esc` | Interrupt the turn |
 | `Ctrl+End` | Jump to the latest output |
-| `Ctrl+D` | Detach |
+| `Ctrl+D` | Leave; the agent keeps running |
 | `/help` | Shortcut help, without prompting the agent |
 
 Everything else: [the TUI](docs/tui.md).
