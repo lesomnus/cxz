@@ -32,8 +32,9 @@ const (
 //
 // **Fields 1, 2, 4..7 and 13..15 are payday's, and 3 is not**: it is left for
 // the app's set edge, and payday will not spend it. An app adds its own in
-// 8..12 and from 16, in a `tenant.ext.proto` beside this; `pd gen` refuses an
-// overlay that touches a number here, since the merge would take it silently
+// 8..12 and from 16, all but 100..199, which are kept in every entity of
+// payday's for the fields payday adds later, in a `tenant.ext.proto` beside
+// this; `pd gen` refuses an overlay that touches a number of payday's, since the merge would take it silently
 // and `alias` would quietly become whatever the overlay said.
 type Tenant struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`

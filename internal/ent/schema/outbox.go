@@ -8,7 +8,6 @@ import (
 	entsql "github.com/protobuf-orm/ent/dialect/entsql"
 	schema "github.com/protobuf-orm/ent/schema"
 	field "github.com/protobuf-orm/ent/schema/field"
-	index "github.com/protobuf-orm/ent/schema/index"
 )
 
 type Outbox struct {
@@ -38,13 +37,6 @@ func (Outbox) Fields() []ent.Field {
 		field.Bytes("signal").
 			Nillable().
 			Optional(),
-	}
-}
-
-func (Outbox) Indexes() []ent.Index {
-	return []ent.Index{
-		index.Fields("id").
-			StorageKey("outbox_queue"),
 	}
 }
 

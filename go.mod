@@ -24,11 +24,11 @@ require (
 	github.com/google/jsonschema-go v0.4.3
 	github.com/google/uuid v1.6.0
 	github.com/lesomnus/bed v0.0.0-20261007123751-97238b06cc29
-	github.com/lesomnus/flob v0.0.0-20261221104251-d5d51e6ea411
-	github.com/lesomnus/grpc-dgram v0.0.0-20260912133542-a7366077bf6f
+	github.com/lesomnus/flob v0.0.0-20261223155031-1de316a62b34
+	github.com/lesomnus/grpc-dgram v0.0.0-20261225001705-011355bfb7cf
 	github.com/lesomnus/otx v0.0.0-20261013182912-d2af55df512e
-	github.com/lesomnus/payday v0.0.0-20261222143538-9e659a702516
-	github.com/lesomnus/protobuf-patch v0.0.0-20260907061053-07bbf2b842da
+	github.com/lesomnus/payday v0.2.0
+	github.com/lesomnus/protobuf-patch v0.1.0
 	github.com/lesomnus/xli v0.0.0-20261009121920-4ce270c7448c
 	github.com/mattn/go-shellwords v1.0.12
 	github.com/modelcontextprotocol/go-sdk v1.7.0
@@ -36,7 +36,7 @@ require (
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
 	github.com/protobuf-orm/ent v0.0.0-20261203085750-c79547f25d0a
 	github.com/protobuf-orm/protobuf-orm v0.0.0-20261202191731-2dc3819c8430
-	github.com/protobuf-orm/protoc-gen-orm-ent/runtime v0.0.0-20261022151422-5b2cd8279e07
+	github.com/protobuf-orm/protoc-gen-orm-ent/runtime v0.0.0-20261214031950-348288ed9ecf
 	github.com/rivo/uniseg v0.4.7
 	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
 	github.com/yuin/goldmark v1.7.8

@@ -86,9 +86,13 @@ message AccessListResponse {
   string next = 2 [features.field_presence = IMPLICIT];
 }
 
+// AccessFilter is one thing a list of Accesss is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 message AccessFilter {
-  bytes actor_id = 1 [(orm.field) = {type: TYPE_UUID}];
+  bytes actor_id = 8 [(orm.field) = {type: TYPE_UUID}];
   bytes tenant_id = 2 [(orm.field) = {type: TYPE_UUID}];
-  bytes actor_tenant_id = 3 [(orm.field) = {type: TYPE_UUID}];
-  string kind = 4;
+  bytes actor_tenant_id = 16 [(orm.field) = {type: TYPE_UUID}];
+  string kind = 11;
 }

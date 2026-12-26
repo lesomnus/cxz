@@ -29,6 +29,7 @@ import (
 	entsessionread "github.com/lesomnus/cxz/internal/ent/sessionread"
 	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
+	entstoremark "github.com/lesomnus/cxz/internal/ent/storemark"
 	enttask "github.com/lesomnus/cxz/internal/ent/task"
 	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	enttenant "github.com/lesomnus/cxz/internal/ent/tenant"
@@ -64,6 +65,7 @@ const (
 	TypeSessionRead               = "SessionRead"
 	TypeSkill                     = "Skill"
 	TypeSkillActivation           = "SkillActivation"
+	TypeStoreMark                 = "StoreMark"
 	TypeTask                      = "Task"
 	TypeTaskLink                  = "TaskLink"
 	TypeTenant                    = "Tenant"
@@ -5577,6 +5579,221 @@ func (m *SkillActivationMutation) OldField(ctx context.Context, name string) (en
 		return m.OldSessionId(ctx)
 	}
 	return nil, fmt.Errorf("unknown SkillActivation field %s", name)
+}
+
+// StoreMarkMutation represents an operation that mutates the StoreMark nodes in the graph.
+type StoreMarkMutation struct {
+	entstoremark.Mutation
+	config
+	id       *uuid.UUID
+	done     bool
+	oldValue func(context.Context) (*StoreMark, error)
+}
+
+var _ ent.Mutation = (*StoreMarkMutation)(nil)
+
+// storemarkOption allows management of the mutation configuration using functional options.
+type storemarkOption func(*StoreMarkMutation)
+
+// newStoreMarkMutation creates new mutation for the StoreMark entity.
+func newStoreMarkMutation(c config, op Op, opts ...storemarkOption) *StoreMarkMutation {
+	m := &StoreMarkMutation{
+		Mutation: *entstoremark.NewMutation(op),
+		config:   c,
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// SetId sets the value of the id field. Note that this
+// operation is only accepted on creation of StoreMark entities.
+func (m *StoreMarkMutation) SetId(id uuid.UUID) {
+	m.id = &id
+}
+
+// Id returns the Id value in the mutation. Note that the Id is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *StoreMarkMutation) Id() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// withStoreMarkId sets the Id field of the mutation.
+func withStoreMarkId(id uuid.UUID) storemarkOption {
+	return func(m *StoreMarkMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *StoreMark
+		)
+		m.oldValue = func(ctx context.Context) (*StoreMark, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().StoreMark.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withStoreMark sets the old StoreMark of the mutation.
+func withStoreMark(node *StoreMark) storemarkOption {
+	return func(m *StoreMarkMutation) {
+		m.oldValue = func(context.Context) (*StoreMark, error) {
+			return node, nil
+		}
+		m.id = &node.Id
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m StoreMarkMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m StoreMarkMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// Ids queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *StoreMarkMutation) Ids(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.Op().Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.Id()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.Op().Is(OpUpdate | OpDelete):
+		return m.Client().StoreMark.Query().Where(m.Predicates()...).Ids(ctx)
+	default:
+		return nil, fmt.Errorf("Ids is not allowed on %s operations", m.Op())
+	}
+}
+
+// OldFormat returns the old "format" field's value of the StoreMark entity.
+// If the StoreMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StoreMarkMutation) OldFormat(ctx context.Context) (v uint32, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldFormat is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldFormat requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFormat: %w", err)
+	}
+	return oldValue.Format, nil
+}
+
+// OldApp returns the old "app" field's value of the StoreMark entity.
+// If the StoreMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StoreMarkMutation) OldApp(ctx context.Context) (v string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldApp is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldApp requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApp: %w", err)
+	}
+	return oldValue.App, nil
+}
+
+// OldPayday returns the old "payday" field's value of the StoreMark entity.
+// If the StoreMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StoreMarkMutation) OldPayday(ctx context.Context) (v string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldPayday is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldPayday requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPayday: %w", err)
+	}
+	return oldValue.Payday, nil
+}
+
+// OldDateMigrated returns the old "date_migrated" field's value of the StoreMark entity.
+// If the StoreMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StoreMarkMutation) OldDateMigrated(ctx context.Context) (v time.Time, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldDateMigrated is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldDateMigrated requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDateMigrated: %w", err)
+	}
+	return oldValue.DateMigrated, nil
+}
+
+// OldDateCreated returns the old "date_created" field's value of the StoreMark entity.
+// If the StoreMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StoreMarkMutation) OldDateCreated(ctx context.Context) (v time.Time, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldDateCreated is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldDateCreated requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDateCreated: %w", err)
+	}
+	return oldValue.DateCreated, nil
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *StoreMarkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case entstoremark.FieldFormat:
+		return m.OldFormat(ctx)
+	case entstoremark.FieldApp:
+		return m.OldApp(ctx)
+	case entstoremark.FieldPayday:
+		return m.OldPayday(ctx)
+	case entstoremark.FieldDateMigrated:
+		return m.OldDateMigrated(ctx)
+	case entstoremark.FieldDateCreated:
+		return m.OldDateCreated(ctx)
+	}
+	return nil, fmt.Errorf("unknown StoreMark field %s", name)
 }
 
 // TaskMutation represents an operation that mutates the Task nodes in the graph.

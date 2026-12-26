@@ -85,6 +85,9 @@ type Skill func(*sql.Selector)
 // SkillActivation is the predicate function for skillactivation builders.
 type SkillActivation func(*sql.Selector)
 
+// StoreMark is the predicate function for storemark builders.
+type StoreMark func(*sql.Selector)
+
 // Task is the predicate function for task builders.
 type Task func(*sql.Selector)
 

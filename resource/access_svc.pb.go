@@ -902,12 +902,16 @@ func (b0 AccessListResponse_builder) Build() *AccessListResponse {
 	return m0
 }
 
+// AccessFilter is one thing a list of Accesss is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type AccessFilter struct {
 	state                    protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_ActorId       []byte                 `protobuf:"bytes,1,opt,name=actor_id,json=actorId"`
+	xxx_hidden_ActorId       []byte                 `protobuf:"bytes,8,opt,name=actor_id,json=actorId"`
 	xxx_hidden_TenantId      []byte                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId"`
-	xxx_hidden_ActorTenantId []byte                 `protobuf:"bytes,3,opt,name=actor_tenant_id,json=actorTenantId"`
-	xxx_hidden_Kind          *string                `protobuf:"bytes,4,opt,name=kind"`
+	xxx_hidden_ActorTenantId []byte                 `protobuf:"bytes,16,opt,name=actor_tenant_id,json=actorTenantId"`
+	xxx_hidden_Kind          *string                `protobuf:"bytes,11,opt,name=kind"`
 	XXX_raceDetectHookData   protoimpl.RaceDetectHookData
 	XXX_presence             [1]uint32
 	unknownFields            protoimpl.UnknownFields
@@ -1115,10 +1119,10 @@ const file_cxz_payday_access_svc_g_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2\v.cxz.AccessR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\x9a\x01\n" +
 	"\fAccessFilter\x12!\n" +
-	"\bactor_id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\aactorId\x12#\n" +
+	"\bactor_id\x18\b \x01(\fB\x06\xea\x82\x16\x02\x10@R\aactorId\x12#\n" +
 	"\ttenant_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\btenantId\x12.\n" +
-	"\x0factor_tenant_id\x18\x03 \x01(\fB\x06\xea\x82\x16\x02\x10@R\ractorTenantId\x12\x12\n" +
-	"\x04kind\x18\x04 \x01(\tR\x04kind2s\n" +
+	"\x0factor_tenant_id\x18\x10 \x01(\fB\x06\xea\x82\x16\x02\x10@R\ractorTenantId\x12\x12\n" +
+	"\x04kind\x18\v \x01(\tR\x04kind2s\n" +
 	"\rAccessService\x12)\n" +
 	"\x03Get\x12\x15.cxz.AccessGetRequest\x1a\v.cxz.Access\x127\n" +
 	"\x04List\x12\x16.cxz.AccessListRequest\x1a\x17.cxz.AccessListResponseB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"

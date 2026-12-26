@@ -43,6 +43,7 @@ type Server interface {
 	Outbox() OutboxServiceServer
 	Owed() OwedServiceServer
 	RowSeal() RowSealServiceServer
+	StoreMark() StoreMarkServiceServer
 	SessionRead() SessionReadServiceServer
 	Skill() SkillServiceServer
 	SkillActivation() SkillActivationServiceServer
@@ -72,6 +73,7 @@ func RegisterServer(g grpc.ServiceRegistrar, s Server) {
 	RegisterOutboxServiceServer(g, s.Outbox())
 	RegisterOwedServiceServer(g, s.Owed())
 	RegisterRowSealServiceServer(g, s.RowSeal())
+	RegisterStoreMarkServiceServer(g, s.StoreMark())
 	RegisterSessionReadServiceServer(g, s.SessionRead())
 	RegisterSkillServiceServer(g, s.Skill())
 	RegisterSkillActivationServiceServer(g, s.SkillActivation())
@@ -97,6 +99,7 @@ type UnimplementedServer struct {
 	OutboxServer                    OutboxServiceServer
 	OwedServer                      OwedServiceServer
 	RowSealServer                   RowSealServiceServer
+	StoreMarkServer                 StoreMarkServiceServer
 	SessionReadServer               SessionReadServiceServer
 	SkillServer                     SkillServiceServer
 	SkillActivationServer           SkillActivationServiceServer
@@ -133,6 +136,9 @@ func (UnimplementedServer) NotificationReceiptRecord() NotificationReceiptRecord
 func (UnimplementedServer) Outbox() OutboxServiceServer   { return UnimplementedOutboxServiceServer{} }
 func (UnimplementedServer) Owed() OwedServiceServer       { return UnimplementedOwedServiceServer{} }
 func (UnimplementedServer) RowSeal() RowSealServiceServer { return UnimplementedRowSealServiceServer{} }
+func (UnimplementedServer) StoreMark() StoreMarkServiceServer {
+	return UnimplementedStoreMarkServiceServer{}
+}
 func (UnimplementedServer) SessionRead() SessionReadServiceServer {
 	return UnimplementedSessionReadServiceServer{}
 }
@@ -163,6 +169,7 @@ type StaticServer struct {
 	OutboxServer                    OutboxServiceServer
 	OwedServer                      OwedServiceServer
 	RowSealServer                   RowSealServiceServer
+	StoreMarkServer                 StoreMarkServiceServer
 	SessionReadServer               SessionReadServiceServer
 	SkillServer                     SkillServiceServer
 	SkillActivationServer           SkillActivationServiceServer
@@ -191,6 +198,7 @@ func (s StaticServer) NotificationReceiptRecord() NotificationReceiptRecordServi
 func (s StaticServer) Outbox() OutboxServiceServer                   { return s.OutboxServer }
 func (s StaticServer) Owed() OwedServiceServer                       { return s.OwedServer }
 func (s StaticServer) RowSeal() RowSealServiceServer                 { return s.RowSealServer }
+func (s StaticServer) StoreMark() StoreMarkServiceServer             { return s.StoreMarkServer }
 func (s StaticServer) SessionRead() SessionReadServiceServer         { return s.SessionReadServer }
 func (s StaticServer) Skill() SkillServiceServer                     { return s.SkillServer }
 func (s StaticServer) SkillActivation() SkillActivationServiceServer { return s.SkillActivationServer }
@@ -215,6 +223,7 @@ type Client interface {
 	Outbox() OutboxServiceClient
 	Owed() OwedServiceClient
 	RowSeal() RowSealServiceClient
+	StoreMark() StoreMarkServiceClient
 	SessionRead() SessionReadServiceClient
 	Skill() SkillServiceClient
 	SkillActivation() SkillActivationServiceClient
@@ -241,6 +250,7 @@ func NewClient(c *grpc.ClientConn) Client {
 		_Outbox:                    NewOutboxServiceClient(c),
 		_Owed:                      NewOwedServiceClient(c),
 		_RowSeal:                   NewRowSealServiceClient(c),
+		_StoreMark:                 NewStoreMarkServiceClient(c),
 		_SessionRead:               NewSessionReadServiceClient(c),
 		_Skill:                     NewSkillServiceClient(c),
 		_SkillActivation:           NewSkillActivationServiceClient(c),
@@ -267,6 +277,7 @@ type client struct {
 	_Outbox                    OutboxServiceClient
 	_Owed                      OwedServiceClient
 	_RowSeal                   RowSealServiceClient
+	_StoreMark                 StoreMarkServiceClient
 	_SessionRead               SessionReadServiceClient
 	_Skill                     SkillServiceClient
 	_SkillActivation           SkillActivationServiceClient
@@ -293,6 +304,7 @@ func (c *client) NotificationReceiptRecord() NotificationReceiptRecordServiceCli
 func (c *client) Outbox() OutboxServiceClient                   { return c._Outbox }
 func (c *client) Owed() OwedServiceClient                       { return c._Owed }
 func (c *client) RowSeal() RowSealServiceClient                 { return c._RowSeal }
+func (c *client) StoreMark() StoreMarkServiceClient             { return c._StoreMark }
 func (c *client) SessionRead() SessionReadServiceClient         { return c._SessionRead }
 func (c *client) Skill() SkillServiceClient                     { return c._Skill }
 func (c *client) SkillActivation() SkillActivationServiceClient { return c._SkillActivation }

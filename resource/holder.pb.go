@@ -31,7 +31,8 @@ const (
 //
 // **Fields 1, 2, 4..7 and 13..15 are payday's**; 3 is not -- it is left for
 // the app's set edge -- and an app adds its own in 8..12 and from 16, in a
-// `holder.ext.proto` beside this. Adding an email or the subject an external
+// `holder.ext.proto` beside this. All but 100..199, which are kept in every
+// entity of payday's for the fields payday adds later. Adding an email or the subject an external
 // identity provider knows them by is exactly what that is for.
 type Holder struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`

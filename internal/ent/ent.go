@@ -51,6 +51,8 @@ import (
 
 	entskillactivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
 
+	entstoremark "github.com/lesomnus/cxz/internal/ent/storemark"
+
 	enttask "github.com/lesomnus/cxz/internal/ent/task"
 
 	enttasklink "github.com/lesomnus/cxz/internal/ent/tasklink"
@@ -135,6 +137,7 @@ func checkColumn(t, c string) error {
 			entsessionread.Table:               entsessionread.ValidColumn,
 			entskill.Table:                     entskill.ValidColumn,
 			entskillactivation.Table:           entskillactivation.ValidColumn,
+			entstoremark.Table:                 entstoremark.ValidColumn,
 			enttask.Table:                      enttask.ValidColumn,
 			enttasklink.Table:                  enttasklink.ValidColumn,
 			enttenant.Table:                    enttenant.ValidColumn,

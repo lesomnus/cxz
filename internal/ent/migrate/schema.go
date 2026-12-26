@@ -437,13 +437,6 @@ var (
 		Name:       "outbox",
 		Columns:    OutboxColumns,
 		PrimaryKey: []*schema.Column{OutboxColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "outbox_queue",
-				Unique:  false,
-				Columns: []*schema.Column{OutboxColumns[0]},
-			},
-		},
 	}
 	// OwedColumns holds the columns for the "owed" table.
 	OwedColumns = []*schema.Column{
@@ -706,6 +699,21 @@ var (
 			},
 		},
 	}
+	// StoremarkColumns holds the columns for the "storemark" table.
+	StoremarkColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUuid, Unique: true},
+		{Name: "format", Type: field.TypeUint32},
+		{Name: "app", Type: field.TypeString},
+		{Name: "payday", Type: field.TypeString},
+		{Name: "date_migrated", Type: field.TypeTime, Nullable: true},
+		{Name: "date_created", Type: field.TypeTime, Nullable: true},
+	}
+	// StoremarkTable holds the schema information for the "storemark" table.
+	StoremarkTable = &schema.Table{
+		Name:       "storemark",
+		Columns:    StoremarkColumns,
+		PrimaryKey: []*schema.Column{StoremarkColumns[0]},
+	}
 	// TaskColumns holds the columns for the "task" table.
 	TaskColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUuid, Unique: true},
@@ -860,6 +868,7 @@ var (
 		SessionreadTable,
 		SkillTable,
 		SkillactivationTable,
+		StoremarkTable,
 		TaskTable,
 		TasklinkTable,
 		TenantTable,
@@ -934,6 +943,9 @@ func init() {
 	SkillactivationTable.ForeignKeys[2].RefTable = SessionTable
 	SkillactivationTable.Annotation = &entsql.Annotation{
 		Table: "skillactivation",
+	}
+	StoremarkTable.Annotation = &entsql.Annotation{
+		Table: "storemark",
 	}
 	TaskTable.ForeignKeys[0].RefTable = ProjectTable
 	TaskTable.Annotation = &entsql.Annotation{

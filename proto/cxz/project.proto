@@ -36,7 +36,7 @@ message Project {
   };
   option (payday.entity) = {
     domain: 7
-    global: {}
+    global: {writes: {}}
     list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}], size: 50, max: 200}
     watch: {}
   };

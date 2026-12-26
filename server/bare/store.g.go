@@ -45,6 +45,7 @@ import (
 	entSessionRead "github.com/lesomnus/cxz/internal/ent/sessionread"
 	entSkill "github.com/lesomnus/cxz/internal/ent/skill"
 	entSkillActivation "github.com/lesomnus/cxz/internal/ent/skillactivation"
+	entStoreMark "github.com/lesomnus/cxz/internal/ent/storemark"
 	entTask "github.com/lesomnus/cxz/internal/ent/task"
 	entTaskLink "github.com/lesomnus/cxz/internal/ent/tasklink"
 	entTenant "github.com/lesomnus/cxz/internal/ent/tenant"
@@ -561,6 +562,8 @@ func WithAdmission(check Admission, entities ...string) Option {
 		a.methods["/cxz.OwedService"] = "cxz.Owed"
 		a.types["RowSeal"] = "cxz.RowSeal"
 		a.methods["/cxz.RowSealService"] = "cxz.RowSeal"
+		a.types["StoreMark"] = "cxz.StoreMark"
+		a.methods["/cxz.StoreMarkService"] = "cxz.StoreMark"
 		a.types["SessionRead"] = "cxz.SessionRead"
 		a.methods["/cxz.SessionReadService"] = "cxz.SessionRead"
 		a.types["Skill"] = "cxz.Skill"
@@ -732,6 +735,7 @@ type Scope interface {
 	OutboxScope(ctx context.Context) (predicate.Outbox, error)
 	OwedScope(ctx context.Context) (predicate.Owed, error)
 	RowSealScope(ctx context.Context) (predicate.RowSeal, error)
+	StoreMarkScope(ctx context.Context) (predicate.StoreMark, error)
 	SessionReadScope(ctx context.Context) (predicate.SessionRead, error)
 	SkillScope(ctx context.Context) (predicate.Skill, error)
 	SkillActivationScope(ctx context.Context) (predicate.SkillActivation, error)
@@ -800,6 +804,9 @@ func (Unscoped) OwedScope(_ context.Context) (predicate.Owed, error) {
 	return nil, nil
 }
 func (Unscoped) RowSealScope(_ context.Context) (predicate.RowSeal, error) {
+	return nil, nil
+}
+func (Unscoped) StoreMarkScope(_ context.Context) (predicate.StoreMark, error) {
 	return nil, nil
 }
 func (Unscoped) SessionReadScope(_ context.Context) (predicate.SessionRead, error) {
@@ -1177,6 +1184,26 @@ func (ss Scopes) RowSealScope(ctx context.Context) (predicate.RowSeal, error) {
 	return entRowSeal.And(ps...), nil
 }
 
+func (ss Scopes) StoreMarkScope(ctx context.Context) (predicate.StoreMark, error) {
+	ps := make([]predicate.StoreMark, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.StoreMarkScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return entStoreMark.And(ps...), nil
+}
+
 func (ss Scopes) SessionReadScope(ctx context.Context) (predicate.SessionRead, error) {
 	ps := make([]predicate.SessionRead, 0, len(ss))
 	for _, s := range ss {
@@ -1547,6 +1574,9 @@ func (s Server) NotificationReceiptRecord() resource.NotificationReceiptRecordSe
 func (s Server) Outbox() resource.OutboxServiceServer   { return OutboxServiceServer{Store: s.Store} }
 func (s Server) Owed() resource.OwedServiceServer       { return OwedServiceServer{Store: s.Store} }
 func (s Server) RowSeal() resource.RowSealServiceServer { return RowSealServiceServer{Store: s.Store} }
+func (s Server) StoreMark() resource.StoreMarkServiceServer {
+	return StoreMarkServiceServer{Store: s.Store}
+}
 func (s Server) SessionRead() resource.SessionReadServiceServer {
 	return SessionReadServiceServer{Store: s.Store}
 }

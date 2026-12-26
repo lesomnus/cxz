@@ -57,7 +57,7 @@ message TaskLink {
   };
   option (payday.entity) = {
     domain: 13
-    global: {}
+    global: {writes: {}}
     list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}, {name: "project"}, {name: "source"}, {name: "target"}], size: 100, max: 500}
     watch: {}
   };
