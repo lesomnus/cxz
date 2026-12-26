@@ -39,7 +39,15 @@ type Remote = {
   /** What Version says, or nothing from a manager without one. */
   installation?: string;
   accounts?: { alias: string; name: string; profileKey?: string }[];
+  /** A node of the hub, and the accounts there that the hub says it keeps. */
+  kept?: string[];
 };
+/** A key as a hub makes them. */
+const hubKey = `hub-${"0".repeat(32)}`;
+const uuid = (n: number) =>
+  Buffer.alloc(16, n)
+    .toString("hex")
+    .replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
 
 /** The fixture's own installation as `local`, and others from here. */
 async function serve(page: Page, remotes: Record<string, Remote>) {
@@ -60,10 +68,10 @@ async function serve(page: Page, remotes: Record<string, Remote>) {
           },
           ...Object.entries(remotes)
             .filter(([name]) => name !== "local")
-            .map(([name, { id: n }]) => ({
+            .map(([name, { id: n, kept }]) => ({
               id: id(n),
               name,
-              target: `https://${name}.example`,
+              target: kept ? `attach://${uuid(n)}` : `https://${name}.example`,
               transport: "gateway",
             })),
         ],
@@ -102,9 +110,11 @@ async function serve(page: Page, remotes: Record<string, Remote>) {
         return route.fulfill({
           json: {
             items: (remote.accounts ?? []).map((account, index) => ({
-              id: Buffer.from(account.alias.padEnd(16, String(index))).toString(
-                "base64",
-              ),
+              id: Buffer.from(
+                (account.profileKey ?? account.alias)
+                  .padEnd(16, String(index))
+                  .slice(0, 16),
+              ).toString("base64"),
               agent: "claude",
               ...account,
             })),
@@ -140,30 +150,30 @@ const metric = (scope: Locator, name: string, value: string) =>
 const row = (page: Page, table: string, name: string | RegExp) =>
   page.getByRole("table", { name: table }).getByRole("row", { name });
 
-test("usage is totalled over the connections, and accounts by profile key", async ({
+test("usage is totalled over the connections, and accounts of the hub too", async ({
   page,
 }) => {
   await serve(page, {
     local: {
       id: 1,
       accounts: [
-        { alias: "work", name: "Work", profileKey: "work" },
-        { alias: "mine", name: "Mine" },
+        { alias: "work", name: "Work", profileKey: hubKey },
+        { alias: "mine", name: "Mine", profileKey: "mine" },
       ],
       stats: (route, account) =>
         route.fulfill(
-          account ? usage(account === "work" ? 60 : 40) : usage(100, 0.1),
+          account ? usage(account === "hub-" ? 60 : 40) : usage(100, 0.1),
         ),
     },
     west: {
       id: 2,
       accounts: [
-        { alias: "office", name: "Office", profileKey: "work" },
-        { alias: "mine", name: "Mine" },
+        { alias: "office", name: "Office", profileKey: hubKey },
+        { alias: "mine", name: "Mine", profileKey: "mine" },
       ],
       stats: (route, account) =>
         route.fulfill(
-          account ? usage(account === "office" ? 150 : 50) : usage(200, 0.2),
+          account ? usage(account === "hub-" ? 150 : 50) : usage(200, 0.2),
         ),
     },
   });
@@ -200,13 +210,14 @@ test("usage is totalled over the connections, and accounts by profile key", asyn
     }),
   ).toBeVisible();
 
-  // One key is one account; the two without a key only share a name.
+  // What the hub keeps is one account; the other two only share a name.
   const work = row(page, "Usage by account", /^Work/);
   await expect(work).toContainText("local + west");
   await expect(work.getByLabel("210", { exact: true })).toBeVisible();
   await expect(row(page, "Usage by account", /^Office/)).toHaveCount(0);
   const mine = row(page, "Usage by account", /^Mine/);
   await expect(mine).toHaveCount(2);
+  await expect(mine.nth(0)).toContainText("Only on local");
   await expect(mine.nth(0).getByLabel("40", { exact: true })).toBeVisible();
   await expect(mine.nth(1).getByLabel("50", { exact: true })).toBeVisible();
 
@@ -346,4 +357,73 @@ test("one installation in two connections is counted once by its own ID", async 
   const account = row(page, "Usage by account", /^Work/);
   await expect(account).toHaveCount(1);
   await expect(account.getByLabel("100", { exact: true })).toBeVisible();
+});
+
+test("the hub says which accounts of its nodes are one", async ({ page }) => {
+  const work = [{ alias: "work", name: "Work", profileKey: "work" }];
+  await serve(page, {
+    local: { id: 1, stats: (route) => route.fulfill(usage(0)) },
+    box: {
+      id: 2,
+      kept: ["work"],
+      accounts: work,
+      stats: (route) => route.fulfill(usage(100)),
+    },
+    lap: {
+      id: 3,
+      kept: ["work"],
+      accounts: work,
+      stats: (route) => route.fulfill(usage(20)),
+    },
+    // Has it, but is away.
+    off: { id: 4, kept: ["work"], state: "detached" },
+    // Is away, and does not have it.
+    without: { id: 5, kept: [], state: "detached" },
+    // Has one of its own that is only called the same.
+    own: {
+      id: 6,
+      kept: [],
+      accounts: work,
+      stats: (route) => route.fulfill(usage(3)),
+    },
+  });
+  let refuse = false;
+  await page.route("**/hub/nodes", (route) =>
+    refuse
+      ? route.fulfill({ status: 500, body: "no database" })
+      : route.fulfill({
+          json: {
+            nodes: [
+              [2, ["work"]],
+              [3, ["work"]],
+              [4, ["work"]],
+              [5, []],
+              [6, []],
+            ].map(([n, kept_accounts]) => ({
+              id: uuid(n as number),
+              name: "node",
+              kept_accounts,
+            })),
+          },
+        }),
+  );
+  await page.goto("/account?scope=all");
+  const rows = row(page, "Usage by account", /^Work/);
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("box + lap + off");
+  await expect(rows.nth(0)).toContainText(
+    "Incomplete: 2 of 3 nodes, without off",
+  );
+  await expect(rows.nth(0).getByLabel("120", { exact: true })).toBeVisible();
+  await expect(rows.nth(1)).toContainText("Only on own");
+  await expect(rows.nth(1).getByLabel("3", { exact: true })).toBeVisible();
+
+  refuse = true;
+  await report(page).getByRole("button", { name: "Refresh" }).click();
+  await expect(
+    page.getByText(
+      "The hub did not say which accounts it keeps, so some may be listed for each node: no database",
+    ),
+  ).toBeVisible();
+  await expect(rows).toHaveCount(3);
 });

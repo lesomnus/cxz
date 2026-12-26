@@ -74,6 +74,8 @@ export type HubNode = {
   date_last_attached?: string;
   /** Named only when there is no email; the access token's user has neither. */
   owner?: { id: string; email: string; name?: string };
+  /** The profile keys of the accounts there that the hub keeps; one's own nodes only. */
+  kept_accounts?: string[];
 };
 export type JoinToken = { join_token: string; expires: string };
 
@@ -195,6 +197,10 @@ export function joinCommands(token: string, origin: string) {
 
 const attachedTo = "attach://";
 
+/** Whether a connection is a gateway attached to this one, as a hub's nodes are. */
+export const isAttached = ({ id, entry }: RoutableConnection) =>
+  !!id && entry?.target === attachedTo + id;
+
 /**
  * Whether the connection list no longer says what the nodes do: a node joined
  * since, or one was renamed or removed. A node that never joined is not a connection.
@@ -206,9 +212,9 @@ export function listIsBehind(
   const joined = own.filter((node) => node.state !== "pending");
   const ids = new Set(joined.map((node) => node.id));
   const listed = new Map(
-    connections.flatMap(({ id, alias, entry }) =>
-      id && entry?.target === attachedTo + id ? [[id, alias]] : [],
-    ),
+    connections
+      .filter(isAttached)
+      .map(({ id, alias }): [string, string] => [id!, alias]),
   );
   return (
     joined.some((node) => listed.get(node.id) !== node.name) ||

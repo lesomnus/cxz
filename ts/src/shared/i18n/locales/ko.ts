@@ -1769,11 +1769,20 @@ export const messages = {
   "Daily activity is without {name}: {reason}":
     "일별 활동에 {name} 연결이 빠져 있습니다: {reason}",
   "The same installation, counted once": "같은 설치본이므로 한 번만 셉니다",
-  "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.":
-    "프로필 키가 같은 계정만 여러 연결을 한 행으로 합칩니다. 그 밖에는 연결마다 따로 표시합니다.",
+  "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.":
+    "허브가 보관하는 계정은 모든 노드를 한 행으로 합칩니다. 그 밖의 계정은 각 노드의 것이므로 이름이 같아도 합치지 않습니다.",
+  "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}":
+    "허브가 어떤 계정을 보관하는지 확인할 수 없어 일부 계정이 노드마다 따로 표시될 수 있습니다: {reason}",
+  "{name} has {count} more accounts than are listed.":
+    "{name}에는 표시하지 않은 계정이 {count}개 더 있습니다.",
+  "It has {count} more accounts than it lists.":
+    "목록에 없는 계정이 {count}개 더 있습니다.",
+  "Only on {name}": "{name}에만 있음",
+  "No registered account": "등록되지 않은 계정",
+  "Incomplete: {count} of {total} nodes, without {names}":
+    "불완전: 노드 {total}개 중 {count}개, {names} 제외",
   "Accounts of {name} are unavailable: {reason}":
     "{name} 연결의 계정을 확인할 수 없습니다: {reason}",
-  "Partial, without {names}": "부분 합계, {names} 제외",
   "Unavailable: {reason}": "확인 불가: {reason}",
   "No answer within {seconds} seconds.": "{seconds}초 안에 응답이 없습니다.",
   "This version of cxz does not report usage. Update it.":
