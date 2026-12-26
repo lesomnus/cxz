@@ -149,6 +149,9 @@ type model struct {
 	selected             int
 	input                bed.Model
 	drafts               map[string]string
+	draftStore           *draftStore
+	draftsLoaded         map[string]bool
+	composerID           string // the session whose draft is in the composer
 	localHelp            map[string]uint64
 	localOutput          map[string]string
 	hintSelected         int
@@ -390,6 +393,7 @@ func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project,
 			m.pinGeneration = pin.Generation
 		}
 	}
+	m.draftStore = newDraftStore(versionpin.ClientFrom(ctx))
 	if seq, ok := ctx.Value(positionKey{}).(uint64); ok && id != "" {
 		m.autoRestorePosition = float64(seq)
 	}
@@ -425,6 +429,9 @@ func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project,
 	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithContext(ctx), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithOutput(m.cursorOutput), tea.WithInput(in))
 	m.program = p
 	_, e := runKeyboardProgram(ctx, p, in, m.cursorOutput, m.debugRecorder)
+	if err := m.keepDrafts(); err != nil {
+		fmt.Fprintln(os.Stderr, "Could not keep an unsent draft:", err)
+	}
 	if path, err := m.finishRecording(); err != nil {
 		fmt.Fprintln(os.Stderr, "Could not save debug recording:", err)
 	} else if path != "" {
@@ -2035,11 +2042,16 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		m.sessions = ProjectSessions(v.sessions, m.project)
+		opened := false
 		for i, s := range m.sessions {
 			if s.Id == old {
 				m.selected = i
+				opened = m.wantID != ""
 				m.wantID = ""
 			}
+		}
+		if opened {
+			m.takeDraft()
 		}
 		if strings.Contains(m.notice, "reconnecting") {
 			m.notice = "connected"
@@ -2304,6 +2316,8 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, m.projectAction(v)
 			}
 			m.creationConnection = m.connectionRef()
+			m.saveDraft()
+			m.composerID = ""
 			m.creating = true
 			m.focusList = false
 			m.input.SetValue("")
@@ -2317,7 +2331,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, m.confirmInterrupt(time.Now())
 			}
 			m.creating = false
-			m.input.SetValue("")
+			m.restoreDraft()
 			m.input.Placeholder = "message"
 			return m, nil
 		case "f4":

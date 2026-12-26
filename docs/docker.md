@@ -271,7 +271,8 @@ cxz docker down
 ```
 
 `Ctrl+.` in the TUI and [Settings → Installation](web-settings.md#installation) in
-the web show status, start/stop and unused build-cache cleanup.
+the web show status, start/stop and unused build-cache cleanup, which is
+`cxz docker prune --yes` on the command line.
 Cleanup removes build cache only — images and volumes are kept.
 
 An explicit `docker.mode: "off"` in settings is respected and not re-enabled.
