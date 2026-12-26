@@ -78,7 +78,7 @@ func TestEachSkillCommandNamesItsCall(t *testing.T) {
 		{op: "inherit", session: "S", want: "EraseSkillActivation"},
 	} {
 		sink := &skillSink{}
-		if _, _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review"); err != nil {
+		if _, _, err := callSkill(t.Context(), sink, tc.op, tc.project, tc.session, "review", nil); err != nil {
 			t.Fatal(tc.op, err)
 		}
 		if sink.call != tc.want {
@@ -108,7 +108,7 @@ func TestAddUploadsALocalDirectory(t *testing.T) {
 		}
 	}
 	sink := &skillSink{}
-	_, message, err := callSkill(t.Context(), sink, "add", "", "", dir)
+	_, message, err := callSkill(t.Context(), sink, "add", "", "", dir, &api.SkillArchive{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestAddUploadsALocalDirectory(t *testing.T) {
 	if sink.call != "PutSkill" || sink.name != "review" || strings.Join(sink.files, ",") != "SKILL.md,scripts/run.sh" || !strings.Contains(message, "stored") {
 		t.Fatalf("%+v %q", sink, message)
 	}
-	if _, _, err := callSkill(t.Context(), &skillSink{}, "add", "", "", "not-a-local-dir"); err == nil {
+	if _, _, err := callSkill(t.Context(), &skillSink{}, "add", "", "", "not-a-local-dir", &api.SkillArchive{}); err == nil {
 		t.Fatal("a name that is not a directory was accepted")
 	}
 }
