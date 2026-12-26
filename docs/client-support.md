@@ -29,8 +29,8 @@ the web column.
 
 **Windows.** The Windows client lists and opens sessions of a remote cxz
 (`cxz session ls`, `cxz chat`) and has the `ai`, `mcp`, `skill`, `connection`, `hub`,
-`edit`, `devcontainer`, `self-update` and `use` commands. Everything else in the CLI
-column needs Linux, or the web: creating and managing sessions, accounts, projects,
+`edit`, `devcontainer`, `self-update`, `use` and `account usage` commands. Everything else in the CLI
+column needs Linux, or the web: creating and managing sessions, accounts and projects,
 conversation search, Docker, records and logs. Logging in the auxiliary AI is not
 offered from Windows either (AI-01).
 
@@ -57,7 +57,7 @@ offered from Windows either (AI-01).
 | CHAT-02 | N/A: raw command output, no Markdown conversation UI | Supported: Markdown and copy controls | Not implemented |
 | CHAT-03 | Partial: raw `session events`; no input/output inspection UI | Supported: `/view`, `/details`, tool preview tabs; `/details` says what a storage limit removed | Partial: grouped tool status rows with shell/script preview and input/output/result/approval records in the shared floating card, with a note for what a storage limit removed; file edits retain raw details rather than a normalized diff preview; [web client](web.md) |
 | CHAT-04 | Partial: `chat --at SEQ`, `session events ID AFTER_SEQ`; navigation is the TUI's | Supported: history window and navigation controls | Supported: bounded cached history, virtualized rows, anchored paging, directional prefetch, follow-latest and pinned prompt navigation; [history transport](web-conversation-history.md) |
-| CHAT-05 | Partial: recorded event telemetry; no dedicated session usage report command | Supported: turn metrics, `/usage` and quota display | Partial: composer account-quota graph with all reported windows in hover/focus and a context meter; usage reports in account, project and session details, and [over all connections](web.md#usage-of-all-connections) with partial totals marked and an installation reached twice counted once |
+| CHAT-05 | Partial: `account usage` for every account of an installation or [over all connections](cli.md#usage-by-account), on Windows too; no session or project report command, and no quota | Supported: turn metrics, `/usage` and quota display | Partial: composer account-quota graph with all reported windows in hover/focus and a context meter; usage reports in account, project and session details, and [over all connections](web.md#usage-of-all-connections) with partial totals marked, an installation reached twice counted once, and a sortable table by account that adds up those a hub keeps |
 | CHAT-06 | Not implemented: no dedicated context command | Supported: `/context`, Summary/Raw | Not implemented |
 | CHAT-07 | Not implemented: no dedicated compact command | Supported: `/compact`, provider/idle constraints apply | Not implemented |
 | CHAT-08 | Partial: session creation model, this machine's defaults and then the [installation's](settings.md#model-defaults), which it cannot set; no session catalog/effort command | Supported: `/model`, `/effort` for the open session where the provider supports them; new sessions are the CLI's and the web's | Supported: model at session creation; a default per agent for the installation, from the account's model list, the agent's own before a login, or an ID typed by hand, with the list's time and refresh, in [Settings / Installation](web-settings.md#installation), and one for the browser; composer model/effort menus with catalog time and refresh |

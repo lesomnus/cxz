@@ -361,11 +361,18 @@ each answer as it comes.
 - A manager from before there was an ID has none, and one can fail to answer for
   it. Such a connection counts by itself. Where that could count an installation
   twice, the report names the connections.
-- Accounts of several connections are one row only when they have the same
-  [profile key](accounts.md#the-same-account-on-several-installations), agent and
-  backend, and no two of their logins are pinned to different provider accounts.
-  Any other account is listed for each connection. A key defaults to the alias,
-  so two accounts that share one and are not pinned are taken for the same.
+- An account that the [hub keeps](accounts.md#accounts-kept-at-a-hub) is one row
+  over its nodes, unless its logins are pinned to different provider accounts. Any
+  other is its node's own and has a row there, "Only on NAME", also when another
+  has the same name. The rules are
+  [the same as the command line's](conversation-stats.md#one-account-over-several-servers).
+- **Nodes** says of how many connections an account's numbers are. "2 / 3" with
+  "Incomplete" and a name means that the third has the account, or may, and gave
+  no usage for it.
+- A heading of the accounts' table sorts by its column, and once more the other
+  way. An account whose number is not known is last either way.
+- The hub is asked which accounts it keeps. If it does not say, an account that it
+  took over from a node is listed for each node, and the report says why.
 - **Refresh** asks everything again, unavailable connections included. Nothing is
   asked in the background; answers are kept for a minute, as in the other reports.
 

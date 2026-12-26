@@ -236,6 +236,12 @@ node, that means:
   opaque pin. Logins themselves stay here.
 - Removing the node from the hub leaves every account as it is.
 
+Because it is the same account everywhere, its usage can be added up over the
+nodes, in the browser (**Accounts**, **All connections**) and with
+`cxz account usage --all-connections`. An account that is a node's own is not
+added to one of the same name elsewhere: a matching alias does not make it the
+same account. See [the rules](conversation-stats.md#one-account-over-several-servers).
+
 ## The accounts view
 
 In the web UI, **Accounts** shows account cards with metadata, authentication,
@@ -259,6 +265,7 @@ session restart or project recreation is needed.
 Usage is the account's share of [managed telemetry](managed-telemetry.md): what
 its sessions reported while they used it. It does not represent provider billing
 or remaining quota, and it is unavailable while the telemetry store is not.
+`cxz account usage` prints it for [every account](cli.md#usage-by-account).
 
 `AccountService.Status(AccountRef)` describes local authentication readiness:
 saved credentials present, login required, authentication busy, or a
