@@ -135,8 +135,23 @@ func (e Engine) Render(ctx context.Context, s Spec) ([]byte, string, error) {
 			return nil, "", fmt.Errorf("additional engine mounts must be absolute bind mounts")
 		}
 	}
-	env, _ := dind["environment"].(map[string]any)
-	if env["DOCKER_TLS_CERTDIR"] != "" {
+	// Compose answers with a list instead of an object once an override has
+	// variables of its own.
+	tlsDir := any(nil)
+	switch env := dind["environment"].(type) {
+	case map[string]any:
+		tlsDir = env["DOCKER_TLS_CERTDIR"]
+	case []any:
+		for _, v := range env {
+			line, _ := v.(string)
+			if name, value, set := strings.Cut(line, "="); name == "DOCKER_TLS_CERTDIR" {
+				if tlsDir = value; !set {
+					tlsDir = nil // Compose's own environment decides.
+				}
+			}
+		}
+	}
+	if tlsDir != "" {
 		return nil, "", fmt.Errorf("managed Docker engine requires DOCKER_TLS_CERTDIR to stay empty")
 	}
 	// Require TCP and Unix endpoints when replacing dockerd flags.

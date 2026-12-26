@@ -159,6 +159,30 @@ func TestABrowserAddsNothingThatTheHostReads(t *testing.T) {
 	}
 }
 
+// What Compose has read of the host by the time it fails is in what it says, so
+// it is not asked about a file that would have it read more.
+func TestARefusalTellsNothingOfTheHost(t *testing.T) {
+	t.Setenv("CXZ_TEST_SECRET", "host-value")
+	f := newHostFixture(t)
+	secret := filepath.Join(f.Root, "secret")
+	if err := os.WriteFile(secret, []byte("not: [host-value"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	const service = "services:\n  dev:\n"
+	for _, text := range []string{
+		service + "    ports: ['${UID}${CXZ_TEST_SECRET}']\n",
+		service + "    extends: {file: " + secret + ", service: dev}\n",
+		service + "    extends: {file: " + secret + "-absent, service: dev}\n",
+		"include: [" + secret + "]\n" + service + "    cpus: 2\n",
+		"include: [{path: /none, env_file: " + secret + "}]\n" + service + "    cpus: 2\n",
+	} {
+		code, out, _ := f.put(t, "compose", compose(text))
+		if code != http.StatusForbidden || !strings.Contains(out.Message, "added on the host only") || strings.Contains(out.Message, "host-value") {
+			t.Error(text, code, out.Message)
+		}
+	}
+}
+
 func TestABrowserEditsTheTemplate(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("directory exchange requires Linux")

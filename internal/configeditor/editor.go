@@ -254,7 +254,8 @@ type change struct {
 }
 
 // apply saves a document and publishes it. allow, if any, is asked before
-// anything is written, which is then never through a symbolic link.
+// anything is written, which is then never through a symbolic link, and only
+// about what does not make the host itself do something; see [hostOnly].
 func (e Editor) apply(ctx context.Context, kind string, next Document, allow func(change) error) (Result, int, error) {
 	if e.Publish == nil {
 		return Result{}, http.StatusServiceUnavailable, fmt.Errorf("Manager publication is unavailable")
@@ -307,6 +308,13 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 		if !ok || len(next.Files) != 1 || f.Executable {
 			return Result{}, http.StatusUnprocessableEntity, fmt.Errorf("Expected one Compose YAML file")
 		}
+		if allow != nil {
+			// Before Compose resolves it: what it reads of the host for that can
+			// be in what it says is wrong with the file.
+			if err = hostOnly(change{path: current.composePath, before: current.document.Files, after: next.Files}); err != nil {
+				return Result{}, http.StatusForbidden, err
+			}
+		}
 		spec, err = projectconfig.SnapshotFile(current.composePath, f.Data)
 		if err == nil {
 			spec.Template, err = projectconfig.SnapshotTemplate(e.Root)
@@ -342,6 +350,9 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 			}
 		}
 		if allow != nil {
+			if err = hostOnly(change{before: current.document.Files, after: next.Files}); err != nil {
+				return Result{}, http.StatusForbidden, err
+			}
 			if err = allow(change{"", current.document.Files, next.Files, projectconfig.Spec{Template: spec.Template}}); err != nil {
 				return Result{}, http.StatusForbidden, err
 			}

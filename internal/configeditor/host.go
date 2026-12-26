@@ -109,9 +109,6 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 	name := map[string]string{"compose": "the shared Compose override", "template": "the default devcontainer template"}[kind]
 	var agreed []string
 	result, status, err := e.apply(ctx, kind, Document{Revision: v.Revision, Files: v.Files}, func(c change) error {
-		if err := hostOnly(c); err != nil {
-			return err
-		}
 		found, err := e.adds(ctx, c)
 		if err != nil {
 			return hostadmin.Refuse(http.StatusUnprocessableEntity, first(err))
