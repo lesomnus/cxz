@@ -37,7 +37,9 @@ type screen struct {
 func openScreen(t *testing.T, ctx context.Context, bin string, args ...string) *screen {
 	t.Helper()
 	cmd := exec.CommandContext(ctx, bin, args...)
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "CXZ_ENDPOINT=")
+	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "CXZ_ENDPOINT=",
+		// A sound cut off by leaving stays behind as a file.
+		"TMPDIR="+t.TempDir())
 	file, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 40, Cols: 120})
 	if err != nil {
 		t.Fatal(err)
@@ -97,47 +99,74 @@ func (s *screen) leave() {
 	}
 }
 
-// From the list to a conversation and back, as a person at a terminal does it.
-func TestChatOnATerminal(t *testing.T) {
+// daemon is an installation in a directory of its own, with an agent that is
+// not a vendor's.
+type daemon struct {
+	root, state, work, bin, fake string
+	client                       *resourceclient.Client
+}
+
+func startDaemon(t *testing.T, ctx context.Context) *daemon {
+	t.Helper()
 	t.Setenv("CXZ_PROJECT_ID", "")
 	t.Setenv("CXZ_ENDPOINT", "")
 	root := ownedRoot(t, "cxz-it-")
-	bin, fake := filepath.Join(root, "cxz"), filepath.Join(root, "fake")
-	for out, pkg := range map[string]string{bin: "./cmd/cxz", fake: "./internal/testagent"} {
+	d := &daemon{root: root, state: filepath.Join(root, "state"), work: filepath.Join(root, "shelf"), bin: filepath.Join(root, "cxz"), fake: filepath.Join(root, "fake")}
+	for out, pkg := range map[string]string{d.bin: "./cmd/cxz", d.fake: "./internal/testagent"} {
 		build := exec.Command("go", "build", "-o", out, pkg)
 		build.Dir = "../.."
 		if b, err := build.CombinedOutput(); err != nil {
 			t.Fatalf("build: %s %v", b, err)
 		}
 	}
-	state, work := filepath.Join(root, "state"), filepath.Join(root, "shelf")
-	os.Mkdir(work, 0700)
-	ctx := testwait.ContextFor(t, 9*time.Minute)
-
+	os.Mkdir(d.work, 0700)
 	log, err := os.Create(filepath.Join(root, "daemon.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer log.Close()
-	daemon := exec.Command(bin, "--state", state, "manager", "serve", "--agent", fake)
-	daemon.Stdout, daemon.Stderr = log, log
-	if err := daemon.Start(); err != nil {
+	t.Cleanup(func() { log.Close() })
+	process := exec.Command(d.bin, "--state", d.state, "manager", "serve", "--agent", d.fake)
+	process.Stdout, process.Stderr = log, log
+	if err := process.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { daemon.Process.Kill(); daemon.Wait() })
-	conn, err := server.Dial(state)
+	t.Cleanup(func() { process.Process.Kill(); process.Wait() })
+	conn, err := server.Dial(d.state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
-	client := resourceclient.New(conn)
-	if !testwait.Until(t, func() bool { _, err = client.List(ctx, &api.Empty{}); return err == nil }) {
+	t.Cleanup(func() { conn.Close() })
+	d.client = resourceclient.New(conn)
+	if !testwait.Until(t, func() bool { _, err = d.client.List(ctx, &api.Empty{}); return err == nil }) {
 		b, _ := os.ReadFile(log.Name())
 		t.Fatalf("daemon failed: %v %s", err, b)
 	}
-	if err := client.EnsureAccount(ctx, "test-claude", "claude"); err != nil {
+	if err := d.client.EnsureAccount(ctx, "test-claude", "claude"); err != nil {
 		t.Fatal(err)
 	}
+	return d
+}
+
+// endWith stops a session's processes, which outlive the daemon, with the test.
+func (d *daemon) endWith(t *testing.T, id string) {
+	t.Cleanup(func() {
+		var p map[string]int
+		b, _ := os.ReadFile(filepath.Join(core.Dir(d.state, id), "pid.json"))
+		json.Unmarshal(b, &p)
+		if p["agent"] > 0 {
+			syscall.Kill(-p["agent"], syscall.SIGKILL)
+		}
+		if p["supervisor"] > 0 {
+			syscall.Kill(p["supervisor"], syscall.SIGKILL)
+		}
+	})
+}
+
+// From the list to a conversation and back, as a person at a terminal does it.
+func TestChatOnATerminal(t *testing.T) {
+	ctx := testwait.ContextFor(t, 9*time.Minute)
+	d := startDaemon(t, ctx)
+	bin, state, work, client := d.bin, d.state, d.work, d.client
 	open := func(key string) *api.Session {
 		t.Helper()
 		if err := accounts.Install(accounts.SessionRoot(state, key), "test-claude", "claude", []byte(`{"claudeAiOauth":{"accessToken":"synthetic-test-only"}}`)); err != nil {
@@ -147,17 +176,7 @@ func TestChatOnATerminal(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			var p map[string]int
-			b, _ := os.ReadFile(filepath.Join(core.Dir(state, s.Id), "pid.json"))
-			json.Unmarshal(b, &p)
-			if p["agent"] > 0 {
-				syscall.Kill(-p["agent"], syscall.SIGKILL)
-			}
-			if p["supervisor"] > 0 {
-				syscall.Kill(p["supervisor"], syscall.SIGKILL)
-			}
-		})
+		d.endWith(t, s.Id)
 		return s
 	}
 	settled := func(id string, ok func(*api.Session) bool) {
@@ -228,6 +247,27 @@ func TestChatOnATerminal(t *testing.T) {
 	s.leave()
 	if s, err := client.Get(ctx, &api.SessionRef{Id: talk.Id}); err != nil || s.State != "idle" {
 		t.Fatal("leaving the conversation ended it", s, err)
+	}
+
+	// What was not sent is there the next time, for this session alone.
+	s = openScreen(t, ctx, bin, "--state", state, "chat", talk.Alias)
+	s.wait("the conversation", func(v string) bool { return strings.Contains(v, "echo: from the terminal") })
+	s.pty.Write([]byte("half a thought"))
+	s.wait("the draft", func(v string) bool { return strings.Contains(v, "half a thought") })
+	s.leave()
+	s = openScreen(t, ctx, bin, "--state", state, "chat", other.Alias)
+	s.wait("the other session", func(v string) bool { return strings.Contains(v, "question") })
+	if strings.Contains(s.text(), "half a thought") {
+		t.Fatal("a draft followed to another session:\n" + s.text())
+	}
+	s.leave()
+	s = openScreen(t, ctx, bin, "--state", state, "chat", talk.Id)
+	s.wait("the draft again", func(v string) bool { return strings.Contains(v, "half a thought") })
+	s.pty.Write([]byte{24}) // Ctrl+X
+	s.wait("an empty composer", func(v string) bool { return !strings.Contains(v, "half a thought") })
+	s.leave()
+	if left, _ := os.ReadDir(filepath.Join(state, "drafts")); len(left) != 0 {
+		t.Fatal("a cleared draft was kept", left)
 	}
 
 	// By alias, at a position.

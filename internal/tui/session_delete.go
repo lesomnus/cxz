@@ -118,7 +118,11 @@ func (m *model) receiveSessionDeleted(v sessionDeleted) {
 			break
 		}
 	}
+	delete(m.drafts, v.id)
 	m.notice = "session and its stored data permanently erased"
+	if err := m.draftStore.remove(v.id); err != nil {
+		m.showError("Its unsent draft on this computer could not be removed: " + err.Error())
+	}
 	m.resize()
 	m.render()
 }

@@ -28,14 +28,24 @@ func switchFlag(name, brief string) *flg.Switch {
 	return &flg.Switch{Name: name, Brief: brief, Default: ptr(false)}
 }
 
+// connectionNames are the arguments that CONNECTION:: may stand in front of.
+func connectionNames(c *xli.Command) (project, session string) {
+	for _, name := range []string{"PROJECT", "WORKSPACE"} {
+		if c.Args.Get(name) != nil {
+			project = arg.MustGet[string](c, name)
+		}
+	}
+	if c.Args.Get("SESSION") != nil {
+		session = arg.MustGet[string](c, "SESSION")
+	}
+	return project, session
+}
+
 // withRemote runs a command on the connection that --endpoint or
-// CONNECTION::SESSION names, or on the default one.
+// CONNECTION::SESSION (or ::PROJECT) names, or on the default one.
 func withRemote(fn clientFunc) xli.Handler {
 	return onRun(func(ctx context.Context, c *xli.Command) error {
-		project, session := "", ""
-		if c.Args.Get("SESSION") != nil {
-			session = arg.MustGet[string](c, "SESSION")
-		}
+		project, session := connectionNames(c)
 		client, closeClient, err := configConnect(ctx, c, &project, &session)
 		if err != nil {
 			return err

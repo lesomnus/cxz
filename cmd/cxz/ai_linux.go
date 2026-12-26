@@ -12,14 +12,21 @@ import (
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"io"
 	"os"
 	"os/exec"
 )
 
-func aiLogin(ctx context.Context, c *xli.Command, r *api.AuxLoginInfoReply) error {
-	install, e := transport.Load(stateFrom(ctx))
+func aiLogin(ctx context.Context, c *xli.Command, client api.SessionsClient, account string, r *api.AuxLoginInfoReply) error {
+	state, e := stateDirectory(c)
+	if e != nil {
+		return e
+	}
+	install, e := transport.Load(state)
 	if e != nil || install.Owner != r.Owner {
-		return fmt.Errorf("run cxz ai login %s on the connected Manager host", r.Account)
+		return remoteAILogin(ctx, c, client, account)
 	}
 	args := []string{"exec", "-i", install.Container, "/cxz/tools/cxz", "--state", "/var/lib/cxz", "_auxiliary-manager-login", r.Account, r.Agent, r.Backend}
 	if r.Backend == accounts.BrokeredAccessToken {
@@ -31,6 +38,32 @@ func aiLogin(ctx context.Context, c *xli.Command, r *api.AuxLoginInfoReply) erro
 	cmd.Stderr = c.ErrWriter
 	return cmd.Run()
 }
+
+// remoteAILogin does the login over the connection, as the TUI's settings do.
+func remoteAILogin(ctx context.Context, c *xli.Command, client api.SessionsClient, account string) error {
+	_, endpoint, err := remoteTarget(c)
+	if err != nil {
+		return err
+	}
+	if endpoint.Scheme == "hub" {
+		return fmt.Errorf("a hub does not carry logins for an access token; run cxz ai login %s over a direct connection to the machine, or on it", account)
+	}
+	if !canLogIn(c) {
+		return fmt.Errorf("a login needs a person to open a URL and paste a code back; run cxz ai login %s on a terminal", account)
+	}
+	remote, ok := client.(accounts.AuxiliaryLoginClient)
+	if !ok {
+		return fmt.Errorf("run cxz ai login %s on the connected Manager host", account)
+	}
+	err = terminalLogin(ctx, c, func(ctx context.Context, in io.ReadCloser, out io.Writer) error {
+		return remote.LoginAuxiliary(ctx, account, in, out)
+	})
+	if status.Code(err) == codes.Unimplemented {
+		return fmt.Errorf("that machine's cxz cannot do this login from here; update it, or run cxz ai login %s on it", account)
+	}
+	return err
+}
+
 func aiInternalCommands() []*xli.Command {
 	makeCmd := func(name string, args arg.Args, fn commandFunc) *xli.Command {
 		return &xli.Command{Name: name, Category: "Internal runtime", Args: args, Handler: onRun(fn)}

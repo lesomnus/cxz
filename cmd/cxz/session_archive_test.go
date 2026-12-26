@@ -24,6 +24,7 @@ import (
 	"github.com/lesomnus/cxz/internal/server"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/supervisor"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/xli/xlitest"
 )
@@ -76,17 +77,15 @@ func startInstallation(t *testing.T, prepare func(state, work string)) installat
 		}
 	})
 	in.client = resourceclient.New(conn)
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-		q, stop := context.WithTimeout(t.Context(), time.Second)
+	if !testwait.Until(t, func() bool {
+		q, stop := context.WithTimeout(t.Context(), 5*time.Second)
+		defer stop()
 		_, err = in.client.List(q, &api.Empty{})
-		stop()
-		if err == nil {
-			return in
-		}
-		if time.Now().After(deadline) {
-			t.Fatal(err)
-		}
+		return err == nil
+	}) {
+		t.Fatal(err)
 	}
+	return in
 }
 
 // A conversation as a finished run leaves it: recorded, stopped, with the

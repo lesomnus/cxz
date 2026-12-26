@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/resource"
 )
 
 type madeToken struct {
@@ -373,5 +374,42 @@ func TestNothingSlipsPastARevocation(t *testing.T) {
 		cancel()
 		close(stop)
 		<-drained
+	}
+}
+
+// What the commands of a client that has only a token need. A command that
+// starts to need another call is to be decided on here, not found out about.
+func TestCallsOfTheCommandLineThroughAHub(t *testing.T) {
+	node := func(method string) *http.Request {
+		r := httptest.NewRequest(http.MethodPost, "/c/@box"+method, nil)
+		r.Header.Set("Connect-Protocol-Version", "1")
+		return r
+	}
+	for method, allowed := range map[string]bool{
+		// session rename, session logs
+		resource.SessionService_Patch_FullMethodName: true,
+		resource.SessionService_Logs_FullMethodName:  true,
+		// docker prune
+		resource.InstallationService_Engine_FullMethodName:      true,
+		resource.InstallationService_PruneEngine_FullMethodName: true,
+		// manager records
+		resource.InstallationService_Retention_FullMethodName:     true,
+		resource.InstallationService_SaveRetention_FullMethodName: true,
+		// account ls/add, project set
+		resource.AccountService_List_FullMethodName:  true,
+		resource.AccountService_Add_FullMethodName:   true,
+		resource.ProjectService_Patch_FullMethodName: true,
+		// session new
+		resource.ProjectService_Add_FullMethodName:   true,
+		resource.ProjectService_Start_FullMethodName: true,
+		resource.SessionService_Add_FullMethodName:   true,
+		resource.SessionService_Start_FullMethodName: true,
+		// The logins of session new and ai login.
+		resource.ProjectService_SessionLogin_FullMethodName:   false,
+		resource.ProjectService_AuxiliaryLogin_FullMethodName: false,
+	} {
+		if got := accessTokenRoute(node(method)); got != allowed {
+			t.Errorf("%s: %v, want %v", method, got, allowed)
+		}
 	}
 }

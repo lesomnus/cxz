@@ -256,25 +256,8 @@ func TestKubeCheckLeavesAProjectAsleep(t *testing.T) {
 	}
 	still("a refused wake")
 
-	// Whoever uses the project while somebody starts it with a yes waits for
-	// that start, and is not refused for a question that was answered.
-	lock := m.projectLock(p.ID)
-	lock.Lock()
-	started, woken := make(chan error, 1), make(chan error, 1)
-	go func() {
-		_, err := m.StartContainer(t.Context(), &api.ProjectRequest{Workspace: p.ID, TrustConfig: true})
-		started <- err
-	}()
-	for m.working() == 0 {
-		time.Sleep(time.Millisecond)
-	}
-	go func() { woken <- m.kubeWake(t.Context(), p) }()
-	lock.Unlock()
-	if err := errors.Join(<-started, <-woken); err != nil {
+	if _, err := m.StartContainer(t.Context(), &api.ProjectRequest{Workspace: p.ID, TrustConfig: true}); err != nil {
 		t.Fatal(err)
-	}
-	if pods, _ := f.count(); pods != 1 {
-		t.Fatal(pods, "pods")
 	}
 
 	// What was agreed to is not asked about for having slept.
@@ -294,5 +277,83 @@ func TestKubeCheckLeavesAProjectAsleep(t *testing.T) {
 	}
 	if pods, _ := f.count(); pods != 1 {
 		t.Fatal("not woken")
+	}
+}
+
+// Whoever uses a sleeping project while somebody starts it with a yes waits for
+// that start, and is not refused for a question that was answered. One who came
+// before the yes is refused, and is not in the way of the start.
+//
+// Which comes first is which operation is the project's, and not who gets its
+// lock: the lock is held here until both are where the case wants them.
+func TestKubeWakeAndATrustedStart(t *testing.T) {
+	for _, first := range []string{"start", "wake"} {
+		t.Run(first+" first", func(t *testing.T) {
+			m, f, p := startedProject(t, "")
+			if err := m.kubeDeletePod(t.Context(), p); err != nil {
+				t.Fatal(err)
+			}
+			p.Asleep = &KubeSleep{Sessions: map[string]string{}}
+			p.Kube.PodTemplate = map[string]any{"spec": map[string]any{"hostNetwork": true}}
+			if err := m.save(t.Context(), p); err != nil {
+				t.Fatal(err)
+			}
+			calls := map[string]func(context.Context) error{
+				"start": func(ctx context.Context) error {
+					_, err := m.StartContainer(ctx, &api.ProjectRequest{Workspace: p.ID, TrustConfig: true})
+					return err
+				},
+				"wake": func(ctx context.Context) error { return m.kubeWake(ctx, p) },
+			}
+			second := map[string]string{"start": "wake", "wake": "start"}[first]
+
+			lock := m.projectLock(p.ID)
+			lock.Lock()
+			held := true
+			defer func() {
+				if held {
+					lock.Unlock()
+				}
+			}()
+			one, two := make(chan error, 1), make(chan error, 1)
+			go func() { one <- calls[first](t.Context()) }()
+			for claimed := ""; claimed != first; time.Sleep(time.Millisecond) {
+				m.operations.mu.Lock()
+				if op := m.operations.running[p.ID]; op != nil {
+					claimed = op.name
+				}
+				m.operations.mu.Unlock()
+				select {
+				case err := <-one:
+					t.Fatal("over before it had the project:", err)
+				default:
+				}
+			}
+			if first == "start" {
+				// It is not answered while the start has the project.
+				short, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+				defer cancel()
+				if err := m.kubeWake(short, p); status.Code(err) != codes.DeadlineExceeded {
+					t.Fatal("the wake did not wait for the start:", err)
+				}
+			}
+			go func() { two <- calls[second](t.Context()) }()
+			lock.Unlock()
+			held = false
+
+			got := map[string]error{first: <-one, second: <-two}
+			if got["start"] != nil {
+				t.Error("start:", got["start"])
+			}
+			if refused := configtrust.IsRequired(got["wake"]); refused != (first == "wake") || !refused && got["wake"] != nil {
+				t.Error("wake:", got["wake"])
+			}
+			if pods, _ := f.count(); pods != 1 {
+				t.Error(pods, "pods")
+			}
+			if p, err := m.resolve(t.Context(), p.ID); err != nil || p.Asleep != nil || p.TrustedConfig == "" {
+				t.Error(p, err)
+			}
+		})
 	}
 }

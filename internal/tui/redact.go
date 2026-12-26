@@ -280,6 +280,7 @@ func (m *model) sendRedactions(draft string) tea.Cmd {
 	m.redactSending = true
 	m.notice = "Preparing secret file…"
 	m.input.Reset()
+	m.sentDraft(id)
 	m.queueInput(id, run, request, draft)
 	return func() tea.Msg {
 		tokens := make([]string, 0, len(bodies))

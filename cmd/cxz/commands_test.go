@@ -168,7 +168,7 @@ func (bindingStub) Add(_ context.Context, r *resource.AuthBindingAddRequest) (*r
 }
 
 func (accountStub) Get(_ context.Context, r *resource.AccountGetRequest) (*resource.Account, error) {
-	return resource.Account_builder{Alias: r.GetRef().GetAlias(), Agent: "codex", AuthBackend: "project-local-oauth"}.Build(), nil
+	return resource.Account_builder{Alias: r.GetRef().GetAlias(), Agent: "codex", AuthBackend: "brokered-access-token"}.Build(), nil
 }
 
 func testProject() *resource.Project {

@@ -215,8 +215,16 @@ func (m *model) newFileChip(session, run, source string, info os.FileInfo) *past
 		}
 		return r
 	}, info.Name())
-	label = ansi.Truncate(label, 48, "…")
-	base := label
+	label = m.attachmentLabel(ansi.Truncate(label, 48, "…"))
+	u := &fileUpload{session: session, run: run, source: source, name: info.Name(), label: label, size: info.Size(), modified: info.ModTime()}
+	p := &pastedText{file: true, owner: session, attachment: u}
+	p.token = p.fileChip()
+	return p
+}
+
+// attachmentLabel is the name, numbered if another chip has it.
+func (m *model) attachmentLabel(base string) string {
+	label := base
 	for n := 2; ; n++ {
 		used := false
 		for _, p := range m.pastes {
@@ -226,15 +234,10 @@ func (m *model) newFileChip(session, run, source string, info os.FileInfo) *past
 			}
 		}
 		if !used {
-			break
+			return label
 		}
 		label = fmt.Sprintf("%s (%d)", base, n)
 	}
-
-	u := &fileUpload{session: session, run: run, source: source, name: info.Name(), label: label, size: info.Size(), modified: info.ModTime()}
-	p := &pastedText{file: true, owner: session, attachment: u}
-	p.token = p.fileChip()
-	return p
 }
 
 func (m *model) startFileUpload(p *pastedText) tea.Cmd {

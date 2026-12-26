@@ -141,11 +141,12 @@ index drops what a session no longer holds the next time it is caught up.
 
 The limits are set for the installation, not per project or session (for sessions
 from before an upgrade see [below](#the-files-format-and-going-back)): in the TUI under
-Settings → What a session records, on the web under Settings → Session records. Both
+Settings → What a session records, on the web under Settings → Session records, and
+with [`cxz manager records`](cli.md#what-sessions-record). All
 confirm a change first. A save goes to every running project at once and names each
 that did not take it: a stopped one takes it when it starts, and one whose runtime is
-from before these limits keeps to the two it knows until it is recreated. Where a
-person has no TUI, they are under `categories` in the installation's
+from before these limits keeps to the two it knows until it is recreated. They
+are kept under `categories` in the installation's
 `history-policy.json`, which also takes what the settings do not show — the number of
 records (`events`) and of present values (`keys`):
 

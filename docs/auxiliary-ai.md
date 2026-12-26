@@ -68,14 +68,16 @@ session's credentials are never copied, even when both use the same subscription
 - A **central Codex account** reuses its existing `cxz account login`, supplied
   through an auxiliary binding distinct from any project's.
 - **Claude**, and Codex accounts on `project-local-oauth`, need a dedicated login, provided by the same TUI setup flow.
-  The host-side CLI remains available as an alternative:
+  The CLI has it too:
 
   ```sh
   cxz ai login work
   ```
 
-  Run that CLI command on the Linux Manager host. The TUI flow works remotely
-  without opening a separate SSH shell.
+  From another Linux machine, `cxz --endpoint NAME ai login work` does the same over
+  the connection, as the TUI does. It needs a terminal: it shows the URL to open and
+  takes the code without showing it. A hub does not carry a login. The Windows client
+  has the TUI flow only.
 
 Profiles live in a per-account Docker volume belonging to the installation.
 Authentication persists between tasks, and tasks for one account run one at a time.

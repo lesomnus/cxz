@@ -62,11 +62,8 @@ func withClient(fn clientFunc) xli.Handler {
 		if c.Name == "cxz" && (cfg.Connections != nil || flg.MustGet[string](c, "endpoint") != "") {
 			return runRemote(ctx, root, remoteOptions{endpoint: flg.MustGet[string](c, "endpoint"), tokenFile: flg.MustGet[string](c, "token-file"), session: flg.MustGet[string](c, "session"), noEnroll: flg.MustGet[bool](c, "no-enroll")})
 		}
-		// The rest of these commands are about this machine's installation, and
-		// --endpoint changes nothing for them. Somebody who names a node of a
-		// hub is not to have it done here instead.
-		if endpoint, _ := selectedEndpoint(cfg, root, inheritedFlag(c, "endpoint")); endpoint.Scheme == "hub" {
-			return fmt.Errorf("cxz %s is not available through a hub; run it on the machine", commandPath(c))
+		if err := onlyHere(c, cfg, root); err != nil {
+			return err
 		}
 		ctx = settings.With(ctx, cfg)
 		ctx = tui.WithRecordingDirectory(ctx, filepath.Join(root, "recordings"))
@@ -77,6 +74,52 @@ func withClient(fn clientFunc) xli.Handler {
 		defer closeClient()
 		return fn(ctx, client, c)
 	})
+}
+
+// onlyHere refuses a command that is about this machine's installation when
+// --endpoint names another. Somebody who names one is not to have it done here
+// instead.
+func onlyHere(c *xli.Command, cfg settings.Config, root string) error {
+	name := inheritedFlag(c, "endpoint")
+	if name == "" {
+		return nil
+	}
+	endpoint, err := selectedEndpoint(cfg, root, name)
+	switch {
+	case err != nil:
+		return fmt.Errorf("--endpoint %s: %w", name, err)
+	case endpoint.Scheme == "local":
+		return nil
+	}
+	instead := ""
+	if path := commandPath(c); path == "account login" {
+		instead = "; for a Codex account use cxz --endpoint " + name + " ai login ACCOUNT, and for a Claude session cxz --endpoint " + name + " session resume SESSION"
+		if endpoint.Scheme == "hub" {
+			instead = ""
+		}
+	}
+	if endpoint.Scheme == "hub" {
+		return fmt.Errorf("cxz %s is not available through a hub; run it on the machine%s", commandPath(c), instead)
+	}
+	return fmt.Errorf("cxz %s only works on this machine's installation, and --endpoint (or CXZ_ENDPOINT) names %s; run it on that machine, or leave the endpoint out%s", commandPath(c), name, instead)
+}
+
+// guardHere is [onlyHere] for commands without a client.
+func guardHere(c *xli.Command) {
+	if c.Handler != nil {
+		c.Handler = xli.Chain(xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
+			root := stateFrom(ctx)
+			// Settings that cannot be read are the command's to report.
+			cfg, _ := settings.Load(root)
+			if err := onlyHere(c, cfg, root); err != nil {
+				return err
+			}
+			return next(ctx)
+		}), c.Handler)
+	}
+	for _, sub := range c.Commands {
+		guardHere(sub)
+	}
 }
 
 // connectLocal reaches this machine's installation.
@@ -109,7 +152,8 @@ func hasLocalInstallation(root string) bool {
 }
 
 // withConnection is [withClient] for a command that means the same wherever the
-// installation is. It goes where --endpoint or CONNECTION::SESSION says. Without
+// installation is. It goes where --endpoint or CONNECTION::SESSION (or
+// ::PROJECT) says. Without
 // either it is about this machine, and where there is no installation, about the
 // default connection.
 func withConnection(fn clientFunc) xli.Handler {
@@ -124,20 +168,20 @@ func withConnection(fn clientFunc) xli.Handler {
 }
 
 func goesRemote(ctx context.Context, c *xli.Command) bool {
-	if inheritedFlag(c, "endpoint") != "" {
-		return true
+	root := stateFrom(ctx)
+	cfg, cfgErr := settings.Load(root)
+	if endpoint := inheritedFlag(c, "endpoint"); endpoint != "" {
+		// Naming this machine is not going anywhere.
+		e, err := selectedEndpoint(cfg, root, endpoint)
+		return err != nil || e.Scheme != "local"
 	}
-	if c.Args.Get("SESSION") != nil {
-		if source, _ := multiclient.Split(arg.MustGet[string](c, "SESSION")); source != "" {
+	project, session := connectionNames(c)
+	for _, name := range []string{project, session} {
+		if source, _ := multiclient.Split(name); source != "" {
 			return true
 		}
 	}
-	root := stateFrom(ctx)
-	if hasLocalInstallation(root) {
-		return false
-	}
-	cfg, err := settings.Load(root)
-	return err == nil && cfg.Connections != nil
+	return !hasLocalInstallation(root) && cfgErr == nil && cfg.Connections != nil
 }
 
 func commandPath(c *xli.Command) string {
@@ -228,6 +272,11 @@ func newRoot(state string) *xli.Command {
 	root.Commands = append(root.Commands, releaseCommands()...)
 	root.Commands = append(root.Commands, xli.NewCmdCompletion())
 	refuseOnKubernetes(root)
+	for _, c := range root.Commands {
+		if c.Name == "purge" || c.Name == "uninstall" {
+			guardHere(c)
+		}
+	}
 	reorganizeCommands(root)
 	bindProjectCompletions(root)
 	bindSessionCompletions(root)
@@ -398,7 +447,7 @@ func sessionCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		case "interrupt":
 			result, err = client.Interrupt(call, control)
 		case "resume":
-			result, err = client.Resume(call, control)
+			result, err = resumeSession(ctx, client, c, s, control)
 		case "stop":
 			result, err = client.Stop(call, control)
 		}

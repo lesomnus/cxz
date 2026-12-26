@@ -58,8 +58,10 @@ gives `PROJECT_LOGIN_REQUIRED` instead, which a login for that session satisfies
 **Claude** keeps an independent login for every session, including sessions sharing
 one account, because the account has no limit on how many tokens it issues.
 Creating a session interactively opens the login flow. A session left without
-completing it stays in the list as not started; start it to be asked again, or
-erase it. To log in again later, stop
+completing it stays in the list as not started, however it was created and on
+whichever machine; start it to be asked again, or erase it. On the command line that
+is `cxz session resume SESSION` on a terminal, or `cxz session erase --yes SESSION`.
+Without a terminal `cxz session new` refuses such an account before it makes anything. To log in again later, stop
 that one session and:
 
 ```sh
@@ -303,8 +305,19 @@ an account.
 - `/` searches by alias, name, provider or number.
 - `Ctrl+R` restores a deleted session.
 
-Creating a Claude session prompts for login inline when it needs one, including
-over SSH and TCP frontends. The project runtime runs the provider's own login and
+### On another machine
+
+Every `cxz account` command but `login` works on the installation of a
+[connection](remote.md), with `--endpoint NAME`. A Claude session there is logged in on
+your terminal by [`session new`](cli.md#a-session-on-another-machine), or by
+`session resume` when it is there and needs one. A Codex account's central login is
+`cxz --endpoint NAME ai login ALIAS`.
+
+Through a [hub](cli.md#a-hub) an access token can list and add accounts and start
+sessions of a Codex account that is logged in. It cannot carry a login.
+
+In the TUI, creating a Claude session prompts for login inline when it needs one,
+including over SSH and TCP frontends. The project runtime runs the provider's own login and
 creation is retried once with the same session profile.
 
 ## Host Git configuration

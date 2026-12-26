@@ -229,8 +229,8 @@ refused. The previous manager container is left stopped as
 A target that cannot read the current database version is refused before anything
 stops. Releases that change data formats need their own compatibility check.
 
-A TUI sharing the same client state notices the switch and restarts itself; unsaved
-drafts are not preserved. Older frontends without that support must be reopened by
+A TUI sharing the same client state notices the switch and restarts itself, and keeps
+[unsent drafts](tui.md#unsent-drafts). Older frontends without that support must be reopened by
 hand. Clients on other machines, and hosts reached over SSH, each run `cxz use`
 themselves.
 
