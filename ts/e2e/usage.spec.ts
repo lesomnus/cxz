@@ -13,6 +13,14 @@ test.use({
   viewport: { width: 1440, height: 1000 },
 });
 
+// The gateway of all these files holds a bounded number of sessions for a user.
+test.afterEach(async ({ page }) => {
+  const left = await page.request.post("/auth/logout", {
+    headers: { Origin: "https://127.0.0.1:18081" },
+  });
+  expect(left.ok()).toBe(true);
+});
+
 const id = (n: number) => Buffer.alloc(16, n).toString("base64");
 const today = () => new Date().toISOString().slice(0, 10);
 const values = (tokens: number, cost?: number) => ({
