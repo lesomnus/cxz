@@ -39,7 +39,7 @@ func TestRemoteTerminalCapturesTargetAndRetainsShell(t *testing.T) {
 	client := &remoteTerminalClient{terminal: &testRemoteTerminal{done: make(chan struct{})}}
 	m.client = client
 	m.current().Id, m.current().ProjectId = "work::session", "work::project"
-	m.project, m.panelProjects = nil, nil
+	m.project = nil
 	cmd := m.toggleTerminal()
 	m.current().Id, m.current().ProjectId = "home::session", "home::project"
 	opened := cmd().(terminalOpened)

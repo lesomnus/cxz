@@ -16,7 +16,6 @@ import (
 
 func conversationModel() *model {
 	m := projectModel()
-	m.projectView = false
 	m.input = newComposer()
 	m.sessions = []*api.Session{{Id: "s", ProjectId: "p", RunId: "run", Agent: "claude", State: "idle"}}
 	m.client = &recordingClient{journal: func() []*api.Event { return m.events["s"] }}
@@ -32,27 +31,6 @@ func sgr(style lipgloss.Style) string {
 	return strings.TrimPrefix(strings.SplitN(style.Render("x"), "m", 2)[0], "\x1b[")
 }
 
-func TestProviderFixedBrandSlots(t *testing.T) {
-	old := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(old)
-	m := projectModel()
-	m.openAccounts(false)
-	m.accountAdding = true
-	for _, agent := range []string{"claude", "codex"} {
-		m.accountAgent = agent
-		text := m.View()
-		if !strings.Contains(text, providerLabel(agent)) {
-			t.Fatal("brand lost", text)
-		}
-		for _, row := range strings.Split(ansi.Strip(text), "\n") {
-			if i := strings.Index(row, "←"); i >= 0 && ansi.StringWidth(row[:i]) != 25 {
-				t.Fatal("provider arrows moved", row)
-			}
-		}
-	}
-}
-
 func TestApprovalFocusAndDecisionIdentity(t *testing.T) {
 	m := conversationModel()
 	c := m.client.(*recordingClient)
@@ -63,7 +41,7 @@ func TestApprovalFocusAndDecisionIdentity(t *testing.T) {
 		t.Fatal(m.View())
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyShiftTab})
-	if !m.focusApproval || m.focusList {
+	if !m.focusApproval {
 		t.Fatal("Tab skipped approvals")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -168,7 +146,7 @@ func TestHistoryStickyPromptAndWorkingIndicator(t *testing.T) {
 	if !m.view.AtBottom() {
 		t.Fatal("did not follow latest")
 	}
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 2, Y: 2, Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: 2, Y: 2, Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
 	if m.view.AtBottom() {
 		t.Fatal("mouse wheel did not scroll")
 	}
@@ -265,7 +243,7 @@ func TestTerminalCursorAnchor(t *testing.T) {
 	m.input.SetValue("한글 ㄱ")
 	m.resize()
 	m.View()
-	if !w.enabled || w.x != m.contentOffset()+10 || w.y != 20 {
+	if !w.enabled || w.x != 10 || w.y != 20 {
 		t.Fatal("bad Unicode IME anchor", w.x, w.y, w.enabled)
 	}
 	w.Write([]byte("\x1b[?1049hframe"))
@@ -281,7 +259,7 @@ func TestTerminalCursorAnchor(t *testing.T) {
 		m.input.SetValue(input)
 		m.resize()
 		m.View()
-		if !w.enabled || w.x < m.contentOffset()+3 || w.x >= m.contentOffset()+m.width-1 || w.y < 24-m.input.Height()-2 || w.y >= 22 {
+		if !w.enabled || w.x < 3 || w.x >= m.width-1 || w.y < 24-m.input.Height()-2 || w.y >= 22 {
 			t.Fatal(fmt.Sprint("wrapped cursor outside composer: ", w.x, w.y), fmt.Sprintf("%q", m.input.View()))
 		}
 	}
@@ -297,7 +275,7 @@ func TestCursorAnchorWithoutColors(t *testing.T) {
 	m.input.SetValue("ㄱ")
 	m.resize()
 	view := m.View()
-	if !m.cursorOutput.enabled || m.cursorOutput.x != m.contentOffset()+5 {
+	if !m.cursorOutput.enabled || m.cursorOutput.x != 5 {
 		t.Fatal("NO_COLOR lost IME anchor")
 	}
 	if strings.Contains(view, "\x1b") {

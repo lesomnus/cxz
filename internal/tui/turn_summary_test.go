@@ -65,7 +65,6 @@ func TestCodexLastUsageAndMissingMetrics(t *testing.T) {
 func TestConversationAlignmentAndSummaryPlacement(t *testing.T) {
 	m := projectModel()
 	m.input = newComposer()
-	m.projectView = false
 	m.sessions = []*api.Session{{Id: "s", Agent: "claude"}}
 	m.events["s"] = []*api.Event{
 		{Seq: 1, Kind: "input", Text: "prompt", TimeMs: 1000},

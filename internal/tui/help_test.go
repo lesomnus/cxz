@@ -57,7 +57,7 @@ func TestHelpTopicsAndKeycaps(t *testing.T) {
 func TestHelpAnswerIsLocalAndKeepsTopic(t *testing.T) {
 	m := projectModel()
 	c := &recordingClient{}
-	m.client, m.projectView = c, false
+	m.client = c
 	m.input = newComposer()
 	m.sessions = []*api.Session{{Id: "s", Agent: "claude", State: "idle"}}
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})

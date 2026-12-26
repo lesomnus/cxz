@@ -211,7 +211,7 @@ func (c *Controller) startTitle(id string, s *TitleState, phase string) error {
 	p := c.config.Title
 	p.Enabled = true
 	if e := p.Validate(); e != nil {
-		return fmt.Errorf("configure Session title in Settings → AI tasks first: %w", e)
+		return fmt.Errorf("configure Session title first, with cxz ai set or on the web under Settings → Auxiliary AI: %w", e)
 	}
 	if len(c.titleActive) >= 32 && c.titleActive[id] == nil {
 		return fmt.Errorf("title queue is full")

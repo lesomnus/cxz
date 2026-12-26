@@ -166,7 +166,7 @@ func TestPreviewMouseAndKeyboardSharePayloadAndBorders(t *testing.T) {
 		t.Fatal("Tab did not leave preview")
 	}
 	top := m.view.Height + 1 + m.approvalHeight()
-	m.filePreviewMouse(tea.MouseMsg{X: m.contentOffset() + 4, Y: top + 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.filePreviewMouse(tea.MouseMsg{X: 4, Y: top + 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if !m.filePreview.focused {
 		t.Fatal("click did not focus")
 	}
@@ -266,10 +266,10 @@ func TestToolPreviewTabClicksInBothLayouts(t *testing.T) {
 		m := toolViewModel()
 		m.Update(tea.WindowSizeMsg{Width: width, Height: 36})
 		openPreview(t, m, 2)
-		x, y := m.contentOffset()+2, m.view.Height+1+m.approvalHeight()+m.questionHeight()
+		x, y := 2, m.view.Height+1+m.approvalHeight()+m.questionHeight()
 		w, h := max(1, m.width-4), m.previewHeight()
 		if side := m.previewSideWidth(); side > 0 {
-			x, y, w, h = m.contentOffset()+m.width+2, 0, side, m.height
+			x, y, w, h = m.width+2, 0, side, m.height
 		}
 		m.Update(tea.MouseMsg{X: x + 11, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 		if m.filePreview.tab != 1 || m.filePreview.source != "written" || !m.filePreview.focused {

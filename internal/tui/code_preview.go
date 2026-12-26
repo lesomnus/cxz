@@ -178,13 +178,13 @@ func previewFor(provider string, e *api.Event) *filePreview {
 }
 func (m *model) previewVisible() bool {
 	s := m.current()
-	return m.filePreview != nil && s != nil && m.filePreview.session == s.Id && !m.projectView && !m.accountView && m.workflow == nil
+	return m.filePreview != nil && s != nil && m.filePreview.session == s.Id
 }
 func (m *model) previewSideWidth() int {
 	if !m.previewVisible() {
 		return 0
 	}
-	remaining := m.terminalWidth - m.contentOffset() - m.width - 2
+	remaining := m.terminalWidth - m.width - 2
 	if remaining < 40 {
 		return 0
 	}
@@ -271,9 +271,9 @@ func (m *model) filePreviewMouse(v tea.MouseMsg) bool {
 		return false
 	}
 	width, height := max(1, m.width-4), m.previewHeight()
-	x, y := m.contentOffset()+2, m.view.Height+1+m.approvalHeight()+m.questionHeight()
+	x, y := 2, m.view.Height+1+m.approvalHeight()+m.questionHeight()
 	if side := m.previewSideWidth(); side > 0 {
-		x = m.contentOffset() + m.width + 2
+		x = m.width + 2
 		y = 0
 		width = side
 		height = m.height

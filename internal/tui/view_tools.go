@@ -24,10 +24,10 @@ type toolTarget struct {
 
 func (m *model) selectingTools() bool {
 	s := m.current()
-	return m.toolSelector != nil && s != nil && m.toolSelector.session == s.Id && !m.projectView && !m.accountView
+	return m.toolSelector != nil && s != nil && m.toolSelector.session == s.Id
 }
 func (m *model) previewInteraction() bool {
-	return m.workflow == nil && !m.questionFocused() && m.report == nil && m.modelPicker == nil && m.restartConfirm == nil && m.pasteDialog == nil && m.redactDialog == nil && !m.panelFocus
+	return !m.questionFocused() && m.report == nil && m.modelPicker == nil && m.restartConfirm == nil && m.pasteDialog == nil && m.redactDialog == nil
 }
 
 // Use rendered journal coordinates: hidden paired results are not separate targets.
@@ -77,7 +77,6 @@ func (m *model) viewCommand(text string) tea.Cmd {
 		m.filePreview.focused = false
 	}
 	m.focusApproval = false
-	m.focusList = false
 	m.input.Blur()
 	m.revealTool(selected.row)
 	return nil

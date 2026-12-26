@@ -81,7 +81,7 @@ func TestScrollingDownKeepsTheReaderInPlace(t *testing.T) {
 	before := ansi.Strip(m.view.View())
 	anchor, loaded := m.historyAnchor(), m.rows["s"]
 	first, tail := loaded[0].Seq, loaded[len(loaded)-1].Seq
-	_, cmd := m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress, X: m.contentOffset() + 5, Y: 3})
+	_, cmd := m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress, X: 5, Y: 3})
 	if cmd == nil {
 		t.Fatal("scrolling down at the loaded tail did not fetch newer history")
 	}

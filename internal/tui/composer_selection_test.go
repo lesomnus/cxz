@@ -68,7 +68,7 @@ func TestComposerMouseCursorMapping(t *testing.T) {
 		top := m.height - m.input.Height() - 2 - m.terminalHeight()
 		// Move away on the same viewport, then click the recorded location.
 		m.input.ClearSelection()
-		event := tea.MouseMsg{X: m.contentOffset() + 1 + x, Y: top + y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
+		event := tea.MouseMsg{X: 1 + x, Y: top + y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
 		m.Update(event)
 		if composerPosition(m.input) != got {
 			t.Fatalf("click moved to %d want %d", composerPosition(m.input), got)
@@ -83,7 +83,7 @@ func TestComposerMouseDragAndReplace(t *testing.T) {
 	m.input.SetValue("one two three")
 	m.resize()
 	top := m.height - m.input.Height() - 2 - m.terminalHeight()
-	left := m.contentOffset() + 3
+	left := 3
 	m.Update(tea.MouseMsg{X: left + 4, Y: top, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	m.Update(tea.MouseMsg{X: left + 7, Y: top, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion})
 	m.Update(tea.MouseMsg{X: left + 7, Y: top, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
@@ -161,7 +161,7 @@ func TestComposerSelectionCopyCutAndEscape(t *testing.T) {
 	}
 }
 
-func TestComposerSelectionGraphemesAndModal(t *testing.T) {
+func TestComposerSelectionGraphemes(t *testing.T) {
 	m := conversationModel()
 	m.input.SetValue("A👩‍💻é")
 	m.Update(tea.KeyMsg{Type: tea.KeyShiftLeft})
@@ -171,17 +171,6 @@ func TestComposerSelectionGraphemesAndModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyShiftLeft})
 	if m.selectedComposerText() != "👩‍💻é" {
 		t.Fatal("split emoji grapheme")
-	}
-	m.input.ClearSelection()
-	m.panelFocus = true
-	m.Update(tea.KeyMsg{Type: tea.KeyShiftLeft})
-	if m.input.SelectionValid() {
-		t.Fatal("sidebar selected composer")
-	}
-	m.panelFocus = false
-	m.settingsPage = &settingsPage{}
-	if m.composerMouse(tea.MouseMsg{X: m.contentOffset() + 3, Y: m.height - m.input.Height() - 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}) {
-		t.Fatal("mouse reached composer through settings")
 	}
 }
 
@@ -218,7 +207,8 @@ func TestComposerWordSelection(t *testing.T) {
 // edge, and a second press has to move rather than sit there.
 func TestComposerHomeEndFollowVisibleRows(t *testing.T) {
 	m := conversationModel()
-	// Long enough to wrap whatever width the composer settles on, and a second
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	// Long enough to wrap at this width, and a second
 	// line behind it so a row edge is not also a line edge.
 	m.input.SetValue(strings.Repeat("alpha beta gamma delta ", 8) + "zeta\nsecond line here")
 	m.resize()
@@ -340,7 +330,7 @@ func TestComposerWheelScrollsTheDraft(t *testing.T) {
 	m.setComposerPosition(5)
 	m.resize()
 	top := m.height - m.input.Height() - 2 - m.terminalHeight()
-	x := m.contentOffset() + 4
+	x := 4
 	wheel := func(y int, button tea.MouseButton) bool {
 		return m.composerMouse(tea.MouseMsg{X: x, Y: y, Button: button, Action: tea.MouseActionPress})
 	}

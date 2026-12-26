@@ -7,23 +7,10 @@ import (
 
 	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/lesomnus/bed"
 )
-
-func providerLabel(provider string) string {
-	text := fmt.Sprintf("%-6s", clip(pickerLabel(provider), 6))
-	switch provider {
-	case "claude":
-		return claude.Render(text)
-	case "codex":
-		return codex.Render(text)
-	default:
-		return lavender.Render(text)
-	}
-}
 
 // Two greens. The bright one marks what is live: where the keyboard is -- a
 // focused border, a focused prompt, a text cursor, the row a list cursor sits
@@ -53,7 +40,6 @@ var (
 	accent           = lipgloss.NewStyle().Foreground(lipgloss.Color(accentGreen))
 	magenta          = lipgloss.NewStyle().Foreground(lipgloss.Color("#ED79D4"))
 	inputCursorStyle = focus
-	brand            = lipgloss.NewStyle().Foreground(lipgloss.Color(accentGreen)).Background(lipgloss.Color("#000000")).Bold(true)
 	lavender         = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#7255A0", Dark: "#C9B6EE"})
 	blue             = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#42758B", Dark: "#ACD6EB"})
 	peach            = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#A35D52", Dark: "#F2B8A7"})
@@ -107,74 +93,6 @@ const (
 	promptIndentText = " "
 )
 
-// A hint is one offer in a footer row. It is a value rather than a string so
-// that the renderer and the mouse hit test measure the same thing: text() is the
-// single source of a hint's width, and press is what clicking it sends, which
-// keeps the click on the keyboard's path instead of beside it.
-type hintSpec struct {
-	key, label string
-	press      tea.KeyMsg
-	disabled   bool
-	note       bool // Describes an outcome rather than a key: never a target.
-}
-
-// A key that opens its own label needs no column of its own: colouring the
-// letter in place says "press this" without spending width on repeating it.
-// Anything the label cannot carry -- Ctrl+X, Esc -- keeps the key in front.
-func (h hintSpec) folded() bool {
-	return len(h.key) == 1 && h.label != "" && strings.EqualFold(h.key, h.label[:1])
-}
-
-func (h hintSpec) text() string {
-	if h.note || h.folded() {
-		return h.label
-	}
-	return h.key + " " + h.label
-}
-
-func (h hintSpec) render(hovered bool) string {
-	key, label := accent, muted
-	switch {
-	case h.note:
-		return muted.Render(h.label)
-	case h.disabled:
-		// One dim colour for both halves: a disabled offer has no key to press.
-		key, label = zeroStyle, zeroStyle
-	case hovered:
-		key, label = focus.Bold(true), strong
-	}
-	if h.folded() {
-		return key.Render(h.label[:1]) + label.Render(h.label[1:])
-	}
-	return key.Render(h.key) + label.Render(" "+h.label)
-}
-
-const hintSeparator = " · "
-
-func hintRow(hovered string, specs []hintSpec) string {
-	parts := make([]string, 0, len(specs))
-	for _, h := range specs {
-		parts = append(parts, h.render(h.actionable() && h.key == hovered))
-	}
-	return strings.Join(parts, muted.Render(hintSeparator))
-}
-
-func (h hintSpec) actionable() bool { return !h.note && !h.disabled && h.key != "" }
-
-// hintAt reports which hint covers x cells into a row, measuring the same text
-// the row drew. Separators and trailing space belong to no hint.
-func hintAt(specs []hintSpec, x int) hintSpec {
-	at := 0
-	for _, h := range specs {
-		width := ansi.StringWidth(h.text())
-		if x >= at && x < at+width {
-			return h
-		}
-		at += width + len(hintSeparator)
-	}
-	return hintSpec{}
-}
-
 func newComposer() bed.Model {
 	input := bed.New()
 	input.EditorKeys.Duplicate.SetKeys("alt+d")
@@ -211,43 +129,13 @@ func newComposer() bed.Model {
 	return input
 }
 
-// Drafts stay on this client and never cross session boundaries. What is left of
-// them when the TUI is left is kept by [draftStore].
-func (m *model) saveDraft() {
-	if m.projectView || m.creating {
-		return
-	}
-	if s := m.current(); s != nil {
-		if m.drafts == nil {
-			m.drafts = map[string]string{}
-		}
-		m.drafts[s.Id] = m.input.Value()
-	}
-}
-
-func (m *model) restoreDraft() {
-	m.input.ClearSelection()
-	m.interruptKey = ""
-	m.approvalOffset = 0
-	m.input.Reset()
-	m.composerID = ""
-	if s := m.current(); s != nil {
-		m.loadDraft(s.Id)
-		m.input.SetValue(m.drafts[s.Id])
-		// It is in the composer now, and may be sent or cleared from there.
-		delete(m.drafts, s.Id)
-		m.composerID = s.Id
-	}
-	m.resize()
-}
-
 func (m *model) resize() {
 	if m.width <= 0 || m.height <= 0 {
 		return
 	}
 	follow := m.view.AtBottom()
 	if m.terminalWidth > 0 {
-		available := m.terminalWidth - m.contentOffset()
+		available := m.terminalWidth
 		m.width = min(maxViewWidth, available)
 		if m.previewVisible() && available >= 140 {
 			m.width = min(m.width, available-52)
@@ -367,12 +255,10 @@ func (m *model) sessionScreen() string {
 		preview = strings.Join(rows, "\n") + "\n"
 	}
 	composer := m.input
-	if !m.creating {
-		if hint := m.suggestionGhost(); hint != "" {
-			composer.Placeholder = safeText(hint)
-		}
+	if hint := m.suggestionGhost(); hint != "" {
+		composer.Placeholder = safeText(hint)
 	}
-	modal := m.errorFocused() || m.redactDialog != nil || m.terminalFocused() || m.panelFocus || m.report != nil || m.search != nil || m.modelPicker != nil || m.restartConfirm != nil || m.questionFocused() || m.pasteDialog != nil || m.selectingTools() || (m.previewVisible() && m.filePreview.focused)
+	modal := m.errorFocused() || m.redactDialog != nil || m.terminalFocused() || m.report != nil || m.search != nil || m.modelPicker != nil || m.restartConfirm != nil || m.questionFocused() || m.pasteDialog != nil || m.selectingTools() || (m.previewVisible() && m.filePreview.focused)
 	if modal {
 		composer.Model.Blur()
 	}
@@ -386,7 +272,7 @@ func (m *model) sessionScreen() string {
 		body = m.redactOverlay(m.pasteOverlay(conversation)) + "\n" + track + "\n"
 	}
 	body += box + preview + strings.Repeat("\n", m.errorHeight()) + m.recordingStatusRow("  "+status, width) + "\n" +
-		frame(m.composerScrollbar(m.composerSelectionView(m.composerDisplay(m.decorateInputPastes(composer.RawView())))), width, !modal && !m.focusList && !m.focusApproval && m.pathHints == nil) + "\n"
+		frame(m.composerScrollbar(m.composerSelectionView(m.composerDisplay(m.decorateInputPastes(composer.RawView())))), width, !modal && !m.focusApproval && m.pathHints == nil) + "\n"
 	if m.terminalHeight() > 0 {
 		body += m.terminalView() + "\n"
 	}

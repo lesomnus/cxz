@@ -30,7 +30,7 @@ const recordsSynop = "The limits are the installation's and hold for each sessio
 	"  removal=off         remove nothing, or on\n\n" +
 	"  cxz manager records set --yes work_detail=64 provider_reply=on"
 
-// recordsCommand is Settings → What a session records, for a script.
+// recordsCommand is the limits of what a session records.
 func recordsCommand() *xli.Command {
 	g := commandGroup("records", "Show and set how much each session records")
 	ls := &xli.Command{Name: "ls", Brief: "Show the limits in force", Flags: flg.Flags{formatFlag()}, Handler: withConnection(recordsList)}

@@ -23,7 +23,6 @@ type errorDialog struct {
 // Opening a failure must not take focus away from a draft being typed.
 func (m *model) showError(text string) {
 	m.notice = text
-	m.rememberNotice()
 	if m.errorDialog != nil && m.errorDialog.text == text {
 		return
 	}
@@ -40,8 +39,7 @@ func (m *model) errorVisible() bool {
 	if m.questionDialog != nil && m.height-m.input.Height()-5 < errorDialogRows+questionChromeRows+2 {
 		return false
 	}
-	return m.errorDialog != nil && m.width >= 40 && m.height >= 14 &&
-		m.settingsPage == nil && (m.memoryPage == nil && m.library == nil) && m.workflow == nil
+	return m.errorDialog != nil && m.width >= 40 && m.height >= 14
 }
 
 func (m *model) errorFocused() bool {
@@ -60,17 +58,10 @@ func (m *model) errorHeight() int {
 	return 0
 }
 
-// Coordinates are shared by rendering and hit testing, including pages without
-// a composer. They are global terminal coordinates, like tool preview buttons.
+// Coordinates are shared by rendering and hit testing.
 func (m *model) errorBounds() (x, y, width int) {
-	x, width = m.contentOffset()+2, m.width-4
+	x, width = 2, m.width-4
 	y = m.height - m.input.Height() - m.terminalHeight() - 4 - errorDialogRows
-	if m.accountView || m.projectView && !m.creating {
-		y = m.height - errorDialogRows
-	}
-	if !m.panelVisible() && (m.panelFocus || m.projectView) && !m.accountView && !m.creating {
-		x, y, width = 2, m.height-errorDialogRows, m.panelScreenWidth()-4
-	}
 	return
 }
 
@@ -119,8 +110,6 @@ func (m *model) errorOverlay(view string) string {
 		return view
 	}
 	x, y, width := m.errorBounds()
-	// View's main column has not yet been joined to the project sidebar.
-	x -= m.contentOffset()
 	lines := strings.Split(view, "\n")
 	for len(lines) < m.height {
 		lines = append(lines, "")
@@ -133,7 +122,7 @@ func (m *model) errorOverlay(view string) string {
 
 func (m *model) focusError() {
 	m.errorDialog.focused = true
-	m.panelFocus, m.focusApproval, m.focusList = false, false, false
+	m.focusApproval = false
 	m.toolSelector, m.textSelection, m.pathHints = nil, nil, nil
 	if m.filePreview != nil {
 		m.filePreview.focused = false
@@ -146,10 +135,6 @@ func (m *model) focusError() {
 
 func (m *model) leaveError() tea.Cmd {
 	m.errorDialog.focused = false
-	if m.projectView && !m.accountView && !m.creating {
-		m.focusPanel()
-		return nil
-	}
 	return m.focusComposer()
 }
 
@@ -188,11 +173,8 @@ func (m *model) errorKey(k tea.KeyMsg) tea.Cmd {
 		d.offset = len(m.errorLines(width))
 	case "esc", "x":
 		return m.closeError()
-	case "tab", "shift+tab":
+	case "tab", "shift+tab", "ctrl+q":
 		return m.leaveError()
-	case "ctrl+q":
-		d.focused = false
-		m.focusPanel()
 	}
 	_, _, width := m.errorBounds()
 	m.errorLines(width)

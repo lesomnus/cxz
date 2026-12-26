@@ -190,9 +190,6 @@ func TestPromptCursorKeepsAColumnOfFillToItsLeft(t *testing.T) {
 	setRows(m, "s", m.events["s"])
 	m.render()
 	m.view.GotoTop()
-	if m.contentOffset() == 0 {
-		t.Fatal("fixture needs a visible panel")
-	}
 	terminal := vt.NewEmulator(m.terminalWidth, 20)
 	terminal.WriteString(strings.ReplaceAll(m.View(), "\n", "\r\n"))
 	filled := func(x, y int) bool {
@@ -209,7 +206,7 @@ func TestPromptCursorKeepsAColumnOfFillToItsLeft(t *testing.T) {
 		}
 		return ""
 	}
-	edge := m.contentOffset()
+	edge := 0
 	cursor := -1
 	for y := 0; y < 8 && cursor < 0; y++ {
 		if at(edge+promptIndent, y) == "❯" {

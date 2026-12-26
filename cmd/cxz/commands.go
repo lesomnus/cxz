@@ -12,7 +12,6 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/editor"
 	"github.com/lesomnus/cxz/internal/installer"
 	"github.com/lesomnus/cxz/internal/mcpruntime"
@@ -52,15 +51,9 @@ func withClient(fn clientFunc) xli.Handler {
 	return onRun(func(ctx context.Context, c *xli.Command) error {
 		root := stateFrom(ctx)
 		ctx = versionpin.WithClient(ctx, root)
-		if c.Name == "cxz" {
-			ctx = cxzupdate.WithClient(ctx, root)
-		}
 		cfg, err := settings.Load(root)
 		if err != nil {
 			return err
-		}
-		if c.Name == "cxz" && (cfg.Connections != nil || flg.MustGet[string](c, "endpoint") != "") {
-			return runRemote(ctx, root, remoteOptions{endpoint: flg.MustGet[string](c, "endpoint"), tokenFile: flg.MustGet[string](c, "token-file"), session: flg.MustGet[string](c, "session"), noEnroll: flg.MustGet[bool](c, "no-enroll")})
 		}
 		if err := onlyHere(c, cfg, root); err != nil {
 			return err
@@ -74,52 +67,6 @@ func withClient(fn clientFunc) xli.Handler {
 		defer closeClient()
 		return fn(ctx, client, c)
 	})
-}
-
-// onlyHere refuses a command that is about this machine's installation when
-// --endpoint names another. Somebody who names one is not to have it done here
-// instead.
-func onlyHere(c *xli.Command, cfg settings.Config, root string) error {
-	name := inheritedFlag(c, "endpoint")
-	if name == "" {
-		return nil
-	}
-	endpoint, err := selectedEndpoint(cfg, root, name)
-	switch {
-	case err != nil:
-		return fmt.Errorf("--endpoint %s: %w", name, err)
-	case endpoint.Scheme == "local":
-		return nil
-	}
-	instead := ""
-	if path := commandPath(c); path == "account login" {
-		instead = "; for a Codex account use cxz --endpoint " + name + " ai login ACCOUNT, and for a Claude session cxz --endpoint " + name + " session resume SESSION"
-		if endpoint.Scheme == "hub" {
-			instead = ""
-		}
-	}
-	if endpoint.Scheme == "hub" {
-		return fmt.Errorf("cxz %s is not available through a hub; run it on the machine%s", commandPath(c), instead)
-	}
-	return fmt.Errorf("cxz %s only works on this machine's installation, and --endpoint (or CXZ_ENDPOINT) names %s; run it on that machine, or leave the endpoint out%s", commandPath(c), name, instead)
-}
-
-// guardHere is [onlyHere] for commands without a client.
-func guardHere(c *xli.Command) {
-	if c.Handler != nil {
-		c.Handler = xli.Chain(xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
-			root := stateFrom(ctx)
-			// Settings that cannot be read are the command's to report.
-			cfg, _ := settings.Load(root)
-			if err := onlyHere(c, cfg, root); err != nil {
-				return err
-			}
-			return next(ctx)
-		}), c.Handler)
-	}
-	for _, sub := range c.Commands {
-		guardHere(sub)
-	}
 }
 
 // connectLocal reaches this machine's installation.
@@ -184,13 +131,6 @@ func goesRemote(ctx context.Context, c *xli.Command) bool {
 	return !hasLocalInstallation(root) && cfgErr == nil && cfg.Connections != nil
 }
 
-func commandPath(c *xli.Command) string {
-	if c.HasParent() && c.Parent().HasParent() {
-		return commandPath(c.Parent()) + " " + c.Name
-	}
-	return c.Name
-}
-
 type agentParser struct{ flg.StringParser }
 
 func (agentParser) Parse(v string) (string, error) {
@@ -223,7 +163,7 @@ func agentArg() *arg.Mono[string, agentParser] {
 
 func newRoot(state string) *xli.Command {
 	root := &xli.Command{Name: "cxz", Brief: "Persistent coding-agent sessions in owned devcontainers",
-		Synop: "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nCtrl-C detaches the TUI; stop terminates the agent. Foreign containers are never adopted.",
+		Synop: "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nWithout a command, cxz lists the sessions; cxz chat SESSION opens one. Ctrl-D leaves a\nconversation and its agent keeps running; cxz session stop ends the agent.\nUse --format json on data commands for scripts. Foreign containers are never adopted.",
 		Flags: append(remoteFlags(), stringFlag("state", "Private client/runtime state directory", state), &flg.Switch{Name: "exit-on-error", Alias: 'x', Brief: "Return errors immediately without interactive error recovery", Default: ptr(false)}),
 		Handler: xli.Chain(xli.On(mode.Run, func(ctx context.Context, c *xli.Command, next xli.Next) error {
 			if err := validateInvocation(c); err != nil {
@@ -234,9 +174,7 @@ func newRoot(state string) *xli.Command {
 				return err
 			}
 			return next(context.WithValue(ctx, stateKey{}, path))
-		}), withClient(func(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
-			return localTUI(ctx, client, c, flg.MustGet[string](c, "session"))
-		})),
+		}), rootHandler(withConnection)),
 	}
 	root.Commands = xli.Commands{
 		exposeCommand(),
@@ -273,8 +211,14 @@ func newRoot(state string) *xli.Command {
 	root.Commands = append(root.Commands, xli.NewCmdCompletion())
 	refuseOnKubernetes(root)
 	for _, c := range root.Commands {
-		if c.Name == "purge" || c.Name == "uninstall" {
+		switch c.Name {
+		case "install", "uninstall", "purge", "use", "self-update", "expose", "update", "rollback", "logs", "doctor":
 			guardHere(c)
+		case "web":
+			// Of itself it only prints what it has.
+			for _, sub := range c.Commands {
+				guardHere(sub)
+			}
 		}
 	}
 	reorganizeCommands(root)

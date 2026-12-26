@@ -34,21 +34,6 @@ func TestDownloadArgumentHints(t *testing.T) {
 		t.Fatal("added backtick to bare path")
 	}
 }
-func TestDownloadPreventsAutomaticRestart(t *testing.T) {
-	m := conversationModel()
-	now := time.Now()
-	m.autoStarted = now.Add(-time.Hour)
-	m.lastUIInput = now.Add(-time.Hour)
-	if !m.frontendIdle(now) {
-		t.Fatal("fixture should be idle")
-	}
-	m.download = &fileDownload{}
-	// The download itself must keep the frontend alive even when there is no draft.
-	if m.frontendIdle(now) {
-		t.Fatal("download allowed automatic restart")
-	}
-}
-
 func TestDownloadRelativePathHintsUseProjectWorkspace(t *testing.T) {
 	m := pathModel()
 	m.ctx = transport.WithRemote(m.ctx)

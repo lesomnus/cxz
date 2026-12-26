@@ -105,7 +105,7 @@ tags and image metadata.
 
 ## Diagnostic recordings
 
-`F9`, or the button in `Ctrl+.` settings, records what the TUI did. `/record status`
+`F9` or `/record` records what the TUI did. `/record status`
 prints the path; the file is JSONL under the client state directory.
 
 Recorded: decoded key categories, focus and cursor movement, window size, event
@@ -116,8 +116,8 @@ requests.
 Not recorded: typed or pasted text, conversation content, credentials, raw screen
 output.
 
-Up to 12,000 events are kept with a dropped count. A recording covers the whole TUI
-process across session switches, not one conversation.
+Up to 12,000 events are kept with a dropped count. A recording covers one run of
+the TUI.
 
 This is the tool for "the TUI feels slow" or "this key does nothing". A timing
 without a recording is a guess.

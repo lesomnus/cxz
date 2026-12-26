@@ -6,7 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
+
+	"github.com/lesomnus/cxz/internal/testwait"
 )
 
 // A forced rollout still closes admission -- a replacement must not run beside
@@ -18,8 +19,7 @@ func TestAForcedPrepareDoesNotNeedTheSweepsConsent(t *testing.T) {
 	if e := os.MkdirAll(filepath.Join(root, "run"), 0700); e != nil {
 		t.Fatal(e)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	g := NewGate(root)
 	refuse := func(context.Context) (map[string]string, error) {
 		return map[string]string{"s": "run"}, fmt.Errorf("session s: waiting for 5 minutes of continuous idle")

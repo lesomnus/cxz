@@ -35,7 +35,7 @@ func (m *model) chipInput() (string, int, func(int), func(string), bool) {
 	if m.redactDialog != nil {
 		return "", 0, nil, nil, false
 	}
-	if m.workflow != nil || m.projectView || m.accountView || m.creating || m.renaming || m.report != nil || m.modelPicker != nil || m.restartConfirm != nil {
+	if m.report != nil || m.modelPicker != nil || m.restartConfirm != nil {
 		return "", 0, nil, nil, false
 	}
 	if d := m.focusedQuestion(); d != nil {
@@ -46,7 +46,7 @@ func (m *model) chipInput() (string, int, func(int), func(string), bool) {
 		in := &d.other[d.page]
 		return in.Value(), in.Position(), in.SetCursor, in.SetValue, true
 	}
-	if m.focusList || m.focusApproval {
+	if m.focusApproval {
 		return "", 0, nil, nil, false
 	}
 	li := m.input.LineInfo()
@@ -369,7 +369,7 @@ func (m *model) capturePaste(k tea.KeyMsg) bool {
 	if m.hostFilePaste(k) {
 		return false
 	}
-	if !k.Paste || m.workflow != nil || m.projectView || m.accountView || m.creating {
+	if !k.Paste {
 		return false
 	}
 	text := string(k.Runes)
@@ -379,7 +379,7 @@ func (m *model) capturePaste(k tea.KeyMsg) bool {
 		if q.Secret || !q.Other || d.row != len(q.Options) || d.sending {
 			return false
 		}
-	} else if m.focusList || m.focusApproval || m.report != nil || m.modelPicker != nil || m.restartConfirm != nil {
+	} else if m.focusApproval || m.report != nil || m.modelPicker != nil || m.restartConfirm != nil {
 		return false
 	}
 	if d == nil {

@@ -1,20 +1,19 @@
 package cxzupdate
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/testwait"
 )
 
 func TestRecoveryFinalizesHealthyRuntimeAfterBudgetStops(t *testing.T) {
 	root, target, release := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, release)
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}
@@ -60,8 +59,7 @@ func TestRecoveryFinalizesHealthyRuntimeAfterBudgetStops(t *testing.T) {
 func TestCompletionOnlyRecoveryCannotStartOrRollBackRuntime(t *testing.T) {
 	root, target, release := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, release)
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}
@@ -102,8 +100,7 @@ func TestMaintenancePreservesTypedReadinessFailures(t *testing.T) {
 func TestCompletionOnlyReleasesLeaseAfterHealthyCheckpoint(t *testing.T) {
 	root, target, release := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, release)
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}

@@ -14,7 +14,7 @@ func mentionModel() *model {
 	m.Update(tea.WindowSizeMsg{Width: 110, Height: 30})
 	m.current().ProjectId = "work::p"
 	m.current().Alias = "self"
-	m.allSessions = []*api.Session{m.current(), {Id: "work::a", ProjectId: "work::p", Alias: "seal", Title: "API design", Agent: "codex"}, {Id: "work::b", ProjectId: "work::p", Alias: "cedar", Agent: "claude"}, {Id: "home::c", ProjectId: "home::p", Alias: "foreign"}, {Id: "work::d", ProjectId: "work::other", Alias: "other"}}
+	m.sessions = []*api.Session{m.current(), {Id: "work::a", ProjectId: "work::p", Alias: "seal", Title: "API design", Agent: "codex"}, {Id: "work::b", ProjectId: "work::p", Alias: "cedar", Agent: "claude"}, {Id: "home::c", ProjectId: "home::p", Alias: "foreign"}, {Id: "work::d", ProjectId: "work::other", Alias: "other"}}
 	return m
 }
 func TestMentionScopeAndBoundaries(t *testing.T) {
@@ -76,7 +76,7 @@ func TestMentionInsertPreservesUnicodeSuffixAndEsc(t *testing.T) {
 func TestMentionGridPagingResizeAndMouse(t *testing.T) {
 	m := mentionModel()
 	for i := 0; i < 70; i++ {
-		m.allSessions = append(m.allSessions, &api.Session{Id: fmt.Sprint(i), ProjectId: "work::p", Alias: fmt.Sprintf("item-%02d", i)})
+		m.sessions = append(m.sessions, &api.Session{Id: fmt.Sprint(i), ProjectId: "work::p", Alias: fmt.Sprintf("item-%02d", i)})
 	}
 	m.setPathInput("@", 1)
 	_, hints := m.mentionHints()
@@ -113,7 +113,7 @@ func TestMentionGridPagingResizeAndMouse(t *testing.T) {
 	m.mentionSelected = 0
 	_, cell, rows := m.mentionGrid(hints, m.view.Height)
 	rows = min(rows, (len(hints)+cols-1)/cols)
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 2 + cell, Y: m.view.Height - (rows + 5) + 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: 2 + cell, Y: m.view.Height - (rows + 5) + 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if m.input.Value() != "@"+hints[1].Alias+" " {
 		t.Fatal("mouse selection", m.input.Value())
 	}

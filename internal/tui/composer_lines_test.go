@@ -59,7 +59,7 @@ func TestComposerMultiClickAndScrolledRendering(t *testing.T) {
 	m.setComposerPosition(0)
 	m.resize()
 	click := func() {
-		x, y := m.contentOffset()+4, m.height-m.input.Height()-2-m.terminalHeight()
+		x, y := 4, m.height-m.input.Height()-2-m.terminalHeight()
 		m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 		m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
 	}

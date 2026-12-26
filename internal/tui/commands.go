@@ -30,10 +30,7 @@ var slashCommands = []slashCommand{
 	{"/paste", "Preview pasted text or attach it as a file"},
 	{"/download", "Save a container file to your local Downloads folder"},
 	{"/view", "Select tool rows with arrows and open their contents"},
-	{"/logs", "Scrollable diagnostics; add project for all project sources"},
-	{"/memory", "Browse shared project memory and saved snapshots"},
 	{"/record", "Start/stop diagnostic recording · F9"},
-	{"/settings", "Shared Docker status and maintenance · Ctrl+."},
 	{"/terminal", "Open container terminal; Ctrl+` folds it"},
 	{"/@redact", "Insert a secret chip inside your message"},
 }
@@ -46,7 +43,7 @@ func (m *model) commandHints() []slashCommand {
 		return nil
 	}
 	text := m.input.Value()
-	if m.creating || m.focusList || m.focusApproval || m.hintDismissed || !strings.HasPrefix(text, "/") || strings.ContainsAny(text, " \n\t") {
+	if m.focusApproval || m.hintDismissed || !strings.HasPrefix(text, "/") || strings.ContainsAny(text, " \n\t") {
 		return nil
 	}
 	var matches []slashCommand

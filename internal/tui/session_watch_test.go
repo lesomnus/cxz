@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"io"
-	"strings"
 	"testing"
 	"time"
 
@@ -28,13 +27,12 @@ func (c *multipleWatchClient) Rows(ctx context.Context, r *api.RowsRequest, _ ..
 	return &liveRowStream{ctx: ctx, rows: c.rows[r.SessionId]}, nil
 }
 
-func TestUnselectedSessionsStayCurrentWithoutReplayingOnSwitch(t *testing.T) {
+func TestOnlyTheOpenSessionIsWatched(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	m := conversationModel()
 	m.ctx = ctx
 	m.sessions = append(m.sessions, &api.Session{Id: "second", Agent: "claude", RunId: "other-run"})
-	m.allSessions = m.sessions
 	c := &multipleWatchClient{
 		streams:  map[string]chan streamEvent{"s": make(chan streamEvent, 2), "second": make(chan streamEvent, 2)},
 		rows:     map[string]chan streamRow{"s": make(chan streamRow, 2), "second": make(chan streamRow, 2)},
@@ -48,52 +46,16 @@ func TestUnselectedSessionsStayCurrentWithoutReplayingOnSwitch(t *testing.T) {
 	go func() { p.Run(); close(done) }()
 	defer func() { cancel(); <-done }()
 	m.watch()
-	for range 2 {
-		select {
-		case <-c.requests:
-		case <-ctx.Done():
-			t.Fatal("not all sessions subscribed")
-		}
+	if r := <-c.requests; r.SessionId != "s" {
+		t.Fatal("watched", r.SessionId)
 	}
-	before := m.view.View()
-	answer := &api.Event{Seq: 1, RunId: "other-run", Kind: "assistant", Text: "Already current when opened"}
-	c.streams["second"] <- streamEvent{event: answer}
-	c.rows["second"] <- streamRow{row: &api.Row{Event: answer, Updated: 1}}
-	select {
-	case batch := <-probe.messages:
-		m.Update(batch)
-	case <-ctx.Done():
-		t.Fatal("background conversation not delivered")
-	}
-	if len(m.rows["second"]) != 1 || m.view.View() != before {
-		t.Fatal("background update did not stay in its own cache")
-	}
-	m.selected = 1
 	m.watch()
-	m.render()
-	if !strings.Contains(m.view.View(), "Already current when opened") {
-		t.Fatal("selection did not render the current cache")
-	}
 	select {
-	case <-c.requests:
-		t.Fatal("switch restarted a subscription")
-	default:
+	case r := <-c.requests:
+		t.Fatal("subscribed again, to", r.SessionId)
+	case <-time.After(50 * time.Millisecond):
 	}
-	m.project = &api.Project{Id: "p"}
-	m.backToProject()
-	if m.sessionWatches["second"].ctx.Err() != nil {
-		t.Fatal("project navigation canceled the conversation stream")
-	}
-	old := m.sessionWatches["second"]
-	m.sessions = m.sessions[:1]
-	m.allSessions = m.sessions
-	m.selected = 0
-	m.watch()
-	if old.ctx.Err() == nil {
-		t.Fatal("removed session's subscription leaked")
-	}
-	m.Update(liveRows{id: "second", epoch: old.epoch, rows: []*api.Event{{Seq: 2, Kind: "assistant", Text: "stale"}}, updated: 2})
-	if len(m.rows["second"]) != 1 {
-		t.Fatal("removed stream's queued response was accepted")
+	if len(m.sessionWatches) != 1 || m.watchID != "s" {
+		t.Fatal(m.sessionWatches, m.watchID)
 	}
 }

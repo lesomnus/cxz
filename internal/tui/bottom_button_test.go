@@ -18,11 +18,11 @@ func TestBottomButtonReturnsToLatest(t *testing.T) {
 	if label == "" || !strings.Contains(rows[y], label) || !strings.Contains(rows[y+1], "◆︎") || len(rows) != m.height {
 		t.Fatal("button must sit immediately above the scroll track without changing layout")
 	}
-	m.Update(tea.MouseMsg{X: m.contentOffset() + x, Y: y, Action: tea.MouseActionMotion})
+	m.Update(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionMotion})
 	if !m.bottomButtonHover {
 		t.Fatal("missing hover")
 	}
-	m.Update(tea.MouseMsg{X: m.contentOffset() + x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if !m.view.AtBottom() || m.input.Value() != "unsent draft" || m.textSelection != nil || m.report != nil {
 		t.Fatal("click failed to scroll or interfered with other interactions")
 	}
@@ -36,7 +36,7 @@ func TestBottomButtonWheelAndModal(t *testing.T) {
 	m.view.SetContent(strings.Repeat("line\n", 100))
 	m.view.SetYOffset(10)
 	x, y, _ := m.bottomButton()
-	m.Update(tea.MouseMsg{X: m.contentOffset() + x, Y: y, Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
 	if m.view.YOffset >= 10 || m.view.AtBottom() {
 		t.Fatal("button intercepted wheel scrolling")
 	}
@@ -57,7 +57,7 @@ func TestBottomButtonLoadsDetachedTail(t *testing.T) {
 	if label == "" {
 		t.Fatal("loaded bottom is not the journal tail")
 	}
-	_, cmd := m.Update(tea.MouseMsg{X: m.contentOffset() + x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	_, cmd := m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if cmd == nil || !w.loading || w.direction != 1 || w.generation == 0 {
 		t.Fatal("click must request the latest history page")
 	}

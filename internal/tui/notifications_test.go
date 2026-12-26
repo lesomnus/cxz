@@ -38,7 +38,6 @@ func TestSessionSounds(t *testing.T) {
 	}
 	s.State, s.LastSeq = "idle", 13
 	s.Pending = nil
-	m.sessionActivity[s.Id].seen = 13 // Reading the reply does not suppress its sound.
 	expectSound(t, m.observeSessions([]*api.Session{s}), notification.Complete)
 	if m.observeSessions([]*api.Session{s}) != nil {
 		t.Fatal("duplicate completion alert")
@@ -52,7 +51,6 @@ func TestSessionSounds(t *testing.T) {
 
 func TestPendingSoundIgnoresFocusAndAutomaticApprovals(t *testing.T) {
 	m := conversationModel()
-	m.projectView = true
 	s := &api.Session{Id: "s", RunId: "r", State: "working", PermissionMode: "full"}
 	m.observeSessions([]*api.Session{s})
 	s.LastSeq = 1

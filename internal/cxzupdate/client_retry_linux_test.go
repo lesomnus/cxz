@@ -18,7 +18,7 @@ func TestClientCandidateRefreshesPrunedEdgeAsset(t *testing.T) {
 	oldRevision := Revision
 	Revision = strings.Repeat("c", 40)
 	t.Cleanup(func() { Revision = oldRevision })
-	t.Setenv("CXZ_TEST_RUNTIME_CHILD", "1")
+	ownFixtures(t)
 	exe, _ := os.Executable()
 	binary, err := os.ReadFile(exe)
 	if err != nil {

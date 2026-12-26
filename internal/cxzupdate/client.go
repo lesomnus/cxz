@@ -123,13 +123,44 @@ func ClientCandidate(ctx context.Context, c Client) (State, string, error) {
 		return s, "", e
 	}
 	s.State = "staged"
-	s.Reason = "waiting for an idle frontend"
+	s.Reason = "applies to the next conversation opened"
 	if e = Save(c.Root, s); e != nil {
 		return s, "", e
 	}
 	return s, path, nil
 }
 
+type keepKey struct{}
+
+// KeepCurrent makes [Staged] offer nothing, for a run that could not be replaced.
+func KeepCurrent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, keepKey{}, true)
+}
+
+// Staged is the release an earlier conversation downloaded, if it is still to be
+// applied to this client. A process started by a replacement is not replaced
+// again: its launcher is in the middle of deciding whether it works.
+func Staged(ctx context.Context) *Restart {
+	c, ok := ClientFrom(ctx)
+	if !ok || ctx.Value(keepKey{}) != nil || os.Getenv("CXZ_FRONTEND_SLOT") != "" || !Current().Managed() {
+		return nil
+	}
+	if policy, e := Policy(c.Root); e != nil || !policy.Active() {
+		return nil
+	}
+	s, e := Load(c.Root)
+	if e != nil || !s.RetryAllowed() || s.Release.Revision == Current().Revision || !s.Release.CanReplace(Current()) {
+		return nil
+	}
+	path := Path(filepath.Join(c.Root, "cxz"), *s.Release, Current().Platform)
+	if _, e := os.Stat(path); e != nil {
+		return nil
+	}
+	return &Restart{Client: c, Candidate: path, Release: *s.Release}
+}
+
+// Resume is what a frontend older than the one that lists sessions leaves for
+// the frontend that replaces it while it is open.
 type Resume struct {
 	Revision, Session, Project, Connection string
 	Position                               float64
@@ -160,7 +191,6 @@ type Restart struct {
 	Client    Client
 	Candidate string
 	Release   Release
-	Resume    Resume
 }
 
 func (r *Restart) Error() string {

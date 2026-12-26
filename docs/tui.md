@@ -1,9 +1,11 @@
 # The TUI
 
-`cxz` with no subcommand opens the TUI. [`cxz chat SESSION`](cli.md#one-conversation)
-opens it on one session, at the end of its conversation or, with `--at SEQ`, at an
-event in it. Other subcommands print and exit; there is no `attach`, no `watch`, no
-`connect`.
+[`cxz chat SESSION`](cli.md#one-conversation) opens the TUI: the conversation of one
+session, at its end or, with `--at SEQ`, at an event in it. `cxz --session SESSION`
+does the same. There is no screen to choose a session on: `cxz` with no subcommand
+prints the [list](cli.md#listing-sessions) and exits, and to have several
+conversations open, run `cxz chat` in several terminals or tmux panes. What the
+screens of older versions did is [below](#what-moved-where).
 
 Everything here is local rendering and input. The agent, its history and its
 pending requests live on the server, so detaching changes nothing about the
@@ -13,34 +15,12 @@ Needs at least 40 × 14 cells. Follows terminal resizes.
 
 ## Keys
 
-**Project list**
-
-| | |
-|---|---|
-| `n`, `Ctrl+N` | New session: pick an account, log in if needed |
-| `?` | Open the same help dialog as `/help` |
-| `a` | Accounts |
-| `↑` `↓`, `Enter` | Select and open a session |
-| `r` | Rename the selected session |
-| `s` | Stop it |
-| `m` | Browse its retained memory and history |
-| `Ctrl+X` twice within 3s | Stop and permanently erase the session and its stored data |
-| `Ctrl+Shift+F` | Search every conversation in the installation |
-| `Ctrl+.` | Settings |
-
-The sidebar footer shows only **new**, **? help**, and **Ctrl+D detach**.
-Hover a project title to reveal **+** on its right; click it to open the
-new-session account picker for that project. Other shortcuts remain available.
-
-**Conversation**
-
 | | |
 |---|---|
 | `Ctrl+S` | Send |
 | `Enter`, `Alt+Enter`, `Ctrl+J` | Newline |
 | `Ctrl+Enter` | Send, where the terminal can distinguish it |
 | `Ctrl+F` | Find in this conversation |
-| `Ctrl+Shift+F` | Find across this project |
 | `Ctrl+X` | Clear the draft; with nothing to clear, take back the message waiting to be sent |
 | `Tab` / `Shift+Tab` | Indent/outdent; active completions and visible approval/error focus take priority |
 | `Alt+↑` / `Alt+↓` | Move current or selected logical lines |
@@ -49,13 +29,13 @@ new-session account picker for that project. Other shortcuts remain available.
 | `Alt+click` | Add a composer cursor (clicking an existing cursor promotes it) |
 | `Ctrl+Alt+↑` / `Ctrl+Alt+↓` | Add a cursor on the adjacent visual row |
 | Double / triple click | Select word / logical line; drag to extend |
-| `F2` | Edit the selected project title; Enter saves, Esc cancels |
 | `F4` | Interrupt the turn |
 | `Esc` twice within 3s | Confirm the interruption |
-| `Ctrl+R` | Resume a stopped session; a yellow dot blinks beside it until the request finishes |
-| `Ctrl+Q` | Back to the project list; the agent keeps running |
+| `Ctrl+R` | Resume a stopped session; the status row says `resuming…` until the request finishes |
 | `Ctrl+C` | Copy the selection, a focused tool's contents, or a report |
-| `Ctrl+D` | Detach; an [unsent draft](#unsent-drafts) is kept |
+| `F6` | Between a question and the conversation; the answers begun are kept |
+| `F9` | Start or stop a [diagnostic recording](#notices-alerts-and-recordings) |
+| `Ctrl+D` | Leave; the agent keeps running and an [unsent draft](#unsent-drafts) is kept |
 | `PgUp` `PgDn`, wheel | Scroll |
 | `Ctrl+Home` / `Ctrl+End` | First line / follow the latest |
 | `Home` / `End` | Start / end of the row you can see; again steps to the next row |
@@ -141,11 +121,8 @@ completes, `Esc` dismisses.
 | `/terminal` | Open the container shell below the conversation, or fold it |
 | `/compact` | Native compaction; needs an idle session, keeps the cxz journal |
 | `/permission full`, `/permission ask` | Saved approval policy |
-| `/logs`, `/logs project` | Diagnostics; `r` refreshes |
 | `/restart`, `/stop` | Restart or terminate this session's agent |
 | `/record`, `/record status` | Start or stop a diagnostic recording; its status and path |
-| `/settings` | The same settings as `Ctrl+.` |
-| `/memory` | The project's shared memory |
 | `/summary`, `/suggest` | Auxiliary AI result and next-message suggestion |
 | `/model`, `/effort` | Provider catalog; `Alt+R` asks the provider again |
 
@@ -186,9 +163,8 @@ State changes do not accumulate in the transcript. Only `working` animates a
 spinner; `idle` is silent, and stopping, failing or interrupting shows up in the
 notice row. All of it stays in the journal regardless.
 
-Every spinner turns at the same rate but starts from its own phase, taken from
-when that work began, so two of them read as two things working rather than one
-animation. The bright green marks where the keyboard is; while the terminal
+Every spinner turns at the same rate but starts from its own phase, so two of them
+read as two things working rather than one animation. The bright green marks where the keyboard is; while the terminal
 window itself is blurred it steps back to the quiet green, since the keyboard is
 then not in cxz at all. A spinner stays bright either way — the work continues
 in a window you are not looking at — and the composer cursor holds still instead
@@ -250,22 +226,18 @@ is everywhere else, and the others wear the quiet one. Painting happens on the
 rows about to be drawn, so typing in the bar costs a screen rather than a
 re-render of the loaded window.
 
-`Ctrl+Shift+F` searches **the project**, and with the project list focused, every
-project in the installation. A wide search waits for `Enter`, because a list that
-reshuffles under the arrow keys cannot be chosen from. What it finds is listed
-under the bar with the sentence around each hit; `↑` `↓` chooses and `Enter`
-opens that conversation at that message, loading whatever history is needed to
-reach it.
+`Esc` closes.
 
-Not every terminal can send `Ctrl+Shift+F` — without the Kitty keyboard protocol
-it is indistinguishable from `Ctrl+F` — so `Tab` in the bar cycles the same three
-scopes. `Esc` closes.
+To search every conversation, or one project's, use
+[`cxz conversation search`](cli.md#conversation-search) or the web's Search page.
+Each result has the session and a sequence, and `cxz chat --at SEQ SESSION` opens the
+conversation there.
 
 Tool calls and their arguments are searched too. Answers come from the
 installation's conversation index, which is kept current as events are recorded;
 a conversation it has not caught up with is counted in the bar rather than left
 out of the answer silently. See [searching it](history.md#searching-it) for what
-the index holds and `cxz conversation search` for the same question from a shell.
+the index holds.
 
 ## Status bar
 
@@ -307,19 +279,20 @@ before this existed need recreating to get the mount.
 
 ## Notices, alerts and recordings
 
-A notice row sits above the composer. Click one to copy its full text, including
+A notice row sits above the composer. On opening it says which conversation this is:
+the session's alias and title, its project and its connection. Click one to copy its full text, including
 lines truncated on screen.
 
-The TUI plays a sound when a session finishes a turn or needs attention, including
-sessions you are not looking at. Startup history and automatically approved
+The TUI plays a sound when its session finishes a turn or needs attention. Other
+sessions are heard where they are open, or in the web. Startup history and automatically approved
 requests are silent. Bundled WAV files play through `afplay`, `paplay`/`aplay` or
 PowerShell; SSH sessions use the terminal bell. Failures fall back to the bell with
 a three-second timeout. Whether the bell is audible is your terminal's business,
 and a muted OS cannot be detected.
 
-`F9`, or the button in `Ctrl+.` settings, starts a diagnostic recording — a red
-`⬤ REC` appears above the composer. It covers the whole TUI across session
-switches. See [development](development.md#diagnostic-recordings) for what it
+`F9` or `/record` starts a diagnostic recording — a red
+`⬤ REC` appears above the composer. It covers one run
+of the TUI. See [development](development.md#diagnostic-recordings) for what it
 contains; typed text and conversation content are excluded.
 
 Conversation text supports double-click word selection and drag selection. Ctrl+C copies the selected text without the assistant response's two-column display indent; indentation inside code blocks is preserved. Selection currently copies rendered text, including visual line wraps, rather than Markdown source.
@@ -336,10 +309,56 @@ chip deletion, expansion and Undo do not discard the cached payload.
 
 Escape first keeps only the primary range, then clears it on another press.
 A plain click/drag starts one selection. Wheel scrolling and resize retain cursor
-positions; switching sessions or sending resets them. Ctrl+S sends the complete
-draft once, and Ctrl+D still detaches. Terminal/OS interception can prevent an
+positions; sending resets them. Ctrl+S sends the complete
+draft once, and Ctrl+D still leaves. Terminal/OS interception can prevent an
 Alt-modified gesture from reaching cxz.
 
 Session mentions, paths, slash commands and inline-command hints are single-target
 and stay hidden while multiple cursors are active. Escape returns to one cursor
 before using them. AI suggestions retain their existing empty-draft behavior.
+
+## Updates while a conversation is open
+
+A new release is downloaded in the background and a notice says so. It is never
+applied to an open conversation: the next `cxz chat` starts on it, before anything is
+on the screen. If it cannot be installed, `cxz` says why and opens the conversation on
+the version you have. [`cxz use`](updates.md) is different: it restarts the
+conversations open on this computer.
+
+## What moved where
+
+Older versions opened a full-screen project and session list, with settings, accounts,
+memory and search screens behind it. Those screens are gone. In a
+conversation, `Ctrl+Q`, `Ctrl+N`, `F2`, `Ctrl+.` and `Ctrl+Shift+F`, and the commands
+`/settings`, `/memory` and `/logs`, only answer with where to go; nothing is sent to
+the agent.
+
+| Was | In a shell | On the web |
+|---|---|---|
+| Project and session list, `Ctrl+Q` | `cxz session ls`, `cxz project ls`; `cxz chat SESSION` opens one, with [fzf](cli.md#one-conversation) as a picker | Session panel, Projects |
+| Sessions of several connections in one list | `cxz session ls --all-connections` | Session panel |
+| Back and forward between visited sessions, `Alt+←` `Alt+→` | A terminal or tmux pane for each `cxz chat` | Browser history |
+| Unread and background marks, sounds of other sessions | `cxz session ls` shows who waits (**ATTENTION**) and what was active last | Session panel, tab badge, sounds |
+| New session, `n`, `Ctrl+N`, **+** beside a project | `cxz session new --account ACCOUNT WORKSPACE`, then `cxz chat` | New session |
+| Rename a session, `r` | `cxz session rename SESSION ALIAS`; the title is `cxz ai title --text TITLE SESSION` or `/title set` | Session details |
+| Project title, `F2` | `cxz project set --name NAME PROJECT` | Project page |
+| Stop a session, `s` | `cxz session stop SESSION`, or `/stop` in it | Session menu |
+| Erase a session, `Ctrl+X` twice | `cxz session erase --yes SESSION` | Session menu |
+| Find in a project or everywhere, `Ctrl+Shift+F` | `cxz conversation search`, then `cxz chat --at SEQ SESSION` | Search |
+| Accounts, `a`: list, add, log in | `cxz account ls`, `add`, `login`; on another machine see [accounts](accounts.md#on-another-machine) | Accounts |
+| Settings, `Ctrl+.`: AI tasks | `cxz ai list`, `login`, `models`, `set`, `disable` | Auxiliary AI |
+| Settings: MCP servers | `cxz mcp list`, `add`, `enable`, `disable`, `inherit` | Settings, MCP servers |
+| Settings: versions and updates | `cxz version`, `cxz use`, `cxz self-update status`, `enable`, `disable`; the manager's with `--server` on its host | Settings, Installation, read only |
+| Settings: Docker engine and build cache | `cxz docker status`, `up`, `down`, `prune` | Settings, Installation |
+| Settings: what a session records, history budgets | `cxz manager records ls`, `set` | Settings, Session records: limits per kind |
+| Settings: client scroll window | `history` in `settings.jsonc`, with [`cxz edit`](history.md#the-client-windows-own-limit) | Not used there |
+| Settings: diagnostic recording button | `F9` or `/record` in the conversation | None |
+| Shared memory, `/memory` | None | Memory |
+| Original agent files, `m`; copying them to another session; a session started from a memory document | None | None; [Fork](web-parity.md#resource-views) continues a whole conversation in a new session |
+| `/logs`, `/logs project` | `cxz session logs SESSION`, with `--project` for the project's; `cxz project logs PROJECT` for provisioning | None |
+| Help with `?` | `cxz --help`; `/help` in the conversation | |
+
+**On Windows** the client has `session ls`, `chat`, `ai` (but `login`), `mcp`,
+`connection`, `hub`, `edit`, `self-update` and `use` of these. The other commands need
+the CLI on Linux, or use the web. The login of the auxiliary AI is not offered from
+Windows: run `cxz ai login` on Linux, or log in on the web.

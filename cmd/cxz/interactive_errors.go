@@ -34,6 +34,10 @@ func interactiveErrors(c *xli.Command) bool {
 	if c.HasParent() || exitOnError(c) || !terminal(c) {
 		return false
 	}
+	// A list that cannot be printed is an ordinary command's failure.
+	if session, _ := flg.Get[string](c, "session"); session == "" {
+		return false
+	}
 	if format, _ := flg.Get[string](c, "format"); format == "json" {
 		return false
 	}

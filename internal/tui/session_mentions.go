@@ -20,7 +20,7 @@ func (m *model) mentionContext() *inlineToken {
 	if m.multiComposer() {
 		return nil
 	}
-	if m.errorDialog != nil || m.panelFocus || m.questionFocused() || m.pasteDialog != nil || m.pathHints != nil || m.terminalFocused() || m.settingsPage != nil || m.memoryPage != nil || m.library != nil {
+	if m.errorDialog != nil || m.questionFocused() || m.pasteDialog != nil || m.pathHints != nil || m.terminalFocused() {
 		return nil
 	}
 	s := m.current()
@@ -65,19 +65,15 @@ func (m *model) mentionHints() (*inlineToken, []*api.Session) {
 		m.mentionSelected = 0
 	}
 	current := m.current()
-	seen := map[string]bool{}
 	var out []*api.Session
 	// The snapshot already contains connection-scoped IDs. Never mix projects,
 	// even when two managers use the same local project ID or session alias.
-	for _, list := range [][]*api.Session{m.sessions, m.allSessions} {
-		for _, s := range list {
-			if s.Id == current.Id || s.ProjectId != current.ProjectId || seen[s.Id] || !sessionalias.Valid(s.Alias) {
-				continue
-			}
-			seen[s.Id] = true
-			if fuzzyScore(s.Alias, token.query) >= 0 {
-				out = append(out, s)
-			}
+	for _, s := range m.sessions {
+		if s.Id == current.Id || s.ProjectId != current.ProjectId || !sessionalias.Valid(s.Alias) {
+			continue
+		}
+		if fuzzyScore(s.Alias, token.query) >= 0 {
+			out = append(out, s)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -205,7 +201,7 @@ func (m *model) mentionMouse(v tea.MouseMsg) bool {
 	if len(hints) == 0 {
 		boxHeight = 5
 	}
-	x, y := v.X-m.contentOffset(), v.Y-(height-boxHeight)
+	x, y := v.X, v.Y-(height-boxHeight)
 	if x < 0 || x >= m.width || y < 0 || y >= boxHeight {
 		return false
 	}

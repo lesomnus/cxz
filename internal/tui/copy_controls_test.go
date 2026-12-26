@@ -3,7 +3,6 @@ package tui
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -11,7 +10,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/vt"
 	"github.com/lesomnus/cxz/api"
 	"github.com/muesli/termenv"
 )
@@ -67,7 +65,7 @@ func TestConversationCodeCopyAfterCacheResizeAndScroll(t *testing.T) {
 		}
 		b := m.codeButtons[0]
 		m.view.SetYOffset(b.y - 3)
-		x, y := m.contentOffset()+b.x+1, b.y-m.view.YOffset
+		x, y := b.x+1, b.y-m.view.YOffset
 		before := m.View()
 		m.Update(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionMotion})
 		if out.Len() != 0 || before == m.View() {
@@ -104,10 +102,10 @@ func TestPreviewSixteenRowsAndCopyCloseButtons(t *testing.T) {
 			var out bytes.Buffer
 			m.cursorOutput = &cursorWriter{out: &out}
 			w, h := max(1, m.width-4), m.previewHeight()
-			x, y := m.contentOffset()+2, m.view.Height+1+m.approvalHeight()
+			x, y := 2, m.view.Height+1+m.approvalHeight()
 			if side := m.previewSideWidth(); side > 0 {
 				w, h = side, m.height
-				x, y = m.contentOffset()+m.width+2, 0
+				x, y = m.width+2, 0
 			}
 			rows := strings.Split(ansi.Strip(m.previewRows(w, h)), "\n")
 			if len(rows) != h || !strings.Contains(rows[0], "Write") || !strings.Contains(rows[h-2], "/") || !strings.Contains(rows[h-1], "─") {
@@ -155,9 +153,9 @@ func TestConversationSelectionCopyAndDetach(t *testing.T) {
 	var out bytes.Buffer
 	m.cursorOutput = &cursorWriter{out: &out}
 	for _, v := range []tea.MouseMsg{
-		{X: m.contentOffset() + 2, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress},
-		{X: m.contentOffset() + 8, Y: 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion},
-		{X: m.contentOffset() + 8, Y: 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease},
+		{X: 2, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress},
+		{X: 8, Y: 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion},
+		{X: 8, Y: 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease},
 	} {
 		m.Update(v)
 	}
@@ -207,7 +205,7 @@ func TestCodeBlockDragExcludesDisplayPadding(t *testing.T) {
 					x1, y1, x2, y2 = x2, y2, x1, y1
 				}
 				m.beginSelection(tea.MouseMsg{X: x1, Y: y1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-				m.selectionMouse(tea.MouseMsg{X: m.contentOffset() + x2, Y: y2, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
+				m.selectionMouse(tea.MouseMsg{X: x2, Y: y2, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
 				want := "if ready:\n    print(\"한글\")\n\ndone()"
 				if got := m.textSelection.text(); got != want {
 					t.Fatalf("prefix=%q width=%d reverse=%v: %q", prefix, width, reverse, got)
@@ -235,7 +233,7 @@ func TestCodeBlockPartialSelectionAfterScroll(t *testing.T) {
 	b := m.codeButtons[0]
 	m.view.SetYOffset(b.y + 1)
 	m.beginSelection(tea.MouseMsg{X: b.contentX + 6, Y: 0, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-	m.selectionMouse(tea.MouseMsg{X: m.contentOffset() + b.contentX + 10, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
+	m.selectionMouse(tea.MouseMsg{X: b.contentX + 10, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
 	if got := m.textSelection.text(); got != "line\n    second" {
 		t.Fatalf("partial scrolled selection: %q", got)
 	}
@@ -267,34 +265,4 @@ func TestRecordingStatusPositionAndBlink(t *testing.T) {
 		}
 	}
 	m.debugRecorder.Stop()
-}
-
-func TestProjectConnectionLabelDedupAndDim(t *testing.T) {
-	profile := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	t.Cleanup(func() { lipgloss.SetColorProfile(profile) })
-	m := conversationModel()
-	m.client = &routingUIClient{}
-	m.panelProjects = []*api.Project{{Id: "remote::p", Name: "x via remote", Alias: "x"}}
-	m.allSessions = []*api.Session{}
-	m.panelFocus = true
-	m.panelIndex = 0
-	view := m.panelScreen()
-	row := strings.Split(ansi.Strip(view), "\n")[projectPanelHeaderRows]
-	if !strings.Contains(row, "x via remote") || strings.Contains(row, "· x") {
-		t.Fatal("duplicate alias", row)
-	}
-	terminal := vt.NewEmulator(m.panelScreenWidth(), m.height)
-	defer terminal.Close()
-	terminal.WriteString(strings.ReplaceAll(view, "\n", "\r\n"))
-	name := terminal.CellAt(3, projectPanelHeaderRows)
-	via := terminal.CellAt(5, projectPanelHeaderRows)
-	if name == nil || via == nil || name.Style.Fg == nil || via.Style.Fg == nil || fmt.Sprint(name.Style.Fg) == fmt.Sprint(via.Style.Fg) {
-		t.Fatal("connection label not dimmed")
-	}
-	r, g, b, _ := via.Style.Fg.RGBA()
-	nr, ng, nb, _ := name.Style.Fg.RGBA()
-	if r+g+b >= nr+ng+nb {
-		t.Fatalf("connection is not darker: %x %x %x", r, g, b)
-	}
 }

@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 type dockerFixture struct {
@@ -277,8 +277,7 @@ func TestManagerReplacementAndCreateFailureRollback(t *testing.T) {
 	for _, fail := range []bool{false, true} {
 		t.Run(fmt.Sprint(fail), func(t *testing.T) {
 			root, tx := managerFixture(t, fail)
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
+			ctx := testwait.Context(t)
 			if e := ReplaceManager(ctx, root); e != nil {
 				t.Fatal(e)
 			}
@@ -340,8 +339,7 @@ func TestFreezeProjectsResumesPartialEnumeration(t *testing.T) {
 }
 func TestManagerRecoversAfterOldStopped(t *testing.T) {
 	root, tx := managerFixture(t, false)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	h, e := Call(ctx, root, "prepare", tx.ID)
 	if e != nil {
 		t.Fatal(e)

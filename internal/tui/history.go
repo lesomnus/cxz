@@ -57,7 +57,7 @@ func (m *model) loadOlderHistory() tea.Cmd {
 
 func (m *model) requestOlderHistory(warm bool) tea.Cmd {
 	s := m.current()
-	if s == nil || m.projectView || m.accountView || m.historyStart[s.Id] <= m.historyWindow(s.Id).floor || m.historyLoading[s.Id] > 0 {
+	if s == nil || m.historyStart[s.Id] <= m.historyWindow(s.Id).floor || m.historyLoading[s.Id] > 0 {
 		return nil
 	}
 	if !warm && m.historyWindow(s.Id).detached && m.historyWindow(s.Id).direction > 0 {

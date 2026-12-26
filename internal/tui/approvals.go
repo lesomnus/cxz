@@ -49,7 +49,7 @@ func (m *model) selectedApproval() *api.Event {
 // Suppress transient requests handled by the supervisor. Only a durable
 // approval_resolved event is displayed as an allowed result.
 func (m *model) hiddenAutoApproval(s *api.Session, p *api.Event) bool {
-	return s != nil && s.RunId != "" && s.PermissionMode == "full" && (p.RunId == "" || p.RunId == s.RunId) && permissionState(s.State) && automaticApproval(p) && !m.projectView && !m.accountView
+	return s != nil && s.RunId != "" && s.PermissionMode == "full" && (p.RunId == "" || p.RunId == s.RunId) && permissionState(s.State) && automaticApproval(p)
 }
 func (m *model) visibleApprovals(s *api.Session) []*api.Event {
 	var out []*api.Event

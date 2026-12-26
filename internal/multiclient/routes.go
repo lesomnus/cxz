@@ -264,8 +264,6 @@ func (c *Client) Open(ctx context.Context, in *api.ProjectRequest, opts ...grpc.
 	return decorateSession(name, reply), err
 }
 
-
-
 func (c *Client) RemoveContainer(ctx context.Context, in *api.ProjectRequest, opts ...grpc.CallOption) (*api.Receipt, error) {
 	_, id, client, err := c.route(ctx, in.Workspace)
 	if err != nil {
@@ -332,40 +330,6 @@ func (c *Client) Watch(ctx context.Context, in *api.WatchRequest, opts ...grpc.C
 	}
 	return eventStream{ServerStreamingClient: stream, name: name}, nil
 }
-func (c *Client) RenameSession(ctx context.Context, ref, alias string) (*api.Session, error) {
-	name, id, client, err := c.route(ctx, ref)
-	if err != nil {
-		return nil, err
-	}
-	r, ok := client.(interface {
-		RenameSession(context.Context, string, string) (*api.Session, error)
-	})
-	if !ok {
-		return nil, fmt.Errorf("session rename unavailable")
-	}
-	s, err := r.RenameSession(ctx, id, alias)
-	if err == nil {
-		c.refreshSource(ctx, ref)
-	}
-	return decorateSession(name, s), err
-}
-func (c *Client) DeleteSession(ctx context.Context, ref string) error {
-	_, id, client, err := c.route(ctx, ref)
-	if err != nil {
-		return err
-	}
-	r, ok := client.(interface {
-		DeleteSession(context.Context, string) error
-	})
-	if !ok {
-		return fmt.Errorf("session deletion unavailable")
-	}
-	err = r.DeleteSession(ctx, id)
-	if err == nil {
-		c.refreshSource(ctx, ref)
-	}
-	return err
-}
 func (c *Client) refreshSource(ctx context.Context, ref string) {
 	name, _ := c.routeName(ctx, ref)
 	if s := c.sources[name]; s != nil {
@@ -374,22 +338,4 @@ func (c *Client) refreshSource(ctx context.Context, ref string) {
 		default:
 		}
 	}
-}
-
-func (c *Client) RenameProject(ctx context.Context, ref, title string) error {
-	_, id, client, err := c.route(ctx, ref)
-	if err != nil {
-		return err
-	}
-	r, ok := client.(interface {
-		RenameProject(context.Context, string, string) error
-	})
-	if !ok {
-		return fmt.Errorf("project rename unavailable; update the client")
-	}
-	if err := r.RenameProject(ctx, id, title); err != nil {
-		return err
-	}
-	c.refreshSource(ctx, ref)
-	return nil
 }

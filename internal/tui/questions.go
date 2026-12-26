@@ -73,7 +73,7 @@ func (m *model) openQuestion(p *api.Event) tea.Cmd {
 		d.suspended = false
 	}
 	m.questionDialog = d
-	m.focusApproval, m.focusList = false, false
+	m.focusApproval = false
 	m.toolSelector, m.textSelection, m.pathHints = nil, nil, nil
 	if p := m.terminal(); p != nil {
 		p.focused = false
@@ -113,7 +113,7 @@ func (m *model) focusQuestion() {
 	if d := m.questionDialog; d != nil {
 		d.suspended = false
 	}
-	m.panelFocus, m.focusList, m.focusApproval = false, false, false
+	m.focusApproval = false
 	m.input.Blur()
 	if p := m.terminal(); p != nil {
 		p.focused = false
@@ -166,7 +166,7 @@ func (m *model) syncQuestion() {
 			}
 		}
 	}
-	if s == nil || m.settingsPage != nil || (m.memoryPage != nil || m.library != nil) || m.panelFocus || m.projectView || m.accountView || m.questionDialog != nil || m.report != nil || m.modelPicker != nil || m.restartConfirm != nil {
+	if s == nil || m.questionDialog != nil || m.report != nil || m.modelPicker != nil || m.restartConfirm != nil {
 		return
 	}
 	for _, p := range s.Pending {
@@ -275,8 +275,7 @@ func (m *model) questionKey(k tea.KeyMsg) tea.Cmd {
 	switch k.String() {
 	case "ctrl+q":
 		d.suspended = true
-		m.focusPanel()
-		return nil
+		return m.focusComposer()
 	case "esc":
 		m.closeQuestion()
 		return nil

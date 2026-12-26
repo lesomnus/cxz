@@ -140,7 +140,7 @@ func TestMCPConfirmationMouseThroughUpdate(t *testing.T) {
 	if row < 0 {
 		t.Fatal("no rendered button")
 	}
-	_, cmd := m.update(tea.MouseMsg{X: m.contentOffset() + column, Y: row, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	_, cmd := m.update(tea.MouseMsg{X: column, Y: row, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
 	if cmd == nil {
 		t.Fatal("mouse event intercepted before approval button")
 	}

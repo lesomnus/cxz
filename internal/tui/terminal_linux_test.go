@@ -113,9 +113,9 @@ func TestCursorWriterTerminalResize(t *testing.T) {
 			}
 		}
 	}
-	check(117, 37, 86, false)
+	check(117, 37, 117, false)
 	setSize(143, 45)
-	check(143, 45, 106, true)
+	check(143, 45, 133, true)
 	setSize(200, 45)
 	check(200, 45, 133, true)
 	setSize(63, 19)
@@ -141,7 +141,7 @@ func (*screenClient) Rows(context.Context, *api.RowsRequest, ...grpc.CallOption)
 	return nil, fmt.Errorf("fixture has no row stream")
 }
 
-func TestProjectSessionTerminalNavigation(t *testing.T) {
+func TestConversationOnATerminal(t *testing.T) {
 	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
 	if err != nil {
 		t.Skipf("PTY unavailable: %v", err)
@@ -169,7 +169,7 @@ func TestProjectSessionTerminalNavigation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	m := projectModel()
-	m.ctx = ctx
+	m.ctx, m.wantID = ctx, "session"
 	m.client = &screenClient{}
 	m.cursorOutput = &cursorWriter{out: slave}
 	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithInput(slave), tea.WithOutput(m.cursorOutput), tea.WithAltScreen(), tea.WithMouseAllMotion())
@@ -179,9 +179,7 @@ func TestProjectSessionTerminalNavigation(t *testing.T) {
 	navigated := make(chan error, 1)
 	go func() {
 		for _, stage := range []struct{ want, key string }{
-			{"Projects", "a"}, {"No accounts yet", "n"},
-			{"Create account", "\x1b"}, {"No accounts yet", "\x1b"},
-			{"Select a session", "\r\r"}, {"quota", "\x11"}, {"›", "\x04"},
+			{"quota", "\x11"}, {"cxz session ls", "\x04"},
 		} {
 			var output strings.Builder
 			buf := make([]byte, 4096)
@@ -206,7 +204,7 @@ func TestProjectSessionTerminalNavigation(t *testing.T) {
 			t.Fatal(err)
 		}
 	case <-ctx.Done():
-		t.Fatal("screen navigation timed out")
+		t.Fatal("the conversation did not appear")
 	}
 	select {
 	case err := <-done:
@@ -223,7 +221,7 @@ func TestProjectSessionTerminalNavigation(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(before, after) {
 		t.Fatal("terminal was not restored", err)
 	}
-	if !m.panelFocus || m.projectView {
-		t.Fatal("Ctrl+Q did not open project navigator")
+	if m.current().GetId() != "session" {
+		t.Fatal("Ctrl+Q left the conversation")
 	}
 }

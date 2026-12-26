@@ -179,8 +179,8 @@ func TestSlowConnectionDoesNotBlockAndOfflineCacheRecovers(t *testing.T) {
 		}
 	})
 	await(t, func() bool { v, _ := c.List(ctx, &api.Empty{}); return len(v.Sessions) == 1 })
-	if !strings.Contains(c.ConnectionStatus(), "slow: connecting") {
-		t.Fatal(c.ConnectionStatus())
+	if c.state("slow") != "connecting" {
+		t.Fatal(c.state("slow"))
 	}
 	ps, _ := c.Projects(ctx, &api.Empty{})
 	if len(ps.Projects) != 2 || ps.Projects[1].State != "connection" {
@@ -188,7 +188,7 @@ func TestSlowConnectionDoesNotBlockAndOfflineCacheRecovers(t *testing.T) {
 	}
 	healthy.offline.Store(true)
 	c.refreshSource(ctx, "fast::project")
-	await(t, func() bool { return strings.Contains(c.ConnectionStatus(), "fast: unavailable") })
+	await(t, func() bool { return c.state("fast") == "unavailable" })
 	v, _ := c.List(ctx, &api.Empty{})
 	if len(v.Sessions) != 1 {
 		t.Fatal("lost offline snapshot")
@@ -199,13 +199,26 @@ func TestSlowConnectionDoesNotBlockAndOfflineCacheRecovers(t *testing.T) {
 	}
 	healthy.offline.Store(false)
 	c.refreshSource(ctx, "fast::project")
-	await(t, func() bool { return strings.Contains(c.ConnectionStatus(), "fast: online") })
+	await(t, func() bool { return c.state("fast") == "online" })
 	select {
 	case <-notices:
 	case <-time.After(time.Second):
 		t.Fatal("no change notification")
 	}
 }
+
+func (c *Client) state(name string) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	switch s := c.sources[name]; {
+	case s.err != nil:
+		return "unavailable"
+	case !s.loaded:
+		return "connecting"
+	}
+	return "online"
+}
+
 func TestInitialAttachWaitsForConnector(t *testing.T) {
 	release := make(chan struct{})
 	c := New(context.Background(), []Source{{Name: "work", Open: func() (api.SessionsClient, io.Closer, error) { <-release; return &daemon{}, nil, nil }}}, "work")

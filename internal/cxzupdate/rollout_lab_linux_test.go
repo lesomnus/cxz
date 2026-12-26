@@ -1,7 +1,6 @@
 package cxzupdate
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -11,10 +10,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/testwait"
 )
 
 // A rollout small enough to run in a test and complete enough to be wrong in
@@ -170,16 +169,14 @@ func (l *rolloutLab) current() Release {
 
 // Schedule is one rollout tick: what the manager does when it notices a release.
 func (l *rolloutLab) Schedule(force bool) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
+	ctx := testwait.Context(l.t)
 	return ScheduleManager(ctx, l.Root, "manager", l.Owner, l.current(), force)
 }
 
 // Helper is the update container the schedule starts, which is the thing that
 // actually replaces the manager.
 func (l *rolloutLab) Helper() error {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
+	ctx := testwait.Context(l.t)
 	return ReplaceManager(ctx, l.Root)
 }
 

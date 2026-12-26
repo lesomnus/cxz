@@ -88,16 +88,13 @@ func TestStatusClickCopiesWholeVisibleNotice(t *testing.T) {
 			if index < 0 || strings.Contains(rows[y], "beyond the screen") {
 				t.Fatal("test needs a visible clipped error", rows[y])
 			}
-			x := m.contentOffset() + ansi.StringWidth(rows[y][:index]) + 1
-			if m.panelVisible() && strings.Contains(m.panelScreen(), "rpc error:") {
-				t.Fatal("sidebar duplicates composer error")
-			}
+			x := ansi.StringWidth(rows[y][:index]) + 1
 			// Hover, release, state prefix, and REC are not clipboard actions.
 			for _, event := range []tea.MouseMsg{
 				{X: x, Y: y, Action: tea.MouseActionMotion},
 				{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease},
-				{X: m.contentOffset() + 2, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress},
-				{X: m.contentOffset() + m.width - 2, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress},
+				{X: 2, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress},
+				{X: m.width - 2, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress},
 			} {
 				m.Update(event)
 			}
@@ -107,9 +104,6 @@ func TestStatusClickCopiesWholeVisibleNotice(t *testing.T) {
 			m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 			if !strings.Contains(out.String(), ansi.SetSystemClipboard(message)) {
 				t.Fatalf("copied clipped text instead of full notice: %q", out.String())
-			}
-			if len(m.noticeLogs) == 0 || m.noticeLogs[0].text != message {
-				t.Fatal("copy feedback lost original notice log")
 			}
 			out.Reset()
 			m.notice = message
@@ -136,7 +130,7 @@ func TestWidePreviewUsesFullHeightAndScrollPage(t *testing.T) {
 		m.filePreview = &filePreview{session: "s", title: "Read", source: "one line", focused: true}
 		m.resize()
 		m.render()
-		x := m.contentOffset() + m.width + 2
+		x := m.width + 2
 		terminal := vt.NewEmulator(240, height)
 		terminal.WriteString(strings.ReplaceAll(m.View(), "\n", "\r\n"))
 		for y := 0; y < height; y++ {

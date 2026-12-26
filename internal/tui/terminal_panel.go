@@ -39,7 +39,7 @@ func (m *model) closeSuccessfulTerminal(id string) {
 		focused := p.focused
 		p.open, p.focused = false, false
 		if s := m.current(); s != nil && s.Id == id {
-			if focused && !m.panelFocus {
+			if focused {
 				m.focusComposer()
 			}
 			m.resize()
@@ -55,7 +55,7 @@ func (m *model) terminal() *terminalPanel {
 }
 func (m *model) terminalHeight() int {
 	p := m.terminal()
-	if p == nil || !p.open || m.projectView || m.accountView || m.workflow != nil {
+	if p == nil || !p.open {
 		return 0
 	}
 	available := m.height - m.input.Height() - 5 - m.approvalHeight() - m.errorHeight() - m.questionHeight() - 4
@@ -66,12 +66,12 @@ func (m *model) terminalHeight() int {
 }
 func (m *model) terminalFocused() bool {
 	p := m.terminal()
-	return m.terminalHeight() > 0 && p.focused && !m.panelFocus
+	return m.terminalHeight() > 0 && p.focused
 }
 func (m *model) terminalTop() int { return m.height - 1 - m.terminalHeight() }
 func (m *model) toggleTerminal() tea.Cmd {
 	s := m.current()
-	if s == nil || m.projectView || m.accountView || m.workflow != nil {
+	if s == nil {
 		return nil
 	}
 	if m.terminals == nil {
@@ -89,8 +89,6 @@ func (m *model) toggleTerminal() tea.Cmd {
 		return nil
 	}
 	p.open, p.focused = true, true
-	m.panelFocus = false
-	m.focusList = false
 	m.focusApproval = false
 	m.resize()
 	if p.starting {
@@ -222,7 +220,7 @@ func (m *model) terminalMouse(v tea.MouseMsg) bool {
 	if m.terminalHeight() == 0 {
 		return false
 	}
-	x := v.X - m.contentOffset()
+	x := v.X
 	p := m.terminal()
 	if x < 0 || x >= m.width {
 		return false
@@ -232,7 +230,7 @@ func (m *model) terminalMouse(v tea.MouseMsg) bool {
 		if v.Action == tea.MouseActionPress && v.Button == tea.MouseButtonLeft {
 			if x >= m.width-ansi.StringWidth(terminalFold) {
 				p.open, p.focused = false, false
-				m.panelFocus, m.focusList, m.focusApproval = false, false, false
+				m.focusApproval = false
 				m.focusComposer()
 				m.resize()
 			}
@@ -269,7 +267,6 @@ func (m *model) terminalMouse(v tea.MouseMsg) bool {
 		}
 		if v.Action == tea.MouseActionPress {
 			p.focused = true
-			m.panelFocus = false
 		}
 		if p.session != nil && p.scroll == nil {
 			mouse := uv.Mouse{X: x, Y: v.Y - top - 1}
@@ -299,7 +296,7 @@ func (m *model) terminalMouse(v tea.MouseMsg) bool {
 	}
 	if v.Action == tea.MouseActionPress && v.Button == tea.MouseButtonLeft && v.Y >= top-m.input.Height()-2 && v.Y < top {
 		p.focused = false
-		m.panelFocus, m.focusList, m.focusApproval = false, false, false
+		m.focusApproval = false
 		m.focusComposer()
 		return true
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -206,7 +207,7 @@ func TestNotificationListenerDoesNotDelayMaintenance(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(time.Second):
+	case <-testwait.Context(t).Done():
 		t.Fatal("the live notification listener prevented maintenance admission")
 	}
 	if err := g.Stream(nil, maintenanceTestStream{}, &grpc.StreamServerInfo{FullMethod: resource.NotificationService_Listen_FullMethodName, IsServerStream: true}, func(any, grpc.ServerStream) error { return nil }); err != nil {

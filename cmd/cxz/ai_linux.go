@@ -39,7 +39,7 @@ func aiLogin(ctx context.Context, c *xli.Command, client api.SessionsClient, acc
 	return cmd.Run()
 }
 
-// remoteAILogin does the login over the connection, as the TUI's settings do.
+// remoteAILogin does the login over the connection.
 func remoteAILogin(ctx context.Context, c *xli.Command, client api.SessionsClient, account string) error {
 	_, endpoint, err := remoteTarget(c)
 	if err != nil {

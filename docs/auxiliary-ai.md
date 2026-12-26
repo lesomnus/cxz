@@ -2,7 +2,7 @@
 
 Three optional background tasks that read a conversation and produce something short:
 a **summary** of what has happened, and a **suggestion** for what you might send
-next, and a **session title** for the project sidebar.
+next, and a **session title** for lists.
 
 They use one shared account, separate from the agent doing the work. Each task
 keeps its own model, effort and enabled setting.
@@ -18,7 +18,7 @@ descriptions and upper-right compact switches appear in wide rectangular panels,
 across on wider screens and stacked on narrow screens. Clicking a panel toggles
 its feature; the switches also support keyboard interaction. Older different choices
 are shown as Mixed and preserved until a common choice is explicitly selected.
-The API and TUI retain per-kind model/effort profiles. The
+The API and CLI retain per-kind model/effort profiles. The
 selected account and every option show the agent logo, display name, alias,
 retained remaining usage and reset timestamp as labeled fields. Usage uses the Account page's
 one-minute metadata cache; no provider probe is started to fill the selector.
@@ -26,7 +26,7 @@ One helper login and one
 catalog lookup serve all three tasks; Save configuration stores them together.
 
 Changing the shared account clears task models/efforts and disables the affected
-tasks until configured again. The server enforces the same rule for CLI/TUI and
+tasks until configured again. The server enforces the same rule for every client and
 refuses mixed-account requests. Older per-task configuration migrates on Manager
 startup: prefer the first enabled account, then the first configured account,
 in Summary/Suggestion/Title order. Tasks from a different identity are disabled
@@ -35,26 +35,18 @@ helper assignment when it is the shared account.
 
 ## Turning them on
 
-`Ctrl+.` → **AI tasks** → select a task → `Enter`.
-Choose a registered account, then choose a model and effort from the provider's
-catalog. The account list starts with what the other tasks already use —
-`use work1/sonnet-4-6/medium from Summary` — which copies that profile whole and
-saves in one step, with no catalog lookup and no login probe, because the task it
-came from already validated it. Setup first tries the account's stored auxiliary authentication; login
-opens only when that profile needs credentials. Summary and suggestion share
-authentication when they use the same account on the same Manager. Use ↑/↓ (or Tab) and Enter at each step.
-Selecting an effort validates and enables the task; **Provider default** leaves
-reasoning effort to the provider. Esc cancels setup without changing the saved
-profile. Space toggles an already configured task.
+```sh
+cxz ai login work                                     # when the account needs one
+cxz ai models work                                    # models and their efforts
+cxz ai set --account work --model sonnet-4-6 --effort medium summary
+cxz ai disable summary
+```
 
-Login opens on the selected Manager, including from a Windows client over SSH.
-The TUI shows the provider URL and accepts the returned Claude code; Ctrl+Y copies
-the login URL. Cancellation returns to account selection. Empty catalogs and
-errors stay visible with `r` to retry; no model names need to be typed. At the
-model step, `l` explicitly logs in again (for example, after credentials are revoked).
-Catalog discovery does not generate a model response or prove that a stored token
-will be accepted for generation; normal provider refresh still applies.
-Both the client and Manager must support the auxiliary login RPC.
+`set` validates the model and effort and enables the task; without `--effort` the
+provider's default applies. On the web it is **Settings → Auxiliary AI**. All three
+tasks use one account. Both the client and Manager must support the auxiliary login
+RPC. Listing models does not generate a response or prove that a stored token will be
+accepted for generation.
 
 An unsupported model or effort, or a failed login, is reported as an error — it
 never silently falls back to another account. The first use takes a while, because
@@ -67,17 +59,16 @@ session's credentials are never copied, even when both use the same subscription
 
 - A **central Codex account** reuses its existing `cxz account login`, supplied
   through an auxiliary binding distinct from any project's.
-- **Claude**, and Codex accounts on `project-local-oauth`, need a dedicated login, provided by the same TUI setup flow.
-  The CLI has it too:
+- **Claude**, and Codex accounts on `project-local-oauth`, need a dedicated login:
 
   ```sh
   cxz ai login work
   ```
 
   From another Linux machine, `cxz --endpoint NAME ai login work` does the same over
-  the connection, as the TUI does. It needs a terminal: it shows the URL to open and
-  takes the code without showing it. A hub does not carry a login. The Windows client
-  has the TUI flow only.
+  the connection. It needs a terminal: it shows the URL to open and
+  takes the code without showing it. A hub does not carry a login. It is
+  not offered from Windows: use the CLI on Linux, or the web.
 
 Profiles live in a per-account Docker volume belonging to the installation.
 Authentication persists between tasks, and tasks for one account run one at a time.
@@ -92,7 +83,7 @@ running is refused as busy rather than corrupting the profile.
 | `/suggest on`, `/suggest off` | Save automatic suggestion preference for this session |
 | `/summary`, `/suggest` | Generate once while off; do nothing while on |
 
-Session preferences override the defaults in AI tasks and survive reconnection.
+Session preferences override the installation's defaults and survive reconnection.
 Turning automation off keeps the configured account/model available for one-shot use.
 `on` applies to future completed turns. `off` cancels a running call containing that
  task, including a combined call. One-shot generation does not change preferences.
@@ -134,13 +125,8 @@ match — one provider process and **one copy of the conversation** instead of
 two, which is where the saving is. Equality is the whole profile, and the agent
 and backend always come from the account, so the one that surprises people is
 effort: the same model at a different reasoning level is two calls.
-Picking `use … from …` when configuring the second task is the way to be sure,
-and the AI tasks screen says which of the two you have:
-
-```
-Summary and suggestion share a profile: one call per turn, one copy of the conversation.
-Summary and suggestion differ: a call each. Edit one and choose "use … from …" to share a call.
-```
+Give both the same `--model` and `--effort` to share the call; `cxz ai list` shows what
+each has.
 
 Separate calls include an available same-turn summary. A manual
 suggestion requested while summary generation is running queues behind that call
@@ -158,7 +144,7 @@ events since the current manager started become new tasks. A session seen for th
 first time starts from its last 512 events, so a turn already long in flight is
 picked up from the next one instead.
 
-Collection continues while no TUI is attached, and several clients watching the same
+Collection continues while no client is attached, and several clients watching the same
 turn do not produce duplicates. Results arrive **as they are produced**: a client
 subscribes to the session rather than asking repeatedly, so a summary appears when
 it is written rather than up to a second later.
@@ -246,7 +232,7 @@ Design notes: [plans/auxiliary-ai.md](plans/auxiliary-ai.md) (Korean).
 
 ## Session titles
 
-Configure **Session title** in AI tasks with the same account/model/effort picker.
+Configure the `title` kind as the other two.
 For sessions created after enabling it, the first user input generates a draft;
 the third successfully completed turn generates the final title. Failed turns do
 not count. Titles do not periodically change afterward. Existing sessions are
@@ -261,8 +247,7 @@ Use `/title` to regenerate from retained completed conversation, or `/title set 
 The CLI equivalents are `cxz ai title SESSION` and `cxz ai title --text "My title" SESSION`. Generation needs a configured title profile and an idle session;
 manual naming does not. `cxz ai status SESSION` includes title errors and state.
 
-The TUI sidebar uses two rows per session: title, then the existing alias/agent/state
-line. Empty titles display **Untitled**; long titles end with `...`. Titles persist
+Titles appear in `cxz session ls` and the web's session panel. They persist
 across Manager restarts and are independent of the session alias and UUID. No DB
 reset is required. Background inventory reconciliation also publishes titles of
 sessions that are not currently open (normally within 30 seconds).

@@ -10,7 +10,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/lesomnus/cxz/api"
 	"github.com/muesli/termenv"
 )
 
@@ -80,7 +79,6 @@ func TestComposerCursorUsesNativeTimer(t *testing.T) {
 		t.Fatal("native cursor did not blink and reschedule")
 	}
 	// An early-return view route must not swallow the next cursor tick.
-	m.projectView = true
 	_, cmd = m.Update(cmd())
 	if m.input.Cursor.Blink || cmd == nil {
 		t.Fatal("view routing swallowed cursor tick")
@@ -116,23 +114,6 @@ func TestComposerFocusCommandSurvivesEarlyReturn(t *testing.T) {
 // Two spinners stepping in lockstep read as one animation rather than two
 // things working, so each takes its phase from its own work.
 func TestSpinnersKeepIndependentPhase(t *testing.T) {
-	m := &model{pulse: 3}
-	first := &api.Session{Id: "a", State: "working", RunId: "r", CreatedAt: 1_700_000_000_000}
-	second := &api.Session{Id: "b", State: "working", RunId: "r", CreatedAt: 1_700_000_000_700}
-	a, b := m.sessionIndicator(first), m.sessionIndicator(second)
-	if a == "" || b == "" {
-		t.Fatal("no spinner rendered", a, b)
-	}
-	if a == b {
-		t.Fatal("sessions started 700ms apart share a phase:", a)
-	}
-	// The phase is a property of the work, not of the frame: it has to hold
-	// still while the pulse advances, or the spinner stutters.
-	m.pulse++
-	next := m.sessionIndicator(first)
-	if spinnerFrame(next) == "" || next == a {
-		t.Fatal("spinner did not advance with the pulse")
-	}
 	if spinnerPhase(0) != 0 {
 		t.Fatal("unknown start time must not shift the phase")
 	}

@@ -26,21 +26,11 @@ func (m *model) watchResources() tea.Cmd {
 	}
 	projects, sessions := []string{}, []string{}
 	seen := map[string]bool{}
-	all := m.allSessions
-	if len(all) == 0 {
-		all = m.sessions
-	}
-	for _, s := range all {
+	for _, s := range m.sessions {
 		sessions = append(sessions, s.Id)
 		if s.ProjectId != "" && !seen[s.ProjectId] {
 			projects = append(projects, s.ProjectId)
 			seen[s.ProjectId] = true
-		}
-	}
-	for _, p := range m.panelProjects {
-		if p.Id != "" && !seen[p.Id] {
-			projects = append(projects, p.Id)
-			seen[p.Id] = true
 		}
 	}
 	if m.project != nil && m.project.Id != "" && !seen[m.project.Id] {
@@ -58,8 +48,7 @@ func (m *model) watchResources() tea.Cmd {
 	m.resourceWatchGeneration++
 	generation := m.resourceWatchGeneration
 	m.resourceWatchSignature = signature
-	empty, _ := m.client.(interface{ WatchEmpty() bool })
-	if len(projects)+len(sessions) == 0 && (empty == nil || !empty.WatchEmpty()) {
+	if len(projects)+len(sessions) == 0 {
 		m.resourcesWatching = false
 		return nil
 	}

@@ -140,10 +140,9 @@ category, through which sequence, and how many records and bytes in total. The s
 index drops what a session no longer holds the next time it is caught up.
 
 The limits are set for the installation, not per project or session (for sessions
-from before an upgrade see [below](#the-files-format-and-going-back)): in the TUI under
-Settings → What a session records, on the web under Settings → Session records, and
-with [`cxz manager records`](cli.md#what-sessions-record). All
-confirm a change first. A save goes to every running project at once and names each
+from before an upgrade see [below](#the-files-format-and-going-back)): on the web under
+Settings → Session records, and with
+[`cxz manager records`](cli.md#what-sessions-record). Both confirm a change first. A save goes to every running project at once and names each
 that did not take it: a stopped one takes it when it starts, and one whose runtime is
 from before these limits keeps to the two it knows until it is recreated. They
 are kept under `categories` in the installation's
@@ -217,11 +216,7 @@ older one imports as a new session.
 What one frontend holds in memory is unrelated: 10 MiB or 200 turns by default in the
 TUI. Trimming it deletes nothing.
 
-`Ctrl+.` exposes it beside the overall history budget and the vendor stream's. Server history choices are 25/50/100/250/500 MiB or
-unlimited and vendor stream choices are 5/20/50/100/500 MiB, both with a
-confirmation, and both apply to running projects.
-Client choices are 5/10/20/50 MiB and 100/200/500/1000 turns. `cxz edit` sets the
-client window directly:
+`cxz edit` sets it on the client:
 
 ```jsonc
 "history": { "window_mib": 10, "window_turns": 200 }

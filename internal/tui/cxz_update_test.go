@@ -1,38 +1,23 @@
 package tui
 
 import (
-	"github.com/lesomnus/cxz/api"
+	"errors"
+	"strings"
 	"testing"
-	"time"
 )
 
-func TestFrontendRestartWaitsForUnsavedInputAndInteractiveWork(t *testing.T) {
-	cases := map[string]func(*model){
-		"draft":               func(m *model) { m.input.SetValue("do not lose this") },
-		"other session draft": func(m *model) { m.drafts = map[string]string{"other": "private draft"} },
-		"terminal":            func(m *model) { m.terminals = map[string]*terminalPanel{"s": {open: true}} },
-		"login":               func(m *model) { m.workflow = &accountWorkflow{} },
-		"modal":               func(m *model) { m.settingsPage = &settingsPage{} },
-		"request in flight":   func(m *model) { m.busy = true },
-		"recent input":        func(m *model) { m.lastUIInput = time.Now() },
-		"startup":             func(m *model) { m.autoStarted = time.Now() },
+func TestADownloadedUpdateNeverInterruptsTheConversation(t *testing.T) {
+	m := conversationModel()
+	m.autoChecking = true
+	if _, cmd := m.Update(cxzUpdateResult{err: errors.New("offline")}); cmd != nil || m.autoStaged || m.autoChecking || strings.Contains(m.notice, "offline") {
+		t.Fatal("a failed check was not left for the next one", m.notice)
 	}
-	for name, block := range cases {
-		t.Run(name, func(t *testing.T) {
-			m := &model{input: newComposer(), autoStarted: time.Now().Add(-10 * time.Minute), lastUIInput: time.Now().Add(-10 * time.Minute)}
-			if !m.frontendIdle(time.Now()) {
-				t.Fatal("idle baseline blocked")
-			}
-			block(m)
-			if m.frontendIdle(time.Now()) {
-				t.Fatal("unsafe automatic restart")
-			}
-		})
+	m.input.SetValue("draft")
+	_, cmd := m.Update(cxzUpdateResult{path: "/staged"})
+	if cmd != nil || !m.autoStaged || !strings.Contains(m.notice, "next conversation") {
+		t.Fatal(m.notice)
 	}
-}
-func TestAgentWorkDoesNotPreventFrontendOnlyRestart(t *testing.T) {
-	m := &model{input: newComposer(), autoStarted: time.Now().Add(-10 * time.Minute), sessions: []*api.Session{{Id: "s", State: "working"}}}
-	if !m.frontendIdle(time.Now()) {
-		t.Fatal("frontend restart unnecessarily depends on agent idle")
+	if m.input.Value() != "draft" || m.frontendUpdate() != nil {
+		t.Fatal("the conversation was disturbed, or the update downloaded again")
 	}
 }

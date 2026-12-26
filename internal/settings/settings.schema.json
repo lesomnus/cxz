@@ -21,7 +21,7 @@
     },
     "history": {
  "type":"object", "additionalProperties":false,
- "description":"TUI window limits. Server retention is configured on the connected Manager in Settings.",
+ "description":"TUI window limits. Server retention is configured with cxz manager records.",
  "properties":{
  "window_mib":{"type":"integer","minimum":0,"maximum":1024,"default":10},
  "window_turns":{"type":"integer","minimum":0,"maximum":10000,"default":200}
@@ -29,7 +29,7 @@
  },
  "connections": {
       "type": ["object", "null"],
-      "description": "Named connections shown together in the project view. Changes apply when the TUI next starts. Omit to use the local installation on Linux.",
+      "description": "Named connections. Changes apply when cxz next starts. Omit to use the local installation on Linux.",
       "minProperties": 1,
       "additionalProperties": false,
       "properties": {

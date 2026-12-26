@@ -39,7 +39,7 @@ func (d *questionDialog) activeRow() int {
 // Reserve space below the transcript. Optional terminal/tool panels consume the
 // remaining space, and even the smallest supported screen keeps transcript rows.
 func (m *model) questionHeight() int {
-	if m.questionDialog == nil || m.projectView || m.accountView || m.workflow != nil || m.settingsPage != nil || (m.memoryPage != nil || m.library != nil) {
+	if m.questionDialog == nil {
 		return 0
 	}
 	available := m.height - m.input.Height() - 5 - m.errorHeight()
@@ -63,7 +63,7 @@ func questionWrap(text, prefix, continuation string, width int) []string {
 
 func (m *model) questionLayout() questionLayout {
 	d := m.questionDialog
-	l := questionLayout{x: m.contentOffset() + 2, y: m.view.Height + 1, width: max(4, m.width-4), height: m.questionHeight()}
+	l := questionLayout{x: 2, y: m.view.Height + 1, width: max(4, m.width-4), height: m.questionHeight()}
 	l.capacity = max(0, l.height-questionChromeRows)
 	width := max(1, l.width-4) // Borders and one space of padding on either side.
 	q := d.questions[d.page]
@@ -226,7 +226,7 @@ func (m *model) questionMouse(v tea.MouseMsg) tea.Cmd {
 	d.hovering = false
 	l := m.questionLayout()
 	if v.X < l.x || v.X >= l.x+l.width || v.Y < l.y || v.Y >= l.y+l.height {
-		if v.X >= m.contentOffset() && v.X < m.contentOffset()+m.width && v.Y >= 0 && v.Y < m.view.Height &&
+		if v.X < m.width && v.Y >= 0 && v.Y < m.view.Height &&
 			(v.Button == tea.MouseButtonWheelUp || v.Button == tea.MouseButtonWheelDown) {
 			m.view, _ = m.view.Update(v)
 			return m.loadOlderHistory()

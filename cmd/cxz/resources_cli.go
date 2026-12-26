@@ -41,6 +41,7 @@ func reorganizeCommands(root *xli.Command) {
 			logs := logsCommand()
 			logs.Args = arg.Args{stringArg("PROJECT", false)}
 			logs.Brief = "Show project provisioning logs"
+			guardHere(logs)
 			project.Commands = append(project.Commands, logs)
 		case "config":
 			show := &xli.Command{Name: "show", Brief: c.Brief, Handler: c.Handler}
@@ -77,7 +78,6 @@ func reorganizeCommands(root *xli.Command) {
 	session.Commands = append(session.Commands, sessionListCommand(withConnection), sessionRenameCommand(), sessionLogsCommand(), sessionEraseCommand(), sessionExportCommand(), sessionImportCommand())
 	manager.Commands = append(manager.Commands, recordsCommand())
 	root.Commands = append(keep, project, session, manager)
-	root.Synop = "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nUse --format json on data commands for scripts. Ctrl-C detaches the TUI."
 	// Parent pointers are attached by xli later; traverse with explicit scope.
 	for _, g := range root.Commands {
 		if g.Name == "version" {

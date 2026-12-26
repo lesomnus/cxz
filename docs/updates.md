@@ -103,7 +103,7 @@ What waits for what:
 | **Web gateway / relay** | After the manager changes image, if installed and running |
 | **Project runtime** | That project's sessions are safely idle, or an explicit `project recreate` |
 | **Supervisor / agent** | That session has been safely idle for five minutes |
-| **TUI** | Five minutes without input, and no draft, modal, attachment or in-flight request |
+| **CLI and TUI on your machine** | The next `cxz chat`; an open conversation is not interrupted |
 
 **`cxz self-update` does not wait for any of that**, and `cxz use` does not
 either: they replace what is installed and restart it. Automatic updating is for
@@ -111,9 +111,10 @@ picking a build up when nobody is looking; when you want a particular build on
 now -- deploying a fix you just merged, for instance -- ask for it directly
 rather than waiting for the rollout to find a quiet moment.
 
-An attached TUI refuses an automatic update while someone is interacting with
-it, so a session being watched is updated after the watching stops rather than
-during it.
+A conversation left open downloads a new release and says so. The next one opened
+starts on it; if it cannot be installed, `cxz` says why and carries on with the
+version it has. See
+[updates while a conversation is open](tui.md#updates-while-a-conversation-is-open).
 
 Safely idle includes that nothing is running under the agent, which is read
 from the process tree rather than taken on trust. Two kinds of process are
@@ -140,8 +141,7 @@ first, the manager for the other two -- so set them where that process will see
 them. A value that cannot be parsed, or is not positive, is ignored.
 
 Preserved across each: project containers, state volumes, session and run identity
-(a supervisor replacement makes a new run), account and model, and the journal. The
-TUI restores its connection, project, session and scroll position.
+(a supervisor replacement makes a new run), account and model, and the journal.
 
 A stopped session is never started just to update it; it picks up the new
 supervisor on the next explicit resume.
@@ -237,8 +237,8 @@ refused. The previous manager container is left stopped as
 A target that cannot read the current database version is refused before anything
 stops. Releases that change data formats need their own compatibility check.
 
-A TUI sharing the same client state notices the switch and restarts itself, and keeps
-[unsent drafts](tui.md#unsent-drafts). Older frontends without that support must be reopened by
+An open conversation sharing the same client state notices the switch and restarts
+itself on the same session, and keeps [unsent drafts](tui.md#unsent-drafts). Older frontends without that support must be reopened by
 hand. Clients on other machines, and hosts reached over SSH, each run `cxz use`
 themselves.
 

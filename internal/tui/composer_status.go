@@ -23,7 +23,11 @@ func (m *model) composerStatus() (text, message string, column int) {
 		text = muted.Render(m.scrollStatus())
 		message = ""
 	} else if s := m.current(); s != nil && s.State != "working" && s.State != "idle" && s.State != "waiting_input" {
-		prefix := warning.Render(pickerLabel(s.State)) + " · "
+		state := s.State
+		if m.resumePending[s.Id] {
+			state = "resuming…"
+		}
+		prefix := warning.Render(pickerLabel(state)) + " · "
 		text = prefix + text
 		column += ansi.StringWidth(prefix)
 	}
@@ -56,7 +60,7 @@ func (m *model) composerStatus() (text, message string, column int) {
 }
 
 func (m *model) composerStatusMouse(v tea.MouseMsg) bool {
-	if (m.projectView && !m.creating) || m.accountView || m.workflow != nil || m.settingsPage != nil || (m.memoryPage != nil || m.library != nil) || m.width < 40 || m.height < 14 {
+	if m.width < 40 || m.height < 14 {
 		return false
 	}
 	if v.Y != m.height-m.input.Height()-m.terminalHeight()-4 {
@@ -76,7 +80,6 @@ func (m *model) composerStatusMouse(v tea.MouseMsg) bool {
 		return false
 	}
 	if v.Button == tea.MouseButtonLeft && v.Action == tea.MouseActionPress {
-		m.rememberNotice()
 		m.copyText(message)
 	}
 	return true

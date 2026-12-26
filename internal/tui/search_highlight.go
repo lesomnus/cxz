@@ -38,7 +38,7 @@ func (m *model) searchHighlightView(rows []string) {
 		return
 	}
 	current := uint64(0)
-	if p.scope == scopeSession && p.index < len(p.matches) {
+	if p.index < len(p.matches) {
 		current = p.matches[p.index].seq
 	}
 	for i, row := range rows {

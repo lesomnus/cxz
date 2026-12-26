@@ -113,12 +113,12 @@ func TestContextRawClickThroughUpdate(t *testing.T) {
 	m.report.setContext(agentview.ContextReport{Provider: "codex", Basis: "Last reported turn"}, "original payload", 0)
 	m.View()
 	y := m.report.context.headerY
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 13, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: 13, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if !m.report.context.rawMode {
 		t.Fatal("Raw click was not routed to the report", y)
 	}
 	m.View()
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 4, Y: m.report.context.headerY, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: 4, Y: m.report.context.headerY, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if m.report.context.rawMode {
 		t.Fatal("Summary click was not routed to the report")
 	}
