@@ -37,7 +37,7 @@ func TestMCPApprovalLabelAndDoubleClick(t *testing.T) {
 		if row < 0 {
 			t.Fatal("approval has no inspection hitbox")
 		}
-		click := tea.MouseMsg{X: m.contentOffset() + 4, Y: row, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
+		click := tea.MouseMsg{X: 4, Y: row, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
 		m.Update(click)
 		if m.filePreview != nil {
 			t.Fatal("single click opened approval")

@@ -44,7 +44,7 @@ func (m *model) extendComposerSelection(move func()) {
 	m.resize()
 }
 func (m *model) composerKey(k tea.KeyMsg) (bool, tea.Cmd) {
-	if !m.composerAvailable() || m.panelFocus || m.focusList || m.focusApproval {
+	if !m.composerAvailable() || m.focusApproval {
 		return false, nil
 	}
 	// Capture secret tokens and large pastes before bed can put raw text in
@@ -92,13 +92,13 @@ func (m *model) composerMouse(v tea.MouseMsg) bool {
 	}
 	m.prepareEditor()
 	top := m.height - m.input.Height() - 2 - m.terminalHeight()
-	v.X -= m.contentOffset() + 3
+	v.X -= 3
 	v.Y -= top
 	if !m.input.HandleMouse(v) {
 		return false
 	}
 	if v.Button != tea.MouseButtonWheelUp && v.Button != tea.MouseButtonWheelDown {
-		m.panelFocus, m.focusList, m.focusApproval = false, false, false
+		m.focusApproval = false
 		m.textSelection = nil
 		m.pasteSelection = nil
 	}
@@ -126,7 +126,7 @@ func (m *model) composerScrollbar(view string) string {
 }
 
 func (m *model) composerAvailable() bool {
-	return !m.projectView && !m.accountView && !m.creating && !m.renaming && m.settingsPage == nil && m.library == nil && m.memoryPage == nil && m.workflow == nil && m.pasteDialog == nil && m.redactDialog == nil && m.restartConfirm == nil && m.report == nil && m.modelPicker == nil && !m.errorFocused() && !m.questionFocused() && !m.terminalFocused() && !m.selectingTools() && !(m.previewVisible() && m.filePreview.focused)
+	return m.pasteDialog == nil && m.redactDialog == nil && m.restartConfirm == nil && m.report == nil && m.modelPicker == nil && !m.errorFocused() && !m.questionFocused() && !m.terminalFocused() && !m.selectingTools() && !(m.previewVisible() && m.filePreview.focused)
 }
 func (m *model) composerSession() string {
 	if s := m.current(); s != nil {
@@ -147,7 +147,7 @@ func (m *model) focusComposer() tea.Cmd {
 }
 
 func (m *model) composerIndentKey(k tea.KeyMsg) (bool, tea.Cmd) {
-	if k.Paste || (k.String() != "tab" && k.String() != "shift+tab") || !m.composerAvailable() || m.panelFocus || m.focusList || m.focusApproval || m.approvalHeight() > 0 || m.errorVisible() {
+	if k.Paste || (k.String() != "tab" && k.String() != "shift+tab") || !m.composerAvailable() || m.focusApproval || m.approvalHeight() > 0 || m.errorVisible() {
 		return false, nil
 	}
 	m.prepareEditor()

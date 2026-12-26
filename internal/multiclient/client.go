@@ -12,9 +12,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
-	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/transport"
-	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -77,7 +75,6 @@ func Split(id string) (string, string) {
 	}
 	return a, b
 }
-func (c *Client) DefaultConnection() string { return c.primary }
 func (c *Client) ConnectionName(ref string) string {
 	name, _ := Split(ref)
 	if name == "" {
@@ -124,16 +121,6 @@ func (c *Client) route(ctx context.Context, ref string) (string, string, api.Ses
 	}
 	return name, id, s.Client, nil
 }
-func (c *Client) AccountClient(ref string) resource.AccountServiceClient {
-	_, _, client, err := c.route(context.Background(), ref)
-	if err != nil {
-		return nil
-	}
-	if r, ok := client.(*resourceclient.Client); ok {
-		return r.Accounts
-	}
-	return nil
-}
 func (c *Client) LocalProject(p *api.Project) *api.Project {
 	if p == nil {
 		return nil
@@ -141,23 +128,6 @@ func (c *Client) LocalProject(p *api.Project) *api.Project {
 	out := proto.Clone(p).(*api.Project)
 	_, out.Id = Split(out.Id)
 	return out
-}
-func (c *Client) ConnectionStatus() string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	var parts []string
-	for _, name := range c.names {
-		s := c.sources[name]
-		state := "online"
-		if !s.loaded {
-			state = "connecting"
-		}
-		if s.err != nil {
-			state = "unavailable"
-		}
-		parts = append(parts, name+": "+state)
-	}
-	return strings.Join(parts, " · ")
 }
 func (c *Client) notifyLocked() { close(c.changed); c.changed = make(chan struct{}) }
 func (c *Client) WatchChanges(ctx context.Context, _, _ []string, changed func()) error {
@@ -173,8 +143,6 @@ func (c *Client) WatchChanges(ctx context.Context, _, _ []string, changed func()
 		}
 	}
 }
-func (*Client) WatchEmpty() bool { return true }
-
 func decorateSession(name string, s *api.Session) *api.Session {
 	if s == nil {
 		return nil

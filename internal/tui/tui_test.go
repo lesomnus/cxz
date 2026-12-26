@@ -6,7 +6,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/lesomnus/bed"
 	"github.com/lesomnus/cxz/api"
-	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -134,13 +133,6 @@ func TestKeyboardControls(t *testing.T) {
 	if len(c.inputs) != 1 {
 		t.Fatal("replayed input on disconnection")
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyCtrlN})
-	m.Update(accountListing{request: m.accountRequest, accounts: []*resource.Account{resource.Account_builder{Alias: "personal", Agent: "claude"}.Build(), resource.Account_builder{Alias: "work", Agent: "codex"}.Build()}})
-	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.accounts[m.accountIndex].GetAlias() != "work" || !m.creating || !strings.Contains(m.notice, "work · codex") {
-		t.Fatal("account selection lost")
-	}
-	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyCtrlD})
 	if _, ok := cmd().(tea.QuitMsg); !ok {
 		t.Fatal("quit must detach")

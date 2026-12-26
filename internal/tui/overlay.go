@@ -123,12 +123,6 @@ func (m *model) reportView(view string) string {
 	content := []string{title}
 	content = append(content, lines[p.offset:min(len(lines), p.offset+capacity)]...)
 	footer := "↑/↓ · PgUp/PgDn scroll · Esc close"
-	if p.title == "/logs" || p.title == "/logs project" {
-		footer = "↑/↓ · PgUp/PgDn · Home/End · r refresh · Esc close"
-		if m.width < 60 {
-			footer = "↑↓ PgUp/Dn · r refresh · Esc"
-		}
-	}
 	if p.context != nil {
 		footer = "←/→ tabs · ↑↓ scroll · Esc close"
 	}
@@ -154,10 +148,6 @@ func (m *model) reportKey(k tea.KeyMsg) tea.Cmd {
 		}
 	}
 	switch k.String() {
-	case "r":
-		if m.report.title == "/logs" || m.report.title == "/logs project" {
-			return m.loadLogs()
-		}
 	case "esc", "ctrl+q":
 		m.report = nil
 	case "ctrl+d":

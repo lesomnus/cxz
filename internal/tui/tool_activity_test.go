@@ -117,7 +117,7 @@ func TestLongCommandsKeepTranscriptAlignmentAfterResize(t *testing.T) {
 		for _, row := range strings.Split(ansi.Strip(m.View()), "\n") {
 			if i := strings.Index(row, "✓ Bash"); i >= 0 {
 				count++
-				if ansi.StringWidth(row[:i]) != m.contentOffset()+2 {
+				if ansi.StringWidth(row[:i]) != 2 {
 					t.Fatalf("tool moved horizontally at width %d: %q", width, row)
 				}
 			}

@@ -32,7 +32,6 @@ func TestTimestampedInput(t *testing.T) {
 func TestStateReplacedNotAddedToTranscript(t *testing.T) {
 	m := projectModel()
 	m.input = newComposer()
-	m.projectView = false
 	m.sessions = []*api.Session{{Id: "s", ProjectId: "p", State: "working"}}
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	live(m, "s",
@@ -57,7 +56,6 @@ func TestEdgeToEdgeComposer(t *testing.T) {
 	for _, width := range []int{40, 80, 120} {
 		m := projectModel()
 		m.input = newComposer()
-		m.projectView = false
 		m.Update(tea.WindowSizeMsg{Width: width, Height: 24})
 		found := false
 		for _, line := range strings.Split(ansi.Strip(m.sessionScreen()), "\n") {

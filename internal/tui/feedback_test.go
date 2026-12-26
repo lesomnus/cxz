@@ -5,28 +5,9 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/lesomnus/cxz/api"
 )
-
-func TestAccountFormArrowNavigation(t *testing.T) {
-	m := conversationModel()
-	m.openAccounts(false)
-	m.accountKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("n")})
-	for i := 1; i <= 4; i++ {
-		m.accountKey(tea.KeyMsg{Type: tea.KeyDown})
-		if m.accountField != i%4 {
-			t.Fatal(m.accountField)
-		}
-	}
-	for _, expected := range []int{3, 2, 1, 0} {
-		m.accountKey(tea.KeyMsg{Type: tea.KeyUp})
-		if m.accountField != expected {
-			t.Fatal(m.accountField)
-		}
-	}
-}
 
 func TestAutomaticApprovalDoesNotFlashPending(t *testing.T) {
 	m := conversationModel()

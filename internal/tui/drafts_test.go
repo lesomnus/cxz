@@ -35,7 +35,6 @@ func draftModel(t *testing.T, root, id string) *model {
 	m := emptyModel()
 	m.draftStore = newDraftStore(versionpin.Client{Root: root}, true)
 	m.sessions, m.wantID = nil, id
-	m.projectView = id == ""
 	m.Update(draftSessions(id))
 	return m
 }
@@ -96,19 +95,15 @@ func TestDraftIsThereForTheNextTUI(t *testing.T) {
 
 func TestDraftOfEachSessionIsKept(t *testing.T) {
 	root := t.TempDir()
-	m := draftModel(t, root, draftID)
-	m.input.SetValue("one")
-	// Opened from a search result.
-	m.wantID = otherDraftID
-	m.Update(draftSessions(""))
-	if m.input.Value() != "" || m.current().Id != otherDraftID {
-		t.Fatalf("%q followed to %s", m.input.Value(), m.current().Id)
+	texts := map[string]string{draftID: "one", otherDraftID: "two"}
+	for id, text := range texts {
+		m := draftModel(t, root, id)
+		m.input.SetValue(text)
+		if err := m.keepDrafts(); err != nil {
+			t.Fatal(err)
+		}
 	}
-	m.input.SetValue("two")
-	if err := m.keepDrafts(); err != nil {
-		t.Fatal(err)
-	}
-	for id, want := range map[string]string{draftID: "one", otherDraftID: "two"} {
+	for id, want := range texts {
 		if got := draftModel(t, root, id).input.Value(); got != want {
 			t.Errorf("%s: %q, want %q", id, got, want)
 		}

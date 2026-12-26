@@ -9,7 +9,6 @@ import (
 )
 
 func (m *model) cycleFocus(reverse bool) tea.Cmd {
-	// The project panel owns session navigation; Tab cycles visible composer panels.
 	order := []string{"input"}
 	if m.approvalHeight() > 0 {
 		order = append([]string{"approval"}, order...)
@@ -32,7 +31,7 @@ func (m *model) cycleFocus(reverse bool) tea.Cmd {
 		step = len(order) - 1
 	}
 	next := order[(index+step)%len(order)]
-	m.focusApproval, m.focusList = next == "approval", false
+	m.focusApproval = next == "approval"
 	if m.focusApproval {
 		m.approvalID = m.selectedApproval().RequestId
 	}

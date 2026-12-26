@@ -60,6 +60,17 @@ func chat(ctx context.Context, c *xli.Command) error {
 	if err != nil {
 		return err
 	}
+	ctx, name = reopenedSession(cxzupdate.WithClient(ctx, state), name)
+	return openSession(ctx, c, name)
+}
+
+// openSession opens the conversation of a session named the way a person names
+// one: by its alias or ID, with or without the connection it is on.
+func openSession(ctx context.Context, c *xli.Command, name string) error {
+	state, err := stateDirectory(c)
+	if err != nil {
+		return err
+	}
 	cfg, err := settings.Load(state)
 	if err != nil {
 		return err
@@ -76,7 +87,7 @@ func chat(ctx context.Context, c *xli.Command) error {
 		o.endpoint = ""
 	}
 	if source == "" && o.endpoint == "" && (hasLocalInstallation(state) || cfg.Connections == nil) {
-		err := chatLocal(ctx, c, state, cfg, name)
+		err := chatLocal(ctx, state, cfg, name)
 		if !errors.As(err, new(unknownSession)) || cfg.Connections == nil {
 			return err
 		}
@@ -85,7 +96,7 @@ func chat(ctx context.Context, c *xli.Command) error {
 	return runRemote(ctx, state, o)
 }
 
-func chatLocal(ctx context.Context, c *xli.Command, state string, cfg settings.Config, name string) error {
+func chatLocal(ctx context.Context, state string, cfg settings.Config, name string) error {
 	client, closeClient, err := connectLocal(state)
 	if err != nil {
 		return err
@@ -102,7 +113,21 @@ func chatLocal(ctx context.Context, c *xli.Command, state string, cfg settings.C
 	}
 	ctx = settings.With(ctx, cfg)
 	ctx = tui.WithRecordingDirectory(ctx, filepath.Join(state, "recordings"))
-	return localTUI(ctx, client, c, s.Id)
+	return openConversation(ctx, client, s.Id)
+}
+
+// openConversation takes over the terminal for one session, once it is known to
+// be there. A release downloaded during an earlier conversation is applied
+// first: nothing is on the screen yet, and the same command runs again on it.
+func openConversation(ctx context.Context, client api.SessionsClient, session string) error {
+	project, id, err := tui.Locate(ctx, client, session)
+	if err != nil {
+		return err
+	}
+	if restart := cxzupdate.Staged(ctx); restart != nil {
+		return restart
+	}
+	return tui.Run(ctx, client, project, id)
 }
 
 // unknownSession is a name nothing answers to, and the connections that could

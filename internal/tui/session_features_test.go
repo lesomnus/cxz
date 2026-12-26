@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -20,10 +19,6 @@ type featuresClient struct {
 	historyCalls int
 }
 
-func (c *featuresClient) RenameSession(_ context.Context, id, alias string) (*api.Session, error) {
-	c.renamed = id
-	return &api.Session{Id: id, Alias: alias}, c.renameErr
-}
 func (c *featuresClient) History(context.Context, *api.WatchRequest, ...grpc.CallOption) (*api.EventBatch, error) {
 	c.historyCalls++
 	if len(c.pages) == 0 {
@@ -33,61 +28,6 @@ func (c *featuresClient) History(context.Context, *api.WatchRequest, ...grpc.Cal
 	c.pages = c.pages[1:]
 	return p, nil
 }
-func TestRenameInProjectPanel(t *testing.T) {
-	m := projectModel()
-	c := &featuresClient{}
-	m.client = c
-	m.projectView = false
-	m.input = newComposer()
-	m.sessions = []*api.Session{{Id: "s", ProjectId: "p", Alias: "oak", Agent: "codex"}}
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	panel := func() string { return ansi.Strip(m.panelScreen()) }
-	if !strings.Contains(panel(), "oak · codex") {
-		t.Fatal(panel())
-	}
-	m.Update(tea.KeyMsg{Type: tea.KeyCtrlQ})
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")})
-	if !m.renaming || !m.aliasInput.Focused() {
-		t.Fatal("editor not focused")
-	}
-	for _, word := range []string{"oak", "orchard"} {
-		m.aliasInput.SetValue(word)
-		if !strings.Contains(panel(), word) {
-			t.Fatal("panel editor lost alias", panel())
-		}
-	}
-	for _, bad := range []string{"ab", "my work", "2nd", "-web"} {
-		m.aliasInput.SetValue(bad)
-		if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil || !m.renaming {
-			t.Fatal("invalid alias accepted", bad)
-		}
-	}
-	// Digits and hyphens are what the resource layer already stores.
-	m.aliasInput.SetValue("web-2")
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m.Update(cmd())
-	if m.renaming || m.current().Alias != "web-2" {
-		t.Fatal("hyphenated alias rejected", m.notice)
-	}
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")})
-	m.aliasInput.SetValue("clover")
-	c.renameErr = errors.New("already in use")
-	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m.Update(cmd())
-	if !m.renaming || m.aliasInput.Value() != "clover" {
-		t.Fatal("error discarded editor")
-	}
-	c.renameErr = nil
-	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m.Update(cmd())
-	if m.renaming || !m.panelFocus || m.current().Alias != "clover" || c.renamed != "s" {
-		t.Fatal("rename failed")
-	}
-	if !strings.Contains(panel(), "clover · codex") {
-		t.Fatal(panel())
-	}
-}
-
 func TestUsageFullJournal(t *testing.T) {
 	c := &featuresClient{pages: []*api.EventBatch{
 		{Events: []*api.Event{{Seq: 1, Kind: "input", TimeMs: 1000}, {Seq: 2, Kind: "usage", Text: "thread/tokenUsage/updated", Payload: []byte(`{"tokenUsage":{"last":{"inputTokens":1000,"outputTokens":20},"total":{"inputTokens":99999}}}`)}}},
@@ -95,7 +35,6 @@ func TestUsageFullJournal(t *testing.T) {
 	}}
 	m := projectModel()
 	m.client = c
-	m.projectView = false
 	m.input = newComposer()
 	m.sessions = []*api.Session{{Id: "s"}}
 	m.input.SetValue("/usage")

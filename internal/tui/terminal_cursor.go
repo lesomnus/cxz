@@ -144,17 +144,7 @@ func (m *model) anchorCursor() {
 				pos := p.session.Screen.CursorPosition()
 				x, y, ok = pos.X, m.terminalTop()+1+pos.Y, p.session.CursorVisible.Load()
 			}
-		case m.panelFocus:
-			if m.renaming {
-				copy := *m
-				copy.aliasInput.Cursor.Blink = false
-				copy.aliasInput.Cursor.Style = cursorProbeStyle
-				x, y, ok = widgetCursor(copy.panelScreen())
-				x -= m.contentOffset()
-			}
 		case m.pasteDialog != nil:
-		case m.workflow != nil:
-			// The workflow owns its masked input; never anchor to the hidden form.
 		case m.questionFocused():
 			q := m.questionDialog.questions[m.questionDialog.page]
 			if !q.Other || m.questionDialog.activeRow() != len(q.Options) || m.questionDialog.row != len(q.Options) || m.questionDialog.sending {
@@ -170,16 +160,7 @@ func (m *model) anchorCursor() {
 			copy.pulse = 0
 			x, y, ok = widgetCursor(copy.questionPanel())
 			y += m.view.Height + 1
-		case m.accountView:
-			copy := *m
-			copy.accountAlias.Cursor.Blink = false
-			copy.accountName.Cursor.Blink = false
-			copy.accountSearch.Cursor.Blink = false
-			copy.accountAlias.Cursor.Style = cursorProbeStyle
-			copy.accountName.Cursor.Style = cursorProbeStyle
-			copy.accountSearch.Cursor.Style = cursorProbeStyle
-			x, y, ok = widgetCursor(copy.accountScreen())
-		case !m.projectView && !m.focusList && !m.focusApproval && m.report == nil && m.modelPicker == nil && m.restartConfirm == nil && !m.questionFocused():
+		case !m.focusApproval && m.report == nil && m.modelPicker == nil && m.restartConfirm == nil && !m.questionFocused():
 			copy := m.input
 			copy.Cursor.Blink = false
 			copy.Cursor.Style = cursorProbeStyle
@@ -188,5 +169,5 @@ func (m *model) anchorCursor() {
 			y += m.height - m.input.Height() - 2 - m.terminalHeight()
 		}
 	}
-	m.cursorOutput.position(x+m.contentOffset(), y, ok)
+	m.cursorOutput.position(x, y, ok)
 }

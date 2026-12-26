@@ -43,8 +43,7 @@ func (m *model) validSessionWatch(id string, epoch uint64) bool {
 	return w != nil && w.epoch == epoch
 }
 
-// Selection changes only which cached conversation is rendered. Subscriptions
-// live as long as the listed session, including while browsing project screens.
+// watch keeps one subscription, to the open session.
 func (m *model) watch() {
 	if m.program == nil || m.client == nil || m.ctx == nil || m.ctx.Err() != nil {
 		return
@@ -61,35 +60,14 @@ func (m *model) watch() {
 			}
 		}
 	}
-	sessions := m.allSessions
-	if sessions == nil {
-		sessions = m.sessions
+	s := m.current()
+	if s == nil {
+		return
 	}
-	live := map[string]bool{}
-	// Prioritize the open conversation's first history fetch.
-	ordered := append([]*api.Session(nil), sessions...)
-	if s := m.current(); s != nil {
-		ordered = append([]*api.Session{s}, ordered...)
+	if w := m.sessionWatches[s.Id]; w == nil || !w.active && !time.Now().Before(w.retryAfter) {
+		m.startSessionWatch(s)
 	}
-	for _, s := range ordered {
-		if live[s.Id] {
-			continue
-		}
-		live[s.Id] = true
-		w := m.sessionWatches[s.Id]
-		if w == nil || !w.active && !time.Now().Before(w.retryAfter) {
-			m.startSessionWatch(s)
-		}
-	}
-	for id, w := range m.sessionWatches {
-		if !live[id] {
-			w.cancel()
-			delete(m.sessionWatches, id)
-		}
-	}
-	if s := m.current(); s != nil && !m.projectView {
-		if w := m.sessionWatches[s.Id]; w != nil {
-			m.watchID, m.watchEpoch, m.watchContext = s.Id, w.epoch, w.ctx
-		}
+	if w := m.sessionWatches[s.Id]; w != nil {
+		m.watchID, m.watchEpoch, m.watchContext = s.Id, w.epoch, w.ctx
 	}
 }

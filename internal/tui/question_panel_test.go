@@ -72,7 +72,7 @@ func TestQuestionHoverFullRowsAndKeyboardRestore(t *testing.T) {
 		_, ay := questionPoint(t, m, "○ A")
 		terminal := vt.NewEmulator(width, 40)
 		terminal.WriteString(strings.ReplaceAll(m.View(), "\n", "\r\n"))
-		left, right := m.contentOffset()+3, m.contentOffset()+m.width-3
+		left, right := 3, m.width-3
 		for col := left; col < right; col++ {
 			if cell := terminal.CellAt(col, ay); cell == nil || cell.Style.Bg == nil {
 				t.Fatal("keyboard row does not fill box", width, col)
@@ -143,7 +143,7 @@ func TestQuestionDockAndIndependentScrolling(t *testing.T) {
 			t.Fatal("question did not reserve transcript space")
 		}
 		for y := 0; y < m.view.Height; y++ {
-			actual := ansi.Strip(ansi.Cut(view[y], m.contentOffset(), m.contentOffset()+m.width))
+			actual := ansi.Strip(ansi.Cut(view[y], 0, m.width))
 			if actual != ansi.Strip(conversation[y]) {
 				t.Fatal("question covered the conversation", y, actual)
 			}
@@ -152,7 +152,7 @@ func TestQuestionDockAndIndependentScrolling(t *testing.T) {
 			t.Fatal("latest reply hidden by question")
 		}
 		yOffset := m.view.YOffset
-		m.Update(tea.MouseMsg{X: m.contentOffset() + 5, Y: 1, Button: tea.MouseButtonWheelUp})
+		m.Update(tea.MouseMsg{X: 5, Y: 1, Button: tea.MouseButtonWheelUp})
 		if m.view.YOffset >= yOffset || d.offset != 0 {
 			t.Fatal("conversation wheel went to question")
 		}

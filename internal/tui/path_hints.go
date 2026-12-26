@@ -117,7 +117,7 @@ func (m *model) pathContext() (pathToken, string, bool) {
 	if m.multiComposer() {
 		return pathToken{}, "", false
 	}
-	if m.errorFocused() || (m.memoryPage != nil || m.library != nil) || m.settingsPage != nil || m.program == nil || m.ctx == nil || m.ctx.Err() != nil || m.view.Height < 4 || m.terminalFocused() || m.panelFocus || m.questionFocused() || m.pasteDialog != nil {
+	if m.errorFocused() || m.program == nil || m.ctx == nil || m.ctx.Err() != nil || m.view.Height < 4 || m.terminalFocused() || m.questionFocused() || m.pasteDialog != nil {
 		return pathToken{}, "", false
 	}
 	value, pos, _, _, ok := m.chipInput()
@@ -194,13 +194,10 @@ func (m *model) fetchPathHints(d pathHintDue) tea.Cmd {
 	remote := transport.IsRemote(lifetime)
 	client, _ := m.client.(containerterm.PathClient)
 	var target *api.Project
-	for _, candidate := range append([]*api.Project{m.project}, m.panelProjects...) {
-		if candidate != nil && candidate.Id == projectID && candidate.ContainerId != "" && candidate.RemoteUser != "" {
-			target = &api.Project{Id: candidate.Id, ContainerId: candidate.ContainerId, RemoteUser: candidate.RemoteUser}
-			if p.token.download && !strings.HasPrefix(parent, "/") && !strings.HasPrefix(parent, "~") {
-				parent = path.Join(candidate.RemoteWorkspace, parent)
-			}
-			break
+	if v := m.project; v != nil && v.Id == projectID && v.ContainerId != "" && v.RemoteUser != "" {
+		target = &api.Project{Id: v.Id, ContainerId: v.ContainerId, RemoteUser: v.RemoteUser}
+		if p.token.download && !strings.HasPrefix(parent, "/") && !strings.HasPrefix(parent, "~") {
+			parent = path.Join(v.RemoteWorkspace, parent)
 		}
 	}
 	if !remote && m.wisp == nil {

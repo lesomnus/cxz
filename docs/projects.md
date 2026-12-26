@@ -4,8 +4,7 @@ A **project** is a registered workspace directory plus the container cxz owns fo
 it. A **session** is one conversation inside that project, with its own agent,
 account, configuration and history.
 
-Removing containers removes neither. After `down`, the project and its sessions
-are hidden from the TUI project list. The project remains in `cxz project ls`;
+Removing containers removes neither. After `down`, the project remains in `cxz project ls`;
 run `cxz project up PROJECT` to show the project again.
 
 ## Lifecycle
@@ -104,7 +103,7 @@ cxz project set --name "Production Web" --alias prod web
 ```
 
 Session aliases are random three-to-seven-letter English words, globally unique.
-Select a session in the project list and press `r` to change one; custom aliases
+`cxz session rename SESSION ALIAS` changes one; custom aliases
 are three to seven lowercase letters. Erasing a session frees its alias and permanently deletes its
 journal and stored data. The word pool is finite — exhaustion is reported rather than silently
 falling back to numbers.
@@ -200,8 +199,8 @@ not have to be running. The destination project does.
 
 **The login never leaves.** The session continues under the destination's
 account, which has to be logged in there: per session for Claude
-(`cxz account login --session SESSION ACCOUNT`, or the prompt the TUI and browser
-show on resume), once per installation for Codex. Whether a provider accepts
+(`cxz account login --session SESSION ACCOUNT`, or the prompt `cxz session resume` and the browser
+show), once per installation for Codex. Whether a provider accepts
 another account resuming a transcript is **untested**.
 
 The file is not encrypted. It holds everything that was said, including anything
@@ -213,7 +212,7 @@ the source's session, run and project, and its installation. That is the
 `fork_boundary` event after the copied history, which `cxz session events` shows.
 
 **Kubernetes projects are not supported yet**: their sessions can be neither
-exported nor imported. The TUI and the browser cannot move a session either. Both
+exported nor imported. The browser cannot move a session either. Both
 installations need a Manager with this feature, and the destination project a
 runtime with it.
 
@@ -225,7 +224,7 @@ runtime with it.
 cxz session erase --yes lamp
 ```
 
-The TUI requires pressing `Ctrl+X` twice; the web shows a confirmation dialog.
+The web shows a confirmation dialog.
 Erasure stops the agent, then deletes its conversation, profile and credentials,
 provider transcript, published memory, attachments and registry record. Workspace
 files, the project, shared accounts, attachment bytes referenced by another

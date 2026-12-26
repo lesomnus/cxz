@@ -86,7 +86,21 @@ func run() error {
 	var restart *cxzupdate.Restart
 	if errors.As(err, &restart) {
 		cancel()
-		return restartFrontend(restart)
+		err = restartFrontend(restart)
+		var refused *notApplied
+		if !errors.As(err, &refused) {
+			return err
+		}
+		// An update that cannot be installed is no reason not to have the
+		// conversation: this process still can.
+		fmt.Fprintln(os.Stderr, "cxz: the downloaded update was not applied:", refused)
+		ctx, cancel := signal.NotifyContext(cxzupdate.KeepCurrent(context.Background()), os.Interrupt, syscall.SIGTERM)
+		defer cancel()
+		err = newRoot(state).Run(ctx, os.Args[1:])
+		if errors.As(err, &pinned) {
+			cancel()
+			return restartPinnedFrontend(pinned.Executable)
+		}
 	}
 	return err
 }

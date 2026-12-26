@@ -186,12 +186,6 @@ func (m *model) debugState() *debugState {
 	switch {
 	case m.redactDialog != nil:
 		focus = "secret"
-	case m.workflow != nil:
-		focus = "account_workflow"
-	case m.settingsPage != nil:
-		focus = "settings"
-	case (m.memoryPage != nil || m.library != nil):
-		focus = "memory"
 	case m.questionFocused():
 		focus = "question"
 	case m.pasteDialog != nil:
@@ -204,16 +198,8 @@ func (m *model) debugState() *debugState {
 		focus = "report"
 	case m.modelPicker != nil:
 		focus = "model_picker"
-	case m.accountView:
-		focus = "accounts"
-	case m.panelFocus || m.projectView:
-		focus = "projects"
 	case m.focusApproval:
 		focus = "approval"
-	case m.focusList:
-		focus = "sessions"
-	case m.renaming:
-		focus = "rename"
 	}
 	s := &debugState{Focus: focus, Width: m.terminalWidth, Height: m.height, InputFocused: m.input.Focused(), Hint: m.pathHints != nil, Chip: m.pasteSelection != nil}
 	if current := m.current(); current != nil {
@@ -239,16 +225,6 @@ func (m *model) debugUpdate(msg tea.Msg) func() {
 	}
 	switch v := msg.(type) {
 	case result:
-		if v.err != nil {
-			e.ErrorCode = status.Code(v.err).String()
-		}
-	case settingsResult:
-		if v.err != nil {
-			e.ErrorCode = status.Code(v.err).String()
-		} else if v.infoErr != nil {
-			e.ErrorCode = status.Code(v.infoErr).String()
-		}
-	case memoryResult:
 		if v.err != nil {
 			e.ErrorCode = status.Code(v.err).String()
 		}
@@ -406,13 +382,13 @@ func (m *model) recordingStatusRow(status string, width int) string {
 }
 
 func (m *model) recordingBadge(view string) string {
-	// The conversation uses its status row above the input. Other screens have
-	// no composer, so keep the recording state visible in their final row.
-	if (!m.projectView || m.creating) && (!m.panelFocus || m.panelVisible() || m.creating) && !m.accountView && m.workflow == nil && m.settingsPage == nil && (m.memoryPage == nil && m.library == nil) && m.width >= 40 && m.height >= 14 {
+	// The conversation uses its status row above the input. A terminal too small
+	// for that has only its final row to show the recording state in.
+	if m.width >= 40 && m.height >= 14 {
 		return view
 	}
 	rows := strings.Split(view, "\n")
-	rows[len(rows)-1] = m.recordingStatusRow(rows[len(rows)-1], m.settingsWidth())
+	rows[len(rows)-1] = m.recordingStatusRow(rows[len(rows)-1], max(1, m.width))
 	return strings.Join(rows, "\n")
 }
 

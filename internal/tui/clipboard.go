@@ -82,7 +82,7 @@ func (m *model) selectionCodeRows(rows []string) map[int]codeSelectionRow {
 
 func (m *model) selectionValid() bool {
 	s, current := m.textSelection, m.current()
-	return s != nil && current != nil && s.session == current.Id && s.offset == m.view.YOffset && s.width == m.width && !m.projectView && !m.accountView && m.previewInteraction() && m.settingsPage == nil && (m.memoryPage == nil && m.library == nil) && !m.terminalFocused()
+	return s != nil && current != nil && s.session == current.Id && s.offset == m.view.YOffset && s.width == m.width && m.previewInteraction() && !m.terminalFocused()
 }
 func (s *transcriptSelection) bounds() (x1, y1, x2, y2 int) {
 	x1, y1, x2, y2 = s.startX, s.startY, s.endX, s.endY
@@ -128,13 +128,13 @@ func (m *model) selectionMouse(v tea.MouseMsg) bool {
 	if s := m.textSelection; s != nil && s.dragging && m.selectionValid() {
 		if v.Action == tea.MouseActionMotion || v.Action == tea.MouseActionRelease {
 			// A release at the clicked cell must preserve the whole word.
-			if s.word && v.X-m.contentOffset() == s.pressX && v.Y == s.pressY {
+			if s.word && v.X == s.pressX && v.Y == s.pressY {
 				if v.Action == tea.MouseActionRelease {
 					s.dragging = false
 				}
 				return true
 			}
-			s.endX = max(0, min(m.width, v.X-m.contentOffset()))
+			s.endX = max(0, min(m.width, v.X))
 			s.endY = max(0, min(len(s.rows)-1, v.Y))
 			if v.Action == tea.MouseActionRelease {
 				s.dragging = false
@@ -198,14 +198,14 @@ func (m *model) copyFocusedText() {
 		m.copyText(m.errorDialog.text)
 		return
 	}
-	if m.workflow != nil || m.redactDialog != nil || m.questionFocused() || m.settingsPage != nil || (m.memoryPage != nil || m.library != nil) || m.accountView || m.projectView || m.panelFocus {
+	if m.redactDialog != nil || m.questionFocused() {
 		return
 	}
 	switch {
-	case m.composerAvailable() && !m.focusList && !m.focusApproval && m.multiComposer():
+	case m.composerAvailable() && !m.focusApproval && m.multiComposer():
 		m.prepareEditor()
 		m.copyText(m.input.CopyText())
-	case m.composerAvailable() && !m.focusList && !m.focusApproval && m.selectedComposerText() != "":
+	case m.composerAvailable() && !m.focusApproval && m.selectedComposerText() != "":
 		m.copyText(m.selectedComposerText())
 	case m.previewVisible() && m.filePreview.focused && m.previewInteraction():
 		m.copyText(m.filePreview.source)

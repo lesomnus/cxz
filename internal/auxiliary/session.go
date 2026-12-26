@@ -74,7 +74,7 @@ func (c *Controller) SetSession(id, task string, enabled bool) error {
 	if enabled {
 		profile.Enabled = true
 		if err := profile.Validate(); err != nil {
-			return fmt.Errorf("configure %s in Settings → AI tasks first: %w", task, err)
+			return fmt.Errorf("configure %s first, with cxz ai set or on the web under Settings → Auxiliary AI: %w", task, err)
 		}
 	}
 	p.Since = time.Now().UnixMilli()
@@ -141,7 +141,7 @@ func (c *Controller) Generate(id, task string, events []*api.Event) error {
 		p = cfg.Suggestion
 	}
 	if err := p.Validate(); err != nil {
-		return fmt.Errorf("configure %s in Settings → AI tasks first: %w", task, err)
+		return fmt.Errorf("configure %s first, with cxz ai set or on the web under Settings → Auxiliary AI: %w", task, err)
 	}
 	s, err := c.load(id)
 	if err != nil {

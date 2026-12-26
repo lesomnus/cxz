@@ -22,7 +22,7 @@ func TestHostPathHintsReadClientFilesystemEvenOnRemoteConnection(t *testing.T) {
 	m.ctx = transport.WithRemote(m.ctx)
 	client := &remotePathClient{}
 	m.client = client
-	m.project, m.panelProjects = nil, nil
+	m.project = nil
 	m.input.SetValue("참고 `!" + filepath.ToSlash(dir) + "/")
 	m.syncPathHints()
 	if m.pathHints == nil || !m.pathHints.token.host {

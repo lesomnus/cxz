@@ -4,18 +4,11 @@ Two different things are called memory. This page covers both.
 
 ## Retained agent data
 
-Select a session in the project list and press `m`, or use `/memory`, to browse
-what an agent has kept: its configuration directory, its own memory files and its
-conversation history.
-
-This works **after the project container has stopped**. The data lives in state
-volumes, not in the container.
-
-Press `c` to copy selected data into another session. That is how you move an
-agent's accumulated context to a new session without replaying a conversation —
-useful when a session's history has grown unwieldy but its notes are worth keeping.
-
-Copying never moves credentials.
+An agent keeps its configuration directory, its own memory files and its conversation
+history in state volumes, not in the container, so they stay **after the project
+container has stopped**. cxz has no screen or command that shows these files or copies
+them to another session; the TUI's was [removed](tui.md#what-moved-where). To carry a
+conversation on in a new session, fork it on the web.
 
 ## Shared project memory
 
@@ -79,8 +72,7 @@ including an older revision when selected; it leaves the document and preview mo
 unchanged. Clipboard failures show an error. There is no copied-document editor or
 creation form in the web view. Additional document metadata is omitted. Loading
 retains the grouped frame with its actions disabled until the document is available.
-The TUI `/memory` view offers direct browsing, copying,
-rename, trash/restore/purge, and starting a session seeded from a selected document.
+The library is on the web and in the agents' tools; there is no TUI view or CLI command.
 
 `MemoryService` is independent of `SessionService`:
 
