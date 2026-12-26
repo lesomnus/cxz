@@ -26,7 +26,14 @@ func (m *Manager) maintenanceRoots(ctx context.Context) ([]string, error) {
 		}
 		state, _ := m.projectState(p.storageID())
 		root := filepath.Join(state, "data")
-		if st, err := os.Stat(root); err != nil || !st.IsDir() {
+		st, err := os.Stat(root)
+		if os.IsNotExist(err) && len(p.Sessions) == 0 && m.kube == nil {
+			// The runtime makes this directory when it first starts. A project
+			// that was only registered, or never got that far, refers to no
+			// executable and must not keep those of the others from cleanup.
+			continue
+		}
+		if err != nil || !st.IsDir() {
 			return nil, fmt.Errorf("shared executable cleanup skipped: state unavailable for project %s", p.ID)
 		}
 		roots = append(roots, root)
