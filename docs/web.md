@@ -349,9 +349,14 @@ each answer as it comes.
   store or is too old for the call is **unavailable**, with the reason in its
   row. It is not a zero, and the total says it is partial and who is missing. So
   is one that gives no answer in 20 seconds; the others do not wait for it.
-- Two rows of the list with one id are one installation and are counted once.
-  Rows with ids of their own cannot be told to be the same machine: one that is
-  both dialed and attached as somebody's node counts twice.
+- An installation is counted once, however many connections lead to it: a hub's
+  own machine that also joined as a node, or one that is both dialed and attached.
+  They share a row with all their names. What says so is the
+  [installation ID](installation.md#installation-id) that each reports, so a
+  connection's numbers are added only once its ID, or that it has none, is known.
+- A manager from before there was an ID has none, and one can fail to answer for
+  it. Such a connection counts by itself. Where that could count an installation
+  twice, the report names the connections.
 - Accounts of several connections are one row only when they have the same
   [profile key](accounts.md#the-same-account-on-several-installations), agent and
   backend, and no two of their logins are pinned to different provider accounts.
@@ -603,7 +608,8 @@ it last was. The menu of a node has:
   when the new token is used.
 - **Remove**. The node's connection and open streams end at once and it cannot
   come back. The machine's gateway keeps trying until `hub` is taken out of its
-  configuration. The hub's log says which user removed which node, by their ids.
+  configuration. The skills that the hub brought stay there, as the machine's own.
+  The hub's log says which user removed which node, by their ids.
 
 A node that logs `this node is suspended` belongs to somebody the hub no longer
 admits. It keeps trying, and needs nothing done once they are admitted again.
@@ -743,6 +749,11 @@ connection's Manager.
   changed since it was opened, saving is refused and the draft stays.
 - **In a project** sets a skill on or off for one project, or back to the default.
 - **Remove** deletes the files and every decision about the skill.
+- **From the repository** is whether Claude is given
+  [what a project's repository has](skills.md#what-the-repository-has), by default
+  and in one project. While that project runs, it lists what there is, and why any
+  of it is left out: one that is **Shadowed** has the name of a skill or file of
+  yours.
 
 Changes reach a session at its next agent start; none restarts an agent. The list
 follows changes made elsewhere, such as with `cxz skill`, within a few seconds. A
@@ -752,8 +763,11 @@ session's own decision is not shown, and is made with
 On a node opened through its hub, a skill the hub keeps is marked **kept at the
 hub**. Its default and contents are changed there, since the hub would undo a
 change made here; its files can be read, and projects still decide for
-themselves. A node's own gateway does not know which skills came from a hub and
-offers to change all of them.
+themselves. A node's own gateway marks a skill that a hub brought, but does not know
+whether the hub still keeps it and offers to change all of them.
+
+**left out for Claude** before a description names front matter of that skill
+[which Claude is not given](skills.md#what-claude-is-given-of-one).
 
 ## Managing MCP servers
 
@@ -788,15 +802,26 @@ no model, which leaves the choice to the agent; the other rows are what
 helper as Auxiliary AI, so an account that the helper has no login for lists none
 and says so. The session can be created either way.
 
-**Default for this agent in this browser** keeps the choice as
-`session.defaultModel.claude` or `session.defaultModel.codex` in the browser's
-settings.json. Each agent has its own, it is only where the picker starts, and
-it changes no existing session. Choose Provider default with the box ticked to
-clear it.
+The picker starts from the first of these that there is:
 
-This is not the CLI's default. `claude_model` and `codex_model` live in the
-settings file of the machine that runs `cxz`, and no RPC reads or writes that
-file, so a browser neither sees nor changes them. Set both if both should agree.
+1. **This browser's own default**, kept as `session.defaultModel.claude` or
+   `session.defaultModel.codex` in the browser's settings.json. Tick **Default for
+   this agent in this browser** to keep a choice. An empty value is the provider's
+   default, chosen over the installation's. Choosing what the installation starts
+   with anyway removes the key.
+2. **The installation's default**, set in
+   [Settings → Installation → New sessions](web-settings.md#installation) and the
+   same for everyone who uses that connection.
+3. The provider's default.
+
+Neither changes an existing session. The dialog waits for the installation's
+answer before a session can be created without a choice; when that fails it says
+so and starts from the provider's default.
+
+The CLI and the TUI also start from the installation's default, after their own:
+`--model`, then `claude_model` or `codex_model` in the `settings.jsonc` of the
+machine that runs `cxz`. No RPC reads or writes that file, so a browser neither
+sees nor changes it. See [settings](settings.md#model-defaults).
 
 In a conversation, the composer's Model menu changes that session only. It heads
 the list with the time the shown catalog was recorded, says when the provider
@@ -868,7 +893,7 @@ them, so the page offers neither action.
 | Approval | Allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
 | MCP requests | Basic request display; schema-based elicitation forms still require the TUI |
-| Model and usage | [Starting model](#choosing-a-model) for a new session, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |
+| Model and usage | [Starting model](#choosing-a-model) for a new session, with a default for the installation and one for the browser, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |
 | Work status | Active sessions, pending requests, provider background-task reports |
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
 | Workspace editor | Wide-view Monaco file preview; explicit Connect embeds OpenVSCode in the project devcontainer |

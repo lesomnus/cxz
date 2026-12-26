@@ -103,7 +103,11 @@ export function parseSettings(raw: string): SettingsDocument {
       t("{name}: Enter true or false.", { name: "terminal.copyOnSelect" }),
     );
   for (const name of modelAgents.map(defaultModelKey))
-    if (Object.hasOwn(value, name) && !isModelName(value[name]))
+    if (
+      Object.hasOwn(value, name) &&
+      value[name] !== "" &&
+      !isModelName(value[name])
+    )
       throw new Error(
         t("{name}: Enter a model ID without spaces, at most 200 bytes.", {
           name,

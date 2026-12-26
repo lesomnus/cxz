@@ -19,6 +19,10 @@ const (
 	FieldDigest = "digest"
 	// FieldEnabled holds the string denoting the enabled field in the database.
 	FieldEnabled = "enabled"
+	// FieldHub holds the string denoting the hub field in the database.
+	FieldHub = "hub"
+	// FieldDropped holds the string denoting the dropped field in the database.
+	FieldDropped = "dropped"
 	// FieldDateUpdated holds the string denoting the date_updated field in the database.
 	FieldDateUpdated = "date_updated"
 	// FieldDateErased holds the string denoting the date_erased field in the database.
@@ -36,6 +40,8 @@ var Columns = []string{
 	FieldDesc,
 	FieldDigest,
 	FieldEnabled,
+	FieldHub,
+	FieldDropped,
 	FieldDateUpdated,
 	FieldDateErased,
 	FieldDateCreated,
@@ -50,6 +56,11 @@ func ValidColumn(column string) bool {
 	}
 	return false
 }
+
+var (
+	// DefaultHub holds the default value on creation for the "hub" field.
+	DefaultHub bool
+)
 
 // OrderOption defines the ordering options for the Skill queries.
 type OrderOption func(*sql.Selector)
@@ -77,6 +88,11 @@ func ByDigest(opts ...sql.OrderTermOption) OrderOption {
 // ByEnabled orders the results by the enabled field.
 func ByEnabled(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEnabled, opts...).ToFunc()
+}
+
+// ByHub orders the results by the hub field.
+func ByHub(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHub, opts...).ToFunc()
 }
 
 // ByDateUpdated orders the results by the date_updated field.

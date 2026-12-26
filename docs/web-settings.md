@@ -39,6 +39,21 @@ updates are enabled is not reported by the RPC; use
 `cxz self-update status --server`. On Kubernetes the version is the image tag of
 the manager's Deployment and no command is shown.
 
+**New sessions** has the model that new sessions of each agent start with here, for
+everyone who uses this installation; see
+[choosing a model](web.md#choosing-a-model). A choice is saved at once and changes
+no existing session. The list is what one account of that agent reports, picked
+under **Model list from** when there are several. The line below says which
+account and when it was asked, and **Refresh choices** asks the provider again. A
+default that the account does not report stays in the list. If this browser has a
+default of its own, the row says so and can remove it. There is no default effort:
+a session is created with a model only, and its effort is chosen in the composer.
+
+The manager keeps the choice, so each connection has its own. Behind a hub that is
+each node: what is set on one is not copied to the others. A manager without the
+call says that it needs an update, and its sessions start from the browser's
+default or the provider's.
+
 **Docker engine** shows the [shared engine](docker.md)'s state, mode, image and
 build cache, and has three controls:
 

@@ -263,7 +263,7 @@ func (h *hub) accept(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if found == nil {
-		http.Error(w, "unknown attach credential", http.StatusUnauthorized)
+		http.Error(w, attach.UnknownCredential, http.StatusUnauthorized)
 		return
 	}
 	if why := h.suspension(found.owner); found.Node && why != "" {

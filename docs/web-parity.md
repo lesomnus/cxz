@@ -54,6 +54,9 @@ authentication store, search index, or memory library.
   with the same creation key. Other authentication errors are not retried.
   An existing Claude session can log in again from its menu after stopping it.
   Credentials and login output are not persisted in browser storage or journals.
+- **New sessions**: the [model each agent starts with](web.md#choosing-a-model)
+  is set for the installation in Settings, with the model list each account
+  reports and a refresh of it. The TUI and CLI use it too, but do not set it.
 - **Search**: search the server's retained conversation index across projects,
   filter by project, match type, tools, case and UTC date window, continue result
   pages, and open the matched event. Index progress, unavailable projects and
@@ -108,7 +111,6 @@ card or force a scroll jump.
 
 ## Remaining TUI-only interfaces
 
-- An installation-wide default model. The web's is kept in each browser.
 - Devcontainer registration, the overall history budget and turning removal off,
   and changing the version, channel or automatic updates. The web sets the
   [limits per kind of record](history.md), shows the

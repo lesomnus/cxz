@@ -18,9 +18,9 @@ import (
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/notification"
 	"github.com/lesomnus/cxz/internal/resourceclient"
-	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"github.com/lesomnus/cxz/resource"
@@ -2455,8 +2455,12 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 					ctx, cancel := context.WithTimeout(lifetime, 30*time.Minute)
 					defer cancel()
+					model, e := modeldefault.For(ctx, m.client, kind)
+					if e != nil {
+						return result{err: e}
+					}
 					if os.Getenv("CXZ_PROJECT_ID") != "" && !transport.IsRemote(lifetime) {
-						s, e := m.client.Create(ctx, &api.CreateRequest{Workspace: path, Agent: kind, Model: settings.From(lifetime).Model(kind), ClientId: core.ID(), Account: account})
+						s, e := m.client.Create(ctx, &api.CreateRequest{Workspace: path, Agent: kind, Model: model, ClientId: core.ID(), Account: account})
 						if e != nil {
 							return result{err: e}
 						}
@@ -2468,7 +2472,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					if e != nil {
 						return result{err: e}
 					}
-					s, e := openProject(ctx, m.client, &api.ProjectRequest{Workspace: path, Agent: kind, Model: settings.From(lifetime).Model(kind), NewSession: true, ClientId: core.ID(), Account: account})
+					s, e := openProject(ctx, m.client, &api.ProjectRequest{Workspace: path, Agent: kind, Model: model, NewSession: true, ClientId: core.ID(), Account: account})
 					if e != nil {
 						return result{err: e}
 					}

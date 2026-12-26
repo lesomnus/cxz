@@ -28,6 +28,10 @@ func (c *sessionCreationClient) Open(ctx context.Context, r *api.ProjectRequest,
 	return &api.Session{Id: "work::new", ProjectId: r.Workspace, Agent: r.Agent, Account: r.Account}, c.err
 }
 
+func (c *sessionCreationClient) GetModelDefaults(context.Context, *api.Empty, ...grpc.CallOption) (*api.ModelDefaults, error) {
+	return &api.ModelDefaults{Items: []*api.ModelDefault{{Agent: "codex", Model: "installation-model"}}}, nil
+}
+
 func TestNavigatorNewSessionWithoutLocalCreator(t *testing.T) {
 	for _, width := range []int{69, 110, 200} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
@@ -68,8 +72,13 @@ func TestNavigatorNewSessionWithoutLocalCreator(t *testing.T) {
 				t.Fatal("creation error escaped the account view", m.View())
 			}
 			client.err = nil
+			// Without a model of this client's own, the installation's.
+			m.ctx = transport.WithRemote(context.Background())
 			_, create = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			m.Update(create().(tea.BatchMsg)[0]())
+			if client.request.Model != "installation-model" {
+				t.Fatal("the installation's default model was not used:", client.request)
+			}
 			if m.accountView || m.projectView || m.busy || m.wantID != "work::new" || !m.input.Focused() {
 				t.Fatal("successful creation did not open the new session")
 			}

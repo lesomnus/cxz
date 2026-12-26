@@ -36,6 +36,8 @@ type Remote = {
   /** The hub's own word that it did not reach the gateway. */
   state?: "detached" | "unreachable";
   stats?: (route: Route, account?: string) => Promise<void> | void;
+  /** What Version says, or nothing from a manager without one. */
+  installation?: string;
   accounts?: { alias: string; name: string; profileKey?: string }[];
 };
 
@@ -71,7 +73,7 @@ async function serve(page: Page, remotes: Record<string, Remote>) {
   await page.route(
     (url) =>
       url.pathname.startsWith("/c/") ||
-      /^\/cxz\.(AccountService\/List|SessionService\/ConversationStats)$/.test(
+      /^\/cxz\.(AccountService\/List|SessionService\/ConversationStats|InstallationService\/Version)$/.test(
         url.pathname,
       ),
     (route) => {
@@ -107,6 +109,10 @@ async function serve(page: Page, remotes: Record<string, Remote>) {
               ...account,
             })),
           },
+        });
+      if (path === "/cxz.InstallationService/Version")
+        return route.fulfill({
+          json: { installationId: remote.installation ?? "" },
         });
       if (path === "/cxz.SessionService/ConversationStats") {
         const account = route.request().postDataJSON().account?.id;
@@ -280,4 +286,64 @@ test("a connection that does not answer makes the total partial, not smaller", a
     ),
   ).toBeVisible();
   expect(localReads).toBeGreaterThan(before);
+});
+
+test("one installation in two connections is counted once by its own ID", async ({
+  page,
+}) => {
+  const work = [{ alias: "work", name: "Work", profileKey: "work" }];
+  await serve(page, {
+    local: {
+      id: 1,
+      installation: "hub",
+      accounts: work,
+      stats: (route) => route.fulfill(usage(100)),
+    },
+    // The hub's own machine, joined as a node as well.
+    node: {
+      id: 2,
+      installation: "hub",
+      accounts: work,
+      stats: (route) => route.fulfill(usage(100)),
+    },
+    // One machine with its telemetry down on one way to it.
+    direct: {
+      id: 3,
+      installation: "box",
+      stats: (route) =>
+        route.fulfill({
+          status: 503,
+          json: { code: "unavailable", message: "no telemetry store" },
+        }),
+    },
+    attached: {
+      id: 4,
+      installation: "box",
+      stats: (route) => route.fulfill(usage(1000)),
+    },
+    old: { id: 5, stats: (route) => route.fulfill(usage(7)) },
+    older: { id: 6, stats: (route) => route.fulfill(usage(7)) },
+  });
+  await page.goto("/account?scope=all");
+  await expect(metric(recent(page), "Input tokens", "1114")).toBeVisible();
+  await expect(report(page).getByText(/Partial total/)).toHaveCount(0);
+  await expect(
+    report(page).getByText("Without an installation ID: old, older."),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Usage by connection" })
+      .locator("tbody tr"),
+  ).toHaveCount(4);
+  await expect(row(page, "Usage by connection", /^local, node/)).toContainText(
+    "The same installation, counted once",
+  );
+  await expect(
+    row(page, "Usage by connection", /^direct, attached/).getByLabel("1000", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const account = row(page, "Usage by account", /^Work/);
+  await expect(account).toHaveCount(1);
+  await expect(account.getByLabel("100", { exact: true })).toBeVisible();
 });

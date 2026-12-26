@@ -20,8 +20,8 @@ them.
 
 ## What lives there
 
-- **Model defaults** per agent, also settable with `cxz config set codex-model ID`
-  or per session with `session new --model ID`.
+- **Model defaults** per agent, for sessions made from this machine; see
+  [below](#model-defaults).
 - **Connections** — named remote installations, and which is `default`. See
   [remote access](remote.md).
 - **History limits** — the client scroll window. See
@@ -37,6 +37,24 @@ them.
 Two directories sit beside `settings.jsonc` rather than inside it: `share/`
 (below) and `devcontainer/`, your
 [default devcontainer template](docker.md#your-own-default-template).
+
+## Model defaults
+
+A new session starts with the first of these that names a model:
+
+1. `session new --model ID`.
+2. `claude_model` or `codex_model` in `settings.jsonc`, also set with
+   `cxz config set codex-model ID`. They belong to the machine that runs `cxz` and
+   apply on whichever connection it creates the session.
+3. The installation's default, which the manager keeps in `model-defaults.json` of
+   its state. It is set from the web, in
+   [Settings → Installation → New sessions](web-settings.md#installation), and the
+   web starts from it too.
+4. The provider's default.
+
+`cxz config unset codex-model` leaves the choice to the installation. An existing
+session is never changed. A `cxz` that runs inside a project's container does not
+reach the manager for this, and skips the third.
 
 ## The shared source directory
 
@@ -70,9 +88,12 @@ its settings sources, so of what is mapped into `${AGENT_CONFIG_DIR}` cxz hands 
 these, again on every start:
 
 - `CLAUDE.md`, added to the system prompt. `@path` imports in it are not followed.
-- `skills/`, `agents/` and `commands/`, as a plugin named `cxz`.
+- `skills/`, `agents/` and `commands/`, as a plugin named `cxz`, without the
+  [front matter that does more than describe](skills.md#what-claude-is-given-of-one).
 
 Anything else there, `settings.json` included, is copied and has no effect on Claude.
+Claude is given [what the repository has](skills.md#what-the-repository-has) after
+these, and of two with one name the mapped one.
 
 A directory source is copied recursively, preserving the executable bit. A mapping
 may be limited to one agent.
@@ -82,6 +103,14 @@ at the **next agent start** — saving a mapping never restarts a running agent.
 Files the mappings do not name are left alone rather than deleted.
 
 Budget: 512 files and 2 MiB per project, counted across all mappings.
+
+## Repository instructions
+
+`cxz skill repository off` stops cxz from giving Claude the `CLAUDE.md`, skills,
+commands and agents of projects' repositories, and `--project` decides for one
+project. The default is on. It is kept by the Manager, not in `settings.jsonc`, and
+applies at the next agent start. See
+[skills](skills.md#what-the-repository-has).
 
 ## Preferences the manager pushes
 

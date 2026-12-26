@@ -1,5 +1,11 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { EngineMode, type EngineInfo } from "#gen/cxz/installation_pb";
+import {
+  EngineMode,
+  type EngineInfo,
+  type InstallationModelDefaults,
+} from "#gen/cxz/installation_pb";
+import type { Connection } from "#src/shared/api/connection.ts";
+import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 
 /**
  * What came of asking an installation about itself. The refusals are answers a
@@ -27,6 +33,27 @@ export async function ask<T>(request: Promise<T>): Promise<Answer<T>> {
     return { kind };
   }
 }
+
+/** The model each agent's new sessions start with on this installation. */
+export const readModelDefaults = (
+  c: Pick<Connection, "installation">,
+  signal: AbortSignal,
+) =>
+  ask(
+    c.installation.modelDefaults(
+      {},
+      { signal, timeoutMs: 10_000, ...errorNotificationOptions(false) },
+    ),
+  );
+
+/** Empty where there is none, as on an installation that knows of none. */
+export const modelDefault = (
+  answer: Answer<InstallationModelDefaults> | undefined,
+  agent: string,
+) =>
+  (answer?.kind === "ready" &&
+    answer.value.items.find((item) => item.agent === agent)?.model) ||
+  "";
 
 /** Which control an engine in this state has a use for. */
 export function engineControls(info: EngineInfo) {

@@ -7,6 +7,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/engine"
+	"github.com/lesomnus/cxz/internal/installationid"
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -145,6 +146,8 @@ func (m *Manager) GetInstallationVersion(context.Context, *api.Empty) (*api.Inst
 		backend = "kubernetes"
 	}
 	out := &api.InstallationVersion{Version: build.Version, Revision: build.Revision, ProjectBackend: backend}
+	// Reported empty rather than as an error: what is running is still known.
+	out.InstallationId, _ = installationid.Load(m.Root)
 	channel, err := versionpin.Channel(m.Root)
 	out.Channel = channel
 	if err != nil {
