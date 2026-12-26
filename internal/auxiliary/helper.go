@@ -49,10 +49,15 @@ func Serve(ctx context.Context, root string, r io.Reader, w io.Writer) error {
 	if e != nil {
 		return e
 	}
+	models := q.Input.Task == "models"
+	if models && p.Backend == accounts.BrokeredAccessToken && q.Grant == nil {
+		// Never one that an earlier job was given: this account is logged out.
+		return modelsWithoutLogin(ctx, q, w)
+	}
 	auth, e := backend.Launch(root, p.Account, os.Environ())
 	if e != nil {
-		if q.Input.Task == "models" && p.Backend == accounts.ProjectLocalOAuth {
-			return json.NewEncoder(w).Encode(Output{NeedsLogin: true})
+		if models && p.Backend == accounts.ProjectLocalOAuth {
+			return modelsWithoutLogin(ctx, q, w)
 		}
 		return fmt.Errorf("auxiliary account %s needs login: run cxz ai login %s on the Manager host", p.Account, p.Account)
 	}
@@ -70,6 +75,31 @@ func Serve(ctx context.Context, root string, r io.Reader, w io.Writer) error {
 	out, e := Provider(ctx, q.Binary, dir, auth, q.Input, token)
 	if e != nil {
 		return e
+	}
+	return json.NewEncoder(w).Encode(out)
+}
+
+// modelsWithoutLogin answers what the agent offers before anybody logs in to
+// it. Agents list their models without an account, so choosing one must not wait
+// for a login; what this account itself may use is not known, and the answer
+// says so. An agent that gives no list only needs the login.
+func modelsWithoutLogin(ctx context.Context, q HelperInput, w io.Writer) error {
+	out := Output{NeedsLogin: true}
+	dir, e := os.MkdirTemp("", "cxz-models-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(dir)
+	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	auth, e := accounts.LaunchWithoutLogin(dir, q.Input.Profile.Account, q.Input.Profile.Agent, os.Environ())
+	if e != nil {
+		return e
+	}
+	in := q.Input
+	in.Profile.Model, in.Profile.Effort = "", ""
+	if listed, e := Provider(ctx, q.Binary, dir, auth, in, nil); e == nil {
+		out.Models = listed.Models
 	}
 	return json.NewEncoder(w).Encode(out)
 }
