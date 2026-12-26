@@ -211,8 +211,17 @@ On `@edge` or `@stable`, `install --recreate` builds the manager image with the
 **current** CLI rather than reusing the image from when the channel was selected. An
 explicit `--image`, and a pinned release, keep the image they name.
 
-That distinction matters after a `self-update`: without it, refreshing the manager
-could quietly reinstall the version you were trying to leave.
+`install --recreate` then moves a running web gateway and relay to the new image.
+The manager it just started does the same by itself, so the command waits for it,
+up to 90 seconds, and up to 30 more for a slow Docker to answer. If the lock is still
+not free, the install has succeeded and exits 0: it prints a warning naming what
+was not moved, with `cxz web status` or `cxz expose status` to check it and
+`cxz web up` or `cxz expose up` to finish. A paused update policy leaves that last
+step to you. A gateway that was replaced and failed to start is still an error.
+
+Building with the current CLI matters after a `self-update`: without it,
+refreshing the manager could quietly reinstall the version you were trying to
+leave.
 
 ## Pinning
 
