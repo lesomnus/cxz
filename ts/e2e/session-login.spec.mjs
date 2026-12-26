@@ -201,6 +201,7 @@ async function fixture(
         "/cxz.SessionService/Events",
         "/cxz.SessionService/Rows",
         "/cxz.SessionService/AuxEvents",
+        "/cxz.NotificationService/Listen",
       ].includes(path)
     )
       return frames([]);
@@ -326,6 +327,15 @@ test("the inline composer Resume slides out after Claude login", async ({
   await resume.click();
   const panel = page.getByRole("region", { name: "Provider login" });
   await expect(panel).toBeVisible();
+  // The refusal that opened the dialog is what it is for, not an error.
+  await expect(page.locator(".conversation > .error")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: "Errors",
+      exact: true,
+      includeHidden: true,
+    }),
+  ).not.toHaveAttribute("data-active", "true");
   expect(f.requests.filter((r) => r.path.endsWith("/Stop"))).toHaveLength(0);
   await slot.evaluate((el) => {
     el.addEventListener("transitionrun", (event) => {

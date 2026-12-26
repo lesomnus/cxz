@@ -5,6 +5,7 @@ import {
   createClient,
   createRouterTransport,
 } from "@connectrpc/connect";
+import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
 import { SessionService } from "#gen/cxz/session_svc_pb";
 import { rpcDiagnostics, RPCStreamError } from "./rpc-diagnostics";
 import type { LogInput } from "./log-entry";
@@ -341,4 +342,52 @@ it("honors explicit notification attributes before contextual policy without hid
   expect(errors.snapshot()[0]).toMatchObject({ notify: true, count: 3 });
   await expect(client.get(request)).rejects.toThrow();
   expect(errors.snapshot()[0]).toMatchObject({ notify: false, count: 4 });
+});
+
+it("does not raise an alert for a session that asks for its first login", async () => {
+  const errors = new ClientErrors();
+  const detail = (reason: string) => ({
+    type: "google.rpc.ErrorInfo",
+    value: new BinaryWriter()
+      .tag(1, WireType.LengthDelimited)
+      .string(reason)
+      .tag(2, WireType.LengthDelimited)
+      .string("cxz.auth")
+      .finish(),
+  });
+  let reason = "PROJECT_LOGIN_REQUIRED";
+  const client = createClient(
+    SessionService,
+    diagnosticTransport(
+      createRouterTransport((router) =>
+        router.service(SessionService, {
+          start: () => {
+            if (!reason) return {};
+            const error = new ConnectError(
+              "account work needs Claude subscription login",
+              Code.FailedPrecondition,
+            );
+            error.details = [detail(reason)];
+            throw error;
+          },
+        }),
+      ),
+      "https://login.invalid",
+      { errors, write: () => {} },
+    ),
+  );
+  const start = () =>
+    client.start({ ref: { key: { case: "alias", value: "seal" } } });
+  await expect(start()).rejects.toThrow("needs Claude subscription login");
+  expect(errors.snapshot()[0]).toMatchObject({
+    notify: false,
+    status: "active",
+  });
+  // Nobody can answer this one in the conversation.
+  reason = "CENTRAL_LOGIN_REQUIRED";
+  await expect(start()).rejects.toThrow();
+  expect(errors.snapshot()[0].notify).not.toBe(false);
+  reason = "";
+  await start();
+  expect(errors.snapshot()[0].status).toBe("resolved");
 });
