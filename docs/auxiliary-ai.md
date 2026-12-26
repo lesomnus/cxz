@@ -58,9 +58,11 @@ the manager has to prepare the official agent CLI.
 Auxiliary tasks authenticate **separately from your sessions**. The original
 session's credentials are never copied, even when both use the same subscription.
 
-- A **central Codex account** reuses its existing `cxz account login`, supplied
-  through an auxiliary binding distinct from any project's.
-- **Claude**, and Codex accounts on `project-local-oauth`, need a dedicated login:
+- An account with **one login**, which is the default for both Codex and Claude,
+  reuses its existing `cxz account login`, supplied through an auxiliary binding
+  distinct from any project's.
+- Accounts on `project-local-oauth`, with a login for each session, need a dedicated
+  one:
 
   ```sh
   cxz ai login work
