@@ -212,13 +212,18 @@ func newRoot(state string) *xli.Command {
 	refuseOnKubernetes(root)
 	for _, c := range root.Commands {
 		switch c.Name {
-		case "install", "uninstall", "purge", "use", "self-update", "expose", "update", "rollback", "logs", "doctor":
+		case "install", "uninstall", "purge", "use", "self-update", "expose", "update", "rollback", "logs", "doctor", "serve":
 			guardHere(c)
-		case "web":
-			// Of itself it only prints what it has.
+		case "web", "diag":
+			// Of themselves they only print what they have.
 			for _, sub := range c.Commands {
 				guardHere(sub)
 			}
+		case "config":
+			// The rest are this client's own preferences.
+			guardHere(c.Commands.Get("files"))
+		case "edit":
+			guardEdit(c)
 		}
 	}
 	reorganizeCommands(root)

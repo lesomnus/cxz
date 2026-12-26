@@ -37,7 +37,7 @@ func (h hostRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h hostRelay) change(run func(context.Context, string) error, said string) func(context.Context, struct{}) (installer.RelayState, string, error) {
 	return func(ctx context.Context, _ struct{}) (installer.RelayState, string, error) {
 		if err := run(ctx, h.root); err != nil {
-			return installer.RelayState{}, "", hostadmin.Refuse(http.StatusConflict, err.Error())
+			return installer.RelayState{}, "", hostadmin.Refuse(http.StatusConflict, hostadmin.Plain(err))
 		}
 		out, err := h.look(ctx, h.root)
 		return out, said, err

@@ -7,9 +7,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/lesomnus/cxz/internal/hostaudit"
 	"github.com/lesomnus/cxz/internal/webconfig"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/xlitest"
@@ -184,4 +187,99 @@ func TestWebStatusReadsConfigurationWithoutAManager(t *testing.T) {
 func readWebConfigValue(ctx context.Context, c *xli.Command) (webconfig.Config, error) {
 	cfg, _, err := readWebConfig(ctx, c)
 	return cfg, err
+}
+
+// What is saved is not what is served until `cxz web up` applies it.
+func TestWebStatusTellsSavedFromServing(t *testing.T) {
+	root, bin := t.TempDir(), t.TempDir()
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	for path, body := range map[string]string{
+		filepath.Join(bin, "docker"): `#!/bin/sh
+case "$1 $2" in
+"ps "*) echo web;;
+"inspect m") printf '[{"Id":"m","Config":{"Image":"cxz:1","Labels":{"cxz.owner":"me","cxz.role":"daemon"}},"State":{"Running":true,"Status":"running"}}]';;
+*) printf '[{"Id":"web","Config":{"Image":"cxz:1","Labels":{"cxz.owner":"me","cxz.role":"web"}},"State":{"Running":true,"Status":"running"},"Mounts":[{"Destination":"%s"}]}]' "$CXZ_TEST_MOUNT";;
+esac
+`,
+		filepath.Join(root, "installation.json"):     `{"owner":"me","container":"m","image":"cxz:1"}`,
+		filepath.Join(root, "web.json"):              `{"listen":"127.0.0.1:7351","origin":"http://127.0.0.1:7351","access_token_file":"web-token","host_changes":true}`,
+		filepath.Join(root, "web-installation.json"): `{"listen":"127.0.0.1:7350","origin":"http://127.0.0.1:7350","access_token_file":"web-token","connection_id":"01a2aa93-b870-821c-bd07-7cc2607e4b66"}`,
+	} {
+		if err := os.WriteFile(path, []byte(body), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := xlitest.Run(t, newRoot(root), "web", "status")
+	if got.Err != nil {
+		t.Fatal(got.Err)
+	}
+	for _, want := range []string{
+		`origin +http://127.0.0.1:7351 \(saved, applies after cxz web up\)`,
+		`published +127.0.0.1:7351 \(saved, applies after cxz web up\)`,
+		`serving +http://127.0.0.1:7350 on 127.0.0.1:7350`,
+		`not applied +host_changes: saved, applies after cxz web up`,
+		`audit +in the gateway's log only, .* until cxz web up`,
+	} {
+		if !regexp.MustCompile(want).MatchString(got.Stdout) {
+			t.Errorf("no %s in\n%s", want, got.Stdout)
+		}
+	}
+	// Once it is applied there is nothing to tell apart.
+	t.Setenv("CXZ_TEST_MOUNT", "/web/audit")
+	applied, err := webconfig.Load(filepath.Join(root, "web.json"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied.ConnectionID = "01a2aa93-b870-821c-bd07-7cc2607e4b66"
+	data, _ := json.Marshal(applied)
+	if err = os.WriteFile(filepath.Join(root, "web-installation.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got = xlitest.Run(t, newRoot(root), "web", "status"); got.Err != nil || strings.Contains(got.Stdout, "appli") || strings.Contains(got.Stdout, "serving") || strings.Contains(got.Stdout, "audit") {
+		t.Error(got.Err, got.Stdout)
+	}
+}
+
+func TestWebAuditShowsWhoChangedTheHost(t *testing.T) {
+	root := t.TempDir()
+	if got := xlitest.Run(t, newRoot(root), "web", "audit"); got.Err != nil || got.Stdout != "" || !strings.Contains(got.Stderr, "cxz web status") {
+		t.Fatal(got)
+	}
+	log, err := hostAudit(root, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, what := range []string{"removed share/a\x1b[31m", "", "automatic updates off"} {
+		status := 200
+		if what == "" {
+			status = 403
+		}
+		if err = log.Append(hostaudit.Entry{Time: time.Unix(int64(i+1), 0), At: "this installation", Who: "its owner", From: "192.0.2.1:1", Method: "PUT", Path: "/host/share/file", Status: status, What: what}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := xlitest.Run(t, newRoot(root), "web", "audit")
+	if got.Err != nil || strings.Count(got.Stdout, "\n") != 4 || !strings.Contains(got.Stdout, "403     PUT /host/share/file") || strings.Contains(got.Stdout, "\x1b") {
+		t.Fatalf("%v %q", got.Err, got.Stdout)
+	}
+	if got = xlitest.Run(t, newRoot(root), "web", "audit", "--tail", "1"); got.Err != nil || strings.Contains(got.Stdout, "share") || !strings.Contains(got.Stdout, "automatic updates off") {
+		t.Fatal(got)
+	}
+	var v auditDocument
+	if got = xlitest.Run(t, newRoot(root), "web", "audit", "--tail", "2", "--format", "json"); got.Err != nil || json.Unmarshal([]byte(got.Stdout), &v) != nil || len(v.Entries) != 2 {
+		t.Fatal(got)
+	}
+	if got = xlitest.Run(t, newRoot(root), "web", "audit", "--tail", "0"); got.Err == nil {
+		t.Fatal("no entry was asked for and it did not say so")
+	}
+	// A browser sees the same and changes none of it.
+	topics := hostTopics(root)
+	if status, said := askHost(t, topics, "GET", "audit", "", &v); status != 200 || len(v.Entries) != 3 {
+		t.Fatal(status, said)
+	}
+	for _, method := range []string{"PUT", "POST", "DELETE"} {
+		if status, _ := askHost(t, topics, method, "audit", "{}", nil); status < 400 {
+			t.Error(method, status)
+		}
+	}
 }

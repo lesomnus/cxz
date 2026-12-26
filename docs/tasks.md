@@ -17,7 +17,7 @@ the public RPC to that runtime over the private authenticated connection. It
 does not keep a second Task catalog or answer from stale manager-side rows. A
 stopped/unreachable project must be started before its Tasks can be read or
 changed. Down/recreate preserves Tasks when the state volume is retained;
-project purge removes them with that volume.
+`project erase` removes them with that volume.
 
 The WASM sandbox registers the same service with an in-memory storage adapter
 and the same validation/claim policy. Resetting the sandbox resets its Tasks.

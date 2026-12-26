@@ -55,6 +55,8 @@ test("a project shows the configuration in effect and changes it", async ({
   await form
     .getByRole("combobox", { name: "Files in the workspace", exact: true })
     .click();
+  const alerts = page.getByRole("status").filter({ hasText: "error alerts" });
+  const before = await alerts.innerText();
   const config = ".devcontainer/privileged/devcontainer.json";
   await page.getByRole("option", { name: config, exact: true }).click();
   await expect(form).toContainText("all its sessions are stopped");
@@ -75,6 +77,9 @@ test("a project shows the configuration in effect and changes it", async ({
   await expect(trust).toHaveCount(0);
   await expect(information).not.toContainText(config);
   expect(calls).toEqual([{ method: "Check", config, trustConfig: false }]);
+  // Being asked was no failure, so declining leaves no alert behind. The ones
+  // there are of what the fixture does not have.
+  await expect(alerts).toHaveText(before);
 
   await information
     .getByRole("button", { name: "Change configuration", exact: true })

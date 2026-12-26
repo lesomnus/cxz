@@ -24,6 +24,7 @@ import (
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hostadmin"
+	"github.com/lesomnus/cxz/internal/hostaudit"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
 	"github.com/lesomnus/cxz/resource"
@@ -53,6 +54,8 @@ type Config struct {
 	// none to ask. HostChanges lets a browser change them; see hostRoute.
 	Host        http.Handler
 	HostChanges bool
+	// Audit keeps the changes of a host that went through this gateway.
+	Audit *hostaudit.Log
 	// Attach is a hub this gateway dials out to and then serves, for when
 	// nothing can dial this gateway. A request arriving that way is the hub's,
 	// which authenticated the person; see attachedRequest.
@@ -147,6 +150,8 @@ type browserAuth struct {
 	// hub is the connections this gateway fronts, nil when it serves only
 	// itself.
 	hub *hub
+	// audit is where changes of a host are recorded, nil for the log only.
+	audit *hostaudit.Log
 	// members is who may sign in and what each reaches, nil when the gateway
 	// has one owner.
 	members *members
@@ -210,7 +215,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		})
 	}
 	mux.Handle(configeditor.Prefix, answeringWhileSent(configuration))
-	auth := &browserAuth{origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
+	auth := &browserAuth{audit: c.Audit, origin: c.Origin, catalog: c.listConnection, transport: !c.plaintext() || c.TLSProxy, token: sha256.Sum256([]byte(c.Token)), sessions: make(map[[32]byte]browserSession)}
 	mux.Handle(hostadmin.Prefix, &hostRoute{host: c.Host, changes: c.HostChanges})
 	fronted, err := newHub(c.Connections, func(r connectioncatalog.Remote) string {
 		return connectionPrefix + r.Name

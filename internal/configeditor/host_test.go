@@ -159,6 +159,112 @@ func TestABrowserAddsNothingThatTheHostReads(t *testing.T) {
 	}
 }
 
+// What Compose has read of the host by the time it fails is in what it says, so
+// it is not asked about a file that would have it read more.
+func TestARefusalTellsNothingOfTheHost(t *testing.T) {
+	t.Setenv("CXZ_TEST_SECRET", "host-value")
+	f := newHostFixture(t)
+	secret := filepath.Join(f.Root, "secret")
+	if err := os.WriteFile(secret, []byte("not: [host-value"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	const service = "services:\n  dev:\n"
+	for _, text := range []string{
+		service + "    ports: ['${UID}${CXZ_TEST_SECRET}']\n",
+		service + "    extends: {file: " + secret + ", service: dev}\n",
+		service + "    extends: {file: " + secret + "-absent, service: dev}\n",
+		"include: [" + secret + "]\n" + service + "    cpus: 2\n",
+		"include: [{path: /none, env_file: " + secret + "}]\n" + service + "    cpus: 2\n",
+	} {
+		code, out, _ := f.put(t, "compose", compose(text))
+		if code != http.StatusForbidden || !strings.Contains(out.Message, "added on the host only") || strings.Contains(out.Message, "host-value") {
+			t.Error(text, code, out.Message)
+		}
+	}
+}
+
+// The host may have variables and files in there already, which stay. They are not
+// told by an edit of the rest that goes wrong, nor by what it is asked about.
+func TestWhatTheHostHasInAFileIsNotToldByAnEdit(t *testing.T) {
+	t.Setenv("CXZ_TEST_SECRET", "/host-value")
+	t.Setenv("CXZ_TEST_PORT", "8080")
+	f := newHostFixture(t)
+	path := filepath.Join(f.Root, projectconfig.Filename)
+	const own = "services:\n  dev:\n    image: ${CXZ_TEST_SECRET}\n    ports: ['${CXZ_TEST_PORT}:80']\n    volumes:\n"
+	const mount = "      - '${CXZ_TEST_SECRET}:/x'\n"
+	write(t, path, own+mount)
+	private := func(out hostReply) bool {
+		said := out.Message + strings.Join(out.Findings, "") + out.Error
+		return !strings.Contains(said, "host-value") && !strings.Contains(said, f.Root) && !strings.Contains(said, "8080")
+	}
+	for _, text := range []string{
+		own + mount + "    dns: ['${CXZ_TEST_SECRET}']\n",
+		own + mount + "      - '/a${CXZ_TEST_SECRET}:/y'\n",
+		own + mount + "      - {type: bind, source: '${CXZ_TEST_SECRET}', target: /y}\n",
+		strings.Replace(own+mount, "${CXZ_TEST_PORT}:80", "${CXZ_TEST_SECRET}:80", 1),
+	} {
+		if code, out, _ := f.put(t, "compose", compose(text)); code != http.StatusForbidden || !private(out) {
+			t.Error(text, code, out)
+		}
+	}
+	// One that Compose refuses with their values in it, or for something else.
+	for _, text := range []string{
+		strings.Replace(own+mount, "${CXZ_TEST_PORT}:80']", "${CXZ_TEST_PORT}:80', '99999999:1']", 1),
+		strings.Replace(own+mount, "${CXZ_TEST_PORT}:80']", "${CXZ_TEST_PORT}:80', 'a:b:c:d']", 1),
+	} {
+		if code, out, _ := f.put(t, "compose", compose(text)); code != http.StatusUnprocessableEntity || out.Message == "" || !private(out) {
+			t.Error(text, code, out)
+		}
+	}
+	// Another mount before the one of the host is all that is asked about.
+	code, out, _ := f.put(t, "compose", compose(own+"      - '/srv:/y'\n"+mount))
+	if code != http.StatusConflict || len(out.Findings) != 1 || !strings.Contains(out.Findings[0], `"/srv"`) || !private(out) {
+		t.Error(code, out)
+	}
+	if code, out, _ := f.put(t, "compose", compose(own+mount+"    cpus: 2\n")); code != http.StatusOK {
+		t.Error("the rest cannot be edited", code, out)
+	}
+}
+
+func TestAFileThatCannotBeResolvedSaysNothingOfTheHost(t *testing.T) {
+	f := newHostFixture(t)
+	private := func(out hostReply) bool {
+		return !strings.Contains(out.Message+out.Error, "host-value") && !strings.Contains(out.Message+out.Error, f.Root)
+	}
+	// What is wrong with the text itself is said.
+	code, out, _ := f.put(t, "compose", compose("services:\n  dev:\n    ports: ['a:b:c:d']\n"))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(out.Message, "Invalid ip address a:b") || !private(out) {
+		t.Error(code, out)
+	}
+	write(t, filepath.Join(f.Root, ".env"), "host-value is not one\n")
+	if code, out, _ = f.put(t, "compose", compose("services: {dev: {cpus: 2}}\n")); code != http.StatusUnprocessableEntity || !strings.Contains(out.Message, "cxz edit docker-compose") || !private(out) {
+		t.Error(code, out)
+	}
+	if err := os.Remove(filepath.Join(f.Root, ".env")); err != nil {
+		t.Fatal(err)
+	}
+	f.Publish = func(context.Context, projectconfig.Spec) error {
+		return &os.PathError{Op: "dial", Path: filepath.Join(f.Root, "run"), Err: os.ErrNotExist}
+	}
+	if code, out, _ = f.put(t, "compose", compose("services: {dev: {cpus: 2}}\n")); code != http.StatusOK || out.Published || out.Error == "" || !private(out) {
+		t.Error(code, out)
+	}
+	if runtime.GOOS != "linux" {
+		return
+	}
+	// The template is resolved together with what the host's own file says.
+	write(t, filepath.Join(f.Root, projectconfig.Filename), "include: ["+f.Root+"/host-value]\n")
+	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": `{"image":"alpine"}`}); code != http.StatusUnprocessableEntity || !private(out) {
+		t.Error(code, out)
+	}
+	write(t, filepath.Join(f.Root, settings.Filename), "{host-value")
+	r := httptest.NewRecorder()
+	f.Host().ServeHTTP(r, httptest.NewRequest(http.MethodPut, hostadmin.Prefix+Topic+"/compose", strings.NewReader(`{"revision":"x","files":{}}`)))
+	if r.Code < 400 || strings.Contains(r.Body.String(), f.Root) || strings.Contains(r.Body.String(), "host-value") {
+		t.Error(r.Code, r.Body)
+	}
+}
+
 func TestABrowserEditsTheTemplate(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("directory exchange requires Linux")

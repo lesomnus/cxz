@@ -34,6 +34,8 @@ type Gateway = {
   state: string;
   needs_refresh: boolean;
   applied?: Address;
+  /** What is saved in web.json and differs from what is applied. */
+  pending?: string[];
   editable: boolean;
   revision?: string;
   error?: string;
@@ -69,6 +71,9 @@ export function HostGateway({
           !!gateway.applied &&
           (gateway.applied.listen !== saved.listen ||
             gateway.applied.origin !== saved.origin);
+        const others = (gateway.pending ?? []).filter(
+          (name) => name !== "listen" && name !== "origin",
+        );
         const expires = gateway.certificate_expires;
         return (
           <>
@@ -124,6 +129,14 @@ export function HostGateway({
                 {t(
                   "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.",
                   gateway.applied!,
+                )}
+              </p>
+            )}
+            {others.length > 0 && (
+              <p>
+                {t(
+                  "Saved in web.json and not applied yet: {names}. Run `cxz web up` on the host to apply it.",
+                  { names: others.join(", ") },
                 )}
               </p>
             )}

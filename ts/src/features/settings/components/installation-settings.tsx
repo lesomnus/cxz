@@ -14,6 +14,7 @@ import { HostAccessSection } from "./host-access";
 import { HostCommands } from "./host-commands";
 import { HostDevcontainer } from "./host-devcontainer";
 import { HostShare } from "./host-share";
+import { HostAudit } from "./host-audit";
 import { HostGateway } from "./host-gateway";
 import { HostRelay } from "./host-relay";
 import { HostInstall } from "./host-install";
@@ -151,6 +152,7 @@ export function InstallationSettings({ c }: { c: Connection }) {
               retry={() => void host.reload()}
             />
           )}
+          <HostAudit c={c} access={host.data} />
           <HostShare c={c} access={host.data} />
           <HostGateway c={c} access={host.data} />
           <HostRelay c={c} access={host.data} />

@@ -17,8 +17,7 @@ cxz down .                                          # remove containers
 cxz project up web                                  # recreate and resume
 cxz project recreate --yes web                      # rebuild from configuration
 cxz project recreate --yes @all                     # rebuild every running project
-cxz project purge web                                 # preview permanent removal
-cxz project purge --yes web                           # permanently remove this project
+cxz project erase --yes web                           # permanently remove this project
 ```
 
 What survives what:
@@ -28,7 +27,7 @@ What survives what:
 | `down` | gone | gone | kept | kept | kept |
 | `project up` | new | new | kept | kept | kept |
 | `project recreate` | new | **gone** | kept | kept | kept |
-| `project purge --yes` | gone | gone | **gone** | owned project volumes **gone** | **gone** |
+| `project erase --yes` | gone | gone | **gone** | owned project volumes **gone** | **gone** |
 | `uninstall` | kept | kept | kept | kept | kept |
 | `session erase` | kept | kept | **gone for one session** | kept | kept |
 | `purge` | gone | gone | **gone** | **gone** | **gone** |
@@ -347,9 +346,9 @@ provider. **Back up before running it.**
 
 ## Permanently removing one project
 
-On the manager host, run `cxz project purge PROJECT` to review the target, then
-`cxz project purge --yes PROJECT` to confirm. Flags come before the project argument.
-Unlike installation-wide `cxz purge`, `cxz project purge` targets one project.
+On the manager host, run `cxz project erase --yes PROJECT`. Without `--yes` it only
+says what would be deleted. Flags come before the project argument.
+Unlike installation-wide `cxz purge`, `cxz project erase` targets one project.
 Use an alias, runtime ID, unambiguous display name, or workspace path. Archived
 projects can also be removed by ID or path without bringing them up again.
 

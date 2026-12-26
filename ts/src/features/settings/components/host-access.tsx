@@ -95,7 +95,7 @@ export function HostAccessSection({
           )}
           <p className={styles.note}>
             {t(
-              "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
+              "Every change is recorded on the host. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
             )}
           </p>
         </>

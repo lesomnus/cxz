@@ -36,6 +36,7 @@ func hostTopics(root string) hostadmin.Topics {
 		},
 		"updates":          hostUpdates{root: root, command: serverUpdateCommand},
 		"telemetry":        hostTelemetry{root: root, look: telemetrystack.LookAt},
+		"audit":            hostadmin.Read(func(*http.Request) (auditDocument, error) { return readAudit(root, 50) }),
 		configeditor.Topic: hostConfigurationEditor(root).Host(),
 	}
 }

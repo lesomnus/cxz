@@ -1247,6 +1247,7 @@ export const messages = {
     "기본 템플릿을 사용하는 프로젝트와, 컨테이너를 만든 뒤 파일이 바뀐 프로젝트를 보여 줍니다. 프로젝트 페이지에서 재생성하세요. 재생성하면 컨테이너 안에서 실행 중인 작업이 끝납니다.",
   "settings.jsonc has telemetry.enabled off. It no longer has an effect.":
     "settings.jsonc에서 telemetry.enabled가 꺼져 있지만 더 이상 효과가 없습니다.",
+  "1 day": "1일",
   "{count} days": "{count}일",
   "{name} is edited on the host: {reason}":
     "{name}은(는) 호스트에서 편집합니다: {reason}",
@@ -1321,6 +1322,8 @@ export const messages = {
   "Git configuration": "Git 설정",
   "The host's global configuration, from {count} files with those it includes.":
     "호스트의 전역 설정입니다(포함된 파일까지 {count}개).",
+  "The host's global configuration, from 1 file.":
+    "호스트의 전역 설정입니다(파일 1개).",
   "The host has no global Git configuration.":
     "호스트에 전역 Git 설정이 없습니다.",
   "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.":
@@ -1328,10 +1331,13 @@ export const messages = {
   "Gets it when it starts next": "다음에 시작할 때 적용됨",
   "Running: gets it with the next copy": "실행 중: 다음 복사 때 적용됨",
   "No projects.": "프로젝트가 없습니다.",
-  "Copied to {synced} running projects. {failed} failed, as shown.":
-    "실행 중인 프로젝트 {synced}개에 복사했습니다. {failed}개는 실패했으며 이유는 목록에 있습니다.",
-  "Copied to {synced} running projects. {later} more get it when they start.":
-    "실행 중인 프로젝트 {synced}개에 복사했습니다. 나머지 {later}개는 시작할 때 적용됩니다.",
+  "Copied to 1 running project.": "실행 중인 프로젝트 1개에 복사했습니다.",
+  "Copied to {count} running projects.":
+    "실행 중인 프로젝트 {count}개에 복사했습니다.",
+  "{count} failed, as shown.": "{count}개는 실패했으며 이유는 목록에 있습니다.",
+  "1 more gets it when it starts.": "나머지 1개는 시작할 때 적용됩니다.",
+  "{count} more get it when they start.":
+    "나머지 {count}개는 시작할 때 적용됩니다.",
   "Copy Git configuration": "Git 설정 복사",
   "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.":
     "새로 실행하는 Git 명령부터 바로 적용되며 에이전트는 다시 시작하지 않습니다. 컨테이너나 저장소의 설정이 우선합니다.",
@@ -1374,8 +1380,16 @@ export const messages = {
   "Resume automatic updates": "자동 업데이트 다시 켜기",
   "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.":
     "채널에 새 버전이 나오면 자동으로 설치됩니다. 세션이 유휴 상태가 되면 Manager와 에이전트를 다시 시작하며, 실행 중인 작업은 끝날 때까지 기다립니다.",
-  "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
-    "모든 변경은 게이트웨이 로그에 남습니다. 버전 전환, 로그인, 키, 인증서, 제거는 호스트에서만 할 수 있습니다.",
+  "Every change is recorded on the host. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
+    "모든 변경은 호스트에 기록됩니다. 버전 전환, 로그인, 키, 인증서, 제거는 호스트에서만 할 수 있습니다.",
+  "Record of changes": "변경 기록",
+  "Failed ({status})": "실패({status})",
+  "Refused ({status})": "거부됨({status})",
+  "No change was asked for yet.": "아직 요청된 변경이 없습니다.",
+  "Shows more of them. They stay when the gateway is replaced.":
+    "더 많은 기록을 표시합니다. 게이트웨이를 교체해도 남습니다.",
+  "Saved in web.json and not applied yet: {names}. Run `cxz web up` on the host to apply it.":
+    "web.json에 저장되었지만 아직 적용되지 않음: {names}. 호스트에서 `cxz web up`을 실행하면 적용됩니다.",
   "Check again": "다시 확인",
   "Files for agents": "에이전트용 파일",
   "Edits or creates a file in the shared directory.":

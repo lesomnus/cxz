@@ -338,8 +338,18 @@ cxz version, logins and tokens, certificates and keys, uninstalling and purging.
 
 Turning it on for a node trusts the hub with it too: the node sees only that its
 hub asks, and takes the hub's word for who. Changes, and refused attempts, are
-logged by the gateway with who asked, from which address, and what; contents are
-not logged.
+[recorded](web.md#changing-the-host-from-a-browser) by the gateway with who asked,
+from which address, and what; contents are not. The record outlives the gateway's
+container, which has the directory of it as one of the few things it can write. It
+tells what came in through the gateway. It is no evidence against somebody who has
+taken over the gateway itself, or the host: either can rewrite it.
+
+A refusal, or a change that failed, does not tell what the host has. The message of
+Docker, Compose, Git or a file operation is shown without the host's paths, and
+only its first line. What is wrong with `settings.jsonc` or `web.json` is said on
+the host only. A Compose file that cannot be resolved is explained by its own text;
+if the reason is a value, an `.env` or another file of the host, the page says
+that and no more.
 
 The shared Compose override and the default template are given to every project's
 container. So whoever [saves them here](web-settings.md#devcontainer-defaults) is
@@ -349,7 +359,9 @@ one can agree too. It is not a project's yes: each is still
 [asked](#what-the-trust-check-sees) before its container starts with it. What
 would make the host itself disclose something is refused in any case: a file or a
 variable of its environment that Compose would read, and a command that runs
-outside a container: `initializeCommand` and a Compose `provider`. Neither file is
+outside a container: `initializeCommand` and a Compose `provider`. A variable that
+the host already uses there cannot be put in another place either. The engine's
+override takes no variable of the environment, for the same reason. Neither file is
 read or written through a symbolic link: one that somebody put there is edited on
 the host.
 
