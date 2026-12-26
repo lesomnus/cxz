@@ -91,6 +91,9 @@ type Node struct {
 	Name         string     `json:"name"`
 	State        string     `json:"state"`
 	LastAttached *time.Time `json:"date_last_attached,omitempty"`
+	// KeptAccounts are the profile keys of the accounts there that the hub keeps.
+	// Nil is a hub that does not say, being from before this.
+	KeptAccounts []string `json:"kept_accounts,omitempty"`
 }
 
 // Nodes asks the hub for the nodes of whoever the token is.
