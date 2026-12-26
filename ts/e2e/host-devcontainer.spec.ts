@@ -54,17 +54,21 @@ test("the Compose override and the template are edited, and access to the host i
 
   // From the connection's menu it is the same editor.
   await page.goto("/setting/connection");
-  await page
+  const more = page
     .getByRole("table", { name: "Connections" })
     .getByRole("row")
     .filter({ has: page.getByRole("cell", { name: baseURL!, exact: true }) })
     .getByRole("cell")
     .last()
-    .getByRole("button")
-    .click();
-  await page
-    .getByRole("menuitem", { name: "Compose override", exact: true })
-    .click();
+    .getByRole("button");
+  // The topics above are still being read, and move a menu that is open away.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await more.click({ timeout: 2000 });
+    await page
+      .getByRole("menuitem", { name: "Compose override", exact: true })
+      .click({ timeout: 2000 });
+  }).toPass();
   await write(
     "docker-compose.yaml",
     "services: {a: {image: '${CXZ_NOT_YOURS}'}}\n",
