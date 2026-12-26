@@ -61,14 +61,11 @@ test("the Compose override and the template are edited, and access to the host i
     .getByRole("cell")
     .last()
     .getByRole("button");
-  // The topics above are still being read, and move a menu that is open away.
-  await expect(async () => {
-    await page.keyboard.press("Escape");
-    await more.click({ timeout: 2000 });
-    await page
-      .getByRole("menuitem", { name: "Compose override", exact: true })
-      .click({ timeout: 2000 });
-  }).toPass();
+  // The topics above are still being read, and do not move an open menu away.
+  await more.click();
+  await page
+    .getByRole("menuitem", { name: "Compose override", exact: true })
+    .click();
   await write(
     "docker-compose.yaml",
     "services: {a: {image: '${CXZ_NOT_YOURS}'}}\n",
