@@ -556,8 +556,26 @@ export const messages = {
   "Keep the node's": "노드의 버전 유지",
   "Delete it there": "그 노드에서 삭제",
   "Use the hub's version": "허브의 버전 사용",
-  "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.":
-    "SKILL.md가 들어 있는 스킬 폴더를 선택하세요. 이름이 같은 스킬은 통째로 바뀝니다.",
+  "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
+    "SKILL.md가 있는 스킬 폴더나 그 zip 또는 tar.gz를 선택하세요. 이름이 같은 스킬은 통째로 교체됩니다.",
+  "Choose archive": "압축 파일 선택",
+  "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.":
+    "올리는 압축 파일은 최대 5 MiB입니다. 압축을 풀고 스킬 폴더를 선택하세요.",
+  "Or the URL of an archive": "또는 압축 파일의 URL",
+  "Reading the archive\u2026": "압축 파일을 읽는 중…",
+  "The URL still has what is in the library.":
+    "URL의 내용이 라이브러리에 있는 것과 같습니다.",
+  Archive: "압축 파일",
+  "Skill in the archive": "압축 파일 안의 스킬",
+  "Choose one": "하나 선택",
+  "Its scripts run with the rights of a session. Add only what you trust.":
+    "스크립트는 세션의 권한으로 실행됩니다. 신뢰하는 것만 추가하세요.",
+  "Look for an update": "업데이트 확인",
+  "from {url}": "출처: {url}",
+  "This Manager is too old for skill archives. Update cxz there.":
+    "이 Manager는 스킬 압축 파일을 지원하지 않는 버전입니다. 그곳의 cxz를 업데이트하세요.",
+  Read: "읽기",
+  Download: "다운로드",
   "Choose folder": "폴더 선택",
   "Choose files": "파일 선택",
   "{name} · files: {count} · {size} KiB":
