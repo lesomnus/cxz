@@ -33,9 +33,9 @@ const (
 	// anything in it is read. One archive may hold many skills, so it is larger
 	// than one skill may be.
 	MaxArchive = 32 << 20
-	// MaxUpload bounds one that is sent in a call. The Manager takes messages
-	// of 8 MiB (transport.MaxRecvMsgSize), and there is more in one.
-	MaxUpload = 7 << 20
+	// MaxUpload bounds one that is sent in a call. A browser sends it in
+	// base64, which is a third longer, and a gateway takes bodies of 8 MiB.
+	MaxUpload = 5 << 20
 	// maxExpanded bounds what an archive may expand to, with what is outside
 	// the skill that is asked for.
 	maxExpanded = 128 << 20

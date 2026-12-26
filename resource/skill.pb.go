@@ -156,7 +156,7 @@ type SkillSource_builder struct {
 
 	// Fields of oneof xxx_hidden_Body:
 	Ref *SkillSource_Ref
-	// The archive itself, at most 7 MiB. Never in what a skill answers with.
+	// The archive itself, at most 5 MiB. Never in what a skill answers with.
 	Embedded []byte
 	// -- end of xxx_hidden_Body
 }
@@ -193,7 +193,7 @@ type skillSource_Ref_ struct {
 }
 
 type skillSource_Embedded struct {
-	// The archive itself, at most 7 MiB. Never in what a skill answers with.
+	// The archive itself, at most 5 MiB. Never in what a skill answers with.
 	Embedded []byte `protobuf:"bytes,2,opt,name=embedded,oneof"`
 }
 

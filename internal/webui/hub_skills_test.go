@@ -1203,6 +1203,7 @@ func TestWhoMayUseArchivesAtTheHub(t *testing.T) {
 		{"look by GET", "GET", "/hub/skill-archives", "", f.alice, 405},
 		{"below it", "POST", "/hub/skill-archives/x", good, f.alice, 404},
 		{"no archive", "POST", "/hub/skill-archives", outside, f.alice, 400},
+		{"the largest that is read", "POST", "/hub/skill-archives", `{"archive":"` + base64.StdEncoding.EncodeToString(make([]byte, skillconfig.MaxUpload)) + `"}`, f.alice, 400},
 		{"a URL", "POST", "/hub/skill-archives", `{"url":"https://example.com/x.zip"}`, f.alice, 400},
 		{"keep no archive", "PUT", "/hub/skills/x", outside, f.alice, 400},
 		{"keep under another name", "PUT", "/hub/skills/y", good, f.alice, 400},
