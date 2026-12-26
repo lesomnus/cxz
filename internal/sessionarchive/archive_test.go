@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -206,10 +207,11 @@ func TestArchiveRefusesWhatDoesNotAddUp(t *testing.T) {
 	t.Run("declared a provider conversation it does not have", func(t *testing.T) {
 		frames := collect()
 		frames[0].GetHeader().SetVendorId("someone-else")
-		read, err := feed(t, frames, filepath.Join(t.TempDir(), "staged"))
-		if err != nil {
-			t.Fatal(err)
+		// Its files are another's, and without any its events are.
+		if _, err := feed(t, frames, filepath.Join(t.TempDir(), "staged")); err == nil || !strings.Contains(err.Error(), "not of this conversation") {
+			t.Fatal("files of another conversation were accepted", err)
 		}
+		read, _ := feed(t, slices.DeleteFunc(frames, func(f *resource.Archive) bool { return f.HasFile() || f.HasChunk() }), t.TempDir())
 		if _, err := read.Accept(); err == nil {
 			t.Fatal("a header naming another conversation was accepted")
 		}
@@ -320,4 +322,104 @@ func archivedAccount() *resource.ArchiveAccount {
 	return resource.ArchiveAccount_builder{
 		Alias: &alias, Name: &name, Agent: &agent, AuthBackend: &backend, LoginIdentity: &pin,
 	}.Build()
+}
+
+// The agent can write where its transcript is. A link it puts there while the
+// conversation is read must not have the login read in its place.
+func TestArchiveDoesNotFollowALinkOutOfTheHistory(t *testing.T) {
+	source, session, events := sourceInstallation(t, "claude")
+	config := accounts.Config(accounts.SessionRoot(source, session.CreateID), session.Account)
+	transcript := filepath.Join(config, "projects", "workspace", "vendor-one.jsonl")
+	var carried []byte
+	err := sessionarchive.Write(t.Context(), source, session, supervisor.Replay(events), events, archivedAccount(), func(f *resource.Archive) error {
+		if f.HasHeader() {
+			// The files have been listed by now and none was opened.
+			if err := os.Remove(transcript); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink("../../.credentials.json", transcript); err != nil {
+				t.Fatal(err)
+			}
+			if raw, err := os.ReadFile(transcript); err != nil || !strings.Contains(string(raw), "synthetic") {
+				t.Fatal("the link does not lead to the login", err)
+			}
+		}
+		carried = append(carried, f.GetChunk()...)
+		return nil
+	})
+	if err == nil || strings.Contains(string(carried), "synthetic") {
+		t.Fatal("the login was read", err)
+	}
+}
+
+// An archive is written by whoever sends it.
+func TestArchiveFromAnybodyIsHeldToLimits(t *testing.T) {
+	source, session, events := sourceInstallation(t, "claude")
+	feed := func(t *testing.T, change func(*resource.Archive) *resource.Archive) error {
+		read := sessionarchive.NewRead()
+		staged := filepath.Join(t.TempDir(), "staged")
+		read.Stage(staged)
+		defer read.Close()
+		return sessionarchive.Write(t.Context(), source, session, supervisor.Replay(events), events, archivedAccount(), func(f *resource.Archive) error {
+			return read.Frame(t.Context(), change(f))
+		})
+	}
+	header := func(change func(*resource.ArchiveHeader)) func(*resource.Archive) *resource.Archive {
+		return func(f *resource.Archive) *resource.Archive {
+			if f.HasHeader() {
+				change(f.GetHeader())
+			}
+			return f
+		}
+	}
+	file := func(change func(*resource.ArchiveFile)) func(*resource.Archive) *resource.Archive {
+		return func(f *resource.Archive) *resource.Archive {
+			if f.HasFile() {
+				change(f.GetFile())
+			}
+			return f
+		}
+	}
+	event := func(e core.Event) func(*resource.Archive) *resource.Archive {
+		return func(f *resource.Archive) *resource.Archive {
+			if f.HasEvents() {
+				raw, err := json.Marshal(e)
+				if err != nil {
+					t.Fatal(err)
+				}
+				f.GetEvents().SetEvents([][]byte{raw})
+			}
+			return f
+		}
+	}
+	model := core.Event{Kind: "setting", Text: "model", Payload: json.RawMessage(`{"value":"--settings=/tmp/x y"}`)}
+	checkpoint, err := json.Marshal(core.HistoryCheckpoint{Resume: []core.Event{model}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const tooLarge = "larger than an import takes"
+	for name, tc := range map[string]struct {
+		change func(*resource.Archive) *resource.Archive
+		says   string
+	}{
+		"as it was written":      {func(f *resource.Archive) *resource.Archive { return f }, ""},
+		"newer":                  {header(func(h *resource.ArchiveHeader) { h.SetVersion(sessionarchive.Version + 1) }), "cannot be read by this build"},
+		"without a version":      {header(func(h *resource.ArchiveHeader) { h.SetVersion(0) }), "cannot be read by this build"},
+		"events declared":        {header(func(h *resource.ArchiveHeader) { h.SetEvents(sessionarchive.MaxEvents + 1) }), tooLarge},
+		"files declared":         {header(func(h *resource.ArchiveHeader) { h.SetFiles(sessionarchive.MaxFiles + 1) }), tooLarge},
+		"bytes declared":         {header(func(h *resource.ArchiveHeader) { h.SetBytes(sessionarchive.MaxFileBytes + 1) }), tooLarge},
+		"a file's size":          {file(func(f *resource.ArchiveFile) { f.SetSize(sessionarchive.MaxFileBytes + 1) }), tooLarge},
+		"a flag as conversation": {header(func(h *resource.ArchiveHeader) { h.SetVendorId("--continue") }), "can be resumed"},
+		"a path as conversation": {header(func(h *resource.ArchiveHeader) { h.SetVendorId("../x") }), "can be resumed"},
+		"another file":           {file(func(f *resource.ArchiveFile) { f.SetPath("workspace/settings.json") }), "not of this conversation"},
+		"a model that is a flag": {event(model), "invalid model"},
+		"in a checkpoint":        {event(core.Event{Kind: core.HistoryCheckpointKind, Payload: checkpoint}), "invalid model"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := feed(t, tc.change)
+			if (tc.says == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), tc.says) {
+				t.Fatal(err)
+			}
+		})
+	}
 }

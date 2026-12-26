@@ -3,6 +3,7 @@
 package hubclient
 
 import (
+	"bytes"
 	"context"
 	"encoding/pem"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -101,6 +103,21 @@ func (n *node) Get(_ context.Context, r *resource.SessionGetRequest) (*resource.
 		return nil, s.Err()
 	}
 	return resource.Session_builder{RuntimeId: r.GetRef().GetRuntimeId()}.Build(), nil
+}
+
+func (n *node) Import(s grpc.ClientStreamingServer[resource.Archive, resource.Session]) error {
+	total := 0
+	for {
+		frame, err := s.Recv()
+		if err == io.EOF {
+			return s.SendAndClose(resource.Session_builder{Name: strconv.Itoa(total)}.Build())
+		} else if err != nil {
+			return err
+		}
+		if total += len(frame.GetChunk()); total > 16<<20 {
+			return status.Error(codes.InvalidArgument, "too much")
+		}
+	}
 }
 
 func (n *node) Events(r *resource.SessionEventsRequest, s grpc.ServerStreamingServer[resource.SessionEvent]) error {
@@ -241,9 +258,36 @@ func TestStreamsReachTheNode(t *testing.T) {
 	}
 }
 
-func TestSendingAStreamIsRefused(t *testing.T) {
+func TestAStreamIsSentToTheNode(t *testing.T) {
 	_, login := serve(t)
-	if _, err := login.sessions(t).Import(t.Context()); status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "through a hub") {
+	for name, tc := range map[string]struct {
+		frames int
+		code   codes.Code
+	}{"taken": {12, codes.OK}, "refused": {500, codes.InvalidArgument}} {
+		s, err := login.sessions(t).Import(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range tc.frames {
+			err = s.Send(resource.Archive_builder{Chunk: bytes.Repeat([]byte{byte(i)}, 1<<20)}.Build())
+			if err == io.EOF && tc.code != codes.OK {
+				break // answered already
+			} else if err != nil {
+				t.Fatal(name, i, err)
+			}
+		}
+		v, err := s.CloseAndRecv()
+		if status.Code(err) != tc.code || (err == nil && v.GetName() != "12582912") {
+			t.Fatal(name, v, err)
+		}
+	}
+	// Both ways at once is what a hub does not carry.
+	conn, err := login.Dial("box")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err = resource.NewProjectServiceClient(conn).Terminal(t.Context()); status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "through a hub") {
 		t.Fatal(err)
 	}
 }

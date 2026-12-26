@@ -29,6 +29,7 @@ type Mutation struct {
 	date_erased         *time.Time
 	date_created        *time.Time
 	status              **resource.SessionStatus
+	move                **resource.SessionMove
 	clearedFields       map[string]struct{}
 	exprs               map[string]sql.Querier
 	project             *uuid.UUID
@@ -334,6 +335,42 @@ func (m *Mutation) ResetStatus() {
 	delete(m.exprs, FieldStatus)
 }
 
+// SetMove sets the "move" field.
+func (m *Mutation) SetMove(rm *resource.SessionMove) {
+	m.move = &rm
+	delete(m.clearedFields, FieldMove)
+	delete(m.exprs, FieldMove)
+}
+
+// Move returns the value of the "move" field in the mutation.
+func (m *Mutation) Move() (r *resource.SessionMove, exists bool) {
+	v := m.move
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMove clears the value of the "move" field.
+func (m *Mutation) ClearMove() {
+	m.move = nil
+	delete(m.exprs, FieldMove)
+	m.clearedFields[FieldMove] = struct{}{}
+}
+
+// MoveCleared returns if the "move" field was cleared in this mutation.
+func (m *Mutation) MoveCleared() bool {
+	_, ok := m.clearedFields[FieldMove]
+	return ok
+}
+
+// ResetMove resets all changes to the "move" field.
+func (m *Mutation) ResetMove() {
+	m.move = nil
+	delete(m.clearedFields, FieldMove)
+	delete(m.exprs, FieldMove)
+}
+
 // SetProjectId sets the "project_id" field.
 func (m *Mutation) SetProjectId(u uuid.UUID) {
 	m.project = &u
@@ -506,7 +543,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -539,6 +576,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.status != nil || m.exprs[FieldStatus] != nil {
 		fields = append(fields, FieldStatus)
+	}
+	if m.move != nil || m.exprs[FieldMove] != nil {
+		fields = append(fields, FieldMove)
 	}
 	if m.project != nil {
 		fields = append(fields, FieldProjectId)
@@ -585,6 +625,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.DateCreated()
 	case FieldStatus:
 		return m.Status()
+	case FieldMove:
+		return m.Move()
 	case FieldProjectId:
 		return m.ProjectId()
 	case FieldAccountId:
@@ -720,6 +762,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case FieldMove:
+		v, ok := value.(*resource.SessionMove)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMove(v)
+		return nil
 	case FieldProjectId:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -794,6 +846,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
 	case FieldStatus:
 		m.ResetStatus()
+	case FieldMove:
+		m.ResetMove()
 	case FieldProjectId:
 		return fmt.Errorf("field %s cannot be assigned an expression: it holds an edge, which is set through the edge", name)
 	case FieldAccountId:
@@ -839,6 +893,9 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldStatus]; ok {
 		fields = append(fields, FieldStatus)
 	}
+	if _, ok := m.exprs[FieldMove]; ok {
+		fields = append(fields, FieldMove)
+	}
 	return fields
 }
 
@@ -880,6 +937,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldStatus) {
 		fields = append(fields, FieldStatus)
 	}
+	if m.FieldCleared(FieldMove) {
+		fields = append(fields, FieldMove)
+	}
 	return fields
 }
 
@@ -905,6 +965,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldStatus:
 		m.ClearStatus()
+		return nil
+	case FieldMove:
+		m.ClearMove()
 		return nil
 	}
 	return fmt.Errorf("unknown Session nullable field %s", name)
@@ -946,6 +1009,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldStatus:
 		m.ResetStatus()
+		return nil
+	case FieldMove:
+		m.ResetMove()
 		return nil
 	case FieldProjectId:
 		m.ResetProjectId()

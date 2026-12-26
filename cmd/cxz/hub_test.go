@@ -85,6 +85,12 @@ func (f *joinFixture) attach(t *testing.T, register func(*grpc.Server)) {
 		t.Fatal(err)
 	}
 	t.Cleanup(stop)
+	f.attachManager(t, root)
+}
+
+// attachManager runs a gateway for the Manager that listens in root.
+func (f *joinFixture) attachManager(t *testing.T, root string) {
+	t.Helper()
 	manager, closeProxy := webui.ManagerProxy(root)
 	t.Cleanup(closeProxy)
 
@@ -92,7 +98,7 @@ func (f *joinFixture) attach(t *testing.T, register func(*grpc.Server)) {
 	var made struct {
 		Token string `json:"join_token"`
 	}
-	if err = json.Unmarshal(body, &made); err != nil || made.Token == "" {
+	if err := json.Unmarshal(body, &made); err != nil || made.Token == "" {
 		t.Fatalf("%s %v", body, err)
 	}
 	hub, _ := url.Parse(f.origin)

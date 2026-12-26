@@ -50,5 +50,8 @@ func (e *Session) Proto() *resource.Session {
 		r.SetId(v[:])
 		x.SetAuthBinding(r)
 	}
+	if e.Move != nil {
+		x.SetMove(e.Move)
+	}
 	return x
 }

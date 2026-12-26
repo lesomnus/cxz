@@ -10,9 +10,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/sessiontitle"
+	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -32,6 +35,7 @@ type Read struct {
 	Events  []core.Event
 
 	files   int
+	bytes   uint64 // of events, or of files once they began
 	folder  string
 	current *openFile
 	done    bool
@@ -138,8 +142,20 @@ func (r *Read) Frame(ctx context.Context, frame *resource.Archive) error {
 		if header.GetVersion() != Version {
 			return fmt.Errorf("archive version %d cannot be read by this build", header.GetVersion())
 		}
+		if header.GetEvents() > MaxEvents || header.GetFiles() > MaxFiles || header.GetBytes() > MaxFileBytes {
+			return errTooLarge
+		}
+		if vendor := header.GetVendorId(); vendor != "" && !vendorID.MatchString(vendor) {
+			return fmt.Errorf("archive names no provider conversation that can be resumed")
+		}
 		if err := json.Unmarshal(header.GetManifest(), &r.Session); err != nil {
 			return fmt.Errorf("archive manifest: %w", err)
+		}
+		if err := settings.ValidateModel(r.Session.Model); err != nil {
+			return fmt.Errorf("archive manifest: %w", err)
+		}
+		if len(r.Session.Title) > sessiontitle.MaxInputBytes {
+			r.Session.Title = sessiontitle.Normalize(r.Session.Title)
 		}
 		r.Header = header
 	case resource.Archive_Account_case:
@@ -157,10 +173,19 @@ func (r *Read) Frame(ctx context.Context, frame *resource.Archive) error {
 		if r.current != nil || r.files > 0 {
 			return fmt.Errorf("archive events arrived after its files")
 		}
+		if len(r.Events)+len(frame.GetEvents().GetEvents()) > MaxEvents {
+			return errTooLarge
+		}
 		for _, record := range frame.GetEvents().GetEvents() {
+			if r.bytes += uint64(len(record)); r.bytes > MaxEventBytes {
+				return errTooLarge
+			}
 			var event core.Event
 			if err := json.Unmarshal(record, &event); err != nil {
 				return fmt.Errorf("archive event: %w", err)
+			}
+			if err := launchable(event); err != nil {
+				return err
 			}
 			r.Events = append(r.Events, event)
 		}
@@ -179,6 +204,17 @@ func (r *Read) Frame(ctx context.Context, frame *resource.Archive) error {
 		if err != nil {
 			return err
 		}
+		// What an export takes is what an import takes.
+		if vendor := r.Header.GetVendorId(); vendor == "" || !Wanted(relative, vendor) {
+			return fmt.Errorf("archive file %s is not of this conversation", file.GetPath())
+		}
+		if r.files == 0 {
+			r.bytes = 0
+		}
+		if r.files == MaxFiles || file.GetSize() > MaxFileBytes-r.bytes {
+			return errTooLarge
+		}
+		r.bytes += file.GetSize()
 		path := filepath.Join(r.folder, relative)
 		if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			return err
@@ -219,6 +255,54 @@ func (r *Read) Frame(ctx context.Context, frame *resource.Archive) error {
 		r.done = true
 	default:
 		return fmt.Errorf("archive frame carries nothing")
+	}
+	return nil
+}
+
+// What an archive may hold. It is written by whoever sends it, and events are
+// held in memory until all of them are there. Both are several times the
+// largest sessions measured, which had 95MB of events and 238MB in 323 files.
+// How much of it the new session goes on keeping is for the installation's
+// record policy, which applies once it runs.
+const (
+	MaxEvents     = 4 << 20
+	MaxEventBytes = 512 << 20
+	MaxFiles      = 20000
+	MaxFileBytes  = 2 << 30
+	// MaxSize is more than a whole archive takes on a wire.
+	MaxSize = MaxEventBytes + MaxFileBytes + 256<<20
+)
+
+var errTooLarge = fmt.Errorf("archive is larger than an import takes: %d MiB of records, %d MiB in %d provider files", MaxEventBytes>>20, MaxFileBytes>>20, MaxFiles)
+
+// vendorID is what may be given to a provider's command line as the
+// conversation to resume, where a leading dash would make it a flag.
+var vendorID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
+
+// launchable refuses a setting that would reach the provider's command line as
+// something else than a value. A person's own are checked when they are made.
+func launchable(event core.Event) error {
+	if event.Kind == core.HistoryCheckpointKind {
+		var checkpoint core.HistoryCheckpoint
+		if err := json.Unmarshal(event.Payload, &checkpoint); err != nil {
+			return fmt.Errorf("archive event: %w", err)
+		}
+		for _, saved := range checkpoint.Resume {
+			if saved.Kind == core.HistoryCheckpointKind {
+				return fmt.Errorf("archive event: a checkpoint inside another")
+			}
+			if err := launchable(saved); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if event.Kind != "setting" || (event.Text != "model" && event.Text != "effort") {
+		return nil
+	}
+	var setting struct{ Value string }
+	if json.Unmarshal(event.Payload, &setting) == nil && settings.ValidateModel(setting.Value) != nil {
+		return fmt.Errorf("archive event: invalid %s", event.Text)
 	}
 	return nil
 }
@@ -272,6 +356,10 @@ func (r *Read) Accept() (core.Snapshot, error) {
 		return zero, fmt.Errorf("archive declared %d events and carried %d", r.Header.GetEvents(), len(r.Events))
 	}
 	snapshot := Replay(r.Events)
+	if from := r.Session.Fork; snapshot.VendorID == "" && from != nil && from.VendorID == r.Header.GetVendorId() {
+		// It has not run where it comes from, and would go on from this one.
+		snapshot.VendorID = from.VendorID
+	}
 	if snapshot.VendorID != r.Header.GetVendorId() {
 		return zero, fmt.Errorf("archive declared a provider conversation its events do not have")
 	}

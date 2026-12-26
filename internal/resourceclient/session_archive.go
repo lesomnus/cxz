@@ -7,7 +7,39 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
+	"github.com/lesomnus/cxz/resource"
 )
+
+// Session is one session as the server has it, with its project and account.
+func (c *Client) Session(ctx context.Context, session string) (*resource.Session, error) {
+	return c.sessions.Get(ctx, resource.SessionGetRequest_builder{Ref: sr(session), Select: resource.SessionSelect_builder{
+		All: ptr(true), Project: resource.ProjectSelect_builder{All: ptr(true)}.Build(), Account: resource.AccountSelect_builder{All: ptr(true)}.Build(),
+	}.Build()}.Build())
+}
+
+// MoveSession is one of the steps of a move; see SessionMoveRequest.
+func (c *Client) MoveSession(ctx context.Context, r *resource.SessionMoveRequest) (*resource.Session, error) {
+	return c.sessions.Move(ctx, r)
+}
+
+// ArrivingFrom are the sessions here that hold a copy of another installation's
+// session and were not released.
+func (c *Client) ArrivingFrom(ctx context.Context, installation, session string) (ids []string, err error) {
+	for after := ""; ; {
+		page, err := c.sessions.List(ctx, resource.SessionListRequest_builder{Size: 200, After: after}.Build())
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range page.GetItems() {
+			if m := v.GetMove(); m.GetState() == "arriving" && m.GetSession() == session && m.GetInstallation() == installation {
+				ids = append(ids, v.GetRuntimeId())
+			}
+		}
+		if after = page.GetNext(); after == "" {
+			return ids, nil
+		}
+	}
+}
 
 // ExportSession hands each frame to the sink as it arrives.
 func (c *Client) ExportSession(ctx context.Context, session string, send sessionarchive.Sink) error {
