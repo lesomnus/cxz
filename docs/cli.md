@@ -122,7 +122,9 @@ cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
 ```
 
-`--account` is required. Sessions accept their
+`--account` is required. With `session new`, `--name` and `--alias` are those of a
+project it creates. They never rename one that exists: a different one is refused
+before anything starts, and `cxz project set` is what renames. Sessions accept their
 alias anywhere an ID is taken, and shell completion offers both. Completion does not
 start `ssh`, so an SSH connection completes only once it is
 [enrolled](remote.md#mutual-tls-on-your-own-network).
