@@ -57,6 +57,8 @@ export function useSettingsNavigation(
       moving.current = true;
       revealRef.current();
       requestAnimationFrame(() => {
+        // Somebody may have used the page before this frame.
+        if (target.current !== value) return;
         place(
           value,
           matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -77,12 +79,33 @@ export function useSettingsNavigation(
     let frame = 0;
     // The end as it was when the viewport was last at it, while it stays there.
     let end: number | undefined;
-    // The section somebody is using, and where it was. The browser holds on to
-    // what is at the top of the viewport, which may be an earlier section that
-    // is still filling in: what was just clicked, and a menu it opened, would
-    // go out of view.
-    let held: { section: HTMLElement; top: number } | undefined;
-    const topOf = (section: HTMLElement) => section.getBoundingClientRect().top;
+    // What somebody is using, and where in the content it was. The browser holds
+    // on to what is at the top of the viewport, which may be an earlier section
+    // that is still filling in: what was just clicked, and a menu it opened,
+    // would go out of view. Its section stands in once it is gone itself.
+    let held: { places: { element: HTMLElement; top: number }[] } | undefined;
+    // In the content, as a scroll event may come after the content grew above.
+    // Where it is in the viewport then says nothing about the scroll.
+    const topOf = (element: HTMLElement) =>
+      root.scrollTop + element.getBoundingClientRect().top;
+    const hold = (elements: HTMLElement[]) => {
+      held = {
+        places: elements.map((element) => ({ element, top: topOf(element) })),
+      };
+    };
+    const keep = () => {
+      if (!held) return;
+      const places = held.places.filter(
+        ({ element }) => element.isConnected && element.getClientRects().length,
+      );
+      if (!places.length) {
+        held = undefined;
+        return;
+      }
+      const moved = topOf(places[0].element) - places[0].top;
+      if (!near(moved, 0)) root.scrollTop += moved;
+      hold(places.map(({ element }) => element));
+    };
     // The browser follows content that grows by moving the viewport, by part of
     // it when it grows in several places. That would pass for the reader leaving,
     // so it does not while the viewport is kept in place here.
@@ -120,6 +143,7 @@ export function useSettingsNavigation(
       // Remote settings can grow earlier sections after a deep-link scroll.
       // Keep the chosen topic anchored until the user navigates the viewport.
       if (target.current) place(target.current, "auto");
+      else if (held) keep();
       // Nor does an earlier section filling in push the last one out of view
       // of somebody who went to the end for it.
       else if (
@@ -129,9 +153,6 @@ export function useSettingsNavigation(
         )
       )
         root.scrollTop = end = maximumTop(root);
-      else if (held && !near(topOf(held.section), held.top))
-        root.scrollTop += topOf(held.section) - held.top;
-      if (held) held.top = topOf(held.section);
       updateActive();
     };
     const scroll = () => {
@@ -152,10 +173,12 @@ export function useSettingsNavigation(
         )
           target.current = null;
         if (held) {
-          const { top, bottom } = held.section.getBoundingClientRect();
+          // Where it is once `keep` has made up for what grew since.
+          const { element, top } = held.places.at(-1)!;
           const view = root.getBoundingClientRect();
-          held.top = top;
-          if (bottom <= view.top || top >= view.bottom) held = undefined;
+          const above = top - scrollTop;
+          if (above + element.offsetHeight <= view.top || above >= view.bottom)
+            held = undefined;
         }
         anchor();
       }
@@ -172,11 +195,18 @@ export function useSettingsNavigation(
     root.addEventListener("scrollend", arrived);
     const releaseTarget = (event: Event) => {
       target.current = null;
-      const section =
-        event.type !== "wheel" &&
-        event.target instanceof Element &&
-        event.target.closest<HTMLElement>("[data-settings-topic]");
-      held = section ? { section, top: topOf(section) } : undefined;
+      held = undefined;
+      const used = event.target;
+      if (event.type !== "wheel" && used instanceof Element) {
+        const section = used.closest<HTMLElement>("[data-settings-topic]");
+        const control = used.closest<HTMLElement>("tr, button, input, label");
+        if (section)
+          hold(
+            control && control !== section && section.contains(control)
+              ? [control, section]
+              : [section],
+          );
+      }
       anchor();
     };
     const gestures = ["wheel", "touchstart", "pointerdown", "keydown"];
