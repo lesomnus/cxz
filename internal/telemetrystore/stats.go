@@ -19,6 +19,16 @@ import (
 var statsSQL string
 
 func (c *Client) Stats(ctx context.Context, scope, id string, from, to int64) (*resource.ConversationStatsReply, error) {
+	return c.stats(ctx, scope, id, from, to, false)
+}
+
+// AccountStats answers for the whole installation and for each account in it.
+// An account has only its id here, and none where the usage was of none.
+func (c *Client) AccountStats(ctx context.Context, from, to int64) (*resource.ConversationStatsReply, error) {
+	return c.stats(ctx, "", "", from, to, true)
+}
+
+func (c *Client) stats(ctx context.Context, scope, id string, from, to int64, byAccount bool) (*resource.ConversationStatsReply, error) {
 	filter := fmt.Sprintf("TimeUnix >= now() - INTERVAL %d DAY", c.RetentionDays)
 	params := map[string]string{"from": strconv.FormatInt(from, 10), "to": strconv.FormatInt(to, 10)}
 	if scope != "" {
@@ -32,7 +42,13 @@ func (c *Client) Stats(ctx context.Context, scope, id string, from, to int64) (*
 		filter += " AND ResourceAttributes['cxz." + scope + ".id']={scope:String}"
 		params["scope"] = id
 	}
-	b, err := c.Query(ctx, fmt.Sprintf(statsSQL, filter, filter), params)
+	// A session switched to another account within a day is a row for each, so
+	// that an account has the numbers it has when it is asked for alone.
+	account := "''"
+	if byAccount {
+		account = "resource['cxz.account.id']"
+	}
+	b, err := c.Query(ctx, fmt.Sprintf(statsSQL, filter, filter, account), params)
 	if err != nil {
 		return nil, err
 	}
@@ -43,14 +59,15 @@ func (c *Client) Stats(ctx context.Context, scope, id string, from, to int64) (*
 	complete := false
 	total := resource.ConversationStatsValues_builder{}.Build()
 	result := resource.ConversationStatsReply_builder{FromMs: &from, ToMs: &to, GeneratedMs: &now, Total: total, Complete: &complete}.Build()
-	days := map[string]*resource.ConversationStatsValues{}
+	whole := newTally(total, func(v *resource.ConversationStatsDay) { result.SetDays(append(result.GetDays(), v)) })
+	accounts := map[string]*tally{}
 	seen := map[string]bool{}
 	scanner := bufio.NewScanner(bytes.NewReader(b))
 	scanner.Buffer(make([]byte, 4096), 1<<20)
 	for scanner.Scan() {
 		// Explicit wire names avoid relying on underscore/case matching rules.
 		var row map[string]float64
-		var labels struct{ Date, Session string }
+		var labels struct{ Date, Session, Account string }
 		if err = json.Unmarshal(scanner.Bytes(), &labels); err != nil {
 			return nil, err
 		}
@@ -60,18 +77,23 @@ func (c *Client) Stats(ctx context.Context, scope, id string, from, to int64) (*
 		}
 		delete(fields, "date")
 		delete(fields, "session")
+		delete(fields, "account")
 		raw, _ := json.Marshal(fields)
 		if err = json.Unmarshal(raw, &row); err != nil {
 			return nil, err
 		}
-		if days[labels.Date] == nil {
-			v := resource.ConversationStatsValues_builder{}.Build()
-			days[labels.Date] = v
-			date := labels.Date
-			result.SetDays(append(result.GetDays(), resource.ConversationStatsDay_builder{Date: &date, Values: v}.Build()))
-		}
-		for _, target := range []*resource.ConversationStatsValues{total, days[labels.Date]} {
-			addRow(target, row)
+		whole.add(labels.Date, row)
+		if byAccount {
+			if accounts[labels.Account] == nil {
+				id, err := hex.DecodeString(labels.Account)
+				if err != nil || len(id) != 0 && len(id) != 16 {
+					return nil, fmt.Errorf("invalid telemetry account identity in database")
+				}
+				v := resource.ConversationStatsAccount_builder{Account: resource.Account_builder{Id: id}.Build(), Total: resource.ConversationStatsValues_builder{}.Build()}.Build()
+				result.SetAccounts(append(result.GetAccounts(), v))
+				accounts[labels.Account] = newTally(v.GetTotal(), func(day *resource.ConversationStatsDay) { v.SetDays(append(v.GetDays(), day)) })
+			}
+			accounts[labels.Account].add(labels.Date, row)
 		}
 		if !seen[labels.Session] {
 			id, err := hex.DecodeString(labels.Session)
@@ -84,6 +106,29 @@ func (c *Client) Stats(ctx context.Context, scope, id string, from, to int64) (*
 	}
 	return result, scanner.Err()
 }
+
+// tally adds rows up into a total and its days, which come in order.
+type tally struct {
+	total *resource.ConversationStatsValues
+	days  map[string]*resource.ConversationStatsValues
+	added func(*resource.ConversationStatsDay)
+}
+
+func newTally(total *resource.ConversationStatsValues, added func(*resource.ConversationStatsDay)) *tally {
+	return &tally{total, map[string]*resource.ConversationStatsValues{}, added}
+}
+
+func (t *tally) add(date string, row map[string]float64) {
+	day := t.days[date]
+	if day == nil {
+		day = resource.ConversationStatsValues_builder{}.Build()
+		t.days[date] = day
+		t.added(resource.ConversationStatsDay_builder{Date: &date, Values: day}.Build())
+	}
+	addRow(t.total, row)
+	addRow(day, row)
+}
+
 func integer(n float64) uint64 {
 	if n <= 0 || math.IsNaN(n) || math.IsInf(n, 0) {
 		return 0
