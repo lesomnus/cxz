@@ -95,6 +95,8 @@ Optional account-quota and project-activity transcript reads also pass
 raise alerts for an unavailable session. Their diagnostics are still retained.
 A session start or resume refused with `PROJECT_LOGIN_REQUIRED` is silent too: the
 login dialog is the answer to it, and the record resolves when the session starts.
+So is a configuration refused with `TRUST_REQUIRED`: the page asks whether to trust
+it, and declining leaves no alert.
 Unrelated operations and live/background stream failures notify normally.
 This is contextual, not a blanket exclusion of a service or method.
 

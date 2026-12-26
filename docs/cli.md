@@ -175,7 +175,7 @@ logged in once for the installation, so its sessions can be made from a script.
 `session ls` puts the most recently active first: the last time
 something was said or done in a session: a message, an answer, a tool, a question
 or the end of a turn. Asking the provider for usage does not count, nor does
-restarting. A project whose runtime is older than this shows when the session's
+restarting, nor being moved here from another installation. A project whose runtime is older than this shows when the session's
 record last changed. **ATTENTION** says what the agent waits for a
 person to do, `approval` or `question`; a request the session's permission mode
 answers by itself is not shown.
@@ -514,8 +514,8 @@ also looks in the [other connections](#one-conversation).
 
 The other commands that work on an installation, such as `project up` and `erase`,
 `docker sync`, `account login`, `github sync`, `install`, `uninstall`, `purge`,
-`manager logs`, `config files`, `edit share`, `edit docker-compose`, `web` and
-`expose`, are about this machine's. `use` and `self-update` are about the cxz you run, on Windows too. They refuse an endpoint that is another
+`manager serve` and `logs`, `diag`, `config files`, `edit share`,
+`edit docker-compose`, `web` and `expose`, are about this machine's. `use` and `self-update` are about the cxz you run, on Windows too. They refuse an endpoint that is another
 machine, also one from `CXZ_ENDPOINT`, rather than work here instead. `local://`
 names this machine: with `CXZ_ENDPOINT` set, update this client with
 `cxz --endpoint local:// self-update`.
@@ -611,7 +611,8 @@ notice.
 ```sh
 cxz web up                          # create or reconfigure the background gateway
 cxz web down                        # remove the container; configuration and token stay
-cxz web status [--format table|json]    # also how it stands with its hub
+cxz web status [--format table|json]    # also what is saved and not applied, and the hub
+cxz web audit [--tail 50] [--format table|json]    # who changed this host from a browser
 cxz web serve                       # foreground, for developing cxz itself
 cxz web join [--token T | --token-file F] [--hub-ca-file F] [--print] HUB_ORIGIN
 ```
@@ -632,7 +633,7 @@ to stdout and changes nothing on this machine. It honours `HTTPS_PROXY` and
 `https://` proxy. See
 [attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).
 
-All of them accept `--config`, and `up` and `serve` also accept `--listen`,
+`up`, `serve`, `status` and `join` accept `--config`, and `up` and `serve` also accept `--listen`,
 `--origin`, `--tls-cert`, `--tls-key` and `--access-token-file`, overriding
 `STATE/web.json`. `status` reads the file alone, since an override would
 describe something other than what is running. See [web.md](web.md) for

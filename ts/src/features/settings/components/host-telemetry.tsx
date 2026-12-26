@@ -35,7 +35,8 @@ type UsageCollection = Limits & {
   error?: string;
 };
 
-const days = (count: number) => t("{count} days", { count });
+const days = (count: number) =>
+  count === 1 ? t("1 day") : t("{count} days", { count });
 const size = (count: number) => t("{size} MiB", { size: count });
 
 /** How usage is collected, as it is set and as it is in force. */

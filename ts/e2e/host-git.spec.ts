@@ -50,7 +50,9 @@ test("the Git configuration is copied, with what came of each project", async ({
   );
   failed = {};
   await copy.click();
-  await expect(section).toContainText("1 more get it when they start");
+  await expect(section).toContainText(
+    "Copied to 2 running projects. 1 more gets it when it starts.",
+  );
   await expect(projects).not.toContainText("it is full");
   // gh's login is shown and has no control.
   await expect(section).toContainText("me · ssh");
@@ -74,6 +76,10 @@ test("a configuration with credentials, or a closed gateway, leaves the copy to 
   current = state;
   await open(page, baseURL!, false);
   await expect(section).toContainText("from 2 files");
+  await page.unroute("**/host/");
+  current = { ...state, git: { files: 1 } };
+  await open(page, baseURL!, false);
+  await expect(section).toContainText("from 1 file.");
   await expect(copy).toHaveCount(0);
   await expect(
     section.locator("code", { hasText: "cxz gitconfig" }),

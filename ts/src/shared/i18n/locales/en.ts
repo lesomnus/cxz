@@ -1247,6 +1247,7 @@ export const messages = {
     "Which projects use the default template, and whose container was made with files that have changed since. Recreate those from the project's page: it ends what runs in them.",
   "settings.jsonc has telemetry.enabled off. It no longer has an effect.":
     "settings.jsonc has telemetry.enabled off. It no longer has an effect.",
+  "1 day": "1 day",
   "{count} days": "{count} days",
   "{name} is edited on the host: {reason}":
     "{name} is edited on the host: {reason}",
@@ -1322,6 +1323,8 @@ export const messages = {
   "Git configuration": "Git configuration",
   "The host's global configuration, from {count} files with those it includes.":
     "The host's global configuration, from {count} files with those it includes.",
+  "The host's global configuration, from 1 file.":
+    "The host's global configuration, from 1 file.",
   "The host has no global Git configuration.":
     "The host has no global Git configuration.",
   "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.":
@@ -1329,10 +1332,12 @@ export const messages = {
   "Gets it when it starts next": "Gets it when it starts next",
   "Running: gets it with the next copy": "Running: gets it with the next copy",
   "No projects.": "No projects.",
-  "Copied to {synced} running projects. {failed} failed, as shown.":
-    "Copied to {synced} running projects. {failed} failed, as shown.",
-  "Copied to {synced} running projects. {later} more get it when they start.":
-    "Copied to {synced} running projects. {later} more get it when they start.",
+  "Copied to 1 running project.": "Copied to 1 running project.",
+  "Copied to {count} running projects.": "Copied to {count} running projects.",
+  "{count} failed, as shown.": "{count} failed, as shown.",
+  "1 more gets it when it starts.": "1 more gets it when it starts.",
+  "{count} more get it when they start.":
+    "{count} more get it when they start.",
   "Copy Git configuration": "Copy Git configuration",
   "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.":
     "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.",
@@ -1374,8 +1379,16 @@ export const messages = {
   "Resume automatic updates": "Resume automatic updates",
   "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.":
     "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.",
-  "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
-    "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
+  "Every change is recorded on the host. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
+    "Every change is recorded on the host. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
+  "Record of changes": "Record of changes",
+  "Failed ({status})": "Failed ({status})",
+  "Refused ({status})": "Refused ({status})",
+  "No change was asked for yet.": "No change was asked for yet.",
+  "Shows more of them. They stay when the gateway is replaced.":
+    "Shows more of them. They stay when the gateway is replaced.",
+  "Saved in web.json and not applied yet: {names}. Run `cxz web up` on the host to apply it.":
+    "Saved in web.json and not applied yet: {names}. Run `cxz web up` on the host to apply it.",
   "Check again": "Check again",
   "Files for agents": "Files for agents",
   "Edits or creates a file in the shared directory.":

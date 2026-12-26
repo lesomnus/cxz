@@ -86,6 +86,10 @@ is named as such, with what to run. A containerized gateway reaches the host
 through `cxz web config-editor`, as for the [installation files](#installation-files):
 it has to be running there, and serves both.
 
+**Record of changes** lists the last 50 changes that were asked for, refused ones
+too, with who asked and from which address. It can only be read;
+[`cxz web audit`](web.md#changing-the-host-from-a-browser) shows more on the host.
+
 #### Files for agents
 
 The files of the installation's shared directory (`${CXZ_SHARE_DIR}`), and the
@@ -101,7 +105,8 @@ things as `cxz edit share` and `cxz config files` on the host.
 - What agents could not be given is not saved: over 512 files or 2 MiB in all,
   two mappings to one destination, a link or a special file.
 - A change is saved on the host and published to the Manager. If publishing
-  fails, the page says so and **Publish again** retries it. An agent gets the
+  fails, the page says so and **Publish again** retries it. A directory goes with
+  the last file deleted from it, unless a mapping copies it. An agent gets the
   files when it starts next. Files it already has stay, also after a mapping or
   a file is removed.
 - A file or a list of mappings that changed on the host meanwhile is not
@@ -119,7 +124,8 @@ token and the private key are never shown.
   an address that the certificate is not for. An installation configured by
   flags or by another file has nothing to edit here.
 - Saving applies nothing. `cxz web up` on the host does, and the page shows both
-  the saved and the served address until then. Afterwards the old address stops
+  the saved and the served address until then, and names other settings of
+  `web.json` that are saved and not applied. Afterwards the old address stops
   working: open the new one and sign in again. Agents keep running.
 - Replacing the sign-in token, the certificate or its key stays on the host, with
   the commands shown.
@@ -182,11 +188,16 @@ apart from the state of the engine that runs: `docker.mode`, `docker.image` and 
   running engine unless that was agreed to. Agents keep running.
 - Of the override, `volumes`, `devices`, `cap_add`, `security_opt`, `sysctls` and
   `command` are changed on the host only, since they give the engine more of the
-  host. So is an override that is a file outside the state directory. The engine
+  host. So is a variable of the host's environment, which `environment: [HOME]`,
+  `HOME:` without a value or `$HOME` would hand to the engine; give the value
+  itself. So is an override that is a file outside the state directory. The engine
   is privileged, so an image is trusted with the host as well.
 - What the override says is read, like a shared file, only with changes allowed,
   since its `environment` may hold a credential.
-- Clearing the override stops using its file and does not delete it.
+- Clearing the override stops using its file, `docker-engine.yaml`, and does not
+  delete it. An override can be set here again as long as the file is what was
+  last written here. If somebody changed it on the host, it is theirs: select or
+  remove it there.
 
 #### Automatic updates
 
