@@ -4,11 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/lesomnus/cxz/internal/logview"
-	"io"
 	"os/exec"
 	"sync"
-	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
@@ -21,9 +18,8 @@ import (
 // Requests are serialized per helper; cancelled lookups are drained so that
 // their remaining frames cannot become the next request's response.
 type WispPool struct {
-	mu          sync.Mutex
-	clients     map[string]*wispClient
-	diagnostics map[string]*logview.Buffer
+	mu      sync.Mutex
+	clients map[string]*wispClient
 }
 type wispClient struct {
 	secrets      bool
@@ -74,19 +70,7 @@ func (p *WispPool) client(lifetime, ctx context.Context, project *api.Project) (
 				delete(p.clients, k)
 			}
 		}
-		if p.diagnostics == nil {
-			p.diagnostics = map[string]*logview.Buffer{}
-		}
-		log := p.diagnostics[project.Id]
-		if log == nil {
-			log = &logview.Buffer{}
-			p.diagnostics[project.Id] = log
-		}
-		fmt.Fprintf(log, "%s starting workspace helper\n", time.Now().Format(time.RFC3339))
-		c, err = openWisp(lifetime, ctx, project, log)
-		if err != nil {
-			fmt.Fprintf(log, "wisp start failed: %v\n", err)
-		}
+		c, err = openWisp(lifetime, ctx, project)
 		if err == nil {
 			p.clients[key] = c
 		}
@@ -154,7 +138,7 @@ func (p *WispPool) Paths(lifetime, ctx context.Context, project *api.Project, di
 	}
 }
 
-func openWisp(lifetime, ctx context.Context, p *api.Project, stderr ...io.Writer) (*wispClient, error) {
+func openWisp(lifetime, ctx context.Context, p *api.Project) (*wispClient, error) {
 	if err := transport.LocalOnly(ctx, "workspace helper (path completion / secrets)"); err != nil {
 		return nil, err
 	}
@@ -167,9 +151,6 @@ func openWisp(lifetime, ctx context.Context, p *api.Project, stderr ...io.Writer
 	}
 	procCtx, stop := context.WithCancel(lifetime)
 	cmd := exec.CommandContext(procCtx, "docker", "exec", "-i", "--user", p.RemoteUser, c.ID, "/cxz/tools/cxz", "wisp")
-	if len(stderr) > 0 {
-		cmd.Stderr = stderr[0]
-	}
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		stop()
@@ -188,10 +169,7 @@ func openWisp(lifetime, ctx context.Context, p *api.Project, stderr ...io.Writer
 	}
 	client := &wispClient{gate: make(chan struct{}, 1), enc: json.NewEncoder(in), dec: json.NewDecoder(out), stop: stop, done: make(chan struct{})}
 	go func() {
-		err := cmd.Wait()
-		if len(stderr) > 0 {
-			fmt.Fprintf(stderr[0], "%s workspace helper exited: %v\n", time.Now().Format(time.RFC3339), err)
-		}
+		_ = cmd.Wait()
 		in.Close()
 		close(client.done)
 	}()
@@ -217,15 +195,4 @@ func openWisp(lifetime, ctx context.Context, p *api.Project, stderr ...io.Writer
 		}
 		return client, nil
 	}
-}
-
-// Logs observes helpers started by this TUI; stdio protocol bodies are never logged.
-func (p *WispPool) Logs(project string) string {
-	p.mu.Lock()
-	log := p.diagnostics[project]
-	p.mu.Unlock()
-	if log == nil {
-		return "No Wisp diagnostics collected by this TUI for this project. Earlier/other TUI connections have no shared Wisp log."
-	}
-	return log.String()
 }
