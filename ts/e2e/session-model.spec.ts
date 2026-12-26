@@ -115,6 +115,156 @@ test("a new session starts from the chosen model, remembered per agent in this b
   ]);
 });
 
+test("a new session starts from the installation's default, set in Settings", async ({
+  page,
+}) => {
+  const f = await creation(page);
+  await page.goto("/setting/installation");
+  const section = page
+    .locator('[data-settings-topic="installation"]')
+    .getByRole("region", { name: "New sessions", exact: true });
+  const codex = section.locator('[data-model-default="codex"]');
+  const saved = codex.getByRole("combobox", {
+    name: "Default model for Codex",
+    exact: true,
+  });
+  await expect(codex.getByRole("status")).toHaveText(
+    /^Reported for Work account at \d\d:\d\d\.$/,
+  );
+  await expect(saved).toHaveText("Provider default");
+  await expect(
+    section.locator('[data-model-default="claude"]').getByRole("status"),
+  ).toContainText("needs a login under Settings");
+
+  // The list is the provider's when asked again.
+  await page.route("**/cxz.AccountService/Models", (route) =>
+    route.fulfill({
+      json: {
+        models: [{ id: "gpt-mini" }, { id: "gpt-new", name: "GPT New" }],
+      },
+    }),
+  );
+  await codex
+    .getByRole("button", { name: "Refresh the Codex model list" })
+    .click();
+  await saved.click();
+  await page.getByRole("option", { name: "GPT New" }).click();
+  await expect(saved).toHaveText("GPT New");
+  expect(await savedSettings(page)).not.toHaveProperty([
+    "session.defaultModel.codex",
+  ]);
+
+  await page.goto("/session");
+  let dialog = await f.open();
+  await pick(page, "Account", /Work account/);
+  const model = dialog.getByRole("combobox", { name: "Model", exact: true });
+  const confirm = dialog.getByRole("button", { name: "Confirm", exact: true });
+  await expect(model).toHaveText("GPT New");
+  await expect(dialog).toContainText("The default of this installation");
+  await confirm.click();
+  await expect.poll(() => f.added.length).toBe(1);
+  expect(f.added[0].model).toBe("gpt-new");
+
+  // A browser may prefer the provider's own over it.
+  await expect(confirm).toBeEnabled();
+  await pick(page, "Model", /Provider default/);
+  await dialog
+    .getByRole("checkbox", { name: "Default for this agent in this browser" })
+    .check();
+  await confirm.click();
+  await expect.poll(() => f.added.length).toBe(2);
+  expect(f.added[1].model ?? "").toBe("");
+  await page.goto("/setting/installation");
+  await expect(codex).toContainText(
+    "This browser starts with Provider default instead.",
+  );
+  await codex.getByRole("button", { name: "Use the installation's" }).click();
+  await expect(codex).not.toContainText("This browser starts with");
+  await page.goto("/session");
+  dialog = await f.open();
+  await pick(page, "Account", /Work account/);
+  await expect(model).toHaveText("GPT New");
+
+  // The fixture's installation outlives this test.
+  await page.goto("/setting/installation");
+  await saved.click();
+  await page.getByRole("option", { name: "Provider default" }).click();
+  await expect(saved).toHaveText("Provider default");
+});
+
+test("a save that failed shows what the installation has", async ({ page }) => {
+  await creation(page);
+  let kept: { agent: string; model: string }[] = [];
+  await page.route("**/cxz.InstallationService/ModelDefaults", (route) =>
+    route.fulfill({ json: { items: kept } }),
+  );
+  await page.route("**/cxz.InstallationService/SaveModelDefault", (route) => {
+    kept = [{ agent: "codex", model: "gpt-mini" }];
+    return route.fulfill({
+      status: 504,
+      json: { code: "deadline_exceeded", message: "no answer in time" },
+    });
+  });
+  await page.goto("/setting/installation");
+  const codex = page.locator('[data-model-default="codex"]');
+  const saved = codex.getByRole("combobox", {
+    name: "Default model for Codex",
+    exact: true,
+  });
+  await expect(saved).toHaveText("Provider default");
+  await saved.click();
+  await page.getByRole("option", { name: "GPT Mini" }).click();
+  await expect(codex.getByRole("alert")).toContainText("no answer in time");
+  await expect(saved).toHaveText("GPT Mini");
+});
+
+test("a session is not created before the installation's default is known", async ({
+  page,
+}) => {
+  const f = await creation(page);
+  let answer!: () => void;
+  const asked = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(
+    "**/cxz.InstallationService/ModelDefaults",
+    async (route) => {
+      await asked;
+      await route.fulfill({
+        json: { items: [{ agent: "codex", model: "gpt-mini" }] },
+      });
+    },
+  );
+  const dialog = await f.open();
+  await pick(page, "Account", /Work account/);
+  const confirm = dialog.getByRole("button", { name: "Confirm", exact: true });
+  await expect(confirm).toBeDisabled();
+  answer();
+  await expect(
+    dialog.getByRole("combobox", { name: "Model", exact: true }),
+  ).toHaveText("GPT Mini");
+  await expect(confirm).toBeEnabled();
+});
+
+test("an installation without default models still creates sessions", async ({
+  page,
+}) => {
+  const f = await creation(page);
+  await page.route("**/cxz.InstallationService/ModelDefaults", (route) =>
+    route.fulfill({
+      status: 501,
+      json: { code: "unimplemented", message: "unknown method" },
+    }),
+  );
+  const dialog = await f.open();
+  await pick(page, "Account", /Work account/);
+  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect.poll(() => f.added.length).toBe(1);
+  expect(f.added[0].model ?? "").toBe("");
+  await page.goto("/setting/installation");
+  await expect(
+    page.getByRole("region", { name: "New sessions", exact: true }),
+  ).toContainText("does not keep default models");
+});
+
 test("the model menu says how old its choices are and asks the agent again", async ({
   page,
 }) => {

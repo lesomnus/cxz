@@ -34,6 +34,8 @@ import {
   listAccounts,
 } from "#src/features/accounts/account-data.ts";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
+import { ask } from "#src/features/settings/installation.ts";
 import {
   ACCOUNT_INFO_TTL,
   ACCOUNT_LIST_KEY,
@@ -47,10 +49,13 @@ import { UsagePanel, type UsagePanelRead } from "./usage-panel";
 import { usageActivityRange } from "./usage-activity-data";
 import {
   mergeAccountUsage,
+  mergeInstallations,
   sumUsage,
+  undistinguished,
   usageInstallations,
   type AccountUsage,
   type AccountUsageRow,
+  type InstallationAnswer,
 } from "./usage-aggregate";
 import {
   usageProblemMessage,
@@ -61,10 +66,27 @@ import {
 import styles from "./all-connections-usage.module.css";
 
 const TIMEOUT_MS = 20_000;
+// No total is shown for a connection until it is known whether it is another's.
+const IDENTITY_TIMEOUT_MS = 10_000;
 // An account list and then the usage of each account.
 const ACCOUNTS_TIMEOUT_MS = 35_000;
 const PERIOD_MS = 30n * 86_400_000n;
 const cachePrefix = "usage/all/";
+
+/** Empty from an installation that has no id: it is older than there were any. */
+async function readInstallation(c: Connection, signal: AbortSignal) {
+  const answer = await ask(
+    c.installation.version(
+      {},
+      {
+        signal,
+        timeoutMs: IDENTITY_TIMEOUT_MS,
+        ...errorNotificationOptions(false),
+      },
+    ),
+  );
+  return answer.kind === "ready" ? answer.value.installationId : "";
+}
 
 async function readUsage(
   c: Connection,
@@ -136,16 +158,17 @@ function useUsageReads<T>(
 }
 
 function useCombined(
+  installations: readonly { id: string }[],
   reads: ReadonlyMap<string, UsageRead<ConversationStatsReply>>,
 ): UsagePanelRead {
   return useMemo(() => {
-    const rows = [...reads.values()];
+    const rows = installations.flatMap(({ id }) => reads.get(id) ?? []);
     return {
       data: sumUsage(rows.flatMap(({ data }) => (data ? [data] : []))),
       loading: rows.some(({ loading }) => loading),
       fromCache: false,
     };
-  }, [reads]);
+  }, [installations, reads]);
 }
 
 /**
@@ -180,7 +203,20 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
   }));
   const [weeks, setWeeks] = useState<number>();
   const recentRange = { fromMs: round.toMs - PERIOD_MS, toMs: round.toMs };
-  const recent = useUsageReads(
+  const identities = useUsageReads(
+    sources,
+    String(round.version),
+    IDENTITY_TIMEOUT_MS,
+    (c, signal) =>
+      c.reads.read(
+        // Not a report: Refresh asks for the numbers again, not for whose.
+        "installation-id",
+        ACCOUNT_INFO_TTL,
+        (signal) => readInstallation(c, signal),
+        signal,
+      ),
+  );
+  const asked = useUsageReads(
     sources,
     String(round.version),
     TIMEOUT_MS,
@@ -192,10 +228,38 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
         signal,
       ),
   );
+  // An answer counts once it is known whose it is.
+  const recent = useMemo(
+    () =>
+      new Map(
+        [...asked].map(([id, read]) => {
+          const identity = identities.get(id);
+          const known =
+            identity?.data !== undefined || identity?.problem !== undefined;
+          return [id, read.data && !known ? { loading: true } : read];
+        }),
+      ),
+    [asked, identities],
+  );
+  const installations = useMemo(
+    () =>
+      mergeInstallations(sources, (id): InstallationAnswer => {
+        const read = recent.get(id);
+        return {
+          installation: identities.get(id)?.data,
+          state: read?.data
+            ? "answered"
+            : read && read.problem !== undefined
+              ? "failed"
+              : "waiting",
+        };
+      }),
+    [sources, recent, identities],
+  );
   // What did not answer the first question is not asked the others.
   const answered = useMemo(
-    () => sources.filter(({ id }) => recent.get(id)?.data),
-    [sources, recent],
+    () => installations.filter(({ id }) => recent.get(id)?.data),
+    [installations, recent],
   );
   const history = useUsageReads(
     answered,
@@ -217,10 +281,11 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
     ACCOUNTS_TIMEOUT_MS,
     (c, signal) => readAccounts(c, recentRange, signal),
   );
-  const recentTotal = useCombined(recent);
-  const days = useCombined(history);
-  const rows = sources.map((source) => ({
+  const recentTotal = useCombined(installations, recent);
+  const days = useCombined(answered, history);
+  const rows = installations.map((source) => ({
     ...source,
+    installation: identities.get(source.id)?.data,
     name: source.aliases.join(", "),
     recent: recent.get(source.id) ?? { loading: true },
     history: history.get(source.id),
@@ -230,16 +295,17 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
   const waiting = rows.filter(
     ({ recent }) => !recent.data && recent.problem === undefined,
   );
+  const ambiguous = undistinguished(rows.filter(({ recent }) => recent.data));
   const undated = rows.filter(({ history }) => history?.problem !== undefined);
   const accountRows = useMemo(
     () =>
       mergeAccountUsage(
-        sources.map(({ id, aliases }) => ({
+        installations.map(({ id, aliases }) => ({
           connection: aliases.join(", "),
           accounts: accounts.get(id)?.data ?? [],
         })),
       ),
-    [sources, accounts],
+    [installations, accounts],
   );
 
   function refresh() {
@@ -280,6 +346,14 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
           )}
           {waiting.length > 0 && (
             <p>{t("Still waiting for: {names}.", { names: names(waiting) })}</p>
+          )}
+          {ambiguous.length > 0 && (
+            <p>
+              {t(
+                "Without an installation ID: {names}. If two connections lead to one of these, it is counted twice. A newer cxz reports the ID.",
+                { names: names(ambiguous) },
+              )}
+            </p>
           )}
           {undated.map(({ id, name, history }) => (
             <p key={id}>

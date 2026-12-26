@@ -22,6 +22,7 @@ import { HostEngine } from "./host-engine";
 import { HostTelemetry } from "./host-telemetry";
 import { HostUpdates } from "./host-updates";
 import { ProjectStandings } from "./project-standings";
+import { ModelDefaults } from "./model-defaults";
 import styles from "./installation-settings.module.css";
 
 // As long as `cxz docker up` waits; a first start pulls the engine's image.
@@ -133,6 +134,7 @@ export function InstallationSettings({ c }: { c: Connection }) {
             {build?.error && <ErrorNotice error={build.error} local />}
             {build && (kubernetes ? <KubernetesUpdate /> : <VersionCommands />)}
           </Section>
+          <ModelDefaults c={c} ready={seen && !version.loading} />
           <Engine
             c={c}
             ready={seen && !version.loading}

@@ -33,6 +33,12 @@ func TestEngineOperationsNeedAManager(t *testing.T) {
 	}
 	// The channel and the pin are the installation's files, which only a
 	// manager has, even though the build itself is the same one.
+	if _, err := s.GetModelDefaults(t.Context(), &api.Empty{}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal(err)
+	}
+	if _, err := s.SetModelDefault(t.Context(), &api.ModelDefault{Agent: "claude", Model: "opus"}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal(err)
+	}
 	if _, err := s.GetInstallationVersion(t.Context(), &api.Empty{}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}

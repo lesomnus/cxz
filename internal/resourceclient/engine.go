@@ -52,6 +52,7 @@ func (c *Client) GetInstallationVersion(ctx context.Context, _ *api.Empty, opts 
 	}
 	return &api.InstallationVersion{
 		ProjectBackend: v.GetProjectBackend(),
+		InstallationId: v.GetInstallationId(),
 		Version:        v.GetVersion(), Revision: v.GetRevision(), Channel: v.GetChannel(),
 		Pin: v.GetPin(), Error: v.GetError(),
 	}, nil

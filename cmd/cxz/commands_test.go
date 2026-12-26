@@ -222,6 +222,11 @@ func (s installationStub) SaveDevcontainer(_ context.Context, r *resource.SaveDe
 	}
 	return &resource.InstallationReceipt{}, nil
 }
+func (installationStub) ModelDefaults(context.Context, *resource.ModelDefaultsRequest) (*resource.InstallationModelDefaults, error) {
+	return resource.InstallationModelDefaults_builder{Items: []*resource.ModelDefault{
+		resource.ModelDefault_builder{Agent: ptr("codex"), Model: ptr("installation-model")}.Build(),
+	}}.Build(), nil
+}
 func (s projectStub) List(context.Context, *resource.ProjectListRequest) (*resource.ProjectListResponse, error) {
 	if s.unregistered != nil && s.unregistered.Load() {
 		return &resource.ProjectListResponse{}, nil
@@ -432,6 +437,10 @@ func TestCommandsReachAPI(t *testing.T) {
 	}
 	if !strings.Contains(got.Stderr, "preparing workspace") {
 		t.Fatal("progress must use stderr")
+	}
+	run("session", "new", "--account", "work-codex", "project-name")
+	if req := (<-stub.requests).(*api.ProjectRequest); req.Model != "installation-model" {
+		t.Fatal("the installation's default model was not used:", req)
 	}
 	run("session", "send", "session", "text --help with spaces")
 	input := (<-stub.requests).(*api.Input)

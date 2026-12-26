@@ -156,6 +156,11 @@ func (s *Server) ingestStored(ctx context.Context, m core.Session, cursor uint64
 	last := cursor
 	db, release := s.conversationFor(ctx, m)
 	defer release()
+	if s.manager != nil && db == s.db {
+		// The manager keeps no events of its own, so this session has none to
+		// index: it never ran, or its conversation is in its project's pod.
+		return 0, cursor, nil
+	}
 	for {
 		rows, err := db.QueryContext(ctx, "SELECT seq, data FROM events WHERE session_id=? AND seq>? ORDER BY seq LIMIT ?", m.ID, last, ingestBatch)
 		if err != nil {

@@ -54,6 +54,10 @@ message SessionStatus {
   // not started. A login made since is in its project's runtime, so erasing the
   // session has to ask there, which it need not for one never started at all.
   bool login_asked = 8;
+  // When something was last said or done here, or when it was created, in
+  // milliseconds. date_updated also moves for what cxz records on its own. Zero
+  // from a runtime that does not say.
+  int64 active_at = 9;
 }
 
 message SessionEvent {

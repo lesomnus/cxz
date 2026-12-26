@@ -161,6 +161,8 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	if _, err = stack.Session().Start(ctx, resource.SessionControl_builder{Ref: ref, ClientId: ptr("start")}.Build()); err == nil {
 		t.Fatal("expected a login challenge")
 	}
+	// By now the runtime lists it, which says nothing of a login.
+	f.s = &api.Session{Id: left.GetRuntimeId(), CreateId: "left-at-login", Title: left.GetName(), ProjectId: "project", Agent: "codex", Account: "work", AuthBackend: accounts.BrokeredAccessToken, AuthBinding: b.GetBindingId(), State: "created"}
 	if _, err = stack.Session().Erase(ctx, ref); err != nil || f.erases != 1 {
 		t.Fatal("the profile of a session left at login stayed", f.erases, err)
 	}

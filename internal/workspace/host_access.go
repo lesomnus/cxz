@@ -462,6 +462,32 @@ func (r *reach) buildContext(at, value string, whole any) {
 	r.hostPath(at, doesBuild, value, whole)
 }
 
+// buildKeys judges the SSH keys a build may use: `default`, for the agent there
+// is, or `ID=PATH,…`.
+func (r *reach) buildKeys(at, value string) {
+	if _, paths, ok := strings.Cut(value, "="); ok {
+		for _, v := range strings.Split(paths, ",") {
+			r.hostPath(at, doesRead, v, value)
+		}
+	}
+}
+
+func (r *reach) from(base, name string) string {
+	if filepath.IsAbs(name) {
+		return name
+	}
+	return base + "/" + name
+}
+
+// ignoreFiles judges what is read beside a build without being named.
+func (r *reach) ignoreFiles(at, context, dockerfile string) {
+	for _, name := range []string{context + "/.dockerignore", dockerfile + ".dockerignore"} {
+		if _, err := os.Lstat(name); err == nil {
+			r.hostPath(at, doesRead, name, name)
+		}
+	}
+}
+
 // flags reads arguments as Docker's command line does, so that the value of one
 // flag is not taken for another one.
 func (r *reach) flags(at string, v any, table map[string]flagKind) {
@@ -619,9 +645,13 @@ func (r *reach) devcontainer(raw map[string]any, base string) {
 	}
 	relative("/dockerFile", cfg["dockerFile"])
 	relative("/context", cfg["context"])
+	if name := text(cfg["dockerFile"]); name != "" {
+		r.ignoreFiles("/dockerFile", r.from(base, text(cfg["context"])), r.from(base, name))
+	}
 	if build, ok := cfg["build"].(map[string]any); ok {
 		relative("/build/dockerfile", build["dockerfile"])
 		relative("/build/context", build["context"])
+		r.ignoreFiles("/build", r.from(base, text(build["context"])), r.from(base, text(build["dockerfile"])))
 		r.flags("/build/options", build["options"], buildFlags)
 		each("/build/cacheFrom", build["cacheFrom"], func(at string, v any) { r.buildCache(at, doesRead, text(v)) })
 	}
@@ -668,7 +698,15 @@ func (r *reach) features(at string, v any, base string, seen map[string]bool) {
 			continue
 		}
 		seen[dir] = true
-		b, err := os.ReadFile(filepath.Join(dir, "devcontainer-feature.json"))
+		// The CLI copies the directory to where the image is built. Links in it
+		// stay links, and so lead nowhere there.
+		file := filepath.Join(dir, "devcontainer-feature.json")
+		read := func(name string) ([]byte, error) { return readProjectFile(r.workspace, name) }
+		if where, out := r.outside(file); out {
+			r.add(here, doesRead+": "+quote(where), []any{name, where})
+			read = os.ReadFile
+		}
+		b, err := read(file)
 		if err == nil {
 			b, err = hujson.Standardize(b)
 		}

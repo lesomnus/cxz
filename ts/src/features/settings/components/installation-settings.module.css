@@ -25,6 +25,24 @@
   flex-wrap: wrap;
   gap: var(--ui-space);
 }
+.agent {
+  display: grid;
+  gap: var(--ui-space);
+  min-width: 0;
+}
+.catalog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space);
+  padding-inline: var(--ui-control-inline-inset);
+}
+.catalog small {
+  flex: 1 1 200px;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}
 .commands {
   display: grid;
   gap: calc(2 * var(--ui-space));

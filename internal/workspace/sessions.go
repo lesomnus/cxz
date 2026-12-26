@@ -164,10 +164,11 @@ func (m *Manager) sweepProject(ctx context.Context, p *Project) sweepAnswer {
 	return sweepAnswer{project: p}
 }
 
-// interrupt reports what a gone runtime's sessions are: not running.
+// interrupt reports what a gone runtime's sessions are: not running. One that
+// never ran had nothing to interrupt.
 func interrupt(p *Project) {
 	for _, s := range p.Sessions {
-		if s.State != "stopped" && s.State != "failed" {
+		if s.State != "stopped" && s.State != "failed" && s.State != "created" {
 			s.State = "interrupted"
 		}
 		s.Pending = nil

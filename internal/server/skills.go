@@ -4,15 +4,18 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/supervisor"
+	"github.com/lesomnus/cxz/internal/workspace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 // The library and who sees what are the installation's, so they are answered
-// by the manager. A project runtime answers only SyncSkills: it is the side
-// being told, and what it is told is already resolved for it.
+// by the manager. A project runtime answers SyncSkills, being the side that is
+// told, already resolved, and InspectRepository, having the workspace.
 
 func (s *Server) requireManagerSkills() error {
 	if s.manager == nil {
@@ -112,4 +115,48 @@ func (s *Server) RenderDevcontainer(ctx context.Context, r *api.RenderDevcontain
 		return nil, status.Error(codes.FailedPrecondition, "the devcontainer a project runs under is read by an installed host manager")
 	}
 	return s.manager.RenderDevcontainer(ctx, r)
+}
+
+func (s *Server) GetRepositoryInstructions(ctx context.Context, r *api.Empty) (*api.RepositoryInstructions, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.GetRepositoryInstructions(ctx, r)
+}
+
+func (s *Server) SetRepositoryInstructions(ctx context.Context, r *api.RepositoryInstructionsInput) (*api.RepositoryInstructions, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.SetRepositoryInstructions(ctx, r)
+}
+
+// InspectRepository reads the workspace where the sessions run, the way the
+// next agent start will.
+func (s *Server) InspectRepository(ctx context.Context, r *api.SkillsInput) (*api.RepositoryContents, error) {
+	if s.manager != nil {
+		return s.manager.InspectRepository(ctx, r)
+	}
+	var session core.Session
+	if r.Session != "" {
+		var err error
+		if session, err = s.manifest(ctx, r.Session); err != nil {
+			return nil, err
+		}
+	} else {
+		runtime, err := workspace.LoadRuntime(s.root)
+		if err != nil {
+			return nil, err
+		}
+		session.Kind, session.Workspace = "claude", runtime.Workspace
+	}
+	state, content, err := supervisor.Repository(s.root, session)
+	if err != nil {
+		return nil, err
+	}
+	out := &api.RepositoryContents{State: state}
+	for _, v := range content.Items {
+		out.Items = append(out.Items, &api.RepositoryItem{Kind: v.Kind, Name: v.Name, Description: v.Description, Path: v.Path, ShadowedBy: v.ShadowedBy, Note: v.Note, Delivered: v.Delivered})
+	}
+	return out, nil
 }

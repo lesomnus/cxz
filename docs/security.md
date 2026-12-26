@@ -79,7 +79,7 @@ or the capability, and never a command or an environment value:
 
 | Asked for | Where |
 |---|---|
-| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build`, `include`, `extends`, and a `.env` that leads there |
+| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build` with its Dockerfile, ignore file and SSH keys, `include`, `extends`, and a `.env` or a local feature that leads there |
 | a volume of the cxz installation, or another container's | the same, `--volumes-from`, `volumes_from` |
 | privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
 | a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
@@ -119,7 +119,10 @@ What it does **not** see:
 - **What changes in the last moment.** Just before the container is made or
   started, cxz reads everything again and stops if it is not what was decided on.
   The Dev Container CLI and Compose then read the Compose files, Dockerfiles and
-  scripts themselves, by name, and a build takes minutes.
+  scripts themselves, by name, and a build takes minutes. The CLI also writes the
+  configuration's lock file, as the manager and through a link: one that already
+  leads out of the workspace is refused, but a process in the container that puts
+  the link there in that moment is not caught.
 - **Named volumes that are not cxz's**, networks, published ports, and what
   `${localEnv:…}` or a Compose variable puts into the container from the manager's
   environment.
@@ -132,11 +135,32 @@ starts nothing, and does not wait for a start that someone else said yes to.
 The manager reads the files a project names, and it can read more than whoever
 wrote the names. A project's configuration therefore has to be in its workspace,
 wherever its path and symbolic links lead: adding or starting a project with
-another is refused. `cxz devcontainer render` and the web give out only files of
+another is refused, also when the file is at a default path and nobody named it,
+and when the link leads to nothing the manager can see. The same goes for
+`devcontainer-lock.json` beside it, which the Dev Container CLI writes. 
+`cxz devcontainer render` and the web give out only files of
 the workspace and what cxz made itself, and say what they leave out. The merged
 Compose result is left out if any of its `include`, `extends`, `env_file`,
 `label_file` or `.env` leads elsewhere, or is named by a variable or a remote
 address. Such a project can still be started, once it is trusted.
+
+### What a repository may tell Claude
+
+Claude sessions are given the repository's `CLAUDE.md`, skills, commands and agents,
+[unless that is off](skills.md#switching-it-off). Whoever can write the repository,
+the agent included, writes instructions this way. They cannot allow a tool: the
+repository's settings, hooks and MCP servers are never loaded, and neither is front
+matter such as `allowed-tools`. What Claude had to ask about, it still has to. In a
+session that you let use tools without asking, though, nothing stands between those
+instructions and what the agent can do in the container.
+
+The same holds for the library's skills and for the skills, commands and agents you
+map. A skill can come from a hub, where nobody at this installation reviewed it, so
+what Claude has to ask about does not depend on how a file got here. Front matter
+that does more than describe is dropped from all of them, and `cxz skill list` says
+[which keys](skills.md#what-claude-is-given-of-one). The scripts and the text of a
+skill are not reduced. Claude's own question before it runs a command is what
+stands in front of those.
 
 ### Reaching the manager from another machine
 
@@ -245,6 +269,8 @@ that people sign in to with an OpenID Connect provider:
   it: a skill may hold scripts, and an enabled one is in every session of every
   node of that person. So whoever gets into somebody's hub account, or into the
   hub's `hub.db`, can put instructions before their agents on all their machines.
+  Such a skill cannot have Claude use a tool
+  [without asking](#what-a-repository-may-tell-claude).
   Only its owner can manage a skill; administrators have no access to anybody
   else's.
   What was edited on a node is not overwritten without its owner's say.

@@ -166,8 +166,11 @@ logged in once for the installation, so its sessions can be made from a script.
 
 ### Listing sessions
 
-`session ls` puts the most recently active first: the last time a session changed
-state, asked something or was renamed. **ATTENTION** says what the agent waits for a
+`session ls` puts the most recently active first: the last time
+something was said or done in a session: a message, an answer, a tool, a question
+or the end of a turn. Asking the provider for usage does not count, nor does
+restarting. A project whose runtime is older than this shows when the session's
+record last changed. **ATTENTION** says what the agent waits for a
 person to do, `approval` or `question`; a request the session's permission mode
 answers by itself is not shown.
 
@@ -328,6 +331,9 @@ cxz config unset codex-model
 cxz config files                    # host file mappings
 ```
 
+`claude-model` and `codex-model` are this machine's. Without one, `session new`
+starts from the installation's default; see [model defaults](settings.md#model-defaults).
+
 `devcontainer render` answers "what is actually applied". It writes the
 configuration cxz handed the devcontainer CLI, every Compose file in merge order
 and their merged result into a directory, then prints its path. Your
@@ -347,6 +353,7 @@ cxz skill remove NAME
 cxz skill enable [--project PROJECT | --session SESSION] NAME
 cxz skill disable [--project PROJECT | --session SESSION] NAME
 cxz skill inherit (--project PROJECT | --session SESSION) NAME
+cxz skill repository [--project PROJECT] [on|off|inherit]  # what Claude is given of a repository
 
 cxz mcp list [--project PROJECT]
 cxz mcp add ID FILE

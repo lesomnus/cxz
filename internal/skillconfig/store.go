@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/filemap"
 )
 
@@ -206,7 +207,8 @@ func readDir(dir string) ([]File, error) {
 
 // Put stores a skill whole, replacing what was under its name. A new skill
 // starts off; replacing one keeps where it is switched on. It reports the
-// skill's record and whether it was new.
+// skill's record and whether it was new. The contents are the installation's own
+// until [SetHub] says otherwise.
 func Put(root, name string, files []File) (Skill, bool, error) {
 	s, err := Check(name, files)
 	if err != nil {
@@ -228,7 +230,7 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 			out = Skill{ID: newID(skillDomain), Created: t}
 			created = true
 		}
-		out.Description, out.Digest, out.Updated = s.Description, Digest(files), t
+		out.Description, out.Digest, out.Updated, out.Hub = s.Description, Digest(files), t, false
 		c.Skills[name] = out
 		return nil
 	})
@@ -252,6 +254,18 @@ func Get(root, name string) ([]File, string, error) {
 		return nil, "", err
 	}
 	return files, Digest(files), nil
+}
+
+// Dropped is the front matter keys of a stored skill that Claude is not given.
+// It is read from the file rather than kept beside it, since it follows from
+// what this version of cxz lets through.
+func Dropped(root, name string) []string {
+	b, err := os.ReadFile(filepath.Join(Library(root), name, "SKILL.md"))
+	if err != nil {
+		return nil
+	}
+	_, dropped := claudematter.Filter("skills/"+name+"/SKILL.md", b)
+	return dropped
 }
 
 // MigrateLegacy copies registered skills that are only in the share directory

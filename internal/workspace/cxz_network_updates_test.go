@@ -3,6 +3,7 @@
 package workspace
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 	"os"
@@ -49,7 +50,15 @@ esac
 		t.Fatal(err)
 	}
 	defer lock.Close()
-	m := &Manager{Root: root, Container: "manager", Owner: "owner"}
+	db, err := sql.Open("sqlite3", filepath.Join(root, "registry.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec("CREATE TABLE projects(id TEXT PRIMARY KEY,data BLOB NOT NULL)"); err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{DB: db, Root: root, Container: "manager", Owner: "owner"}
 	m.cxzUpdateStep(t.Context())
 	state, err := cxzupdate.Load(root)
 	if err != nil {

@@ -8,7 +8,10 @@ import {
 import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
 import {
   mergeAccountUsage,
+  mergeInstallations,
   sumUsage,
+  undistinguished,
+  type InstallationAnswer,
   usageInstallations,
 } from "./usage-aggregate";
 
@@ -59,6 +62,62 @@ describe("usageInstallations", () => {
       usageInstallations([row("a"), row("b")], new Map(), new Map()),
     ).toHaveLength(2);
   });
+});
+
+describe("mergeInstallations", () => {
+  const merge = (answers: Record<string, InstallationAnswer>) =>
+    mergeInstallations(
+      usageInstallations(
+        Object.keys(answers).map((alias) => row(alias, alias)),
+        new Map(),
+        new Map(),
+      ),
+      (id) => answers[id]!,
+    ).map(({ id, aliases, handles }) => [id, aliases.join(), handles.join()]);
+
+  it("makes one of the connections that gave one id, by the one that answered", () => {
+    expect(
+      merge({
+        dialed: { installation: "x", state: "failed" },
+        other: { installation: "y", state: "answered" },
+        slow: { installation: "x", state: "waiting" },
+        node: { installation: "x", state: "answered" },
+      }),
+    ).toEqual([
+      ["node", "dialed,slow,node", "@dialed,@slow,@node"],
+      ["other", "other", "@other"],
+    ]);
+    // An answer that may still come is worth more than a refusal.
+    expect(
+      merge({
+        dialed: { installation: "x", state: "failed" },
+        node: { installation: "x", state: "waiting" },
+      }),
+    ).toEqual([["node", "dialed,node", "@dialed,@node"]]);
+  });
+
+  it("does not take connections without an id for one", () => {
+    expect(
+      merge({
+        old: { installation: "", state: "answered" },
+        older: { installation: "", state: "answered" },
+        unread: { state: "failed" },
+        unread2: { state: "failed" },
+      }),
+    ).toHaveLength(4);
+  });
+});
+
+it("says which counted connections could be the same installation", () => {
+  const of = (...ids: (string | undefined)[]) =>
+    undistinguished(ids.map((installation) => ({ installation }))).length;
+  expect(of("x", "y")).toBe(0);
+  // An old manager alone cannot be one that reported an id.
+  expect(of("x", "")).toBe(0);
+  expect(of("x", "", "")).toBe(2);
+  // One that could not be asked may be any other.
+  expect(of("x", undefined)).toBe(1);
+  expect(of(undefined)).toBe(0);
 });
 
 describe("sumUsage", () => {

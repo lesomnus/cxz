@@ -181,7 +181,7 @@ func TestSessionNewWithALoginOnATerminal(t *testing.T) {
 			t.Fatal("not told how to go on:\n" + s.text())
 		}
 	}
-	first := left(2)[0]
+	first, second := left(2)[0], left(2)[1]
 
 	s := openScreen(t, ctx, d.bin, args...)
 	s.wait("the login", prompt)
@@ -212,6 +212,14 @@ func TestSessionNewWithALoginOnATerminal(t *testing.T) {
 	d.endWith(t, first.Id)
 	if again, e := d.client.Get(ctx, &api.SessionRef{Id: first.Id}); err != nil || e != nil || again.RunId == "" {
 		t.Fatal(err, e, again, s.text())
+	}
+
+	// The other is removed as it was told.
+	if out, err := exec.CommandContext(ctx, d.bin, "--state", here, "session", "erase", "--yes", "far::"+second.Alias).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	if list, err := d.client.List(ctx, &api.Empty{}); err != nil || slices.ContainsFunc(list.Sessions, func(v *api.Session) bool { return v.Id == second.Id }) {
+		t.Fatal("the erased session is still there", list, err)
 	}
 
 	// The command it ends with leads into the conversation.

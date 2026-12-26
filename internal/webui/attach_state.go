@@ -2,12 +2,14 @@ package webui
 
 import (
 	"cmp"
+	"errors"
 	"log"
 	"net"
 	"os"
 	"sync"
 	"time"
 
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/core"
 )
 
@@ -35,6 +37,10 @@ type AttachState struct {
 type attachment struct {
 	net.Listener
 	path string
+	// removed is told each time the hub says it does not know this gateway,
+	// until it reports that it did what follows from that.
+	removed  func() bool
+	released bool // only the listener's own goroutine reads and writes it
 
 	mu    sync.Mutex
 	state AttachState
@@ -68,6 +74,9 @@ func (a *attachment) become(state, lastError string) {
 func (a *attachment) failed(err error) {
 	log.Printf("cxz web: attach to %s: %v", a.state.Hub, err)
 	a.become("retrying", err.Error())
+	if errors.Is(err, attach.ErrUnknownCredential) && a.removed != nil && !a.released {
+		a.released = a.removed()
+	}
 }
 
 func (a *attachment) Accept() (net.Conn, error) {
@@ -77,6 +86,7 @@ func (a *attachment) Accept() (net.Conn, error) {
 	}
 	log.Printf("cxz web: attached to %s", a.state.Hub)
 	a.become("attached", "")
+	a.released = false
 	return &attachedConn{Conn: conn, to: a}, nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/lesomnus/cxz/api"
@@ -77,10 +78,19 @@ func skillCommand() *xli.Command {
 			if err != nil {
 				return err
 			}
-			return printSkills(c, message, reply)
+			if err := printSkills(c, message, reply); err != nil || c.Name != "list" || project == "" && session == "" {
+				return err
+			}
+			repo, err := client.InspectRepository(ctx, &api.SkillsInput{Project: project, Session: session})
+			if err != nil && !notServed(err) {
+				return err
+			}
+			printRepository(c.Writer, repo)
+			return nil
 		})
 		c.Commands = append(c.Commands, command)
 	}
+	c.Commands = append(c.Commands, repositoryCommand())
 	return c
 }
 
@@ -231,7 +241,14 @@ func printSkills(c *xli.Command, message string, r *api.SkillsReply) error {
 		default:
 			state += " (inherited)"
 		}
-		fmt.Fprintf(c.Writer, "%-24s %-16s %s\n", e.Name, state, e.Description)
+		from := "user"
+		if e.Hub {
+			from = "hub"
+		}
+		fmt.Fprintf(c.Writer, "%-24s %-16s %-11s %s\n", e.Name, state, from, e.Description)
+		if len(e.Dropped) > 0 {
+			fmt.Fprintf(c.Writer, "%-24s left out for Claude: %s\n", "", strings.Join(e.Dropped, ", "))
+		}
 	}
 	return nil
 }

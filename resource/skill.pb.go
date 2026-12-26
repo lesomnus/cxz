@@ -38,6 +38,8 @@ type Skill struct {
 	xxx_hidden_Desc        string                 `protobuf:"bytes,6,opt,name=desc"`
 	xxx_hidden_Digest      string                 `protobuf:"bytes,8,opt,name=digest"`
 	xxx_hidden_Enabled     bool                   `protobuf:"varint,9,opt,name=enabled"`
+	xxx_hidden_Hub         bool                   `protobuf:"varint,10,opt,name=hub"`
+	xxx_hidden_Dropped     []string               `protobuf:"bytes,11,rep,name=dropped"`
 	xxx_hidden_DateUpdated *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
@@ -105,6 +107,20 @@ func (x *Skill) GetEnabled() bool {
 	return false
 }
 
+func (x *Skill) GetHub() bool {
+	if x != nil {
+		return x.xxx_hidden_Hub
+	}
+	return false
+}
+
+func (x *Skill) GetDropped() []string {
+	if x != nil {
+		return x.xxx_hidden_Dropped
+	}
+	return nil
+}
+
 func (x *Skill) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -147,6 +163,14 @@ func (x *Skill) SetDigest(v string) {
 
 func (x *Skill) SetEnabled(v bool) {
 	x.xxx_hidden_Enabled = v
+}
+
+func (x *Skill) SetHub(v bool) {
+	x.xxx_hidden_Hub = v
+}
+
+func (x *Skill) SetDropped(v []string) {
+	x.xxx_hidden_Dropped = v
 }
 
 func (x *Skill) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -209,7 +233,13 @@ type Skill_builder struct {
 	// The installation's default for every project that has not decided.
 	// A new skill starts off: its name and description reach every session's
 	// context whether it is used or not.
-	Enabled     bool
+	Enabled bool
+	// A hub brought it and keeps it. Contents stored here by anyone else make it
+	// this installation's own again.
+	Hub bool
+	// The front matter keys of its SKILL.md that Claude is not given, because they
+	// do more than describe the skill. Read from the contents; never written.
+	Dropped     []string
 	DateUpdated *timestamppb.Timestamp
 	DateErased  *timestamppb.Timestamp
 	DateCreated *timestamppb.Timestamp
@@ -224,6 +254,8 @@ func (b0 Skill_builder) Build() *Skill {
 	x.xxx_hidden_Desc = b.Desc
 	x.xxx_hidden_Digest = b.Digest
 	x.xxx_hidden_Enabled = b.Enabled
+	x.xxx_hidden_Hub = b.Hub
+	x.xxx_hidden_Dropped = b.Dropped
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateErased = b.DateErased
 	x.xxx_hidden_DateCreated = b.DateCreated
@@ -462,13 +494,16 @@ var File_cxz_skill_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_proto_rawDesc = "" +
 	"\n" +
-	"\x0fcxz/skill.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x11cxz/project.proto\x1a\x11cxz/session.proto\"\xbb\x03\n" +
+	"\x0fcxz/skill.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x11cxz/project.proto\x1a\x11cxz/session.proto\"\xf0\x03\n" +
 	"\x05Skill\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x04name\x18\x05 \x01(\tB\b\xea\x82\x16\x040\x01@\x01R\x04name\x12\x12\n" +
 	"\x04desc\x18\x06 \x01(\tR\x04desc\x12\x16\n" +
 	"\x06digest\x18\b \x01(\tR\x06digest\x12\x18\n" +
-	"\aenabled\x18\t \x01(\bR\aenabled\x12F\n" +
+	"\aenabled\x18\t \x01(\bR\aenabled\x12\x19\n" +
+	"\x03hub\x18\n" +
+	" \x01(\bB\a\xea\x82\x16\x03\x82\x01\x00R\x03hub\x12\x18\n" +
+	"\adropped\x18\v \x03(\tR\adropped\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +

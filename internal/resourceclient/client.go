@@ -88,7 +88,7 @@ func (c *Client) view(ctx context.Context, s *resource.Session, opts ...grpc.Cal
 		}
 	}
 	st := s.GetStatus()
-	v := &api.Session{Id: s.GetRuntimeId(), Title: s.GetName(), Agent: s.GetAgent(), Model: s.GetModel(), CreateId: s.GetClientId(), ProjectId: projectid.String(p.GetId()), Workspace: p.GetWorkspace(), State: st.GetState(), PermissionMode: st.GetPermissionMode(), RunId: st.GetRunId(), VendorId: st.GetVendorId(), LastSeq: st.GetLastSeq(), Queued: st.GetQueued()}
+	v := &api.Session{Id: s.GetRuntimeId(), Title: s.GetName(), Agent: s.GetAgent(), Model: s.GetModel(), CreateId: s.GetClientId(), ProjectId: projectid.String(p.GetId()), Workspace: p.GetWorkspace(), State: st.GetState(), PermissionMode: st.GetPermissionMode(), RunId: st.GetRunId(), VendorId: st.GetVendorId(), LastSeq: st.GetLastSeq(), Queued: st.GetQueued(), ActiveAt: st.GetActiveAt()}
 	v.ProjectName = p.GetName()
 	v.Alias = s.GetAlias()
 	v.ProjectAlias = p.GetAlias()
@@ -176,9 +176,9 @@ func (c *Client) List(ctx context.Context, _ *api.Empty, opts ...grpc.CallOption
 	return out, err
 }
 
-// ListUpdated is List with when each session last changed, by ID. The manager
-// moves that time when a session changes state, gains or settles a request, or
-// is renamed: it is when something happened there, not when it was last read.
+// ListUpdated is List with when something was last said or done in each session,
+// by ID. For one whose runtime does not say it is when the session last changed,
+// which cxz's own polling moves too.
 func (c *Client) ListUpdated(ctx context.Context, opts ...grpc.CallOption) (*api.SessionList, map[string]time.Time, error) {
 	out := &api.SessionList{}
 	updated := map[string]time.Time{}
@@ -194,7 +194,9 @@ func (c *Client) ListUpdated(ctx context.Context, opts ...grpc.CallOption) (*api
 				return nil, nil, err
 			}
 			out.Sessions = append(out.Sessions, v)
-			if s.GetDateUpdated() != nil {
+			if v.ActiveAt > 0 {
+				updated[v.Id] = time.UnixMilli(v.ActiveAt)
+			} else if s.GetDateUpdated() != nil {
 				updated[v.Id] = s.GetDateUpdated().AsTime()
 			}
 		}

@@ -54,7 +54,9 @@ type Skill struct {
 	// The default for projects that have not decided for themselves. New
 	// skills start off: a name and description are loaded into every session's
 	// context whether or not the skill is used.
-	Enabled bool  `json:"enabled"`
+	Enabled bool `json:"enabled"`
+	// A hub brought it and keeps it.
+	Hub     bool  `json:"hub,omitempty"`
 	Created int64 `json:"created,omitempty"`
 	Updated int64 `json:"updated,omitempty"`
 }
@@ -76,6 +78,7 @@ type Activation struct {
 type Config struct {
 	Skills      map[string]Skill `json:"skills"`
 	Activations []Activation     `json:"activations,omitempty"`
+	Repository  Repository       `json:"repository,omitzero"`
 	// The maps decisions were kept in before they were records. Read only to
 	// convert them; never written.
 	LegacyProjects map[string]map[string]bool `json:"projects,omitempty"`
@@ -91,6 +94,7 @@ type Entry struct {
 	Name        string
 	Description string
 	Digest      string
+	Hub         bool
 	// Set when this project decided for itself rather than inheriting.
 	Override *bool
 	// Set when the session in view decided for itself.
@@ -286,7 +290,7 @@ func (c Config) View(scope Scope) Listing {
 	r := Listing{Entries: []Entry{}}
 	for name, s := range c.Skills {
 		on, project, session := c.effective(name, scope)
-		r.Entries = append(r.Entries, Entry{Name: name, Description: s.Description, Digest: s.Digest, Override: project, SessionOverride: session, Effective: on})
+		r.Entries = append(r.Entries, Entry{Name: name, Description: s.Description, Digest: s.Digest, Hub: s.Hub, Override: project, SessionOverride: session, Effective: on})
 	}
 	sort.Slice(r.Entries, func(i, j int) bool { return r.Entries[i].Name < r.Entries[j].Name })
 	return r
@@ -297,10 +301,14 @@ func (c Config) View(scope Scope) Listing {
 type Plan struct {
 	Default  []string                   `json:"default"`
 	Sessions map[string]map[string]bool `json:"sessions,omitempty"`
+	// RepositoryOff is whether what the repository keeps for Claude is left
+	// out. It is the exception that is said, so that a manager from before it
+	// means the default.
+	RepositoryOff bool `json:"repository_off,omitempty"`
 }
 
 func (c Config) Plan(project string) Plan {
-	p := Plan{Default: c.Resolve(Scope{Project: project})}
+	p := Plan{Default: c.Resolve(Scope{Project: project}), RepositoryOff: !c.Repository.On(project)}
 	for _, a := range c.Activations {
 		if a.Session == "" || a.Project != project {
 			continue
@@ -400,6 +408,24 @@ func SetEnabled(root, name string, enabled bool) (Skill, error) {
 		}
 		if s.Enabled != enabled {
 			s.Enabled, s.Updated = enabled, now()
+		}
+		c.Skills[name] = s
+		out = s
+		return nil
+	})
+	return out, err
+}
+
+// SetHub records whether a hub brought the skill as it is.
+func SetHub(root, name string, hub bool) (Skill, error) {
+	var out Skill
+	err := edit(root, func(c *Config) error {
+		s, ok := c.Skills[name]
+		if !ok {
+			return fmt.Errorf("%s is not in the library", name)
+		}
+		if s.Hub != hub {
+			s.Hub, s.Updated = hub, now()
 		}
 		c.Skills[name] = s
 		out = s
@@ -664,6 +690,16 @@ func forSession(root, session string) (filemap.Bundle, map[string]bool, error) {
 // ForgetProject drops a project's decisions and its sessions'; the project is
 // gone. Skills and shared files stay.
 func ForgetProject(root, project string) error {
+	c, err := Load(root)
+	if err != nil {
+		return err
+	}
+	if _, ok := c.Repository.Projects[project]; ok {
+		delete(c.Repository.Projects, project)
+		if err := save(root, c); err != nil {
+			return err
+		}
+	}
 	return forget(root, func(a Activation) bool { return a.Project == project })
 }
 
@@ -712,6 +748,13 @@ func MigrateProject(root, old, next string) error {
 		}
 		a.Project = next
 		kept = append(kept, a)
+	}
+	if on, ok := c.Repository.Projects[old]; ok {
+		changed = true
+		delete(c.Repository.Projects, old)
+		if _, exists := c.Repository.Projects[next]; !exists {
+			c.Repository.Projects[next] = on
+		}
 	}
 	if !changed {
 		return nil

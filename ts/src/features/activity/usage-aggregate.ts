@@ -21,8 +21,8 @@ export type UsageInstallation<C> = {
 };
 
 /**
- * What there is to count. The list's id is what says that two rows are one
- * installation; two rows with ids of their own are two, whatever they reach.
+ * What there is to ask. Two rows with one id in the list are one installation
+ * before anything answered; `mergeInstallations` finds the others.
  */
 export function usageInstallations<C>(
   entries: readonly RoutableConnection[],
@@ -47,6 +47,56 @@ export function usageInstallations<C>(
         open === undefined && known ? unavailable.get(handles[0]!) : undefined,
     };
   });
+}
+
+export type InstallationAnswer = {
+  /** What the installation calls itself; empty from one that has no such id. */
+  installation?: string;
+  state: "answered" | "waiting" | "failed";
+};
+
+/**
+ * The installations behind what was asked: those that gave the same id are one,
+ * under all its names and by the one that answered. Without an id a connection
+ * is an installation of its own.
+ */
+export function mergeInstallations<C>(
+  sources: readonly UsageInstallation<C>[],
+  answerOf: (id: string) => InstallationAnswer,
+): UsageInstallation<C>[] {
+  const groups = new Map<string, UsageInstallation<C>[]>();
+  for (const source of sources) {
+    const { installation } = answerOf(source.id);
+    const group = installation
+      ? `installation/${installation}`
+      : `connection/${source.id}`;
+    groups.set(group, [...(groups.get(group) ?? []), source]);
+  }
+  return [...groups.values()].map((same) => {
+    if (same.length === 1) return same[0]!;
+    const by = (state: InstallationAnswer["state"]) =>
+      same.find(({ id }) => answerOf(id).state === state);
+    return {
+      ...(by("answered") ?? by("waiting") ?? same[0]!),
+      aliases: same.flatMap(({ aliases }) => aliases),
+      handles: same.flatMap(({ handles }) => handles),
+    };
+  });
+}
+
+/**
+ * The counted connections that may be another counted one. A connection whose
+ * id is unknown may be any of them. One of an installation without an id can
+ * only be another such: the same installation would have given the other its id.
+ */
+export function undistinguished<T extends { installation?: string }>(
+  counted: readonly T[],
+): T[] {
+  const without = counted.filter(({ installation }) => !installation);
+  const unknown = without.some(
+    ({ installation }) => installation === undefined,
+  );
+  return without.length > 1 || (unknown && counted.length > 1) ? without : [];
 }
 
 const counters = [

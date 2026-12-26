@@ -45,6 +45,10 @@ func (c *sessionLoginClient) Open(_ context.Context, r *api.ProjectRequest, _ ..
 	return nil, s.Err()
 }
 
+func (c *sessionLoginClient) GetModelDefaults(context.Context, *api.Empty, ...grpc.CallOption) (*api.ModelDefaults, error) {
+	return nil, status.Error(codes.Unimplemented, "a manager from before default models")
+}
+
 func (c *sessionLoginClient) LoginSession(ctx context.Context, r accounts.SessionLogin) (accounts.SessionLoginResult, error) {
 	none := accounts.SessionLoginResult{}
 	c.logins++

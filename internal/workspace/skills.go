@@ -54,8 +54,8 @@ func (m *Manager) skillScope(ctx context.Context, project, session string) (skil
 	return skillconfig.Scope{Project: id}, err
 }
 
-func skillRecord(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, CreatedMs: s.Created, UpdatedMs: s.Updated}
+func (m *Manager) skillRecord(name string, s skillconfig.Skill) *api.SkillRecord {
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Dropped: skillconfig.Dropped(m.Root, name), CreatedMs: s.Created, UpdatedMs: s.Updated}
 }
 
 func activationRecord(a skillconfig.Activation) *api.SkillActivationRecord {
@@ -71,7 +71,7 @@ func (m *Manager) ListSkills(ctx context.Context, _ *api.Empty) (*api.SkillRecor
 	}
 	out := &api.SkillRecords{}
 	for name, s := range skills {
-		out.Skills = append(out.Skills, skillRecord(name, s))
+		out.Skills = append(out.Skills, m.skillRecord(name, s))
 	}
 	for _, a := range activations {
 		out.Activations = append(out.Activations, activationRecord(a))
@@ -88,22 +88,37 @@ func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.Skil
 	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
 		s, c, err := skillconfig.Put(m.Root, r.Name, files)
 		created = c
+		if err == nil && r.Hub {
+			s, err = skillconfig.SetHub(m.Root, r.Name, true)
+		}
 		return s, err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &api.SkillPutReply{Skill: skillRecord(r.Name, s), Created: created}, nil
+	return &api.SkillPutReply{Skill: m.skillRecord(r.Name, s), Created: created}, nil
 }
 
 func (m *Manager) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
+	if r.Hub != nil {
+		// Whose a skill is reaches no project, so marking one pushes nothing.
+		m.skillsMu.Lock()
+		s, err := skillconfig.SetHub(m.Root, r.Name, *r.Hub)
+		m.skillsMu.Unlock()
+		if err != nil {
+			return nil, err
+		}
+		if s.Enabled == r.Enabled {
+			return m.skillRecord(r.Name, s), nil
+		}
+	}
 	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
 		return skillconfig.SetEnabled(m.Root, r.Name, r.Enabled)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return skillRecord(r.Name, s), nil
+	return m.skillRecord(r.Name, s), nil
 }
 
 func (m *Manager) EraseSkill(ctx context.Context, r *api.SkillNameInput) (*api.SkillRecord, error) {
@@ -113,7 +128,7 @@ func (m *Manager) EraseSkill(ctx context.Context, r *api.SkillNameInput) (*api.S
 	if err != nil {
 		return nil, err
 	}
-	return skillRecord(r.Name, s), nil
+	return m.skillRecord(r.Name, s), nil
 }
 
 func (m *Manager) GetSkill(ctx context.Context, r *api.SkillGetInput) (*api.SkillFiles, error) {
@@ -188,7 +203,7 @@ func (m *Manager) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.S
 	out := &api.SkillsReply{}
 	for _, e := range listing.Entries {
 		out.Entries = append(out.Entries, &api.SkillEntry{
-			Name: e.Name, Description: e.Description, Digest: e.Digest,
+			Name: e.Name, Description: e.Description, Digest: e.Digest, Hub: e.Hub, Dropped: skillconfig.Dropped(m.Root, e.Name),
 			Override: e.Override, SessionOverride: e.SessionOverride, Effective: e.Effective,
 		})
 	}

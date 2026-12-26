@@ -12,6 +12,7 @@ import (
 	entskill "github.com/lesomnus/cxz/internal/ent/skill"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
+	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
 	"github.com/protobuf-orm/ent/schema/field"
 )
 
@@ -68,6 +69,44 @@ func (_u *SkillUpdate) SetNillableEnabled(v *bool) *SkillUpdate {
 	if v != nil {
 		_u.SetEnabled(*v)
 	}
+	return _u
+}
+
+// SetHub sets the "hub" field.
+func (_u *SkillUpdate) SetHub(v bool) *SkillUpdate {
+	_u.mutation.SetHub(v)
+	return _u
+}
+
+// SetNillableHub sets the "hub" field if the given value is not nil.
+func (_u *SkillUpdate) SetNillableHub(v *bool) *SkillUpdate {
+	if v != nil {
+		_u.SetHub(*v)
+	}
+	return _u
+}
+
+// ClearHub clears the value of the "hub" field.
+func (_u *SkillUpdate) ClearHub() *SkillUpdate {
+	_u.mutation.ClearHub()
+	return _u
+}
+
+// SetDropped sets the "dropped" field.
+func (_u *SkillUpdate) SetDropped(v []string) *SkillUpdate {
+	_u.mutation.SetDropped(v)
+	return _u
+}
+
+// AppendDropped appends value to the "dropped" field.
+func (_u *SkillUpdate) AppendDropped(v []string) *SkillUpdate {
+	_u.mutation.AppendDropped(v)
+	return _u
+}
+
+// ClearDropped clears the value of the "dropped" field.
+func (_u *SkillUpdate) ClearDropped() *SkillUpdate {
+	_u.mutation.ClearDropped()
 	return _u
 }
 
@@ -170,6 +209,29 @@ func (_u *SkillUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if e, ok := _u.mutation.FieldExpr(entskill.FieldEnabled); ok {
 		_spec.SetField(entskill.FieldEnabled, field.TypeBool, e)
 	}
+	if value, ok := _u.mutation.Hub(); ok {
+		_spec.SetField(entskill.FieldHub, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldHub); ok {
+		_spec.SetField(entskill.FieldHub, field.TypeBool, e)
+	}
+	if _u.mutation.HubCleared() {
+		_spec.ClearField(entskill.FieldHub, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Dropped(); ok {
+		_spec.SetField(entskill.FieldDropped, field.TypeJson, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDropped); ok {
+		_spec.SetField(entskill.FieldDropped, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedDropped(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entskill.FieldDropped, value)
+		})
+	}
+	if _u.mutation.DroppedCleared() {
+		_spec.ClearField(entskill.FieldDropped, field.TypeJson)
+	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 	}
@@ -249,6 +311,44 @@ func (_u *SkillUpdateOne) SetNillableEnabled(v *bool) *SkillUpdateOne {
 	if v != nil {
 		_u.SetEnabled(*v)
 	}
+	return _u
+}
+
+// SetHub sets the "hub" field.
+func (_u *SkillUpdateOne) SetHub(v bool) *SkillUpdateOne {
+	_u.mutation.SetHub(v)
+	return _u
+}
+
+// SetNillableHub sets the "hub" field if the given value is not nil.
+func (_u *SkillUpdateOne) SetNillableHub(v *bool) *SkillUpdateOne {
+	if v != nil {
+		_u.SetHub(*v)
+	}
+	return _u
+}
+
+// ClearHub clears the value of the "hub" field.
+func (_u *SkillUpdateOne) ClearHub() *SkillUpdateOne {
+	_u.mutation.ClearHub()
+	return _u
+}
+
+// SetDropped sets the "dropped" field.
+func (_u *SkillUpdateOne) SetDropped(v []string) *SkillUpdateOne {
+	_u.mutation.SetDropped(v)
+	return _u
+}
+
+// AppendDropped appends value to the "dropped" field.
+func (_u *SkillUpdateOne) AppendDropped(v []string) *SkillUpdateOne {
+	_u.mutation.AppendDropped(v)
+	return _u
+}
+
+// ClearDropped clears the value of the "dropped" field.
+func (_u *SkillUpdateOne) ClearDropped() *SkillUpdateOne {
+	_u.mutation.ClearDropped()
 	return _u
 }
 
@@ -380,6 +480,29 @@ func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error)
 	}
 	if e, ok := _u.mutation.FieldExpr(entskill.FieldEnabled); ok {
 		_spec.SetField(entskill.FieldEnabled, field.TypeBool, e)
+	}
+	if value, ok := _u.mutation.Hub(); ok {
+		_spec.SetField(entskill.FieldHub, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldHub); ok {
+		_spec.SetField(entskill.FieldHub, field.TypeBool, e)
+	}
+	if _u.mutation.HubCleared() {
+		_spec.ClearField(entskill.FieldHub, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Dropped(); ok {
+		_spec.SetField(entskill.FieldDropped, field.TypeJson, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldDropped); ok {
+		_spec.SetField(entskill.FieldDropped, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedDropped(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entskill.FieldDropped, value)
+		})
+	}
+	if _u.mutation.DroppedCleared() {
+		_spec.ClearField(entskill.FieldDropped, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)

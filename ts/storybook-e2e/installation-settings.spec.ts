@@ -29,6 +29,28 @@ test("the installation topic fits its panel and names a newer saved image", asyn
   await topic.screenshot({ path: testInfo.outputPath("narrow.png") });
 });
 
+test("a default model is kept and can be removed without a model list", async ({
+  page,
+}) => {
+  const { topic } = await open(page, "installation");
+  const codex = topic
+    .getByRole("region", { name: "New sessions", exact: true })
+    .locator('[data-model-default="codex"]');
+  const model = codex.getByRole("combobox", {
+    name: "Default model for Codex",
+    exact: true,
+  });
+  // No name for it where the account's models cannot be read.
+  await expect(codex.getByRole("status")).toHaveText(
+    "Model choices are unavailable for this account.",
+  );
+  await expect(model).toHaveText("demo-model");
+  await model.click();
+  await page.getByRole("option", { name: "Provider default" }).click();
+  await expect(model).toHaveText("Provider default");
+  await expect(model).toBeEnabled();
+});
+
 test("an engine that is off cannot be started from the web", async ({
   page,
 }) => {

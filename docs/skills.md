@@ -35,6 +35,33 @@ may carry.
 Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
 tell whether it holds the same skill as an installation without reading it.
 
+### What Claude is given of one
+
+The library keeps a skill as it was stored, but Claude is not given all of its
+frontmatter. A key such as `allowed-tools` has Claude use a tool without asking,
+and a skill may have come from a hub without anyone at this installation reading
+it. So when a session starts, `SKILL.md` is written again with only these keys:
+`name`, `description`, `when_to_use`, `argument-hint`, `arguments`,
+`disable-model-invocation`, `user-invocable`, `model`, `effort`, `context`,
+`agent`, `paths`, `license` and `version`. All others are dropped, including the
+ones cxz does not know. The rest of the skill is given as it is.
+
+`cxz skill list` and [Settings → Skills](web.md#managing-skills) name the keys
+that were dropped:
+
+```
+review                   on (inherited)   hub         Review a diff.
+                         left out for Claude: allowed-tools, hooks
+```
+
+The same goes for the skills, commands and agents you [map](settings.md#file-mappings) into
+Claude's configuration directory, which no list shows. A command also loses
+`name`; an agent keeps `name`, `description`, `tools`, `disallowedTools`, `model`,
+`effort`, `maxTurns`, `color` and `skills`. To have a tool used without being
+asked, answer Claude's question or choose the session's permission mode.
+
+Codex reads the files as they were stored.
+
 Skills registered before the library was the manager's own -- directories
 under `${CXZ_SHARE_DIR}/skills/` -- are copied in the first time the manager
 starts after the change.
@@ -91,10 +118,13 @@ decided stays the node's.
 - A skill deleted on the node comes back. Remove it at the hub, or disable it for
   the project.
 - A skill only the node has is left alone, until its owner has the hub keep it.
-- Removing the node from the hub leaves every skill in place.
+- Removing the node from the hub leaves every skill in place, as the node's own.
 
-A node cannot tell which of its skills a hub brought. Its Settings page says so
-only when it is opened through that hub, which can be asked.
+A node remembers which of its skills a hub brought: `cxz skill list` shows `hub`
+for one, until somebody stores other contents there or the node is removed from
+the hub. The node learns of its removal when the hub refuses it, so one that was
+away shows `hub` until it next reaches the hub. Taking the hub out of a gateway's
+configuration without removing the node there does not clear it.
 
 See [using it](web.md#skills-on-every-node) and [the design](plans/hub.md#phase-4-state-the-hub-owns).
 
@@ -129,11 +159,93 @@ rather than treated as a failure; the skills arrive when that runtime updates.
 One that knows the push but not the plan lays out every skill its project
 carries for every session.
 
+## What the repository has
+
+A Claude session is also given what the project's repository keeps for Claude,
+read from the workspace on every start:
+
+| In the workspace | Given as |
+|---|---|
+| `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, and the files they import with `@path`, up to four deep | Text in the system prompt, after cxz's own and the user's `CLAUDE.md` |
+| `.claude/skills/<name>/` | A skill, `repo:<name>` |
+| `.claude/commands/**/*.md` | A command, `/repo:<name>`, with `:` for each directory |
+| `.claude/agents/**/*.md` | An agent |
+
+Nothing else is. `.claude/settings.json`, `.claude/settings.local.json`, hooks,
+`.mcp.json` and plugins of the repository have no effect. They could allow a tool
+without asking, and the agent can write them. Front matter can do that too, so it
+is reduced [as for the user's own](#what-claude-is-given-of-one): `allowed-tools`,
+`hooks`, `mcpServers`, `permissionMode`, `memory` and any key cxz does not know are
+dropped.
+
+Codex reads `AGENTS.md`, `.agents/skills` and `.codex/skills` in the repository
+itself, and neither cxz nor this setting has a part in that.
+
+**Names.** The user's win. A repository's skill, command or agent is left out when
+the session has one of that name from the library or a mapped file; skills and
+commands share their names. One that is off for the session does not count.
+
+**Links.** Files are opened from the workspace down. A link to elsewhere in the
+workspace is followed, and one that leads out of it is not.
+
+**Limits.** What is over one is left out, or cut, and the session starts anyway:
+
+| | |
+|---|---|
+| An instructions file | 64 KiB, and 128 KiB and 32 files together. A longer one is cut after a whole line, and Claude is told to read the rest |
+| Skills, commands, agents | 64 of each, 512 files and 2 MiB together, 256 KiB for each `SKILL.md`, command or agent |
+| Descriptions | 1024 bytes, for an agent 4096 |
+| Looking | 4096 files and directories of `.claude`, eight directories deep |
+
+**What Claude Code does and this does not:**
+
+- A `CLAUDE.md` in a subdirectory is not loaded when Claude gets there. The system
+  prompt tells Claude to read it before working on files there.
+- Skills, commands and agents in a subdirectory's `.claude`, and `.claude/rules`,
+  are not given.
+- Directories above the workspace are not looked at. A project's container does
+  not have them.
+- A `` !`command` `` in a skill or command is refused, and the skill with it,
+  because Claude cannot ask there. That is so for the library's skills as well.
+- Files with a name that begins with a dot are left out of skills.
+- A change is seen at the next agent start, not at once.
+
+### Switching it off
+
+It is on. `cxz skill repository` shows and sets it, for the installation or for a
+project:
+
+```sh
+cxz skill repository                        # the default, and projects that differ
+cxz skill repository off                    # the default
+cxz skill repository --project web on       # this project decides
+cxz skill repository --project web inherit  # follow the default again
+```
+
+In a browser it is **From the repository** in [Settings → Skills](web.md#managing-skills).
+
+### Where each came from
+
+`cxz skill list --session tea` lists the library's skills with `user` or `hub`,
+and after them everything the repository has, with why any of it is not given:
+
+```
+review                   on (inherited)   hub         Review a diff.
+
+From the repository, at the next start of Claude:
+CLAUDE.md                on               instructions
+deploy                   on               skill       Deploy to staging.
+review                   shadowed         skill       by the skill in the library
+```
+
+It is what the next start would give, read now. The project's runtime reads it, so
+the project has to be running. A runtime older than this gives sessions nothing of
+the repository, and is said to be one that cannot list it.
+
 ## What this is not for
 
 Skills that belong to a repository and can be committed should live in the
 repository, where version control covers them and people not using cxz still get
-them. Codex reads them there. A Claude session in cxz does not: it loads neither
-the repository's `.claude/` nor its `CLAUDE.md`, for the reason above. This library is for the ones that
+them. Both agents are given them there, as above. This library is for the ones that
 cannot be committed: personal workflow, organisation-internal procedure, or a
 skill for a repository you do not own.

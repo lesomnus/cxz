@@ -229,3 +229,80 @@ for (const resolved of [true, false]) {
     }
   });
 }
+
+test("a session of a sleeping project says so and wakes it", async ({
+  page,
+}) => {
+  await signIn(page);
+  let awake = false;
+  let starts = 0;
+  const project = () => ({
+    id: Buffer.alloc(16, "p").toString("base64"),
+    alias: "idle",
+    name: "Idle project",
+    workspace: "/workspace",
+    status: awake
+      ? { containerState: "CONTAINER_STATE_RUNNING", provisionStep: "ready" }
+      : { containerState: "CONTAINER_STATE_STOPPED", provisionStep: "asleep" },
+  });
+  const session = () => ({
+    id: Buffer.alloc(8, "s").toString("base64"),
+    runtimeId: "session",
+    alias: "session",
+    agent: "claude",
+    project: project(),
+    status: { state: awake ? "idle" : "interrupted", lastSeq: "1" },
+  });
+  await page.route("**/cxz.*/Watch", () => {});
+  await page.route("**/cxz.ProjectService/List", (route) =>
+    route.fulfill({ json: { items: [project()] } }),
+  );
+  await page.route("**/cxz.ProjectService/Get", (route) =>
+    route.fulfill({ json: project() }),
+  );
+  await page.route("**/cxz.SessionService/List", (route) =>
+    route.fulfill({ json: { items: [session()] } }),
+  );
+  await page.route("**/cxz.SessionService/Get", (route) =>
+    route.fulfill({ json: session() }),
+  );
+  await page.route("**/cxz.SessionService/History", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.route("**/cxz.SessionService/Transcript", (route) =>
+    awake
+      ? route.fulfill({
+          json: {
+            events: [{ seq: "1", kind: "assistant", text: "Kept response" }],
+            snapshotSeq: "1",
+          },
+        })
+      : route.fulfill({
+          status: 400,
+          json: { code: "failed_precondition", message: "project is asleep" },
+        }),
+  );
+  await page.route("**/cxz.ProjectService/Start", (route) => {
+    if (starts++ === 0)
+      return route.fulfill({
+        status: 400,
+        json: { code: "failed_precondition", message: "no node has room" },
+      });
+    awake = true;
+    return route.fulfill({ json: project() });
+  });
+  await page.goto("/session/session");
+  const notice = page
+    .getByRole("status")
+    .filter({ hasText: "This session's project is asleep." });
+  await expect(notice).toBeVisible();
+  await expect(notice).not.toContainText("failed_precondition");
+  const wake = notice.getByRole("button", { name: "Wake project" });
+  await wake.click();
+  await expect(notice).toContainText("no node has room");
+  await wake.click();
+  await expect(page.locator(".transcript")).toContainText("Kept response");
+  await expect(notice).toHaveCount(0);
+  expect(starts).toBe(2);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

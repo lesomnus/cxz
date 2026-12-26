@@ -324,6 +324,10 @@ func (m *Manager) composeReads(p *Project, r *reach, files []string, model map[s
 		defer os.RemoveAll(dir)
 		c := &composeCopy{workspace: p.Workspace, dir: dir, own: func(name string) bool { return m.madeFor(p, name) }, seen: map[string]bool{}, outside: add}
 		for _, file := range files {
+			if !c.own(file) && inWorkspace(p.Workspace, file) != nil {
+				add(followed(file)) // What it names is in the model, where that matters.
+				continue
+			}
 			if err = c.add(file, []string{filepath.Dir(files[0])}); err != nil {
 				break
 			}

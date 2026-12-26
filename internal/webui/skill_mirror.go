@@ -21,6 +21,9 @@ type skillReport = nodeReport[*resource.Skill]
 type skillWorker struct {
 	kindWorker[*resource.Skill]
 	api nodeSkillsClient
+	// unmarked is whether the node keeps no record of which skills a hub
+	// brought, being older than that.
+	unmarked bool
 }
 
 func newSkillWorker(w *nodeWorker) *skillWorker {
@@ -132,7 +135,7 @@ func (p *settling) settle(ctx context.Context) error {
 	}
 	same := p.held != nil && digest == p.skill.Digest
 	switch {
-	case same && p.held.GetEnabled() == p.skill.Enabled:
+	case same && p.held.GetEnabled() == p.skill.Enabled && (p.held.GetHub() || p.w.unmarked):
 		return p.synced(ctx)
 	case p.held != nil && !same && !ours:
 		return p.conflict(ctx, digest)
@@ -170,6 +173,7 @@ func (p *settling) settle(ctx context.Context) error {
 		return p.failed(ctx, err)
 	}
 	p.holds(now)
+	p.w.unmarked = !now.GetHub()
 	if now.GetDigest() != skill.Digest || now.GetEnabled() != skill.Enabled {
 		return p.failed(ctx, connect.NewError(connect.CodeInternal, errors.New("the node did not keep the skill as it was sent")))
 	}
@@ -249,13 +253,13 @@ func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
 }
 
 func (c nodeSkillsClient) add(ctx context.Context, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
-	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Files: skillFiles(files)}.Build())
+	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Hub: proto.Bool(true), Files: skillFiles(files)}.Build())
 }
 
 // patch replaces what the node holds, provided it still is what was seen there.
 // Without files only the default is switched.
 func (c nodeSkillsClient) patch(ctx context.Context, held *resource.Skill, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
-	req := resource.SkillPatchRequest_builder{Ref: skillNamed(v.Name), Enabled: proto.Bool(v.Enabled), Files: skillFiles(files)}
+	req := resource.SkillPatchRequest_builder{Ref: skillNamed(v.Name), Enabled: proto.Bool(v.Enabled), Hub: proto.Bool(true), Files: skillFiles(files)}
 	if held.GetDateUpdated() != nil {
 		req.DateUpdated = held.GetDateUpdated()
 	} else {

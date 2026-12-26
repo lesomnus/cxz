@@ -10,6 +10,8 @@ Request:
 - `project`: ProjectRef, for usage associated with one project.
 - `account`: AccountRef, for one account.
 - Omit scope to include all retained usage on this server. Supply at most one scope.
+  To add up several servers, tell them apart by the
+  [installation ID](installation.md#installation-id), not by address or name.
 - `from_ms`, `to_ms`: UTC half-open interval. End defaults to now; start defaults
   to 30 days before end. Maximum interval is 366 days. Negative/empty/reversed
   intervals are invalid. A zero value means default.

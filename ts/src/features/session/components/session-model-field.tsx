@@ -1,12 +1,9 @@
-import { useEffect, useId } from "react";
+import { useId } from "react";
 import { FormField, ValueMenu } from "@lesomnus/nox";
-import { key } from "@lesomnus/payday/store";
 import type { Account } from "#gen/cxz/account_pb";
 import type { AccountModel } from "#gen/cxz/account_svc_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
-import { ACCOUNT_INFO_TTL } from "#src/shared/api/read-cache.ts";
-import { useRemote } from "#src/shared/api/use-remote.ts";
-import { accountRef } from "#src/features/accounts/account-data.ts";
+import { useAccountModels } from "#src/features/accounts/account-models.ts";
 import { Checkbox } from "#src/shared/components/checkbox.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import styles from "./session-model-field.module.css";
@@ -39,6 +36,8 @@ export function SessionModelField({
   c,
   account,
   saved,
+  from,
+  starting,
   value,
   choose,
   remember,
@@ -47,8 +46,12 @@ export function SessionModelField({
 }: {
   c: Pick<Connection, "accounts" | "reads">;
   account?: Account;
-  /** This browser's default for the account's agent. */
+  /** What a session of the account's agent starts with. */
   saved: string;
+  /** Whose choice that is. */
+  from: "browser" | "installation";
+  /** Whether `saved` is known: the installation may not have answered. */
+  starting: "ready" | "loading" | "failed";
   value: string;
   choose: (model: string) => void;
   remember: boolean;
@@ -56,29 +59,13 @@ export function SessionModelField({
   disabled: boolean;
 }) {
   const id = useId();
-  const cacheKey = `account-models/${key(account?.id)}/${account?.alias ?? ""}`;
-  const catalog = useRemote(
-    (signal) =>
-      c.accounts.models(accountRef(account!.alias), {
-        signal,
-        timeoutMs: 20000,
-      }),
-    [c, account?.alias],
-    {
-      enabled: !!account,
-      cache: { store: c.reads, key: cacheKey, ttl: ACCOUNT_INFO_TTL },
-    },
-  );
-  const needsLogin = !!account && !!catalog.data?.needsLogin;
-  // A login elsewhere answers this; do not keep asking for one it already has.
-  useEffect(() => {
-    if (needsLogin) c.reads.invalidate(cacheKey);
-  }, [c, cacheKey, needsLogin]);
+  const catalog = useAccountModels(c, account);
+  const { needsLogin } = catalog;
   const models =
     account && !catalog.loading ? (catalog.data?.models ?? []) : [];
   const note = !account
     ? t("Choose an account to see its models.")
-    : catalog.loading
+    : catalog.loading || starting === "loading"
       ? t("Loading model choices…")
       : needsLogin
         ? t(
@@ -88,7 +75,11 @@ export function SessionModelField({
           ? t("Model choices are unavailable for this account.")
           : value && !models.some(({ id }) => id === value)
             ? t("This account does not report {model}.", { model: value })
-            : t("For this session. The composer can change it later.");
+            : starting === "failed"
+              ? t("This installation's default model could not be read.")
+              : value && value === saved && from === "installation"
+                ? t("The default of this installation for new sessions.")
+                : t("For this session. The composer can change it later.");
   return (
     <>
       <FormField label={t("Model")}>
@@ -98,7 +89,7 @@ export function SessionModelField({
           value={value}
           options={sessionModelOptions(models, saved)}
           choose={choose}
-          disabled={disabled || !account}
+          disabled={disabled || !account || starting === "loading"}
         />
       </FormField>
       <small className={`muted ${styles.note}`} role="status">

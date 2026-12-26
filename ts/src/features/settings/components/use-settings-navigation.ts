@@ -47,6 +47,7 @@ export function useSettingsNavigation(
     const top = topicTop(root, content, value);
     if (top === undefined) return;
     placed.current = top;
+    root.style.overflowAnchor = "none";
     root.scrollTo({ top, behavior });
     moving.current = !near(root.scrollTop, top);
   }, []);
@@ -76,6 +77,13 @@ export function useSettingsNavigation(
     let frame = 0;
     // The end as it was when the viewport was last at it, while it stays there.
     let end: number | undefined;
+    // The browser follows content that grows by moving the viewport, by part of
+    // it when it grows in several places. That would pass for the reader leaving,
+    // so it does not while the viewport is kept in place here.
+    const anchor = () => {
+      root.style.overflowAnchor =
+        target.current || end !== undefined ? "none" : "";
+    };
     const updateActive = () => {
       frame = 0;
       if (!root.clientHeight) return;
@@ -134,6 +142,7 @@ export function useSettingsNavigation(
           !near(scrollTop, topicTop(root, content, target.current) ?? scrollTop)
         )
           target.current = null;
+        anchor();
       }
       if (!frame) frame = requestAnimationFrame(updateActive);
     };
@@ -148,6 +157,7 @@ export function useSettingsNavigation(
     root.addEventListener("scrollend", arrived);
     const releaseTarget = () => {
       target.current = null;
+      anchor();
     };
     const gestures = ["wheel", "touchstart", "pointerdown", "keydown"];
     for (const event of gestures)

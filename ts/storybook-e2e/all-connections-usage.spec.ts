@@ -40,6 +40,45 @@ test("connections are totalled, and accounts without a profile key are not", asy
   ).toBeVisible();
 });
 
+test("an installation reached by two addresses is counted once", async ({
+  page,
+}) => {
+  const report = await open(page, "same-installation");
+  const recent = report.getByRole("region", { name: "Recent 30 days" });
+  await expect(recent.getByLabel("48", { exact: true }).first()).toBeVisible();
+  const west = connection(page, "west, east");
+  await expect(west).toContainText("The same installation, counted once");
+  await expect(west.getByLabel("36", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Usage by connection" })
+      .locator("tbody tr"),
+  ).toHaveCount(2);
+  // Its accounts are listed once too.
+  await expect(
+    page
+      .getByRole("table", { name: "Usage by account" })
+      .getByRole("row", { name: /^Work/ }),
+  ).toHaveCount(2);
+  await expect(report.getByText(/Without an installation ID/)).toHaveCount(0);
+});
+
+test("managers without an ID are counted for each connection, and it says so", async ({
+  page,
+}) => {
+  const report = await open(page, "old-managers");
+  await expect(
+    report.getByText("Without an installation ID: local, west, east."),
+  ).toBeVisible();
+  await expect(
+    report
+      .getByRole("region", { name: "Recent 30 days" })
+      .getByLabel("84", { exact: true })
+      .first(),
+  ).toBeVisible();
+  await expect(connection(page, "east")).toBeVisible();
+});
+
 test("reasons for a partial total fit a phone without scrolling sideways", async ({
   page,
 }) => {
