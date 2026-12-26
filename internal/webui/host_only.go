@@ -33,7 +33,7 @@ var hostOnly = map[string]string{
 	resource.InstallationService_SaveEngine_FullMethodName:       "The Docker engine's settings are changed on the installation's host: run cxz edit there, then cxz docker up.",
 	resource.InstallationService_StartEngine_FullMethodName:      "The Docker engine is started from here with the settings its host has saved only. To start it with others, run cxz edit on the host, then cxz docker up.",
 	resource.InstallationService_SaveDevcontainer_FullMethodName: "The default devcontainer is changed on the installation's host: run cxz edit there.",
-	resource.InstallationService_SaveSharedFiles_FullMethodName:  "The files shared with agents are changed on the installation's host: run cxz settings files there.",
+	resource.InstallationService_SaveSharedFiles_FullMethodName:  "The files shared with agents are changed on the installation's host: run cxz config files there.",
 }
 
 // hostFiles are the same settings as files, which a session may read where it is
