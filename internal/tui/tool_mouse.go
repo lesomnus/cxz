@@ -64,7 +64,7 @@ func (m *model) toolMouse(v tea.MouseMsg, now time.Time) (bool, tea.Cmd) {
 func (m *model) toolHoverView(rows []string, obscured map[int]bool) {
 	h := m.toolHover
 	s := m.current()
-	if h == nil || s == nil || h.session != s.Id || !m.previewInteraction() || m.projectView || m.accountView {
+	if h == nil || s == nil || h.session != s.Id || !m.previewInteraction() {
 		return
 	}
 	for row := range rows {

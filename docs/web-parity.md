@@ -1,5 +1,8 @@
 # TUI features in the web workspace
 
+The TUI is [one conversation](tui.md). Projects, sessions, accounts, search, memory and
+settings are here or in the [CLI](cli.md).
+
 The web uses the Manager's existing resource APIs. Browser login bridges only
 ephemeral provider input and output; it does not add a second session database,
 authentication store, search index, or memory library.
@@ -56,7 +59,7 @@ authentication store, search index, or memory library.
   Credentials and login output are not persisted in browser storage or journals.
 - **New sessions**: the [model each agent starts with](web.md#choosing-a-model)
   is set for the installation in Settings, with the model list each account
-  reports and a refresh of it. The TUI and CLI use it too, but do not set it.
+  reports and a refresh of it. The CLI uses it too, but does not set it.
 - **Search**: search the server's retained conversation index across projects,
   filter by project, match type, tools, case and UTC date window, continue result
   pages, and open the matched event. Index progress, unavailable projects and
@@ -109,17 +112,18 @@ Cancel removes it; Recall returns it to an empty editor after cancellation is
 confirmed by the server. A queued receipt does not animate a new conversation
 card or force a scroll jump.
 
-## Remaining TUI-only interfaces
+## What the web does not have
 
-- Devcontainer registration, the overall history budget and turning removal off,
+- In the CLI: devcontainer registration, the overall history budget and turning removal off,
   and changing the version, channel or automatic updates. The web sets the
   [limits per kind of record](history.md), shows the
   [version and the shared Docker engine](web-settings.md#installation) and starts,
   stops and cleans the engine; its mode, image and override stay on the host.
-- Session/Manager logs and debug recording.
-- MCP requested-schema forms and their dedicated accept/decline/cancel workflow.
-- Composer multicursor, line movement and line duplication shortcuts.
-- TUI host-side filesystem workflows and multiple Manager connections.
+- In the CLI: session, project and Manager logs.
+- In the TUI: debug recording.
+- In the TUI: MCP requested-schema forms and their dedicated accept/decline/cancel workflow.
+- In the TUI: composer multicursor, line movement and line duplication shortcuts.
+- In the TUI: host-side filesystem workflows.
 
 This list describes interfaces still missing from the web, not absent Manager
 capabilities. Normal approval questions, uploads, paths/downloads, terminal panes,

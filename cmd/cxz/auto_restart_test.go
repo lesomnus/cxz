@@ -82,9 +82,8 @@ func TestFrontendStartupRollbackAndSharedInstallation(t *testing.T) {
 				t.Fatal(e)
 			}
 			restart := &cxzupdate.Restart{Client: cxzupdate.Client{Root: root, Executable: target}, Candidate: candidate, Release: r}
-			next, e := runFrontendReplacement(restart, os.Environ(), make(chan os.Signal))
-			if e != nil || next != nil {
-				t.Fatal(next, e)
+			if e := runFrontendReplacement(restart, os.Environ(), make(chan os.Signal)); e != nil {
+				t.Fatal(e)
 			}
 			installed, e := os.ReadFile(target)
 			if e != nil {

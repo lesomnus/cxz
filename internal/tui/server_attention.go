@@ -41,20 +41,11 @@ func (m *model) attentionBackend() (sessionattention.Backend, bool) {
 	return backend, ok
 }
 func (m *model) observeServerAttention(backend sessionattention.Backend, sessions []*api.Session) tea.Cmd {
-	if m.sessionActivity == nil {
-		m.sessionActivity = map[string]*sessionActivity{}
-	}
 	parts := []string{}
 	live := map[string]bool{}
 	for _, s := range sessions {
 		parts = append(parts, s.Id+"\x00"+s.ProjectId)
 		live[s.Id] = true
-		a := m.sessionActivity[s.Id]
-		if a == nil {
-			a = &sessionActivity{}
-			m.sessionActivity[s.Id] = a
-		}
-		a.run, a.state, a.lastSeq = s.RunId, s.State, s.LastSeq
 	}
 	for id := range m.attentionReads {
 		if !live[id] {
@@ -106,26 +97,6 @@ func (m *model) receiveServerAttention(v serverAttentionMessage) tea.Cmd {
 			m.attentionKey = ""
 		}
 		return nil
-	}
-	if m.sessionActivity == nil {
-		m.sessionActivity = map[string]*sessionActivity{}
-	}
-	for _, id := range v.update.Sessions {
-		a := m.sessionActivity[id]
-		if a != nil {
-			a.done = 0
-			a.serverQuestion = false
-		}
-	}
-	for id, entry := range v.update.Unread {
-		a := m.sessionActivity[id]
-		if a == nil {
-			a = &sessionActivity{}
-			m.sessionActivity[id] = a
-		}
-		a.done = max(entry.Seq, 1)
-		a.seen = 0
-		a.serverQuestion = entry.Question
 	}
 	var cmds []tea.Cmd
 	for _, kind := range v.update.Alerts {
@@ -187,9 +158,6 @@ func (m *model) receiveServerRead(v serverReadRecorded) tea.Cmd {
 	r.retry = time.Now().Add(time.Second)
 	if v.err == nil {
 		r.saved = max(r.saved, v.through)
-		if a := m.sessionActivity[v.id]; a != nil {
-			a.seen = max(a.seen, v.through)
-		}
 	} else {
 		switch status.Code(v.err) {
 		case codes.FailedPrecondition, codes.OutOfRange, codes.NotFound:

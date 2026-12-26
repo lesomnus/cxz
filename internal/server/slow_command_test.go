@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -26,6 +27,7 @@ func TestACommandOutlastsASlowAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	var asked atomic.Int32
+	var mu sync.Mutex // the handler writes ids while the test reads them
 	var ids [2]string
 	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var c core.Command
@@ -34,7 +36,9 @@ func TestACommandOutlastsASlowAnswer(t *testing.T) {
 		if n > 2 {
 			return
 		}
+		mu.Lock()
 		ids[n-1] = c.ClientID
+		mu.Unlock()
 		if n == 1 {
 			<-r.Context().Done() // carried out, and answered too late
 			return
@@ -47,7 +51,10 @@ func TestACommandOutlastsASlowAnswer(t *testing.T) {
 	if err != nil || got.Status != "accepted" {
 		t.Fatal("a message the session took was reported as refused:", got, err)
 	}
-	if asked.Load() != 2 || ids != [2]string{"message", "message"} {
-		t.Fatal("not the same command asked again:", asked.Load(), ids)
+	mu.Lock()
+	seen := ids
+	mu.Unlock()
+	if asked.Load() != 2 || seen != [2]string{"message", "message"} {
+		t.Fatal("not the same command asked again:", asked.Load(), seen)
 	}
 }

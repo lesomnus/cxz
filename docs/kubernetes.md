@@ -200,8 +200,8 @@ belongs, such as `.devcontainer/devcontainer.json`: the manager does not read
 the file. `build` with only `dockerfile` and `context` is cxz's own setting, what
 [`cxz project build`](#building-images) builds from; it does not build on start.
 
-The shared [Docker engine](docker.md) is refused as well: `cxz docker` and the
-TUI's Docker actions say it is not available. Saving it as `off` is accepted.
+The shared [Docker engine](docker.md) is refused as well: `cxz docker` says it
+is not available. Saving it as `off` is accepted.
 
 ## Pod templates
 
@@ -297,8 +297,8 @@ when others can read it. A Secret's contents are the installation's to manage
 
 ## Using it
 
-**Command line.** Commands other than the TUI talk to the manager they run
-beside, so run them in the manager's container:
+**Command line.** Most commands talk to the manager they run beside, so run
+them in the manager's container:
 
 ```sh
 alias kcxz='kubectl -n cxz-alice exec -it deploy/cxz-manager -c manager -- cxz --state /var/lib/cxz'
@@ -311,7 +311,8 @@ kcxz account add claude work
 **TUI.** Through the relay, from anywhere that reaches a node:
 
 ```sh
-cxz --endpoint tcp://NODE:30749 --token-file token
+cxz --endpoint tcp://NODE:30749 --token-file token                 # the sessions
+cxz --endpoint tcp://NODE:30749 --token-file token chat SESSION
 ```
 
 The relay is plaintext with a token: use it on a network you trust, or put it

@@ -81,7 +81,7 @@ func (m *model) elicitationButtonRow(p *api.Event) string {
 // Coordinates are local to the conversation, as with other composer panels.
 func (m *model) elicitationMouse(v tea.MouseMsg) (bool, tea.Cmd) {
 	p := m.selectedApproval()
-	if !m.elicitationDecision(p) || m.questionDialog != nil || m.projectView || m.accountView {
+	if !m.elicitationDecision(p) || m.questionDialog != nil {
 		return false, nil
 	}
 	height := m.approvalHeight()

@@ -77,32 +77,12 @@ func (m *model) updateQuota() {
 		return
 	}
 	events := m.events[s.Id]
-	run := s.RunId
-	// This runs inside every transcript rebuild but reads across sessions, so its
-	// cost does not follow the rebuild's own event count and was invisible there.
+	// This runs inside every transcript rebuild but reads records rather than
+	// rows, so its cost does not follow the rebuild's and was invisible there.
 	defer func() {
 		m.debugRecorder.Add(debugEvent{Kind: "quota_update", Duration: time.Since(start).Microseconds(), Events: len(events)})
 	}()
-	if s.Agent == "claude" && s.Account != "" {
-		events = nil
-		sessions := m.allSessions
-		if len(sessions) == 0 {
-			sessions = m.sessions
-		}
-		for _, peer := range sessions {
-			if peer.Agent != s.Agent || peer.Account != s.Account {
-				continue
-			}
-			for _, e := range m.events[peer.Id] {
-				if (e.Kind == "usage" || e.Kind == "usage_status") && (e.RunId == "" || e.RunId == peer.RunId) {
-					events = append(events, e)
-				}
-			}
-		}
-		sort.SliceStable(events, func(i, j int) bool { return events[i].TimeMs < events[j].TimeMs })
-		run = ""
-	}
-	m.quotaWindows, m.quotaState = quotaSnapshot(s.Agent, run, events, m.cachedQuotaParse)
+	m.quotaWindows, m.quotaState = quotaSnapshot(s.Agent, s.RunId, events, m.cachedQuotaParse)
 	m.quotaState = quotaPendingState(m.quotaState, s.RunId, m.events[s.Id], time.Now())
 	if s.Agent == "claude" && s.Account != "" {
 		if m.accountQuotas == nil {

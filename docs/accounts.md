@@ -141,7 +141,7 @@ and tokens are supplied to them as before. An AI task that was already
 configured with it keeps running until it is turned off or given another account.
 A session that needs a new login has to wait until the account is restored.
 
-`account ls` shows a `RETIRED` column once an account is retired. The TUI and web
+`account ls` shows a `RETIRED` column once an account is retired. The web's
 lists mark it and do not let it be chosen; retiring itself is a CLI command.
 
 ## Backends and bindings
@@ -184,7 +184,7 @@ account and later ones count toward the new one.
 
 Forking into another account is a fork followed by a switch of the child.
 
-`session new` requires `--account`. The TUI's `n` offers a picker instead.
+`session new` requires `--account`; the web has a picker.
 
 ## GitHub credentials
 
@@ -292,19 +292,6 @@ These RPCs and the account filter on `SessionService.ConversationStats` require
 an updated Manager. Older servers show status as unavailable rather than guessing
 that login is required or presenting all-account usage as one account's usage.
 
-### TUI
-
-`a` in the project list opens accounts without leaving the TUI; `n` for a new
-session opens the same view in selection mode, and an empty list offers to create
-an account.
-
-- `n` adds an account: provider (`←`/`→`), alias, optional display name, then
-  **Create account**.
-- `l` runs the login workflow and returns — Claude against the current project,
-  Codex centrally by default.
-- `/` searches by alias, name, provider or number.
-- `Ctrl+R` restores a deleted session.
-
 ### On another machine
 
 Every `cxz account` command but `login` works on the installation of a
@@ -316,8 +303,8 @@ your terminal by [`session new`](cli.md#a-session-on-another-machine), or by
 Through a [hub](cli.md#a-hub) an access token can list and add accounts and start
 sessions of a Codex account that is logged in. It cannot carry a login.
 
-In the TUI, creating a Claude session prompts for login inline when it needs one,
-including over SSH and TCP frontends. The project runtime runs the provider's own login and
+`cxz session new` and `cxz session resume` ask for a Claude session's login on the
+terminal when it needs one, also over SSH and TCP connections. The project runtime runs the provider's own login and
 creation is retried once with the same session profile.
 
 ## Host Git configuration

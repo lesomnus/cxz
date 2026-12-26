@@ -1,11 +1,11 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"github.com/charmbracelet/bubbles/cursor"
-	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -16,17 +16,15 @@ import (
 	"github.com/lesomnus/cxz/internal/containerterm"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
-	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/historypolicy"
-	"github.com/lesomnus/cxz/internal/modeldefault"
+	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/notification"
-	"github.com/lesomnus/cxz/internal/resourceclient"
-	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/versionpin"
-	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"os"
+	"path"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -34,30 +32,25 @@ import (
 )
 
 type model struct {
-	elicitationRequest       string
-	elicitationChoice        int
-	auxiliarySummaries       map[string][]auxiliary.Summary
-	auxiliaryJobs            map[string]*auxiliary.Job
-	auxiliaryConfigs         map[string]auxiliary.SessionConfig
-	auxiliaryVersions        map[string]uint64
-	auxiliaryPending         map[string]bool
-	auxiliaryLoadingRows     map[int]bool
-	auxiliaryWatches         map[string]*auxiliaryWatch
-	auxiliaryError           string
-	library                  *libraryPage
-	seedMemory               *resource.Memory
-	download                 *fileDownload
-	bottomButtonHover        bool
-	sessionNavigation        sessionNavigation
-	pinGeneration            string
-	pinChecked               time.Time
-	pinRestart               *versionpin.Restart
-	autoStarted, autoChecked time.Time
-	autoChecking             bool
-	autoState                cxzupdate.State
-	autoCandidate            string
-	autoRestart              *cxzupdate.Restart
-	autoRestorePosition      float64
+	elicitationRequest   string
+	elicitationChoice    int
+	auxiliarySummaries   map[string][]auxiliary.Summary
+	auxiliaryJobs        map[string]*auxiliary.Job
+	auxiliaryConfigs     map[string]auxiliary.SessionConfig
+	auxiliaryVersions    map[string]uint64
+	auxiliaryPending     map[string]bool
+	auxiliaryLoadingRows map[int]bool
+	auxiliaryWatches     map[string]*auxiliaryWatch
+	auxiliaryError       string
+	download             *fileDownload
+	bottomButtonHover    bool
+	pinGeneration        string
+	pinChecked           time.Time
+	pinRestart           *versionpin.Restart
+	autoChecked          time.Time
+	autoChecking         bool
+	autoStaged           bool
+	autoRestorePosition  float64
 
 	alertPlayer             *notification.Player
 	liveRenderWidth         *atomic.Int64
@@ -71,7 +64,6 @@ type model struct {
 	attentionCancel         context.CancelFunc
 	attentionReads          map[string]*attentionRead
 	attentionUnsupported    bool
-	sessionBackground       map[string]*sessionBackgroundCheck
 	backgroundStateCache    map[string]backgroundStateCache
 	textSelection           *transcriptSelection
 	responseRows            map[int]bool
@@ -87,8 +79,6 @@ type model struct {
 	toolHover               *toolSelector
 	toolClick               *toolClick
 	toolRows                map[int]uint64
-	noticeLogs              []noticeLog
-	lastLoggedNotice        string
 	filePreview             *filePreview
 	pendingInputs           map[string][]*api.Event
 	promptSpans             []promptSpan
@@ -122,65 +112,41 @@ type model struct {
 	contextReports          map[string]contextReportSnapshot
 	wisp                    *containerterm.WispPool
 	terminalWidth           int
-	panelFocus              bool
 	// The find bar, when it is open. It holds the keyboard while it is.
-	search               *searchOverlay
-	panelWantKey         string
-	panelWantConnection  string
-	accountConnection    string
-	creationConnection   string
-	accountRequest       uint64
-	panelIndex           int
-	panelHoverY          int // Screen row; zero means no hovered item.
-	resumePending        map[string]bool
-	panelHintHover       string // Footer hint under the pointer, by its key.
-	quotaParses          map[quotaParseKey]quotaParse
-	panelProjects        []*api.Project
-	allSessions          []*api.Session
-	panelError           string
-	projectView          bool
-	deletingID           string
-	deleteConfirm        *sessionDeleteConfirmation
-	busy                 bool
-	createProjectSession ProjectCreator
-	ctx                  context.Context
-	client               api.SessionsClient
-	sessions             []*api.Session
-	selected             int
-	input                bed.Model
-	drafts               map[string]string
-	draftStore           *draftStore
-	draftsLoaded         map[string]bool
-	composerID           string // the session whose draft is in the composer
-	localHelp            map[string]uint64
-	localOutput          map[string]string
-	hintSelected         int
-	hintOffset           int
-	hintDismissed        bool
-	renaming             bool
-	renameBusy           bool
-	renameProject        bool
-	renameID             string
-	aliasInput           textinput.Model
-	usageReports         map[string]string
-	usageGeneration      map[string]uint64
-	accountQuotas        map[string][]agentview.Window
-	quotaWindows         []agentview.Window
-	quotaState           string
-	modelPicker          *modelPicker
-	modelPickerEpoch     uint64
+	search           *searchOverlay
+	resumePending    map[string]bool
+	quotaParses      map[quotaParseKey]quotaParse
+	busy             bool
+	ctx              context.Context
+	client           api.SessionsClient
+	sessions         []*api.Session
+	selected         int
+	input            bed.Model
+	drafts           map[string]string
+	draftStore       *draftStore
+	draftsLoaded     map[string]bool
+	composerID       string // the session whose draft is in the composer
+	localHelp        map[string]uint64
+	localOutput      map[string]string
+	hintSelected     int
+	hintOffset       int
+	hintDismissed    bool
+	usageReports     map[string]string
+	usageGeneration  map[string]uint64
+	accountQuotas    map[string][]agentview.Window
+	quotaWindows     []agentview.Window
+	quotaState       string
+	modelPicker      *modelPicker
+	modelPickerEpoch uint64
 	// modelCatalogs caches one capability record per run, so /model and /effort
 	// are one lookup rather than two, and a live `models` event replaces it.
-	modelCatalogs       map[string]*modelCatalog
-	settingsPage        *settingsPage
-	memoryPage          *memoryPage
-	report              *reportOverlay
-	contextCapture      *contextCapture
-	hiddenEvents        map[*api.Event]bool
-	view                viewport.Model
-	focusList, creating bool
-	notice              string
-	width, height       int
+	modelCatalogs  map[string]*modelCatalog
+	report         *reportOverlay
+	contextCapture *contextCapture
+	hiddenEvents   map[*api.Event]bool
+	view           viewport.Model
+	notice         string
+	width, height  int
 	// Two stores, because a conversation is two things. `rows` is what a person
 	// reads, reduced by the session's runtime and arriving already merged: a
 	// tool's call, output and result are one row whose state moves. `events` is
@@ -208,24 +174,6 @@ type model struct {
 	sessionWatches      map[string]*sessionWatch
 	watchBootstrap      chan struct{}
 	wantID              string
-	accounts            []*resource.Account
-	accountIndex        int
-	accountView         bool
-	accountAdding       bool
-	accountChoosing     bool
-	accountLoading      bool
-	accountAgent        string
-	accountField        int
-	accountAlias        textinput.Model
-	accountName         textinput.Model
-	accountSearch       textinput.Model
-	accountSearching    bool
-	accountService      resource.AccountServiceClient
-	loginAccount        AccountLogin
-	workflow            *accountWorkflow
-	loginChoosing       bool
-	loginAlias          string
-	loginIndex          int
 	focusApproval       bool
 	approvalID          string
 	approvalOffset      int
@@ -265,12 +213,9 @@ type model struct {
 	pasteDialog         *pasteDialog
 }
 type listing struct {
-	projects       []*api.Project
-	projectsErr    error
-	projectsLoaded bool
-	project        *api.Project
-	sessions       []*api.Session
-	err            error
+	project  *api.Project
+	sessions []*api.Session
+	err      error
 }
 type received struct {
 	id    string
@@ -287,7 +232,6 @@ type result struct {
 	status                     string
 	text                       string
 	err                        error
-	sessionID                  string
 }
 type tick time.Time
 type pulseTick struct{}
@@ -296,71 +240,9 @@ func pulseTimer() tea.Cmd {
 	return tea.Tick(100*time.Millisecond, func(time.Time) tea.Msg { return pulseTick{} })
 }
 
-type accountListing struct {
-	request  uint64
-	accounts []*resource.Account
-	err      error
-}
-
-func (m *model) accountNotice() string {
-	if len(m.accounts) == 0 {
-		return "No registered accounts. Run cxz account add codex NAME, then cxz account login NAME."
-	}
-	a := m.accounts[m.accountIndex]
-	if a.GetRetired() {
-		return "Account: " + a.GetAlias() + " · retired (Tab changes)"
-	}
-	return "Account: " + a.GetAlias() + " · " + a.GetAgent() + " · " + a.GetAuthBackend() + " (Tab changes; Enter creates)"
-}
-func (m *model) loadAccounts() tea.Cmd {
-	m.accountRequest++
-	request := m.accountRequest
-	service := m.accountClient()
-	if service == nil {
-		if c, ok := m.client.(*resourceclient.Client); ok {
-			service = c.Accounts
-		}
-	}
-	lifetime := m.contextFor(m.connectionRef())
-	return func() tea.Msg {
-		if service == nil {
-			return accountListing{request: request, err: fmt.Errorf("Account service unavailable")}
-		}
-		ctx, cancel := context.WithTimeout(lifetime, 5*time.Second)
-		defer cancel()
-		var all []*resource.Account
-		after := ""
-		for {
-			p, err := service.List(ctx, resource.AccountListRequest_builder{Size: 200, After: after}.Build())
-			if err != nil {
-				return accountListing{request: request, err: err}
-			}
-			all = append(all, p.GetItems()...)
-			after = p.GetNext()
-			if after == "" {
-				return accountListing{request: request, accounts: all}
-			}
-		}
-	}
-}
-
-func Run(ctx context.Context, c api.SessionsClient) error {
-	return RunSelected(ctx, c, "")
-}
-func RunSelected(ctx context.Context, c api.SessionsClient, id string) error {
-	var project *api.Project
-	if id != "" {
-		var err error
-		if project, id, err = Locate(ctx, c, id); err != nil {
-			return err
-		}
-	}
-	return RunProject(ctx, c, project, id, nil)
-}
-
 // Locate finds the session a person named, by its alias or ID, and the project
 // it is in. The TUI knows sessions by ID alone, so a name has to come through
-// here before [RunProject].
+// here before [Run].
 func Locate(ctx context.Context, c api.SessionsClient, name string) (*api.Project, string, error) {
 	check, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -382,11 +264,13 @@ func WithPosition(ctx context.Context, seq uint64) context.Context {
 	return context.WithValue(ctx, positionKey{}, seq)
 }
 
-func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project, id string, create ProjectCreator, login ...AccountLogin) error {
+// Run opens the conversation with one session, by the ID [Locate] gave, until the
+// person leaves it.
+func Run(ctx context.Context, c api.SessionsClient, project *api.Project, id string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	input := newComposer()
-	m := &model{ctx: ctx, client: c, input: input, view: viewport.New(80, 15), events: map[string][]*api.Event{}, cursor: map[string]uint64{}, width: 100, height: 30, wantID: id}
+	m := &model{ctx: ctx, client: c, input: input, view: viewport.New(80, 15), events: map[string][]*api.Event{}, cursor: map[string]uint64{}, width: 100, height: 30, project: project, wantID: id}
 	if c, ok := versionpin.ClientFrom(ctx); ok {
 		pin, _ := versionpin.Load(c.Root)
 		if pin.Ready {
@@ -394,32 +278,8 @@ func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project,
 		}
 	}
 	m.draftStore = newDraftStore(versionpin.ClientFrom(ctx))
-	if seq, ok := ctx.Value(positionKey{}).(uint64); ok && id != "" {
+	if seq, ok := ctx.Value(positionKey{}).(uint64); ok {
 		m.autoRestorePosition = float64(seq)
-	}
-	m.autoStarted = time.Now()
-	var restore cxzupdate.Resume
-	if frontend, ok := cxzupdate.ClientFrom(ctx); ok {
-		restore, _ = cxzupdate.TakeResume(frontend.Root)
-		if restore.Session != "" {
-			id = restore.Session
-			m.wantID = id
-			m.autoRestorePosition = restore.Position
-		}
-	}
-	m.initializeNavigation(project, id)
-	if restore.Connection != "" {
-		m.panelWantConnection = restore.Connection
-	}
-	if restore.Project != "" && restore.Session == "" {
-		m.panelWantKey = "p:" + restore.Project
-	}
-	m.createProjectSession = create
-	if resources, ok := c.(*resourceclient.Client); ok {
-		m.accountService = resources.Accounts
-	}
-	if len(login) > 0 {
-		m.loginAccount = login[0]
 	}
 	m.debugRecorder = &debugRecorder{}
 	m.cursorOutput = &cursorWriter{out: os.Stdout, keyboard: extendedKeyboard, recorder: m.debugRecorder}
@@ -453,17 +313,11 @@ func RunProject(ctx context.Context, c api.SessionsClient, project *api.Project,
 			panel.session.Close()
 		}
 	}
-	if m.workflow != nil {
-		m.workflow.close()
-	}
 	if m.watchCancel != nil {
 		m.watchCancel()
 	}
 	if e == nil && m.pinRestart != nil {
 		return m.pinRestart
-	}
-	if e == nil && m.autoRestart != nil {
-		return m.autoRestart
 	}
 	return e
 }
@@ -474,7 +328,6 @@ func (m *model) refresh() tea.Cmd {
 	}
 	m.resourceRefreshRunning = true
 	m.lastResourceRefresh = time.Now()
-	panel := m.panelVisible() || m.panelFocus
 	projectID := ""
 	if m.project != nil {
 		projectID = m.project.Id
@@ -487,10 +340,7 @@ func (m *model) refresh() tea.Cmd {
 			return listing{err: e}
 		}
 		var p *api.Project
-		var projects []*api.Project
-		var projectsErr error
-		projectsLoaded := false
-		if projectID != "" || panel {
+		if projectID != "" {
 			var ps *api.ProjectList
 			var err error
 			if c, ok := m.client.(interface {
@@ -501,19 +351,15 @@ func (m *model) refresh() tea.Cmd {
 				ps, err = m.client.Projects(ctx, &api.Empty{})
 			}
 			if err == nil {
-				projectsLoaded = true
-				projects = ps.Projects
 				for _, candidate := range ps.Projects {
 					if candidate.Id == projectID {
 						p = candidate
 						break
 					}
 				}
-			} else {
-				projectsErr = err
 			}
 		}
-		return listing{sessions: v.Sessions, project: p, projects: projects, projectsErr: projectsErr, projectsLoaded: projectsLoaded}
+		return listing{sessions: v.Sessions, project: p}
 	}
 }
 func timer() tea.Cmd { return tea.Tick(time.Second, func(t time.Time) tea.Msg { return tick(t) }) }
@@ -527,21 +373,102 @@ func (m *model) Init() tea.Cmd {
 	return tea.Batch(m.refresh(), m.watchResources(), timer(), pulseTimer(), blink)
 }
 func (m *model) current() *api.Session {
-	if len(m.sessions) == 0 {
+	// A listing that does not have the session asked for has no other to offer.
+	if m.wantID != "" || len(m.sessions) == 0 {
 		return nil
 	}
 	m.selected = min(m.selected, len(m.sessions)-1)
 	return m.sessions[m.selected]
 }
 
-// The project list carries sessions the current project does not, so a lookup
-// by ID has to consult both.
+const notListed = "This session is not listed: it was erased, or its connection is down"
+
+// receiveSessions takes a listing. The TUI is about the one session it was
+// opened on, so a listing without it changes nothing: the last known one stays
+// on the screen rather than another taking its place.
+func (m *model) receiveSessions(all []*api.Session) {
+	known, id := m.current(), m.wantID
+	if known != nil {
+		id = known.Id
+	}
+	found := known
+	listed := id == ""
+	for _, s := range all {
+		if s.Id == id {
+			found, listed = s, true
+		}
+	}
+	if found != nil && (m.project == nil || m.project.Id != found.ProjectId) {
+		m.project = &api.Project{Id: found.ProjectId, Name: found.ProjectName, Alias: found.ProjectAlias, Workspace: found.Workspace}
+	}
+	m.sessions = projectSessions(all, m.project)
+	if !listed {
+		if found == nil {
+			return // Its connection has not listed anything yet.
+		}
+		m.notice = notListed
+		m.sessions = append(m.sessions, found)
+	} else if m.notice == notListed {
+		m.notice = m.openName()
+	}
+	for i, s := range m.sessions {
+		if s.Id == id {
+			m.selected = i
+		}
+	}
+	if m.wantID != "" {
+		m.wantID = ""
+		if m.notice == "" {
+			m.notice = m.openName()
+		}
+		m.takeDraft()
+	}
+}
+
+// openName says which conversation this is, as the notice row does until there
+// is something else to say: nothing else on the screen tells two of them apart.
+func (m *model) openName() string {
+	s := m.current()
+	if s == nil {
+		return ""
+	}
+	connection, id := multiclient.Split(s.Id)
+	parts := []string{cmp.Or(s.Alias, id)}
+	if s.Title != "" {
+		parts = append(parts, s.Title)
+	}
+	if p := m.project; p != nil {
+		if name := cmp.Or(p.Name, p.Alias, path.Base(p.Workspace)); name != "." {
+			parts = append(parts, name)
+		}
+	}
+	if connection != "" {
+		parts = append(parts, "via "+connection)
+	}
+	return safeText(strings.Join(parts, " · "))
+}
+
+// projectSessions are the open session and its siblings, which @ can mention.
+func projectSessions(sessions []*api.Session, p *api.Project) []*api.Session {
+	var out []*api.Session
+	for _, s := range sessions {
+		if p == nil || s.ProjectId == p.Id {
+			out = append(out, s)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].CreatedAt == out[j].CreatedAt {
+			return out[i].Id > out[j].Id
+		}
+		return out[i].CreatedAt > out[j].CreatedAt
+	})
+	return out
+}
+
 func (m *model) session(id string) *api.Session {
-	for _, list := range [][]*api.Session{m.sessions, m.allSessions} {
-		for _, s := range list {
-			if s.Id == id {
-				return s
-			}
+	for _, s := range m.sessions {
+		if s.Id == id {
+			return s
 		}
 	}
 	return nil
@@ -729,7 +656,7 @@ func (m *model) render() {
 		m.historyPositions = nil
 		m.latestPrompt = ""
 		m.lastPromptStart, m.lastPromptEnd = -1, -1
-		m.view.SetContent(indentBlock(ansi.Hardwrap("No sessions. Ctrl+N creates one from an existing workspace directory.", max(1, m.view.Width-2), true)))
+		m.view.SetContent(indentBlock(ansi.Hardwrap("Opening the conversation…", max(1, m.view.Width-2), true)))
 		if _, ok := m.localHelp[""]; ok {
 			m.view.SetContent(m.localCommandView(""))
 		}
@@ -1145,40 +1072,6 @@ func (m *model) Update(msg tea.Msg) (next tea.Model, cmd tea.Cmd) {
 		m.blinkFrom = m.pulse
 	}
 	switch v := msg.(type) {
-	case libraryActionResult:
-		if m.library == v.page && m.library.generation == v.generation {
-			m.library.loading = false
-			if v.err != nil {
-				m.library.message = v.err.Error()
-				return m, nil
-			}
-			return m, m.loadLibrary()
-		}
-		return m, nil
-	case libraryResult:
-		return m, m.receiveLibrary(v)
-	case memorySeed:
-		if m.library != v.page || m.library.generation != v.generation {
-			return m, nil
-		}
-		m.library.loading = false
-		if v.err != nil {
-			m.library.message = v.err.Error()
-			return m, nil
-		}
-		if v.data == nil {
-			m.library.message = "Memory document unavailable"
-			return m, nil
-		}
-		m.seedMemory = v.data
-		m.project = v.project
-		m.library = nil
-		m.openAccounts(true)
-		m.accountConnection = v.project.Id
-		return m, m.loadAccounts()
-	}
-
-	switch v := msg.(type) {
 	case searchResult:
 		return m, m.receiveSearch(v)
 	case searchDebounced:
@@ -1198,23 +1091,12 @@ func (m *model) Update(msg tea.Msg) (next tea.Model, cmd tea.Cmd) {
 		}
 		return m, nil
 	}
-	defer m.observeSessionNavigation()()
 	if v, ok := msg.(cxzUpdateResult); ok {
-		m.autoChecking = false
-		m.autoState = v.state
-		if v.err == nil {
-			m.autoCandidate = v.path
-		} else {
-			m.autoState.Reason = v.err.Error()
-		}
-		if m.autoCandidate != "" {
-			m.notice = "cxz update ready · restarts after 5 minutes without input or drafts"
-		}
+		m.receiveUpdate(v)
 		return m, nil
 	}
 
 	defer m.debugUpdate(msg)()
-	m.updateDeleteConfirmation(msg, time.Now())
 	if tick, ok := msg.(performanceTick); ok {
 		return m, m.performanceUpdate(tick)
 	}
@@ -1225,39 +1107,6 @@ func (m *model) Update(msg tea.Msg) (next tea.Model, cmd tea.Cmd) {
 	if k, ok := msg.(tea.KeyMsg); ok && k.Type == tea.KeyF9 && !k.Paste {
 		return m, m.toggleRecording()
 	}
-	defer m.rememberNotice()
-	if v, ok := msg.(memoryTargets); ok {
-		m.receiveMemoryTargets(v)
-		return m, nil
-	}
-	if v, ok := msg.(memoryCopied); ok {
-		m.receiveMemoryCopied(v)
-		return m, nil
-	}
-	if v, ok := msg.(memoryResult); ok {
-		m.receiveMemory(v)
-		return m, nil
-	}
-	if v, ok := msg.(settingsUpstreamResult); ok {
-		if m.settingsPage == v.page {
-			v.page.upstream = v.versions
-			v.page.upstreamLoading = false
-		}
-		return m, nil
-	}
-	if v, ok := msg.(auxiliaryAccounts); ok {
-		if m.settingsPage != nil && m.settingsPage.auxiliary == v.page {
-			v.page.busy = false
-			if v.err != nil {
-				v.page.message = v.err.Error()
-			} else {
-				v.page.accounts = v.accounts
-				v.page.choice = 0
-				v.page.message = ""
-			}
-		}
-		return m, nil
-	}
 	if v, ok := msg.(auxiliaryResult); ok {
 		return m, m.receiveAuxiliary(v)
 	}
@@ -1266,20 +1115,6 @@ func (m *model) Update(msg tea.Msg) (next tea.Model, cmd tea.Cmd) {
 	}
 	if v, ok := msg.(auxiliaryPushed); ok {
 		return m, m.receiveAuxiliaryPush(v)
-	}
-	if v, ok := msg.(mcpResult); ok {
-		m.receiveMCP(v)
-		return m, nil
-	}
-	if v, ok := msg.(settingsResult); ok {
-		m.receiveSettings(v)
-		return m, m.settingsUpstream()
-	}
-	if v, ok := msg.(logsResult); ok {
-		if m.report == v.report {
-			m.report.text = v.text
-		}
-		return m, nil
 	}
 	if v, ok := msg.(redactSent); ok {
 		// A queued message is not in the conversation yet; the composer status
@@ -1346,11 +1181,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg, tea.MouseMsg, tea.WindowSizeMsg:
 		m.bottomButtonHover = false
 	}
-	if k, ok := msg.(tea.KeyMsg); ok {
-		if handled, cmd := m.sessionNavigationKey(k); handled {
-			return m, cmd
-		}
-	}
 	if k, ok := msg.(tea.KeyMsg); ok && !k.Paste && !m.terminalFocused() {
 		switch k.String() {
 		case "ctrl+d":
@@ -1359,11 +1189,11 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.copyFocusedText()
 			return m, nil
 		case "esc":
-			if m.composerAvailable() && !m.panelFocus && !m.focusList && m.multiComposer() {
+			if m.composerAvailable() && m.multiComposer() {
 				m.input.ClearSecondaryCursors()
 				return m, nil
 			}
-			if m.composerAvailable() && !m.panelFocus && !m.focusList && m.selectedComposerText() != "" {
+			if m.composerAvailable() && m.selectedComposerText() != "" {
 				m.input.ClearSelection()
 				return m, nil
 			}
@@ -1380,8 +1210,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if d := m.questionDialog; d != nil {
 			d.hovering = false
 		}
-		m.panelHoverY = 0
-		m.panelHintHover = ""
 		m.codeHover = nil
 		if m.filePreview != nil {
 			m.filePreview.hover = ""
@@ -1391,12 +1219,12 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseMsg:
 		m.toolHover = nil
-		if v.Button != tea.MouseButtonWheelUp && v.Button != tea.MouseButtonWheelDown && v.X >= m.contentOffset() && v.X < m.contentOffset()+m.width && !m.projectView && !m.accountView {
+		if v.Button != tea.MouseButtonWheelUp && v.Button != tea.MouseButtonWheelDown && v.X < m.width {
 			if seq := m.toolAtRow(v.Y); seq > 0 {
 				m.toolHover = &toolSelector{m.current().Id, seq}
 			}
 		}
-		if last := m.toolClick; last != nil && v.Action == tea.MouseActionPress && v.Button == tea.MouseButtonLeft && (v.X-m.contentOffset() != last.x || v.Y != last.y) {
+		if last := m.toolClick; last != nil && v.Action == tea.MouseActionPress && v.Button == tea.MouseButtonLeft && (v.X != last.x || v.Y != last.y) {
 			m.toolClick = nil
 		}
 		if v.Button == tea.MouseButtonWheelUp || v.Button == tea.MouseButtonWheelDown || v.Action == tea.MouseActionMotion && v.Button == tea.MouseButtonLeft {
@@ -1419,7 +1247,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.filePreview != nil {
 			m.filePreview.hover = ""
 		}
-		if sel := m.textSelection; sel != nil && sel.dragging && (v.Action == tea.MouseActionMotion || v.Action == tea.MouseActionRelease) && (v.X-m.contentOffset() != sel.startX || v.Y != sel.startY) {
+		if sel := m.textSelection; sel != nil && sel.dragging && (v.Action == tea.MouseActionMotion || v.Action == tea.MouseActionRelease) && (v.X != sel.startX || v.Y != sel.startY) {
 			m.toolClick = nil
 		}
 		if m.composerMouse(v) {
@@ -1428,68 +1256,15 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.selectionMouse(v) {
 			return m, nil
 		}
-		if handled, cmd := m.panelMouse(v); handled {
-			return m, cmd
-		}
-		m.focusConversationMouse(v)
-	}
-	if m.library != nil {
-		switch v := msg.(type) {
-		case tea.KeyMsg:
-			return m, m.libraryKey(v)
-		case tea.MouseMsg:
-			return m, m.libraryMouse(v)
-		}
-	}
-	if m.memoryPage != nil {
-		switch v := msg.(type) {
-		case tea.KeyMsg:
-			return m, m.memoryKey(v)
-		case tea.MouseMsg:
-			return m, m.memoryMouse(v)
-		}
-	}
-	if m.workflow != nil && m.workflow.auxiliary != nil {
-		if k, ok := msg.(tea.KeyMsg); ok {
-			return m, m.workflowKey(k)
-		}
-	}
-	if m.settingsPage != nil {
-		switch v := msg.(type) {
-		case tea.KeyMsg:
-			return m, m.settingsKey(v)
-		case tea.MouseMsg:
-			return m, m.settingsMouse(v)
-		}
+		m.focusConversationWheel(v)
 	}
 	if k, ok := msg.(tea.KeyMsg); ok {
 		if m.errorFocused() {
 			return m, m.errorKey(k)
 		}
-		if !k.Paste && k.String() == "tab" && m.errorVisible() && m.accountView && !m.accountAdding && !m.loginChoosing {
-			m.focusError()
-			return m, nil
-		}
 	}
-	if k, ok := msg.(tea.KeyMsg); ok && k.Type == tea.KeyF19 && !k.Paste && m.workflow == nil && m.redactDialog == nil && m.pasteDialog == nil && m.restartConfirm == nil {
-		return m, m.openSettings()
-	}
-	if k, ok := msg.(tea.KeyMsg); ok && !k.Paste && m.searchAvailable() {
-		switch k.String() {
-		case "ctrl+f":
-			// Inside a conversation, Ctrl+F is the conversation. With the panel
-			// holding the keyboard there is no conversation to search, so the
-			// same key opens the wide one rather than refusing.
-			if m.panelFocus || m.current() == nil {
-				return m, m.openSearch(scopeAll)
-			}
-			return m, m.openSearch(scopeSession)
-		case "f18", "ctrl+shift+f":
-			if m.panelFocus || m.current() == nil {
-				return m, m.openSearch(scopeAll)
-			}
-			return m, m.openSearch(scopeProject)
-		}
+	if k, ok := msg.(tea.KeyMsg); ok && !k.Paste && k.String() == "ctrl+f" && m.searchAvailable() {
+		return m, m.openSearch()
 	}
 	if m.search != nil {
 		if k, ok := msg.(tea.KeyMsg); ok {
@@ -1499,7 +1274,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if k, ok := msg.(tea.KeyMsg); ok && !k.Paste && m.questionDialog != nil && m.pasteDialog == nil && m.redactDialog == nil && k.Type == tea.KeyF6 {
 		d := m.questionDialog
 		d.suspended = !d.suspended
-		m.panelFocus = false
 		if d.suspended {
 			return m, m.focusComposer()
 		}
@@ -1548,7 +1322,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	if p := m.report; p != nil {
-		if s := m.current(); m.projectView || m.accountView || s != nil && (s.Id != p.id || s.RunId != p.run) {
+		if s := m.current(); s != nil && (s.Id != p.id || s.RunId != p.run) {
 			m.report = nil
 		}
 	}
@@ -1631,54 +1405,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		v.dialog.message = "File stored. Only its path will be sent; t restores full text."
 		return m, nil
-	case workflowOutput:
-		if m.workflow == v.flow {
-			m.workflow.output += v.text
-			if len(m.workflow.output) > 32768 {
-				m.workflow.output = m.workflow.output[len(m.workflow.output)-32768:]
-			}
-			return m, m.workflow.wait()
-		}
-		return m, nil
-	case workflowWritten:
-		if m.workflow == v.flow {
-			m.workflow.sending = false
-			if v.err != nil {
-				m.workflow.message = "Code could not be submitted."
-			} else {
-				m.workflow.message = "Code submitted; waiting for provider…"
-			}
-		}
-		return m, nil
-	case workflowDone:
-		if m.workflow != v.flow {
-			return m, nil
-		}
-		m.workflow.close()
-		m.workflow = nil
-		if p := v.flow.auxiliary; p != nil {
-			m.busy = false
-			if m.settingsPage == nil || m.settingsPage.auxiliary != p {
-				return m, nil
-			}
-			if v.err != nil {
-				p.message = v.err.Error()
-				return m, nil
-			}
-			p.step, p.choice, p.models = "model", 0, nil
-			return m, m.auxiliaryRequest(auxiliary.Request{Action: "models", Profile: p.draft}, p)
-		}
-		if v.flow.create {
-			if v.err != nil {
-				m.seedMemory = v.flow.seed
-			}
-			r := result{text: "session created", err: v.err}
-			if v.session != nil && v.err == nil {
-				r.sessionID = v.session.Id
-			}
-			return m.Update(r)
-		}
-		return m.Update(accountLoggedIn{v.err})
 	case contextSent:
 		if c := m.contextCapture; c != nil && c.request == v.request && v.err != nil {
 			c.report.contextNote("Context unavailable: " + v.err.Error())
@@ -1722,16 +1448,10 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.render()
 		return m, nil
-	case sessionBackgroundChecked:
-		m.receiveSessionBackground(v)
-		return m, m.refreshSessionBackground()
 	case completionChecked:
 		return m, m.receiveCompletion(v)
 	case soundRequested:
 		return m, m.playNotification(v.sound)
-	case sessionDeleted:
-		m.receiveSessionDeleted(v)
-		return m, m.refresh()
 	case pulseTick:
 		m.pulse++
 		return m, tea.Batch(pulseTimer(), m.flushAttentionReads())
@@ -1799,10 +1519,9 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.lastUIInput = time.Now()
-		if v.X < m.contentOffset() || v.X >= m.contentOffset()+m.width || m.panelFocus {
+		if v.X >= m.width {
 			return m, nil
 		}
-		v.X -= m.contentOffset()
 		if m.composerStatusMouse(v) {
 			return m, nil
 		}
@@ -1836,7 +1555,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if !m.projectView && !m.accountView && v.Y < m.view.Height {
+		if v.Y < m.view.Height {
 			if handled, cmd := m.bottomButtonMouse(v); handled {
 				return m, cmd
 			}
@@ -1860,39 +1579,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		return m, nil
-	case renameResult:
-		m.renameBusy = false
-		if v.err != nil {
-			m.showError(v.err.Error())
-			return m, nil
-		}
-		if v.project {
-			title := v.alias + m.connectionLabel(v.id)
-			for _, p := range append(append([]*api.Project(nil), m.panelProjects...), m.project) {
-				if p != nil && p.Id == v.id {
-					p.Name = title
-				}
-			}
-			for _, session := range append(append([]*api.Session(nil), m.sessions...), m.allSessions...) {
-				if session.ProjectId == v.id {
-					session.ProjectName = title
-				}
-			}
-			m.renaming = false
-			m.aliasInput.Blur()
-			m.notice = "project title updated"
-			return m, m.refresh()
-		}
-		for _, s := range append(append([]*api.Session(nil), m.sessions...), m.allSessions...) {
-			if s.Id == v.id {
-				s.Alias = v.alias
-			}
-		}
-		m.renaming = false
-		m.aliasInput.Blur()
-		m.focusList = false
-		m.notice = "alias updated"
-		return m, m.refresh()
 	case usageLoaded:
 		if m.usageGeneration[v.id] != v.generation {
 			return m, nil
@@ -1903,54 +1589,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if p := m.report; p != nil && p.id == v.id && p.title == "/usage" && p.generation == v.generation {
 			p.text = m.usageReports[v.id]
-		}
-		return m, nil
-	case accountListing:
-		if v.request != m.accountRequest {
-			return m, nil
-		}
-		if !m.creating && !m.accountView {
-			return m, nil
-		}
-		m.accountLoading = false
-		if v.err != nil {
-			m.showError(v.err.Error())
-			return m, nil
-		}
-		alias := ""
-		if choices := m.accountChoices(); len(choices) > m.accountIndex {
-			alias = choices[m.accountIndex].GetAlias()
-		}
-		m.accounts = v.accounts
-		m.accountIndex = 0
-		for i, a := range m.accountChoices() {
-			if a.GetAlias() == alias {
-				m.accountIndex = i
-			}
-		}
-		m.notice = m.accountNotice()
-		if m.accountView {
-			m.notice = ""
-		}
-		return m, nil
-	case accountSaved:
-		m.busy = false
-		if v.err != nil {
-			m.showError(v.err.Error())
-			return m, nil
-		}
-		m.accountAdding = false
-		m.accountSearch.Reset()
-		m.accounts = []*resource.Account{v.account}
-		m.accountIndex = 0
-		m.notice = "Account registered. Press l to log in."
-		m.accountLoading = true
-		return m, m.loadAccounts()
-	case accountLoggedIn:
-		m.busy = false
-		m.notice = "Login completed."
-		if v.err != nil {
-			m.showError(v.err.Error())
 		}
 		return m, nil
 	case tea.WindowSizeMsg:
@@ -1971,11 +1609,11 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.watch()
 		var history tea.Cmd
 		if m.historyOpening[m.watchID] {
-			// Resume an unfinished opening when returning to a session whose
-			// previous page arrived while another conversation was selected.
+			// Resume an unfinished opening when reconnecting to a
+			// session whose previous page never arrived.
 			history = m.loadOlderHistory()
 		}
-		return m, tea.Batch(timer(), m.periodicRefresh(), m.reportActivity(), m.frontendUpdate(), m.pollSettings(), m.pollLibrary(), m.watchAuxiliary(), history)
+		return m, tea.Batch(timer(), m.periodicRefresh(), m.reportActivity(), m.frontendUpdate(), m.watchAuxiliary(), history)
 	case resourcesChanged:
 		if v.generation != m.resourceWatchGeneration {
 			return m, nil
@@ -2015,46 +1653,16 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if p := m.selectedApproval(); p != nil && m.focusApproval {
 			oldApproval = p.RequestId
 		}
-		old := ""
-		if s := m.current(); s != nil {
-			old = s.Id
-		}
-		if m.wantID != "" {
-			old = m.wantID
-		}
-		completion := m.observeSessions(v.sessions)
-		m.updatePanel(v)
-		if v.project != nil && (m.project == nil || m.project.Id == v.project.Id) {
+		if v.project != nil {
 			m.project = v.project
 		}
-		if m.wantID != "" {
-			for _, s := range v.sessions {
-				if s.Id == m.wantID {
-					m.project = &api.Project{Id: s.ProjectId, Name: s.ProjectName, Alias: s.ProjectAlias, Workspace: s.Workspace}
-					for _, p := range m.panelProjects {
-						if p.Id == s.ProjectId {
-							m.project = p
-							break
-						}
-					}
-					break
-				}
-			}
-		}
-		m.sessions = ProjectSessions(v.sessions, m.project)
-		opened := false
-		for i, s := range m.sessions {
-			if s.Id == old {
-				m.selected = i
-				opened = m.wantID != ""
-				m.wantID = ""
-			}
-		}
-		if opened {
-			m.takeDraft()
+		m.receiveSessions(v.sessions)
+		var completion tea.Cmd
+		if s := m.current(); s != nil {
+			completion = m.observeSessions([]*api.Session{s})
 		}
 		if strings.Contains(m.notice, "reconnecting") {
-			m.notice = "connected"
+			m.notice = m.openName()
 		}
 		m.watch()
 		if oldApproval != "" {
@@ -2083,7 +1691,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.resize()
 		m.render()
 		m.syncQuestion()
-		return m, tea.Batch(completion, m.refreshSessionBackground())
+		return m, completion
 	case received:
 		m.receiveEvent(v, true)
 	case toolPreviewLoaded:
@@ -2172,7 +1780,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// A refused message is the user's text, not ours to drop. It goes back
 		// where it was typed, unless something has been typed since.
-		if (v.err != nil || v.status == "unqueued") && v.inputText != "" && strings.TrimSpace(m.input.Value()) == "" && !m.creating {
+		if (v.err != nil || v.status == "unqueued") && v.inputText != "" && strings.TrimSpace(m.input.Value()) == "" {
 			m.input.SetValue(v.inputText)
 			m.resize()
 		}
@@ -2181,23 +1789,10 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.showError(v.err.Error())
 		} else {
 			m.notice = v.text
-			if v.sessionID != "" {
-				m.wantID = v.sessionID
-				m.panelFocus = false
-				m.projectView = false
-				m.accountView = false
-				return m, tea.Batch(m.focusComposer(), m.refresh())
-			}
 		}
 		return m, m.refresh()
 	case tea.KeyMsg:
 		m.lastUIInput = time.Now()
-		if m.renaming {
-			return m, m.renameKey(v)
-		}
-		if m.panelFocus && m.report == nil && !m.accountView && m.workflow == nil && !m.creating {
-			return m, m.panelKey(v)
-		}
 		if m.previewInteraction() {
 			if m.previewVisible() && m.filePreview.focused {
 				return m, m.filePreviewKey(v)
@@ -2209,7 +1804,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.pasteDialog != nil {
 			return m, m.pasteKey(v)
 		}
-		if v.Type == tea.KeyCtrlP && !v.Paste && m.workflow == nil && m.restartConfirm == nil {
+		if v.Type == tea.KeyCtrlP && !v.Paste && m.restartConfirm == nil {
 			return m, m.openPastes()
 		}
 		if handled, cmd := m.composerKey(v); handled {
@@ -2221,9 +1816,6 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.capturePaste(v) {
 			return m, nil
-		}
-		if m.workflow != nil {
-			return m, m.workflowKey(v)
 		}
 		if m.questionFocused() {
 			return m, m.questionKey(v)
@@ -2237,13 +1829,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.modelPicker != nil {
 			return m, m.modelPickerKey(v)
 		}
-		if m.accountView {
-			return m, m.accountKey(v)
-		}
-		if m.renaming {
-			return m, m.renameKey(v)
-		}
-		if !m.projectView && !m.creating && !m.focusApproval {
+		if !m.focusApproval {
 			if m.deletePathWord(v) {
 				return m, nil
 			}
@@ -2263,15 +1849,8 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if handled, cmd := m.composerIndentKey(v); handled {
 			return m, cmd
 		}
-		if v.String() == "ctrl+q" {
-			m.focusPanel()
-			return m, m.refresh()
-		}
-		if v.String() == "f2" && !m.creating {
-			return m, m.startProjectRename()
-		}
-		if m.projectView && !m.creating {
-			return m, m.panelKey(v)
+		if m.movedKey(v) {
+			return m, nil
 		}
 		if m.focusApproval && v.String() != "tab" && v.String() != "shift+tab" && v.String() != "ctrl+d" {
 			return m, m.approvalKey(v)
@@ -2294,46 +1873,9 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.view.GotoTop()
 			return m, m.loadOlderHistory()
 		case "tab", "shift+tab":
-			if m.creating {
-				if len(m.accounts) > 0 {
-					step := 1
-					if v.String() == "shift+tab" {
-						step = len(m.accounts) - 1
-					}
-					m.accountIndex = (m.accountIndex + step) % len(m.accounts)
-				}
-				m.notice = m.accountNotice()
-				return m, nil
-			}
 			return m, m.cycleFocus(v.String() == "shift+tab")
-		case "r":
-			if m.focusList {
-				return m, m.startRename()
-			}
-		case "ctrl+n":
-			if m.project != nil && m.project.State != "connection" {
-				m.backToProject()
-				return m, m.projectAction(v)
-			}
-			m.creationConnection = m.connectionRef()
-			m.saveDraft()
-			m.composerID = ""
-			m.creating = true
-			m.focusList = false
-			m.input.SetValue("")
-			m.input.Placeholder = "absolute workspace path; Enter creates, Esc cancels"
-			m.accounts = nil
-			m.accountIndex = 0
-			m.notice = "Loading registered accounts…"
-			return m, m.loadAccounts()
 		case "esc":
-			if !m.creating {
-				return m, m.confirmInterrupt(time.Now())
-			}
-			m.creating = false
-			m.restoreDraft()
-			m.input.Placeholder = "message"
-			return m, nil
+			return m, m.confirmInterrupt(time.Now())
 		case "f4":
 			return m, m.action("interrupt", "")
 		case "ctrl+r":
@@ -2348,7 +1890,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.input.Reset()
 			return m, nil
 		case "right":
-			if !m.focusList && !m.creating && m.input.Value() == "" {
+			if m.input.Value() == "" {
 				if text := m.suggestion(); text != "" {
 					m.input.SetValue(safeText(text))
 					m.input.CursorEnd()
@@ -2357,49 +1899,24 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		case "alt+g":
-			if !m.focusList && !m.creating {
-				return m, m.applySuggestion()
-			}
-			return m, nil
+			return m, m.applySuggestion()
 		case "alt+enter", "ctrl+j":
-			if !m.focusList && !m.creating {
-				if err := m.input.InsertNewline(); err != nil {
-					m.showError(err.Error())
-				}
-				m.resize()
+			if err := m.input.InsertNewline(); err != nil {
+				m.showError(err.Error())
 			}
+			m.resize()
 			return m, nil
-		case "up", "down":
-			if m.focusList && len(m.sessions) > 0 {
-				m.saveDraft()
-				if v.String() == "up" {
-					m.selected = (m.selected + len(m.sessions) - 1) % len(m.sessions)
-				} else {
-					m.selected = (m.selected + 1) % len(m.sessions)
-				}
-				m.restoreDraft()
-				m.watch()
-				m.render()
-				return m, nil
-			}
 		case "enter":
-			if !m.focusList && !m.creating {
-				before := m.input.Value()
-				if err := m.input.InsertNewline(); err != nil {
-					m.showError(err.Error())
-				}
-				if partialPasteEdit(before, m.input.Value(), m.pastes) {
-					m.input.SetValue(before)
-				}
-				m.resize()
-				return m, nil
+			before := m.input.Value()
+			if err := m.input.InsertNewline(); err != nil {
+				m.showError(err.Error())
 			}
-			fallthrough
+			if partialPasteEdit(before, m.input.Value(), m.pastes) {
+				m.input.SetValue(before)
+			}
+			m.resize()
+			return m, nil
 		case "ctrl+s":
-			if m.focusList {
-				m.focusList = false
-				return m, m.focusComposer()
-			}
 			text := strings.TrimSpace(m.input.Value())
 			if !m.fileAttachmentsReady(text) {
 				return m, nil
@@ -2422,63 +1939,14 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			draft := text
 			text = expandPastes(text, m.pastes)
-			if draft != text && !m.creating {
+			if draft != text {
 				m.input.Reset()
 				return m, m.sendPastes(draft, text)
-			}
-			if m.creating && m.project != nil && m.project.Workspace != "" {
-				text = m.project.Workspace
 			}
 			if text == "" {
 				return m, nil
 			}
 			m.input.SetValue("")
-			if m.creating {
-				if len(m.accounts) == 0 {
-					m.notice = m.accountNotice()
-					return m, nil
-				}
-				a := m.accounts[m.accountIndex]
-				if a.GetRetired() {
-					m.input.SetValue(text)
-					m.notice = m.accountNotice()
-					return m, nil
-				}
-				kind, account := a.GetAgent(), a.GetAlias()
-				m.creating = false
-				m.input.Placeholder = "message"
-				lifetime := m.contextFor(m.creationConnection)
-				return m, func() tea.Msg {
-					path, e := workspacePath(lifetime, text)
-					if e != nil {
-						return result{err: e}
-					}
-					ctx, cancel := context.WithTimeout(lifetime, 30*time.Minute)
-					defer cancel()
-					model, e := modeldefault.For(ctx, m.client, kind)
-					if e != nil {
-						return result{err: e}
-					}
-					if os.Getenv("CXZ_PROJECT_ID") != "" && !transport.IsRemote(lifetime) {
-						s, e := m.client.Create(ctx, &api.CreateRequest{Workspace: path, Agent: kind, Model: model, ClientId: core.ID(), Account: account})
-						if e != nil {
-							return result{err: e}
-						}
-						return result{text: "session created", sessionID: s.Id}
-					}
-					if !transport.IsRemote(lifetime) {
-						path, e = dockerx.EnginePath(path)
-					}
-					if e != nil {
-						return result{err: e}
-					}
-					s, e := openProject(ctx, m.client, &api.ProjectRequest{Workspace: path, Agent: kind, Model: model, NewSession: true, ClientId: core.ID(), Account: account})
-					if e != nil {
-						return result{err: e}
-					}
-					return result{text: "session created", sessionID: s.Id}
-				}
-			}
 			if text == "/answer" {
 				return m, m.openQuestion(m.selectedApproval())
 			}
@@ -2498,20 +1966,14 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if localName == "/record" {
 				return m, m.recordCommand(text)
 			}
-			if localName == "/memory" {
-				return m, m.openMemory(m.current())
-			}
 			if localName == "/title" {
 				return m, m.titleCommand(text)
 			}
 			if localName == "/summary" || localName == "/suggest" {
 				return m, m.auxiliaryCommand(text)
 			}
-			if localName == "/settings" {
-				return m, m.openSettings()
-			}
-			if localName == "/logs" {
-				return m, m.logsCommand(text)
+			if m.movedCommand(localName) {
+				return m, nil
 			}
 			if localName == "/background" {
 				m.openReport("/background", "")
@@ -2553,32 +2015,14 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	var cmd tea.Cmd
-	if m.accountView {
-		if m.accountSearching {
-			m.accountSearch, cmd = m.accountSearch.Update(msg)
-		}
-		if m.accountAdding && m.accountField == 1 {
-			m.accountAlias, cmd = m.accountAlias.Update(msg)
-		}
-		if m.accountAdding && m.accountField == 2 {
-			m.accountName, cmd = m.accountName.Update(msg)
-		}
-		return m, cmd
+	before := m.input.Value()
+	m.input, cmd = m.input.UpdateText(msg)
+	if _, ok := msg.(tea.KeyMsg); ok {
+		m.snapChipCursor()
 	}
-	if m.renaming {
-		m.aliasInput, cmd = m.aliasInput.Update(msg)
-		return m, cmd
-	}
-	if !m.focusList {
-		before := m.input.Value()
-		m.input, cmd = m.input.UpdateText(msg)
-		if _, ok := msg.(tea.KeyMsg); ok {
-			m.snapChipCursor()
-		}
-		if partialPasteEdit(before, m.input.Value(), m.pastes) {
-			m.input.SetValue(before)
-			m.notice = "Paste chips are indivisible; Ctrl+P to preview or delete."
-		}
+	if partialPasteEdit(before, m.input.Value(), m.pastes) {
+		m.input.SetValue(before)
+		m.notice = "Paste chips are indivisible; Ctrl+P to preview or delete."
 	}
 	m.resize()
 	if k, ok := msg.(tea.KeyMsg); ok && (k.String() == "pgup" || k.String() == "pgdown") {
@@ -2597,42 +2041,11 @@ func (m *model) View() (out string) {
 	// terminalFocus still runs on the change itself, to repaint the widgets that
 	// hold a copy of the style instead of reading it.
 	keyboardStep(m.blurred)
-	if m.library != nil {
-		return m.libraryScreen()
-	}
-	if m.memoryPage != nil {
-		return m.memoryScreen()
-	}
-	if m.workflow != nil && m.workflow.auxiliary != nil {
-		return m.workflowScreen()
-	}
-	if m.settingsPage != nil {
-		return m.settingsScreen()
-	}
 	defer func() { out = m.wideScreen(out) }()
 	defer func() { out = m.errorOverlay(out) }()
 	m.anchorCursor()
-	if m.workflow != nil {
-		return m.workflowScreen()
-	}
 	if m.width > 0 && (m.width < 40 || m.height < 14) {
 		return screen("cxz\nResize terminal to 40 × 14 or larger.\nCtrl+D detach", m.width, m.height)
-	}
-	if (m.panelFocus || m.projectView) && !m.accountView && !m.creating && !m.panelVisible() {
-		return m.searchBar(m.reportView(m.panelScreen()))
-	}
-	if m.accountView {
-		return m.accountScreen()
-	}
-	if m.projectView && !m.creating {
-		body := indentBlock("Select a session from Projects.\n\nn new session · a accounts")
-		if notice := m.navigationNotice(); notice != "" {
-			body += "\n\n" + indentBlock(warning.Render(ansi.Hardwrap(safeText(notice), max(1, m.width-4), true)))
-		}
-		if m.report != nil {
-			body += strings.Repeat("\n", m.height)
-		}
-		return m.reportView(screen(body, m.width, m.height))
 	}
 	return m.sessionScreen()
 }

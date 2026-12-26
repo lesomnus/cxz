@@ -26,9 +26,9 @@ them.
   [remote access](remote.md).
 - **History limits** — the client scroll window. See
   [history and retention](history.md).
-- **What sessions record** — not in `settings.jsonc`: the manager keeps it, and the
-  TUI (Settings → What a session records) and the web (Settings → Session records)
-  set it for every project at once. See [history and retention](history.md).
+- **What sessions record** — not in `settings.jsonc`: the manager keeps it, and
+  [`cxz manager records`](cli.md#what-sessions-record) and the web (Settings → Session
+  records) set it for every project at once. See [history and retention](history.md).
 - **Docker** — the shared engine's mode. See [containers and Docker](docker.md).
 - **Telemetry** — installation-owned usage collection, retention and queue size.
   See [managed telemetry](managed-telemetry.md). Applied on installation/recreation.

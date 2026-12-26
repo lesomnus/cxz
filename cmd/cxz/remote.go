@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,7 +29,7 @@ func remoteFlags() flg.Flags {
 	return flg.Flags{
 		&flg.String{Name: "endpoint", Brief: "Remote connection name or endpoint (or CXZ_ENDPOINT)", Default: remoteDefault(os.Getenv("CXZ_ENDPOINT"))},
 		&flg.String{Name: "token-file", Brief: "TCP bearer token file (or CXZ_TOKEN_FILE)", Default: remoteDefault(os.Getenv("CXZ_TOKEN_FILE"))},
-		&flg.String{Name: "session", Brief: "Session the TUI opens on: ID, alias or CONNECTION::SESSION", Default: remoteDefault("")},
+		&flg.String{Name: "session", Brief: "Open this session's conversation, as cxz chat does: ID, alias or CONNECTION::SESSION", Default: remoteDefault("")},
 		&flg.Switch{Name: "no-enroll", Brief: "Do not obtain or renew a client certificate over an SSH connection", Default: remoteSwitch(false)},
 	}
 }
@@ -106,7 +107,7 @@ func runRemote(ctx context.Context, state string, o remoteOptions) error {
 	if e.Scheme == "ssh" || e.Scheme == "tcp" || e.Scheme == "hub" {
 		ctx = transport.WithRemote(ctx)
 	}
-	return tui.RunSelected(ctx, client, session)
+	return openConversation(ctx, client, session)
 }
 
 // local:// follows the installation descriptor, since an installed manager's
@@ -172,7 +173,16 @@ func runConfigured(ctx context.Context, state string, cfg settings.Config, selec
 	if selected == "" {
 		selected = cfg.Connections.DefaultName()
 	}
-	client := multiclient.New(ctx, configuredSources(ctx, state, cfg, o, os.Stderr), selected)
+	sources := configuredSources(ctx, state, cfg, o, os.Stderr)
+	if !o.locate {
+		if !strings.Contains(session, "::") {
+			session = multiclient.Scope(selected, session)
+		}
+		// The conversation is with one session, so only its connection is opened.
+		name, _ := multiclient.Split(session)
+		sources = slices.DeleteFunc(sources, func(s multiclient.Source) bool { return s.Name != name })
+	}
+	client := multiclient.New(ctx, sources, selected)
 	defer client.Close()
 	ctx = settings.With(ctx, cfg)
 	ctx = tui.WithRecordingDirectory(ctx, filepath.Join(state, "recordings"))
@@ -181,11 +191,9 @@ func runConfigured(ctx context.Context, state string, cfg settings.Config, selec
 		if session, err = locateSession(ctx, client, selected, cfg.Connections.Names(), session); err != nil {
 			return err
 		}
-	} else if session != "" && !strings.Contains(session, "::") {
-		session = multiclient.Scope(selected, session)
 	}
-	err := tui.RunSelected(ctx, client, session)
-	if session != "" && status.Code(err) == codes.Unavailable {
+	err := openConversation(ctx, client, session)
+	if status.Code(err) == codes.Unavailable {
 		// Why it could not be reached is known to the connection, not the call.
 		if reason := client.ConnectionError(session); reason != "" {
 			return errors.New(reason)

@@ -16,12 +16,9 @@ import (
 	"time"
 )
 
-// Keep one terminal-owning launcher across successive updates. Children request
-// their next restart after Bubble Tea cleanup instead of nesting more launchers.
+// restartFrontend keeps the terminal while the replacement runs in it, and puts
+// the installed client back if the replacement does not start.
 func restartFrontend(r *cxzupdate.Restart) error {
-	if os.Getenv("CXZ_FRONTEND_SLOT") != "" {
-		return core.WriteJSON(cxzupdate.FrontendFile(r.Client.Root, "request"), r)
-	}
 	slot := fmt.Sprint(os.Getpid())
 	env := append(os.Environ(), "CXZ_FRONTEND_SLOT="+slot)
 	if e := os.Setenv("CXZ_FRONTEND_SLOT", slot); e != nil {
@@ -31,38 +28,47 @@ func restartFrontend(r *cxzupdate.Restart) error {
 	signals := make(chan os.Signal, 2)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(signals)
-	for {
-		next, e := runFrontendReplacement(r, env, signals)
-		if e != nil || next == nil {
-			return e
-		}
-		r = next
-	}
+	return runFrontendReplacement(r, env, signals)
 }
-func runFrontendReplacement(r *cxzupdate.Restart, env []string, signals <-chan os.Signal) (*cxzupdate.Restart, error) {
+
+// notApplied is an update that was given up before anything ran on it.
+type notApplied struct{ error }
+
+func (e *notApplied) Unwrap() error { return e.error }
+
+func runFrontendReplacement(r *cxzupdate.Restart, env []string, signals <-chan os.Signal) error {
 	lock, e := core.Lock(filepath.Join(r.Client.Root, "self-update.lock"))
 	if e != nil {
-		return nil, e
+		return &notApplied{e}
 	}
 	defer lock.Close()
+	// What cannot be installed now is not tried again at every launch.
+	refuse := func(err error) error {
+		if state, e := cxzupdate.Load(r.Client.Root); e == nil {
+			state.State, state.Reason = "failed", err.Error()
+			state.FailedAt, state.FailedRevision = time.Now(), r.Release.Revision
+			_ = cxzupdate.Save(r.Client.Root, state)
+		}
+		return &notApplied{err}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if e = cxzupdate.CheckBinary(ctx, r.Candidate, r.Release, cxzupdate.Current().Platform); e != nil {
-		return nil, e
+		return refuse(e)
 	}
 	replacement, e := selfupdate.Prepare(r.Client.Executable)
 	if e != nil {
-		return nil, e
+		return refuse(e)
 	}
 	var previousBuild cxzupdate.Build
 	info, err := exec.CommandContext(ctx, replacement.Target, "_build-info").Output()
 	if err != nil || json.Unmarshal(info, &previousBuild) != nil {
 		replacement.Close()
-		return nil, fmt.Errorf("cannot identify installed frontend before replacement")
+		return refuse(fmt.Errorf("cannot identify installed frontend before replacement"))
 	}
 	if !r.Release.CanReplace(previousBuild) {
 		replacement.Close()
-		return nil, fmt.Errorf("installed frontend advanced to another revision; restart cxz to use it")
+		return refuse(fmt.Errorf("installed frontend advanced to another revision; restart cxz to use it"))
 	}
 	// Another TUI may already have installed this exact image. Preserve its backup.
 	changed := cxzupdate.Verify(replacement.Target, r.Release.Assets[cxzupdate.Current().Platform].SHA256) != nil
@@ -77,19 +83,12 @@ func runFrontendReplacement(r *cxzupdate.Restart, env []string, signals <-chan o
 	}
 	if e != nil {
 		replacement.Close()
-		return nil, e
+		return refuse(e)
 	}
 	previous := replacement.Previous
 	ready := cxzupdate.FrontendFile(r.Client.Root, "ready")
-	request := cxzupdate.FrontendFile(r.Client.Root, "request")
 	_ = os.Remove(ready)
-	_ = os.Remove(request)
 	defer os.Remove(ready)
-	defer os.Remove(request)
-	if e = core.WriteJSON(cxzupdate.ResumePath(r.Client.Root), r.Resume); e != nil {
-		replacement.Close()
-		return nil, e
-	}
 	state, _ := cxzupdate.Load(r.Client.Root)
 	state.State = "restarting"
 	state.Reason = ""
@@ -156,21 +155,7 @@ func runFrontendReplacement(r *cxzupdate.Restart, env []string, signals <-chan o
 	}
 	if acknowledged {
 		replacement.Close()
-		b, err := os.ReadFile(request)
-		if os.IsNotExist(err) {
-			return nil, e
-		}
-		if err != nil {
-			return nil, err
-		}
-		var next cxzupdate.Restart
-		if err = json.Unmarshal(b, &next); err != nil {
-			return nil, err
-		}
-		if next.Client != r.Client {
-			return nil, fmt.Errorf("frontend restart identity changed")
-		}
-		return &next, nil
+		return e
 	}
 	if e == nil {
 		e = fmt.Errorf("frontend exited before initialization")
@@ -184,33 +169,17 @@ func runFrontendReplacement(r *cxzupdate.Restart, env []string, signals <-chan o
 	_ = cxzupdate.Save(r.Client.Root, state)
 	if !changed {
 		replacement.Close()
-		return nil, fmt.Errorf("installed frontend failed startup: %w", e)
+		return fmt.Errorf("installed frontend failed startup: %w", e)
 	}
 	if err := restoreFrontend(r.Client.Executable, previous); err != nil {
 		replacement.Close()
-		return nil, fmt.Errorf("frontend startup: %v; rollback: %w", e, err)
+		return fmt.Errorf("frontend startup: %v; rollback: %w", e, err)
 	}
 	replacement.Close()
 	lock.Close()
-	// Restore safe navigation metadata; no prompt is saved or replayed.
-	r.Resume.Revision = previousBuild.Revision
-	_ = core.WriteJSON(cxzupdate.ResumePath(r.Client.Root), r.Resume)
 	fmt.Fprintln(os.Stderr, "cxz: previous frontend restored")
 	old := frontendCommand(r.Client.Executable, env)
-	if e = old.Run(); e != nil {
-		return nil, e
-	}
-	if b, err := os.ReadFile(request); err == nil {
-		var next cxzupdate.Restart
-		if err = json.Unmarshal(b, &next); err != nil {
-			return nil, err
-		}
-		if next.Client != r.Client {
-			return nil, fmt.Errorf("frontend restart identity changed")
-		}
-		return &next, nil
-	}
-	return nil, nil
+	return old.Run()
 }
 func frontendCommand(path string, env []string) *exec.Cmd {
 	c := exec.Command(path, os.Args[1:]...)

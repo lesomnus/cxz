@@ -716,7 +716,8 @@ certificate for it.
    ```sh
    cxz hub login https://cxz.example      # asks for the token
    cxz hub nodes
-   cxz --endpoint hub://cxz.example/box   # the TUI on that node
+   cxz --endpoint hub://cxz.example/box   # the sessions on that node
+   cxz --endpoint hub://cxz.example/box chat SESSION
    ```
 
    If the hub's certificate comes from a private CA, put `--hub-ca-file CA.pem`
@@ -818,7 +819,7 @@ Neither changes an existing session. The dialog waits for the installation's
 answer before a session can be created without a choice; when that fails it says
 so and starts from the provider's default.
 
-The CLI and the TUI also start from the installation's default, after their own:
+The CLI also starts from the installation's default, after its own:
 `--model`, then `claude_model` or `codex_model` in the `settings.jsonc` of the
 machine that runs `cxz`. No RPC reads or writes that file, so a browser neither
 sees nor changes it. See [settings](settings.md#model-defaults).
@@ -892,7 +893,7 @@ them, so the page offers neither action.
 | Session control | Interrupt, stop/resume, restart, fork with inherited account/settings/history, permanent erasure with confirmation; queued-message cancel/recall |
 | Approval | Allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
-| MCP requests | Basic request display; schema-based elicitation forms still require the TUI |
+| MCP requests | Basic request display; schema-based elicitation forms still require the TUI: answer in `cxz chat SESSION` |
 | Model and usage | [Starting model](#choosing-a-model) for a new session, with a default for the installation and one for the browser, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |
 | Work status | Active sessions, pending requests, provider background-task reports |
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
@@ -907,7 +908,8 @@ them, so the page offers neither action.
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
 
-There is no UI yet for MCP schema elicitation forms, the overall history budget,
+There is no UI yet for MCP schema elicitation forms, the overall history budget
+(`cxz manager records`),
 changing the installed version or the Docker engine's settings, logs/debug
 recording, multiple composer cursors or line move/duplicate shortcuts.
 [Web/TUI parity](web-parity.md) tracks these remaining interfaces. The Manager's

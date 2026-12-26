@@ -12,7 +12,6 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/editor"
 	"github.com/lesomnus/cxz/internal/installer"
 	"github.com/lesomnus/cxz/internal/mcpruntime"
@@ -52,15 +51,9 @@ func withClient(fn clientFunc) xli.Handler {
 	return onRun(func(ctx context.Context, c *xli.Command) error {
 		root := stateFrom(ctx)
 		ctx = versionpin.WithClient(ctx, root)
-		if c.Name == "cxz" {
-			ctx = cxzupdate.WithClient(ctx, root)
-		}
 		cfg, err := settings.Load(root)
 		if err != nil {
 			return err
-		}
-		if c.Name == "cxz" && (cfg.Connections != nil || flg.MustGet[string](c, "endpoint") != "") {
-			return runRemote(ctx, root, remoteOptions{endpoint: flg.MustGet[string](c, "endpoint"), tokenFile: flg.MustGet[string](c, "token-file"), session: flg.MustGet[string](c, "session"), noEnroll: flg.MustGet[bool](c, "no-enroll")})
 		}
 		if err := onlyHere(c, cfg, root); err != nil {
 			return err
@@ -170,7 +163,7 @@ func agentArg() *arg.Mono[string, agentParser] {
 
 func newRoot(state string) *xli.Command {
 	root := &xli.Command{Name: "cxz", Brief: "Persistent coding-agent sessions in owned devcontainers",
-		Synop: "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nCtrl-C detaches the TUI; stop terminates the agent. Foreign containers are never adopted.",
+		Synop: "Flags precede positional arguments: cxz account add codex work; cxz session new --account work .\nWithout a command, cxz lists the sessions; cxz chat SESSION opens one. Ctrl-D leaves a\nconversation and its agent keeps running; cxz session stop ends the agent.\nUse --format json on data commands for scripts. Foreign containers are never adopted.",
 		Flags: append(remoteFlags(), stringFlag("state", "Private client/runtime state directory", state), &flg.Switch{Name: "exit-on-error", Alias: 'x', Brief: "Return errors immediately without interactive error recovery", Default: ptr(false)}),
 		Handler: xli.Chain(xli.On(mode.Run, func(ctx context.Context, c *xli.Command, next xli.Next) error {
 			if err := validateInvocation(c); err != nil {
@@ -181,9 +174,7 @@ func newRoot(state string) *xli.Command {
 				return err
 			}
 			return next(context.WithValue(ctx, stateKey{}, path))
-		}), withClient(func(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
-			return localTUI(ctx, client, c, flg.MustGet[string](c, "session"))
-		})),
+		}), rootHandler(withConnection)),
 	}
 	root.Commands = xli.Commands{
 		exposeCommand(),

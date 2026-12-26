@@ -282,6 +282,46 @@ func TestChatOnATerminal(t *testing.T) {
 	s.wait("the session", func(v string) bool { return strings.Contains(v, "echo: from the terminal") })
 	s.leave()
 
+	// Without a command there is no screen: the list, and how to open one.
+	s = openScreen(t, ctx, bin, "--state", state)
+	if err := <-s.done; err != nil {
+		t.Fatal(err, s.text())
+	}
+	if v := s.text(); !strings.Contains(v, talk.Alias) || !strings.Contains(v, other.Alias) || !strings.Contains(v, "cxz chat SESSION") {
+		t.Fatal(v)
+	}
+	listing, err := exec.CommandContext(ctx, bin, "--state", state).CombinedOutput()
+	if err != nil || !strings.Contains(string(listing), talk.Alias) || strings.Contains(string(listing), "cxz chat SESSION") {
+		t.Fatalf("%v %s", err, listing)
+	}
+
+	// Keys and commands of the screens that are gone reach neither the agent
+	// nor another session.
+	before, err := client.Get(ctx, &api.SessionRef{Id: talk.Id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s = openScreen(t, ctx, bin, "--state", state, "chat", talk.Alias)
+	s.wait("the conversation", func(v string) bool { return strings.Contains(v, "echo: from the terminal") })
+	for _, gone := range []struct{ keys, notice string }{
+		{"\x11", "cxz session ls"},           // Ctrl+Q
+		{"\x0e", "cxz session new"},          // Ctrl+N
+		{"\x1bOQ", "cxz project set --name"}, // F2
+		{"/settings\x13", "cxz --help"},      // Ctrl+S sends
+		{"/memory\x13", "shared memory"},
+		{"/logs project\x13", "cxz session logs"},
+	} {
+		s.pty.Write([]byte(gone.keys))
+		s.wait(gone.notice, func(v string) bool {
+			return strings.Contains(v, gone.notice) && strings.Contains(v, "echo: from the terminal")
+		})
+		s.pty.Write([]byte{24}) // Ctrl+X
+	}
+	s.leave()
+	if after, err := client.Get(ctx, &api.SessionRef{Id: talk.Id}); err != nil || after.LastSeq != before.LastSeq || after.State != "idle" {
+		t.Fatal("a removed key did something", before, after, err)
+	}
+
 	s = openScreen(t, ctx, bin, "--state", state, "chat", "nope")
 	if err := <-s.done; err == nil || !strings.Contains(s.text(), `no session "nope"`) {
 		t.Fatal(err, s.text())

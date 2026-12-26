@@ -107,8 +107,6 @@ func press(s string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeyBackspace}
 	case "ctrl+f":
 		return tea.KeyMsg{Type: tea.KeyCtrlF}
-	case "f18":
-		return tea.KeyMsg{Type: tea.KeyF18}
 	}
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
 }
@@ -157,7 +155,7 @@ func TestSessionSearchJumpsToTheNewestMatch(t *testing.T) {
 	client := &searchClient{visits: []*api.SearchVisit{visit("s", "seal", 90, 40, 12)}}
 	m := searchModel(t, client)
 	run(t, m, press("ctrl+f"))
-	if m.search == nil || m.search.scope != scopeSession {
+	if m.search == nil {
 		t.Fatal("Ctrl+F did not open a session search")
 	}
 	typing(t, m, "relay")
@@ -213,104 +211,6 @@ func TestSessionSearchScrollsWithoutReloading(t *testing.T) {
 	}
 	if m.view.YOffset != 4 {
 		t.Fatal("the match is not on screen with room above it:", m.view.YOffset)
-	}
-}
-
-// A wider search waits for Enter: a list that reshuffles under the arrow keys
-// cannot be chosen from.
-func TestProjectSearchWaitsForEnterThenOpens(t *testing.T) {
-	client := &searchClient{visits: []*api.SearchVisit{
-		visit("other", "lab", 31),
-		visit("s", "seal", 12),
-	}}
-	m := searchModel(t, client)
-	run(t, m, press("f18"))
-	if m.search == nil || m.search.scope != scopeProject {
-		t.Fatal("Ctrl+Shift+F did not widen to the project")
-	}
-	typing(t, m, "relay")
-	if len(client.requests) != 0 {
-		t.Fatal("typing searched a project")
-	}
-	run(t, m, press("enter"))
-	if len(client.requests) != 1 || len(client.requests[0].Projects) != 1 || client.requests[0].Projects[0] != "p" {
-		t.Fatalf("%+v", client.requests)
-	}
-	if len(m.search.matches) != 2 || m.search.index != 0 {
-		t.Fatalf("%+v", m.search.matches)
-	}
-	// Nothing moved yet: the transcript waits for a choice.
-	if m.autoRestorePosition != 0 || m.wantID != "" {
-		t.Fatal("a result list moved the transcript")
-	}
-	view := ansi.Strip(m.searchBar(strings.Repeat("transcript\n", 20)))
-	if !strings.Contains(view, "lab") || !strings.Contains(view, "the relay refused") {
-		t.Fatal("results are not listed with their text:\n" + view)
-	}
-	run(t, m, press("down"))
-	if m.search.index != 1 {
-		t.Fatal("the arrow keys do not move the selection")
-	}
-	run(t, m, press("enter"))
-	if m.search != nil {
-		t.Fatal("choosing a result left the bar open")
-	}
-	// The chosen conversation is this one, so it is revealed in place.
-	if m.autoRestorePosition != 12 {
-		t.Fatal("the chosen match was not revealed:", m.autoRestorePosition)
-	}
-}
-
-// A result in another conversation travels with its position.
-func TestSearchOpensAnotherConversation(t *testing.T) {
-	client := &searchClient{visits: []*api.SearchVisit{visit("elsewhere", "lab", 31)}}
-	m := searchModel(t, client)
-	run(t, m, press("f18"))
-	typing(t, m, "relay")
-	run(t, m, press("enter"))
-	// Opening is the assertion; the refresh it also asks for belongs to the
-	// session that is being switched to.
-	m.Update(press("enter"))
-	if m.wantID != "elsewhere" || m.autoRestorePosition != 31 {
-		t.Fatalf("wantID=%q position=%v", m.wantID, m.autoRestorePosition)
-	}
-	if m.panelFocus || m.projectView {
-		t.Fatal("opening a result left the panel in the way")
-	}
-}
-
-// With the panel holding the keyboard there is no conversation to search, so
-// both keys ask the whole installation.
-func TestPanelSearchesEverything(t *testing.T) {
-	for _, pressed := range []string{"ctrl+f", "f18"} {
-		client := &searchClient{}
-		m := searchModel(t, client)
-		m.panelFocus = true
-		run(t, m, press(pressed))
-		if m.search == nil || m.search.scope != scopeAll {
-			t.Fatalf("%s from the panel did not search everything", pressed)
-		}
-		if m.panelFocus {
-			t.Fatal("the bar did not take the keyboard from the panel")
-		}
-		typing(t, m, "relay")
-		run(t, m, press("enter"))
-		if len(client.requests) != 1 || len(client.requests[0].Projects) != 0 || len(client.requests[0].Sessions) != 0 {
-			t.Fatalf("%+v", client.requests)
-		}
-	}
-}
-
-// Tab reaches every scope, because the chord that opens the wider ones is not
-// something every terminal can send.
-func TestTabCyclesScope(t *testing.T) {
-	m := searchModel(t, &searchClient{})
-	run(t, m, press("ctrl+f"))
-	for _, want := range []searchScope{scopeProject, scopeAll, scopeSession} {
-		run(t, m, press("tab"))
-		if m.search.scope != want {
-			t.Fatalf("expected %v, got %v", want, m.search.scope)
-		}
 	}
 }
 

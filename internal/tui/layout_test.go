@@ -36,7 +36,6 @@ func TestLocalHelpAndQuotaOnlyFooter(t *testing.T) {
 	m := projectModel()
 	c := &recordingClient{}
 	m.client = c
-	m.projectView = false
 	m.input = newComposer()
 	m.sessions = []*api.Session{{Id: "s", Agent: "codex", Account: "work", Title: "Example", State: "idle"}}
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})

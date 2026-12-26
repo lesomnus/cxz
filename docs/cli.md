@@ -1,7 +1,9 @@
 # CLI reference
 
-`cxz` with no subcommand opens [the TUI](tui.md), and [`cxz chat`](#one-conversation)
-opens it on one session. Every other subcommand prints its result and exits.
+[`cxz chat SESSION`](#one-conversation) opens [the TUI](tui.md) on one session. Every
+other subcommand prints its result and exits. `cxz` with no subcommand prints what
+[`cxz session ls`](#listing-sessions) does, and on a terminal one line on how to open
+a session.
 
 `--help` is generated for every command and works without a running manager, as
 does completion:
@@ -43,7 +45,7 @@ passed through verbatim.
 |---|---|
 | `--endpoint NAME_OR_URL` | A connection name, or `ssh://`, `mtls://`, `tcp://`, `hub://`, `local://`, `unix://`. Or `CXZ_ENDPOINT`. [Which commands use it](#which-commands-reach-another-machine). |
 | `--token-file FILE` | Bearer token for a `tcp://` endpoint. Or `CXZ_TOKEN_FILE`. |
-| `--session SESSION` | Which session the TUI opens on: ID, alias or `CONNECTION::SESSION`. |
+| `--session SESSION` | Without a subcommand, open this session's conversation as [`cxz chat`](#one-conversation) does: ID, alias or `CONNECTION::SESSION`. |
 | `--state DIR` | Client and runtime state directory. Use the same one consistently. |
 | `--format table\|json` | JSON preserves every field; table is for reading. |
 | `-x`, `--exit-on-error` | Return errors instead of offering interactive recovery. |
@@ -120,7 +122,7 @@ cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
 ```
 
-`--account` is required; only the TUI's `n` offers a picker. Sessions accept their
+`--account` is required. Sessions accept their
 alias anywhere an ID is taken, and shell completion offers both. Completion does not
 start `ssh`, so an SSH connection completes only once it is
 [enrolled](remote.md#mutual-tls-on-your-own-network).
@@ -134,7 +136,7 @@ waiting. See [sending while the agent works](tui.md#sending-while-the-agent-work
 `rename` changes the alias, the short name commands take. The title in lists is
 [`ai title`](#auxiliary-ai)'s.
 
-`logs` prints what `/logs` in the TUI gets from the server: the session's recent
+`logs` prints the session's recent
 diagnostics and what its supervisor and agent wrote to stderr, and with `--project`
 also the project runtime's log and its other sessions. The server makes this bounded
 report when asked, so there is no `--follow`; `session events` follows the
@@ -374,7 +376,7 @@ session's own decision (`--session`). See [skills](skills.md) and [MCP](mcp.md).
 ```sh
 cxz ai list
 cxz ai models ACCOUNT
-cxz ai login ACCOUNT                 # dedicated login; needs a terminal for another machine
+cxz ai login ACCOUNT                 # dedicated login; needs a terminal for another machine; not on Windows
 cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] summary
 cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] suggestion
 cxz ai set --account ACCOUNT --model MODEL [--effort EFFORT] title
@@ -415,8 +417,8 @@ cxz manager records set --yes KEY=VALUE...
 cxz manager records set --yes work_detail=64 provider_reply=on
 ```
 
-The installation's [limits](history.md#what-is-kept-and-for-how-long), as the settings
-of the TUI and the web have them.
+The installation's [limits](history.md#what-is-kept-and-for-how-long), as in the
+settings of the web.
 
 | | |
 |---|---|
@@ -426,8 +428,8 @@ of the TUI and the web have them.
 | `removal=on\|off` | `off` removes nothing at all |
 
 What is not named stays. A session permanently loses what it holds over a lowered
-limit, so without `--yes` the command shows the change and fails. Unlike the TUI and
-the web, it does not include [sessions from before there were limits per
+limit, so without `--yes` the command shows the change and fails. Unlike the
+web, it does not include [sessions from before there were limits per
 category](history.md#the-files-format-and-going-back) by itself: that takes
 `--apply-to-existing`, once, and cannot be taken back. Projects that did not take the
 change are named.
@@ -472,7 +474,7 @@ cxz --no-enroll                             # never enroll or renew over SSH thi
 `--endpoint` (or `CXZ_ENDPOINT`), or a connection's name before a project or
 session, as in `work::SESSION`, sends these there:
 
-- the TUI, `cxz` without a subcommand, and `chat`
+- `cxz` without a subcommand, and `chat`
 - every `session` command
 - `project ls`, `project set` and `conversation search`
 - every `account` command but `login`, and `binding ls`. `account status` says there
@@ -529,7 +531,7 @@ hub, with these exceptions. The command says so when it meets one:
 | `session new` of a Claude account | The browser or a direct connection: it needs a login, and an access token cannot carry one |
 | `ai login`, and `session resume` of a session that needs a login | A direct connection, or on the machine |
 | `session new --trust-config` | Trust the configuration in the browser or on the machine, then repeat without it |
-| In the TUI: `/terminal`, logins, attaching a file from your machine, and `/@redact`, since the hub reads what it forwards | A direct connection or the browser |
+| In a conversation: `/terminal`, attaching a file from your machine, and `/@redact`, since the hub reads what it forwards | A direct connection or the browser |
 
 `project up`, `account login`, `github sync` and the other commands about one machine
 have to run on it.

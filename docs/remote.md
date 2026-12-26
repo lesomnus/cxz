@@ -11,7 +11,8 @@ cxz --endpoint work                     # a named connection
 cxz --endpoint local://                 # the local installation
 ```
 
-A remote frontend is the same TUI against someone else's manager. It needs neither
+On its own each of these lists the sessions there; `chat SESSION` after it opens one.
+A remote frontend is the same client against someone else's manager. It needs neither
 Docker nor Go — a Windows client is a single executable.
 
 `hub://` goes through a [hub](web.md#using-your-nodes-from-the-command-line) that
@@ -32,11 +33,11 @@ people sign in to, with an access token. It has no terminal and a few other
 }
 ```
 
-With connections configured, plain `cxz` shows **every** connection's projects and
-sessions in one panel, labelled `project1 via work`. `default` decides the initial
-focus. `cxz --endpoint work` focuses that one; giving a URL directly opens only it.
-
-Use `local://` alongside remote targets to keep your own installation in the list.
+`cxz` and `cxz session ls` list the local installation's sessions, or, where there is
+none, those of the `default` connection. `cxz --endpoint work` lists that one's, and
+`cxz session ls --all-connections` all of them, as `work::ID`. `cxz chat SESSION` looks
+in the other connections too when the first does not have the session. Add `local://`
+beside remote targets to have your own installation among them.
 
 ## Mutual TLS on your own network
 
@@ -159,7 +160,7 @@ cxz connection tunnel --local-port 7443 --remote-port 7350 work
 the effective default and whether SSH tunnelling is supported. It does not
 connect to any server, read bearer-token files or display credentials. Use
 `cxz edit` to add or change connections. With no explicit default, the first
-name alphabetically is the effective default, matching the TUI.
+name alphabetically is the effective default, for every command.
 
 `tunnel` requires a saved `ssh://` connection and the system OpenSSH client
 (`ssh.exe` on Windows). It forwards `127.0.0.1:7350` on your client to
@@ -252,10 +253,14 @@ connection:
 
 ## Windows
 
-The Windows frontend provides the TUI, `cxz edit` for local settings and model
-preferences, `cxz self-update`, and connection management. It uses `VISUAL`,
-`EDITOR`, then Notepad. `cxz session ls` and `cxz chat` work with the sessions of a
-remote cxz; creating one and the other session commands need Linux.
+The Windows client lists and opens the sessions of a remote cxz with `cxz session ls`
+and `cxz chat`. It also has `cxz edit` for local settings and model preferences,
+`cxz self-update`, `cxz use`, `ai`, `mcp`, `skill`, and connection management. `edit`
+uses `VISUAL`, `EDITOR`, then Notepad.
+
+Creating a session, the other session commands, accounts, projects and Docker need the
+CLI on Linux, or the web. The login of the [auxiliary AI](auxiliary-ai.md#authentication)
+is not offered from Windows either: use `cxz ai login` on Linux, or the web.
 
 It reads console modifier flags directly, so `Ctrl+Enter` works without the
 terminal-capability guesswork Unix needs, and it decodes console records without

@@ -12,24 +12,16 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func TestFullPermissionSurvivesProjectNavigation(t *testing.T) {
+func TestFullPermissionSurvivesListingsAndRuns(t *testing.T) {
 	m := conversationModel()
 	s := m.current()
 	s.ProjectId = "p1"
 	m.project = &api.Project{Id: "p1"}
 	s.PermissionMode = "full"
-	m.backToProject()
-	if s.PermissionMode != "full" {
-		t.Fatal("navigation reset permission")
-	}
 	other := &api.Session{Id: "other", ProjectId: "p2", RunId: "other-run", State: "idle"}
-	m.project = &api.Project{Id: "p2"}
-	m.Update(listing{sessions: []*api.Session{s, other}})
-	m.project = &api.Project{Id: "p1"}
-	m.projectView = false
 	m.Update(listing{sessions: []*api.Session{s, other}})
 	if s.PermissionMode != "full" {
-		t.Fatal("return lost permission")
+		t.Fatal("a listing reset permission")
 	}
 	next := proto.Clone(s).(*api.Session)
 	next.RunId = "replacement"
