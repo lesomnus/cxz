@@ -34,7 +34,7 @@ func openWithProjectLogin(ctx context.Context, request *api.ProjectRequest, inte
 		return nil, err
 	}
 	if !interactive {
-		return nil, fmt.Errorf("workspace prepared; account %s needs independent session login; create the session interactively with cxz up (existing sessions: cxz account login --session <session> %s): %w", alias, alias, err)
+		return nil, fmt.Errorf("workspace prepared; account %s needs independent session login; run cxz session new --account %s on a terminal, which asks for it (existing sessions: cxz account login --session <session> %s): %w", alias, alias, alias, err)
 	}
 	if err := login(ctx, alias, creationKey); err != nil {
 		return nil, err

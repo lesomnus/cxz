@@ -64,13 +64,16 @@ type sessionRow struct {
 
 // sessionListCommand lists where connect goes when no option says otherwise.
 func sessionListCommand(connect func(clientFunc) xli.Handler) *xli.Command {
-	state := &flg.Multi[string, sessionStateParser]{Name: "state", Brief: "List only sessions in this state (repeatable)"}
+	state := &flg.Multi[string, sessionStateParser]{Name: "status", Brief: "List only sessions in this state (repeatable)"}
 	state.Handler = flg.OnTab[[]string](func(_ context.Context, t tab.Tab) error {
 		for _, v := range sessionStates {
 			t.Value(v)
 		}
 		return nil
 	})
+	// What the filter was first called. --state is the client's directory
+	// everywhere else, and that one is read only before the command's name.
+	old := &flg.Multi[string, sessionStateParser]{Name: "state", Brief: "Deprecated: use --status", Hidden: true}
 	format := &flg.Base[string, listFormatParser]{Name: "format", Brief: "Output format: table, json or tsv (untruncated, no header)", Default: ptr("table")}
 	format.Handler = flg.OnTab[string](func(_ context.Context, t tab.Tab) error {
 		t.Value("table")
@@ -86,7 +89,7 @@ func sessionListCommand(connect func(clientFunc) xli.Handler) *xli.Command {
 			"  cxz chat \"$(cxz session ls --format tsv | fzf | cut -f1)\"",
 		Flags: flg.Flags{
 			&flg.Strings{Name: "project", Brief: "List only this project's sessions (repeatable; name, alias, path or ID)"},
-			state,
+			state, old,
 			switchFlag("all-connections", "List every configured connection's sessions, as CONNECTION::ID"),
 			format,
 		},
@@ -271,7 +274,12 @@ func (r sessionRow) activity() int64 { return cmp.Or(r.UpdatedAt, r.CreatedAt) }
 func (r sessionRow) project() string { return cmp.Or(r.ProjectName, r.ProjectAlias, r.Workspace) }
 
 func writeSessions(c *xli.Command, rows []sessionRow) error {
-	if states, _ := flg.Get[[]string](c, "state"); len(states) > 0 {
+	states, _ := flg.Get[[]string](c, "status")
+	if old, _ := flg.Get[[]string](c, "state"); len(old) > 0 {
+		fmt.Fprintln(c.ErrWriter, "cxz session ls --state is deprecated; use --status")
+		states = append(slices.Clone(states), old...)
+	}
+	if len(states) > 0 {
 		rows = slices.DeleteFunc(rows, func(r sessionRow) bool { return !slices.Contains(states, r.State) })
 	}
 	slices.SortStableFunc(rows, func(a, b sessionRow) int {

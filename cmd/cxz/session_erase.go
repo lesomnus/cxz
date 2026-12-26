@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/tui"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
@@ -31,9 +32,21 @@ func sessionEraseCommand() *xli.Command {
 			return err
 		}
 		defer closeClient()
+		// The draft is by the session's own ID, whichever name it was given here.
+		id := session
+		if s, err := client.Get(ctx, &api.SessionRef{Id: session}); err == nil {
+			id = s.Id
+		}
 		out, err := client.EraseSession(ctx, &api.SessionEraseInput{SessionId: session})
 		if err != nil {
 			return err
+		}
+		state, err := stateDirectory(c)
+		if err == nil {
+			err = tui.ForgetDraft(state, id)
+		}
+		if err != nil {
+			fmt.Fprintln(c.ErrWriter, "cxz: the session is erased, but not its unsent draft on this computer:", err)
 		}
 		if format, set := flg.Get[string](c, "format"); set && format == "json" {
 			return writeJSON(c.Writer, out)

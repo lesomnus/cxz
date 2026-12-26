@@ -347,6 +347,13 @@ client on the daemon side, so the refusal is the client's: connect over `ssh://`
 or `mtls://`, or put a tunnel under the TCP endpoint and use it for the shell as
 well.
 
+## Unsent drafts
+
+A draft left in the TUI is kept in plain text in `STATE/drafts` on the client, with
+the pasted text in it, readable by its owner only, for up to 90 days. The body of a
+`/@redact` secret is never written there; a secret typed as ordinary text is. See
+[drafts](tui.md#unsent-drafts).
+
 ## Diagnostic recordings
 
 `F9` recordings contain sanitized navigation sequences, decoded key categories,
