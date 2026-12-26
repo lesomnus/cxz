@@ -6,6 +6,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/historypolicy"
+	"github.com/lesomnus/cxz/internal/settings"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -410,4 +412,14 @@ func (m *model) limitRecords(id string) bool {
 	m.events[id] = append([]*api.Event(nil), events[len(events)-keep:]...)
 	m.dropUnloadedRenderCaches()
 	return true
+}
+
+func (m *model) windowPreference() historypolicy.Window {
+	if m.windowPolicy != nil {
+		return *m.windowPolicy
+	}
+	if m.ctx == nil {
+		return historypolicy.Window{}
+	}
+	return settings.From(m.ctx).History
 }

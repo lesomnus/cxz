@@ -18,7 +18,7 @@ func TestToolDoubleClickAndHover(t *testing.T) {
 	m := toolViewModel()
 	m.view.GotoTop()
 	y := m.toolTargets()[0].row - m.view.YOffset
-	click := tea.MouseMsg{X: m.contentOffset() + 6, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
+	click := tea.MouseMsg{X: 6, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
 	before := m.view.View()
 	base := m.conversationView()
 	m.Update(tea.MouseMsg{X: click.X, Y: y, Button: tea.MouseButtonNone, Action: tea.MouseActionMotion})
@@ -55,9 +55,9 @@ func TestToolDoubleClickRejectsSlowDifferentAndDraggedClicks(t *testing.T) {
 			click.Y = targets[1].row
 		case "drag":
 			m.beginSelection(click)
-			m.Update(tea.MouseMsg{X: m.contentOffset() + 10, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion})
+			m.Update(tea.MouseMsg{X: 10, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion})
 		case "scroll":
-			m.Update(tea.MouseMsg{X: m.contentOffset() + 6, Y: y, Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
+			m.Update(tea.MouseMsg{X: 6, Y: y, Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
 		}
 		if opened, _ := m.toolMouse(click, now.Add(time.Millisecond)); opened || m.filePreview != nil {
 			t.Fatal("unintended preview", scenario)
@@ -68,11 +68,11 @@ func TestToolHoverClearsOutsideConversation(t *testing.T) {
 	m := toolViewModel()
 	m.view.GotoTop()
 	y := m.toolTargets()[0].row
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 4, Y: y, Button: tea.MouseButtonNone, Action: tea.MouseActionMotion})
+	m.Update(tea.MouseMsg{X: 4, Y: y, Button: tea.MouseButtonNone, Action: tea.MouseActionMotion})
 	if m.toolHover == nil {
 		t.Fatal("no hover")
 	}
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 4, Y: m.height - 1, Button: tea.MouseButtonNone, Action: tea.MouseActionMotion})
+	m.Update(tea.MouseMsg{X: 4, Y: m.height - 1, Button: tea.MouseButtonNone, Action: tea.MouseActionMotion})
 	if m.toolHover != nil {
 		t.Fatal("hover remained after leaving conversation")
 	}

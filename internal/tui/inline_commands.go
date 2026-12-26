@@ -19,7 +19,7 @@ func (m *model) inlineContext() *inlineToken {
 	if m.multiComposer() {
 		return nil
 	}
-	if m.workflow != nil || m.questionFocused() || m.pasteDialog != nil || m.pathHints != nil || m.panelFocus {
+	if m.questionFocused() || m.pasteDialog != nil || m.pathHints != nil {
 		return nil
 	}
 	value, pos, _, _, ok := m.chipInput()

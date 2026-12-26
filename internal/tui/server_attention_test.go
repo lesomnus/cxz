@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/sessionattention"
 )
@@ -22,17 +21,14 @@ func (c *attentionClient) MarkConversationRead(_ context.Context, _ string, thro
 	c.through = through
 	return nil
 }
-func TestServerAttentionControlsUnreadAndAcknowledgment(t *testing.T) {
+func TestServerAttentionAcknowledgment(t *testing.T) {
 	c := &attentionClient{}
 	s := &api.Session{Id: "one", ProjectId: "project", State: "idle"}
-	m := model{ctx: t.Context(), client: c, sessions: []*api.Session{s}, panelFocus: true}
+	m := model{ctx: t.Context(), client: c, sessions: []*api.Session{s}}
 	m.observeSessions([]*api.Session{s})
 	m.receiveServerAttention(serverAttentionMessage{update: sessionattention.Update{Sessions: []string{"one"}, Unread: map[string]sessionattention.Entry{"one": {Seq: 9}}}})
-	if ansi.Strip(m.sessionIndicator(s)) != "+" {
-		t.Fatal("server unread state not rendered")
-	}
 	if len(m.attentionReads) != 0 {
-		t.Fatal("panel focus acknowledged unseen content")
+		t.Fatal("unseen content was acknowledged")
 	}
 	m.queueAttentionRead("one", 8)
 	m.queueAttentionRead("one", 9)
@@ -51,9 +47,5 @@ func TestServerAttentionControlsUnreadAndAcknowledgment(t *testing.T) {
 	m.receiveServerRead(recorded)
 	if c.through != 9 {
 		t.Fatal("cursor was not sent to server", c.through)
-	}
-	m.receiveServerAttention(serverAttentionMessage{update: sessionattention.Update{Sessions: []string{"one"}, Unread: map[string]sessionattention.Entry{}}})
-	if ansi.Strip(m.sessionIndicator(s)) != " " {
-		t.Fatal("remote receipt did not clear the indicator")
 	}
 }

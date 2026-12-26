@@ -33,8 +33,8 @@ func TestTranscriptDoubleClickKeepsWordOnRelease(t *testing.T) {
 	m.render()
 	m.view.GotoTop()
 	for i := 0; i < 2; i++ {
-		m.Update(tea.MouseMsg{X: m.contentOffset() + 9, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-		m.Update(tea.MouseMsg{X: m.contentOffset() + 9, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
+		m.Update(tea.MouseMsg{X: 9, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+		m.Update(tea.MouseMsg{X: 9, Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
 	}
 	if got := m.textSelection.text(); got != "한글" {
 		t.Fatalf("double click: %q", got)
@@ -53,7 +53,7 @@ func TestTranscriptDragExcludesOnlyResponseIndent(t *testing.T) {
 			x1, y1, x2, y2 = x2, y2, x1, y1
 		}
 		m.beginSelection(tea.MouseMsg{X: x1, Y: y1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-		m.selectionMouse(tea.MouseMsg{X: m.contentOffset() + x2, Y: y2, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
+		m.selectionMouse(tea.MouseMsg{X: x2, Y: y2, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
 		if got := m.textSelection.text(); got != "alpha\n  indented" {
 			t.Fatalf("reverse=%v: %q", reverse, got)
 		}

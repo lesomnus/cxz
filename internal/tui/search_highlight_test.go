@@ -124,8 +124,7 @@ func TestHighlightMarksTheCurrentMatch(t *testing.T) {
 	}
 }
 
-// With no bar there is nothing to paint, and a wide search marks no row as the
-// one the transcript is on, because it is not on one.
+// With no bar there is nothing to paint.
 func TestHighlightOnlyWhileSearching(t *testing.T) {
 	colored(t)
 	m := searchModel(t, &searchClient{visits: searchVisits()})
@@ -133,17 +132,6 @@ func TestHighlightOnlyWhileSearching(t *testing.T) {
 	m.searchHighlightView(rows)
 	if rows[0] != "a relay here" {
 		t.Fatal("something was painted without a search")
-	}
-	run(t, m, press("f18"))
-	typing(t, m, "relay")
-	m.historyPositions = []float64{40}
-	rows = []string{"a relay here"}
-	m.searchHighlightView(rows)
-	if !strings.Contains(rows[0], searchOtherMatch.Render("relay")) {
-		t.Fatalf("a wide search paints what it typed: %q", rows[0])
-	}
-	if strings.Contains(rows[0], searchCurrentMatch.Render("relay")) {
-		t.Fatal("a wide search claimed the transcript is on a match")
 	}
 }
 

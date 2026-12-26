@@ -13,7 +13,6 @@ func TestCommandOverlayAndContext(t *testing.T) {
 	m := projectModel()
 	c := &recordingClient{}
 	m.client = c
-	m.projectView = false
 	m.input = newComposer()
 	m.sessions = []*api.Session{{Id: "s", Agent: "codex", State: "idle"}}
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -32,7 +31,7 @@ func TestCommandOverlayAndContext(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.input.Value() != "/context" || m.focusList {
+	if m.input.Value() != "/context" {
 		t.Fatal("hint completion failed")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})

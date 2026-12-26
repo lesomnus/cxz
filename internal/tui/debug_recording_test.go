@@ -110,17 +110,16 @@ func TestDebugRecorderBoundedAndConcurrent(t *testing.T) {
 		t.Fatal("lost concurrent events")
 	}
 }
-func TestRecordingButtonWithoutDockerAndSingleSaveOnExit(t *testing.T) {
+func TestRecordCommandSavesOnceOnExit(t *testing.T) {
 	m := conversationModel()
 	m.ctx = WithRecordingDirectory(context.Background(), t.TempDir())
-	m.settingsPage = &settingsPage{loading: true, selected: 3}
-	m.activateSetting()
+	m.recordCommand("/record")
 	if !m.debugRecorder.Active() {
-		t.Fatal("record button requires Docker")
+		t.Fatal("/record did not start")
 	}
-	cmd := m.activateSetting()
+	cmd := m.recordCommand("/record")
 	if cmd == nil || !m.recordingSaving {
-		t.Fatal("button did not stop")
+		t.Fatal("/record did not stop")
 	}
 	path, err := m.finishRecording()
 	if err != nil || path == "" {

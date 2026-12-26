@@ -192,25 +192,22 @@ func (m *model) loadDraft(id string) {
 	}
 }
 
-// takeDraft gives the composer to the session that was just opened by name. What
-// was typed before it was there goes behind the draft it had.
+// takeDraft gives the composer to the session, once it is listed. What was typed
+// before it was there goes behind the draft it had.
 func (m *model) takeDraft() {
 	s := m.current()
-	if s == nil || m.projectView || m.creating || m.composerID == s.Id {
+	if s == nil || m.composerID == s.Id {
 		return
 	}
 	typed := m.input.Value()
-	if m.composerID != "" {
-		if m.drafts == nil {
-			m.drafts = map[string]string{}
-		}
-		m.drafts[m.composerID], typed = typed, ""
-	}
-	m.restoreDraft()
-	if typed != "" {
-		m.input.SetValue(m.input.Value() + typed)
-		m.resize()
-	}
+	m.loadDraft(s.Id)
+	m.input.ClearSelection()
+	m.input.Reset()
+	m.input.SetValue(m.drafts[s.Id] + typed)
+	// It is in the composer now, and may be sent or cleared from there.
+	delete(m.drafts, s.Id)
+	m.composerID = s.Id
+	m.resize()
 }
 
 // keepDrafts writes what was not sent when the TUI is left.
@@ -218,18 +215,16 @@ func (m *model) keepDrafts() error {
 	if m.draftStore == nil {
 		return nil
 	}
-	if !m.projectView && !m.creating {
-		if owner := cmp.Or(m.composerID, m.wantID); owner != "" {
-			text := m.input.Value()
-			if m.composerID == "" {
-				m.loadDraft(owner)
-				text = m.drafts[owner] + text
-			}
-			if m.drafts == nil {
-				m.drafts = map[string]string{}
-			}
-			m.drafts[owner] = text
+	if owner := cmp.Or(m.composerID, m.wantID); owner != "" {
+		text := m.input.Value()
+		if m.composerID == "" {
+			m.loadDraft(owner)
+			text = m.drafts[owner] + text
 		}
+		if m.drafts == nil {
+			m.drafts = map[string]string{}
+		}
+		m.drafts[owner] = text
 	}
 	var failed error
 	for id, text := range m.drafts {

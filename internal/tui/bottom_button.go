@@ -6,7 +6,7 @@ import (
 )
 
 func (m *model) bottomButton() (x, y int, label string) {
-	if m.current() == nil || m.projectView || m.accountView || m.settingsPage != nil || (m.memoryPage != nil || m.library != nil) || !m.previewInteraction() || m.errorFocused() || m.historyShimmer != nil || m.historyOpening[m.watchID] || m.view.Height < 1 {
+	if m.current() == nil || !m.previewInteraction() || m.errorFocused() || m.historyShimmer != nil || m.historyOpening[m.watchID] || m.view.Height < 1 {
 		return 0, 0, ""
 	}
 	if m.view.AtBottom() && !m.historyWindow(m.current().Id).detached {
@@ -29,7 +29,7 @@ func (m *model) bottomButtonView(rows []string) {
 	}
 }
 
-// Coordinates are relative to the conversation, after the project panel offset.
+// Coordinates are relative to the conversation.
 func (m *model) bottomButtonMouse(v tea.MouseMsg) (bool, tea.Cmd) {
 	x, y, label := m.bottomButton()
 	if label == "" || v.Y != y || v.X < x || v.X >= x+ansi.StringWidth(label) || v.Button == tea.MouseButtonWheelUp || v.Button == tea.MouseButtonWheelDown {

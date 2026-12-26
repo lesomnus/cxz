@@ -37,7 +37,7 @@ func TestRemotePathHintsCaptureSessionAndCancel(t *testing.T) {
 	m.client = c
 	m.current().ProjectId = "work::project"
 	m.current().Id = "work::session"
-	m.project, m.panelProjects = nil, nil // Remote metadata is resolved by the daemon.
+	m.project = nil // Remote metadata is resolved by the daemon.
 	m.input.SetValue("`/")
 	m.syncPathHints()
 	m.program = nil // Commands return results directly in this test.
@@ -120,7 +120,7 @@ func TestPathCompletionTypingCloseAndEscape(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.input.Value() != "파일 `/usr/local/" || m.focusList || m.pathHints.token.parent != "/usr/local/" {
+	if m.input.Value() != "파일 `/usr/local/" || m.pathHints.token.parent != "/usr/local/" {
 		t.Fatal("entry completion", m.input.Value())
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")})

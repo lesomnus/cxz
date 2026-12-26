@@ -105,7 +105,7 @@ func (m *model) openRedact() {
 		return
 	}
 	s := m.current()
-	if s == nil || m.creating {
+	if s == nil {
 		return
 	}
 	value, pos, _, _, ok := m.chipInput()
@@ -258,11 +258,8 @@ func (m *model) sendRedactions(draft string) tea.Cmd {
 		}
 	}
 	var target *api.Project
-	for _, p := range append([]*api.Project{m.project}, m.panelProjects...) {
-		if p != nil && p.Id == s.ProjectId {
-			target = &api.Project{Id: p.Id, ContainerId: p.ContainerId, RemoteUser: p.RemoteUser}
-			break
-		}
+	if p := m.project; p != nil && p.Id == s.ProjectId {
+		target = &api.Project{Id: p.Id, ContainerId: p.ContainerId, RemoteUser: p.RemoteUser}
 	}
 	if m.wisp == nil {
 		m.wisp = &containerterm.WispPool{}

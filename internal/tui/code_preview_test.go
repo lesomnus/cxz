@@ -64,12 +64,12 @@ func TestFilePreviewLayoutAndScrolling(t *testing.T) {
 	if !strings.Contains(view[top], "Write") || !strings.Contains(view[top+20], "╭") {
 		t.Fatalf("panel not above composer: %q", view)
 	}
-	if !m.filePreviewMouse(tea.MouseMsg{X: m.contentOffset() + 5, Y: top + 2, Button: tea.MouseButtonWheelDown}) || m.filePreview.offset != 3 {
+	if !m.filePreviewMouse(tea.MouseMsg{X: 5, Y: top + 2, Button: tea.MouseButtonWheelDown}) || m.filePreview.offset != 3 {
 		t.Fatal("scroll")
 	}
 	// The header close hitbox must match the rendered row on narrow screens.
 	saved := m.filePreview
-	if !m.filePreviewMouse(tea.MouseMsg{X: m.contentOffset() + m.width - 5, Y: top, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}) || m.filePreview != nil {
+	if !m.filePreviewMouse(tea.MouseMsg{X: m.width - 5, Y: top, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}) || m.filePreview != nil {
 		t.Fatal("narrow close hitbox")
 	}
 	m.filePreview = saved
@@ -83,7 +83,7 @@ func TestFilePreviewLayoutAndScrolling(t *testing.T) {
 	if !strings.Contains(ansi.Strip(m.View()), "Write · main.go") {
 		t.Fatal("missing side preview")
 	}
-	x := m.contentOffset() + m.width + 2 + m.previewSideWidth() - 3
+	x := m.width + 2 + m.previewSideWidth() - 3
 	if !m.filePreviewMouse(tea.MouseMsg{X: x, Y: 0, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}) || m.filePreview != nil {
 		t.Fatal("close")
 	}
@@ -142,21 +142,20 @@ func TestSelectedQuestionOptionMovesToSubmit(t *testing.T) {
 		t.Fatal("second selection must focus, not submit")
 	}
 }
-func TestQuotaRetainsNumericSnapshotAndSharesAccount(t *testing.T) {
+func TestQuotaRetainsNumericSnapshot(t *testing.T) {
 	now := time.Now().UnixMilli()
 	m := conversationModel()
 	m.current().Agent = "claude"
 	m.current().Account = "same"
-	m.sessions = append(m.sessions, &api.Session{Id: "peer", Agent: "claude", Account: "same", RunId: "r2"}, &api.Session{Id: "other", Agent: "claude", Account: "different", RunId: "r3"})
-	m.events["peer"] = []*api.Event{{Kind: "usage", Text: "get_usage", RunId: "r2", TimeMs: now, Payload: []byte(`{"rate_limits":{"five_hour":{"utilization":30}}}`)}}
-	setRows(m, "peer", m.events["peer"])
-	m.events["s"] = []*api.Event{{Kind: "usage", Text: "get_usage", RunId: "run", TimeMs: now + 1, Payload: []byte(`{"rate_limits":null}`)}, {Kind: "usage", Text: "rate_limit_event", RunId: "run", TimeMs: now + 2, Payload: []byte(`{"rate_limit_info":{"rateLimitType":"five_hour","status":"allowed"}}`)}}
+	m.events["s"] = []*api.Event{
+		{Kind: "usage", Text: "get_usage", RunId: "run", TimeMs: now, Payload: []byte(`{"rate_limits":{"five_hour":{"utilization":30}}}`)},
+		{Kind: "usage", Text: "get_usage", RunId: "run", TimeMs: now + 1, Payload: []byte(`{"rate_limits":null}`)},
+		{Kind: "usage", Text: "rate_limit_event", RunId: "run", TimeMs: now + 2, Payload: []byte(`{"rate_limit_info":{"rateLimitType":"five_hour","status":"allowed"}}`)},
+	}
 	setRows(m, "s", m.events["s"])
-	m.events["other"] = []*api.Event{{Kind: "usage", Text: "get_usage", RunId: "r3", TimeMs: now + 3, Payload: []byte(`{"rate_limits":{"five_hour":{"utilization":90}}}`)}}
-	setRows(m, "other", m.events["other"])
 	m.updateQuota()
 	if len(m.quotaWindows) != 1 || m.quotaWindows[0].Remaining == nil || *m.quotaWindows[0].Remaining != 70 {
-		t.Fatalf("quota lost or crossed accounts: %+v", m.quotaWindows)
+		t.Fatalf("quota lost: %+v", m.quotaWindows)
 	}
 }
 func TestCatchupPageRejectsStaleAndDuplicateEvents(t *testing.T) {
@@ -310,19 +309,19 @@ func TestInlinePreviewOuterMargins(t *testing.T) {
 		terminal := vt.NewEmulator(width, m.height)
 		terminal.WriteString(strings.ReplaceAll(m.View(), "\n", "\r\n"))
 		for y := top; y < top+m.previewHeight(); y++ {
-			for x := m.contentOffset(); x < m.contentOffset()+m.width; x++ {
+			for x := 0; x < m.width; x++ {
 				cell := terminal.CellAt(x, y)
 				if cell == nil {
 					t.Fatal("missing cell", x, y)
 				}
-				margin := x < m.contentOffset()+2 || x >= m.contentOffset()+m.width-2
+				margin := x < 2 || x >= m.width-2
 				if margin != (cell.Style.Bg == nil) {
 					t.Fatal("incorrect preview margin background", x, y)
 				}
 			}
 		}
 		terminal.Close()
-		if m.filePreviewMouse(tea.MouseMsg{X: m.contentOffset() + 1, Y: top + 2, Button: tea.MouseButtonWheelDown}) || m.filePreview.offset != 0 {
+		if m.filePreviewMouse(tea.MouseMsg{X: 1, Y: top + 2, Button: tea.MouseButtonWheelDown}) || m.filePreview.offset != 0 {
 			t.Fatal("margin received preview scroll")
 		}
 	}

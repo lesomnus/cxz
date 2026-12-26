@@ -100,8 +100,8 @@ func TestErrorDialogGeometryAndClipboard(t *testing.T) {
 				t.Fatal("missing close hover")
 			}
 			m.Update(tea.MouseMsg{X: x + w - 3, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-			if m.errorDialog != nil || m.input.Value() != "keep draft" || m.noticeLogs[0].text != message {
-				t.Fatal("close destroyed draft or diagnostic log")
+			if m.errorDialog != nil || m.input.Value() != "keep draft" {
+				t.Fatal("close destroyed the draft")
 			}
 		}
 	}
@@ -141,7 +141,7 @@ func TestErrorDialogFixedContentAndReceiptIsolation(t *testing.T) {
 	}
 }
 
-func TestErrorDialogWithApprovalsAndProjectView(t *testing.T) {
+func TestErrorDialogWithApprovals(t *testing.T) {
 	for _, width := range []int{40, 110} {
 		m := conversationModel()
 		m.Update(tea.WindowSizeMsg{Width: width, Height: 14})
@@ -153,15 +153,13 @@ func TestErrorDialogWithApprovalsAndProjectView(t *testing.T) {
 		if len(rows) != 14 || !strings.Contains(rows[9], "╭") || !strings.Contains(rows[12], "╰") {
 			t.Fatal("approval/error panels displaced composer", rows)
 		}
-		m.backToProject()
-		m.showError("project operation failed")
-		m.Update(tea.KeyMsg{Type: tea.KeyTab})
+		m.Update(tea.KeyMsg{Type: tea.KeyShiftTab})
 		if !m.errorFocused() {
-			t.Fatal("project errors inaccessible by keyboard")
+			t.Fatal("error inaccessible by keyboard")
 		}
 		m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
-		if m.errorDialog != nil || !m.panelFocus {
-			t.Fatal("close did not return to project panel")
+		if m.errorDialog != nil || !m.input.Focused() {
+			t.Fatal("close did not return to the composer")
 		}
 	}
 }
@@ -188,7 +186,7 @@ func TestErrorDialogResizeAndTerminal(t *testing.T) {
 		if m.errorDialog.hover != "copy" {
 			t.Fatal("resized button target is stale")
 		}
-		m.Update(tea.MouseMsg{X: m.contentOffset() + 5, Y: size[1] - m.terminalHeight() - 4, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+		m.Update(tea.MouseMsg{X: 5, Y: size[1] - m.terminalHeight() - 4, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 		if m.errorFocused() || !m.input.Focused() {
 			t.Fatal("clicking input did not return focus")
 		}

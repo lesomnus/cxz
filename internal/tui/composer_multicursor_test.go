@@ -56,7 +56,7 @@ func TestComposerMultiGesturesTypingUndoAndSend(t *testing.T) {
 func TestComposerMultiMouseResizeAndEscape(t *testing.T) {
 	m := multiComposerModel(t, "one\ntwo", 0)
 	top := m.height - m.input.Height() - 2 - m.terminalHeight()
-	m.Update(tea.MouseMsg{X: m.contentOffset() + 4, Y: top + 1, Alt: true, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: 4, Y: top + 1, Alt: true, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
 	if !m.multiComposer() {
 		t.Fatal("mouse did not add")
 	}
