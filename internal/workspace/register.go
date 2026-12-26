@@ -82,10 +82,8 @@ func (m *Manager) register(ctx context.Context, path, config string) (*Project, 
 	if err != nil {
 		return nil, err
 	}
-	if config != "" {
-		if _, err = configurationPath(&Project{Workspace: path, Config: config}); err != nil {
-			return nil, err
-		}
+	if err = addable(&Project{Workspace: path, Config: config}); err != nil {
+		return nil, err
 	}
 	lock := m.projectLock(path)
 	lock.Lock()
@@ -103,6 +101,22 @@ func (m *Manager) register(ctx context.Context, path, config string) (*Project, 
 	}
 	return p, nil
 }
+
+// addable refuses a project whose files lead out of its workspace, as a start
+// would. What else is wrong with them can be put right once it is there.
+func addable(p *Project) error {
+	file, err := configurationPath(p)
+	if err == nil && file != "" {
+		configured := *p
+		configured.Config = file
+		err = preflight(&configured, &trust{})
+	}
+	if isOutside(err) || p.Config != "" && status.Code(err) == codes.InvalidArgument {
+		return err
+	}
+	return nil
+}
+
 func projectView(p *Project) *api.Project {
 	return &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, Error: p.Error, ProvisionState: p.Job.State, ProvisionStep: p.Job.Step, ProvisionAttempt: p.Job.Attempt}
 }

@@ -27,10 +27,14 @@ import (
 
 const maxProjectFile = 8 << 20
 
-type outsideWorkspace struct{ file, workspace string }
+type outsideWorkspace struct {
+	file, workspace string
+	// also is what more there is to say of it, if anything.
+	also string
+}
 
 func (e *outsideWorkspace) Error() string {
-	return fmt.Sprintf("%q is outside the project's workspace %s", e.file, e.workspace)
+	return fmt.Sprintf("%q is outside the project's workspace %s", e.file, e.workspace) + e.also
 }
 
 func (e *outsideWorkspace) GRPCStatus() *status.Status {
@@ -47,7 +51,7 @@ func isOutside(err error) bool {
 func inWorkspace(workspace, name string) error {
 	r := &reach{roots: []string{workspace}}
 	if _, out := r.outside(name); out {
-		return &outsideWorkspace{name, workspace}
+		return &outsideWorkspace{file: name, workspace: workspace}
 	}
 	return nil
 }
@@ -72,7 +76,7 @@ func readProjectFile(workspace, name string) ([]byte, error) {
 	f, err := root.OpenFile(rel, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, fs.ErrPermission) {
-			return nil, &outsideWorkspace{name, workspace}
+			return nil, &outsideWorkspace{file: name, workspace: workspace}
 		}
 		return nil, err
 	}
@@ -89,6 +93,16 @@ func readProjectFile(workspace, name string) ([]byte, error) {
 		err = fmt.Errorf("%s is larger than %d bytes", name, maxProjectFile)
 	}
 	return b, err
+}
+
+// configurationLock is the lock file the Dev Container CLI keeps beside a
+// configuration. It reads it, and writes it, whenever there are features.
+func configurationLock(file string) string {
+	name := "devcontainer-lock.json"
+	if strings.HasPrefix(filepath.Base(file), ".") {
+		name = "." + name
+	}
+	return filepath.Join(filepath.Dir(file), name)
 }
 
 // composeCopy is what Compose reads to resolve a project's files, copied under

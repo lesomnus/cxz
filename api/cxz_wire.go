@@ -416,6 +416,7 @@ type Session struct {
 	Alias          string                 `protobuf:"bytes,19,opt,name=alias,proto3" json:"alias,omitempty"`
 	PermissionMode string                 `protobuf:"bytes,20,opt,name=permission_mode,json=permissionMode,proto3" json:"permission_mode,omitempty"`
 	Queued         string                 `protobuf:"bytes,21,opt,name=queued,proto3" json:"queued,omitempty"`
+	ActiveAt       int64                  `protobuf:"varint,22,opt,name=active_at,json=activeAt,proto3" json:"active_at,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -595,6 +596,13 @@ func (x *Session) GetQueued() string {
 		return x.Queued
 	}
 	return ""
+}
+
+func (x *Session) GetActiveAt() int64 {
+	if x != nil {
+		return x.ActiveAt
+	}
+	return 0
 }
 
 type SessionList struct {
@@ -8503,7 +8511,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\x05agent\x18\x05 \x01(\tR\x05agent\"\x1c\n" +
 	"\n" +
 	"SessionRef\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xe6\x04\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x83\x05\n" +
 	"\aSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1c\n" +
 	"\tworkspace\x18\x02 \x01(\tR\tworkspace\x12\x14\n" +
@@ -8528,7 +8536,8 @@ const file_cxz_proto_rawDesc = "" +
 	"\fauth_binding\x18\x12 \x01(\tR\vauthBinding\x12\x14\n" +
 	"\x05alias\x18\x13 \x01(\tR\x05alias\x12'\n" +
 	"\x0fpermission_mode\x18\x14 \x01(\tR\x0epermissionMode\x12\x16\n" +
-	"\x06queued\x18\x15 \x01(\tR\x06queued\"?\n" +
+	"\x06queued\x18\x15 \x01(\tR\x06queued\x12\x1b\n" +
+	"\tactive_at\x18\x16 \x01(\x03R\bactiveAt\"?\n" +
 	"\vSessionList\x120\n" +
 	"\bsessions\x18\x01 \x03(\v2\x14.cxz.runtime.SessionR\bsessions\"\x86\x01\n" +
 	"\x05Input\x12\x1d\n" +

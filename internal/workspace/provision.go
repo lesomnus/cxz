@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -429,8 +430,17 @@ func preflight(p *Project, t *trust) error {
 		read = os.ReadFile
 	}
 	b, e := read(file)
+	if errors.Is(e, fs.ErrNotExist) {
+		return status.Errorf(codes.InvalidArgument, "devcontainer configuration %q does not exist", file)
+	}
 	if e != nil {
 		return e
+	}
+	if !own {
+		// The CLI follows a link here as the Manager, and writes through it.
+		if e = inWorkspace(p.Workspace, configurationLock(file)); e != nil {
+			return e
+		}
 	}
 	b, e = hujson.Standardize(b)
 	if e != nil {
@@ -471,7 +481,10 @@ func preflight(p *Project, t *trust) error {
 			e = yaml.Unmarshal(b, &compose)
 		}
 		if e != nil && outside {
-			return status.Errorf(codes.InvalidArgument, "%s is outside the project's workspace and cannot be read as a Compose file", name)
+			return &outsideWorkspace{name, p.Workspace, " and cannot be read as a Compose file"}
+		}
+		if errors.Is(e, fs.ErrNotExist) {
+			return status.Errorf(codes.InvalidArgument, "Compose file %q does not exist", name)
 		}
 		if e != nil {
 			return e

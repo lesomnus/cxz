@@ -28,7 +28,7 @@ func sessionStatus(v *api.Session) *resource.SessionStatus {
 	for _, e := range v.Pending {
 		pending = append(pending, event(e))
 	}
-	return resource.SessionStatus_builder{State: v.State, PermissionMode: v.PermissionMode, RunId: v.RunId, VendorId: v.VendorId, LastSeq: v.LastSeq, Queued: v.Queued, Pending: pending}.Build()
+	return resource.SessionStatus_builder{State: v.State, PermissionMode: v.PermissionMode, RunId: v.RunId, VendorId: v.VendorId, LastSeq: v.LastSeq, Queued: v.Queued, Pending: pending, ActiveAt: v.ActiveAt}.Build()
 }
 func projectStatus(v *api.Project) *resource.ProjectStatus {
 	return resource.ProjectStatus_builder{ContainerState: projectstate.Of(v.State), ContainerId: v.ContainerId, ContainerName: v.ContainerName, RuntimeOutdated: v.RuntimeOutdated, RemoteUser: v.RemoteUser, RemoteWorkspace: v.RemoteWorkspace, ProvisionState: v.ProvisionState, ProvisionStep: v.ProvisionStep, ProvisionAttempt: v.ProvisionAttempt, Error: v.Error}.Build()
@@ -188,6 +188,7 @@ func (s Layer) RefreshSession(ctx context.Context, id string) error {
 	if readErr == nil {
 		state := sessionStatus(v)
 		state.SetLastSeq(old.GetStatus().GetLastSeq())
+		state.SetActiveAt(old.GetStatus().GetActiveAt())
 		// Token/chunk cursors travel on Events. They must not invalidate the
 		// resource list on every output fragment while state is unchanged.
 		if proto.Equal(old.GetStatus(), state) {

@@ -501,12 +501,19 @@ func (s *Server) manifest(ctx context.Context, id string) (core.Session, error) 
 // recorded is the state a session last wrote down, whatever its supervisor is
 // doing now.
 func (s *Server) recorded(ctx context.Context, m core.Session) (core.Snapshot, error) {
+	snap, _, err := s.recordedActive(ctx, m)
+	return snap, err
+}
+
+// recordedActive is recorded with when something was last said or done there, or
+// when the session was created.
+func (s *Server) recordedActive(ctx context.Context, m core.Session) (core.Snapshot, int64, error) {
 	p, err := s.lockProjection(ctx, m)
 	if err != nil {
-		return core.Snapshot{}, err
+		return core.Snapshot{}, 0, err
 	}
 	defer p.mu.Unlock()
-	return p.snapshot, nil
+	return p.snapshot, max(p.active, m.CreatedAt), nil
 }
 
 // halfBudget leaves a caller with a deadline half the time it has left. A
@@ -521,7 +528,7 @@ func halfBudget(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(ctx, time.Until(deadline)/2)
 }
 func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, error) {
-	snap, err := s.recorded(ctx, m)
+	snap, active, err := s.recordedActive(ctx, m)
 	if err != nil {
 		return nil, err
 	}
@@ -552,7 +559,7 @@ func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, er
 		}
 		snap.Pending = nil
 	}
-	v := &api.Session{Id: m.ID, Workspace: m.Workspace, Title: m.Title, CreatedAt: m.CreatedAt, State: snap.State, PermissionMode: snap.PermissionMode, RunId: snap.RunID, VendorId: snap.VendorID, LastSeq: snap.LastSeq, Queued: snap.Queued, Agent: m.Kind, ProjectId: m.ProjectID, Model: m.Model, CreateId: m.CreateID, Account: m.Account, AuthBackend: m.AuthBackend, AuthBinding: m.AuthBinding}
+	v := &api.Session{Id: m.ID, Workspace: m.Workspace, Title: m.Title, CreatedAt: m.CreatedAt, State: snap.State, PermissionMode: snap.PermissionMode, RunId: snap.RunID, VendorId: snap.VendorID, LastSeq: snap.LastSeq, Queued: snap.Queued, Agent: m.Kind, ProjectId: m.ProjectID, Model: m.Model, CreateId: m.CreateID, Account: m.Account, AuthBackend: m.AuthBackend, AuthBinding: m.AuthBinding, ActiveAt: active}
 	if v.Agent == "" {
 		v.Agent = "claude"
 	}
