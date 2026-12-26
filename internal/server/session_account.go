@@ -42,25 +42,10 @@ func (s *Server) SwitchSessionAccount(ctx context.Context, r *api.SessionAccount
 	if m, err = s.manifest(ctx, r.SessionId); err != nil {
 		return nil, err
 	}
-	// The supervisor is not running, so nothing appends to the store while it
-	// is read; the lease keeps one from starting until the manifest is saved.
-	store, err := sessionstore.Open(ctx, sessionstore.Path(core.Dir(s.root, m.ID)), m.ID, false)
-	if err != nil {
-		return nil, err
-	}
-	events, err := store.Events(ctx)
-	store.Close()
-	if err != nil {
-		return nil, err
-	}
-	snapshot := supervisor.Replay(events)
-	switch snapshot.State {
-	case "", "idle", "stopped", "interrupted", "failed":
-	default:
-		return nil, status.Error(codes.FailedPrecondition, "switching accounts requires a settled conversation")
-	}
-	if len(snapshot.Pending) > 0 || snapshot.Queued != "" {
-		return nil, status.Error(codes.FailedPrecondition, "resolve pending questions and queued input before switching accounts")
+	if r.Account != m.Account {
+		if err = s.settledConversation(ctx, m); err != nil {
+			return nil, err
+		}
 	}
 	next, err := sessionaccount.Switch(s.root, m, sessionaccount.Target{Account: r.Account, AuthBackend: r.AuthBackend, AuthBinding: r.AuthBinding})
 	if err != nil {
@@ -72,6 +57,32 @@ func (s *Server) SwitchSessionAccount(ctx context.Context, r *api.SessionAccount
 		}
 	}
 	return s.snapshot(ctx, next)
+}
+
+// settledConversation refuses to move the history of a conversation that waits
+// for something. The caller holds the session's lease.
+func (s *Server) settledConversation(ctx context.Context, m core.Session) error {
+	// The supervisor is not running, so nothing appends to the store while it
+	// is read; the lease keeps one from starting until the manifest is saved.
+	store, err := sessionstore.Open(ctx, sessionstore.Path(core.Dir(s.root, m.ID)), m.ID, false)
+	if err != nil {
+		return err
+	}
+	events, err := store.Events(ctx)
+	store.Close()
+	if err != nil {
+		return err
+	}
+	snapshot := supervisor.Replay(events)
+	switch snapshot.State {
+	case "", "idle", "stopped", "interrupted", "failed":
+	default:
+		return status.Error(codes.FailedPrecondition, "switching accounts requires a settled conversation")
+	}
+	if len(snapshot.Pending) > 0 || snapshot.Queued != "" {
+		return status.Error(codes.FailedPrecondition, "resolve pending questions and queued input before switching accounts")
+	}
+	return nil
 }
 
 // settledLease takes the supervisor lock of a session that is not running. A

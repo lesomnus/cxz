@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
@@ -75,8 +76,8 @@ func (s Layer) newAccountProfile(ctx context.Context, alias string) (string, err
 //
 // The key is what the account is, so the one that has it is the one that was
 // asked for, whatever it is called or says about itself here. An account of
-// another agent or backend is not: those never change, so there is nothing that
-// would make the two the same.
+// another agent is not, nor one of another backend where that never changes:
+// nothing would make the two the same.
 func (s Layer) keyedAccount(ctx context.Context, key, agent, backend string) (*resource.Account, error) {
 	a, err := s.Next().Account().Get(ctx, resource.AccountGetRequest_builder{Ref: runtimeAccountRef(key), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build())
 	if status.Code(err) == codes.NotFound {
@@ -85,7 +86,7 @@ func (s Layer) keyedAccount(ctx context.Context, key, agent, backend string) (*r
 	if err != nil {
 		return nil, err
 	}
-	if a.GetAgent() != agent || a.GetAuthBackend() != backend {
+	if !accounts.SameAccount(a.GetAgent(), a.GetAuthBackend(), agent, backend) {
 		return nil, status.Errorf(codes.FailedPrecondition, "account profile key %s belongs to account %s here, which is for %s with %s", key, a.GetAlias(), a.GetAgent(), a.GetAuthBackend())
 	}
 	return a, nil

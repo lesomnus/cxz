@@ -109,6 +109,13 @@ func main() {
 				finish("Compacted fixture context")
 			case v.Message.Content == "account-context":
 				finish("profile=" + filepath.Base(filepath.Dir(os.Getenv("CLAUDE_CONFIG_DIR"))) + " home=" + filepath.Base(filepath.Dir(os.Getenv("HOME"))) + " inherited-key=" + fmt.Sprint(os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("ANTHROPIC_API_KEY") != ""))
+			case v.Message.Content == "token-context":
+				// Which token there is, without saying it.
+				finish(fmt.Sprintf("token=%x", sha256.Sum256([]byte(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")))))
+			case v.Message.Content == "print-token":
+				finish("printed " + os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") + " here")
+			case v.Message.Content == "reject-token":
+				emit(map[string]any{"type": "result", "subtype": "success", "is_error": true, "session_id": vendor, "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."})
 			case v.Message.Content == "fork-context":
 				history, _ := os.ReadFile(native(vendor))
 				finish("inherited hello=" + fmt.Sprint(strings.Contains(string(history), "echo: hello")))

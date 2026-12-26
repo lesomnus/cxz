@@ -20,11 +20,14 @@ func (m *Manager) AccountStatus(ctx context.Context, account, agent, backend str
 	if m.Owner == "" {
 		return accounts.AuthStatus{}, status.Error(codes.FailedPrecondition, "central authentication requires Manager")
 	}
-	return accounts.CentralStatus(m.Root, account)
+	return accounts.CentralStatus(m.Root, agent, account)
 }
 
 func (m *Manager) LogoutAccount(ctx context.Context, account, agent, backend string) error {
-	if agent != "codex" || backend != accounts.BrokeredAccessToken {
+	if _, err := accounts.Resolve(agent, backend); err != nil {
+		return err
+	}
+	if backend != accounts.BrokeredAccessToken {
 		return status.Error(codes.FailedPrecondition, "this account uses independent session logins")
 	}
 	if m.Owner == "" {

@@ -36,7 +36,9 @@ func authField(f map[string]json.RawMessage, key string) string {
 	return text
 }
 
-var authAPIError = regexp.MustCompile(`(?i)^api error:\s*401\b`)
+// How Claude Code says that a login or a token was refused, in the versions its
+// error reference lists. What follows differs with the credential.
+var authAPIError = regexp.MustCompile(`(?i)^(api error:\s*401\b|failed to authenticate: oauth token revoked\b|failed to authenticate\. api error:\s*401\b|oauth token revoked\b|please run /login\b|your account does not have access to claude\b)`)
 
 func authErrorText(text string) bool {
 	text = strings.ToLower(strings.TrimSpace(text))

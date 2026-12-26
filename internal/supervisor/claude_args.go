@@ -41,9 +41,9 @@ func claudeRunArgs(model, effort, resume string) []string {
 // Ask the already authenticated process; never read or refresh OAuth tokens
 // here. Older CLIs can reject this experimental control without harming a turn.
 //
-// Every session polls for itself. Claude's only backend logs in per session
-// profile, so two sessions under one account alias can hold credentials for
-// different provider accounts -- and did: cxz#400 measured one session shown 2%
+// Every session polls for itself. An account may log in per session, and then
+// two sessions under one account alias can hold credentials for different
+// provider accounts -- and did: cxz#400 measured one session shown 2%
 // of a weekly limit while the account it actually spends was at 100%, because a
 // snapshot shared by alias had each publishing the other's numbers. Sharing a
 // poll between logins cannot be made safe by asking who they belong to; a

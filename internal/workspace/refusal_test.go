@@ -72,7 +72,7 @@ func TestBadWorkspacePathNamesTheRoot(t *testing.T) {
 // client opens that dialog for must not be given.
 func TestMissingCentralLoginIsAPrecondition(t *testing.T) {
 	m := &Manager{Root: t.TempDir()}
-	err := m.connectAccount(t.Context(), &Project{ID: "0123456789abcdef01234567"}, "work", accounts.BrokeredAccessToken)
+	err := m.connectAccount(t.Context(), &Project{ID: "0123456789abcdef01234567"}, "work", "codex", accounts.BrokeredAccessToken)
 	st := status.Convert(err)
 	if st.Code() != codes.FailedPrecondition || len(st.Details()) != 1 {
 		t.Fatal(err)

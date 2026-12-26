@@ -36,7 +36,7 @@ func onlyHere(c *xli.Command, cfg settings.Config, root string) error {
 	}
 	instead := ""
 	if path == "account login" {
-		instead = "; for a Codex account use cxz --endpoint " + name + " ai login ACCOUNT, and for a Claude session cxz --endpoint " + name + " session resume SESSION"
+		instead = "; for an account with one login of its own use cxz --endpoint " + name + " ai login ACCOUNT, and for one with a login for each session cxz --endpoint " + name + " session resume SESSION"
 		if endpoint.Scheme == "hub" {
 			instead = ""
 		}
