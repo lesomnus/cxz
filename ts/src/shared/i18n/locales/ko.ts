@@ -1110,26 +1110,24 @@ export const messages = {
     "모드, 이미지, 오버라이드는 설치된 호스트의 settings.jsonc에 있고 `cxz docker up`이 거기서 적용합니다. 여기서 저장해도 덮어쓰이므로 그 호스트에서 `cxz edit`로 바꾸세요.",
   "Installation files": "설치 설정 파일",
   "Compose override": "Compose 오버라이드",
+  "Installation files are shown for the selected host connection only.":
+    "설치 설정 파일은 선택한 호스트 연결에서만 볼 수 있습니다.",
+  "This gateway does not show installation files.":
+    "이 게이트웨이는 설치 설정 파일을 보여주지 않습니다.",
+  "This is the built-in template.": "내장 템플릿입니다.",
+  "This is a binary file.": "바이너리 파일입니다.",
+  "To change the template, edit the devcontainer directory beside settings.jsonc on the installation's host. The next `cxz up` there applies it.":
+    "템플릿을 바꾸려면 설치 호스트에서 settings.jsonc 옆의 devcontainer 디렉터리를 편집하세요. 그 호스트에서 다음에 `cxz up`을 실행할 때 적용됩니다.",
+  "To change this file, run `cxz edit docker-compose` on the installation's host.":
+    "이 파일을 바꾸려면 설치 호스트에서 `cxz edit docker-compose`를 실행하세요.",
   "Default devcontainer template": "기본 devcontainer 템플릿",
-  "Installation file editing requires a host connection.":
-    "설치 파일을 편집하려면 호스트에 연결해야 합니다.",
-  "This gateway does not support installation file editing.":
-    "이 게이트웨이는 설치 파일 편집을 지원하지 않습니다.",
-  "Editing a copy of the built-in template.":
-    "내장 템플릿의 복사본을 편집합니다.",
   "Enter a new relative file path.": "새 파일의 상대 경로를 입력하세요.",
   "New file path": "새 파일 경로",
   "Add file": "파일 추가",
-  "The built-in template will be restored when you apply changes.":
-    "변경을 적용하면 내장 템플릿으로 복원됩니다.",
-  "Files saved on the host. Manager publication failed.":
-    "호스트에 저장했지만 Manager에 반영하지 못했습니다.",
   "This binary file will be preserved when you apply changes.":
     "변경을 적용해도 이 바이너리 파일은 보존됩니다.",
   "Changes take effect when project containers are created or recreated.":
     "변경 사항은 프로젝트 컨테이너를 생성하거나 재생성할 때 적용됩니다.",
-  "Restore built-in template": "내장 템플릿 복원",
-  "Apply changes": "변경 적용",
   "A connection reaches one installation and every project on it.":
     "연결 하나는 설치본 하나와 그 안의 모든 프로젝트에 닿습니다.",
   Target: "대상",
@@ -1171,6 +1169,13 @@ export const messages = {
     "이 프로젝트의 devcontainer 구성이 컨테이너 밖의 권한을 요청합니다. 이 구성을 신뢰할 때만 시작하세요.",
   "You will be asked again if the configuration changes.":
     "구성이 바뀌면 다시 확인합니다.",
+  "Host path": "호스트 경로",
+  "Runs on the host": "호스트에서 실행",
+  "Host's Docker": "호스트의 Docker",
+  Privileges: "추가 권한",
+  "Host namespace": "호스트 네임스페이스",
+  "Other data": "다른 데이터",
+  "Cannot be judged": "판단할 수 없음",
   "Remove container": "컨테이너 제거",
   "Stops the project container and all its sessions. The container is kept, so starting it again takes seconds.":
     "프로젝트 컨테이너와 모든 세션을 정지합니다. 컨테이너는 남겨 두므로 다시 시작하는 데 몇 초면 됩니다.",

@@ -30,6 +30,11 @@ func (p *askingProject) Start(_ context.Context, r *resource.ProjectStartRequest
 	return &resource.Project{}, nil
 }
 
+func (p *askingProject) Check(ctx context.Context, r *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	_, err := p.Start(ctx, r)
+	return &resource.ProjectCheckReply{}, err
+}
+
 func (p *askingProject) reached() string {
 	select {
 	case v := <-p.calls:
@@ -79,6 +84,10 @@ func TestATokenCannotTrustAConfiguration(t *testing.T) {
 		hostOnlyCase{"two messages", "POST", startProject, "application/grpc-web+proto", append(framed(nil), framed([]byte{0x20, 1})...), nil},
 		hostOnlyCase{"no type", "POST", startProject, "", []byte(`{"trustConfig":true}`), nil},
 	)
+	for _, tc := range refused {
+		tc.path = strings.Replace(tc.path, startProject, resource.ProjectService_Check_FullMethodName, 1)
+		refused = append(refused, tc)
+	}
 	for _, prefix := range []string{"/c/@box", "/c/" + node.ID} {
 		for _, tc := range refused {
 			w := sendCall(f.handler, prefix, tc, token...)
@@ -109,6 +118,12 @@ func TestATokenCannotTrustAConfiguration(t *testing.T) {
 	w := sendCall(f.handler, "/c/@box", ask, session...)
 	if got := p.reached(); got != "asked" || w.Code == http.StatusOK || !strings.Contains(w.Body.String(), `\"/\"`) || !strings.Contains(w.Body.String(), "outside the workspace") || !strings.Contains(w.Body.String(), "ErrorInfo") {
 		t.Fatal(got, w.Code, w.Body)
+	}
+	check := hostOnlyCase{"", "POST", resource.ProjectService_Check_FullMethodName, "application/json", []byte(`{}`), nil}
+	for name, who := range map[string][]string{"a session": session, "a token": token} {
+		if w := sendCall(f.handler, "/c/@box", check, who...); p.reached() != "asked" || !strings.Contains(w.Body.String(), "outside the workspace") {
+			t.Errorf("%s checks: %d %s", name, w.Code, w.Body)
+		}
 	}
 	ask.body = []byte(`{"trustConfig":true}`)
 	if w = sendCall(f.handler, "/c/@box", ask, session...); w.Code != http.StatusOK || p.reached() != "trusted" {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/configtrust"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/protobuf/proto"
@@ -105,5 +106,36 @@ func TestRemovingAContainerRetainsSessions(t *testing.T) {
 	}
 	if f.resume == nil || f.resume.SessionId != "session" {
 		t.Fatal("resume did not reach the original runtime session", f.resume)
+	}
+}
+
+func TestCheckingAProjectIsNoStart(t *testing.T) {
+	ctx := t.Context()
+	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "resources.db"), MaxOpenConns: 1}).Open(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	f := &retainedProjectFixture{deletionFixture: deletionFixture{fixture: fixture{
+		p: &api.Project{Id: "project", Workspace: "/work", Name: "work", State: "running", Config: "own.json"},
+		s: &api.Session{Id: "session", ProjectId: "project", Workspace: "/work", Agent: "claude", Account: "work", AuthBackend: accounts.ProjectLocalOAuth, State: "idle", RunId: "run", CreateId: "create"},
+	}}}
+	f.s.AuthBinding = accounts.BindingID(f.p.Id, f.s.Account, f.s.AuthBackend)
+	stack, err := Build(ctx, db, f, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stack.Project().List(ctx, &resource.ProjectListRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stack.Project().Check(ctx, resource.ProjectStartRequest_builder{Ref: projectRef("project"), Config: ptr("next.json"), TrustConfig: ptr(true)}.Build()); err != nil {
+		t.Fatal(err)
+	}
+	if f.checked == nil || f.checked.Config != "next.json" || !f.checked.TrustConfig || f.up != nil || f.removals != 0 {
+		t.Fatal(f.checked, f.up, f.removals)
+	}
+	f.refusal = (&configtrust.Required{Findings: []string{"x"}})
+	if _, err = stack.Project().Check(ctx, resource.ProjectStartRequest_builder{Ref: projectRef("project")}.Build()); !configtrust.IsRequired(err) || f.checked.Config != "own.json" || f.checked.TrustConfig {
+		t.Fatal(err, f.checked)
 	}
 }

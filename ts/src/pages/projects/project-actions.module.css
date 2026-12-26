@@ -31,6 +31,17 @@
 .findings code {
   overflow-wrap: anywhere;
 }
+.findingKind {
+  margin-inline-end: var(--ui-space);
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--ui-warning, #caad62);
+  white-space: nowrap;
+}
+.findings [data-class="unknown"] .findingKind {
+  color: var(--ui-muted);
+}
 .menu,
 .menu > :global(.action-menu) {
   display: flex;

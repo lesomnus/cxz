@@ -181,6 +181,27 @@ func (s ProjectServer) start(ctx context.Context, ref *resource.ProjectRef, clie
 	return s.Get(ctx, resource.ProjectGetRequest_builder{Ref: ref, Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())
 }
 
+// Check is what Start would say to making a container, with nothing done.
+func (s ProjectServer) Check(ctx context.Context, r *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	s.shared.transition.RLock()
+	defer s.shared.transition.RUnlock()
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	p, err := s.ProjectServiceServer.Get(ctx, resource.ProjectGetRequest_builder{Ref: r.GetRef(), Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())
+	if err != nil {
+		return nil, err
+	}
+	config := r.GetConfig()
+	if config == "" {
+		config = p.GetConfig()
+	}
+	if err = s.shared.runtime.CheckContainer(ctx, &api.ProjectRequest{Workspace: projectid.String(p.GetId()), Config: config, Agent: r.GetAgent(), TrustConfig: r.GetTrustConfig()}); err != nil {
+		return nil, err
+	}
+	return &resource.ProjectCheckReply{}, nil
+}
+
 // Stop and Remove are the container's lifecycle without the resource's: the
 // project, its sessions and their conversations are untouched, and neither
 // touches an agent -- that is Session.Resume.

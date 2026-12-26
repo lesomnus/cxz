@@ -296,16 +296,31 @@ func (p *fixtureProjects) Remove(context.Context, *resource.ProjectControl) (*re
 	}), nil
 }
 
-// Start refuses as the manager does, and in its order: a configuration outside
-// the workspace, one that asks for something dangerous until it is trusted, and
-// a changed one while there is a container.
-func (p *fixtureProjects) Start(_ context.Context, r *resource.ProjectStartRequest) (*resource.Project, error) {
+// refuse is what the manager does before a container is made or started: a
+// configuration outside the workspace, and one that asks for something dangerous
+// until it is trusted.
+func (*fixtureProjects) refuse(r *resource.ProjectStartRequest) error {
 	if strings.HasPrefix(r.GetConfig(), "../") {
-		return nil, status.Errorf(codes.InvalidArgument, "%q is outside the project's workspace /host/workspace", filepath.Join("/host/workspace", r.GetConfig()))
+		return status.Errorf(codes.InvalidArgument, "%q is outside the project's workspace /host/workspace", filepath.Join("/host/workspace", r.GetConfig()))
 	}
 	if strings.Contains(r.GetConfig(), "privileged") && !r.GetTrustConfig() {
 		label := fmt.Sprintf("configuration %q:", filepath.Join("/host/workspace", r.GetConfig()))
-		return nil, &configtrust.Required{Findings: []string{label + `  - "/privileged": privileged container requested`, label + `  - "/mounts/0": bind mount of "/etc", outside the workspace`}}
+		return &configtrust.Required{
+			Findings: []string{label + `  - "/privileged": privileged container requested`, label + `  - "/mounts/0": bind mount of "/etc", outside the workspace`},
+			Classes:  []configtrust.Class{configtrust.Privilege, configtrust.Path},
+		}
+	}
+	return nil
+}
+
+func (p *fixtureProjects) Check(_ context.Context, r *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	return &resource.ProjectCheckReply{}, p.refuse(r)
+}
+
+// Start also refuses a changed configuration while there is a container.
+func (p *fixtureProjects) Start(_ context.Context, r *resource.ProjectStartRequest) (*resource.Project, error) {
+	if err := p.refuse(r); err != nil {
+		return nil, err
 	}
 	current := p.current()
 	if r.GetConfig() != "" && r.GetConfig() != current.GetConfig() && current.GetStatus().GetContainerState() != resource.ContainerState_CONTAINER_STATE_ABSENT {
