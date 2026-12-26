@@ -18,12 +18,13 @@ import type { Connection } from "#src/shared/api/connection.ts";
 import { SessionActionIcon } from "#src/features/session/components/session-action-icon.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { eraseProject } from "./project-erase";
-import { trustRequired } from "./config-trust";
+import { trustFindings, type TrustFinding } from "./config-trust";
 import {
   removeContainer,
   startContainer,
   stopContainer,
 } from "./project-container";
+import { TrustQuestion } from "./trust-findings";
 import styles from "./project-actions.module.css";
 import actionStyles from "#src/shared/components/resource-action.module.css";
 import {
@@ -135,7 +136,7 @@ export function ProjectActions({
   const [trust, setTrust] = useState<
     {
       project: Project;
-      findings: string[];
+      findings: TrustFinding[];
     }[]
   >([]);
   const [trustFailures, setTrustFailures] = useState<Failure[]>([]);
@@ -200,7 +201,7 @@ export function ProjectActions({
         if (result.ok) continue;
         const findings =
           kind === "start" && !trusted
-            ? trustRequired(result.error)
+            ? trustFindings(result.error)
             : undefined;
         if (findings) awaiting.push({ project: result.project, findings });
         else
@@ -424,24 +425,13 @@ export function ProjectActions({
           <p>
             <strong>{trust.map((v) => label(v.project)).join(", ")}</strong>
           </p>
-          <p>
-            {t(
-              "This project's devcontainer configuration asks for access beyond its container. Start it only if you trust this configuration.",
-            )}
-          </p>
-          <ul className={styles.findings}>
-            {trust.flatMap((v) =>
-              v.findings.map((finding) => (
-                <li key={`${projectId(v.project)}/${finding}`}>
-                  {trust.length > 1 && <strong>{label(v.project)}: </strong>}
-                  <code>{finding}</code>
-                </li>
-              )),
-            )}
-          </ul>
-          <p className="muted">
-            {t("You will be asked again if the configuration changes.")}
-          </p>
+          <TrustQuestion
+            groups={trust.map((v) => ({
+              id: projectId(v.project),
+              label: trust.length > 1 ? label(v.project) : undefined,
+              findings: v.findings,
+            }))}
+          />
           {visibleTrustFailures.length > 1 && (
             <ul className={styles.failures}>
               {visibleTrustFailures.map((f) => (

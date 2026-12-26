@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"context"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -323,13 +322,14 @@ func (m *model) requestNewerHistory(latest bool) tea.Cmd {
 	w.loading = true
 	id, agent, width, generation := s.Id, s.Agent, m.view.Width, w.generation
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(m.ctx, 10*time.Second)
-		defer cancel()
 		r := &api.TranscriptRequest{AfterSeq: after}
 		if latest {
 			r = &api.TranscriptRequest{}
 		}
-		reply, err := m.fetchTranscript(ctx, id, r, "newer")
+		// Only the fetch has a deadline, its own. Drawing what came is not the
+		// network's to time out: on a slow host that dropped a page already
+		// here, and the next attempt at it as well.
+		reply, err := m.fetchTranscript(m.ctx, id, r, "newer")
 		page := historyPage{id: id, start: after, err: err}
 		if reply != nil {
 			page.rows, page.events = reply.Events, reply.Metadata
@@ -338,7 +338,7 @@ func (m *model) requestNewerHistory(latest bool) tea.Cmd {
 				page.start = reply.Events[0].Seq - 1
 			}
 		}
-		return historyWindowPage{m.prepareHistoryPage(ctx, page, agent, width), generation, after, latest}
+		return historyWindowPage{m.prepareHistoryPage(m.ctx, page, agent, width), generation, after, latest}
 	}
 }
 func (m *model) applyWindowPage(result historyWindowPage) tea.Cmd {

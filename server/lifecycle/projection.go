@@ -39,9 +39,12 @@ func (s Layer) sync(ctx context.Context) error {
 		return nil
 	}
 	ctx = projectionContext(ctx)
-	s.shared.snapshotMu.Lock()
-	defer s.shared.snapshotMu.Unlock()
-	// No DB transaction or global mutex is held across Docker/RPC calls.
+	release, err := s.shared.projections.all(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
+	// No DB transaction or shared.mu is held across Docker/RPC calls.
 	projects, sessions, err := s.shared.runtime.ResourceSnapshot(ctx)
 	if err != nil {
 		return err
@@ -170,8 +173,11 @@ func (s Layer) ensureSnapshot(ctx context.Context) error {
 // RefreshSession projects one local journal change without scanning inventory.
 func (s Layer) RefreshSession(ctx context.Context, id string) error {
 	ctx = projectionContext(ctx)
-	s.shared.snapshotMu.Lock()
-	defer s.shared.snapshotMu.Unlock()
+	release, err := s.shared.projections.session(ctx, id)
+	if err != nil {
+		return err
+	}
+	defer release()
 	v, err := s.shared.runtime.Get(ctx, &api.SessionRef{Id: id})
 	if err != nil {
 		return err

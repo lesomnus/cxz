@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -102,4 +104,44 @@ func TestScrollingDownKeepsTheReaderInPlace(t *testing.T) {
 	if float64(loaded[0].Seq) > anchor {
 		t.Fatalf("evicted the turn the reader was in: window starts at %d, reader at %.1f", loaded[0].Seq, anchor)
 	}
+}
+
+// lateClient answers with a page just as the time to fetch it ends.
+type lateClient struct{ journalClient }
+
+func (c *lateClient) Transcript(ctx context.Context, r *api.TranscriptRequest, _ ...grpc.CallOption) (*api.TranscriptReply, error) {
+	<-ctx.Done()
+	return c.journalClient.Transcript(ctx, r)
+}
+
+// The time a page may take is the network's. It covered drawing the page too,
+// so a host too busy to draw one in what was left threw it away, and then the
+// same one again.
+func TestAPageThatCameIsDrawnHoweverLong(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		m := conversationModel()
+		m.ctx = t.Context()
+		m.client = &lateClient{journalClient{total: 1000, heavy: 1000}}
+		m.applyHistoryPage(historyPage{id: "s", start: 872, initial: true, rows: rowsOf(trimFixture(872, 128))})
+		m.view.GotoTop()
+		older := m.requestOlderHistory(false)
+		if older == nil {
+			t.Fatal("no older page was asked for")
+		}
+		start := time.Now()
+		if page := older().(historyPage); page.err != nil || len(page.rows) == 0 || len(page.prepared) == 0 {
+			t.Error("an older page that came was dropped:", page.err)
+		}
+		if d := time.Since(start); d != 10*time.Second {
+			t.Error("the fetch was not bounded:", d)
+		}
+		m.historyWindow("s").detached = true
+		newer := m.requestNewerHistory(true)
+		if newer == nil {
+			t.Fatal("no newer page was asked for")
+		}
+		if page := newer().(historyWindowPage).page; page.err != nil || len(page.rows) == 0 || len(page.prepared) == 0 {
+			t.Error("a newer page that came was dropped:", page.err)
+		}
+	})
 }

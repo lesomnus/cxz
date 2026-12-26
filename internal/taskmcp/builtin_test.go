@@ -11,12 +11,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/mcpconfig"
 	"github.com/lesomnus/cxz/internal/mcpruntime"
 	"github.com/lesomnus/cxz/internal/taskmcp"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -94,8 +94,7 @@ func TestBuiltinActivationBridgeAndLaunchFence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	c, err := net.Dial("unix", mcpruntime.Socket(root))
 	if err != nil {
 		t.Fatal(err)

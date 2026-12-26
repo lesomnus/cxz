@@ -37,8 +37,11 @@ func (s ProjectServer) Erase(ctx context.Context, ref *resource.ProjectRef) (*re
 	if err := s.sync(ctx); err != nil {
 		return nil, err
 	}
-	s.shared.snapshotMu.Lock()
-	defer s.shared.snapshotMu.Unlock()
+	release, err := s.shared.projections.all(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
 	p, err := s.ProjectServiceServer.Get(ctx, resource.ProjectGetRequest_builder{Ref: ref, Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())

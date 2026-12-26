@@ -11,6 +11,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc/codes"
@@ -48,8 +49,7 @@ func (f *notificationFixture) append(kind, text string) {
 }
 func notificationTestStack(t *testing.T, path string, f *notificationFixture) (context.Context, *sql.DB, resource.Server, Layer) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
-	t.Cleanup(cancel)
+	ctx := testwait.Context(t)
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + path + "?_pragma=foreign_keys(1)", MaxOpenConns: 1}).Open(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -365,8 +365,7 @@ func TestNotificationCollectionIsolatesUnavailableConversations(t *testing.T) {
 	other.CreateId = "second"
 	other.CreatedAt += 1000
 	runtime := &partialNotificationFixture{notificationFixture: f, second: other}
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "resources.db"), MaxOpenConns: 1}).Open(ctx)
 	if err != nil {
 		t.Fatal(err)

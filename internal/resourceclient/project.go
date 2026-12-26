@@ -176,6 +176,12 @@ func (c *Client) start(ctx context.Context, ref *resource.ProjectRef, r *api.Pro
 		if !r.Confirmed {
 			return nil, fmt.Errorf("recreate requires confirmation: writable layer lost and editors disconnect")
 		}
+		// Asked before the container is gone, since what refuses the new one or
+		// has to be said yes to is no reason to lose the old one.
+		_, err := c.projects.Check(ctx, resource.ProjectStartRequest_builder{Ref: ref, ClientId: &r.ClientId, Agent: &r.Agent, TrustConfig: &r.TrustConfig, Config: &r.Config}.Build(), opts...)
+		if err != nil && status.Code(err) != codes.Unimplemented { // An older manager.
+			return nil, err
+		}
 		if _, err := c.projects.Remove(ctx, resource.ProjectControl_builder{Ref: ref, ClientId: &r.ClientId}.Build(), opts...); err != nil {
 			return nil, err
 		}

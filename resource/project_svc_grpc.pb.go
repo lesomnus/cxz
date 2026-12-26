@@ -36,6 +36,7 @@ const (
 	ProjectService_PutSecretFile_FullMethodName    = "/cxz.ProjectService/PutSecretFile"
 	ProjectService_DeleteSecretFile_FullMethodName = "/cxz.ProjectService/DeleteSecretFile"
 	ProjectService_Start_FullMethodName            = "/cxz.ProjectService/Start"
+	ProjectService_Check_FullMethodName            = "/cxz.ProjectService/Check"
 	ProjectService_Stop_FullMethodName             = "/cxz.ProjectService/Stop"
 	ProjectService_Remove_FullMethodName           = "/cxz.ProjectService/Remove"
 	ProjectService_Build_FullMethodName            = "/cxz.ProjectService/Build"
@@ -118,6 +119,13 @@ type ProjectServiceClient interface {
 	// reading a button knows which call it makes.
 	// See docs/plans/project-lifecycle-api.md.
 	Start(ctx context.Context, in *ProjectStartRequest, opts ...grpc.CallOption) (*Project, error)
+	// What a Start that has to make a container would refuse or ask, without the
+	// start: nothing is made, changed or remembered, whether or not there is a
+	// container now. It is for whoever is about to Remove one in order to make
+	// another, and answers with the error that Start would. With trust_config it
+	// also gets the images that Start would have to get, since what they add is
+	// asked about too.
+	Check(ctx context.Context, in *ProjectStartRequest, opts ...grpc.CallOption) (*ProjectCheckReply, error)
 	Stop(ctx context.Context, in *ProjectControl, opts ...grpc.CallOption) (*Project, error)
 	Remove(ctx context.Context, in *ProjectControl, opts ...grpc.CallOption) (*Project, error)
 	// Build the project's image from its workspace and run the project on it.
@@ -344,6 +352,16 @@ func (c *projectServiceClient) Start(ctx context.Context, in *ProjectStartReques
 	return out, nil
 }
 
+func (c *projectServiceClient) Check(ctx context.Context, in *ProjectStartRequest, opts ...grpc.CallOption) (*ProjectCheckReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProjectCheckReply)
+	err := c.cc.Invoke(ctx, ProjectService_Check_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *projectServiceClient) Stop(ctx context.Context, in *ProjectControl, opts ...grpc.CallOption) (*Project, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Project)
@@ -451,6 +469,13 @@ type ProjectServiceServer interface {
 	// reading a button knows which call it makes.
 	// See docs/plans/project-lifecycle-api.md.
 	Start(context.Context, *ProjectStartRequest) (*Project, error)
+	// What a Start that has to make a container would refuse or ask, without the
+	// start: nothing is made, changed or remembered, whether or not there is a
+	// container now. It is for whoever is about to Remove one in order to make
+	// another, and answers with the error that Start would. With trust_config it
+	// also gets the images that Start would have to get, since what they add is
+	// asked about too.
+	Check(context.Context, *ProjectStartRequest) (*ProjectCheckReply, error)
 	Stop(context.Context, *ProjectControl) (*Project, error)
 	Remove(context.Context, *ProjectControl) (*Project, error)
 	// Build the project's image from its workspace and run the project on it.
@@ -518,6 +543,9 @@ func (UnimplementedProjectServiceServer) DeleteSecretFile(context.Context, *Dele
 }
 func (UnimplementedProjectServiceServer) Start(context.Context, *ProjectStartRequest) (*Project, error) {
 	return nil, status.Error(codes.Unimplemented, "method Start not implemented")
+}
+func (UnimplementedProjectServiceServer) Check(context.Context, *ProjectStartRequest) (*ProjectCheckReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method Check not implemented")
 }
 func (UnimplementedProjectServiceServer) Stop(context.Context, *ProjectControl) (*Project, error) {
 	return nil, status.Error(codes.Unimplemented, "method Stop not implemented")
@@ -790,6 +818,24 @@ func _ProjectService_Start_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProjectService_Check_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectStartRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProjectServiceServer).Check(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProjectService_Check_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProjectServiceServer).Check(ctx, req.(*ProjectStartRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ProjectService_Stop_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ProjectControl)
 	if err := dec(in); err != nil {
@@ -890,6 +936,10 @@ var ProjectService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Start",
 			Handler:    _ProjectService_Start_Handler,
+		},
+		{
+			MethodName: "Check",
+			Handler:    _ProjectService_Check_Handler,
 		},
 		{
 			MethodName: "Stop",

@@ -93,6 +93,44 @@ func TestCloseEndsAStalledWrite(t *testing.T) {
 	})
 }
 
+// What is left to read is not handed out after Close, a Read that waits returns
+// then rather than when the stream under it ends, and both say it was closed.
+func TestReadIsRefusedOnceClosed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		pr, pw := io.Pipe()
+		defer pw.Close()
+		// The stream does not end by being closed here, only after the test.
+		defer pr.Close()
+		c := newStreamConn(pr, io.Discard, nil, nil)
+		go io.WriteString(pw, "abc")
+		buf := make([]byte, 1)
+		if n, err := c.Read(buf); n != 1 || err != nil {
+			t.Fatal(n, err)
+		}
+		if err := c.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := c.Read(buf); n != 0 || !errors.Is(err, net.ErrClosed) {
+			t.Fatalf("read %d after close, %v", n, err)
+		}
+
+		waiting := newStreamConn(pr, io.Discard, nil, nil)
+		got := make(chan error, 1)
+		go func() { _, err := waiting.Read(buf); got <- err }()
+		synctest.Wait()
+		_ = waiting.Close()
+		synctest.Wait()
+		select {
+		case err := <-got:
+			if !errors.Is(err, net.ErrClosed) {
+				t.Fatal("a waiting read did not say it was closed", err)
+			}
+		default:
+			t.Fatal("a waiting read outlived Close")
+		}
+	})
+}
+
 // With no write under way there is nothing to abort, and the stream ends in
 // order.
 func TestCloseDoesNotAbortAnIdleStream(t *testing.T) {

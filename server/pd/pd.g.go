@@ -14296,6 +14296,14 @@ func (s guardedProject) Start(ctx context.Context, req *resource.ProjectStartReq
 	return s.ProjectServiceServer.Start(ctx, req)
 }
 
+func (s guardedProject) Check(ctx context.Context, req *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	if err := gate.Direct(ctx, resource.ProjectService_Check_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.ProjectServiceServer.Check(ctx, req)
+}
+
 func (s guardedProject) Stop(ctx context.Context, req *resource.ProjectControl) (*resource.Project, error) {
 	if err := gate.Direct(ctx, resource.ProjectService_Stop_FullMethodName); err != nil {
 		return nil, err
@@ -18386,6 +18394,11 @@ func (s interceptProject) DeleteSecretFile(ctx context.Context, req *resource.De
 func (s interceptProject) Start(ctx context.Context, req *resource.ProjectStartRequest) (*resource.Project, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.ProjectServiceServer,
 		resource.ProjectService_Start_FullMethodName, req, s.ProjectServiceServer.Start)
+}
+
+func (s interceptProject) Check(ctx context.Context, req *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.ProjectServiceServer,
+		resource.ProjectService_Check_FullMethodName, req, s.ProjectServiceServer.Check)
 }
 
 func (s interceptProject) Stop(ctx context.Context, req *resource.ProjectControl) (*resource.Project, error) {

@@ -47,12 +47,16 @@ func newStreamConn(r io.Reader, w io.Writer, flush, stop func() error) *streamCo
 	return c
 }
 
+// Read is refused once closed, whatever is left to hand out, and a Read that is
+// waiting returns then, as net.Conn asks.
 func (c *streamConn) Read(p []byte) (int, error) {
 	in := &c.in
 	in.mu.Lock()
 	defer in.mu.Unlock()
 	for {
 		switch {
+		case c.closed():
+			return 0, net.ErrClosed
 		case !in.deadline.IsZero() && !time.Now().Before(in.deadline):
 			return 0, os.ErrDeadlineExceeded
 		case len(p) == 0:
@@ -129,6 +133,10 @@ func (c *streamConn) close() bool {
 		return false
 	}
 	close(c.done)
+	// Under the lock a Read checks with, or it could miss this and wait on.
+	c.in.mu.Lock()
+	c.in.changed.Broadcast()
+	c.in.mu.Unlock()
 	// A Write that takes the lock from here on sees that it is closed.
 	if c.writing.TryLock() {
 		c.writing.Unlock()

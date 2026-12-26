@@ -8,8 +8,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-
-
 // StopContainer and StartContainer keep the container between them, which Down
 // and Open cannot: Down removes it. See docs/plans/project-lifecycle-api.md.
 func (s *Server) StopContainer(ctx context.Context, r *api.ProjectRequest) (*api.Receipt, error) {
@@ -23,6 +21,12 @@ func (s *Server) StartContainer(ctx context.Context, r *api.ProjectRequest) (*ap
 		return nil, status.Error(codes.PermissionDenied, "project lifecycle is not available in this runtime")
 	}
 	return s.manager.StartContainer(ctx, r)
+}
+func (s *Server) CheckContainer(ctx context.Context, r *api.ProjectRequest) error {
+	if s.manager == nil {
+		return status.Error(codes.PermissionDenied, "project lifecycle is not available in this runtime")
+	}
+	return s.manager.CheckContainer(ctx, r)
 }
 func (s *Server) Projects(ctx context.Context, _ *api.Empty) (*api.ProjectList, error) {
 	if s.manager == nil {

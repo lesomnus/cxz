@@ -98,16 +98,16 @@ test("a chosen configuration that needs trust asks before it starts", async ({
   await expect(trust).toContainText(
     '"/services/dev/privileged": privileged container requested',
   );
-  await expect(trust).toContainText("The previous container has been removed.");
+  await expect(trust.getByRole("listitem")).toContainText("Privileges");
+  await expect(trust).toContainText("Lost: running work");
   await trust.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(trust).toHaveCount(0);
-  // Refused, so the project keeps the configuration it had and is stopped.
+  // Not trusted, so the project keeps the configuration and the container.
   await expect(information(page)).not.toContainText("gpu/devcontainer.json");
   await change.click();
-  await expect(form).toContainText("This project has no container.");
   await path.fill(".devcontainer/gpu/devcontainer.json");
   await form
-    .getByRole("button", { name: "Start with this file", exact: true })
+    .getByRole("button", { name: "Recreate container", exact: true })
     .click();
   await trust
     .getByRole("button", { name: "Trust and start", exact: true })

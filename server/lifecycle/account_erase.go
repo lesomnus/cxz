@@ -78,8 +78,11 @@ func (s AccountServer) Erase(ctx context.Context, ref *resource.AccountRef) (*re
 		return nil, err
 	}
 
-	s.shared.snapshotMu.Lock()
-	defer s.shared.snapshotMu.Unlock()
+	release, err := s.shared.projections.all(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
 	var bindings []*resource.AuthBindingRef

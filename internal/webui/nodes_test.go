@@ -122,13 +122,19 @@ func (f *nodesFixture) gateway(t *testing.T, name, credential string) (stop func
 // nil when a test opens none.
 func attachGateway(t *testing.T, hub *url.URL, name, credential string, manager grpc.ClientConnInterface, rpc http.Handler) (stop func()) {
 	t.Helper()
+	return attachEditing(t, hub, name, credential, nil, manager, rpc)
+}
+
+// attachEditing is attachGateway for one that has the installation's files.
+func attachEditing(t *testing.T, hub *url.URL, name, credential string, files http.Handler, manager grpc.ClientConnInterface, rpc http.Handler) (stop func()) {
+	t.Helper()
 	l := listenLoopback(t)
 	address := l.Addr().String()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		err := serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}},
+		err := serve(ctx, Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}, ConfigurationEditor: files},
 			manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc, func() (net.Listener, error) { return l, nil })
 		if err != nil {
 			t.Errorf("%s: %v", name, err)

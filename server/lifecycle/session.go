@@ -312,6 +312,23 @@ func (s SessionServer) Models(ctx context.Context, r *resource.SessionModelsRequ
 		CatalogSeq: &out.CatalogSeq, CatalogMs: &out.CatalogMs, Refreshing: &out.Refreshing, Status: &out.Status}.Build(), nil
 }
 
+// projectSession reads a session from the runtime and saves it.
+func (s Layer) projectSession(ctx context.Context, id string) (*api.Session, error) {
+	release, err := s.shared.projections.session(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	v, err := s.shared.runtime.Get(ctx, &api.SessionRef{Id: id})
+	if err != nil {
+		return nil, err
+	}
+	s.shared.mu.Lock()
+	defer s.shared.mu.Unlock()
+	_, err = s.saveSession(ctx, v, "")
+	return v, err
+}
+
 type eventStream struct {
 	grpc.ServerStreamingServer[resource.SessionEvent]
 	layer Layer
@@ -321,16 +338,7 @@ type eventStream struct {
 
 func (s *eventStream) Send(e *api.Event) error {
 	if (e.Kind == "state" || e.Kind == "turn_end" || e.Kind == "approval" || e.Kind == "approval_resolved") && e.Seq > s.last {
-		s.layer.shared.snapshotMu.Lock()
-		v, err := s.layer.shared.runtime.Get(s.Context(), &api.SessionRef{Id: s.id})
-		if err != nil {
-			s.layer.shared.snapshotMu.Unlock()
-			return err
-		}
-		s.layer.shared.mu.Lock()
-		_, err = s.layer.saveSession(s.Context(), v, "")
-		s.layer.shared.mu.Unlock()
-		s.layer.shared.snapshotMu.Unlock()
+		v, err := s.layer.projectSession(s.Context(), s.id)
 		if err != nil {
 			return err
 		}

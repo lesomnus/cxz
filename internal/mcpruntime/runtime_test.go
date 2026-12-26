@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/mcpconfig"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"io"
 	"net"
 	"os"
@@ -155,6 +156,7 @@ func TestBridgeReconnectDoesNotReplayCalls(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	stuck := testwait.Context(t)
 	read := func() map[string]any {
 		t.Helper()
 		done := make(chan []byte, 1)
@@ -166,7 +168,7 @@ func TestBridgeReconnectDoesNotReplayCalls(t *testing.T) {
 				t.Fatal(e, string(b))
 			}
 			return v
-		case <-time.After(5 * time.Second):
+		case <-stuck.Done():
 			t.Fatal("bridge timeout")
 			return nil
 		}
@@ -186,5 +188,51 @@ func TestBridgeReconnectDoesNotReplayCalls(t *testing.T) {
 	send(`{"jsonrpc":"2.0","id":3,"method":"ping"}`)
 	if got := read(); got["result"] == nil || got["id"] != float64(3) {
 		t.Fatal(got)
+	}
+}
+
+// A bridge that ended left its peer writing into a pipe nobody read, and that
+// peer waited for as long as the process lived. See cxz#465.
+func TestBridgeThatEndedReleasesItsPeer(t *testing.T) {
+	root := t.TempDir()
+	if e := core.Prepare(root); e != nil {
+		t.Fatal(e)
+	}
+	id := core.ID()
+	os.MkdirAll(core.Dir(root, id), 0700)
+	if e := core.WriteJSON(filepath.Join(core.Dir(root, id), "session.json"), core.Session{ID: id, Workspace: root}); e != nil {
+		t.Fatal(e)
+	}
+	ended, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	stuck := testwait.Context(t)
+	for name, end := range map[string]func(){
+		"before it could launch": func() {},
+		"with its context": func() {
+			if _, e := Prepare(root, id, "run"); e != nil {
+				t.Fatal(e)
+			}
+			cancel()
+		},
+	} {
+		end()
+		in, toBridge := io.Pipe()
+		fromBridge, out := io.Pipe()
+		if e := Bridge(ended, root, id, "echo", in, out); e == nil {
+			t.Fatal(name, "it did not end")
+		}
+		released := make(chan error, 2)
+		go func() { _, e := toBridge.Write([]byte("{}\n{}\n")); released <- e }()
+		go func() { _, e := fromBridge.Read(make([]byte, 1)); released <- e }()
+		for range 2 {
+			select {
+			case e := <-released:
+				if e == nil {
+					t.Error(name, "a bridge that ended still answered")
+				}
+			case <-stuck.Done():
+				t.Fatal(name, "the peer of a bridge that ended still waits")
+			}
+		}
 	}
 }

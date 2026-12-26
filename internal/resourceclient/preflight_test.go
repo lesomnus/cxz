@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/configtrust"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -18,6 +19,8 @@ type preflightProjects struct {
 	resource.ProjectServiceClient
 	items  []*resource.Project
 	writes int
+	// What Check answers.
+	refusal error
 }
 
 func (p *preflightProjects) List(context.Context, *resource.ProjectListRequest, ...grpc.CallOption) (*resource.ProjectListResponse, error) {
@@ -33,6 +36,9 @@ func (p *preflightProjects) Get(context.Context, *resource.ProjectGetRequest, ..
 func (p *preflightProjects) Start(context.Context, *resource.ProjectStartRequest, ...grpc.CallOption) (*resource.Project, error) {
 	p.writes++
 	return p.items[0], nil
+}
+func (p *preflightProjects) Check(context.Context, *resource.ProjectStartRequest, ...grpc.CallOption) (*resource.ProjectCheckReply, error) {
+	return &resource.ProjectCheckReply{}, p.refusal
 }
 func (p *preflightProjects) Remove(context.Context, *resource.ProjectControl, ...grpc.CallOption) (*resource.Project, error) {
 	p.writes++
@@ -201,5 +207,28 @@ func TestPreflightFailsClosedOnSessionLookupFailure(t *testing.T) {
 	_, err := c.Open(context.Background(), &api.ProjectRequest{Workspace: "/project"})
 	if status.Code(err) != codes.Unavailable || projects.writes != 0 {
 		t.Fatal("lookup failure treated as no session", err)
+	}
+}
+
+// Recreating is Remove and then Start. What Start would refuse is found out
+// before there is no container any more.
+func TestARefusedRecreateRemovesNothing(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		refusal error
+		writes  int
+	}{
+		{"refused", status.Error(codes.InvalidArgument, "outside the project's workspace"), 0},
+		{"asked", (&configtrust.Required{Findings: []string{"privileged"}}).GRPCStatus().Err(), 0},
+		{"an older manager", status.Error(codes.Unimplemented, "unknown method Check"), 2},
+		{"fine", nil, 2},
+	} {
+		p := resource.Project_builder{Id: projectid.Bytes("project"), Workspace: "/project"}.Build()
+		projects := &preflightProjects{items: []*resource.Project{p}, refusal: tc.refusal}
+		c := &Client{projects: projects, sessions: preflightSessions{}, Accounts: preflightAccounts{}}
+		_, err := c.start(t.Context(), pr("project"), &api.ProjectRequest{Recreate: true, Confirmed: true})
+		if projects.writes != tc.writes || (err != nil) != (tc.writes == 0) || err != nil && !errors.Is(err, tc.refusal) {
+			t.Errorf("%s: %d calls, %v", tc.name, projects.writes, err)
+		}
 	}
 }

@@ -44,7 +44,7 @@ func ManagerProxy(root string) (http.Handler, func()) {
 			}
 		},
 	}
-	return proxy, upstream.CloseIdleConnections
+	return answeringWhileSent(proxy), upstream.CloseIdleConnections
 }
 
 // managerUnavailable tells a Manager that is not there from one too old to have a

@@ -23,6 +23,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/server"
+	"github.com/lesomnus/cxz/internal/testwait"
 )
 
 // screen is cxz running on a terminal of its own.
@@ -78,10 +79,8 @@ func openScreen(t *testing.T, ctx context.Context, bin string, args ...string) *
 func (s *screen) text() string { return ansi.Strip(s.view.Render()) }
 func (s *screen) wait(what string, ok func(string) bool) {
 	s.t.Helper()
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(30 * time.Millisecond) {
-		if ok(s.text()) {
-			return
-		}
+	if testwait.Until(s.t, func() bool { return ok(s.text()) }) {
+		return
 	}
 	s.t.Fatalf("%s never came:\n%s", what, s.text())
 }
@@ -93,7 +92,7 @@ func (s *screen) leave() {
 		if err != nil {
 			s.t.Fatalf("left with %v:\n%s", err, s.text())
 		}
-	case <-time.After(10 * time.Second):
+	case <-testwait.Context(s.t).Done():
 		s.t.Fatal("Ctrl-D did not leave the conversation:\n" + s.text())
 	}
 }
@@ -102,12 +101,7 @@ func (s *screen) leave() {
 func TestChatOnATerminal(t *testing.T) {
 	t.Setenv("CXZ_PROJECT_ID", "")
 	t.Setenv("CXZ_ENDPOINT", "")
-	root, err := os.MkdirTemp("", "cxz-it-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Cleanups run last first, and stopping the sessions needs what is in here.
-	t.Cleanup(func() { os.RemoveAll(root) })
+	root := ownedRoot(t, "cxz-it-")
 	bin, fake := filepath.Join(root, "cxz"), filepath.Join(root, "fake")
 	for out, pkg := range map[string]string{bin: "./cmd/cxz", fake: "./internal/testagent"} {
 		build := exec.Command("go", "build", "-o", out, pkg)
@@ -118,8 +112,7 @@ func TestChatOnATerminal(t *testing.T) {
 	}
 	state, work := filepath.Join(root, "state"), filepath.Join(root, "shelf")
 	os.Mkdir(work, 0700)
-	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
-	defer cancel()
+	ctx := testwait.ContextFor(t, 9*time.Minute)
 
 	log, err := os.Create(filepath.Join(root, "daemon.log"))
 	if err != nil {
@@ -138,14 +131,9 @@ func TestChatOnATerminal(t *testing.T) {
 	}
 	defer conn.Close()
 	client := resourceclient.New(conn)
-	for deadline := time.Now().Add(time.Minute); ; time.Sleep(50 * time.Millisecond) {
-		if _, err = client.List(ctx, &api.Empty{}); err == nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			b, _ := os.ReadFile(log.Name())
-			t.Fatalf("daemon failed: %v %s", err, b)
-		}
+	if !testwait.Until(t, func() bool { _, err = client.List(ctx, &api.Empty{}); return err == nil }) {
+		b, _ := os.ReadFile(log.Name())
+		t.Fatalf("daemon failed: %v %s", err, b)
 	}
 	if err := client.EnsureAccount(ctx, "test-claude", "claude"); err != nil {
 		t.Fatal(err)
@@ -174,14 +162,13 @@ func TestChatOnATerminal(t *testing.T) {
 	}
 	settled := func(id string, ok func(*api.Session) bool) {
 		t.Helper()
-		for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-			s, err := client.Get(ctx, &api.SessionRef{Id: id})
-			if err == nil && ok(s) {
-				return
-			}
-			if time.Now().After(deadline) {
-				t.Fatal("session never settled", s, err)
-			}
+		var s *api.Session
+		var err error
+		if !testwait.Until(t, func() bool {
+			s, err = client.Get(ctx, &api.SessionRef{Id: id})
+			return err == nil && ok(s)
+		}) {
+			t.Fatal("session never settled", s, err)
 		}
 	}
 	say := func(s *api.Session, i int, text string) {

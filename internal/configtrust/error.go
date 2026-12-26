@@ -10,12 +10,39 @@ import (
 const Prefix = "devcontainer configuration requires explicit trust:\n"
 const Suffix = "inspect these settings and explicitly pass --trust-config if trusted (configuration values omitted)"
 
-type Required struct{ Findings []string }
+// Class says what kind of access a finding is about, for a client that marks or
+// translates it. A client shows a class it does not know as [Unknown].
+type Class string
+
+const (
+	Path      Class = "path"      // a path of the host
+	Command   Class = "command"   // something runs on the host
+	Engine    Class = "engine"    // the host's Docker
+	Privilege Class = "privilege" // more than a container may do
+	Namespace Class = "namespace" // a namespace or network that is not its own
+	Data      Class = "data"      // what belongs to cxz or to another container
+	Unknown   Class = "unknown"   // cxz cannot tell
+)
+
+// Required is the question. Classes has one for each of Findings, or is nil.
+type Required struct {
+	Findings []string
+	Classes  []Class
+}
 
 func (e *Required) Error() string { return Prefix + strings.Join(e.Findings, "\n") + "\n" + Suffix }
 func (e *Required) GRPCStatus() *status.Status {
 	s := status.New(codes.FailedPrecondition, e.Error())
-	detailed, err := s.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.config", Reason: "TRUST_REQUIRED"})
+	info := &errdetails.ErrorInfo{Domain: "cxz.config", Reason: "TRUST_REQUIRED"}
+	if len(e.Classes) > 0 && len(e.Classes) == len(e.Findings) {
+		names := make([]string, len(e.Classes))
+		for i, v := range e.Classes {
+			names[i] = string(v)
+		}
+		// In the order of the lines between Prefix and Suffix.
+		info.Metadata = map[string]string{"classes": strings.Join(names, ",")}
+	}
+	detailed, err := s.WithDetails(info)
 	if err != nil {
 		return s
 	}

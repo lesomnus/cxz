@@ -34,6 +34,9 @@ type Runtime interface {
 	api.SessionsServer
 	assets.Uploader
 	RegisterProject(context.Context, string, string) (*api.Project, error)
+	// CheckContainer answers what StartContainer would refuse or ask if it had
+	// to make a container, and does nothing.
+	CheckContainer(context.Context, *api.ProjectRequest) error
 	ResourceSnapshot(context.Context) (*api.ProjectList, *api.SessionList, error)
 	// SetSessionTitle persists a manual title for a resolved runtime ID without
 	// executing auxiliary AI or calling back into the resource layer.
@@ -49,7 +52,7 @@ type shared struct {
 	// adding opposite blocking edges at once would otherwise both read a graph
 	// without the other's edge and both pass the cycle check.
 	linkMu         sync.Mutex
-	snapshotMu     sync.Mutex
+	projections    *projectionLock
 	initialMu      sync.Mutex
 	initialized    bool
 	retainedMemory bool
@@ -129,7 +132,7 @@ func Build(ctx context.Context, db *sql.DB, r Runtime, o *observe.Log, options .
 		return nil, err
 	}
 	// Publish each committed Sink call, including background projection writes.
-	shared := &shared{runtime: r, db: db, resources: client, watch: w, observe: o}
+	shared := &shared{runtime: r, db: db, resources: client, watch: w, observe: o, projections: newProjectionLock()}
 	if len(options) > 0 {
 		shared.retainedMemory = options[0].RetainedMemory
 		shared.manager = options[0].Manager

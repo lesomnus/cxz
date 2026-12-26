@@ -5,6 +5,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/assets"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	_ "github.com/lesomnus/payday/config/dbsqlite3"
@@ -28,6 +29,9 @@ type fixture struct {
 	up      *api.ProjectRequest
 	looks   int
 	lookErr error
+	// What CheckContainer was asked, and answers.
+	checked *api.ProjectRequest
+	refusal error
 }
 
 func TestUnversionedProtoNamespace(t *testing.T) {
@@ -51,6 +55,11 @@ func (f *fixture) SetSessionTitle(_ context.Context, id, title string) (string, 
 	}
 	f.s.Title = title
 	return title, nil
+}
+
+func (f *fixture) CheckContainer(_ context.Context, r *api.ProjectRequest) error {
+	f.checked = r
+	return f.refusal
 }
 
 // Stopping moves the container the way the manager does: the project record is
@@ -90,8 +99,7 @@ func (f *fixture) StartContainer(_ context.Context, r *api.ProjectRequest) (*api
 }
 
 func TestResourceStack(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "resources.db") + "?_pragma=foreign_keys(1)", MaxOpenConns: 1}).Open(ctx)
 	if err != nil {
 		t.Fatal(err)

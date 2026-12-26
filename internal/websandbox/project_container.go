@@ -25,6 +25,11 @@ func (x *Projects) Start(_ context.Context, r *resource.ProjectStartRequest) (*r
 	return x.S.container(resource.ProjectControl_builder{Ref: r.GetRef()}.Build(), resource.ContainerState_CONTAINER_STATE_RUNNING, false)
 }
 
+// Check has nothing to refuse: the sandbox reads no configuration.
+func (x *Projects) Check(context.Context, *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	return &resource.ProjectCheckReply{}, nil
+}
+
 // Removing leaves no container, and the project with everything else: the
 // sandbox keeps its sessions and their conversations exactly as the real one
 // does.

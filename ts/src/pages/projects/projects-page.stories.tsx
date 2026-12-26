@@ -477,7 +477,7 @@ export const ConfigurationTrust: Story = {
     docs: {
       description: {
         story:
-          "Change configuration recreates the container with the chosen file. This one asks for a privileged container, so the start stops at the trust question after the old container is gone.",
+          "Change configuration recreates the container with the chosen file. This one asks for a privileged container, so the trust question comes first, while the old container is still there.",
       },
     },
   },

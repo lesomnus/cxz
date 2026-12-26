@@ -69,6 +69,13 @@ service ProjectService {
   // reading a button knows which call it makes.
   // See docs/plans/project-lifecycle-api.md.
   rpc Start(ProjectStartRequest) returns (Project);
+  // What a Start that has to make a container would refuse or ask, without the
+  // start: nothing is made, changed or remembered, whether or not there is a
+  // container now. It is for whoever is about to Remove one in order to make
+  // another, and answers with the error that Start would. With trust_config it
+  // also gets the images that Start would have to get, since what they add is
+  // asked about too.
+  rpc Check(ProjectStartRequest) returns (ProjectCheckReply);
   rpc Stop(ProjectControl) returns (Project);
   rpc Remove(ProjectControl) returns (Project);
   // Build the project's image from its workspace and run the project on it.
@@ -137,6 +144,7 @@ message ProjectStartRequest {
   bool trust_config = 4;
   string config = 5;
 }
+message ProjectCheckReply {}
 message ProjectControl { ProjectRef ref = 1; string client_id = 2; }
 // dockerfile and context are paths in the workspace; empty keeps what the
 // project last built with.

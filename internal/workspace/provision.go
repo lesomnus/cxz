@@ -79,25 +79,18 @@ func provisionEnv(project string) []string {
 	return []string{"COMPOSE_PROJECT_NAME=" + project, "BUILDX_BAKE_ENTITLEMENTS_FS=0"}
 }
 
-func (m *Manager) provision(ctx context.Context, p *Project, kind string, override Override, configFile string) error {
+func (m *Manager) provision(ctx context.Context, p *Project, kind string, rendered rendered) error {
 	var e error
 	if e = m.checkpoint(ctx, p, "configuration"); e != nil {
 		return e
 	}
-	raw, e := os.ReadFile(configFile)
-	if e != nil {
-		return e
-	}
-	raw, e = hujson.Standardize(raw)
-	if e != nil {
-		return e
-	}
+	// These are the bytes that preflight recorded and that were decided on, and
+	// what the CLI is given: it does not read the project's file.
+	configFile, override := rendered.configFile, rendered.override
 	var cfg map[string]any
-	if e = json.Unmarshal(raw, &cfg); e != nil {
+	if e = json.Unmarshal(rendered.trust.raw, &cfg); e != nil {
 		return e
 	}
-	// The configuration was recorded and decided on by preflight, which read
-	// this same file before anything was built.
 	base := filepath.Dir(configFile)
 	abspath := func(v any) any {
 		if s, ok := v.(string); ok && !filepath.IsAbs(s) {
@@ -193,6 +186,9 @@ func (m *Manager) provision(ctx context.Context, p *Project, kind string, overri
 		return e
 	}
 	if e = m.checkpoint(ctx, p, "devcontainer-up"); e != nil {
+		return e
+	}
+	if e = m.unchanged(ctx, p, rendered); e != nil {
 		return e
 	}
 	result, e := m.devcontainerUp(ctx, p, configFile, configPath, false)
@@ -447,7 +443,7 @@ func preflight(p *Project, t *trust) error {
 	if e = t.saw(fmt.Sprintf("configuration %q:", file), cfg); e != nil {
 		return e
 	}
-	t.config, t.file = cfg, file
+	t.config, t.raw, t.file = cfg, b, file
 	var files []any
 	switch v := cfg["dockerComposeFile"].(type) {
 	case string:

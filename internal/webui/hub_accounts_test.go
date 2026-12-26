@@ -59,6 +59,10 @@ type accountRuntime struct {
 	of *nodeAccounts
 }
 
+func (accountRuntime) CheckContainer(context.Context, *api.ProjectRequest) error {
+	return nil
+}
+
 func (accountRuntime) RegisterProject(context.Context, string, string) (*api.Project, error) {
 	return nil, status.Error(codes.Unimplemented, "no projects")
 }

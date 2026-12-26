@@ -88,5 +88,7 @@ has its running sessions reported as `interrupted`.
 
 Inside a project the same holds for one session's supervisor. A supervisor that
 is not listening means the session is `interrupted`; one that is slow to answer
-leaves the session's last recorded state. A state that could not be refreshed is
-logged as `session projection` with the session ID and retried.
+leaves the session's last recorded state. It is given half the time there is, so
+that what was recorded can still be saved, and other sessions do not wait for it.
+A state that could not be refreshed is logged as `session projection` with the
+session ID and what it waited for, and retried.

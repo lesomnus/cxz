@@ -6,7 +6,9 @@ In **Settings → Connections**, the active connection's row menu shows its shar
 Compose override and default devcontainer template, read-only, with the
 connection's address. These files live on the installation's host.
 
-They are not changed from a browser. They set the mounts and privileges of the
+They are not changed here unless the host allows it as
+[devcontainer defaults](#devcontainer-defaults); the same menu then opens the
+editor. They set the mounts and privileges of the
 projects' containers, so whoever writes them has the host, and a gateway refuses
 to pass such a change on from a session or an access token; see
 [what a browser cannot set](security.md#what-a-browser-or-an-access-token-cannot-set).
@@ -209,6 +211,8 @@ Connections**.
   privileges, is listed, and saved only once you agree. It is what
   [the trust check](security.md#what-the-trust-check-sees) looks for in a
   project's own files. Projects are not asked about these.
+  What an image adds by its own metadata is not looked at here: use images you
+  trust.
 - What the host itself would read or run is not added here: another file by
   `include` or `extends`, a variable of the host's environment, a Compose
   `provider`, and an `initializeCommand`. What is already there stays, but a

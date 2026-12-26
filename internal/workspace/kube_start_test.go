@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
@@ -150,5 +151,33 @@ func TestKubeStateWithoutPod(t *testing.T) {
 	}
 	if v := seen(t, m); v.State != "absent" {
 		t.Fatal(v)
+	}
+}
+
+// The time to become ready can run out while the pod is being asked about. That
+// said "context deadline exceeded", and not what the pod was waiting for.
+func TestKubeStartOutOfTimeSaysWhy(t *testing.T) {
+	f := &fakePods{pods: map[string]map[string]any{}, created: func(string) map[string]any {
+		return map[string]any{"phase": "Pending", "conditions": []any{map[string]any{"type": "PodScheduled", "status": "False", "reason": "Unschedulable", "message": "2 Insufficient cpu"}}}
+	}}
+	var asked atomic.Int32
+	m := kubeManager(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" && strings.Contains(r.URL.Path, "/pods/") {
+			f.mu.Lock()
+			started := f.applies > 0
+			f.mu.Unlock()
+			if started && asked.Add(1) == 1 {
+				<-r.Context().Done()
+				return
+			}
+		}
+		f.ServeHTTP(w, r)
+	}))
+	p, err := m.kubeRegister(t.Context(), "web", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = m.kubeUp(t.Context(), p); err == nil || !strings.Contains(err.Error(), "was not placed on a node within 1s: Unschedulable: 2 Insufficient cpu") {
+		t.Fatal(err)
 	}
 }

@@ -21,16 +21,20 @@ import { SourceEditor } from "#src/shared/editor/source-editor.tsx";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
-import { trustRequired } from "./config-trust";
+import { trustFindings, type TrustFinding } from "./config-trust";
 import {
   configurationFiles,
   defaultTemplate,
   resolvedCompose,
   validateConfiguration,
 } from "./project-configuration";
-import { removeContainer, startContainer } from "./project-container";
+import {
+  checkContainer,
+  removeContainer,
+  startContainer,
+} from "./project-container";
+import { TrustQuestion } from "./trust-findings";
 import styles from "./project-configuration.module.css";
-import actionStyles from "./project-actions.module.css";
 
 // What the manager refuses, such as a file outside the workspace, it says in
 // words meant for the person who chose it.
@@ -221,8 +225,8 @@ function ChangeConfiguration({
   const [value, setValue] = useState(project.config);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // The findings a start came back with, which are what is being agreed to.
-  const [findings, setFindings] = useState<string[]>();
+  // What the manager asked about, which is what is being agreed to.
+  const [findings, setFindings] = useState<TrustFinding[]>();
   const [removed, setRemoved] = useState(
     project.status?.containerState === ContainerState.ABSENT,
   );
@@ -246,6 +250,19 @@ function ChangeConfiguration({
   // Applying the same path again is Remove and Start, which are on the page.
   const unchanged = config === project.config && !removed;
 
+  function ask(asked: TrustFinding[]) {
+    if (!alive.current) return;
+    // A yes is to what was read then. The manager reads the files again
+    // before it starts, and asks again when they ask for something else.
+    if (findings)
+      setError(
+        t(
+          "The configuration changed after you were asked. This is what it asks for now.",
+        ),
+      );
+    setFindings(asked);
+  }
+
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current || invalid || unchanged) return;
@@ -254,6 +271,12 @@ function ChangeConfiguration({
     setError("");
     try {
       if (!removed) {
+        // While there is a container to keep. A refusal costs nothing here.
+        const asked = await checkContainer(c, project, config, findings);
+        if (asked) {
+          ask(asked);
+          return;
+        }
         updated(await removeContainer(c, project));
         if (alive.current) setRemoved(true);
       }
@@ -261,20 +284,9 @@ function ChangeConfiguration({
       updated(started);
       if (alive.current) dialog.dismiss();
     } catch (failure) {
-      const asked = trustRequired(failure);
-      if (alive.current) {
-        if (asked) {
-          // A yes is to what was read then. The manager reads the files again
-          // before it starts, and asks again when they ask for something else.
-          if (findings)
-            setError(
-              t(
-                "The configuration changed after you were asked. This is what it asks for now.",
-              ),
-            );
-          setFindings(asked);
-        } else setError(message(failure));
-      }
+      const asked = trustFindings(failure);
+      if (asked) ask(asked);
+      else if (alive.current) setError(message(failure));
       // How far it got is the manager's to say.
       await refresh().catch(() => {});
     } finally {
@@ -305,21 +317,7 @@ function ChangeConfiguration({
               <p>
                 <code className={styles.path}>{config}</code>
               </p>
-              <p>
-                {t(
-                  "This project's devcontainer configuration asks for access beyond its container. Start it only if you trust this configuration.",
-                )}
-              </p>
-              <ul className={actionStyles.findings}>
-                {findings.map((finding) => (
-                  <li key={finding}>
-                    <code>{finding}</code>
-                  </li>
-                ))}
-              </ul>
-              <p className="muted">
-                {t("You will be asked again if the configuration changes.")}
-              </p>
+              <TrustQuestion groups={[{ id: projectId(project), findings }]} />
             </div>
           ) : (
             <Form
