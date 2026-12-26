@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/filemap"
 )
@@ -311,4 +312,28 @@ func MigrateLegacy(root string) ([]string, error) {
 	}
 	sort.Strings(failed)
 	return failed, nil
+}
+
+// DeclaredName is the name a skill's SKILL.md gives itself, for a skill added
+// without one: the name has to match it anyway.
+func DeclaredName(files []File) (string, error) {
+	for _, f := range files {
+		if f.Path != "SKILL.md" {
+			continue
+		}
+		text := strings.ReplaceAll(string(f.Data), "\r\n", "\n")
+		end := strings.Index(strings.TrimPrefix(text, "---\n"), "\n---")
+		if !strings.HasPrefix(text, "---\n") || end < 0 {
+			return "", fmt.Errorf("SKILL.md must begin with YAML frontmatter")
+		}
+		var v frontmatter
+		if err := yaml.Unmarshal([]byte(text[4:4+end]), &v); err != nil {
+			return "", err
+		}
+		if v.Name == "" {
+			return "", fmt.Errorf("SKILL.md declares no name")
+		}
+		return v.Name, nil
+	}
+	return "", fmt.Errorf("the skill has no SKILL.md")
 }
