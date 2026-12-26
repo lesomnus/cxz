@@ -480,6 +480,7 @@ session, as in `work::SESSION`, sends these there:
 - `docker status`, `up`, `down` and `prune`, and `manager records`. `docker up` uses
   the settings saved on that machine
 - `ai`, `mcp`, `skill` and `devcontainer render`
+- `self-update status --server`, for the version, revision and channel of that manager
 
 `session new` and `project set` take `CONNECTION::PROJECT`. Without either, the
 default connection is used where there is no installation on this machine; where
@@ -488,9 +489,12 @@ there is one, it is asked, except by `session export`, `import` and `erase`, `ai
 also looks in the [other connections](#one-conversation).
 
 The other commands that work on an installation, such as `project up` and `erase`,
-`docker sync`, `account login`, `github sync`, `uninstall` and `purge`, are about this
-machine's. They refuse an endpoint that is another machine, also one from
-`CXZ_ENDPOINT`, rather than work here instead. `local://` names this machine.
+`docker sync`, `account login`, `github sync`, `install`, `uninstall`, `purge`,
+`manager logs`, `web` and `expose`, are about this machine's. `use` and `self-update`
+are about the cxz you run, on Windows too. They refuse an endpoint that is another
+machine, also one from `CXZ_ENDPOINT`, rather than work here instead. `local://`
+names this machine: with `CXZ_ENDPOINT` set, update this client with
+`cxz --endpoint local:// self-update`.
 
 ### A hub
 
