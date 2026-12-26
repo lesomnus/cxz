@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"io"
 	"os"
 	"os/exec"
@@ -25,6 +26,7 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	if os.Getenv("CXZ_TEST_RUNTIME_CHILD") == "1" {
+		endWithOwner()
 		exe, _ := os.Executable()
 		Revision = strings.Repeat("b", 40)
 		if strings.Contains(exe, "/old") || strings.Contains(exe, strings.Repeat("a", 40)) {
@@ -34,6 +36,9 @@ func TestMain(m *testing.M) {
 		switch {
 		case len(os.Args) == 2 && os.Args[1] == "_build-info":
 			e = json.NewEncoder(os.Stdout).Encode(Current())
+		case len(os.Args) == 2 && os.Args[1] == "_agent":
+			// Something else that runs meanwhile and is to be left alone.
+			select {}
 		case len(os.Args) == 5 && os.Args[1] == "_update-runtime-start":
 			e = RuntimeChild(os.Args[2], os.Args[3], os.Args[4])
 		case len(os.Args) == 4 && os.Args[3] == "_project":
@@ -76,7 +81,7 @@ func TestMain(m *testing.M) {
 func runtimeFixture(t *testing.T) (string, string, Release) {
 	t.Helper()
 	t.Setenv("GORACE", os.Getenv("GORACE")+" atexit_sleep_ms=0")
-	t.Setenv("CXZ_TEST_RUNTIME_CHILD", "1")
+	ownFixtures(t)
 	root := t.TempDir()
 	if e := os.MkdirAll(filepath.Join(root, "run"), 0700); e != nil {
 		t.Fatal(e)
@@ -95,34 +100,30 @@ func runtimeFixture(t *testing.T) (string, string, Release) {
 			t.Fatal(e)
 		}
 	}
+	// Before the first of them starts: a test that fails here leaves none either.
+	t.Cleanup(func() { killFixtures(t, root) })
 	c := exec.Command(old, "--state", root, "_project")
 	c.Stderr = os.Stderr
-	if e = c.Start(); e != nil {
-		t.Fatal(e)
-	}
-	go c.Wait()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithCancel(testwait.Context(t))
 	defer cancel()
-	if _, e = waitHealth(ctx, root, strings.Repeat("a", 40)); e != nil {
-		t.Fatal(e)
-	}
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if h, e := Call(ctx, root, "health", ""); e == nil {
-			_ = stopRuntime(ctx, h)
+	ended := startOwned(t, c)
+	// One that could not start is not waited for.
+	go func() {
+		select {
+		case <-ended:
+			cancel()
+		case <-ctx.Done():
 		}
-		_ = c.Process.Kill()
-	})
+	}()
+	if _, e = waitHealth(ctx, root, strings.Repeat("a", 40)); e != nil {
+		t.Fatal("the old runtime did not come up:", e)
+	}
 	return root, new, testRelease(data)
 }
 func TestRuntimeReplacementPreservesUnrelatedAgent(t *testing.T) {
 	root, target, r := runtimeFixture(t)
-	agent := exec.Command("sleep", "120")
-	if e := agent.Start(); e != nil {
-		t.Fatal(e)
-	}
-	defer func() { _ = agent.Process.Kill(); _ = agent.Wait() }()
+	agent := exec.Command(filepath.Join(root, "old"), "_agent")
+	startOwned(t, agent)
 	before, e := ProcessStart(agent.Process.Pid)
 	if e != nil {
 		t.Fatal(e)
@@ -131,8 +132,7 @@ func TestRuntimeReplacementPreservesUnrelatedAgent(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if e = ReplaceRuntime(ctx, root, target, r); e != nil {
 		t.Fatal(e)
 	}
@@ -153,8 +153,7 @@ func TestRuntimeReplacementPreservesUnrelatedAgent(t *testing.T) {
 func TestRuntimeRollsBackFailureBeforeMaintenanceStarts(t *testing.T) {
 	root, target, r := runtimeFixture(t)
 	t.Setenv("CXZ_TEST_RUNTIME_FAIL", "1")
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if e := ReplaceRuntime(ctx, root, target, r); e != nil {
 		t.Fatal(e)
 	}
@@ -200,18 +199,14 @@ func fixtureBusy(t *testing.T, root string) {
 func TestRuntimePreparedRecoveryRestoresOldVersionWhileBusy(t *testing.T) {
 	root, target, r := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, r)
-	agent := exec.Command("sleep", "120")
-	if err := agent.Start(); err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = agent.Process.Kill(); _ = agent.Wait() }()
+	agent := exec.Command(filepath.Join(root, "old"), "_agent")
+	startOwned(t, agent)
 	before, err := ProcessStart(agent.Process.Pid)
 	if err != nil {
 		t.Fatal(err)
 	}
 	fixtureBusy(t, root)
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if e := stopRuntime(ctx, tx.Old); e != nil {
 		t.Fatal(e)
 	}
@@ -280,8 +275,7 @@ func TestRuntimePreparedRecoveryRefreshesIdleSessionSnapshot(t *testing.T) {
 func TestRuntimeStartingRecoveryFinalizesHealthyTargetWhileBusy(t *testing.T) {
 	root, target, r := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, r)
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}
@@ -343,8 +337,7 @@ func TestRuntimeRecoveryDoesNotCreateTransaction(t *testing.T) {
 func TestRuntimeRecoveryRefusesExpiredLeaseWhenOldRuntimeIsGone(t *testing.T) {
 	root, target, r := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, r)
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}
@@ -363,8 +356,7 @@ func TestRuntimeRecoveryRefusesExpiredLeaseWhenOldRuntimeIsGone(t *testing.T) {
 func TestRuntimePreparedRecoveryRejectsReusedPID(t *testing.T) {
 	root, target, r := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, r)
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}
@@ -401,8 +393,7 @@ func TestRuntimeRecoveryAcceptsLegacyTransaction(t *testing.T) {
 func TestRuntimeRollbackRecoversDeadRecordedChildWhileBusy(t *testing.T) {
 	root, target, r := runtimeFixture(t)
 	tx := prepareRuntimeFixture(t, root, target, r)
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if err := stopRuntime(ctx, tx.Old); err != nil {
 		t.Fatal(err)
 	}
@@ -440,8 +431,7 @@ func TestRuntimeRecoveryRefusesForeignLease(t *testing.T) {
 	}
 }
 func TestStopRuntimeRejectsReusedPID(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
+	ctx := testwait.Context(t)
 	if e := stopRuntime(ctx, Health{Build: Build{PID: os.Getpid()}, Start: "wrong-start"}); e == nil {
 		t.Fatal("accepted mismatched process identity")
 	}
