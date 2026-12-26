@@ -107,8 +107,12 @@ else. A container that exists is started without looking at its image.
 Projects trusted before cxz named these are asked once more if there is something
 they were never told.
 
-The [default devcontainer and the shared override](docker.md) are the
-installation's own, set on its host, so a project is not asked about their mounts.
+The installation's [default template and shared override](docker.md) are part of
+it. Whoever sets them decides for the installation, not for each project: what
+they reach on the host is in the question, under their own name, and in what an
+answer is for. So when they begin to reach the host, or reach more, every project
+that gets them is asked before its container starts, whatever it said yes to
+before. The template that is built into cxz reaches nothing and asks nothing.
 
 What it does **not** see:
 
@@ -317,14 +321,17 @@ hub asks, and takes the hub's word for who. Changes, and refused attempts, are
 logged by the gateway with who asked, from which address, and what; contents are
 not logged.
 
-The shared Compose override and the default template decide what every project's
-container may do on the host, and a start does not ask about them. So whoever
-[saves them here](web-settings.md#devcontainer-defaults) is shown what they newly
-reach and has to agree, which the log counts. That is a guard against a mistake,
-not against a stolen session: that one can agree too. What would make the host
-itself disclose something is refused in any case: a file or a variable of its
-environment that Compose would read, and a command that runs outside a container:
-`initializeCommand` and a Compose `provider`.
+The shared Compose override and the default template are given to every project's
+container. So whoever [saves them here](web-settings.md#devcontainer-defaults) is
+shown what they newly reach on the host and has to agree, and the log names each
+of these. That is a guard against a mistake, not against a stolen session: that
+one can agree too. It is not a project's yes: each is still
+[asked](#what-the-trust-check-sees) before its container starts with it. What
+would make the host itself disclose something is refused in any case: a file or a
+variable of its environment that Compose would read, and a command that runs
+outside a container: `initializeCommand` and a Compose `provider`. Neither file is
+read or written through a symbolic link: one that somebody put there is edited on
+the host.
 
 The Docker engine's start, stop and cleanup are older than this setting and do not
 depend on it.

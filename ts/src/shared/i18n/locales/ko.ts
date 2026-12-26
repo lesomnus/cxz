@@ -1223,8 +1223,8 @@ export const messages = {
     "이 설치의 자체 템플릿 파일이 호스트에서 삭제됩니다. 실행 중인 컨테이너는 그대로입니다.",
   "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.":
     "사용량 화면에 쓰이는 토큰 수와 비용으로, 이 설치 안에 보관됩니다. 수집은 항상 켜져 있습니다.",
-  "This gives the container of every project that uses it access to the host, and projects are not asked about it again:":
-    "이 변경은 이를 사용하는 모든 프로젝트의 컨테이너에 호스트 접근 권한을 주며, 프로젝트별로 다시 묻지 않습니다:",
+  "This gives the container of every project that uses it access to the host. Each project is still asked before its container starts with it:":
+    "이 변경은 이를 사용하는 모든 프로젝트의 컨테이너에 호스트 접근 권한을 줍니다. 컨테이너를 시작하기 전에 프로젝트마다 다시 확인합니다:",
   "This installation's own": "이 설치의 자체 템플릿",
   "This is a copy of the built-in template. Saving it makes it this installation's own.":
     "내장 템플릿의 사본입니다. 저장하면 이 설치의 자체 템플릿이 됩니다.",

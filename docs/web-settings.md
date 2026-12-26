@@ -200,8 +200,12 @@ look at it: what `cxz self-update status --server` says.
 #### Usage collection
 
 How the [usage analytics](managed-telemetry.md) of this installation are kept:
-for how many days, and how large the queue on disk may get. Collection itself is
-always on; a `telemetry.enabled` that says otherwise is named as having no effect.
+for how many days, and how large the queue on disk may get.
+
+Turning collection on or off is not offered, because it is
+[part of every installation](managed-telemetry.md) by design: it is the only source
+of usage statistics, and what it collects stays on this installation. A `telemetry.enabled` in `settings.jsonc` that says
+otherwise is named as having no effect.
 
 - The page tells apart what `settings.jsonc` has, what the Manager was installed
   with, and what ClickHouse and the Collector run with. The latter two follow the
@@ -225,9 +229,11 @@ Connections**.
 - What the files newly give containers of the host, such as a mount or
   privileges, is listed, and saved only once you agree. It is what
   [the trust check](security.md#what-the-trust-check-sees) looks for in a
-  project's own files. Projects are not asked about these.
-  What an image adds by its own metadata is not looked at here: use images you
-  trust.
+  project's own files. Agreeing is for the installation: each project is still
+  asked before its container starts with them. What an image adds by its own
+  metadata is not looked at here, since each project's start judges the image of
+  its merged configuration.
+- A Compose file that is behind a symbolic link is edited on the host.
 - What the host itself would read or run is not added here: another file by
   `include` or `extends`, a variable of the host's environment, a Compose
   `provider`, and an `initializeCommand`. What is already there stays, but a

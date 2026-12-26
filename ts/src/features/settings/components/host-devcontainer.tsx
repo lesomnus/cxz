@@ -358,7 +358,7 @@ export function DevcontainerEditor({
           <div role="alert" className={styles.dialog}>
             <p>
               {t(
-                "This gives the container of every project that uses it access to the host, and projects are not asked about it again:",
+                "This gives the container of every project that uses it access to the host. Each project is still asked before its container starts with it:",
               )}
             </p>
             <ul>

@@ -1223,8 +1223,8 @@ export const messages = {
     "The files of this installation's own template are deleted from the host. Running containers stay as they are.",
   "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.":
     "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.",
-  "This gives the container of every project that uses it access to the host, and projects are not asked about it again:":
-    "This gives the container of every project that uses it access to the host, and projects are not asked about it again:",
+  "This gives the container of every project that uses it access to the host. Each project is still asked before its container starts with it:":
+    "This gives the container of every project that uses it access to the host. Each project is still asked before its container starts with it:",
   "This installation's own": "This installation's own",
   "This is a copy of the built-in template. Saving it makes it this installation's own.":
     "This is a copy of the built-in template. Saving it makes it this installation's own.",
