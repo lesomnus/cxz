@@ -280,6 +280,24 @@ func (m *Manager) unmanagedStep(ctx context.Context) {
 	m.noteUpdateStop("waiting", m.stuck("the running build has local modifications and is not updated"))
 }
 
+// rolloutWait is for the agent updates, which take the same lock on a clock that
+// starts with this one: giving up at once lost to them for minutes on end, and
+// left that as the reason in place of the one a person needs.
+var rolloutWait = 3 * time.Second
+
+func lockRollout(ctx context.Context, path string) (*os.File, error) {
+	for deadline := time.Now().Add(rolloutWait); ; {
+		lock, err := core.Lock(path)
+		if err == nil || ctx.Err() != nil || time.Now().After(deadline) {
+			return lock, err
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
 func (m *Manager) cxzUpdateStep(ctx context.Context) {
 	// Policy belongs to this installation, not whichever frontend last connected.
 	cfg, err := cxzupdate.Policy(m.Root)
@@ -292,7 +310,7 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		m.noteUpdateStop("waiting", m.stuck("automatic updates are paused"))
 		return
 	}
-	lock, e := core.Lock(filepath.Join(m.Root, "rollout.lock"))
+	lock, e := lockRollout(ctx, filepath.Join(m.Root, "rollout.lock"))
 	if e != nil {
 		// Say so. A rollout that could not even look is not the same as one
 		// that looked and found nothing, and this silence -- a status whose

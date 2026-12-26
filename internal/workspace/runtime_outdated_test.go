@@ -74,6 +74,12 @@ esac
 		return s
 	}
 	runs(strings.Repeat("b", 40))
+	// The agent updates start on the same clock, and have the lock for a moment.
+	held, err := core.Lock(filepath.Join(root, "rollout.lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(300*time.Millisecond, func() { held.Close() })
 	s := step()
 	if s.State != "waiting" || !strings.Contains(s.Reason, "cxz project recreate") || !strings.Contains(s.Reason, p.Workspace) {
 		t.Fatalf("%s: %s", s.State, s.Reason)
