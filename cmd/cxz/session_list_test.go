@@ -180,9 +180,9 @@ func TestSessionListFilters(t *testing.T) {
 			"by project name":      {[]string{"--project", "Web shop"}, []string{lampID, oldID}},
 			"by project alias":     {[]string{"--project", "tools"}, []string{rugID}},
 			"by several projects":  {[]string{"--project", "tools", "--project", "web"}, []string{rugID, lampID, oldID}},
-			"by state":             {[]string{"--state", "stopped"}, []string{oldID}},
-			"by several states":    {[]string{"--state", "stopped", "--state", "working"}, []string{rugID, oldID}},
-			"by project and state": {[]string{"--project", "web", "--state", "working"}, nil},
+			"by state":             {[]string{"--status", "stopped"}, []string{oldID}},
+			"by several states":    {[]string{"--status", "stopped", "--status", "working"}, []string{rugID, oldID}},
+			"by project and state": {[]string{"--project", "web", "--status", "working"}, nil},
 		} {
 			// The root's --state is the client's directory; a filter must not
 			// be taken for it, wherever the directory is given.
@@ -199,10 +199,10 @@ func TestSessionListFilters(t *testing.T) {
 		}
 		for want, args := range map[string][]string{
 			`unknown project "nope"`:    {"--project", "nope"},
-			"state must be one of":      {"--state", "sleeping"},
+			"state must be one of":      {"--status", "sleeping"},
 			"format must be":            {"--format", "yaml"},
 			"--all-connections lists":   {"--all-connections"},
-			"unknown project \"nope2\"": {"--project", "nope2", "--state", "idle"},
+			"unknown project \"nope2\"": {"--project", "nope2", "--status", "idle"},
 		} {
 			prefix := []string{"session", "ls"}
 			if args[0] == "--all-connections" {
@@ -211,6 +211,30 @@ func TestSessionListFilters(t *testing.T) {
 			if got := xlitest.Run(t, newRoot(state), append(prefix, args...)...); got.Err == nil || !strings.Contains(got.Err.Error(), want) {
 				t.Errorf("%v: %v", args, got.Err)
 			}
+		}
+	})
+}
+
+// What the filter was called before is still the filter after the command's
+// name and the client's directory before it, and is not offered to anyone.
+func TestSessionListOldStateFilter(t *testing.T) {
+	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
+		state := remoteState(t)
+		got := xlitest.Run(t, newRoot(t.TempDir()), "--state", state, "session", "ls", "--status", "working", "--state", "stopped", "--format", "tsv")
+		if got.Err != nil || !strings.Contains(got.Stdout, rugID) || !strings.Contains(got.Stdout, oldID) || strings.Contains(got.Stdout, lampID) {
+			t.Fatal(got)
+		}
+		if !strings.Contains(got.Stderr, "use --status") {
+			t.Fatal(got.Stderr)
+		}
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "working"); strings.Contains(got.Stderr, "deprecated") {
+			t.Fatal(got.Stderr)
+		}
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--help"); got.Err != nil || !strings.Contains(got.Stdout+got.Stderr, "--status") || strings.Contains(got.Stdout+got.Stderr, "--state") {
+			t.Fatal(got)
+		}
+		if got := xlitest.Complete(t, newRoot(state), "session ls --sta"); got.Err != nil || got.Has("--state") {
+			t.Fatalf("%+v", got)
 		}
 	})
 }
@@ -265,7 +289,7 @@ func TestSessionListJSONOnlyGrows(t *testing.T) {
 				}
 			}
 		}
-		got := xlitest.Run(t, newRoot(state), "session", "ls", "--state", "failed", "--format", "json")
+		got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "failed", "--format", "json")
 		if got.Err != nil || strings.TrimSpace(got.Stdout) != "{}" {
 			t.Fatal(got)
 		}
@@ -283,7 +307,7 @@ func TestSessionListTable(t *testing.T) {
 		if !strings.Contains(lines[2], "question") || !strings.Contains(lines[2], "d ago") || strings.Contains(got.Stdout, longTitle) {
 			t.Fatal(got.Stdout)
 		}
-		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--state", "failed"); got.Err != nil || got.Stdout != "No results.\n" {
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "failed"); got.Err != nil || got.Stdout != "No results.\n" {
 			t.Fatal(got)
 		}
 		now := at(0).AsTime()
@@ -310,7 +334,7 @@ func TestSessionCompletion(t *testing.T) {
 		if got := xlitest.Complete(t, newRoot(state), "--endpoint work chat "); got.Err != nil || !got.Has("desk") || got.Has("lamp") {
 			t.Fatalf("%+v", got)
 		}
-		if got := xlitest.Complete(t, newRoot(state), "session ls --state "); got.Err != nil || !got.Has("waiting_input") {
+		if got := xlitest.Complete(t, newRoot(state), "session ls --status "); got.Err != nil || !got.Has("waiting_input") {
 			t.Fatalf("%+v", got)
 		}
 		// Nothing to ask is nothing to offer, quietly.

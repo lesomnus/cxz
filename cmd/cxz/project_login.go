@@ -9,14 +9,12 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
-	"github.com/lesomnus/cxz/internal/core"
 	"google.golang.org/protobuf/proto"
 )
 
 func openWithProjectLogin(ctx context.Context, request *api.ProjectRequest, interactive bool,
 	open func(context.Context, *api.ProjectRequest) (*api.Session, error),
 	login func(context.Context, string, string) error,
-	forget func(context.Context, string) error,
 	progress ...io.Writer,
 ) (*api.Session, error) {
 	if interactive && len(progress) > 0 && progress[0] != nil {
@@ -36,14 +34,7 @@ func openWithProjectLogin(ctx context.Context, request *api.ProjectRequest, inte
 		return nil, err
 	}
 	if !interactive {
-		if request.NewSession && forget != nil {
-			// Asked for by a script that cannot log in: every retry would leave
-			// one more session that never started.
-			if e := forget(ctx, core.SessionID(request.ClientId)); e != nil {
-				err = fmt.Errorf("%w (the session that could not start is still listed: %v)", err, e)
-			}
-		}
-		return nil, fmt.Errorf("workspace prepared; account %s needs independent session login; create the session interactively with cxz up (existing sessions: cxz account login --session <session> %s): %w", alias, alias, err)
+		return nil, fmt.Errorf("workspace prepared; account %s needs independent session login; run cxz session new --account %s on a terminal, which asks for it (existing sessions: cxz account login --session <session> %s): %w", alias, alias, alias, err)
 	}
 	if err := login(ctx, alias, creationKey); err != nil {
 		return nil, err

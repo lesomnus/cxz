@@ -17,15 +17,53 @@ import (
 func dockerCommand() *xli.Command {
 	c := commandGroup("docker", "Manage the shared Docker engine for project containers")
 	for _, op := range []string{"up", "down", "status", "sync"} {
-		c.Commands = append(c.Commands, &xli.Command{Name: op, Brief: map[string]string{"up": "Start/apply engine configuration (changes restart Docker workloads)", "down": "Remove engine, retaining its images and volumes", "status": "Show managed engine endpoint", "sync": "Save engine configuration without restarting it"}[op], Handler: onRun(func(ctx context.Context, c *xli.Command) error {
-			out, err := publishDocker(ctx, stateFrom(ctx), c.Name)
-			if err != nil {
-				return err
-			}
-			return writeOutput(c, out)
-		})})
+		c.Commands = append(c.Commands, &xli.Command{Name: op, Brief: map[string]string{"up": "Start/apply engine configuration (changes restart Docker workloads)", "down": "Remove engine, retaining its images and volumes", "status": "Show managed engine endpoint", "sync": "Save engine configuration without restarting it"}[op], Handler: dockerHandler(op)})
 	}
+	c.Commands = append(c.Commands, dockerPruneCommand())
 	return c
+}
+
+// dockerHandler works on the engine of the machine --endpoint names. sync only
+// publishes this machine's settings, which are not another's.
+func dockerHandler(op string) xli.Handler {
+	here := onRun(func(ctx context.Context, c *xli.Command) error {
+		out, err := publishDocker(ctx, stateFrom(ctx), op)
+		if err != nil {
+			return err
+		}
+		return writeOutput(c, out)
+	})
+	if op == "sync" {
+		c := &xli.Command{Handler: here}
+		guardHere(c)
+		return c.Handler
+	}
+	there := withRemote(func(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
+		ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		defer cancel()
+		resources := client.(*resourceclient.Client)
+		var out *api.EngineReply
+		var err error
+		switch op {
+		case "up":
+			// With the settings saved there: this machine's are its own.
+			out, err = resources.StartEngine(ctx, &api.StartEngineInput{})
+		case "down":
+			out, err = resources.StopEngine(ctx, &api.Empty{})
+		default:
+			out, err = resources.EngineStatus(ctx, &api.Empty{})
+		}
+		if err != nil {
+			return fmt.Errorf("managed Docker: %w", err)
+		}
+		return writeOutput(c, out)
+	})
+	return xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
+		if goesRemote(ctx, c) {
+			return there.Handle(ctx, c, next)
+		}
+		return here.Handle(ctx, c, next)
+	})
 }
 
 // Each subcommand is its own call now. sync and up are the two that publish

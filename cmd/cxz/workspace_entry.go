@@ -102,7 +102,7 @@ func projectTUI(ctx context.Context, resources *resourceclient.Client, c *xli.Co
 			}
 			fmt.Fprintln(errOutput, "Authentication completed; starting agent session…")
 			return nil
-		}, nil)
+		})
 	}, func(ctx context.Context, projectID, alias, sessionID string, input io.Reader, output, errOutput io.Writer) error {
 		oldIn, oldOut, oldErr := c.ReadCloser, c.Writer, c.ErrWriter
 		c.ReadCloser = io.NopCloser(input)
