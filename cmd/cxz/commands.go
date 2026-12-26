@@ -76,52 +76,6 @@ func withClient(fn clientFunc) xli.Handler {
 	})
 }
 
-// onlyHere refuses a command that is about this machine's installation when
-// --endpoint names another. Somebody who names one is not to have it done here
-// instead.
-func onlyHere(c *xli.Command, cfg settings.Config, root string) error {
-	name := inheritedFlag(c, "endpoint")
-	if name == "" {
-		return nil
-	}
-	endpoint, err := selectedEndpoint(cfg, root, name)
-	switch {
-	case err != nil:
-		return fmt.Errorf("--endpoint %s: %w", name, err)
-	case endpoint.Scheme == "local":
-		return nil
-	}
-	instead := ""
-	if path := commandPath(c); path == "account login" {
-		instead = "; for a Codex account use cxz --endpoint " + name + " ai login ACCOUNT, and for a Claude session cxz --endpoint " + name + " session resume SESSION"
-		if endpoint.Scheme == "hub" {
-			instead = ""
-		}
-	}
-	if endpoint.Scheme == "hub" {
-		return fmt.Errorf("cxz %s is not available through a hub; run it on the machine%s", commandPath(c), instead)
-	}
-	return fmt.Errorf("cxz %s only works on this machine's installation, and --endpoint (or CXZ_ENDPOINT) names %s; run it on that machine, or leave the endpoint out%s", commandPath(c), name, instead)
-}
-
-// guardHere is [onlyHere] for commands without a client.
-func guardHere(c *xli.Command) {
-	if c.Handler != nil {
-		c.Handler = xli.Chain(xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
-			root := stateFrom(ctx)
-			// Settings that cannot be read are the command's to report.
-			cfg, _ := settings.Load(root)
-			if err := onlyHere(c, cfg, root); err != nil {
-				return err
-			}
-			return next(ctx)
-		}), c.Handler)
-	}
-	for _, sub := range c.Commands {
-		guardHere(sub)
-	}
-}
-
 // connectLocal reaches this machine's installation.
 func connectLocal(root string) (*resourceclient.Client, func(), error) {
 	if _, err := transport.Load(root); os.IsNotExist(err) {
@@ -182,13 +136,6 @@ func goesRemote(ctx context.Context, c *xli.Command) bool {
 		}
 	}
 	return !hasLocalInstallation(root) && cfgErr == nil && cfg.Connections != nil
-}
-
-func commandPath(c *xli.Command) string {
-	if c.HasParent() && c.Parent().HasParent() {
-		return commandPath(c.Parent()) + " " + c.Name
-	}
-	return c.Name
 }
 
 type agentParser struct{ flg.StringParser }
@@ -273,8 +220,14 @@ func newRoot(state string) *xli.Command {
 	root.Commands = append(root.Commands, xli.NewCmdCompletion())
 	refuseOnKubernetes(root)
 	for _, c := range root.Commands {
-		if c.Name == "purge" || c.Name == "uninstall" {
+		switch c.Name {
+		case "install", "uninstall", "purge", "use", "self-update", "expose", "update", "rollback", "logs", "doctor":
 			guardHere(c)
+		case "web":
+			// Of itself it only prints what it has.
+			for _, sub := range c.Commands {
+				guardHere(sub)
+			}
 		}
 	}
 	reorganizeCommands(root)

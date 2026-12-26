@@ -118,8 +118,9 @@ func runSelfUpdate(ctx context.Context, c *xli.Command) error {
 	}
 	fmt.Fprintln(c.ErrWriter, "Refreshing the installed local manager; project sessions keep running…")
 	// Execute the new binary so its installer and embedded manager Dockerfile are
-	// used. Named frontend connections are not installation targets.
-	cmd := exec.CommandContext(ctx, replacement.Target, "--state", root, "-x", "install", "--recreate")
+	// used. Named frontend connections are not installation targets, nor is one
+	// that CXZ_ENDPOINT names.
+	cmd := exec.CommandContext(ctx, replacement.Target, "--state", root, "--endpoint", "local://", "-x", "install", "--recreate")
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = c.ReadCloser, c.Writer, c.ErrWriter
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("local CLI updated, but manager refresh failed; retry cxz --state %q install --recreate: %w", root, err)
