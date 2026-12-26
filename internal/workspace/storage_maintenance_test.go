@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/maintenance"
 	"github.com/lesomnus/cxz/internal/projectid"
@@ -68,6 +69,58 @@ func TestMaintenanceUsesEveryProjectReferenceAndPropagatesDisabledPolicy(t *test
 	}
 	if _, err = m.maintenanceVersions(ctx, tools, maintenance.Default(), time.Now(), true); err == nil {
 		t.Fatal("deleted tools with an unknown legacy project reference set")
+	}
+}
+
+// A project that was registered and never started has no state to read, and is
+// no reason to keep every other project's unused executables. One that has
+// sessions and no state still is. See cxz#457.
+func TestNeverRunProjectDoesNotBlockSharedCleanup(t *testing.T) {
+	ctx := t.Context()
+	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "registry.db"), MaxOpenConns: 1}).Open(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	m, err := New(db, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	ran := &Project{ID: projectid.New(), Workspace: "/ran"}
+	registered := &Project{ID: projectid.New(), Workspace: "/registered"}
+	interrupted := &Project{ID: projectid.New(), Workspace: "/interrupted"}
+	for _, p := range []*Project{ran, registered, interrupted} {
+		if err = m.save(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	state, _ := m.projectState(ran.storageID())
+	session := filepath.Join(state, "data", "sessions", "s")
+	os.MkdirAll(session, 0700)
+	if err = core.WriteJSON(filepath.Join(session, "session.json"), map[string]string{"id": "s", "agent": "/cxz/tools/codex/0.1.0/bin/codex"}); err != nil {
+		t.Fatal(err)
+	}
+	// Provisioning makes the outer directory before there is a container.
+	state, _ = m.projectState(interrupted.storageID())
+	os.MkdirAll(state, 0700)
+	tools := t.TempDir()
+	for i := 1; i <= 4; i++ {
+		dir := filepath.Join(tools, "codex", fmt.Sprintf("0.%d.0", i))
+		os.MkdirAll(dir, 0755)
+		old := time.Now().Add(-time.Duration(20-i) * 24 * time.Hour)
+		os.Chtimes(dir, old, old)
+	}
+	cs, err := m.maintenanceVersions(ctx, tools, maintenance.Default(), time.Now(), true)
+	if err != nil || len(cs) != 1 || filepath.Base(cs[0].Path) != "0.2.0" {
+		t.Fatal(cs, err)
+	}
+	registered.Sessions = []*api.Session{{Id: "lost"}}
+	if err = m.save(ctx, registered); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = m.maintenanceVersions(ctx, tools, maintenance.Default(), time.Now(), true); err == nil {
+		t.Fatal("deleted tools while the references of a project with sessions could not be read")
 	}
 }
 

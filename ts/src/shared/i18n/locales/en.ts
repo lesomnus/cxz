@@ -815,6 +815,15 @@ export const messages = {
   "Projects view": "Projects view",
   "Provider choices not reported": "Provider choices not reported",
   "Provider default": "Provider default",
+  "What the agent offers. Log in under Settings › Auxiliary AI to see what this account may use.":
+    "What the agent offers. Log in under Settings › Auxiliary AI to see what this account may use.",
+  "Another model…": "Another model…",
+  "Model ID": "Model ID",
+  "An ID or alias as the agent takes it, without spaces. It is not checked against the list.":
+    "An ID or alias as the agent takes it, without spaces. It is not checked against the list.",
+  Permissions: "Permissions",
+  "Waiting for approval": "Waiting for approval",
+  "{count} more": "{count} more",
   "Choose an account to see its models.":
     "Choose an account to see its models.",
   "Loading model choices…": "Loading model choices…",

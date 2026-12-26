@@ -122,7 +122,11 @@ Initial loading and reconnects reconcile native history before publishing pendin
 requests: the catalog can lag the journal, and transcript projections can omit
 approval resolutions. A new agent run or fork boundary clears prior-run requests.
 Unresolved requests still become actionable cards; human questions appear
-immediately. Fixed-width UI text shares the `--ui-font-mono` token, including the
+immediately. While one waits, a line above the editor says what **Allow** and
+**Deny** in the toolbar decide: the tool, and its command, path or arguments, with
+how many more are waiting. Long text is cut in the middle so that both ends show;
+line breaks appear as `⏎` and control or text-reordering characters as `�`. Hover
+or focus the buttons for the whole request. Fixed-width UI text shares the `--ui-font-mono` token, including the
 elapsed timer and background count. Terminal and editor defaults resolve that
 same token, with explicit editor font preferences taking precedence.
 
@@ -800,8 +804,9 @@ and with **Refresh**; it does not follow changes made elsewhere.
 **Add session** has a model picker under the account. **Provider default** sends
 no model, which leaves the choice to the agent; the other rows are what
 `AccountService.Models` reports for that account. Reading them runs the same
-helper as Auxiliary AI, so an account that the helper has no login for lists none
-and says so. The session can be created either way.
+helper as Auxiliary AI. Where the helper has no login for the account, the rows are
+what the agent offers without one, and the dialog says so: this account may be
+allowed others or fewer. The session can be created either way.
 
 The picker starts from the first of these that there is:
 
@@ -891,7 +896,7 @@ them, so the page offers neither action.
 | Drafts | Composer drafts, pending Question answers/step and paste chips survive navigation and reload in tab-local sessionStorage |
 | Sending | Explicit Send or Ctrl+Enter; mutation IDs; no automatic replay after ambiguous failure |
 | Session control | Interrupt, stop/resume, restart, fork with inherited account/settings/history, permanent erasure with confirmation; queued-message cancel/recall |
-| Approval | Allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
+| Approval | What is being asked beside allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
 | MCP requests | Basic request display; schema-based elicitation forms still require the TUI: answer in `cxz chat SESSION` |
 | Model and usage | [Starting model](#choosing-a-model) for a new session, with a default for the installation and one for the browser, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |

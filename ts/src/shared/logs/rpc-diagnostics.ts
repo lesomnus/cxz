@@ -15,11 +15,22 @@ import {
   type ErrorContext,
 } from "#src/shared/errors/client-errors.ts";
 
+import { errorInfos } from "#src/shared/api/error-info.ts";
 import { explainConnectionError } from "#src/shared/api/connection-state.ts";
 import { notifyError } from "#src/shared/errors/error-notification.ts";
 import type { ErrorTarget } from "#src/shared/errors/error-origin.ts";
 
 export type ResourceReference = { key?: { case?: string; value?: unknown } };
+/**
+ * A new session of an account that logs in per session is refused once, and the
+ * page answers with the login. That is a step of starting it, not a failure to
+ * raise an alert for; the record stays, and closes when the session starts.
+ */
+const awaitsSessionLogin = (error: unknown) =>
+  errorInfos(error).some(
+    ({ reason, domain }) =>
+      reason === "PROJECT_LOGIN_REQUIRED" && domain === "cxz.auth",
+  );
 type ResourceKind = "session" | "project";
 type Options = {
   write?: (entry: LogInput) => void;
@@ -296,7 +307,8 @@ export function rpcDiagnostics(
         target: targetDescription,
       };
       attributes.notify =
-        request.contextValues?.get(notifyError) ?? options.notify?.(attributes);
+        request.contextValues?.get(notifyError) ??
+        (awaitsSessionLogin(failure) ? false : options.notify?.(attributes));
       errors.report(key(), failure, attributes);
       write({
         ...context,

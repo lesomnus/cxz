@@ -46,7 +46,8 @@ cxz ai disable summary
 provider's default applies. On the web it is **Settings → Auxiliary AI**. All three
 tasks use one account. Both the client and Manager must support the auxiliary login
 RPC. Listing models does not generate a response or prove that a stored token will be
-accepted for generation.
+accepted for generation. For an account that is not logged in here, it answers what
+the agent offers without an account, with `needs_login`; `set` still needs the login.
 
 An unsupported model or effort, or a failed login, is reported as an error — it
 never silently falls back to another account. The first use takes a while, because

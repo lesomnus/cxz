@@ -115,6 +115,8 @@ func TestOpenFailsBeforeAnyProjectMutation(t *testing.T) {
 		{name: "invalid model", account: "work", model: "bad model", want: "model must"},
 		{name: "immutable model", state: "idle", model: "changed", want: "model is immutable"},
 		{name: "immutable model before recreate", state: "idle", r: &api.ProjectRequest{Recreate: true, Confirmed: true}, model: "changed", want: "model is immutable"},
+		{name: "alias of an existing project", r: &api.ProjectRequest{NewSession: true, Alias: "other"}, account: "work", want: "cxz project set --alias other alias"},
+		{name: "name of an existing project", r: &api.ProjectRequest{NewSession: true, Name: "Other"}, account: "work", want: `cxz project set --name "Other" alias`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -145,6 +147,36 @@ func TestOpenFailsBeforeAnyProjectMutation(t *testing.T) {
 		})
 	}
 }
+
+// `session new --alias` names a project it creates, and is no change to one that
+// already has that name: a retry after a login passes the same flags again.
+func TestNewSessionTakesTheNamesOfItsProject(t *testing.T) {
+	p := resource.Project_builder{Id: projectid.Bytes("project"), Workspace: "/project", Alias: "alias", Name: "Name"}.Build()
+	for name, tc := range map[string]struct {
+		items []*resource.Project
+		alias string
+	}{
+		"created":    {nil, "other"},
+		"same names": {[]*resource.Project{p}, "alias"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			projects := &preflightProjects{items: tc.items}
+			c := &Client{projects: projects, sessions: preflightSessions{}, Accounts: preflightAccounts{}}
+			r := &api.ProjectRequest{Workspace: "/project", NewSession: true, Account: "work", Alias: tc.alias, Name: "Name"}
+			if err := c.CheckOpen(t.Context(), r); err != nil {
+				t.Fatal(err)
+			}
+			if tc.items == nil {
+				return
+			}
+			// The fixture has no Patch, so an attempt to rename would panic.
+			if _, err := c.openProject(t.Context(), r); err != nil || projects.writes != 0 {
+				t.Fatal(projects.writes, err)
+			}
+		})
+	}
+}
+
 func TestExistingSessionAndPrepareOnlyNeedNoAccountFlag(t *testing.T) {
 	p := resource.Project_builder{Id: projectid.Bytes("project"), Workspace: "/project", Alias: "alias"}.Build()
 	for _, state := range []string{"idle", "working", "waiting_input", "stopped", "interrupted", "failed"} {

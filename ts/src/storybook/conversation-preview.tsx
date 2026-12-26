@@ -191,6 +191,7 @@ export function ComponentPreview({
   backgroundJobs,
   backgroundReport,
   approvals,
+  approvalSummary,
   sessionStopped = false,
   uploadMode,
   secretFiles,
@@ -216,6 +217,7 @@ export function ComponentPreview({
   backgroundJobs?: number;
   backgroundReport?: ReactNode;
   approvals?: ReactNode;
+  approvalSummary?: ReactNode;
   sessionStopped?: boolean;
   uploadMode?: "ready" | "slow" | "retry";
   secretFiles?: SecretFiles;
@@ -306,6 +308,7 @@ export function ComponentPreview({
       <FloatingCardHost>{children}</FloatingCardHost>
       <ConversationComposer
         approvals={approvals}
+        approvalSummary={approvalSummary}
         backgroundReport={backgroundReport}
         autoFocus={autoFocus}
         initialSelection={initialSelection}

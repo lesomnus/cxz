@@ -54,6 +54,7 @@ that has no central login is refused with `FailedPrecondition` and the reason
 `cxz account login ACCOUNT` or on the account's page in the browser, which the
 refused start links to. A Claude session
 gives `PROJECT_LOGIN_REQUIRED` instead, which a login for that session satisfies.
+The browser answers that one with the login dialog and raises no error alert for it.
 
 **Claude** keeps an independent login for every session, including sessions sharing
 one account, because the account has no limit on how many tokens it issues.

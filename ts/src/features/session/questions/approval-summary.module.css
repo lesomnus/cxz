@@ -1,0 +1,27 @@
+.summary {
+  display: flex;
+  align-items: baseline;
+  gap: calc(2 * var(--space));
+  min-width: 0;
+  padding: var(--space) calc(2 * var(--space));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.summary strong {
+  flex: 0 1 auto;
+  max-width: 40%;
+  color: var(--muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.summary code {
+  flex: 1 1 0;
+  min-width: 0;
+  font-family: var(--ui-font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.summary small {
+  flex: 0 0 auto;
+  color: var(--muted);
+}

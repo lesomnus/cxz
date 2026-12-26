@@ -44,7 +44,12 @@ func newProjectCommand(name string) *xli.Command {
 		config := stringFlag("config", "Devcontainer configuration", "")
 		config.Handler = flg.OnTab[string](func(_ context.Context, t tab.Tab) error { t.Files(""); return nil })
 		c.Flags = flg.Flags{agentFlag(""), stringFlag("model", "Model ID/alias for a new session (persisted on resume)", ""), config, switchFlag("trust-config", "Trust elevated settings and host initialization")}
-		c.Flags = append(c.Flags, stringFlag("name", "Project display name", ""), stringFlag("alias", "Unique short project handle (generated when omitted)", ""))
+		display, handle := "Project display name", "Unique short project handle (generated when omitted)"
+		if name == "new" {
+			display = "Display name of a project this creates; cxz project set renames one"
+			handle = "Unique short handle of a project this creates (generated when omitted); cxz project set renames one"
+		}
+		c.Flags = append(c.Flags, stringFlag("name", display, ""), stringFlag("alias", handle, ""))
 		c.Flags = append(c.Flags, stringFlag("account", "Registered profile; required for new sessions", ""))
 	}
 	if name == "new" {
