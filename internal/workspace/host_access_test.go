@@ -281,6 +281,45 @@ func TestHostAccessThroughOtherFiles(t *testing.T) {
 	expectAsked(t, f.asked(t), "")
 }
 
+// A file that becomes part of the model leaves no trace in it of where it was.
+func TestComposeReadsOutsideTheWorkspace(t *testing.T) {
+	compose := `{"dockerComposeFile":"compose.yaml","service":"dev"}`
+	outside := t.TempDir()
+	for name, content := range map[string]string{"more.yaml": "services: {more: {image: alpine}}\n", "values": "SECRET=value\n"} {
+		if err := os.WriteFile(filepath.Join(outside, name), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	asks := func(name string) string {
+		return `reads a file outside the workspace: "` + followed(filepath.Join(outside, name)) + `"`
+	}
+	for _, tc := range []struct{ name, config, link, to, want string }{
+		{"include", "include: [" + outside + "/more.yaml]\nservices: {dev: {image: alpine}}\n", "", "", asks("more.yaml")},
+		{"include through a link", "include: [more.yaml]\nservices: {dev: {image: alpine}}\n", ".devcontainer/more.yaml", "more.yaml", asks("more.yaml")},
+		{"the variables of an include", "include: [{path: own.yaml, env_file: " + outside + "/values}]\nservices: {dev: {image: alpine}}\n", "", "", asks("values")},
+		{"extends", "services: {dev: {extends: {file: " + outside + "/more.yaml, service: more}}}\n", "", "", asks("more.yaml")},
+		{"a .env that is a link", "services: {dev: {image: alpine, environment: ['A=${SECRET}']}}\n", ".devcontainer/.env", "values", asks("values")},
+		{"include by a variable", "include: ['${MORE:-own.yaml}']\nservices: {dev: {image: alpine}}\n", "", "", "cannot tell"},
+		{"the project's own", "include: [own.yaml, ../sub/deep/a.yaml]\nservices: {dev: {extends: {file: own.yaml, service: own}}}\n", "", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newAccessProject(t, map[string]string{"devcontainer.json": compose, "compose.yaml": tc.config, "own.yaml": "services: {own: {image: alpine}}\n"})
+			// Its name leads out of the workspace from the first file's directory,
+			// where nothing is, and not from its own.
+			f.write(t, "../sub/deep/a.yaml", "include: [../../b.yaml]\n")
+			f.write(t, "../b.yaml", "services: {b: {image: alpine}}\n")
+			if tc.link != "" {
+				f.link(t, filepath.Join(outside, tc.to), tc.link)
+			}
+			got := f.asked(t)
+			expectAsked(t, got, tc.want)
+			if n := strings.Count(got, "  - "); tc.want != "" && n != 1 {
+				t.Error(n, "findings:", got)
+			}
+		})
+	}
+}
+
 func TestHostAccessFollowsLinks(t *testing.T) {
 	at := func(source string) map[string]string {
 		return map[string]string{"devcontainer.json": `{"image":"alpine","mounts":["type=bind,source=${localWorkspaceFolder}/` + source + `,target=/x"]}`}

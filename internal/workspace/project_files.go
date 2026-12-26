@@ -100,6 +100,22 @@ type composeCopy struct {
 	// a project may not.
 	own  func(string) bool
 	seen map[string]bool
+	// outside, if set, is told of a file that is there and not in the
+	// workspace, which is then left out instead of refused.
+	outside func(name string)
+}
+
+// leaves reports a file outside the workspace that is to be left out. Compose
+// runs where the Manager does, so what is not there for one is not for the
+// other.
+func (c *composeCopy) leaves(name string, err error) bool {
+	if c.outside == nil || !isOutside(err) {
+		return false
+	}
+	if _, stat := os.Stat(name); !errors.Is(stat, fs.ErrNotExist) {
+		c.outside(followed(name))
+	}
+	return true
 }
 
 var errComposeUnclear = errors.New("the Compose files name a file by a variable or from elsewhere, so what it is cannot be told")
@@ -167,7 +183,7 @@ func (c *composeCopy) add(name string, bases []string) error {
 		if err != nil {
 			return err
 		}
-		any := false
+		any := len(found) == 0 // All of it is outside, and said to be.
 		for _, file := range found {
 			if ref.kind == composeModelFile {
 				err = c.add(file, bases)
@@ -225,7 +241,7 @@ func (c *composeCopy) file(name string, own bool) error {
 	} else {
 		b, err = c.read(name)
 	}
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || c.leaves(name, err) {
 		return nil
 	}
 	if err != nil {
@@ -246,12 +262,17 @@ func (c *composeCopy) find(from string, ref composeReference, bases []string) ([
 			found = append(found, filepath.Join(dir, ref.name))
 		}
 	}
+	var in []string
 	for _, name := range found {
 		if err := inWorkspace(c.workspace, name); err != nil && (!c.own(from) || c.projects(name)) {
+			if c.leaves(name, err) {
+				continue
+			}
 			return nil, err
 		}
+		in = append(in, name)
 	}
-	return found, nil
+	return in, nil
 }
 
 type composeKind int
