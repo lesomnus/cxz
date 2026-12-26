@@ -41,6 +41,7 @@ func reorganizeCommands(root *xli.Command) {
 			logs := logsCommand()
 			logs.Args = arg.Args{stringArg("PROJECT", false)}
 			logs.Brief = "Show project provisioning logs"
+			guardHere(logs)
 			project.Commands = append(project.Commands, logs)
 		case "config":
 			show := &xli.Command{Name: "show", Brief: c.Brief, Handler: c.Handler}

@@ -32,6 +32,8 @@ func frontendRoot(state string, extra ...*xli.Command) *xli.Command {
 		})},
 		xli.NewCmdCompletion(),
 	}
+	guardHere(root.Commands.Get("self-update"))
+	guardHere(root.Commands.Get("use"))
 	root.Commands = append(root.Commands, extra...)
 	categorizeCommands(root)
 	bindSessionCompletions(root)
