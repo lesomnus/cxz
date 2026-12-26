@@ -12,10 +12,10 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installer"
 	"github.com/lesomnus/cxz/internal/kube"
+	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/multiclient"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/internal/resourceclient"
-	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/xli"
@@ -196,7 +196,6 @@ func projectCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		}
 	}
 	model, _ := flg.Get[string](c, "model")
-	cfg := settings.From(ctx)
 	config := flg.MustGet[string](c, "config")
 	trust := flg.MustGet[bool](c, "trust-config")
 	yes := false
@@ -232,7 +231,10 @@ func projectCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		}
 	}
 	if command == "new" && model == "" {
-		model = cfg.Model(agent)
+		var e error
+		if model, e = modeldefault.For(ctx, client, agent); e != nil {
+			return e
+		}
 	}
 	request := &api.ProjectRequest{Workspace: path, Name: flg.MustGet[string](c, "name"), Alias: flg.MustGet[string](c, "alias"), Agent: agent, Model: model, Config: config, NewSession: command == "new", Recreate: command == "recreate", Confirmed: yes, TrustConfig: trust, ClientId: core.ID(), Account: account}
 	request.PrepareOnly = projectEntry

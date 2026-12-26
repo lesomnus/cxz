@@ -14,20 +14,30 @@ import { resourceFixture } from "./resource-fixture";
 function Preview({
   detached = false,
   failing = false,
+  again = false,
+  old = false,
 }: {
   detached?: boolean;
   failing?: boolean;
+  /** `east` is the installation of `west` by another address. */
+  again?: boolean;
+  /** Managers from before installations had an ID. */
+  old?: boolean;
 }) {
   const [router] = useState(() => {
     const catalogs = [
-      { handle: "@local", connection: resourceFixture() },
       {
-        handle: "@west",
+        handle: "@local",
+        connection: resourceFixture({ installationId: old ? "" : "one" }),
+      },
+      ...["west", ...(again ? ["east"] : [])].map((name) => ({
+        handle: `@${name}`,
         connection: resourceFixture({
+          installationId: old ? "" : "two",
           usageMultiplier: () => 3,
           usageFailures: failing ? 1000 : 0,
         }),
-      },
+      })),
     ].map((catalog) => ({
       ...catalog,
       inventory: catalog.connection.inventory.snapshot(),
@@ -38,7 +48,10 @@ function Preview({
       ),
       retry: () => undefined,
     };
-    const names = ["local", "west", ...(detached ? ["box"] : [])];
+    const names = [
+      ...catalogs.map(({ handle }) => handle.slice(1)),
+      ...(detached ? ["box"] : []),
+    ];
     return createWorkspaceRouter(
       {
         shell: ({ children }) => (
@@ -85,4 +98,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Complete: Story = {};
+export const SameInstallation: Story = { args: { again: true } };
+export const OldManagers: Story = { args: { again: true, old: true } };
 export const Partial: Story = { args: { detached: true, failing: true } };

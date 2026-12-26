@@ -555,6 +555,9 @@ func serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets 
 	if c.Attach != nil {
 		hub := c.Attach.Origin.Redacted()
 		listener := newAttachment(hub, os.Getenv(AttachStateEnv))
+		if conn != nil {
+			listener.removed = func() bool { return releaseSkills(ctx, resource.NewSkillServiceClient(conn)) }
+		}
 		listener.Listener = attach.Listen(*c.Attach, listener.failed)
 		defer listener.Close()
 		served := attach.Server(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

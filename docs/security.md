@@ -133,6 +133,24 @@ Compose result is left out if any of its `include`, `extends`, `env_file`,
 `label_file` or `.env` leads elsewhere, or is named by a variable or a remote
 address. Such a project can still be started, once it is trusted.
 
+### What a repository may tell Claude
+
+Claude sessions are given the repository's `CLAUDE.md`, skills, commands and agents,
+[unless that is off](skills.md#switching-it-off). Whoever can write the repository,
+the agent included, writes instructions this way. They cannot allow a tool: the
+repository's settings, hooks and MCP servers are never loaded, and neither is front
+matter such as `allowed-tools`. What Claude had to ask about, it still has to. In a
+session that you let use tools without asking, though, nothing stands between those
+instructions and what the agent can do in the container.
+
+The same holds for the library's skills and for the skills, commands and agents you
+map. A skill can come from a hub, where nobody at this installation reviewed it, so
+what Claude has to ask about does not depend on how a file got here. Front matter
+that does more than describe is dropped from all of them, and `cxz skill list` says
+[which keys](skills.md#what-claude-is-given-of-one). The scripts and the text of a
+skill are not reduced. Claude's own question before it runs a command is what
+stands in front of those.
+
 ### Reaching the manager from another machine
 
 Three links, and what each one proves:
@@ -240,6 +258,8 @@ that people sign in to with an OpenID Connect provider:
   it: a skill may hold scripts, and an enabled one is in every session of every
   node of that person. So whoever gets into somebody's hub account, or into the
   hub's `hub.db`, can put instructions before their agents on all their machines.
+  Such a skill cannot have Claude use a tool
+  [without asking](#what-a-repository-may-tell-claude).
   Only its owner can manage a skill; administrators have no access to anybody
   else's.
   What was edited on a node is not overwritten without its owner's say.

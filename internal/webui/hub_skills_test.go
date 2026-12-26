@@ -21,6 +21,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -29,12 +30,17 @@ import (
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 )
 
 // nodeSkills is a node's SkillService over a real library on disk. It keeps to
 // what server/lifecycle/skills.go does with one, without the Manager around it.
 type nodeSkills struct {
+	// older is a node that does not record who brought a skill.
+	older bool
+	// sent counts the times it was given contents.
+	sent int
 	resource.UnimplementedSkillServiceServer
 	root string
 	mu   sync.Mutex
@@ -114,7 +120,7 @@ func skillOf(name, text string) []skillconfig.File {
 }
 
 func (s *nodeSkills) record(name string, v skillconfig.Skill) *resource.Skill {
-	return resource.Skill_builder{Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
+	return resource.Skill_builder{Dropped: skillconfig.Dropped(s.root, name), Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, Hub: v.Hub, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
 }
 
 func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*resource.SkillListResponse, error) {
@@ -140,7 +146,7 @@ func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*r
 	return out.Build(), nil
 }
 
-func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool) (*resource.Skill, error) {
+func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool, hub bool) (*resource.Skill, error) {
 	var files []skillconfig.File
 	for _, f := range in {
 		files = append(files, skillconfig.File{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
@@ -148,12 +154,18 @@ func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool) (
 	var v skillconfig.Skill
 	var err error
 	if len(files) > 0 {
+		s.sent++
 		if v, _, err = skillconfig.Put(s.root, name, files); err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 	}
 	if enabled != nil {
 		if v, err = skillconfig.SetEnabled(s.root, name, *enabled); err != nil {
+			return nil, err
+		}
+	}
+	if hub && !s.older {
+		if v, err = skillconfig.SetHub(s.root, name, true); err != nil {
 			return nil, err
 		}
 	}
@@ -190,7 +202,7 @@ func (s *nodeSkills) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 		if len(r.GetFiles()) == 0 {
 			return nil, status.Error(codes.InvalidArgument, "no files")
 		}
-		return s.put(r.GetName(), r.GetFiles(), proto.Bool(r.GetEnabled()))
+		return s.put(r.GetName(), r.GetFiles(), proto.Bool(r.GetEnabled()), r.GetHub())
 	})
 }
 
@@ -207,7 +219,12 @@ func (s *nodeSkills) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 		if r.HasEnabled() {
 			enabled = proto.Bool(r.GetEnabled())
 		}
-		return s.put(r.GetRef().GetName(), r.GetFiles(), enabled)
+		if r.HasHub() && !r.GetHub() {
+			if _, err := skillconfig.SetHub(s.root, r.GetRef().GetName(), false); err != nil {
+				return nil, err
+			}
+		}
+		return s.put(r.GetRef().GetName(), r.GetFiles(), enabled, r.GetHub())
 	})
 }
 
@@ -311,6 +328,8 @@ type machine struct {
 	id, credential string
 	skills         *nodeSkills
 	rpc            http.Handler
+	// conn is how the node's own gateway reaches its Manager.
+	conn *grpc.ClientConn
 }
 
 func (f skillsHub) machine(t *testing.T, session, name string) *machine {
@@ -320,12 +339,21 @@ func (f skillsHub) machine(t *testing.T, session, name string) *machine {
 	g := grpc.NewServer()
 	resource.RegisterSkillServiceServer(g, m.skills)
 	m.rpc = testManagerRPC(t, g)
+	own, l := grpc.NewServer(), listenLoopback(t)
+	resource.RegisterSkillServiceServer(own, m.skills)
+	go own.Serve(l)
+	t.Cleanup(own.Stop)
+	var err error
+	if m.conn, err = grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials())); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.conn.Close() })
 	return m
 }
 
 func (f skillsHub) attach(t *testing.T, m *machine) (stop func()) {
 	t.Helper()
-	return attachGateway(t, f.url, m.id, m.credential, nil, m.rpc)
+	return attachGateway(t, f.url, m.id, m.credential, m.conn, m.rpc)
 }
 
 func (f skillsHub) put(t *testing.T, session, name, text string, enabled bool) {
@@ -461,6 +489,41 @@ func TestASkillIsBroughtToEveryNodeOfItsOwner(t *testing.T) {
 	theirs.holds(t, map[string]string{})
 	if v := f.skills(t, f.bob); len(v.Skills) != 0 || len(v.Nodes) != 1 || !v.Nodes[0].Attached {
 		t.Fatalf("%+v", v)
+	}
+}
+
+// A node can say which of its skills a hub brought. One that a hub brought
+// before it could is told once, and one that is too old to is not told again and
+// again.
+func TestANodeIsToldWhichSkillsAreTheHubs(t *testing.T) {
+	f := newSkillsHub(t)
+	box, old := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "old")
+	old.skills.set(func(s *nodeSkills) { s.older = true })
+	brought := func(m *machine) (out string) {
+		m.skills.set(func(s *nodeSkills) {
+			all, _, err := skillconfig.Records(s.root)
+			if err != nil {
+				t.Error(err)
+			}
+			out = fmt.Sprint(all["review"].Hub, all["mine"].Hub)
+		})
+		return out
+	}
+	for _, m := range []*machine{box, old} {
+		m.skills.edit(t, "review", "one")
+		m.skills.edit(t, "mine", "own")
+		f.attach(t, m)
+	}
+	f.put(t, f.alice, "review", "one", false)
+	f.waitSkill(t, f.alice, "review", box, "synced")
+	f.waitSkill(t, f.alice, "review", old, "synced")
+	if a, b := brought(box), brought(old); a != "true false" || b != "false false" {
+		t.Fatal(a, b)
+	}
+	before := old.skills.changes()
+	time.Sleep(5 * mirrorInterval)
+	if after := old.skills.changes(); after != before {
+		t.Fatal("keeps telling a node that cannot remember:", old.skills.wrote)
 	}
 }
 
@@ -819,8 +882,23 @@ func TestASkillOfOneNodeIsAdopted(t *testing.T) {
 	f.waitSkill(t, f.alice, "notes", laptop, "synced")
 	f.waitSkill(t, f.alice, "notes", box, "synced")
 	laptop.holds(t, map[string]string{"notes": "from the box true"})
-	if n := box.skills.changes(); n != 0 {
-		t.Fatal("was sent what it has:", box.skills.wrote)
+	// It has the contents, and is told once that they are the hub's now.
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		var wrote, sent int
+		var hub bool
+		box.skills.set(func(s *nodeSkills) {
+			v, _ := s.find(skillNamed("notes"))
+			wrote, sent, hub = len(s.wrote), s.sent, v.Hub
+		})
+		if sent != 0 || wrote > 1 {
+			t.Fatal("was sent what it has:", sent, wrote)
+		}
+		if hub {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("was not told whose the skill is")
+		}
 	}
 	away := f.machine(t, f.alice, "away")
 	if w := f.ask(http.MethodPost, "/hub/skills/x/adopt", `{"node":"`+away.id+`"}`, f.alice); w.Code != http.StatusServiceUnavailable || w.Header().Get(connectionStateHeader) != connectionDetached {
@@ -828,21 +906,105 @@ func TestASkillOfOneNodeIsAdopted(t *testing.T) {
 	}
 }
 
+func (m *machine) marks(t *testing.T) (hub []string) {
+	t.Helper()
+	m.skills.set(func(s *nodeSkills) {
+		all, _, err := skillconfig.Records(s.root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, v := range all {
+			if v.Hub {
+				hub = append(hub, name)
+			}
+		}
+	})
+	sort.Strings(hub)
+	return hub
+}
+
+func (m *machine) waitMarks(t *testing.T, want ...string) {
+	t.Helper()
+	if !testwait.Until(t, func() bool { return slices.Equal(m.marks(t), want) }) {
+		t.Fatalf("marked %v, want %v", m.marks(t), want)
+	}
+}
+
+// The skills stay, and become the node's own: at once when it is attached, and
+// otherwise when it next dials.
 func TestRemovingANodeLeavesItsSkills(t *testing.T) {
+	for _, away := range []bool{false, true} {
+		t.Run(fmt.Sprint("away ", away), func(t *testing.T) {
+			f := newSkillsHub(t)
+			box, other := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "other")
+			stop := f.attach(t, box)
+			f.attach(t, other)
+			f.put(t, f.alice, "review", "one", true)
+			f.waitSkill(t, f.alice, "review", box, "synced")
+			f.waitSkill(t, f.alice, "review", other, "synced")
+			box.skills.edit(t, "mine", "own")
+			box.waitMarks(t, "review")
+			if away {
+				stop()
+			}
+			if w := f.ask(http.MethodDelete, "/hub/nodes/"+box.id, "", f.alice); w.Code != http.StatusNoContent {
+				t.Fatal(w.Code, w.Body)
+			}
+			if away {
+				if got := box.marks(t); !slices.Equal(got, []string{"review"}) {
+					t.Fatal(got)
+				}
+				f.attach(t, box)
+			}
+			box.waitMarks(t)
+			box.holds(t, map[string]string{"review": "one true", "mine": "own false"})
+			other.waitMarks(t, "review")
+
+			// Attached again, it holds what the hub has, and is only marked.
+			node := f.create(t, f.alice, "again")
+			again := &machine{id: node.ID, credential: f.join(t, node.Token).Token, skills: box.skills, rpc: box.rpc, conn: box.conn}
+			sent := 0
+			box.skills.set(func(s *nodeSkills) { sent = s.sent })
+			f.attach(t, again)
+			f.waitSkill(t, f.alice, "review", again, "synced")
+			box.waitMarks(t, "review")
+			box.skills.set(func(s *nodeSkills) {
+				if s.sent != sent {
+					t.Error("was sent what it has")
+				}
+			})
+		})
+	}
+}
+
+// A node that is away, or whose hub is, is still its hub's.
+func TestAHubThatIsAwayKeepsItsMarks(t *testing.T) {
 	f := newSkillsHub(t)
 	box := f.machine(t, f.alice, "box")
-	f.attach(t, box)
+	stop := f.attach(t, box)
 	f.put(t, f.alice, "review", "one", true)
 	f.waitSkill(t, f.alice, "review", box, "synced")
-	if w := f.ask(http.MethodDelete, "/hub/nodes/"+box.id, "", f.alice); w.Code != http.StatusNoContent {
-		t.Fatal(w.Code, w.Body)
+	stop()
+	for _, refuse := range []func(http.ResponseWriter){
+		func(w http.ResponseWriter) { http.Error(w, "sign in first", http.StatusUnauthorized) },
+		func(w http.ResponseWriter) { http.Error(w, attach.UnknownCredential, http.StatusBadGateway) },
+	} {
+		asked := make(chan struct{}, 8)
+		proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			refuse(w)
+			select {
+			case asked <- struct{}{}:
+			default:
+			}
+		}))
+		at, _ := url.Parse(proxy.URL)
+		stop := attachGateway(t, at, box.id, box.credential, box.conn, box.rpc)
+		<-asked
+		<-asked // The first answer was dealt with by then.
+		stop()
+		proxy.Close()
 	}
-	f.do(t, f.alice, http.MethodDelete, "review", "")
-	if v := f.skills(t, f.alice); len(v.Skills) != 0 || len(v.Nodes) != 0 {
-		t.Fatalf("%+v", v)
-	}
-	time.Sleep(3 * mirrorInterval)
-	box.holds(t, map[string]string{"review": "one true"})
+	box.waitMarks(t, "review")
 }
 
 func TestManagingSkills(t *testing.T) {

@@ -72,11 +72,21 @@ func (t Target) Dial(ctx context.Context) (net.Conn, error) {
 		body, _ := io.ReadAll(io.LimitReader(res.Body, 512))
 		res.Body.Close()
 		conn.Close()
-		return nil, fmt.Errorf("hub refused attach: %s: %s", res.Status, strings.TrimSpace(string(body)))
+		said := strings.TrimSpace(string(body))
+		err = fmt.Errorf("hub refused attach: %s: %s", res.Status, said)
+		if res.StatusCode == http.StatusUnauthorized && said == UnknownCredential {
+			err = refusal{err}
+		}
+		return nil, err
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return hidden(conn, br), nil
 }
+
+// refusal reads as the answer it is, and is [ErrUnknownCredential].
+type refusal struct{ error }
+
+func (refusal) Is(target error) bool { return target == ErrUnknownCredential }
 
 // open connects to the hub, ready for an HTTP/1.1 request to its origin.
 func (t Target) open(ctx context.Context) (net.Conn, error) {

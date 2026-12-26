@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/resource"
-	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,7 +18,7 @@ import (
 
 func skillRecordOf(v *resource.Skill) *api.SkillRecord {
 	return &api.SkillRecord{
-		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(),
+		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(), Hub: v.GetHub(), Dropped: v.GetDropped(),
 		CreatedMs: v.GetDateCreated().AsTime().UnixMilli(), UpdatedMs: v.GetDateUpdated().AsTime().UnixMilli(),
 	}
 }
@@ -273,7 +273,7 @@ func (c *Client) ResolveSkills(ctx context.Context, r *api.SkillsInput, opts ...
 	}
 	out := &api.SkillsReply{}
 	for _, e := range v.GetEntries() {
-		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Effective: e.GetEffective()}
+		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Hub: e.GetSkill().GetHub(), Dropped: e.GetSkill().GetDropped(), Effective: e.GetEffective()}
 		on := e.GetEffective()
 		switch e.GetSource() {
 		case "session":

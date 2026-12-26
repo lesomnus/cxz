@@ -2,11 +2,15 @@ package server
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/workspace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -59,5 +63,34 @@ func TestSyncSkillsIsWhatAProjectRuntimeAnswers(t *testing.T) {
 	}
 	if len(got.Files) != 1 || got.Files[0].Dst != bundle.Files[0].Dst {
 		t.Fatal("the delivered bundle was not stored as given:", got.Files)
+	}
+}
+
+// The workspace is where the sessions run, so a project's runtime is what reads
+// a repository, by what the manager last told it.
+func TestAProjectRuntimeReadsItsRepository(t *testing.T) {
+	root, work := filepath.Join(t.TempDir(), "state"), t.TempDir()
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := core.WriteJSON(filepath.Join(filepath.Dir(root), "runtime.json"), workspace.Runtime{Workspace: work}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(work, "CLAUDE.md"), []byte("Be brief."), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{root: root}
+	r, err := s.InspectRepository(t.Context(), &api.SkillsInput{})
+	if err != nil || r.State != "on" || len(r.Items) != 1 || !r.Items[0].Delivered || r.Items[0].Path != "CLAUDE.md" {
+		t.Fatal(r, err)
+	}
+	if _, err := s.SyncSkills(t.Context(), &api.SyncSkillsInput{Bundle: []byte(`{"files":[]}`), Plan: []byte(`{"default":[],"repository_off":true}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if r, err = s.InspectRepository(t.Context(), &api.SkillsInput{}); err != nil || r.State != "off" || len(r.Items) != 0 {
+		t.Fatal(r, err)
+	}
+	if _, err := s.SetRepositoryInstructions(t.Context(), &api.RepositoryInstructionsInput{}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal(err)
 	}
 }
