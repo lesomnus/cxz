@@ -11,9 +11,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // A skill travels as an archive: zip, which is what Claude.ai takes and what
@@ -21,19 +24,27 @@ import (
 // repository is. Agent Skills names no format of its own -- a skill is a
 // directory -- so the archive is only how the directory is carried, and what
 // the manager keeps is the directory again.
+//
+// Nobody vouches for an archive, and what is in it runs in sessions. Nothing
+// here writes to a disk: entries become [File]s in memory, held to the limits
+// below, and only those that [Check] takes are stored.
 const (
-	MediaZip   = "application/zip"
-	MediaTarGz = "application/gzip"
-
-	// MaxArchive bounds the bytes accepted for one archive, before anything in
-	// it is read. One archive may hold many skills, so it is larger than one
-	// skill may be.
+	// MaxArchive bounds the bytes of an archive that is fetched, before
+	// anything in it is read. One archive may hold many skills, so it is larger
+	// than one skill may be.
 	MaxArchive = 32 << 20
-	// maxExpanded bounds what reading an archive may expand to, across every
-	// entry it walks -- including the ones outside the skill asked for, which a
-	// tar has to be read through to skip.
-	maxExpanded = 256 << 20
-	maxEntries  = 8192
+	// MaxUpload bounds one that is sent in a call. The Manager takes messages
+	// of 8 MiB (transport.MaxRecvMsgSize), and there is more in one.
+	MaxUpload = 7 << 20
+	// maxExpanded bounds what an archive may expand to, with what is outside
+	// the skill that is asked for.
+	maxExpanded = 128 << 20
+	// maxRatio is how many times its own size an archive may expand to, once
+	// that is more than a skill may hold. Text and code compress to a tenth.
+	maxRatio   = 100
+	maxEntries = 8192
+	// maxFound is how many skills are told of one archive.
+	maxFound = 256
 )
 
 // zipEpoch is the time every entry of a packed skill carries, the earliest a
@@ -50,11 +61,11 @@ func Pack(files []File) ([]byte, error) {
 	w := zip.NewWriter(&buf)
 	for _, f := range sorted {
 		h := &zip.FileHeader{Name: f.Path, Method: zip.Deflate, Modified: zipEpoch}
-		mode := 0o644
+		mode := fs.FileMode(0o644)
 		if f.Executable {
 			mode = 0o755
 		}
-		h.SetMode(fs.FileMode(mode))
+		h.SetMode(mode)
 		fw, err := w.CreateHeader(h)
 		if err != nil {
 			return nil, err
@@ -69,71 +80,243 @@ func Pack(files []File) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// ArchiveDigest is the digest of an archive's bytes, as payday.Asset carries
-// it. It is not the skill's identity -- that is Digest, over the files.
+// ArchiveDigest is the digest of an archive's bytes, as sha256sum has it. It is
+// not the skill's identity -- that is [Digest], over the files.
 func ArchiveDigest(b []byte) string {
 	sum := sha256.Sum256(b)
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// Unpack reads the skill at dir inside an archive: its files, with paths
-// relative to it. dir is slash-separated and empty for the archive's root.
+// ValidDigest reports whether s is a digest as [ArchiveDigest] writes one.
+func ValidDigest(s string) bool {
+	h, ok := strings.CutPrefix(s, "sha256:")
+	b, err := hex.DecodeString(h)
+	return ok && err == nil && len(b) == sha256.Size && h == strings.ToLower(h)
+}
+
+// Archive is an archive that was looked through once and found to be within the
+// limits.
+type Archive struct {
+	Digest  string
+	Size    int64
+	data    []byte
+	entries []entry
+	// prefix is the directory that everything is in, with its slash.
+	prefix string
+	// matter are the SKILL.md files, by the name of their entry.
+	matter map[string][]byte
+}
+
+// Found is a directory of an archive with a SKILL.md.
+type Found struct {
+	// Path is relative to the archive's root, and empty for the root itself.
+	Path, Name, Description string
+	Files                   []FileInfo
+	// Problem is why it cannot be stored, as far as that shows without reading
+	// all of it.
+	Problem string
+}
+
+type FileInfo struct {
+	Path       string
+	Size       int64
+	Executable bool
+}
+
+type entry struct {
+	name       string
+	size       int64
+	dir        bool
+	executable bool
+	// refused is why the entry cannot be part of a skill.
+	refused string
+	// modeless is one whose archive does not say what is executable.
+	modeless bool
+}
+
+// OpenArchive looks through an archive. It refuses one that names anything
+// outside itself, or is over a limit, wherever in it that is.
 //
 // An archive whose root holds a single directory and nothing else is read as
 // if that directory were the root: a skill zipped as its folder, or a release
 // tarball's "<repo>-<sha>/", would otherwise need a path that names a wrapper
 // nobody chose.
-//
-// Inside the skill only regular files and directories are taken; a link or a
-// device there is refused rather than skipped, since the skill would arrive
-// without something it named. Entries outside it are not looked at.
-func Unpack(data []byte, mediaType, dir string) ([]File, error) {
-	dir = strings.Trim(dir, "/")
-	if dir != "" {
-		if err := validatePath(dir); err != nil {
-			return nil, fmt.Errorf("source path: %w", err)
-		}
+func OpenArchive(data []byte) (*Archive, error) {
+	if len(data) > MaxArchive {
+		return nil, fmt.Errorf("the archive exceeds %d MiB", MaxArchive>>20)
 	}
-	entries, err := readArchive(data, mediaType)
+	a := &Archive{Digest: ArchiveDigest(data), Size: int64(len(data)), data: data, matter: map[string][]byte{}}
+	seen := map[string]bool{}
+	err := walk(data, func(e entry, r io.Reader) error {
+		if seen[strings.TrimSuffix(e.name, "/")] && !e.dir {
+			return fmt.Errorf("the archive has %q twice", e.name)
+		}
+		seen[strings.TrimSuffix(e.name, "/")] = true
+		a.entries = append(a.entries, e)
+		if path.Base(e.name) != "SKILL.md" || e.dir || e.refused != "" || e.size > maxSkillFile {
+			return nil
+		}
+		b, err := read(r, e, maxSkillFile)
+		a.matter[e.name] = b
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	prefix := wrapper(entries)
-	if dir != "" {
-		prefix += dir + "/"
-	}
-	var out []File
-	for _, e := range entries {
-		if !strings.HasPrefix(e.name, prefix) || e.name == prefix {
-			continue
-		}
-		rel := strings.TrimSuffix(strings.TrimPrefix(e.name, prefix), "/")
-		switch {
-		case e.dir:
-			continue
-		case !e.regular:
-			return nil, fmt.Errorf("%s is not a regular file; a skill holds regular files only", e.name)
-		}
-		if err := validatePath(rel); err != nil {
-			return nil, err
-		}
-		out = append(out, File{Path: rel, Data: e.data, Executable: e.executable})
-	}
-	if len(out) == 0 {
-		if dir == "" {
-			return nil, errors.New("the archive holds no files")
-		}
-		return nil, fmt.Errorf("the archive has nothing under %s", dir)
-	}
-	return out, nil
+	a.prefix = wrapper(a.entries)
+	return a, nil
 }
 
-type entry struct {
-	name       string
-	dir        bool
-	regular    bool
-	executable bool
-	data       []byte
+// Skills lists the skills in an archive. One inside another is a part of that.
+func (a *Archive) Skills() []Found {
+	var dirs []string
+	for _, e := range a.entries {
+		if rest, ok := strings.CutPrefix(e.name, a.prefix); ok && !e.dir && path.Base(rest) == "SKILL.md" {
+			dirs = append(dirs, strings.TrimSuffix(strings.TrimSuffix(rest, "SKILL.md"), "/"))
+		}
+	}
+	sort.Strings(dirs)
+	var out []Found
+	taken := map[string]bool{}
+next:
+	for _, dir := range dirs {
+		for up := dir; up != ""; {
+			if up = path.Dir(up); up == "." {
+				up = ""
+			}
+			if taken[up] {
+				continue next
+			}
+		}
+		taken[dir] = true
+		if len(out) < maxFound {
+			out = append(out, a.found(dir))
+		}
+	}
+	return out
+}
+
+func (a *Archive) found(dir string) Found {
+	v := Found{Path: dir}
+	total := int64(0)
+	problem := func(err error) {
+		if v.Problem == "" && err != nil {
+			v.Problem = err.Error()
+		}
+	}
+	prefix := a.under(dir)
+	if b, ok := a.matter[prefix+"SKILL.md"]; ok {
+		f, err := readMatter(b)
+		v.Name, v.Description = f.Name, f.Description
+		if err == nil {
+			if err = ValidateName(f.Name); err == nil {
+				_, err = parse(f.Name, b)
+			}
+		}
+		problem(err)
+	} else {
+		problem(fmt.Errorf("SKILL.md is not a file of at most %d KiB", maxSkillFile/1024))
+	}
+	for _, e := range a.entries {
+		rel, ok := strings.CutPrefix(e.name, prefix)
+		if !ok || e.dir {
+			continue
+		}
+		if e.refused != "" {
+			problem(fmt.Errorf("%s %s", rel, e.refused))
+		}
+		v.Files = append(v.Files, FileInfo{rel, e.size, e.executable})
+		total += e.size
+	}
+	sort.Slice(v.Files, func(i, j int) bool { return v.Files[i].Path < v.Files[j].Path })
+	if len(v.Files) > MaxFiles || total > MaxBytes {
+		problem(fmt.Errorf("a skill holds at most %d files and %d MiB", MaxFiles, MaxBytes>>20))
+	}
+	return v
+}
+
+func (a *Archive) under(dir string) string {
+	if dir == "" {
+		return a.prefix
+	}
+	return a.prefix + dir + "/"
+}
+
+// ErrChoose is an archive with several skills, of which none was chosen.
+var ErrChoose = errors.New("the archive holds several skills; say which directory")
+
+// Choose finds the directory of the skill that is meant: the one named, or
+// without a name the archive's root or else the only skill in it.
+func (a *Archive) Choose(dir string) (string, error) {
+	dir = strings.Trim(strings.TrimPrefix(dir, "./"), "/")
+	if dir == "SKILL.md" || dir == "." {
+		dir = ""
+	}
+	dir = strings.TrimSuffix(dir, "/SKILL.md")
+	if dir != "" {
+		if err := validatePath(dir); err != nil {
+			return "", fmt.Errorf("source path: %w", err)
+		}
+		for _, e := range a.entries {
+			if e.name == a.under(dir)+"SKILL.md" {
+				return dir, nil
+			}
+		}
+		return "", fmt.Errorf("the archive has no %s/SKILL.md", dir)
+	}
+	switch found := a.Skills(); {
+	case len(found) == 0:
+		return "", errors.New("the archive has no SKILL.md")
+	case len(found) > 1:
+		return "", ErrChoose
+	default:
+		return found[0].Path, nil
+	}
+}
+
+// Files reads the skill in the directory dir, as [Archive.Choose] says it.
+//
+// Only regular files are taken. A link or a device there is refused rather than
+// skipped, since the skill would arrive without something it named; outside the
+// skill it is nothing to it. Of a file's mode only whether it is executable is
+// kept.
+func (a *Archive) Files(dir string) ([]File, error) {
+	prefix := a.under(dir)
+	var out []File
+	total := int64(0)
+	folded := map[string]string{}
+	err := walk(a.data, func(e entry, r io.Reader) error {
+		rel, ok := strings.CutPrefix(e.name, prefix)
+		if !ok || e.dir {
+			return nil
+		}
+		if e.refused != "" {
+			return fmt.Errorf("%s %s", rel, e.refused)
+		}
+		if err := validatePath(rel); err != nil {
+			return err
+		}
+		// On Windows and macOS a download would have one of them only.
+		if other, ok := folded[strings.ToLower(rel)]; ok {
+			return fmt.Errorf("%s and %s differ in case only", other, rel)
+		}
+		folded[strings.ToLower(rel)] = rel
+		if len(out) == MaxFiles || total+e.size > MaxBytes {
+			return fmt.Errorf("a skill holds at most %d files and %d MiB", MaxFiles, MaxBytes>>20)
+		}
+		b, err := read(r, e, MaxBytes)
+		if err != nil {
+			return err
+		}
+		total += int64(len(b))
+		// A zip made on Windows does not say which files are executable.
+		out = append(out, File{Path: rel, Data: b, Executable: e.executable || e.modeless && bytes.HasPrefix(b, []byte("#!"))})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // wrapper is the single directory an archive's root holds and nothing beside
@@ -141,11 +324,8 @@ type entry struct {
 func wrapper(entries []entry) string {
 	top := ""
 	for _, e := range entries {
-		first, rest, nested := strings.Cut(e.name, "/")
-		if !nested || (rest == "" && !e.dir) {
-			return "" // a file at the root
-		}
-		if top != "" && top != first {
+		first, _, nested := strings.Cut(e.name, "/")
+		if !nested || top != "" && top != first {
 			return ""
 		}
 		top = first
@@ -156,123 +336,220 @@ func wrapper(entries []entry) string {
 	return top + "/"
 }
 
-// readArchive reads every entry, refusing what would escape the archive or
-// expand past the bounds.
-func readArchive(data []byte, mediaType string) ([]entry, error) {
-	if len(data) > MaxArchive {
-		return nil, fmt.Errorf("the archive exceeds %d MiB", MaxArchive>>20)
+// read reads an entry whole. It is as long as it said it was, or refused.
+func read(r io.Reader, e entry, limit int64) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", e.name, err)
 	}
-	kind := mediaType
-	switch {
-	case bytes.HasPrefix(data, []byte("PK\x03\x04")) || bytes.HasPrefix(data, []byte("PK\x05\x06")):
-		kind = MediaZip
-	case bytes.HasPrefix(data, []byte{0x1f, 0x8b}):
-		kind = MediaTarGz
+	if int64(len(b)) > limit || int64(len(b)) != e.size {
+		return nil, fmt.Errorf("%s is not as long as the archive says", e.name)
 	}
-	switch kind {
-	case MediaZip:
-		return readZip(data)
-	case MediaTarGz, "application/x-gzip", "application/x-tar+gzip":
-		return readTarGz(data)
-	}
-	return nil, fmt.Errorf("not a zip or a gzipped tar (%q)", mediaType)
+	return b, nil
 }
 
-func cleanName(name string) (string, error) {
-	name = strings.TrimPrefix(name, "./")
-	trimmed := strings.TrimSuffix(name, "/")
-	if trimmed == "" {
+// walk visits the entries of an archive in their order, and refuses what would
+// lead out of it or is over a limit. A directory's name ends with a slash.
+func walk(data []byte, visit func(entry, io.Reader) error) error {
+	switch {
+	case bytes.HasPrefix(data, []byte("PK\x03\x04")), bytes.HasPrefix(data, []byte("PK\x05\x06")):
+		return walkZip(data, visit)
+	case bytes.HasPrefix(data, []byte{0x1f, 0x8b}):
+		return walkTarGz(data, visit)
+	}
+	return errors.New("neither a zip nor a gzipped tar")
+}
+
+// expands refuses n bytes out of an archive of size.
+func expands(n, size int64) error {
+	if n > maxExpanded {
+		return fmt.Errorf("the archive expands past %d MiB", maxExpanded>>20)
+	}
+	if n > MaxBytes && n > maxRatio*size {
+		return fmt.Errorf("the archive expands to more than %d times its size", maxRatio)
+	}
+	return nil
+}
+
+// clutter is what desktops and version control leave in a directory. It is not
+// the skill's, and beside a folder it would hide that the folder is the root.
+func clutter(name string) bool {
+	for part := range strings.SplitSeq(name, "/") {
+		if part == "__MACOSX" || part == ".git" || part == ".DS_Store" || part == "Thumbs.db" || strings.HasPrefix(part, "._") {
+			return true
+		}
+	}
+	return false
+}
+
+// entryName is an entry's name without a leading "./", and empty for the root.
+func entryName(name string) (string, error) {
+	trimmed := strings.TrimSuffix(strings.TrimPrefix(name, "./"), "/")
+	if trimmed == "" || trimmed == "." {
+		if strings.HasPrefix(name, "/") {
+			return "", errors.New("the archive names the root of the disk")
+		}
 		return "", nil
 	}
-	if err := validatePath(trimmed); err != nil {
+	if !utf8.ValidString(trimmed) || strings.ContainsFunc(trimmed, unicode.IsControl) {
+		return "", fmt.Errorf("the archive has a name that is not text: %q", trimmed)
+	}
+	if err := validateEntry(trimmed); err != nil {
 		return "", fmt.Errorf("archive entry: %w", err)
 	}
-	return name, nil
+	return trimmed, nil
 }
 
-func readZip(data []byte) ([]entry, error) {
+// special is a mode that does more than say who may read, write and run.
+const special = fs.ModeSetuid | fs.ModeSetgid | fs.ModeSticky
+
+func entryOf(name string, size int64, mode fs.FileMode) entry {
+	e := entry{name: name, size: size, dir: mode.IsDir(), executable: mode.Perm()&0o111 != 0}
+	switch {
+	case e.dir:
+		e.name += "/"
+	case mode&fs.ModeSymlink != 0:
+		e.refused = "is a link, and a skill holds regular files only"
+	case !mode.IsRegular():
+		e.refused = "is not a regular file, and a skill holds regular files only"
+	case mode&special != 0:
+		e.refused = "is setuid, setgid or sticky, which no file of a skill may be"
+	}
+	return e
+}
+
+func walkZip(data []byte, visit func(entry, io.Reader) error) error {
 	r, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if len(r.File) > maxEntries {
-		return nil, fmt.Errorf("the archive holds more than %d entries", maxEntries)
+		return fmt.Errorf("the archive holds more than %d entries", maxEntries)
 	}
-	var out []entry
-	var total int64
+	// What is said here is held to when an entry is read.
+	total := int64(0)
 	for _, f := range r.File {
-		name, err := cleanName(f.Name)
-		if err != nil {
-			return nil, err
+		if f.UncompressedSize64 > maxExpanded {
+			return expands(maxExpanded+1, int64(len(data)))
 		}
-		if name == "" {
+		total += int64(f.UncompressedSize64)
+		if err := expands(total, int64(len(data))); err != nil {
+			return err
+		}
+	}
+	for _, f := range r.File {
+		name, err := entryName(f.Name)
+		if err != nil {
+			return err
+		}
+		if name == "" || clutter(name) {
 			continue
 		}
 		mode := f.Mode()
-		e := entry{name: name, dir: mode.IsDir() || strings.HasSuffix(name, "/"), regular: mode.IsRegular(), executable: mode.Perm()&0o111 != 0}
-		if e.regular && !e.dir {
-			rc, err := f.Open()
-			if err != nil {
-				return nil, err
-			}
-			e.data, err = io.ReadAll(io.LimitReader(rc, maxExpanded-total+1))
-			rc.Close()
-			if err != nil {
-				return nil, err
-			}
-			if total += int64(len(e.data)); total > maxExpanded {
-				return nil, fmt.Errorf("the archive expands past %d MiB", maxExpanded>>20)
-			}
+		if strings.HasSuffix(f.Name, "/") {
+			mode = fs.ModeDir
 		}
-		out = append(out, e)
+		e := entryOf(name, int64(f.UncompressedSize64), mode)
+		const unix, macOS = 3, 19
+		if from := f.CreatorVersion >> 8; from != unix && from != macOS {
+			e.executable, e.modeless = false, true
+		}
+		if f.Flags&1 != 0 {
+			e.refused = "is encrypted"
+		}
+		// Opened when it is read: one in a compression that is not known here
+		// matters only to a skill that has it.
+		if err := visit(e, &lazy{f: f}); err != nil {
+			return err
+		}
 	}
-	return out, nil
+	return nil
 }
 
-func readTarGz(data []byte) ([]entry, error) {
+type lazy struct {
+	f *zip.File
+	r io.Reader
+}
+
+func (l *lazy) Read(p []byte) (int, error) {
+	if l.r == nil {
+		r, err := l.f.Open()
+		if err != nil {
+			return 0, err
+		}
+		l.r = r
+	}
+	return l.r.Read(p)
+}
+
+func walkTarGz(data []byte, visit func(entry, io.Reader) error) error {
 	gz, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer gz.Close()
-	r := tar.NewReader(gz)
-	var out []entry
-	var total int64
-	for {
+	r := tar.NewReader(&bounded{r: gz, size: int64(len(data))})
+	for n := 0; ; {
 		h, err := r.Next()
 		if errors.Is(err, io.EOF) {
-			return out, nil
+			return nil
 		}
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if len(out) >= maxEntries {
-			return nil, fmt.Errorf("the archive holds more than %d entries", maxEntries)
+		if h.Typeflag == tar.TypeXGlobalHeader {
+			continue // about the entries, and not one
 		}
-		switch h.Typeflag {
-		case tar.TypeXGlobalHeader, tar.TypeXHeader:
-			continue // what the next entry is, not an entry
+		if n++; n > maxEntries {
+			return fmt.Errorf("the archive holds more than %d entries", maxEntries)
 		}
-		name, err := cleanName(h.Name)
+		name, err := entryName(h.Name)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if name == "" {
+		if name == "" || clutter(name) {
 			continue
 		}
-		e := entry{name: name, dir: h.Typeflag == tar.TypeDir, regular: h.Typeflag == tar.TypeReg, executable: h.Mode&0o111 != 0}
-		if e.dir && !strings.HasSuffix(e.name, "/") {
-			e.name += "/"
+		e := entryOf(name, h.Size, h.FileInfo().Mode())
+		switch h.Typeflag {
+		case tar.TypeReg, tar.TypeDir, tar.TypeSymlink:
+		case tar.TypeLink:
+			e.refused = "is a link, and a skill holds regular files only"
+		default:
+			e.refused = "is not a regular file, and a skill holds regular files only"
 		}
-		if e.regular {
-			e.data, err = io.ReadAll(io.LimitReader(r, maxExpanded-total+1))
-			if err != nil {
-				return nil, err
-			}
-			if total += int64(len(e.data)); total > maxExpanded {
-				return nil, fmt.Errorf("the archive expands past %d MiB", maxExpanded>>20)
-			}
+		if err := visit(e, r); err != nil {
+			return err
 		}
-		out = append(out, e)
 	}
+}
+
+// bounded counts everything that comes out of an archive, also what is skipped.
+type bounded struct {
+	r       io.Reader
+	n, size int64
+}
+
+func (b *bounded) Read(p []byte) (int, error) {
+	n, err := b.r.Read(p)
+	b.n += int64(n)
+	if over := expands(b.n, b.size); over != nil {
+		return n, over
+	}
+	return n, err
+}
+
+// DeclaredName is the name a skill's SKILL.md gives it, for one that is added
+// without: the name has to match that anyway.
+func DeclaredName(files []File) (string, error) {
+	for _, f := range files {
+		if f.Path == "SKILL.md" {
+			v, err := readMatter(f.Data)
+			if err == nil && v.Name == "" {
+				err = errors.New("SKILL.md declares no name")
+			}
+			return v.Name, err
+		}
+	}
+	return "", errors.New("the skill has no SKILL.md")
 }

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -13,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/filemap"
 )
@@ -47,8 +47,17 @@ func Library(root string) string { return filepath.Join(root, "skills") }
 func LegacyLibrary(root string) string { return filepath.Join(filemap.ShareDir(root), "skills") }
 
 func validatePath(p string) error {
+	if len(p) > maxPath {
+		return fmt.Errorf("skill file path must be 1-%d characters", maxPath)
+	}
+	return validateEntry(p)
+}
+
+// validateEntry is validatePath for a name in an archive, where a skill's own
+// may be below others.
+func validateEntry(p string) error {
 	switch {
-	case p == "" || len(p) > maxPath:
+	case p == "" || len(p) > 4*maxPath:
 		return fmt.Errorf("skill file path must be 1-%d characters", maxPath)
 	case strings.ContainsAny(p, "\\\x00"):
 		return fmt.Errorf("skill file path %q must use / and no NUL", p)
@@ -211,6 +220,28 @@ func readDir(dir string) ([]File, error) {
 // skill's record and whether it was new. The contents are the installation's own
 // until [SetHub] says otherwise.
 func Put(root, name string, files []File) (Skill, bool, error) {
+	return PutFrom(root, name, files, Source{}, Expect{})
+}
+
+var (
+	// ErrExists is a new skill whose name is taken.
+	ErrExists = errors.New("already in the library")
+	// ErrChanged is a skill that is not as it was when it was read.
+	ErrChanged = errors.New("changed since it was read")
+)
+
+// Expect is what has to be so for a skill to be stored. It is looked at when it
+// is, since reading an archive takes a while.
+type Expect struct {
+	// New is that there is none of that name, or [ErrExists].
+	New bool
+	// Updated is when the one there was changed last, or [ErrChanged]. Zero is
+	// any time.
+	Updated int64
+}
+
+// PutFrom is [Put] for a skill out of an archive.
+func PutFrom(root, name string, files []File, source Source, expect Expect) (Skill, bool, error) {
 	s, err := Check(name, files)
 	if err != nil {
 		return Skill{}, false, err
@@ -219,6 +250,12 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 	created := false
 	err = edit(root, func(c *Config) error {
 		prev, existed := c.Skills[name]
+		if existed && expect.New {
+			return fmt.Errorf("%s is %w", name, ErrExists)
+		}
+		if expect.Updated != 0 && prev.Updated != expect.Updated {
+			return fmt.Errorf("%s was %w", name, ErrChanged)
+		}
 		if !existed && len(c.Skills) >= MaxSkills {
 			return fmt.Errorf("installation already holds %d skills", MaxSkills)
 		}
@@ -231,7 +268,7 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 			out = Skill{ID: newID(skillDomain), Created: t}
 			created = true
 		}
-		out.Description, out.Digest, out.Updated, out.Hub = s.Description, Digest(files), t, false
+		out.Description, out.Digest, out.Source, out.Updated, out.Hub = s.Description, Digest(files), source, t, false
 		c.Skills[name] = out
 		return nil
 	})
@@ -312,28 +349,4 @@ func MigrateLegacy(root string) ([]string, error) {
 	}
 	sort.Strings(failed)
 	return failed, nil
-}
-
-// DeclaredName is the name a skill's SKILL.md gives itself, for a skill added
-// without one: the name has to match it anyway.
-func DeclaredName(files []File) (string, error) {
-	for _, f := range files {
-		if f.Path != "SKILL.md" {
-			continue
-		}
-		text := strings.ReplaceAll(string(f.Data), "\r\n", "\n")
-		end := strings.Index(strings.TrimPrefix(text, "---\n"), "\n---")
-		if !strings.HasPrefix(text, "---\n") || end < 0 {
-			return "", fmt.Errorf("SKILL.md must begin with YAML frontmatter")
-		}
-		var v frontmatter
-		if err := yaml.Unmarshal([]byte(text[4:4+end]), &v); err != nil {
-			return "", err
-		}
-		if v.Name == "" {
-			return "", fmt.Errorf("SKILL.md declares no name")
-		}
-		return v.Name, nil
-	}
-	return "", fmt.Errorf("the skill has no SKILL.md")
 }
