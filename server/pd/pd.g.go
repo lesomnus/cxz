@@ -14600,6 +14600,14 @@ func (s guardedSession) Import(out grpc.ClientStreamingServer[resource.Archive, 
 	return s.SessionServiceServer.Import(out)
 }
 
+func (s guardedSession) Move(ctx context.Context, req *resource.SessionMoveRequest) (*resource.Session, error) {
+	if err := gate.Direct(ctx, resource.SessionService_Move_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.SessionServiceServer.Move(ctx, req)
+}
+
 func (s guardedSession) Permission(ctx context.Context, req *resource.SessionPermissionRequest) (*resource.SessionReceipt, error) {
 	if err := gate.Direct(ctx, resource.SessionService_Permission_FullMethodName); err != nil {
 		return nil, err
@@ -18591,6 +18599,11 @@ func (s interceptSession) Storage(ctx context.Context, req *resource.SessionRef)
 func (s interceptSession) Export(req *resource.SessionRef, out grpc.ServerStreamingServer[resource.Archive]) error {
 	return grpcx.RunStream(s.stream, s.SessionServiceServer,
 		resource.SessionService_Export_FullMethodName, req, out, s.SessionServiceServer.Export)
+}
+
+func (s interceptSession) Move(ctx context.Context, req *resource.SessionMoveRequest) (*resource.Session, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SessionServiceServer,
+		resource.SessionService_Move_FullMethodName, req, s.SessionServiceServer.Move)
 }
 
 func (s interceptSession) Permission(ctx context.Context, req *resource.SessionPermissionRequest) (*resource.SessionReceipt, error) {

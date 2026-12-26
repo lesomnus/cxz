@@ -75,7 +75,7 @@ func reorganizeCommands(root *xli.Command) {
 			keep = append(keep, c)
 		}
 	}
-	session.Commands = append(session.Commands, sessionListCommand(withConnection), sessionRenameCommand(), sessionLogsCommand(), sessionEraseCommand(), sessionExportCommand(), sessionImportCommand())
+	session.Commands = append(session.Commands, sessionListCommand(withConnection), sessionRenameCommand(), sessionLogsCommand(), sessionEraseCommand(), sessionExportCommand(), sessionImportCommand(), sessionMoveCommand())
 	manager.Commands = append(manager.Commands, recordsCommand())
 	root.Commands = append(keep, project, session, manager)
 	// Parent pointers are attached by xli later; traverse with explicit scope.

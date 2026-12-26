@@ -25,6 +25,7 @@ import (
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/sessionarchive"
 	"github.com/lesomnus/cxz/resource"
 
 	pdweb "github.com/lesomnus/payday/web"
@@ -330,6 +331,10 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 		bodyLimit := int64(8 << 20)
 		if strings.HasPrefix(r.URL.Path, "/attachments/") {
 			bodyLimit = 1 << 30 // Same bound as Session.Upload; RPC JSON stays bounded.
+		}
+		if r.URL.Path == resource.SessionService_Import_FullMethodName {
+			// One request of many messages, each of which the Manager bounds.
+			bodyLimit = sessionarchive.MaxSize
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		// Exact host and origin binding also protects authenticated Connect GETs.

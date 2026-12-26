@@ -50,6 +50,15 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 	if err != nil {
 		return err
 	}
+	// The agent owns these files and may put a link where one of them was, so
+	// they are opened in a way that cannot lead out of its history, to a login.
+	var history *os.Root
+	if len(files) > 0 {
+		if history, err = os.OpenRoot(historyDir(root, session)); err != nil {
+			return err
+		}
+		defer history.Close()
+	}
 	digest := sha256.New()
 	emit := func(frame *resource.Archive) error {
 		if err := ctx.Err(); err != nil {
@@ -102,7 +111,7 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 		return err
 	}
 	for _, file := range files {
-		if err = writeFile(ctx, file, emit); err != nil {
+		if err = writeFile(history, file, emit); err != nil {
 			return err
 		}
 	}
@@ -112,8 +121,16 @@ func Write(ctx context.Context, root string, session core.Session, snapshot core
 }
 
 type sourceFile struct {
-	path, relative string
-	size           uint64
+	relative string
+	size     uint64
+}
+
+func historyDir(root string, session core.Session) string {
+	folder := "projects"
+	if session.Kind == "codex" {
+		folder = "sessions"
+	}
+	return filepath.Join(accounts.Config(accounts.SessionRoot(root, session.CreateID), session.Account), folder)
 }
 
 // historyFiles is the same scope a local fork copies: the transcript named
@@ -124,11 +141,7 @@ func historyFiles(ctx context.Context, root string, session core.Session, vendor
 	if vendor == "" {
 		return nil, 0, nil
 	}
-	folder := "projects"
-	if session.Kind == "codex" {
-		folder = "sessions"
-	}
-	dir := filepath.Join(accounts.Config(accounts.SessionRoot(root, session.CreateID), session.Account), folder)
+	dir := historyDir(root, session)
 	var files []sourceFile
 	var total uint64
 	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
@@ -155,7 +168,7 @@ func historyFiles(ctx context.Context, root string, session core.Session, vendor
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("provider history contains a special file")
 		}
-		files = append(files, sourceFile{path: path, relative: filepath.ToSlash(relative), size: uint64(info.Size())})
+		files = append(files, sourceFile{relative: filepath.ToSlash(relative), size: uint64(info.Size())})
 		total += uint64(info.Size())
 		return nil
 	})
@@ -178,8 +191,8 @@ func Wanted(relative, vendor string) bool {
 	return name == vendor+".jsonl" || strings.HasSuffix(name, "-"+vendor+".jsonl")
 }
 
-func writeFile(ctx context.Context, file sourceFile, emit func(*resource.Archive) error) error {
-	in, err := os.Open(file.path)
+func writeFile(history *os.Root, file sourceFile, emit func(*resource.Archive) error) error {
+	in, err := history.Open(filepath.FromSlash(file.relative))
 	if err != nil {
 		return err
 	}
@@ -216,7 +229,6 @@ func writeFile(ctx context.Context, file sourceFile, emit func(*resource.Archive
 			return err
 		}
 	}
-	_ = ctx
 	return nil
 }
 

@@ -404,6 +404,13 @@ func TestCallsOfTheCommandLineThroughAHub(t *testing.T) {
 		resource.ProjectService_Start_FullMethodName: true,
 		resource.SessionService_Add_FullMethodName:   true,
 		resource.SessionService_Start_FullMethodName: true,
+		// session move. A token reads conversations with Events and removes them
+		// with Erase, so these reveal and take nothing it did not already.
+		resource.SessionService_Events_FullMethodName: true,
+		resource.SessionService_Erase_FullMethodName:  true,
+		resource.SessionService_Export_FullMethodName: true,
+		resource.SessionService_Import_FullMethodName: true,
+		resource.SessionService_Move_FullMethodName:   true,
 		// The logins of session new and ai login.
 		resource.ProjectService_SessionLogin_FullMethodName:   false,
 		resource.ProjectService_AuxiliaryLogin_FullMethodName: false,

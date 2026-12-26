@@ -736,6 +736,16 @@ func StatusNotNil() predicate.Session {
 	return predicate.Session(sql.FieldNotNull(FieldStatus))
 }
 
+// MoveIsNil applies the IsNil predicate on the "move" field.
+func MoveIsNil() predicate.Session {
+	return predicate.Session(sql.FieldIsNull(FieldMove))
+}
+
+// MoveNotNil applies the NotNil predicate on the "move" field.
+func MoveNotNil() predicate.Session {
+	return predicate.Session(sql.FieldNotNull(FieldMove))
+}
+
 // ProjectIdEQ applies the EQ predicate on the "project_id" field.
 func ProjectIdEQ(v uuid.UUID) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldProjectId, v))

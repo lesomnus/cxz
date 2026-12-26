@@ -40,6 +40,9 @@ service SessionService {
   // and saving one to a file are one format rather than two.
   rpc Export(SessionRef) returns (stream Archive);
   rpc Import(stream Archive) returns (Session);
+  // The two steps that make a copy a move, each on its own end. What travels
+  // between them is an Export and an Import whose target is arriving.
+  rpc Move(SessionMoveRequest) returns (Session);
   rpc Permission(SessionPermissionRequest) returns (SessionReceipt);
   rpc Send(SessionSendRequest) returns (SessionReceipt);
   rpc Attach(SessionAttachRequest) returns (SessionAttachment);
@@ -283,6 +286,14 @@ message ArchiveTarget {
   string client_id = 3;
   string name = 4;
   string alias = 5;
+  // Set when the session is moved rather than copied: what is made of the
+  // archive cannot be started before Move says it has arrived.
+  ArchiveArrival arriving = 6;
+}
+
+message ArchiveArrival {
+  // What the caller calls the session where it comes from.
+  string from = 1;
 }
 
 // Declared so an import can refuse before the bytes move; the events that
@@ -333,6 +344,27 @@ message ArchiveTrailer {
   uint64 files = 2;
   bytes digest = 3;
 }
+
+// Repeating a step that was done answers the session as it is.
+message SessionMoveRequest {
+  SessionRef ref = 1;
+  // The digest of the archive that was moved, as its trailer had it. A source
+  // that is something else by now is not marked, and a copy of something else is
+  // not released.
+  bytes digest = 2;
+  oneof step {
+    // On the source, once the destination answered its import: this session is
+    // kept as a record and cannot be started any more. It has to be stopped.
+    SessionMovedTo moved = 3;
+    // On the destination, once the source is marked: the session may be started.
+    SessionArrived arrived = 4;
+  }
+}
+message SessionMovedTo {
+  string session = 1;
+  string label = 2;
+}
+message SessionArrived {}
 
 message SessionStorageReply {
   int64 journal_bytes = 1;

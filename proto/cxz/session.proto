@@ -30,6 +30,9 @@ message Session {
   reserved listed;
   Account account = 18 [(orm.edge) = {immutable: true}];
   AuthBinding auth_binding = 19 [(orm.edge) = {immutable: true}];
+  // What moving the session between installations made of this copy. Absent for
+  // one that was never moved. Only Import and Move write it.
+  SessionMove move = 20 [(orm.field) = {nullable: true}];
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
     indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]
@@ -40,6 +43,25 @@ message Session {
     list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}, {name: "project"}, {name: "account"}], size: 50, max: 200}
     watch: {}
   };
+}
+
+// One session is in two places while it moves, and this is what keeps only one
+// of them usable. The copy that arrives cannot be started until the one it came
+// from says it has moved, and that one cannot be started from then on.
+message SessionMove {
+  // arriving: here whole, and waiting for its source to be marked.
+  // arrived: this is the session now.
+  // moved: kept as a record; the session goes on elsewhere.
+  string state = 1;
+  // The other copy's runtime id, and the installation that has it when known.
+  string session = 2;
+  string installation = 3;
+  // What whoever moved it calls the other copy, such as home::lamp. A name of
+  // theirs to show to people, which leads nowhere by itself.
+  string label = 4;
+  // SHA-256 of the archive both copies are.
+  bytes digest = 5;
+  google.protobuf.Timestamp date = 6;
 }
 
 message SessionStatus {

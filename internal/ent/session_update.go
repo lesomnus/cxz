@@ -124,6 +124,18 @@ func (_u *SessionUpdate) ClearStatus() *SessionUpdate {
 	return _u
 }
 
+// SetMove sets the "move" field.
+func (_u *SessionUpdate) SetMove(v *resource.SessionMove) *SessionUpdate {
+	_u.mutation.SetMove(v)
+	return _u
+}
+
+// ClearMove clears the value of the "move" field.
+func (_u *SessionUpdate) ClearMove() *SessionUpdate {
+	_u.mutation.ClearMove()
+	return _u
+}
+
 // Mutation returns the SessionMutation object of the builder.
 func (_u *SessionUpdate) Mutation() *SessionMutation {
 	return _u.mutation
@@ -243,6 +255,22 @@ func (_u *SessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(entsession.FieldStatus, field.TypeJson)
 	}
+	if value, ok := _u.mutation.Move(); ok {
+		vv, err := entsession.ValueScanner.Move.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entsession.FieldMove, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldMove); ok {
+		_spec.SetField(entsession.FieldMove, field.TypeJson, e)
+	}
+	if _u.mutation.MoveCleared() {
+		_spec.ClearField(entsession.FieldMove, field.TypeJson)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -356,6 +384,18 @@ func (_u *SessionUpdateOne) SetStatus(v *resource.SessionStatus) *SessionUpdateO
 // ClearStatus clears the value of the "status" field.
 func (_u *SessionUpdateOne) ClearStatus() *SessionUpdateOne {
 	_u.mutation.ClearStatus()
+	return _u
+}
+
+// SetMove sets the "move" field.
+func (_u *SessionUpdateOne) SetMove(v *resource.SessionMove) *SessionUpdateOne {
+	_u.mutation.SetMove(v)
+	return _u
+}
+
+// ClearMove clears the value of the "move" field.
+func (_u *SessionUpdateOne) ClearMove() *SessionUpdateOne {
+	_u.mutation.ClearMove()
 	return _u
 }
 
@@ -507,6 +547,22 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(entsession.FieldStatus, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Move(); ok {
+		vv, err := entsession.ValueScanner.Move.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entsession.FieldMove, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldMove); ok {
+		_spec.SetField(entsession.FieldMove, field.TypeJson, e)
+	}
+	if _u.mutation.MoveCleared() {
+		_spec.ClearField(entsession.FieldMove, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Session{config: _u.config}
