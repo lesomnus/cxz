@@ -108,6 +108,9 @@ func TestBrowserFixture(t *testing.T) {
 	if c.plaintext() {
 		s.Start()
 	} else {
+		// As the gateway serves TLS. Over HTTP/1.1 a page's streams take five of the
+		// six connections a browser makes, and one sound being loaded the last.
+		s.EnableHTTP2 = true
 		s.StartTLS()
 	}
 	defer s.Close()
