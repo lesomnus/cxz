@@ -304,6 +304,21 @@ func TestAnArchiveIsRefusedByWhatItExpandsTo(t *testing.T) {
 	}
 }
 
+func TestAnArchiveOfManySkillsIsHeldInBounds(t *testing.T) {
+	// Less regular than what is refused for its ratio.
+	var body strings.Builder
+	for i := 0; body.Len() < maxSkillFile-64; i++ {
+		fmt.Fprintf(&body, "%x\n", i*7919)
+	}
+	var entries []packed
+	for i := range maxMatter/maxSkillFile + 2 {
+		entries = append(entries, packed{name: fmt.Sprintf("s%d/SKILL.md", i), body: body.String()})
+	}
+	if _, err := OpenArchive(tarGz(t, entries...)); err == nil || !strings.Contains(err.Error(), "of SKILL.md files") {
+		t.Fatal(err)
+	}
+}
+
 // A zip of Windows does not say what is executable, so that is told as in a
 // browser that is given files.
 func TestScriptsInAnArchiveWithoutModes(t *testing.T) {

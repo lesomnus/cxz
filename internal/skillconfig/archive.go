@@ -45,6 +45,8 @@ const (
 	maxEntries = 8192
 	// maxFound is how many skills are told of one archive.
 	maxFound = 256
+	// maxMatter bounds the SKILL.md files of an archive that are held at once.
+	maxMatter = 16 << 20
 )
 
 // zipEpoch is the time every entry of a packed skill carries, the earliest a
@@ -146,7 +148,7 @@ func OpenArchive(data []byte) (*Archive, error) {
 		return nil, fmt.Errorf("the archive exceeds %d MiB", MaxArchive>>20)
 	}
 	a := &Archive{Digest: ArchiveDigest(data), Size: int64(len(data)), data: data, matter: map[string][]byte{}}
-	seen := map[string]bool{}
+	seen, held := map[string]bool{}, int64(0)
 	err := walk(data, func(e entry, r io.Reader) error {
 		if seen[strings.TrimSuffix(e.name, "/")] && !e.dir {
 			return fmt.Errorf("the archive has %q twice", e.name)
@@ -155,6 +157,9 @@ func OpenArchive(data []byte) (*Archive, error) {
 		a.entries = append(a.entries, e)
 		if path.Base(e.name) != "SKILL.md" || e.dir || e.refused != "" || e.size > maxSkillFile {
 			return nil
+		}
+		if held += e.size; held > maxMatter {
+			return fmt.Errorf("the archive has more than %d MiB of SKILL.md files", maxMatter>>20)
 		}
 		b, err := read(r, e, maxSkillFile)
 		a.matter[e.name] = b
