@@ -36,6 +36,8 @@ const (
 	FieldDateCreated = "date_created"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldMove holds the string denoting the move field in the database.
+	FieldMove = "move"
 	// FieldProjectId holds the string denoting the project_id field in the database.
 	FieldProjectId = "project_id"
 	// FieldAccountId holds the string denoting the account_id field in the database.
@@ -87,6 +89,7 @@ var Columns = []string{
 	FieldDateErased,
 	FieldDateCreated,
 	FieldStatus,
+	FieldMove,
 	FieldProjectId,
 	FieldAccountId,
 	FieldAuthBindingId,
@@ -106,6 +109,7 @@ var (
 	// ValueScanner of all Session fields.
 	ValueScanner struct {
 		Status field.TypeValueScanner[*resource.SessionStatus]
+		Move   field.TypeValueScanner[*resource.SessionMove]
 	}
 )
 

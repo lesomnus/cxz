@@ -154,6 +154,7 @@ cxz session stop ID
 cxz session events ID [AFTER_SEQ]
 cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] FILE
+cxz session move ID CONNECTION[::PROJECT]
 ```
 
 Event streams reconnect by cursor. Mutations are never blindly retried; session
@@ -168,16 +169,65 @@ cannot reach your other projects or accounts.
 ## Moving a session to another installation
 
 ```sh
+cxz session stop office::lamp
+cxz session move office::lamp home::web
+cxz session resume home::NEW-ALIAS          # asks for its own login
+```
+
+`office` and `home` are [connections](remote.md) of the cxz you run, direct or
+through a [hub](cli.md#a-hub). The project has to exist at the destination and be
+running; it is not made or moved for you. Without `::PROJECT` the connection's
+only project is used. The conversation goes from one installation to the other
+through your client, which stores none of it, and neither does a hub.
+
+The session has to be stopped first: a running one is refused, and there is no
+live migration. One that never started has no conversation to move.
+
+1. The destination takes the whole conversation, checks its digest, and holds the
+   new session: it is listed as `arriving` and cannot be started.
+2. The source makes sure it is still what was copied and is marked `moved`. It can
+   be read, exported, forked and erased there, and no longer started or written to.
+3. The destination lets the new session be started.
+
+**So at most one of the two can be started, whatever goes wrong.** Until step 2
+that is the one at the source; from step 3 it is the one at the destination. In
+between it is neither, until the same command is run again.
+
+| If it stops | The source | The destination | Run the same command again |
+|---|---|---|---|
+| While copying, or the copy is damaged | Usable | Nothing | Copies it again |
+| After copying | Usable | Held | Sends it again, is answered with the copy that is there, and goes on |
+| After copying, and the source was used since | Usable | Held | Copies it as it is now, and erases the old copy |
+| After the source was marked | A record | Held, and whole | Releases it; nothing is copied again |
+| While erasing with `--erase-source` | A record | Usable | Erases it |
+
+If the source is gone for good while the destination still holds the session,
+`cxz session move --finish home::ALIAS` lets it be started. That does not ask the
+source, so be sure the session is not used there any more.
+
+The record at the source is kept, with its login and everything it had.
+`--erase-source` erases it once the move is finished, as `session erase` does; it
+can be given to the same command later.
+
+Which account it continues under is not guessed. An account with the same identity
+at both ends, which one kept at a hub has on all its nodes, is used by itself.
+Otherwise name one of the destination's with `--account`: two accounts with one
+alias may be different people's. A move never makes an account there.
+
+### With a file
+
+```sh
 cxz --endpoint office session export -o lamp.cxz-session lamp
 cxz --endpoint home session import --project web lamp.cxz-session
 cxz --endpoint home                                  # open it, log in, check it
 cxz --endpoint office session erase --yes lamp       # then remove the original
 ```
 
-Moving is a copy followed by a deliberate erase. Nothing is deleted for you, so a
-failed import costs nothing: the source is only read, and a damaged file, a lost
-connection or an interrupted command leaves no session at the destination. The
-destination checks the file's digest itself before it makes anything of it.
+This is a copy, for when no client reaches both installations. Neither session
+knows of the other, and both can be started. The source is only read, and a damaged
+file, a lost connection or an interrupted command leaves no session at the
+destination. The destination checks the file's digest itself before it makes
+anything of it.
 
 If the connection is lost after the whole file was sent, the session may have been
 made. Run the same command again: the same file with the same project, account,
@@ -186,16 +236,33 @@ made, as that session is now. To make another session from one file, ask for a
 different `--name` or `--alias`. Once the session is erased, the same command
 makes it anew.
 
-The source has to be settled, as for a fork: no turn running, no pending approval
+For an export the source has to be settled, as for a fork: no turn running, no pending approval
 or question, no queued message. Stopped sessions are fine and their project does
 not have to be running. The destination project does.
+
+### What moves and what does not
+
+The same goes for `move` and for a file:
 
 | Carried | Not carried |
 |---|---|
 | The recorded conversation, with its sequence numbers, times and response references | The provider login |
 | The provider's transcript for this conversation, its subagents and the agent's memory files | Other conversations in the same profile |
-| Title, model, effort and permission mode | The alias; choose one with `--alias` or get a new one |
+| Title, model, effort and permission mode | The alias; `import` takes one with `--alias`, and otherwise there is a new one |
 | Which account it ran on: alias, name, agent, login type and which provider account it is pinned to | Attachments, workspace files, shared memory, tasks, and skill, MCP and auxiliary AI settings |
+| | The container, the project, and trust in its devcontainer configuration |
+| | The rest of the provider's configuration folder, such as its settings and its login |
+
+What is taken from the provider's folder is a list of what is wanted, not of what is
+left out: the transcript named after this conversation, the folder named after it,
+and the `memory` folder. Paths in the conversation stay what they were, so files the
+agent remembers may be elsewhere or missing at the destination.
+
+An archive is held to limits: 4,194,304 events in 512 MiB, and 20,000 provider files
+in 2 GiB. `move` also refuses a single record over 8 MiB, which `export` can still
+write to a file. The destination's own
+[limit for records](history.md#what-is-kept-and-for-how-long) applies once the session runs there. An archive of
+a newer version is refused.
 
 **The login never leaves.** The session continues under the destination's
 account, which has to be logged in there: per session for Claude
@@ -212,9 +279,10 @@ the source's session, run and project, and its installation. That is the
 `fork_boundary` event after the copied history, which `cxz session events` shows.
 
 **Kubernetes projects are not supported yet**: their sessions can be neither
-exported nor imported. The browser cannot move a session either. Both
-installations need a Manager with this feature, and the destination project a
-runtime with it.
+exported, imported nor moved. The browser cannot move a session either: it cannot
+send a conversation as a stream over HTTP/1.1. Both installations need a Manager
+with this feature, which `move` asks before it sends anything, and the destination
+project a runtime with it.
 
 ## Deleting a session
 

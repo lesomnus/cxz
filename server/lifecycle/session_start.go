@@ -84,6 +84,19 @@ func (s SessionServer) Start(ctx context.Context, r *resource.SessionControl) (*
 	}
 }
 
+// startGuard keeps a session from being started until it is released. Whoever
+// looks at a session to change what a start would use holds it.
+func (s SessionServer) startGuard(ctx context.Context, v *resource.Session) (release func(), err error) {
+	guard, _ := s.shared.sessionStarts.LoadOrStore(string(v.GetId()), make(chan struct{}, 1))
+	lock := guard.(chan struct{})
+	select {
+	case lock <- struct{}{}:
+		return func() { <-lock }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
 func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_ *resource.Session, result error) {
 	s.shared.transition.RLock()
 	defer s.shared.transition.RUnlock()
@@ -102,16 +115,16 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 	if err != nil {
 		return nil, err
 	}
-	guard, _ := s.shared.sessionStarts.LoadOrStore(string(v.GetId()), make(chan struct{}, 1))
-	lock := guard.(chan struct{})
-	select {
-	case lock <- struct{}{}:
-		defer func() { <-lock }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	release, err := s.startGuard(ctx, v)
+	if err != nil {
+		return nil, err
 	}
+	defer release()
 	v, err = get(resource.SessionRef_builder{Id: v.GetId()}.Build())
 	if err != nil {
+		return nil, err
+	}
+	if err = startable(v); err != nil {
 		return nil, err
 	}
 	if v.GetStatus().GetRunId() != r.GetRunId() {

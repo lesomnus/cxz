@@ -26,7 +26,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var sessionStates = []string{"created", "starting", "idle", "working", "waiting_input", "interrupted", "stopped", "failed"}
+var sessionStates = []string{"created", "starting", "idle", "working", "waiting_input", "interrupted", "stopped", "failed", "arriving", "moved"}
 
 type sessionStateParser struct{ flg.StringParser }
 
@@ -271,6 +271,15 @@ func listProjects(ctx context.Context, client api.SessionsClient) ([]*api.Projec
 
 func (r sessionRow) activity() int64 { return cmp.Or(r.UpdatedAt, r.CreatedAt) }
 
+// state is where a session that is not usable here is in being moved, and
+// otherwise what it does.
+func (r sessionRow) state() string {
+	if r.Move == "moved" || r.Move == "arriving" {
+		return r.Move
+	}
+	return r.State
+}
+
 func (r sessionRow) project() string { return cmp.Or(r.ProjectName, r.ProjectAlias, r.Workspace) }
 
 func writeSessions(c *xli.Command, rows []sessionRow) error {
@@ -280,7 +289,7 @@ func writeSessions(c *xli.Command, rows []sessionRow) error {
 		states = append(slices.Clone(states), old...)
 	}
 	if len(states) > 0 {
-		rows = slices.DeleteFunc(rows, func(r sessionRow) bool { return !slices.Contains(states, r.State) })
+		rows = slices.DeleteFunc(rows, func(r sessionRow) bool { return !slices.Contains(states, r.state()) })
 	}
 	slices.SortStableFunc(rows, func(a, b sessionRow) int {
 		return cmp.Or(cmp.Compare(b.activity(), a.activity()), cmp.Compare(b.CreatedAt, a.CreatedAt), cmp.Compare(a.Ref, b.Ref))
@@ -296,7 +305,7 @@ func writeSessions(c *xli.Command, rows []sessionRow) error {
 			if ms := r.activity(); ms > 0 {
 				at = time.UnixMilli(ms).UTC().Format(time.RFC3339)
 			}
-			cells := []string{r.Ref, r.Alias, r.project(), r.Title, r.State, r.Attention, r.Agent, r.Account, at, r.Connection, r.Workspace}
+			cells := []string{r.Ref, r.Alias, r.project(), r.Title, r.state(), r.Attention, r.Agent, r.Account, at, r.Connection, r.Workspace}
 			for i, cell := range cells {
 				cells[i] = tsvCell(cell)
 			}
@@ -313,7 +322,7 @@ func writeSessions(c *xli.Command, rows []sessionRow) error {
 	now := time.Now()
 	var cells [][]string
 	for _, r := range rows {
-		row := []string{r.Alias, r.Ref, r.project(), r.Title, r.Agent, r.Account, r.State, r.Attention, age(r.activity(), now)}
+		row := []string{r.Alias, r.Ref, r.project(), r.Title, r.Agent, r.Account, r.state(), r.Attention, age(r.activity(), now)}
 		for i, cell := range row {
 			row[i] = tableCell(cell)
 		}

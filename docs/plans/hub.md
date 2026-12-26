@@ -648,7 +648,7 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
 | --- | --- |
 | One request, one answer | yes |
 | An answer that is a stream: `Watch`, `Events`, `Rows`, `Search`, `AuxEvents`, `Export`, `Paths`, `Download`, notifications | yes |
-| A request that is a stream: `Session.Import` | no |
+| A request that is a stream: `Session.Import` | yes, up to 2.75 GiB; every other request ends at 8 MiB |
 | Streams both ways: terminals, logins, the editor's tunnel | no, and refused to a token as well |
 
 ### Decisions
@@ -660,6 +660,10 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
   everything but the bidirectional calls, and those are refused anyway.
 - **No terminal from a remote CLI.** A token is a file on a laptop, and may be on
   a CI machine. The browser's terminal is unchanged.
+- **`Export`, `Import` and `Move` are accepted with a token.** They match the
+  pattern above, and give a token nothing new: `Events` reads the same
+  conversations and `Erase` removes them. The logins a moved session needs stay
+  refused.
 - **A hub is not a confidential link.** It is TLS to somebody who reads what they
   forward, so `/@redact` is refused over it, as over plaintext TCP.
 - **A command that means this machine refuses a hub's node** instead of quietly
@@ -669,8 +673,9 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
 
 - A token is good for everything its owner may do on every node of theirs, except
   what is listed above. There is no read-only one and none for a single node.
-- `Session.Import` is not possible: the client cannot send a stream, and a gateway
-  takes at most 8 MiB in one request.
+- Importing needs this version at the hub and at the node's gateway. An older one
+  ends a request at 8 MiB, so a longer conversation is refused and nothing is made
+  of it.
 - Uploading a file from the client's machine to a session is refused, because
   `/attachments/` is not on the list.
 - The hub shows when a token was last used and not from where.

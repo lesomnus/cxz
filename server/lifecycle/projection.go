@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"strings"
 	"time"
 )
 
@@ -259,7 +260,11 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string,
 				return nil, err
 			}
 		}
-		return srv.Add(ctx, resource.SessionAddRequest_builder{Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: timestamppb.New(time.UnixMilli(v.CreatedAt)), Status: state}.Build())
+		var move *resource.SessionMove
+		if s.shared.manager && strings.HasPrefix(v.CreateId, arrivingClient) {
+			move = resource.SessionMove_builder{State: moveArriving, Date: timestamppb.Now()}.Build()
+		}
+		return srv.Add(ctx, resource.SessionAddRequest_builder{Move: move, Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: timestamppb.New(time.UnixMilli(v.CreatedAt)), Status: state}.Build())
 	}
 	if err != nil {
 		return nil, err

@@ -128,7 +128,7 @@ A retired account cannot be chosen for something new:
 | A new session | `SessionService.Add`, `AuthBindingService.Add`; `cxz up` and `session new` before the project is started |
 | A fork of its sessions, or a fork onto it | `SessionService.Fork` |
 | A session switched to it | `SessionService.SwitchAccount` |
-| A conversation imported onto it | `SessionService.Import` |
+| A conversation imported or moved onto it | `SessionService.Import` |
 | An AI task that is on | `InstallationService.SaveAgents` |
 | A login | `ProjectService.SessionLogin` and `AuxiliaryLogin`, `AccountService.LoginInfo` |
 

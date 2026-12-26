@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"strings"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -34,16 +35,19 @@ func (s SessionServer) Export(r *resource.SessionRef, stream grpc.ServerStreamin
 	if err != nil {
 		return err
 	}
-	var account *resource.ArchiveAccount
-	if a := v.GetAccount(); a != nil {
-		alias, name, desc := a.GetAlias(), a.GetName(), a.GetDesc()
-		agent, backend, pin := a.GetAgent(), a.GetAuthBackend(), a.GetLoginIdentity()
-		account = resource.ArchiveAccount_builder{
-			Alias: &alias, Name: &name, Desc: &desc,
-			Agent: &agent, AuthBackend: &backend, LoginIdentity: &pin,
-		}.Build()
+	return exporter.ExportSession(stream.Context(), v.GetRuntimeId(), archiveAccount(v.GetAccount()), stream.Send)
+}
+
+func archiveAccount(a *resource.Account) *resource.ArchiveAccount {
+	if a == nil {
+		return nil
 	}
-	return exporter.ExportSession(stream.Context(), v.GetRuntimeId(), account, stream.Send)
+	alias, name, desc := a.GetAlias(), a.GetName(), a.GetDesc()
+	agent, backend, pin := a.GetAgent(), a.GetAuthBackend(), a.GetLoginIdentity()
+	return resource.ArchiveAccount_builder{
+		Alias: &alias, Name: &name, Desc: &desc,
+		Agent: &agent, AuthBackend: &backend, LoginIdentity: &pin,
+	}.Build()
 }
 
 // A Manager relays an archive to the project it is being placed in; the runtime
@@ -72,6 +76,9 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	if alias := target.GetAlias(); alias != "" && !sessionalias.Valid(alias) {
 		return status.Error(codes.InvalidArgument, sessionalias.Rule)
 	}
+	if target.HasArriving() && target.GetClientId() != "" && !strings.HasPrefix(target.GetClientId(), arrivingClient) {
+		target.SetClientId(arrivingClient + target.GetClientId())
+	}
 	project, err := s.Next().Project().Get(stream.Context(), resource.ProjectGetRequest_builder{Ref: target.GetProject(), Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())
 	if err != nil {
 		return err
@@ -82,8 +89,15 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 	// Here, for every client: what the archive's trailer proves is proved again
 	// by whoever is about to restore it.
 	frames := sessionarchive.Verified(rest(first, stream.Recv))
+	var arrival *resource.SessionMove
+	if target.HasArriving() {
+		if arrival, err = arrivalFrom(target.GetArriving()); err != nil {
+			return err
+		}
+		frames = noted(frames, arrival)
+	}
 	if s.shared.manager {
-		return s.relayImport(stream, project, target, frames)
+		return s.relayImport(stream, project, target, arrival, frames)
 	}
 	importer, ok := s.shared.runtime.(sessionarchive.Importer)
 	if !ok {
@@ -141,7 +155,7 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 			return err
 		}
 	}
-	saved, err := s.publishImported(ctx, child, target)
+	saved, err := s.publishImported(ctx, child, target, arrival)
 	if err != nil {
 		return err
 	}
@@ -153,7 +167,7 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 // its own replica, knows only the accounts its sessions have run on, and gives
 // its sessions names of its own. So the placement is settled here, against the
 // authoritative rows, and what is sent on says it in the terms the two share.
-func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Archive, resource.Session], project *resource.Project, target *resource.ArchiveTarget, frames sessionarchive.Recv) error {
+func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Archive, resource.Session], project *resource.Project, target *resource.ArchiveTarget, arrival *resource.SessionMove, frames sessionarchive.Recv) error {
 	ctx := stream.Context()
 	relay, ok := s.shared.runtime.(interface {
 		ImportArchive(ctx context.Context, project, agent string, recv sessionarchive.Recv) (*api.Session, error)
@@ -217,7 +231,7 @@ func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Ar
 			return err
 		}
 	}
-	saved, err := s.publishImported(ctx, child, target)
+	saved, err := s.publishImported(ctx, child, target, arrival)
 	if err != nil {
 		return err
 	}
@@ -227,14 +241,31 @@ func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Ar
 // publishImported makes the session's record. A sweep looks at the runtime by
 // itself and may have made it a moment earlier, under a word of its choosing;
 // the alias that was asked for still wins.
-func (s SessionServer) publishImported(ctx context.Context, child *api.Session, target *resource.ArchiveTarget) (*resource.Session, error) {
+//
+// arrival, when the session is moved here, is what keeps it from being started.
+// A repeated import finds the mark already made, and one that was released since
+// is not held again. A mark a sweep made says no more than that, and is completed.
+func (s SessionServer) publishImported(ctx context.Context, child *api.Session, target *resource.ArchiveTarget, arrival *resource.SessionMove) (*resource.Session, error) {
+	if arrival != nil && len(arrival.GetDigest()) == 0 {
+		return nil, status.Error(codes.Internal, "the archive was answered before it was read")
+	}
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
 	saved, err := s.saveSession(ctx, child, target.GetClientId(), target.GetAlias())
-	if err != nil || target.GetAlias() == "" || saved.GetAlias() == target.GetAlias() {
-		return saved, err
+	if err != nil {
+		return nil, err
 	}
-	return s.Next().Session().Patch(projectionContext(ctx), resource.SessionPatchRequest_builder{Ref: sessionRef(child.Id), Alias: ptr(target.GetAlias()), DateUpdatedForce: ptr(true)}.Build())
+	patch := resource.SessionPatchRequest_builder{Ref: sessionRef(child.Id), DateUpdatedForce: ptr(true)}
+	if alias := target.GetAlias(); alias != "" && saved.GetAlias() != alias {
+		patch.Alias = &alias
+	}
+	if arrival != nil && (!saved.HasMove() || saved.GetMove().GetState() == moveArriving && len(saved.GetMove().GetDigest()) == 0) {
+		patch.Move = arrival
+	}
+	if patch.Alias == nil && patch.Move == nil {
+		return saved, nil
+	}
+	return s.Next().Session().Patch(projectionContext(ctx), patch.Build())
 }
 
 // comesWith says whether a placement means the account an archive carries. A
