@@ -198,7 +198,7 @@ func TestWebStatusTellsSavedFromServing(t *testing.T) {
 case "$1 $2" in
 "ps "*) echo web;;
 "inspect m") printf '[{"Id":"m","Config":{"Image":"cxz:1","Labels":{"cxz.owner":"me","cxz.role":"daemon"}},"State":{"Running":true,"Status":"running"}}]';;
-*) printf '[{"Id":"web","Config":{"Image":"cxz:1","Labels":{"cxz.owner":"me","cxz.role":"web"}},"State":{"Running":true,"Status":"running"}}]';;
+*) printf '[{"Id":"web","Config":{"Image":"cxz:1","Labels":{"cxz.owner":"me","cxz.role":"web"}},"State":{"Running":true,"Status":"running"},"Mounts":[{"Destination":"%s"}]}]' "$CXZ_TEST_MOUNT";;
 esac
 `,
 		filepath.Join(root, "installation.json"):     `{"owner":"me","container":"m","image":"cxz:1"}`,
@@ -218,12 +218,14 @@ esac
 		`published +127.0.0.1:7351 \(saved, applies after cxz web up\)`,
 		`serving +http://127.0.0.1:7350 on 127.0.0.1:7350`,
 		`not applied +host_changes: saved, applies after cxz web up`,
+		`audit +in the gateway's log only, .* until cxz web up`,
 	} {
 		if !regexp.MustCompile(want).MatchString(got.Stdout) {
 			t.Errorf("no %s in\n%s", want, got.Stdout)
 		}
 	}
 	// Once it is applied there is nothing to tell apart.
+	t.Setenv("CXZ_TEST_MOUNT", "/web/audit")
 	applied, err := webconfig.Load(filepath.Join(root, "web.json"), false)
 	if err != nil {
 		t.Fatal(err)
@@ -233,14 +235,14 @@ esac
 	if err = os.WriteFile(filepath.Join(root, "web-installation.json"), data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if got = xlitest.Run(t, newRoot(root), "web", "status"); got.Err != nil || strings.Contains(got.Stdout, "appli") || strings.Contains(got.Stdout, "serving") {
+	if got = xlitest.Run(t, newRoot(root), "web", "status"); got.Err != nil || strings.Contains(got.Stdout, "appli") || strings.Contains(got.Stdout, "serving") || strings.Contains(got.Stdout, "audit") {
 		t.Error(got.Err, got.Stdout)
 	}
 }
 
 func TestWebAuditShowsWhoChangedTheHost(t *testing.T) {
 	root := t.TempDir()
-	if got := xlitest.Run(t, newRoot(root), "web", "audit"); got.Err != nil || got.Stdout != "" || !strings.Contains(got.Stderr, "No change") {
+	if got := xlitest.Run(t, newRoot(root), "web", "audit"); got.Err != nil || got.Stdout != "" || !strings.Contains(got.Stderr, "cxz web status") {
 		t.Fatal(got)
 	}
 	log, err := hostAudit(root, false)

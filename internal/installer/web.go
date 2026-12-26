@@ -104,13 +104,27 @@ func RefreshWebLocked(ctx context.Context, root string, out io.Writer) error {
 		return nil
 	}
 	// No-op after a successful retry; changing configuration is explicit web up.
-	if old.Config.Image == v.Image {
+	// A Manager that updates itself may have been here first. It gives the new
+	// container what the old one had, which was no audit before there was one.
+	if old.Config.Image == v.Image && recordsChanges(old) {
 		return nil
 	}
 	if err = replaceWeb(ctx, root, v, cfg, out); err != nil {
 		return fmt.Errorf("Manager updated but web update failed; retry cxz web up: %w", err)
 	}
 	return nil
+}
+
+const auditTarget = "/web/audit"
+
+// recordsChanges is whether a gateway has the audit directory of its host.
+func recordsChanges(c dockerx.Container) bool {
+	for _, m := range c.Mounts {
+		if m.Destination == auditTarget {
+			return true
+		}
+	}
+	return false
 }
 
 func findWeb(ctx context.Context, v transport.Installation) (dockerx.Container, bool, error) {
@@ -173,7 +187,7 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, au
 	// Its log goes with the container; this stays. The files in it are the host
 	// user's already.
 	if auditDir != "" {
-		args = append(args, "--mount", "type=bind,source="+auditDir+",target=/web/audit", "-e", hostaudit.Env+"=/web/audit")
+		args = append(args, "--mount", "type=bind,source="+auditDir+",target="+auditTarget, "-e", hostaudit.Env+"="+auditTarget)
 	}
 	// Each fronted connection's token is mounted where the generated
 	// connections file says it is, so a path that means something on the host
@@ -385,6 +399,9 @@ type WebState struct {
 	Image            string   `json:"image,omitempty"`
 	ManagerImage     string   `json:"manager_image,omitempty"`
 	NeedsRefresh     bool     `json:"needs_refresh"`
+	// Unrecorded is a gateway from before there was an audit: what it changes of
+	// the host is in its log only.
+	Unrecorded bool `json:"audit_missing,omitempty"`
 	// Hub is what the running gateway says of the hub it attaches to.
 	Hub webui.AttachState `json:"hub"`
 	// Applied is where the gateway serves by what `cxz web up` applied last, and
@@ -481,6 +498,7 @@ func WebStatus(ctx context.Context, root string, cfg webconfig.Config, configPat
 	// A gateway left behind by a version switch serves last version's UI against
 	// this version's Manager, which is the one skew a reader cannot see.
 	s.NeedsRefresh = c.State.Running && c.Config.Image != v.Image
+	s.Unrecorded = c.State.Running && !recordsChanges(c)
 	if cfg.Hub != nil && c.State.Running {
 		s.Hub = attachState(ctx, c.ID, cfg.Hub.Origin)
 	}

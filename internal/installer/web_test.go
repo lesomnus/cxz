@@ -132,7 +132,7 @@ printf '%s\n' "$*" >> "$WEB_TEST_ROOT/calls"
 case "$1" in
  ps) if [ ! -e "$WEB_TEST_ROOT/renamed" ] && [ "$WEB_TEST_MISSING" != 1 ]; then echo old; fi;;
  inspect) if [ "$2" = manager ]; then printf '[{"Id":"manager","Config":{"Image":"fixture:new","Labels":{"cxz.owner":"fixture","cxz.role":"daemon"}},"State":{"Running":true},"Mounts":[{"Type":"volume","Name":"fixture-state","Destination":"/var/lib/cxz"}]}]'; exit 0; fi
-          printf '[{"Id":"old","Config":{"Image":"%s","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s}}]' "${WEB_TEST_IMAGE:-fixture:old}" "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}";;
+          printf '[{"Id":"old","Config":{"Image":"%s","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s},"Mounts":[{"Destination":"%s"}]}]' "${WEB_TEST_IMAGE:-fixture:old}" "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}" "${WEB_TEST_MOUNT:-/web/token}";;
  exec) if [ "$3" = cat ]; then [ -n "$WEB_TEST_ATTACH" ] || exit 1; printf '%s' "$WEB_TEST_ATTACH"; fi;;
  rename) if [ "$3" = manager-web ]; then rm -f "$WEB_TEST_ROOT/renamed"; else touch "$WEB_TEST_ROOT/renamed"; fi;;
  run) case "$*" in *cxz.role=network-lock*) printf 'locked\n'; cat >/dev/null; exit 0;; esac
@@ -148,7 +148,7 @@ esac
 }
 
 func TestWebRefreshLifecycle(t *testing.T) {
-	for _, scenario := range []string{"uninstalled", "missing", "stopped", "foreign", "success", "stale-metadata", "unsupported", "rollback"} {
+	for _, scenario := range []string{"uninstalled", "missing", "stopped", "foreign", "success", "stale-metadata", "current", "unrecorded", "unsupported", "rollback"} {
 		t.Run(scenario, func(t *testing.T) {
 			v, c, root := webFixture(t)
 			log := fakeWebDocker(t, root)
@@ -166,6 +166,12 @@ func TestWebRefreshLifecycle(t *testing.T) {
 			switch scenario {
 			case "missing":
 				t.Setenv("WEB_TEST_MISSING", "1")
+			case "current":
+				t.Setenv("WEB_TEST_IMAGE", "fixture:new")
+				t.Setenv("WEB_TEST_MOUNT", "/web/audit")
+			case "unrecorded":
+				// The Manager replaced an older one, with what that one had.
+				t.Setenv("WEB_TEST_IMAGE", "fixture:new")
 			case "stopped":
 				t.Setenv("WEB_TEST_RUNNING", "false")
 			case "foreign":
@@ -182,7 +188,7 @@ func TestWebRefreshLifecycle(t *testing.T) {
 			}
 			b, _ := os.ReadFile(log)
 			calls := string(b)
-			if scenario == "success" || scenario == "stale-metadata" {
+			if scenario == "success" || scenario == "stale-metadata" || scenario == "unrecorded" {
 				if !strings.Contains(calls, "exec manager-web curl") || !strings.Contains(calls, "rm old") || !strings.Contains(calls, "fixture:new --state") {
 					t.Fatal(calls)
 				}

@@ -214,6 +214,9 @@ func webStatus(ctx context.Context, c *xli.Command) error {
 	if state.NeedsRefresh {
 		rows = append(rows, [2]string{"refresh", "the gateway is older than the Manager; run cxz web up"})
 	}
+	if state.Unrecorded {
+		rows = append(rows, [2]string{"audit", "in the gateway's log only, which goes with it, until cxz web up"})
+	}
 	rows = append(rows, [2]string{"hub", hubLine(state.Hub)})
 	for _, row := range rows {
 		if row[1] == "" {

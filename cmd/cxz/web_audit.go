@@ -59,6 +59,10 @@ func webAudit(ctx context.Context, c *xli.Command) error {
 		return json.NewEncoder(c.Writer).Encode(v)
 	}
 	if len(v.Entries) == 0 {
+		if _, err = os.Stat(hostaudit.Dir(stateFrom(ctx))); os.IsNotExist(err) {
+			fmt.Fprintln(c.ErrWriter, "No gateway has kept a record here yet. One from before there was a record has it in its log only; see cxz web status.")
+			return nil
+		}
 		fmt.Fprintln(c.ErrWriter, "No change to this host was asked for from a browser.")
 		return nil
 	}

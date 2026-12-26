@@ -526,8 +526,9 @@ only where the gateway's configuration says so:
   JSON object for each, and each keeps up to 1 MiB and as much of what was before
   in a file ending in `.1`; refused attempts push out no change. The same is a
   line of the gateway's log, `docker logs <manager-container>-web`, which goes
-  with its container. A gateway from before this has only that until the next
-  `cxz web up`.
+  with its container. A gateway from before this has only that, also after the
+  Manager updated itself, until the next `cxz web up` or `cxz install
+  --recreate`; `cxz web status` says so.
 - Kubernetes has no host to change; the setting does nothing there.
 
 ### Several people on one gateway
