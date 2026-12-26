@@ -611,5 +611,5 @@ before these annotations existed is taken to speak the current protocol.
   own with a [pod template](#git-credentials).
 - The browser editor, file attachments, workspace downloads and copying memory
   between projects still use Docker and are not available.
-- **Moving a session** to or from a Kubernetes project: `cxz session export` and
-  `cxz session import` refuse it.
+- **Moving a session** to or from a Kubernetes project: `cxz session move`,
+  `export` and `import` refuse it.

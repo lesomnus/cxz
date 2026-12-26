@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -36,9 +37,9 @@ const maxAnswer = 24 << 20
 // trailers at every hop, and neither the hub's proxy nor the Manager's side of a
 // gateway has them.
 //
-// One call or one answer that is a stream works. A call that sends a stream does
-// not: that half would be HTTP/1.1's to carry both ways at once, and what has it
-// are terminals and logins, which the hub refuses to a token anyway.
+// A stream one way works, be it the call or its answer. One both ways at once
+// does not, which HTTP/1.1 cannot carry: those are terminals and logins, which
+// the hub refuses to a token anyway.
 type Conn struct {
 	client *http.Client
 	base   string
@@ -144,7 +145,15 @@ func (t *authorized) CloseIdleConnections() { t.base.CloseIdleConnections() }
 func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
 	r.Header.Set("Authorization", "Bearer "+t.login.Token)
+	var sending *untilAnswered
+	if r.Body != nil && r.ContentLength < 0 {
+		sending = &untilAnswered{ReadCloser: r.Body}
+		r.Body = sending
+	}
 	res, err := t.base.RoundTrip(r)
+	if sending != nil {
+		sending.answered.Store(true)
+	}
 	if err != nil {
 		if r.Context().Err() != nil {
 			return nil, err
@@ -178,6 +187,23 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 		code = connect.CodeUnavailable
 	}
 	return nil, connect.NewError(code, fmt.Errorf("hub %s: %s", t.login.Host(), said))
+}
+
+// untilAnswered ends a request's body once there is an answer. A node that
+// refuses a stream says so without reading the rest of it and closes the
+// connection. Going on to send would fail, and HTTP/1.1's Transport then drops
+// the answer that says why.
+type untilAnswered struct {
+	io.ReadCloser
+	answered atomic.Bool
+}
+
+func (b *untilAnswered) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if b.answered.Load() {
+		return 0, io.EOF
+	}
+	return n, err
 }
 
 func printable(s string) string {
@@ -216,16 +242,20 @@ func request(ctx context.Context, message any) (*connect.Request[frame], error) 
 		return nil, grpcstatus.Error(codes.Internal, err.Error())
 	}
 	req := connect.NewRequest(&frame{data})
+	setHeader(ctx, req.Header())
+	return req, nil
+}
+
+func setHeader(ctx context.Context, h http.Header) {
 	md, _ := metadata.FromOutgoingContext(ctx)
 	for name, values := range md {
 		for _, v := range values {
 			if strings.HasSuffix(name, "-bin") {
 				v = connect.EncodeBinaryHeader([]byte(v))
 			}
-			req.Header().Add(name, v) // authorization is replaced; see [authorized]
+			h.Add(name, v) // authorization is replaced; see [authorized]
 		}
 	}
-	return req, nil
 }
 
 func read(f *frame, into any) error {
@@ -260,6 +290,11 @@ func (c *Conn) Invoke(ctx context.Context, method string, args, reply any, opts 
 }
 
 func (c *Conn) NewStream(ctx context.Context, desc *grpc.StreamDesc, method string, _ ...grpc.CallOption) (grpc.ClientStream, error) {
+	if desc.ClientStreams && !desc.ServerStreams {
+		s := &upload{ctx: ctx, out: c.procedure(method).CallClientStream(ctx)}
+		setHeader(ctx, s.out.RequestHeader())
+		return s, nil
+	}
 	if desc.ClientStreams {
 		// Not Unimplemented, which callers take for a Manager to be updated.
 		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "%s is not available through a hub; use a direct connection to the machine", method[strings.LastIndexByte(method, '/')+1:])
@@ -335,6 +370,60 @@ func (s *stream) Trailer() metadata.MD {
 		return nil
 	}
 	return asMetadata(s.in.ResponseTrailer())
+}
+
+// upload is a request in many messages with one answer.
+type upload struct {
+	ctx context.Context
+	out *connect.ClientStreamForClient[frame, frame]
+	res *connect.Response[frame]
+}
+
+func (s *upload) SendMsg(message any) error {
+	m, ok := message.(proto.Message)
+	if !ok {
+		return grpcstatus.Errorf(codes.Internal, "%T is no protobuf message", message)
+	}
+	data, err := proto.Marshal(m)
+	if err != nil {
+		return grpcstatus.Error(codes.Internal, err.Error())
+	}
+	if err = s.out.Send(&frame{data}); errors.Is(err, io.EOF) {
+		// It was answered already. The answer says why.
+		return io.EOF
+	} else if err != nil {
+		return asStatus(err)
+	}
+	return nil
+}
+
+func (s *upload) CloseSend() error         { return nil }
+func (s *upload) Context() context.Context { return s.ctx }
+
+func (s *upload) RecvMsg(message any) error {
+	if s.res != nil {
+		return io.EOF
+	}
+	res, err := s.out.CloseAndReceive()
+	if err != nil {
+		return asStatus(err)
+	}
+	s.res = res
+	return read(res.Msg, message)
+}
+
+func (s *upload) Header() (metadata.MD, error) {
+	if s.res == nil {
+		return nil, nil
+	}
+	return asMetadata(s.res.Header()), nil
+}
+
+func (s *upload) Trailer() metadata.MD {
+	if s.res == nil {
+		return nil
+	}
+	return asMetadata(s.res.Trailer())
 }
 
 func asMetadata(h http.Header) metadata.MD {

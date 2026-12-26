@@ -55,6 +55,9 @@ func init() {
 	// sessionDescStatus is the schema descriptor for status field.
 	sessionDescStatus := sessionFields[11].Descriptor()
 	entsession.ValueScanner.Status = sessionDescStatus.ValueScanner.(field.TypeValueScanner[*resource.SessionStatus])
+	// sessionDescMove is the schema descriptor for move field.
+	sessionDescMove := sessionFields[12].Descriptor()
+	entsession.ValueScanner.Move = sessionDescMove.ValueScanner.(field.TypeValueScanner[*resource.SessionMove])
 	skillFields := schema.Skill{}.Fields()
 	_ = skillFields
 	// skillDescHub is the schema descriptor for hub field.

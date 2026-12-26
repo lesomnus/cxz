@@ -85,5 +85,10 @@ func (a ArchiveSource) Write(ctx context.Context, account *resource.ArchiveAccou
 		// that would refuse the archive later and somewhere else.
 		return status.Error(codes.FailedPrecondition, "only a settled conversation can be exported: wait for the turn to finish, and resolve pending questions and queued input")
 	}
+	// One that was forked or imported and has not run since has no provider
+	// conversation of its own yet. Its first start goes on from this one.
+	if snapshot.VendorID == "" && manifest.Fork != nil {
+		snapshot.VendorID = manifest.Fork.VendorID
+	}
 	return sessionarchive.Write(ctx, a.Root, manifest, snapshot, events, account, send)
 }

@@ -117,6 +117,12 @@ func (_c *SessionCreate) SetStatus(v *resource.SessionStatus) *SessionCreate {
 	return _c
 }
 
+// SetMove sets the "move" field.
+func (_c *SessionCreate) SetMove(v *resource.SessionMove) *SessionCreate {
+	_c.mutation.SetMove(v)
+	return _c
+}
+
 // SetProjectId sets the "project_id" field.
 func (_c *SessionCreate) SetProjectId(v uuid.UUID) *SessionCreate {
 	_c.mutation.SetProjectId(v)
@@ -336,6 +342,17 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec, error) {
 		}
 		_spec.SetField(entsession.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.Move(); ok {
+		vv, err := entsession.ValueScanner.Move.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entsession.FieldMove, field.TypeJson, vv)
+		_node.Move = value
 	}
 	if nodes := _c.mutation.ProjectIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

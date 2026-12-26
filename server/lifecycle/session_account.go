@@ -39,14 +39,11 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 		return nil, err
 	}
 	// Start holds this guard for the whole launch; a switch must not interleave.
-	guard, _ := s.shared.sessionStarts.LoadOrStore(string(v.GetId()), make(chan struct{}, 1))
-	lock := guard.(chan struct{})
-	select {
-	case lock <- struct{}{}:
-		defer func() { <-lock }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	release, err := s.startGuard(ctx, v)
+	if err != nil {
+		return nil, err
 	}
+	defer release()
 	if v, err = get(resource.SessionRef_builder{Id: v.GetId()}.Build()); err != nil {
 		return nil, err
 	}

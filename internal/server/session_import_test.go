@@ -143,6 +143,8 @@ type relayingManager struct {
 	project *api.Project
 	runtime *resourceclient.Client
 	agents  []string
+	// lost drops the answer to an import that was carried out.
+	lost bool
 }
 
 func (*relayingManager) CheckContainer(context.Context, *api.ProjectRequest) error {
@@ -153,20 +155,37 @@ func (m *relayingManager) RegisterProject(context.Context, string, string) (*api
 	return m.project, nil
 }
 func (m *relayingManager) ResourceSnapshot(context.Context) (*api.ProjectList, *api.SessionList, error) {
-	return &api.ProjectList{Projects: []*api.Project{m.project}}, &api.SessionList{}, nil
+	list := &api.SessionList{}
+	if m.lost {
+		v, err := m.runtime.List(context.Background(), &api.Empty{})
+		if err != nil {
+			return nil, nil, err
+		}
+		list = v
+	}
+	return &api.ProjectList{Projects: []*api.Project{m.project}}, list, nil
 }
 func (m *relayingManager) SetSessionTitle(context.Context, string, string) (string, error) {
 	return "", errors.New("unused")
 }
 func (m *relayingManager) ImportArchive(ctx context.Context, project, agent string, recv sessionarchive.Recv) (*api.Session, error) {
 	m.agents = append(m.agents, agent)
-	return m.runtime.ImportSession(ctx, recv)
+	s, err := m.runtime.ImportSession(ctx, recv)
+	if err == nil && m.lost {
+		return nil, status.Error(codes.Unavailable, "the runtime went away")
+	}
+	return s, err
+}
+
+func (m *relayingManager) ExportSession(ctx context.Context, session string, _ *resource.ArchiveAccount, send sessionarchive.Sink) error {
+	return m.runtime.ExportSession(ctx, session, send)
 }
 
 type relayed struct {
 	manager       *relayingManager
 	client        *resourceclient.Client
 	raw           resource.SessionServiceClient
+	stack         resource.Server
 	project, root string
 }
 
@@ -211,7 +230,7 @@ func relayedInstallation(t *testing.T) relayed {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	return relayed{manager: m, client: resourceclient.New(conn), raw: resource.NewSessionServiceClient(conn), project: p.Id, root: state}
+	return relayed{manager: m, stack: stack, client: resourceclient.New(conn), raw: resource.NewSessionServiceClient(conn), project: p.Id, root: state}
 }
 
 func sessionsUnder(t *testing.T, root string) []string {
@@ -631,5 +650,119 @@ func TestADamagedArchiveIsRefusedByTheServer(t *testing.T) {
 		if _, err := client.ImportSession(t.Context(), framesOf(append([]*resource.Archive{placedAt(in.project, aliasRef("work"), "whole"+side, "")}, whole...)...)); err != nil {
 			t.Fatal(side, err)
 		}
+	}
+}
+
+// Where a Manager stands in front, it is the Manager that holds what arrives,
+// and it asks the project's runtime whether what is there is what was archived.
+func TestAMoveThroughAManager(t *testing.T) {
+	in, frames := relayedInstallation(t), archivedFrames(t, "claude")
+	digest := frames[len(frames)-1].GetTrailer().GetDigest()
+	target := placedAt(in.project, aliasRef("work"), "one", "moved")
+	target.GetTarget().SetArriving(resource.ArchiveArrival_builder{From: ptr("office::lamp")}.Build())
+	s, err := in.client.ImportSession(t.Context(), framesOf(append([]*resource.Archive{target}, frames...)...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := in.client.Session(t.Context(), s.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := v.GetMove(); m.GetState() != "arriving" || m.GetInstallation() != "source-installation" || m.GetLabel() != "office::lamp" || !bytes.Equal(m.GetDigest(), digest) {
+		t.Fatal(m)
+	}
+	start := func() error {
+		_, err := in.client.Resume(t.Context(), &api.Control{SessionId: s.Id, RunId: s.RunId, ClientId: core.ID()})
+		return err
+	}
+	if err = start(); err == nil || !strings.Contains(err.Error(), "not finished moving from office::lamp") {
+		t.Fatal(err)
+	}
+	step := func(r *resource.SessionMoveRequest) error {
+		r.SetRef(resource.SessionRef_builder{RuntimeId: &s.Id}.Build())
+		_, err := in.client.MoveSession(t.Context(), r)
+		return err
+	}
+	arrived := func(digest []byte) *resource.SessionMoveRequest {
+		return resource.SessionMoveRequest_builder{Digest: digest, Arrived: &resource.SessionArrived{}}.Build()
+	}
+	other := bytes.Repeat([]byte{1}, len(digest))
+	if err = step(arrived(other)); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal("released for something else", err)
+	}
+	for range 2 {
+		if err = step(arrived(digest)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = start(); err != nil && strings.Contains(err.Error(), "moving") {
+		t.Fatal(err)
+	}
+
+	// It can only be moved on as what it is now.
+	moved := func(digest []byte, to string) *resource.SessionMoveRequest {
+		return resource.SessionMoveRequest_builder{Digest: digest, Moved: resource.SessionMovedTo_builder{Session: &to, Label: ptr("home::" + to)}.Build()}.Build()
+	}
+	if err = step(moved(other, "x")); status.Code(err) != codes.Aborted {
+		t.Fatal(err)
+	}
+	if v, err = in.client.Session(t.Context(), s.Id); err != nil || v.GetMove().GetState() != "arrived" {
+		t.Fatal("a refused step changed it", v.GetMove(), err)
+	}
+	var now []byte
+	if err = in.client.ExportSession(t.Context(), s.Id, func(f *resource.Archive) error {
+		if f.HasTrailer() {
+			now = f.GetTrailer().GetDigest()
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err = step(moved(now, "x")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = step(moved(now, "y")); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal("moved to two places", err)
+	}
+	if err = start(); err == nil || !strings.Contains(err.Error(), "moved to home::x") {
+		t.Fatal(err)
+	}
+}
+
+// The runtime made the session and the Manager never heard. It finds it by
+// itself, and must not take it for one that can be started: its source can be.
+func TestAMoveWhoseAnswerWasLostIsStillHeld(t *testing.T) {
+	in, frames := relayedInstallation(t), archivedFrames(t, "claude")
+	in.manager.lost = true
+	send := func() (*api.Session, error) {
+		target := placedAt(in.project, aliasRef("work"), "one", "")
+		target.GetTarget().SetArriving(resource.ArchiveArrival_builder{From: ptr("office::lamp")}.Build())
+		return in.client.ImportSession(t.Context(), framesOf(append([]*resource.Archive{target}, frames...)...))
+	}
+	if _, err := send(); err == nil {
+		t.Fatal("the answer was not lost")
+	}
+	layer, _ := resource.Find[lifecycle.Layer](in.stack)
+	if err := layer.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	list, err := in.client.List(t.Context(), &api.Empty{})
+	if err != nil || len(list.Sessions) != 1 || list.Sessions[0].Move != "arriving" {
+		t.Fatal(list, err)
+	}
+	found := list.Sessions[0]
+	if _, err = in.client.Resume(t.Context(), &api.Control{SessionId: found.Id, RunId: found.RunId, ClientId: core.ID()}); err == nil || !strings.Contains(err.Error(), "not finished moving") {
+		t.Fatal(err)
+	}
+	in.manager.lost = false
+	again, err := send()
+	if err != nil || again.Id != found.Id {
+		t.Fatal(again, err)
+	}
+	v, err := in.client.Session(t.Context(), again.Id)
+	if err != nil || v.GetMove().GetLabel() != "office::lamp" || !bytes.Equal(v.GetMove().GetDigest(), frames[len(frames)-1].GetTrailer().GetDigest()) {
+		t.Fatal(v.GetMove(), err)
 	}
 }

@@ -120,6 +120,8 @@ cxz session stop ID
 cxz session events ID [AFTER_SEQ]
 cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
+cxz session move [--account ACCOUNT] [--erase-source] ID CONNECTION[::PROJECT]
+cxz session move --finish ID         # let what arrived start when its source is gone
 ```
 
 `--account` is required. Sessions accept their
@@ -235,6 +237,23 @@ cxz chat "$(cxz session ls --all-connections --format tsv |
 
 ### Moving a session
 
+```sh
+cxz session stop office::lamp
+cxz session move office::lamp home::web
+```
+
+`move` takes a stopped session to a project of another
+[connection](remote.md), direct or through a hub. The original can no longer be
+started and stays as a record, listed as `moved`, unless `--erase-source` is given.
+Interrupted, it leaves at most one session that can be started; run the same
+command again to finish it. `--account` names the destination's account where the
+two installations do not share one. A connection has to be configured by name; an
+address is not taken for the destination. `--format json` prints `session`, `alias`,
+`connection`, `ref` and `source_erased`.
+
+What is carried, what is not and what happens on a failure is in
+[moving a session](projects.md#moving-a-session-to-another-installation).
+
 `export` writes a settled session to a file and `import` makes a new, stopped
 session from it, in the same installation or another. Either side can be a
 remote connection, named the way any command names one:
@@ -270,7 +289,7 @@ different `--name` or `--alias` makes another session.
 **No login is carried.** The session continues under the destination's account,
 and whether a provider accepts another account resuming a transcript is
 **untested**. Kubernetes projects are **not supported yet**, in either direction.
-These two commands are not in the Windows client, whose only session commands are
+These commands are not in the Windows client, whose only session commands are
 `session ls` and `chat`. See
 [moving a session](projects.md#moving-a-session-to-another-installation) for
 everything that is and is not carried.
@@ -486,7 +505,7 @@ session, as in `work::SESSION`, sends these there:
 
 `session new` and `project set` take `CONNECTION::PROJECT`. Without either, the
 default connection is used where there is no installation on this machine; where
-there is one, it is asked, except by `session export`, `import` and `erase`, `ai`,
+there is one, it is asked, except by `session export`, `import`, `move` and `erase`, `ai`,
 `mcp`, `skill` and `devcontainer render`, which prefer the default connection. `chat`
 also looks in the [other connections](#one-conversation).
 
@@ -527,7 +546,6 @@ hub, with these exceptions. The command says so when it meets one:
 
 | Not through a hub | Instead |
 |---|---|
-| `session import` | A direct connection |
 | `session new` of a Claude account | The browser or a direct connection: it needs a login, and an access token cannot carry one |
 | `ai login`, and `session resume` of a session that needs a login | A direct connection, or on the machine |
 | `session new --trust-config` | Trust the configuration in the browser or on the machine, then repeat without it |

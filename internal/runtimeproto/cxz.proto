@@ -204,6 +204,10 @@ message Session {
   // records on its own, such as an account's quota, is neither. Zero from a
   // runtime that does not say.
   int64 active_at = 22;
+  // What a move between installations made of this copy, and what the other one
+  // is called. See SessionMove in proto/cxz/session.proto.
+  string move = 23;
+  string move_label = 24;
 }
 message SessionList { repeated Session sessions = 1; }
 message Input { string session_id = 1; string run_id = 2; string client_id = 3; string text = 4; bool cancel = 5; }

@@ -44,6 +44,8 @@ type Session struct {
 	DateCreated time.Time `json:"date_created,omitempty"`
 	// Status holds the value of the "status" field.
 	Status *resource.SessionStatus `json:"status,omitempty"`
+	// Move holds the value of the "move" field.
+	Move *resource.SessionMove `json:"move,omitempty"`
 	// ProjectId holds the value of the "project_id" field.
 	ProjectId uuid.UUID `json:"project_id,omitempty"`
 	// AccountId holds the value of the "account_id" field.
@@ -115,6 +117,8 @@ func (*Session) scanValues(columns []string) ([]any, error) {
 			values[i] = new(uuid.UUID)
 		case entsession.FieldStatus:
 			values[i] = entsession.ValueScanner.Status.ScanValue()
+		case entsession.FieldMove:
+			values[i] = entsession.ValueScanner.Move.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -203,6 +207,12 @@ func (_m *Session) assignValues(columns []string, values []any) error {
 				return err
 			} else {
 				_m.Status = value
+			}
+		case entsession.FieldMove:
+			if value, err := entsession.ValueScanner.Move.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Move = value
 			}
 		case entsession.FieldProjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -309,6 +319,9 @@ func (_m *Session) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("move=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Move))
 	builder.WriteString(", ")
 	builder.WriteString("project_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ProjectId))

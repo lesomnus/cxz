@@ -45,6 +45,8 @@ func (Session) Fields() []ent.Field {
 			Optional(),
 		field.Json("status", &resource.SessionStatus{}).ValueScanner(entpb.ValueScanner[*resource.SessionStatus]{}).
 			Optional(),
+		field.Json("move", &resource.SessionMove{}).ValueScanner(entpb.ValueScanner[*resource.SessionMove]{}).
+			Optional(),
 		field.Uuid("project_id").
 			Immutable(),
 		field.Uuid("account_id").

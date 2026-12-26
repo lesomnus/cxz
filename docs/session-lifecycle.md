@@ -74,6 +74,32 @@ its own line with the whole supervisor call and `register`, or with every phase
 when the source had no supervisor. A supervisor started before this behaviour
 keeps its old 45-second limit and lock until the session is restarted.
 
+## Moving
+
+`SessionService.Move` and the target of an `Import` keep a mark on the session,
+`Session.move`, which decides whether that copy may run:
+
+| State | Set by | Start, resume, restart, input, replies |
+|---|---|---|
+| `arriving` | An import whose target says so | Refused, naming where it comes from |
+| `arrived` | `Move` with `arrived`, at the destination | As usual |
+| `moved` | `Move` with `moved`, at the source | Refused, naming where it went |
+
+Every step names the archive's digest. For `moved` the installation archives the
+session again under the same guard that starting it takes, and answers `Aborted`
+when the digest is not the one it is given; that reads the conversation twice, and
+covers all an archive carries. For `arrived` the digest has to be the one that was
+imported. A step that was already taken is answered as it was. The installations do
+not know each other: the client makes the calls, in the
+[order](projects.md#moving-a-session-to-another-installation) that leaves at most
+one of the two able to run.
+
+The project's runtime makes an imported session before the Manager records it. The
+client id of one that is arriving begins with `cxz.move:`, so a Manager that lost
+the answer, or was restarted, finds the session later and still holds it. The mark is on the Manager's record of the session, so
+a Manager from before this feature does not look at it: do not go back to one while
+a session is marked.
+
 ## When a project runtime is slow
 
 The Manager refreshes every project's session states at once, giving each

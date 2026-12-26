@@ -34,6 +34,26 @@ history before repeating a task.
 - A capability is a secret proving access to a specific project or account. Public
   IDs and aliases are not capabilities.
 
+### Moving a session
+
+A [move or an export](projects.md#moving-a-session-to-another-installation) carries
+the conversation and never a login or trust in a project's configuration. Provider
+files are chosen by a list of what is wanted, and opened so that a link the agent
+puts in their place cannot lead to its credentials.
+
+What arrives is untrusted, whoever sends it. The destination makes its own session
+id; refuses an archive that is damaged, of a newer version or over the limits, a file
+that is not one a conversation has, and a conversation id, model or effort that would
+reach the provider's command line as an option. It does not judge what was said: a
+conversation can hold instructions, and its permission mode comes with it. Import
+only what you would let your agent read.
+
+An access token may export, import, move and erase sessions on its owner's nodes. It
+can read every conversation there and erase it in any case, so this gives it nothing
+new. Logins and trust stay refused. A hub
+that a move goes through can read the conversation, as with everything it forwards,
+and stores none of it.
+
 ### What a browser or an access token cannot set
 
 Some settings decide what runs with the privileges of the installation's host.

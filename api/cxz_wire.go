@@ -417,6 +417,8 @@ type Session struct {
 	PermissionMode string                 `protobuf:"bytes,20,opt,name=permission_mode,json=permissionMode,proto3" json:"permission_mode,omitempty"`
 	Queued         string                 `protobuf:"bytes,21,opt,name=queued,proto3" json:"queued,omitempty"`
 	ActiveAt       int64                  `protobuf:"varint,22,opt,name=active_at,json=activeAt,proto3" json:"active_at,omitempty"`
+	Move           string                 `protobuf:"bytes,23,opt,name=move,proto3" json:"move,omitempty"`
+	MoveLabel      string                 `protobuf:"bytes,24,opt,name=move_label,json=moveLabel,proto3" json:"move_label,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -603,6 +605,20 @@ func (x *Session) GetActiveAt() int64 {
 		return x.ActiveAt
 	}
 	return 0
+}
+
+func (x *Session) GetMove() string {
+	if x != nil {
+		return x.Move
+	}
+	return ""
+}
+
+func (x *Session) GetMoveLabel() string {
+	if x != nil {
+		return x.MoveLabel
+	}
+	return ""
 }
 
 type SessionList struct {
@@ -8963,7 +8979,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\x05agent\x18\x05 \x01(\tR\x05agent\"\x1c\n" +
 	"\n" +
 	"SessionRef\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x83\x05\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xb6\x05\n" +
 	"\aSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1c\n" +
 	"\tworkspace\x18\x02 \x01(\tR\tworkspace\x12\x14\n" +
@@ -8989,7 +9005,10 @@ const file_cxz_proto_rawDesc = "" +
 	"\x05alias\x18\x13 \x01(\tR\x05alias\x12'\n" +
 	"\x0fpermission_mode\x18\x14 \x01(\tR\x0epermissionMode\x12\x16\n" +
 	"\x06queued\x18\x15 \x01(\tR\x06queued\x12\x1b\n" +
-	"\tactive_at\x18\x16 \x01(\x03R\bactiveAt\"?\n" +
+	"\tactive_at\x18\x16 \x01(\x03R\bactiveAt\x12\x12\n" +
+	"\x04move\x18\x17 \x01(\tR\x04move\x12\x1d\n" +
+	"\n" +
+	"move_label\x18\x18 \x01(\tR\tmoveLabel\"?\n" +
 	"\vSessionList\x120\n" +
 	"\bsessions\x18\x01 \x03(\v2\x14.cxz.runtime.SessionR\bsessions\"\x86\x01\n" +
 	"\x05Input\x12\x1d\n" +
