@@ -38,6 +38,20 @@ it("recognizes Claude's failed result even with subtype success, without retaini
     true,
   );
 });
+it.each([
+  "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator.",
+  "Failed to authenticate. API Error: 401 OAuth access token has expired",
+  "OAuth token revoked · Please run /login",
+  "Please run /login · API Error: 401 invalid",
+  "Your account does not have access to Claude. Please login again or contact your administrator.",
+])("recognizes a refused token: %s", (result) => {
+  expect(
+    authenticationState(event(1, "turn_end", "failed", { ...expired, result })),
+  ).toBe(true);
+  expect(
+    authenticationState(event(1, "assistant", result, {})),
+  ).toBeUndefined();
+});
 it("does not mistake prose, tool errors, usage, interrupted turns, or retrying errors for authentication failure", () => {
   for (const e of [
     event(1, "assistant", expired.result, { code: 401 }),

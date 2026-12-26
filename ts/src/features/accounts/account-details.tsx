@@ -32,7 +32,11 @@ import {
 import { SessionActionIcon } from "#src/features/session/components/session-action-icon.tsx";
 import { UsageReport } from "#src/features/activity/usage-report.tsx";
 import {
+  ACCOUNT_LOGIN,
+  SESSION_LOGIN,
   accountRef,
+  changeLogin,
+  keepsToken,
   accountStatus,
   editAccount,
   validateAccountField,
@@ -135,6 +139,8 @@ export function AccountDetails({
       setUnpinning(false);
     }
   }
+  const [switching, setSwitching] = useState(false),
+    [switchError, setSwitchError] = useState("");
   const [login, setLogin] = useState(false),
     [logout, setLogout] = useState(false),
     [erase, setErase] = useState(false),
@@ -150,7 +156,8 @@ export function AccountDetails({
   const sessionScoped = status.data
     ? status.data.scope === "session" ||
       status.data.state === AuthState.SESSION_SCOPED
-    : account.agent === "claude";
+    : account.authBackend === SESSION_LOGIN;
+  const token = keepsToken(account);
   const signedIn = status.data?.state === AuthState.READY;
   const statusError = useLocalError(status.error);
   const statusText = status.loading
@@ -195,7 +202,21 @@ export function AccountDetails({
                 [
                   "Authentication backend",
                   <span className={accountStyles.fieldValue}>
-                    {account.authBackend || "—"}
+                    <span>{account.authBackend || "—"}</span>
+                    {account.agent === "claude" && (
+                      <Button
+                        variant="outline"
+                        disabled={account.retired}
+                        onClick={() => {
+                          setSwitchError("");
+                          setSwitching(true);
+                        }}
+                      >
+                        {token
+                          ? t("Log in for each session")
+                          : t("Log in once for the account")}
+                      </Button>
+                    )}
                   </span>,
                 ],
                 ...(account.retired
@@ -310,6 +331,15 @@ export function AccountDetails({
                   >
                     {signedIn ? "Log out" : "Log in"}
                   </Button>
+                  {token && signedIn && (
+                    <Button
+                      className={accountStyles.authenticationAction}
+                      disabled={login || logout || !status.data?.canLogin}
+                      onClick={() => setLogin(true)}
+                    >
+                      {t("Replace token")}
+                    </Button>
+                  )}
                   <span
                     className={accountStyles.authenticationStatus}
                     role={statusError ? "alert" : undefined}
@@ -320,7 +350,14 @@ export function AccountDetails({
                         statusError || status.data?.message || statusText
                       }
                     >
-                      <span>{statusText}</span>
+                      {token && signedIn && status.data?.dateAdded ? (
+                        <span>
+                          {t("Token set, added on")}{" "}
+                          <DateTime value={status.data.dateAdded} />
+                        </span>
+                      ) : (
+                        <span>{statusText}</span>
+                      )}
                     </Popover>
                   </span>
                 </>
@@ -330,7 +367,7 @@ export function AccountDetails({
               <LoginPanel
                 modal
                 c={c}
-                target={{ account: account.alias }}
+                target={{ account: account.alias, token }}
                 complete={() => {
                   setLogin(false);
                   refreshAccount();
@@ -431,6 +468,47 @@ export function AccountDetails({
           </p>
         </ConfirmationDialog>
       )}
+      {switching && (
+        <ConfirmationDialog
+          title={
+            token
+              ? t("Log in for each session")
+              : t("Log in once for the account")
+          }
+          confirmLabel={t("Change login")}
+          failureMessage={switchError || undefined}
+          close={() => setSwitching(false)}
+          execute={async () => {
+            setSwitchError("");
+            try {
+              const updated = await changeLogin(
+                c.accounts,
+                account,
+                token ? SESSION_LOGIN : ACCOUNT_LOGIN,
+              );
+              c.reads.invalidatePrefix(cachePrefix);
+              c.store.apply("cxz.Account", [
+                { id: updated.id, value: updated },
+              ]);
+              saved(updated);
+              return true;
+            } catch (error) {
+              setSwitchError(ConnectError.from(error).rawMessage);
+              return false;
+            }
+          }}
+        >
+          <p>
+            {token
+              ? t(
+                  "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.",
+                )
+              : t(
+                  "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.",
+                )}
+          </p>
+        </ConfirmationDialog>
+      )}
       {logout && (
         <ConfirmationDialog
           title={`Log out · ${account.name || account.alias}`}
@@ -448,6 +526,13 @@ export function AccountDetails({
             Remove this account's saved login and revoke future token supply.
             Running sessions may keep tokens already received.
           </p>
+          {token && (
+            <p>
+              {t(
+                "Running sessions keep this token until they are restarted, and Anthropic still accepts it.",
+              )}
+            </p>
+          )}
         </ConfirmationDialog>
       )}
     </ResourceDashboard>

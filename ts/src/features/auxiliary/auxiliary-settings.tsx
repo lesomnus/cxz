@@ -15,6 +15,7 @@ import {
 } from "#src/shared/api/read-cache.ts";
 import {
   accountRef,
+  keepsToken,
   listAccounts,
 } from "#src/features/accounts/account-data.ts";
 import { AccountSectionPicker } from "#src/features/accounts/account-section-picker.tsx";
@@ -319,7 +320,12 @@ export function AuxiliarySettings({
         <LoginPanel
           modal
           c={c}
-          target={{ account }}
+          target={{
+            account,
+            token: keepsToken(
+              accounts.data?.find((candidate) => candidate.alias === account),
+            ),
+          }}
           complete={() => {
             setLogin(false);
             models.reload();

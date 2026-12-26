@@ -21,6 +21,7 @@ const meta = {
         "add",
         "login",
         "signed-in",
+        "token",
         "create-session",
         "send",
         "expired",
@@ -40,7 +41,7 @@ export const AddAccount: Story = {
     docs: {
       description: {
         story:
-          "Start with an empty account list. Use Add account, select Codex or Claude, enter an alias and display name, then Confirm. Codex accounts support a shared account login; Claude accounts explain that login belongs to each session. Duplicate aliases show the actual form's error state.",
+          "Start with an empty account list. Use Add account, select Codex or Claude, enter an alias and display name, then Confirm. Both log in once for the account by default; a Claude account can be set to log in for each session instead. Duplicate aliases show the actual form's error state.",
       },
     },
   },
@@ -85,6 +86,17 @@ export const SignedInAccount: Story = {
       description: {
         story:
           "Inspect a signed-in account with usage and an associated session. The compact authentication row starts with a fixed-width Log in/Log out action, followed by status, the remaining-quota gauge and reset countdown and Erase. Quota uses the most constrained latest provider-reported window from linked session metadata; unreported or expired values show a dash. Log out requires confirmation. Cancel keeps the saved login; confirming switches the action back to Log in. Session-scoped accounts display only an explanation.",
+      },
+    },
+  },
+};
+export const ClaudeAccountToken: Story = {
+  args: { scenario: "token" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A Claude account that keeps one token made with claude setup-token. It says only that the token is set and when it was added. Replace token opens the login with a hidden Token field; submit demo-code. Log in for each session explains what changes before it removes the token, and Log in once for the account goes back.",
       },
     },
   },

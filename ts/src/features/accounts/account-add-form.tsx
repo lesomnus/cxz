@@ -13,6 +13,8 @@ import type { Connection } from "#src/shared/api/connection.ts";
 import { AnchoredDialog } from "#src/shared/components/anchored-dialog.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
+import { t } from "#src/shared/i18n/i18n.ts";
+import { ACCOUNT_LOGIN, SESSION_LOGIN } from "./account-data";
 import styles from "#src/shared/components/resource-surface.module.css";
 export function AccountAddForm({
   c,
@@ -31,6 +33,7 @@ export function AccountAddForm({
   const [agent, setAgent] = useState("codex"),
     [alias, setAlias] = useState(""),
     [name, setName] = useState(""),
+    [login, setLogin] = useState(ACCOUNT_LOGIN),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const pending = useRef(false),
@@ -59,7 +62,12 @@ export function AccountAddForm({
           request.current = controller;
           try {
             const account = await c.accounts.add(
-              { agent, alias: alias.trim(), name: name.trim() },
+              {
+                agent,
+                alias: alias.trim(),
+                name: name.trim(),
+                authBackend: agent === "claude" ? login : "",
+              },
               { signal: controller.signal, timeoutMs: 30000 },
             );
             if (!controller.signal.aborted)
@@ -125,6 +133,21 @@ export function AccountAddForm({
                 disabled={busy}
               />
             </FormField>
+            {agent === "claude" && (
+              <FormField label={t("Login")}>
+                <ValueMenu
+                  label={t("Login")}
+                  alignItemWithTrigger
+                  value={login}
+                  options={[
+                    { value: ACCOUNT_LOGIN, label: t("Once for the account") },
+                    { value: SESSION_LOGIN, label: t("For each session") },
+                  ]}
+                  choose={setLogin}
+                  disabled={busy}
+                />
+              </FormField>
+            )}
             <FormField label="Alias" htmlFor={`${id}-alias`}>
               <input
                 id={`${id}-alias`}
@@ -148,7 +171,13 @@ export function AccountAddForm({
             <small className={styles.muted}>
               {agent === "codex"
                 ? "Codex uses a central login shared by this account's sessions."
-                : "Claude uses an independent login for each session."}
+                : login === ACCOUNT_LOGIN
+                  ? t(
+                      "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.",
+                    )
+                  : t(
+                      "You log in for each session. Prefer this for repositories you do not trust.",
+                    )}
             </small>
             {error && <ErrorNotice error={error} />}
           </Form>
