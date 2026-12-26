@@ -54,7 +54,7 @@ func fileMappingsCommand() *xli.Command {
 				return err
 			}
 			if c.Name == "ls" {
-				return writeOutput(c, cfg.Files)
+				return writeOutput(c, append([]filemap.Mapping{}, cfg.Files...))
 			}
 			if c.Name == "add" || c.Name == "remove" {
 				dst := arg.MustGet[string](c, "DST")

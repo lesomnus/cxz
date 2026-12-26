@@ -67,6 +67,9 @@ func TestFileMappingsListAndRemove(t *testing.T) {
 	if run("remove", dst); mappings() != 0 {
 		t.Fatal("a mapping for one agent was not removed")
 	}
+	if got := run("ls"); got.Err != nil || !strings.Contains(got.Stdout, "No results.") {
+		t.Fatal(got)
+	}
 	if got := run("remove", dst); got.Err == nil || !strings.Contains(got.Err.Error(), "not found") {
 		t.Fatal(got)
 	}

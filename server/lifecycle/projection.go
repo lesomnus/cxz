@@ -28,7 +28,10 @@ func sessionStatus(v *api.Session) *resource.SessionStatus {
 	for _, e := range v.Pending {
 		pending = append(pending, event(e))
 	}
-	return resource.SessionStatus_builder{State: v.State, PermissionMode: v.PermissionMode, RunId: v.RunId, VendorId: v.VendorId, LastSeq: v.LastSeq, Queued: v.Queued, Pending: pending, ActiveAt: v.ActiveAt}.Build()
+	// A runtime knows a session that has not run only from a start it refused,
+	// and has to be asked to forget it.
+	asked := v.State == "created" && v.RunId == ""
+	return resource.SessionStatus_builder{LoginAsked: asked, State: v.State, PermissionMode: v.PermissionMode, RunId: v.RunId, VendorId: v.VendorId, LastSeq: v.LastSeq, Queued: v.Queued, Pending: pending, ActiveAt: v.ActiveAt}.Build()
 }
 func projectStatus(v *api.Project) *resource.ProjectStatus {
 	return resource.ProjectStatus_builder{ContainerState: projectstate.Of(v.State), ContainerId: v.ContainerId, ContainerName: v.ContainerName, RuntimeOutdated: v.RuntimeOutdated, RemoteUser: v.RemoteUser, RemoteWorkspace: v.RemoteWorkspace, ProvisionState: v.ProvisionState, ProvisionStep: v.ProvisionStep, ProvisionAttempt: v.ProvisionAttempt, Error: v.Error}.Build()
