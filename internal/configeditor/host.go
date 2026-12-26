@@ -41,7 +41,8 @@ type hostInput struct {
 // What a file makes the host itself do is not a browser's to add: to read other
 // files or variables of the environment, or to run a command. What it gives to
 // containers is what these files are for, so the parts that reach the host are
-// asked about, once, by whoever adds them. Projects are not asked about them.
+// asked about by whoever adds them. That is an answer for the files: each project
+// is still asked before a container of it gets any of this.
 func (e Editor) Host() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + strings.TrimPrefix(r.URL.Path, hostadmin.Prefix+Topic) {
@@ -49,7 +50,7 @@ func (e Editor) Host() http.Handler {
 			hostadmin.Read(func(*http.Request) (Standing, error) { return e.standing() })(w, r)
 		case "GET /compose", "GET /template":
 			hostadmin.Read(func(r *http.Request) (Document, error) {
-				out, status, err := e.open(r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:])
+				out, status, err := e.open(r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:], true)
 				if err != nil {
 					return out, hostadmin.Refuse(status, first(err))
 				}
@@ -83,6 +84,9 @@ func (e Editor) standing() (Standing, error) {
 		out.Compose, out.ComposeLocked = true, first(err)
 	} else {
 		out.Compose = v.exists
+		if err := v.notLinked(); err != nil {
+			out.ComposeLocked = first(err)
+		}
 	}
 	template, err := projectconfig.ReadTemplate(e.Root)
 	if err != nil {
@@ -103,7 +107,7 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 		return Result{}, "", hostadmin.Refuse(http.StatusBadRequest, "a revision and the files are required")
 	}
 	name := map[string]string{"compose": "the shared Compose override", "template": "the default devcontainer template"}[kind]
-	agreed := 0
+	var agreed []string
 	result, status, err := e.apply(ctx, kind, Document{Revision: v.Revision, Files: v.Files}, func(c change) error {
 		if err := hostOnly(c); err != nil {
 			return err
@@ -115,7 +119,7 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 		if slices.ContainsFunc(found, func(line string) bool { return !slices.Contains(v.Agreed, line) }) {
 			return &hostadmin.Refused{Status: http.StatusConflict, Reason: name + " asks for access to the host, which has to be agreed to", Findings: found}
 		}
-		agreed = len(found)
+		agreed = found
 		return nil
 	})
 	if err != nil {
@@ -128,13 +132,35 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 	if len(v.Files) == 0 {
 		said = name + " reset to the built-in one"
 	}
-	if agreed > 0 {
-		said += fmt.Sprintf(", agreeing to %d findings of access to the host", agreed)
+	if len(agreed) > 0 {
+		said += ", agreeing to access to the host: " + named(agreed)
 	}
 	if !result.Published {
 		said += ", not published"
 	}
 	return result, said, nil
+}
+
+// How much of what was agreed to is named in the log, which one request must not
+// flood. What is left out is counted.
+const maxNamed = 16 << 10
+
+// named is findings in one line. They hold no values but the paths, names and
+// options that make them findings, quoted.
+func named(findings []string) string {
+	var out strings.Builder
+	for i, line := range findings {
+		line = strings.Join(strings.Fields(line), " ")
+		if out.Len()+len(line) > maxNamed {
+			fmt.Fprintf(&out, "; and %d more that are too long to name", len(findings)-i)
+			break
+		}
+		if i > 0 {
+			out.WriteString("; ")
+		}
+		out.WriteString(line)
+	}
+	return out.String()
 }
 
 // hostOnly refuses what a browser adds that the host, or the Manager in its

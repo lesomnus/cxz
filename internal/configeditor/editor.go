@@ -71,6 +71,41 @@ type source struct {
 	composeTarget string
 	// exists is whether there is a Compose file, or a starter was read.
 	exists bool
+	// link is the symbolic link that leads to the Compose file, if one does.
+	link string
+}
+
+// linked is the symbolic link that path is or, below root, goes through. What
+// leads to root, or to a file that the settings name elsewhere, is the choice of
+// whoever set it there.
+func linked(root, path string) (string, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(root, path)
+	inside := err == nil && filepath.IsLocal(rel)
+	for at := path; ; at = filepath.Dir(at) {
+		info, err := os.Lstat(at)
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return at, nil
+		}
+		if err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
+		if !inside || filepath.Dir(at) == root {
+			return "", nil
+		}
+	}
+}
+
+// notLinked refuses a browser what somebody may have pointed elsewhere: it is to
+// read and replace the installation's file and no other.
+func (s source) notLinked() error {
+	if s.link != "" {
+		return fmt.Errorf("the Compose file is behind a symbolic link (%s), so it is changed on the host", s.link)
+	}
+	return nil
 }
 
 func composeRevision(path, target string, exists bool, data []byte) string {
@@ -106,6 +141,10 @@ func (e Editor) read(kind string, cfg settings.Config) (source, error) {
 	if err != nil {
 		return source{}, err
 	}
+	link, err := linked(e.Root, path)
+	if err != nil {
+		return source{}, err
+	}
 	target := path
 	if resolved, err := filepath.EvalSymlinks(path); err == nil {
 		target = resolved
@@ -129,6 +168,7 @@ func (e Editor) read(kind string, cfg settings.Config) (source, error) {
 		composePath:   path,
 		composeTarget: target,
 		exists:        exists,
+		link:          link,
 	}, nil
 }
 
@@ -147,7 +187,7 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	kind = kind[len(Prefix):]
 	switch r.Method {
 	case http.MethodGet:
-		current, status, err := e.open(kind)
+		current, status, err := e.open(kind, false)
 		if err != nil {
 			http.Error(w, err.Error(), status)
 			return
@@ -177,7 +217,8 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (e Editor) open(kind string) (Document, int, error) {
+// open reads a document. direct is that no symbolic link may lead to it.
+func (e Editor) open(kind string, direct bool) (Document, int, error) {
 	lock, err := core.Lock(filepath.Join(e.Root, "settings.lock"))
 	if err != nil {
 		return Document{}, http.StatusConflict, fmt.Errorf("Installation settings are being edited. Try again.")
@@ -190,6 +231,11 @@ func (e Editor) open(kind string) (Document, int, error) {
 	current, err := e.read(kind, cfg)
 	if err != nil {
 		return Document{}, http.StatusUnprocessableEntity, err
+	}
+	if direct {
+		if err := current.notLinked(); err != nil {
+			return Document{}, http.StatusForbidden, err
+		}
 	}
 	return current.document, 0, nil
 }
@@ -208,7 +254,7 @@ type change struct {
 }
 
 // apply saves a document and publishes it. allow, if any, is asked before
-// anything is written.
+// anything is written, which is then never through a symbolic link.
 func (e Editor) apply(ctx context.Context, kind string, next Document, allow func(change) error) (Result, int, error) {
 	if e.Publish == nil {
 		return Result{}, http.StatusServiceUnavailable, fmt.Errorf("Manager publication is unavailable")
@@ -227,6 +273,11 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 		return Result{}, http.StatusUnprocessableEntity, err
 	}
 	if kind == "compose" {
+		if allow != nil {
+			if err := current.notLinked(); err != nil {
+				return Result{}, http.StatusForbidden, err
+			}
+		}
 		if err = os.MkdirAll(filepath.Dir(current.composeTarget), 0700); err != nil {
 			return Result{}, http.StatusInternalServerError, err
 		}
@@ -240,7 +291,7 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 		if err != nil {
 			return Result{}, http.StatusUnprocessableEntity, err
 		}
-		if target != current.composeTarget {
+		if target != current.composeTarget || allow != nil && current.link != "" {
 			return Result{}, http.StatusConflict, fmt.Errorf("The Compose path changed while saving. Reopen the editor.")
 		}
 	}

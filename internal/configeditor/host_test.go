@@ -14,6 +14,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/projectconfig"
+	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/workspace"
 )
 
@@ -103,7 +104,7 @@ func TestABrowserEditsTheComposeOverride(t *testing.T) {
 	if code, out, _ = f.put(t, "compose", compose(other), asked...); code != http.StatusConflict || !strings.Contains(out.Findings[0], `"/"`) || saved() != limits {
 		t.Fatal("agreed to something else", code, out, saved())
 	}
-	if code, _, said = f.put(t, "compose", compose(mount), asked...); code != http.StatusOK || said != "the shared Compose override saved, agreeing to 1 findings of access to the host" || saved() != mount {
+	if code, _, said = f.put(t, "compose", compose(mount), asked...); code != http.StatusOK || said != `the shared Compose override saved, agreeing to access to the host: `+strings.Join(strings.Fields(asked[0]), " ") || !strings.Contains(said, `mounts a host path outside the workspace: "/srv"`) || saved() != mount {
 		t.Fatal(code, said, saved())
 	}
 	// It is not asked about again, nor when it is taken out.
@@ -176,8 +177,9 @@ func TestABrowserEditsTheTemplate(t *testing.T) {
 	if code != http.StatusConflict || len(out.Findings) != 1 || config() != plain {
 		t.Fatal(code, out, config())
 	}
-	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": privileged}, out.Findings...); code != http.StatusOK || config() != privileged {
-		t.Fatal(code, out, config())
+	code, out, said := f.put(t, "template", map[string]string{"devcontainer.json": privileged}, out.Findings...)
+	if code != http.StatusOK || config() != privileged || !strings.HasSuffix(said, `agreeing to access to the host: the default template: - "/privileged": privileged container requested`) {
+		t.Fatal(code, out, said, config())
 	}
 	const command = `{"image":"alpine","initializeCommand":"./setup.sh"}`
 	if code, out, _ = f.put(t, "template", map[string]string{"devcontainer.json": command, "setup.sh": "x"}, "anything"); code != http.StatusForbidden || config() != privileged {
@@ -196,6 +198,93 @@ func TestABrowserEditsTheTemplate(t *testing.T) {
 	}
 	if code, _, said := f.put(t, "template", nil); code != http.StatusOK || said != "the default devcontainer template reset to the built-in one" || f.standing(t).Template {
 		t.Fatal(code, said)
+	}
+}
+
+func TestWhatWasAgreedToIsNamedInOneBoundedLine(t *testing.T) {
+	if got := named([]string{"a:  - \"/x\":\n b", "c"}); got != `a: - "/x": b; c` {
+		t.Fatal(got)
+	}
+	long := strings.Repeat("x", maxNamed-10)
+	if got := named([]string{"first", long, long, "last"}); got != "first; "+long+"; and 2 more that are too long to name" {
+		t.Fatal(len(got), got[max(0, len(got)-60):])
+	}
+}
+
+// A browser reads and replaces the installation's two sources. A link in their
+// place would make that some other file of the host.
+func TestABrowserFollowsNoLinkToAnotherFile(t *testing.T) {
+	const theirs = "services: {a: {image: theirs}}\n"
+	for _, tc := range []struct {
+		name, kind string
+		// place puts the link in root, to outside, which has theirs in it.
+		place func(t *testing.T, root, outside string) error
+	}{
+		{"the override", "compose", func(t *testing.T, root, outside string) error {
+			return os.Symlink(filepath.Join(outside, "file"), filepath.Join(root, projectconfig.Filename))
+		}},
+		{"the override, to nothing", "compose", func(t *testing.T, root, outside string) error {
+			return os.Symlink(filepath.Join(outside, "none"), filepath.Join(root, projectconfig.Filename))
+		}},
+		{"its directory", "compose", func(t *testing.T, root, outside string) error {
+			write(t, filepath.Join(root, "settings.jsonc"), `{"devcontainer":{"compose":"own/file"}}`)
+			return os.Symlink(outside, filepath.Join(root, "own"))
+		}},
+		{"its directory, without the file", "compose", func(t *testing.T, root, outside string) error {
+			write(t, filepath.Join(root, "settings.jsonc"), `{"devcontainer":{"compose":"own/none"}}`)
+			return os.Symlink(outside, filepath.Join(root, "own"))
+		}},
+		{"the template", "template", func(t *testing.T, root, outside string) error {
+			return os.Symlink(outside, filepath.Join(root, projectconfig.TemplateDirectory))
+		}},
+		{"a file of the template", "template", func(t *testing.T, root, outside string) error {
+			write(t, filepath.Join(root, projectconfig.TemplateDirectory, "devcontainer.json"), `{"image":"alpine"}`)
+			return os.Symlink(filepath.Join(outside, "file"), filepath.Join(root, projectconfig.TemplateDirectory, "more"))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newHostFixture(t)
+			outside := t.TempDir()
+			write(t, filepath.Join(outside, "file"), theirs)
+			ask := func(method, path, body string) *httptest.ResponseRecorder {
+				w := httptest.NewRecorder()
+				f.Host().ServeHTTP(w, httptest.NewRequest(method, hostadmin.Prefix+Topic+path, strings.NewReader(body)))
+				return w
+			}
+			// The revision is one that would have been good before the link.
+			var now Document
+			if err := json.Unmarshal(ask("GET", "/"+tc.kind, "").Body.Bytes(), &now); err != nil || now.Revision == "" {
+				t.Fatal(err)
+			}
+			if err := tc.place(t, f.Root, outside); err != nil {
+				t.Skip(err)
+			}
+			if w := ask("GET", "/"+tc.kind, ""); w.Code < 400 || strings.Contains(w.Body.String(), "theirs") {
+				t.Error("read", w.Code, w.Body)
+			}
+			// Nor does knowing what is there help.
+			revisions := []string{now.Revision}
+			if cfg, err := settings.Load(f.Root); err != nil {
+				t.Fatal(err)
+			} else if v, err := f.read(tc.kind, cfg); err == nil {
+				revisions = append(revisions, v.document.Revision)
+			}
+			name := map[string]string{"compose": projectconfig.Filename, "template": "devcontainer.json"}[tc.kind]
+			for _, revision := range revisions {
+				body, _ := json.Marshal(hostInput{Revision: revision, Files: Files{name: {Data: []byte("{}\n")}}})
+				if w := ask("PUT", "/"+tc.kind, string(body)); w.Code < 400 || w.Header().Get(hostadmin.ChangeHeader) != "" {
+					t.Error("saved", w.Code, w.Body)
+				}
+			}
+			entries, _ := os.ReadDir(outside)
+			if b, _ := os.ReadFile(filepath.Join(outside, "file")); string(b) != theirs || len(entries) != 1 || f.published != 0 {
+				t.Error("changed", string(b), entries, f.published)
+			}
+			v := f.standing(t)
+			if locked := map[string]string{"compose": v.ComposeLocked, "template": v.TemplateLocked}[tc.kind]; locked == "" {
+				t.Errorf("%+v", v)
+			}
+		})
 	}
 }
 
