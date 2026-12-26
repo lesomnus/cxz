@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -302,8 +303,35 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 	} else {
 		t.model = model
 		r.compose(model)
+		m.composeReads(p, r, t.compose, model)
 	}
 	t.reaches(fmt.Sprintf("configuration %q, as Compose resolves it:", t.compose[0]), r.found)
+}
+
+// composeReads adds the files outside the workspace that become part of the
+// model: what is included or extended, and the variables of a .env. Nothing in
+// the model says where its parts are from, and the Manager can read more than
+// whoever named them. An answer is for the model, which is what they say.
+func (m *Manager) composeReads(p *Project, r *reach, files []string, model map[string]any) {
+	add := func(name string) {
+		what := doesRead + ": " + quote(name)
+		if !slices.ContainsFunc(r.found, func(a access) bool { return a.what == what }) {
+			r.add("", what, model)
+		}
+	}
+	dir, err := os.MkdirTemp("", "cxz-compose-")
+	if err == nil {
+		defer os.RemoveAll(dir)
+		c := &composeCopy{workspace: p.Workspace, dir: dir, own: func(name string) bool { return m.madeFor(p, name) }, seen: map[string]bool{}, outside: add}
+		for _, file := range files {
+			if err = c.add(file, []string{filepath.Dir(files[0])}); err != nil {
+				break
+			}
+		}
+	}
+	if err != nil {
+		r.unclear("", "files that the Compose files are made of", model)
+	}
 }
 
 func (m *Manager) reach(p *Project, roots ...string) *reach {

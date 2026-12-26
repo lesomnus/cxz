@@ -53,7 +53,7 @@ pass these on, from a browser's session and from an access token alike:
 
 A hub refuses them as well as the node's own gateway, so a node with an older cxz
 is covered once its hub is updated. The answer says what to run on the host:
-`cxz edit`, then `cxz docker up`; `cxz edit docker-compose`; `cxz settings files`. The Manager itself still takes them from `cxz`
+`cxz edit`, then `cxz docker up`; `cxz edit docker-compose`; `cxz config files`. The Manager itself still takes them from `cxz`
 on its host, and over `ssh://`, `mtls://` and `tcp://`, whose clients are the
 installation's owner.
 
@@ -74,7 +74,7 @@ or the capability, and never a command or an environment value:
 
 | Asked for | Where |
 |---|---|
-| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build` |
+| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build`, `include`, `extends`, and a `.env` that leads there |
 | a volume of the cxz installation, or another container's | the same, `--volumes-from`, `volumes_from` |
 | privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
 | a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
