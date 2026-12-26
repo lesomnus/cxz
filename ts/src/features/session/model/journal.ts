@@ -187,6 +187,88 @@ export function approvalTitle(e: SessionEvent) {
     : e.text;
 }
 
+const approvalKinds: Record<string, () => string> = {
+  "item/commandExecution/requestApproval": () => t("Command"),
+  "item/fileChange/requestApproval": () => t("Files"),
+  "item/permissions/requestApproval": () => t("Permissions"),
+};
+// Requests can carry whole files. Look at no more of one than can be shown.
+const summaryScan = 4096;
+const summaryHead = 150;
+const summaryTail = 60;
+
+/**
+ * One line of text a person can decide on. What would hide part of it is made
+ * visible: line breaks, control characters, and marks that reorder text. A cut
+ * keeps both ends, since what matters in a command may be its end.
+ */
+function oneLine(text: string) {
+  const clean = (part: string) =>
+    part
+      .replace(/[^\S\r\n\u2028\u2029]+/g, " ")
+      .replace(/ ?[\r\n\u2028\u2029][\r\n\u2028\u2029 ]*/g, " ⏎ ")
+      .replace(/[\p{Cc}\p{Cf}]/gu, "\ufffd");
+  const trimmed = text.trim();
+  const long = trimmed.length > 2 * summaryScan;
+  const head = [...clean(long ? trimmed.slice(0, summaryScan) : trimmed)];
+  if (!long && head.length <= summaryHead + summaryTail) return head.join("");
+  const tail = long ? [...clean(trimmed.slice(-summaryScan))] : head;
+  return `${head.slice(0, summaryHead).join("")} … ${tail.slice(-summaryTail).join("")}`;
+}
+
+/** What a pending approval asks for: which tool, and what it would do. */
+export function approvalSummary(e: SessionEvent) {
+  const root = payload(e);
+  const data = root.params ?? root;
+  const input = data.input ?? data._meta?.tool_params;
+  const text = (value: unknown) =>
+    typeof value === "string"
+      ? value
+      : Array.isArray(value) && value.every((v) => typeof v === "string")
+        ? value.join(" ")
+        : "";
+  const first = (from: Record<string, unknown> | undefined, keys: string[]) => {
+    for (const key of keys) {
+      const value = text(from?.[key]);
+      if (value.trim()) return value;
+    }
+    return "";
+  };
+  const json = (value: unknown) =>
+    value && typeof value === "object" && Object.keys(value).length
+      ? JSON.stringify(value)
+      : "";
+  const elicitation = e.text === "mcpServer/elicitation/request";
+  const asked = elicitation
+    ? first(data, ["message", "url"])
+    : first(data, ["command"]) ||
+      // Only the agent's own tools are known to say what they do in one field.
+      (e.text.startsWith("mcp__")
+        ? ""
+        : first(input, [
+            "command",
+            "file_path",
+            "notebook_path",
+            "pattern",
+            "url",
+            "query",
+            "path",
+          ])) ||
+      json(input) ||
+      json(data.permissions) ||
+      (Array.isArray(data.changes)
+        ? data.changes.map((change: any) => text(change?.path)).join(", ")
+        : data.changes && typeof data.changes === "object"
+          ? Object.keys(data.changes).join(", ")
+          : "") ||
+      first(data, ["grantRoot", "message", "reason", "description", "url"]) ||
+      json(data);
+  return {
+    title: oneLine(approvalKinds[e.text]?.() ?? approvalTitle(e)),
+    text: oneLine(asked),
+  };
+}
+
 export function pendingAfter(
   pending: SessionEvent[],
   events: SessionEvent[],

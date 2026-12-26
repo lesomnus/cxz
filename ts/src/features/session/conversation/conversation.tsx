@@ -17,6 +17,7 @@ import { attachSummaries } from "#src/features/session/model/session-aux.ts";
 import { useSessionAux } from "#src/features/session/model/use-session-aux.ts";
 import { QuestionCard } from "#src/features/session/questions/question-card.tsx";
 import { ApprovalControls } from "#src/features/session/questions/approval-controls.tsx";
+import { ApprovalSummary } from "#src/features/session/questions/approval-summary.tsx";
 import {
   centralLoginMessage,
   requiredCentralLogin,
@@ -229,6 +230,9 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
   const downloadRequest = useRef<AbortController | null>(null);
   useEffect(() => () => downloadRequest.current?.abort(), []);
   const visibleApprovals = useVisibleApprovals(pending);
+  const permissionRequests = visibleApprovals.filter(
+    (event) => !isQuestionEvent(event),
+  );
   const backgroundEnabled = backgroundAvailable(current.data, projects);
   const background = useSessionBackground(
     c,
@@ -1487,9 +1491,10 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
         }
         latestVisible={!follow && latestShown}
         onLatest={() => void loadHistory("newer", true)}
+        approvalSummary={<ApprovalSummary requests={permissionRequests} />}
         approvals={
           <ApprovalControls
-            requests={visibleApprovals.filter((e) => !isQuestionEvent(e))}
+            requests={permissionRequests}
             busy={busy}
             reply={reply}
           />

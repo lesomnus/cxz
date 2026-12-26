@@ -49,6 +49,9 @@ test("automatic approvals do not flash cards; unresolved approvals and questions
     .click();
   await expect(group).toHaveAttribute("data-pending-count", "1");
   await expect(page.locator("[data-card-stack]")).toHaveCount(0);
+  const summary = page.locator("[data-approval-summary]");
+  await expect(summary).toBeVisible();
+  await expect(summary).toHaveText("Commandgit status --short");
   await group.hover();
   await expect(
     page.getByRole("region", {
@@ -109,6 +112,13 @@ for (const width of [1280, 390]) {
       exact: true,
     });
     await expect(group).toHaveAttribute("data-pending-count", "3");
+    const summary = page.locator("[data-approval-summary]");
+    await expect(summary.locator("code")).toHaveText("git status --short");
+    await expect(summary.locator("small")).toHaveText("2 more");
+    expect(
+      await summary.evaluate((node) => node.scrollWidth - node.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    await summary.screenshot({ path: testInfo.outputPath("summary.png") });
     await group.hover();
     await expect(stack).toHaveAttribute("data-positioned", "true");
     await expect(stack.locator("[data-card-stack-back]")).toHaveCount(2);

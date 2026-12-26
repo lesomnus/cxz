@@ -10,6 +10,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QuestionCard } from "./question-card";
 import { ApprovalControls } from "./approval-controls";
+import { ApprovalSummary } from "./approval-summary";
 import { Button } from "@lesomnus/nox";
 import type { UploadProgress } from "#src/features/session/composer/composer-upload.ts";
 import {
@@ -365,6 +366,11 @@ export const LiveApprovals: Story = {
         </p>
         <ComponentPreview
           working
+          approvalSummary={
+            <ApprovalSummary
+              requests={visible.filter((event) => !isQuestionEvent(event))}
+            />
+          }
           approvals={
             <ApprovalControls
               requests={visible.filter((event) => !isQuestionEvent(event))}
