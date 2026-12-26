@@ -30,7 +30,7 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 	if err := s.effect(); err != nil {
 		return nil, err
 	}
-	if r.HasAlias() || r.HasId() || r.GetRuntimeId() != "" || r.HasStatus() || r.HasDateCreated() {
+	if r.HasAlias() || r.HasId() || r.GetRuntimeId() != "" || r.HasStatus() || r.HasMove() || r.HasDateCreated() {
 		return nil, closed()
 	}
 	if r.GetClientId() == "" || len(r.GetClientId()) > 1024 {
@@ -233,12 +233,18 @@ func (s SessionServer) Send(ctx context.Context, r *resource.SessionSendRequest)
 	if err != nil {
 		return nil, err
 	}
+	if err = startable(v); err != nil {
+		return nil, err
+	}
 	return receipt(s.shared.runtime.Send(ctx, &api.Input{SessionId: v.GetRuntimeId(), RunId: r.GetRunId(), ClientId: r.GetClientId(), Text: r.GetText(), Cancel: r.GetCancel()}))
 }
 
 func (s SessionServer) Attach(ctx context.Context, r *resource.SessionAttachRequest) (*resource.SessionAttachment, error) {
 	v, err := s.resolve(ctx, r.GetRef())
 	if err != nil {
+		return nil, err
+	}
+	if err = startable(v); err != nil {
 		return nil, err
 	}
 	a, err := s.shared.runtime.Attach(ctx, &api.AttachmentInput{SessionId: v.GetRuntimeId(), RunId: r.GetRunId(), Content: r.GetContent()})
@@ -271,6 +277,9 @@ func (s SessionServer) UpdateAgent(ctx context.Context, r *resource.SessionUpdat
 func (s SessionServer) Reply(ctx context.Context, r *resource.SessionReplyRequest) (*resource.SessionReceipt, error) {
 	v, err := s.resolve(ctx, r.GetRef())
 	if err != nil {
+		return nil, err
+	}
+	if err = startable(v); err != nil {
 		return nil, err
 	}
 	return receipt(s.shared.runtime.Reply(ctx, &api.Answer{SessionId: v.GetRuntimeId(), RunId: r.GetRunId(), ClientId: r.GetClientId(), RequestId: r.GetRequestId(), Allow: r.GetAllow(), AnswersJson: r.GetAnswersJson()}))
@@ -474,6 +483,9 @@ func (s SessionServer) Background(ctx context.Context, r *resource.SessionBackgr
 func (s SessionServer) Permission(ctx context.Context, r *resource.SessionPermissionRequest) (*resource.SessionReceipt, error) {
 	v, err := s.resolve(ctx, r.GetRef())
 	if err != nil {
+		return nil, err
+	}
+	if err = startable(v); err != nil {
 		return nil, err
 	}
 	return receipt(s.shared.runtime.Permission(ctx, &api.PermissionInput{SessionId: v.GetRuntimeId(), RunId: r.GetRunId(), ClientId: r.GetClientId(), Mode: r.GetMode()}))

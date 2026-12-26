@@ -4694,6 +4694,23 @@ func (m *SessionMutation) OldStatus(ctx context.Context) (v *resource.SessionSta
 	return oldValue.Status, nil
 }
 
+// OldMove returns the old "move" field's value of the Session entity.
+// If the Session object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SessionMutation) OldMove(ctx context.Context) (v *resource.SessionMove, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldMove is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldMove requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMove: %w", err)
+	}
+	return oldValue.Move, nil
+}
+
 // OldProjectId returns the old "project_id" field's value of the Session entity.
 // If the Session object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -4772,6 +4789,8 @@ func (m *SessionMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldDateCreated(ctx)
 	case entsession.FieldStatus:
 		return m.OldStatus(ctx)
+	case entsession.FieldMove:
+		return m.OldMove(ctx)
 	case entsession.FieldProjectId:
 		return m.OldProjectId(ctx)
 	case entsession.FieldAccountId:

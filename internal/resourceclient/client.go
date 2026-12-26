@@ -89,6 +89,7 @@ func (c *Client) view(ctx context.Context, s *resource.Session, opts ...grpc.Cal
 	}
 	st := s.GetStatus()
 	v := &api.Session{Id: s.GetRuntimeId(), Title: s.GetName(), Agent: s.GetAgent(), Model: s.GetModel(), CreateId: s.GetClientId(), ProjectId: projectid.String(p.GetId()), Workspace: p.GetWorkspace(), State: st.GetState(), PermissionMode: st.GetPermissionMode(), RunId: st.GetRunId(), VendorId: st.GetVendorId(), LastSeq: st.GetLastSeq(), Queued: st.GetQueued(), ActiveAt: st.GetActiveAt()}
+	v.Move, v.MoveLabel = s.GetMove().GetState(), s.GetMove().GetLabel()
 	v.ProjectName = p.GetName()
 	v.Alias = s.GetAlias()
 	v.ProjectAlias = p.GetAlias()

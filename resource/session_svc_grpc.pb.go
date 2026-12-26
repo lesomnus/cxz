@@ -41,6 +41,7 @@ const (
 	SessionService_Storage_FullMethodName           = "/cxz.SessionService/Storage"
 	SessionService_Export_FullMethodName            = "/cxz.SessionService/Export"
 	SessionService_Import_FullMethodName            = "/cxz.SessionService/Import"
+	SessionService_Move_FullMethodName              = "/cxz.SessionService/Move"
 	SessionService_Permission_FullMethodName        = "/cxz.SessionService/Permission"
 	SessionService_Send_FullMethodName              = "/cxz.SessionService/Send"
 	SessionService_Attach_FullMethodName            = "/cxz.SessionService/Attach"
@@ -128,6 +129,9 @@ type SessionServiceClient interface {
 	// and saving one to a file are one format rather than two.
 	Export(ctx context.Context, in *SessionRef, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Archive], error)
 	Import(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[Archive, Session], error)
+	// The two steps that make a copy a move, each on its own end. What travels
+	// between them is an Export and an Import whose target is arriving.
+	Move(ctx context.Context, in *SessionMoveRequest, opts ...grpc.CallOption) (*Session, error)
 	Permission(ctx context.Context, in *SessionPermissionRequest, opts ...grpc.CallOption) (*SessionReceipt, error)
 	Send(ctx context.Context, in *SessionSendRequest, opts ...grpc.CallOption) (*SessionReceipt, error)
 	Attach(ctx context.Context, in *SessionAttachRequest, opts ...grpc.CallOption) (*SessionAttachment, error)
@@ -420,6 +424,16 @@ func (c *sessionServiceClient) Import(ctx context.Context, opts ...grpc.CallOpti
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SessionService_ImportClient = grpc.ClientStreamingClient[Archive, Session]
+
+func (c *sessionServiceClient) Move(ctx context.Context, in *SessionMoveRequest, opts ...grpc.CallOption) (*Session, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Session)
+	err := c.cc.Invoke(ctx, SessionService_Move_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
 func (c *sessionServiceClient) Permission(ctx context.Context, in *SessionPermissionRequest, opts ...grpc.CallOption) (*SessionReceipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -740,6 +754,9 @@ type SessionServiceServer interface {
 	// and saving one to a file are one format rather than two.
 	Export(*SessionRef, grpc.ServerStreamingServer[Archive]) error
 	Import(grpc.ClientStreamingServer[Archive, Session]) error
+	// The two steps that make a copy a move, each on its own end. What travels
+	// between them is an Export and an Import whose target is arriving.
+	Move(context.Context, *SessionMoveRequest) (*Session, error)
 	Permission(context.Context, *SessionPermissionRequest) (*SessionReceipt, error)
 	Send(context.Context, *SessionSendRequest) (*SessionReceipt, error)
 	Attach(context.Context, *SessionAttachRequest) (*SessionAttachment, error)
@@ -857,6 +874,9 @@ func (UnimplementedSessionServiceServer) Export(*SessionRef, grpc.ServerStreamin
 }
 func (UnimplementedSessionServiceServer) Import(grpc.ClientStreamingServer[Archive, Session]) error {
 	return status.Error(codes.Unimplemented, "method Import not implemented")
+}
+func (UnimplementedSessionServiceServer) Move(context.Context, *SessionMoveRequest) (*Session, error) {
+	return nil, status.Error(codes.Unimplemented, "method Move not implemented")
 }
 func (UnimplementedSessionServiceServer) Permission(context.Context, *SessionPermissionRequest) (*SessionReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method Permission not implemented")
@@ -1316,6 +1336,24 @@ func _SessionService_Import_Handler(srv interface{}, stream grpc.ServerStream) e
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SessionService_ImportServer = grpc.ClientStreamingServer[Archive, Session]
 
+func _SessionService_Move_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SessionMoveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).Move(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_Move_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).Move(ctx, req.(*SessionMoveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_Permission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SessionPermissionRequest)
 	if err := dec(in); err != nil {
@@ -1766,6 +1804,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Storage",
 			Handler:    _SessionService_Storage_Handler,
+		},
+		{
+			MethodName: "Move",
+			Handler:    _SessionService_Move_Handler,
 		},
 		{
 			MethodName: "Permission",
