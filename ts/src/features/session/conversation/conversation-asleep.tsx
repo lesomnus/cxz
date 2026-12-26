@@ -39,6 +39,8 @@ export function ConversationAsleep({ wake }: { wake: () => Promise<unknown> }) {
         </span>
         <Button
           className={styles.wake}
+          variant="outline"
+          loading={busy}
           disabled={busy}
           onClick={() => void start()}
         >

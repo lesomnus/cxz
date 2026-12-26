@@ -16,6 +16,7 @@
   text-align: center;
 }
 .wake {
+  margin-top: var(--space);
   pointer-events: auto;
 }
 .spinner {

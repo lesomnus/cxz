@@ -172,3 +172,24 @@ func TestNoProjectFileLeadsOutsideUnnoticed(t *testing.T) {
 		}
 	}
 }
+
+// Said in a dialog, so it says what is missing and not which call failed.
+func TestAMissingConfigurationIsNamed(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".devcontainer"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	refused := func(config, want string) {
+		t.Helper()
+		err := addable(&Project{Workspace: root, Config: config})
+		if status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "openat") {
+			t.Fatal(err)
+		}
+	}
+	config := filepath.Join(root, ".devcontainer", "devcontainer.json")
+	refused(config, `devcontainer.json" does not exist`)
+	if err := os.WriteFile(config, []byte(`{"service":"dev","dockerComposeFile":"compose.yaml"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	refused(config, `compose.yaml" does not exist`)
+}
