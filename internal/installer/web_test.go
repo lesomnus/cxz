@@ -43,7 +43,7 @@ func webFixture(t *testing.T) (transport.Installation, webconfig.Config, string)
 func TestWebContainerIsolation(t *testing.T) {
 	v, c, root := webFixture(t)
 	editorDir := filepath.Join(root, "configuration-editor")
-	args, err := webArgs(v, c, editorDir, "", "")
+	args, err := webArgs(v, c, editorDir, filepath.Join(root, "web-audit"), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,18 +58,21 @@ func TestWebContainerIsolation(t *testing.T) {
 			t.Fatalf("unsafe argument %s", bad)
 		}
 	}
+	if !strings.Contains(joined, "source="+filepath.Join(root, "web-audit")+",target=/web/audit -e CXZ_WEB_AUDIT_DIR=/web/audit") {
+		t.Fatal("what changes the host is not recorded outside of the container", joined)
+	}
 	if !strings.Contains(joined, "source="+editorDir+",target=/web/configuration-editor,readonly") ||
 		strings.Contains(joined, "source="+root+",") {
 		t.Fatalf("unexpected configuration editor mount: %s", joined)
 	}
 	c.Listen = "[::1]:7443"
-	args, err = webArgs(v, c, "", "", "")
+	args, err = webArgs(v, c, "", "", "", "")
 	if err != nil || !strings.Contains(strings.Join(args, " "), "[::1]:7443:7350") {
 		t.Fatalf("%v %v", args, err)
 	}
 	for _, bad := range []string{":0", ":65536", "localhost:7350", "7350"} {
 		c.Listen = bad
-		if _, err = webArgs(v, c, "", "", ""); err == nil {
+		if _, err = webArgs(v, c, "", "", "", ""); err == nil {
 			t.Fatalf("accepted %s", bad)
 		}
 	}
@@ -83,7 +86,7 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	v, c, _ := webFixture(t)
 	c.Certificate, c.Key = "", ""
 	c.Origin = "http://127.0.0.1:7350"
-	args, err := webArgs(v, c, "", "", "")
+	args, err := webArgs(v, c, "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +103,7 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	}
 	for _, exposed := range []string{"0.0.0.0:7350", "192.0.2.10:7350", ":7350"} {
 		c.Listen = exposed
-		if _, err = webArgs(v, c, "", "", ""); err == nil {
+		if _, err = webArgs(v, c, "", "", "", ""); err == nil {
 			t.Fatalf("published plaintext on %s", exposed)
 		}
 	}
@@ -110,7 +113,7 @@ func TestHostChangesReachTheContainerOnlyWhenOn(t *testing.T) {
 	v, c, _ := webFixture(t)
 	for _, on := range []bool{false, true} {
 		c.HostChanges = on
-		args, err := webArgs(v, c, "", "", "")
+		args, err := webArgs(v, c, "", "", "", "")
 		// An image from before the flag still starts while it is off.
 		if err != nil || strings.Contains(strings.Join(args, " "), "--host-changes") != on {
 			t.Fatalf("%v: %v %v", on, args, err)
@@ -129,7 +132,7 @@ printf '%s\n' "$*" >> "$WEB_TEST_ROOT/calls"
 case "$1" in
  ps) if [ ! -e "$WEB_TEST_ROOT/renamed" ] && [ "$WEB_TEST_MISSING" != 1 ]; then echo old; fi;;
  inspect) if [ "$2" = manager ]; then printf '[{"Id":"manager","Config":{"Image":"fixture:new","Labels":{"cxz.owner":"fixture","cxz.role":"daemon"}},"State":{"Running":true},"Mounts":[{"Type":"volume","Name":"fixture-state","Destination":"/var/lib/cxz"}]}]'; exit 0; fi
-          printf '[{"Id":"old","Config":{"Image":"%s","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s}}]' "${WEB_TEST_IMAGE:-fixture:old}" "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}";;
+          printf '[{"Id":"old","Config":{"Image":"%s","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s},"Mounts":[{"Destination":"%s"}]}]' "${WEB_TEST_IMAGE:-fixture:old}" "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}" "${WEB_TEST_MOUNT:-/web/token}";;
  exec) if [ "$3" = cat ]; then [ -n "$WEB_TEST_ATTACH" ] || exit 1; printf '%s' "$WEB_TEST_ATTACH"; fi;;
  rename) if [ "$3" = manager-web ]; then rm -f "$WEB_TEST_ROOT/renamed"; else touch "$WEB_TEST_ROOT/renamed"; fi;;
  run) case "$*" in *cxz.role=network-lock*) printf 'locked\n'; cat >/dev/null; exit 0;; esac
@@ -145,7 +148,7 @@ esac
 }
 
 func TestWebRefreshLifecycle(t *testing.T) {
-	for _, scenario := range []string{"uninstalled", "missing", "stopped", "foreign", "success", "stale-metadata", "unsupported", "rollback"} {
+	for _, scenario := range []string{"uninstalled", "missing", "stopped", "foreign", "success", "stale-metadata", "current", "unrecorded", "unsupported", "rollback"} {
 		t.Run(scenario, func(t *testing.T) {
 			v, c, root := webFixture(t)
 			log := fakeWebDocker(t, root)
@@ -163,6 +166,12 @@ func TestWebRefreshLifecycle(t *testing.T) {
 			switch scenario {
 			case "missing":
 				t.Setenv("WEB_TEST_MISSING", "1")
+			case "current":
+				t.Setenv("WEB_TEST_IMAGE", "fixture:new")
+				t.Setenv("WEB_TEST_MOUNT", "/web/audit")
+			case "unrecorded":
+				// The Manager replaced an older one, with what that one had.
+				t.Setenv("WEB_TEST_IMAGE", "fixture:new")
 			case "stopped":
 				t.Setenv("WEB_TEST_RUNNING", "false")
 			case "foreign":
@@ -179,7 +188,7 @@ func TestWebRefreshLifecycle(t *testing.T) {
 			}
 			b, _ := os.ReadFile(log)
 			calls := string(b)
-			if scenario == "success" || scenario == "stale-metadata" {
+			if scenario == "success" || scenario == "stale-metadata" || scenario == "unrecorded" {
 				if !strings.Contains(calls, "exec manager-web curl") || !strings.Contains(calls, "rm old") || !strings.Contains(calls, "fixture:new --state") {
 					t.Fatal(calls)
 				}
@@ -245,7 +254,7 @@ func TestWebStatusReportsTheAttachment(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 	c.Hub = &webconfig.Hub{Origin: "https://hub.example", TokenFile: c.TokenFile}
-	args, err := webArgs(v, c, "", "", "")
+	args, err := webArgs(v, c, "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +289,7 @@ func TestWebContainerReceivesTheConnectionsItFronts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, err := webArgs(v, c, "", generated, "")
+	args, err := webArgs(v, c, "", "", generated, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +328,7 @@ func TestWebContainerReceivesTheConnectionsItFronts(t *testing.T) {
 	if generated, err = webconfig.WriteConnections(root, nil); err != nil || generated != "" {
 		t.Fatalf("%q %v", generated, err)
 	}
-	if args, err = webArgs(v, c, "", generated, ""); err != nil {
+	if args, err = webArgs(v, c, "", "", generated, ""); err != nil {
 		t.Fatal(err)
 	}
 	if joined = strings.Join(args, " "); strings.Contains(joined, "connections") {
@@ -336,7 +345,7 @@ func TestWebContainerReceivesItsHub(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.Hub = &webconfig.Hub{Origin: "https://cxz.example", TokenFile: token}
-	args, err := webArgs(v, c, "", "", "")
+	args, err := webArgs(v, c, "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +378,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, err := webArgs(v, c, "", "", generated)
+	args, err := webArgs(v, c, "", "", "", generated)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +428,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if read, err = webconfig.LoadIdentity(generated); err != nil || read.OIDC.CAFile != "" {
 		t.Fatal("a CA was named without one configured", err)
 	}
-	if args, err = webArgs(v, c, "", "", generated); err != nil || strings.Contains(strings.Join(args, " "), "oidc-ca") {
+	if args, err = webArgs(v, c, "", "", "", generated); err != nil || strings.Contains(strings.Join(args, " "), "oidc-ca") {
 		t.Fatalf("a CA was mounted without one configured: %v %v", args, err)
 	}
 
@@ -430,7 +439,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if _, err = os.Stat(filepath.Join(root, "web-identity.json")); !os.IsNotExist(err) {
 		t.Fatal("previous identity settings were left behind", err)
 	}
-	if args, err = webArgs(v, c, "", "", ""); err != nil || strings.Contains(strings.Join(args, " "), "identity") {
+	if args, err = webArgs(v, c, "", "", "", ""); err != nil || strings.Contains(strings.Join(args, " "), "identity") {
 		t.Fatalf("%v %v", args, err)
 	}
 }

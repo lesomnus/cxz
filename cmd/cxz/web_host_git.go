@@ -69,19 +69,19 @@ func (h hostGit) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h hostGit) read(ctx context.Context) hostGitState {
 	out := hostGitState{Projects: []gitProject{}}
 	if b, err := hostgit.Snapshot(ctx); err != nil {
-		out.Git.Error = err.Error()
+		out.Git.Error = hostadmin.Plain(err)
 	} else {
 		// One of them is made here, to include the others.
 		out.Git.Files, out.Git.Credentials = len(b.Files)-1, b.Credentials()
 	}
 	hosts, err := installer.GitHubHosts()
 	if err != nil {
-		out.GitHub.Error = err.Error()
+		out.GitHub.Error = hostadmin.Plain(err)
 	}
 	out.GitHub.Hosts = append([]installer.GitHubHost{}, hosts...)
 	list, err := h.projects(ctx, h.root)
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = hostadmin.Plain(err)
 	}
 	for _, p := range list {
 		if p.State != "foreign" {
@@ -95,7 +95,7 @@ func (h hostGit) sync(ctx context.Context, _ struct{}) (gitSynced, string, error
 	out := gitSynced{Failed: map[string]string{}}
 	b, err := hostgit.Snapshot(ctx)
 	if err != nil {
-		return out, "", hostadmin.Refuse(http.StatusConflict, err.Error())
+		return out, "", hostadmin.Refuse(http.StatusConflict, hostadmin.Plain(err))
 	}
 	if found := b.Credentials(); len(found) > 0 {
 		return out, "", hostadmin.Refuse(http.StatusConflict, "the host's Git configuration holds credentials ("+strings.Join(found, ", ")+"); copy it with cxz gitconfig sync on the host")
@@ -123,7 +123,7 @@ func (h hostGit) sync(ctx context.Context, _ struct{}) (gitSynced, string, error
 	}
 	for i, err := range results {
 		if err != nil {
-			out.Failed[running[i].Id] = err.Error()
+			out.Failed[running[i].Id] = hostadmin.Plain(err)
 		} else {
 			out.Synced++
 		}

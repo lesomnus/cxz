@@ -22,14 +22,16 @@ import type { ErrorTarget } from "#src/shared/errors/error-origin.ts";
 
 export type ResourceReference = { key?: { case?: string; value?: unknown } };
 /**
- * A new session of an account that logs in per session is refused once, and the
- * page answers with the login. That is a step of starting it, not a failure to
- * raise an alert for; the record stays, and closes when the session starts.
+ * What the page answers with a question: the login of a new session whose
+ * account logs in per session, and whether to trust a project's configuration.
+ * Being asked is a step of starting it, and declining is an answer. Neither is a
+ * failure to raise an alert for; the record stays, and closes when it starts.
  */
-const awaitsSessionLogin = (error: unknown) =>
+const asksPerson = (error: unknown) =>
   errorInfos(error).some(
     ({ reason, domain }) =>
-      reason === "PROJECT_LOGIN_REQUIRED" && domain === "cxz.auth",
+      (reason === "PROJECT_LOGIN_REQUIRED" && domain === "cxz.auth") ||
+      (reason === "TRUST_REQUIRED" && domain === "cxz.config"),
   );
 type ResourceKind = "session" | "project";
 type Options = {
@@ -308,7 +310,7 @@ export function rpcDiagnostics(
       };
       attributes.notify =
         request.contextValues?.get(notifyError) ??
-        (awaitsSessionLogin(failure) ? false : options.notify?.(attributes));
+        (asksPerson(failure) ? false : options.notify?.(attributes));
       errors.report(key(), failure, attributes);
       write({
         ...context,

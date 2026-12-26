@@ -13,6 +13,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hostadmin"
+	"github.com/lesomnus/cxz/internal/hostaudit"
 )
 
 // testHost is a host with one topic, which counts what it was asked to change.
@@ -37,6 +38,11 @@ const hostThing = "/host/thing"
 // where the configuration has it on.
 func TestTheOwnerChangesTheHostWhenItIsOn(t *testing.T) {
 	said := captureLogs(t)
+	state := t.TempDir()
+	dir, err := hostaudit.Prepare(state)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name                   string
 		off, noHost, signedOut bool
@@ -54,6 +60,7 @@ func TestTheOwnerChangesTheHostWhenItIsOn(t *testing.T) {
 		var changed []string
 		c := Config{Listen: "127.0.0.1:7350", Origin: identityOrigin, Token: identityToken}
 		testHost("host", &changed)(&c)
+		c.Audit = hostaudit.Open(dir)
 		c.HostChanges = !tc.off
 		if tc.noHost {
 			c.Host = nil
@@ -90,6 +97,18 @@ func TestTheOwnerChangesTheHostWhenItIsOn(t *testing.T) {
 	}
 	if strings.Contains(text, "GET") || strings.Contains(text, identityToken) {
 		t.Error(text)
+	}
+	// Each gateway is gone by now, and its log with it.
+	kept, err := hostaudit.Read(state, 1000)
+	if err != nil || len(kept) != strings.Count(text, "host change at") {
+		t.Fatal(kept, err)
+	}
+	e := kept[0]
+	if e.At != "this installation" || e.Who != "its owner" || e.From != "192.0.2.1:1234" || e.Path != hostThing || e.Status != 200 || e.What != "thing saved" || e.Time.IsZero() {
+		t.Error(e)
+	}
+	if e = kept[len(kept)-1]; e.Status != 503 || e.What != "" {
+		t.Error(e)
 	}
 }
 

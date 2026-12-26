@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
-	"strings"
 
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/hostadmin"
@@ -83,8 +82,7 @@ func limitsOf(c telemetryconfig.Config) usageLimits {
 func (h hostTelemetry) config() (settings.Config, error) {
 	cfg, err := settings.Load(h.root)
 	if err != nil {
-		line, _, _ := strings.Cut(err.Error(), "\n")
-		return cfg, hostadmin.Refuse(http.StatusConflict, "the host's settings cannot be read; correct them there with cxz edit: "+line)
+		return cfg, hostadmin.ErrSettings
 	}
 	return cfg, nil
 }
@@ -107,7 +105,7 @@ func (h hostTelemetry) read(ctx context.Context) (usageCollection, error) {
 	out.WorkspaceRoot, out.Image = v.WorkspaceRoot, v.Image
 	look, err := h.look(ctx, v.Container, v.Owner)
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = hostadmin.Plain(err)
 	}
 	if look.Database != "" {
 		out.Database = usageService{State: look.Database, RetentionDays: look.RetentionDays}

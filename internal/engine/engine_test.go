@@ -33,6 +33,27 @@ func TestComposeMerge(t *testing.T) {
 		t.Fatal("render not stable", err)
 	}
 }
+
+func TestAnOverrideSetsVariablesButNotTheTLSDirectory(t *testing.T) {
+	if err := exec.Command("docker", "compose", "version").Run(); err != nil {
+		t.Skip("Docker Compose unavailable")
+	}
+	e := Engine{Root: t.TempDir(), Owner: owner}
+	render := func(environment string) ([]byte, error) {
+		b, _, err := e.Render(t.Context(), Spec{Mode: "dind", Image: "docker:29-dind", Override: json.RawMessage(`{"services":{"dind":{"environment":` + environment + `}}}`)})
+		return b, err
+	}
+	for _, v := range []string{`{"HTTPS_PROXY":"http://proxy:3128"}`, `["HTTPS_PROXY=http://proxy:3128"]`} {
+		if b, err := render(v); err != nil || !strings.Contains(string(b), "http://proxy:3128") {
+			t.Fatal(v, err, string(b))
+		}
+	}
+	for _, v := range []string{`{"DOCKER_TLS_CERTDIR":"/certs"}`, `["A=b","DOCKER_TLS_CERTDIR=/certs"]`, `["A=b","DOCKER_TLS_CERTDIR"]`} {
+		if _, err := render(v); err == nil || !strings.Contains(err.Error(), "DOCKER_TLS_CERTDIR") {
+			t.Fatal("accepted", v, err)
+		}
+	}
+}
 func TestOverrideValidation(t *testing.T) {
 	for _, raw := range []string{`{"services":{"other":{}}}`, `{"services":{"dind":{"ports":["2375:2375"]}}}`, `{"services":{"dind":{"labels":{"cxz.owner":"foreign"}}}}`, `{"services":{"dind":{"volumes":["./relative:/cache"]}}}`, `{"services":{"dind":{"volumes":["${HOME}/cache:/cache"]}}}`, `{"services":{"dind":{"volumes":[{"type":"bind","source":"relative","target":"/cache"}]}}}`} {
 		if (Spec{Mode: "dind", Override: json.RawMessage(raw)}).Validate() == nil {

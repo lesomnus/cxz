@@ -47,6 +47,7 @@ test("the gateway's addresses are saved, and applied on the host", async ({
         ...gateway,
         origin: body.origin,
         published: body.listen,
+        pending: ["host_changes", "listen", "origin"],
         revision: "r2",
       };
     }
@@ -56,7 +57,7 @@ test("the gateway's addresses are saved, and applied on the host", async ({
   await expect(section).toContainText("cxz.example");
   await expect(section).toContainText("The certificate has expired.");
   await expect(section).toContainText("older than the Manager");
-  await expect(section).not.toContainText("Not applied yet");
+  await expect(section).not.toContainText(/not applied yet/i);
   await expect(section.locator("code").first()).toHaveText(
     "(umask 077; openssl rand -hex 32 > '/home/me/it'\\''s/web-token')",
   );
@@ -75,6 +76,7 @@ test("the gateway's addresses are saved, and applied on the host", async ({
   await expect(section).toContainText(
     "it still serves https://cxz.example:7350 on 0.0.0.0:7350",
   );
+  await expect(section).toContainText("not applied yet: host_changes. Run");
   expect(sent[1]).toEqual({
     listen: "0.0.0.0:8443",
     origin: "https://cxz.example:8443",

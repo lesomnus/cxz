@@ -513,6 +513,11 @@ func (s *Server) recordedActive(ctx context.Context, m core.Session) (core.Snaps
 		return core.Snapshot{}, 0, err
 	}
 	defer p.mu.Unlock()
+	// One that came out of an archive was made here when it arrived, which is not
+	// something that was said in it.
+	if p.active > 0 && m.Fork != nil && m.Fork.Installation != "" {
+		return p.snapshot, p.active, nil
+	}
 	return p.snapshot, max(p.active, m.CreatedAt), nil
 }
 

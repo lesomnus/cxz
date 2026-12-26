@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -518,11 +519,16 @@ func TestSessionMoveRefusals(t *testing.T) {
 type movingNode struct {
 	resource.UnimplementedSessionServiceServer
 	state string
+	// stops is after how many looks it is stopped, if at all.
+	stops int
 	knows bool
 	asked []string
 }
 
 func (n *movingNode) Get(context.Context, *resource.SessionGetRequest) (*resource.Session, error) {
+	if n.stops--; n.stops == 0 {
+		n.state = "stopped"
+	}
 	return resource.Session_builder{RuntimeId: movedID, Alias: "lamp", Status: resource.SessionStatus_builder{State: n.state, RunId: "run"}.Build()}.Build(), nil
 }
 func (n *movingNode) Move(_ context.Context, r *resource.SessionMoveRequest) (*resource.Session, error) {
@@ -542,18 +548,24 @@ func (n *movingNode) Export(*resource.SessionRef, grpc.ServerStreamingServer[res
 func TestSessionMoveOfARunningSession(t *testing.T) {
 	home := startInstallation(t, nil)
 	t.Setenv("CXZ_ENDPOINT", "")
+	wait, poll := stopWait, stopPoll
+	stopWait, stopPoll = 200*time.Millisecond, time.Millisecond
+	t.Cleanup(func() { stopWait, stopPoll = wait, poll })
 	for _, tc := range []struct {
 		state, says string
 		knows       bool
+		stops       int
 	}{
-		{"idle", "cxz session stop office::lamp", true},
-		{"working", "cxz session stop office::lamp", true},
-		{"waiting_input", "cxz session stop office::lamp", true},
-		{"stopping", "is stopping", true},
-		{"created", "has not started", true},
-		{"stopped", "cannot move sessions; update it", false},
+		{"idle", "cxz session stop office::lamp", true, 0},
+		{"working", "cxz session stop office::lamp", true, 0},
+		{"waiting_input", "cxz session stop office::lamp", true, 0},
+		{"stopping", "is stopping", true, 0},
+		// A stop answers before the session has stopped: it goes on to the next step.
+		{"stopping", "home has no project", true, 3},
+		{"created", "has not started", true, 0},
+		{"stopped", "cannot move sessions; update it", false, 0},
 	} {
-		n := &movingNode{state: tc.state, knows: tc.knows}
+		n := &movingNode{state: tc.state, knows: tc.knows, stops: tc.stops}
 		l, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)

@@ -28,6 +28,9 @@ type HostUse struct {
 	Files, Variables []string
 	// Commands are run outside the containers.
 	Commands []string
+	// Filled are the values that variables are part of, with where they are. What
+	// a variable holds can be told by what becomes of such a value.
+	Filled []string
 }
 
 // HostUses is the [HostUse] of a Compose file at file. The file is read by the
@@ -123,7 +126,30 @@ func HostUses(file string, b []byte) (use HostUse, err error) {
 		}
 	}
 	walk(model)
-	return HostUse{slices.Sorted(maps.Keys(included)), slices.Sorted(maps.Keys(named)), slices.Sorted(maps.Keys(commands))}, nil
+	filled := map[string]bool{}
+	var place func(at string, depth int, v any)
+	place = func(at string, depth int, v any) {
+		// A service's option has items or entries, which are what is one thing.
+		if depth < 4 {
+			switch x := v.(type) {
+			case map[string]any:
+				for name, v := range x {
+					place(at+"."+name, depth+1, v)
+				}
+				return
+			case []any:
+				for _, v := range x {
+					place(at+"[]", depth+1, v)
+				}
+				return
+			}
+		}
+		if text := compact(v); variable.MatchString(strings.ReplaceAll(text, "$$", " ")) {
+			filled[at+" "+text] = true
+		}
+	}
+	place("", 0, model)
+	return HostUse{slices.Sorted(maps.Keys(included)), slices.Sorted(maps.Keys(named)), slices.Sorted(maps.Keys(commands)), slices.Sorted(maps.Keys(filled))}, nil
 }
 
 // HostUses is the [HostUse] of the devcontainer.json of a template and of the
@@ -156,6 +182,7 @@ func (t *DefaultTemplate) HostUses() (use HostUse, err error) {
 			return use, err
 		}
 		use.Files, use.Variables, use.Commands = append(use.Files, of.Files...), append(use.Variables, of.Variables...), append(use.Commands, of.Commands...)
+		use.Filled = append(use.Filled, of.Filled...)
 	}
 	return use, nil
 }

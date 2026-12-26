@@ -116,6 +116,14 @@ func guardHere(c *xli.Command) {
 	}
 }
 
+// guardEdit leaves out `cxz edit` itself, which edits what connections there are,
+// too.
+func guardEdit(c *xli.Command) {
+	for _, sub := range c.Commands {
+		guardHere(sub)
+	}
+}
+
 func commandPath(c *xli.Command) string {
 	if c.HasParent() && c.Parent().HasParent() {
 		return commandPath(c.Parent()) + " " + c.Name

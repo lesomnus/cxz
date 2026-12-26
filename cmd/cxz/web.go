@@ -9,6 +9,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -115,6 +117,7 @@ func webCommand() *xli.Command {
 		{Name: "status", Brief: "Report the gateway container, its origin and whether it is current", Flags: flg.Flags{stringFlag("config", "Web JSON settings (default: STATE/web.json)", ""), &flg.String{Name: "format", Brief: "Output format: table or json", Default: remoteDefault("table")}}, Handler: onRun(webStatus)},
 		{Name: "serve", Brief: "Run the gateway in this terminal; for developing cxz itself", Flags: webServeFlags(), Handler: onRun(serveWeb(false))},
 		webJoinCommand(),
+		webAuditCommand(),
 		{Name: "config-editor", Brief: "Serve host settings to the web gateway of this installation", Handler: onRun(serveConfigurationEditor)},
 	}
 	return group
@@ -181,7 +184,16 @@ func webStatus(ctx context.Context, c *xli.Command) error {
 	if state.Origin != "" {
 		transport = map[bool]string{true: "https", false: "http (loopback)"}[state.TLS]
 	}
-	rows := [][2]string{{"configuration", state.ConfigPath}, {"origin", state.Origin}, {"published", state.Listen},
+	// What is saved is not what is served until it is applied.
+	const later = "saved, applies after cxz web up"
+	origin, listen := state.Origin, state.Listen
+	if slices.Contains(state.Pending, "origin") {
+		origin += " (" + later + ")"
+	}
+	if slices.Contains(state.Pending, "listen") {
+		listen += " (" + later + ")"
+	}
+	rows := [][2]string{{"configuration", state.ConfigPath}, {"origin", origin}, {"published", listen},
 		{"transport", transport},
 		{"token", state.TokenFile}, {"container", state.Container}, {"state", state.State}, {"image", state.Image}, {"manager image", state.ManagerImage}}
 	if state.ConfigPath == "" {
@@ -190,11 +202,20 @@ func webStatus(ctx context.Context, c *xli.Command) error {
 	if !state.TokenPresent && state.TokenFile != "" {
 		rows[4][1] = state.TokenFile + " (missing)"
 	}
+	if state.State == "running" && (origin != state.Origin || listen != state.Listen) {
+		rows = append(rows, [2]string{"serving", state.Applied.Origin + " on " + state.Applied.Listen})
+	}
+	if others := slices.DeleteFunc(slices.Clone(state.Pending), func(name string) bool { return name == "origin" || name == "listen" }); len(others) > 0 {
+		rows = append(rows, [2]string{"not applied", strings.Join(others, ", ") + ": " + later})
+	}
 	if state.CertificateExpiry != "" {
 		rows = append(rows, [2]string{"certificate expires", state.CertificateExpiry})
 	}
 	if state.NeedsRefresh {
 		rows = append(rows, [2]string{"refresh", "the gateway is older than the Manager; run cxz web up"})
+	}
+	if state.Unrecorded {
+		rows = append(rows, [2]string{"audit", "in the gateway's log only, which goes with it, until cxz web up"})
 	}
 	rows = append(rows, [2]string{"hub", hubLine(state.Hub)})
 	for _, row := range rows {
@@ -260,6 +281,9 @@ func serveWeb(published bool) func(context.Context, *xli.Command) error {
 			return err
 		}
 		config.Host = hostHandler(stateFrom(ctx), published)
+		if config.Audit, err = hostAudit(stateFrom(ctx), published); err != nil {
+			return err
+		}
 		config.ConfigurationEditor = configurationHandler(stateFrom(ctx), published)
 		if !published && config.Certificate == "" {
 			host, _, err := net.SplitHostPort(config.Listen)

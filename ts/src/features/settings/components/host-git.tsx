@@ -50,10 +50,12 @@ export function HostGit({ c, access }: { c: Connection; access?: HostAccess }) {
             ) : (
               <p>
                 {git.files
-                  ? t(
-                      "The host's global configuration, from {count} files with those it includes.",
-                      { count: git.files },
-                    )
+                  ? git.files === 1
+                    ? t("The host's global configuration, from 1 file.")
+                    : t(
+                        "The host's global configuration, from {count} files with those it includes.",
+                        { count: git.files },
+                      )
                   : t("The host has no global Git configuration.")}
               </p>
             )}
@@ -105,18 +107,25 @@ export function HostGit({ c, access }: { c: Connection; access?: HostAccess }) {
                       );
                       setLast({ c, synced });
                       const failed = Object.keys(synced.failed).length;
-                      const counts = { ...synced, failed };
-                      return failed
-                        ? {
-                            warning: t(
-                              "Copied to {synced} running projects. {failed} failed, as shown.",
-                              counts,
-                            ),
-                          }
-                        : t(
-                            "Copied to {synced} running projects. {later} more get it when they start.",
-                            counts,
-                          );
+                      const copied =
+                        synced.synced === 1
+                          ? t("Copied to 1 running project.")
+                          : t("Copied to {count} running projects.", {
+                              count: synced.synced,
+                            });
+                      if (failed)
+                        return {
+                          warning: `${copied} ${t("{count} failed, as shown.", { count: failed })}`,
+                        };
+                      return !synced.later
+                        ? copied
+                        : `${copied} ${
+                            synced.later === 1
+                              ? t("1 more gets it when it starts.")
+                              : t("{count} more get it when they start.", {
+                                  count: synced.later,
+                                })
+                          }`;
                     })
                   }
                 >

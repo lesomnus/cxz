@@ -766,3 +766,19 @@ func TestAMoveWhoseAnswerWasLostIsStillHeld(t *testing.T) {
 		t.Fatal(v.GetMove(), err)
 	}
 }
+
+// A session that is moved is not one that somebody just used.
+func TestAnArrivedSessionWasLastActiveWhereItWas(t *testing.T) {
+	const said = 1_700_000_000_000
+	in, frames := relayedInstallation(t), archivedFrames(t, "claude", core.Event{Kind: "assistant", Text: "bye", TimeMS: said})
+	target := placedAt(in.project, aliasRef("work"), "one", "moved")
+	target.GetTarget().SetArriving(resource.ArchiveArrival_builder{From: ptr("office::lamp")}.Build())
+	s, err := in.client.ImportSession(t.Context(), framesOf(append([]*resource.Archive{target}, frames...)...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, active, err := in.client.ListUpdated(t.Context())
+	if err != nil || len(list.Sessions) == 0 || active[s.Id].UnixMilli() != said {
+		t.Fatal(active, err)
+	}
+}

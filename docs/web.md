@@ -448,6 +448,12 @@ version switch that could not refresh it, the gateway serves the previous
 version's UI against this version's Manager, which is the one skew a browser
 cannot show you.
 
+What is saved is not served until `cxz web up` applies it. While `web.json`
+differs from what was applied last, `status` marks the address as `saved, applies
+after cxz web up`, says what is being served, and names other settings that wait
+the same way. JSON output has the latter as `applied` and `pending`; `origin` and
+`published` are the saved ones.
+
 Its `hub` line says how a gateway that [dials a hub](#attaching-your-own-machine-to-a-hub)
 stands with it: `attached` or `retrying`, since when, and the last error while it
 retries. `not configured` is a gateway without a hub, and `unknown` one started
@@ -510,9 +516,19 @@ only where the gateway's configuration says so:
   installation, and for an attached node the person it belongs to. Each
   installation goes by its own `host_changes`, whatever the hub in front of it
   has.
-- Every change, refused ones too, is a line of the gateway's log:
-  `docker logs <manager-container>-web`. At a hub the hub logs it as well, with
-  the person's id.
+- Every change, refused ones too, is recorded: when, by whom, from which address,
+  what and with which answer. `cxz web audit` shows the record on the host, and
+  the settings page its last 50. At a hub the hub records it as well, with the
+  person's id.
+
+  The record is in `STATE/web-audit`, private to the host's user, and stays when
+  the gateway is replaced or removed. `changes.jsonl` and `refusals.jsonl` hold a
+  JSON object for each, and each keeps up to 1 MiB and as much of what was before
+  in a file ending in `.1`; refused attempts push out no change. The same is a
+  line of the gateway's log, `docker logs <manager-container>-web`, which goes
+  with its container. A gateway from before this has only that, also after the
+  Manager updated itself, until the next `cxz web up` or `cxz install
+  --recreate`; `cxz web status` says so.
 - Kubernetes has no host to change; the setting does nothing there.
 
 ### Several people on one gateway

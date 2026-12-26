@@ -160,7 +160,17 @@ func ReadFile(path string) ([]byte, error) {
 
 // SnapshotFile also validates editor drafts using the selected file's directory,
 // so include paths and relative binds keep their meaning before and after save.
-func SnapshotFile(path string, b []byte) (Spec, error) {
+func SnapshotFile(path string, b []byte) (Spec, error) { return snapshot(path, b, true) }
+
+// CheckFile is what is wrong with a Compose file by itself, as [SnapshotFile]
+// would say it. It reads nothing of the host: no variable has a value, no other
+// file is opened, and paths are not resolved.
+func CheckFile(b []byte) error {
+	_, err := snapshot("/"+Filename, b, false)
+	return err
+}
+
+func snapshot(path string, b []byte, host bool) (Spec, error) {
 	if len(b) > MaxBytes {
 		return Spec{}, fmt.Errorf("Compose file exceeds 256 KiB")
 	}
@@ -177,9 +187,12 @@ func SnapshotFile(path string, b []byte) (Spec, error) {
 	if len(original) == 0 {
 		return Spec{}, nil
 	}
-	env := types.NewMapping(os.Environ())
+	env := types.Mapping{}
 	dir := filepath.Dir(path)
-	if _, err := os.Stat(filepath.Join(dir, ".env")); err == nil {
+	if host {
+		env = types.NewMapping(os.Environ())
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".env")); host && err == nil {
 		values, err := dotenv.GetEnvFromFile(env, []string{filepath.Join(dir, ".env")})
 		if err != nil {
 			return Spec{}, err
@@ -196,7 +209,9 @@ func SnapshotFile(path string, b []byte) (Spec, error) {
 		o.SkipNormalization = true
 		o.SkipConsistencyCheck = true
 		o.SkipDefaultValues = true
-		o.ResolvePaths = true
+		o.ResolvePaths = host
+		o.SkipInclude = !host
+		o.SkipExtends = !host
 		o.SetProjectName("cxz-override", true)
 	})
 	if err != nil {

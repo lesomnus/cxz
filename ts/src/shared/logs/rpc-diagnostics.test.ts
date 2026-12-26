@@ -344,50 +344,56 @@ it("honors explicit notification attributes before contextual policy without hid
   expect(errors.snapshot()[0]).toMatchObject({ notify: false, count: 4 });
 });
 
-it("does not raise an alert for a session that asks for its first login", async () => {
-  const errors = new ClientErrors();
-  const detail = (reason: string) => ({
-    type: "google.rpc.ErrorInfo",
-    value: new BinaryWriter()
-      .tag(1, WireType.LengthDelimited)
-      .string(reason)
-      .tag(2, WireType.LengthDelimited)
-      .string("cxz.auth")
-      .finish(),
-  });
-  let reason = "PROJECT_LOGIN_REQUIRED";
-  const client = createClient(
-    SessionService,
-    diagnosticTransport(
-      createRouterTransport((router) =>
-        router.service(SessionService, {
-          start: () => {
-            if (!reason) return {};
-            const error = new ConnectError(
-              "account work needs Claude subscription login",
-              Code.FailedPrecondition,
-            );
-            error.details = [detail(reason)];
-            throw error;
-          },
-        }),
+it.each([
+  ["PROJECT_LOGIN_REQUIRED", "cxz.auth", "CENTRAL_LOGIN_REQUIRED"],
+  ["TRUST_REQUIRED", "cxz.config", "PATH_OUTSIDE_WORKSPACE"],
+])(
+  "does not raise an alert for %s, which asks a person",
+  async (asks, domain, fails) => {
+    const errors = new ClientErrors();
+    const detail = (reason: string) => ({
+      type: "google.rpc.ErrorInfo",
+      value: new BinaryWriter()
+        .tag(1, WireType.LengthDelimited)
+        .string(reason)
+        .tag(2, WireType.LengthDelimited)
+        .string(domain)
+        .finish(),
+    });
+    let reason = asks;
+    const client = createClient(
+      SessionService,
+      diagnosticTransport(
+        createRouterTransport((router) =>
+          router.service(SessionService, {
+            start: () => {
+              if (!reason) return {};
+              const error = new ConnectError(
+                "account work needs Claude subscription login",
+                Code.FailedPrecondition,
+              );
+              error.details = [detail(reason)];
+              throw error;
+            },
+          }),
+        ),
+        "https://login.invalid",
+        { errors, write: () => {} },
       ),
-      "https://login.invalid",
-      { errors, write: () => {} },
-    ),
-  );
-  const start = () =>
-    client.start({ ref: { key: { case: "alias", value: "seal" } } });
-  await expect(start()).rejects.toThrow("needs Claude subscription login");
-  expect(errors.snapshot()[0]).toMatchObject({
-    notify: false,
-    status: "active",
-  });
-  // Nobody can answer this one in the conversation.
-  reason = "CENTRAL_LOGIN_REQUIRED";
-  await expect(start()).rejects.toThrow();
-  expect(errors.snapshot()[0].notify).not.toBe(false);
-  reason = "";
-  await start();
-  expect(errors.snapshot()[0].status).toBe("resolved");
-});
+    );
+    const start = () =>
+      client.start({ ref: { key: { case: "alias", value: "seal" } } });
+    await expect(start()).rejects.toThrow("needs Claude subscription login");
+    expect(errors.snapshot()[0]).toMatchObject({
+      notify: false,
+      status: "active",
+    });
+    // Nobody can answer this one in the conversation.
+    reason = fails;
+    await expect(start()).rejects.toThrow();
+    expect(errors.snapshot()[0].notify).not.toBe(false);
+    reason = "";
+    await start();
+    expect(errors.snapshot()[0].status).toBe("resolved");
+  },
+);

@@ -219,3 +219,72 @@ func TestWhatCouldNotBeCopiedIsNotSaved(t *testing.T) {
 	f.want(409, "PUT", "/file", file("c", "", "x"))
 	f.want(404, "PUT", "", struct{}{})
 }
+
+func TestADirectoryGoesWithItsLastFile(t *testing.T) {
+	f := newShareFixture(t)
+	save := func(name string) {
+		t.Helper()
+		if status, said := f.do("PUT", "/file", sharedContent{sharedPath: sharedPath{Path: name}, Data: []byte("x")}, nil); status != 200 {
+			t.Fatal(status, said)
+		}
+	}
+	remove := func(name string) {
+		t.Helper()
+		for _, file := range f.list().Files {
+			if file.Path == name {
+				if status, said := f.do("DELETE", "/file", sharedPath{name, file.Revision}, nil); status != 200 {
+					t.Fatal(status, said)
+				}
+				return
+			}
+		}
+		t.Fatal("no", name)
+	}
+	there := func(name string) bool {
+		_, err := os.Stat(filepath.Join(filemap.ShareDir(f.root), name))
+		return err == nil
+	}
+	save("a/b/one")
+	save("a/two")
+	remove("a/b/one")
+	if there("a/b") || !there("a/two") {
+		t.Fatal("not only the emptied one is gone")
+	}
+	remove("a/two")
+	if there("a") || !there(".") {
+		t.Fatal("the emptied one stayed, or all is gone")
+	}
+	// A mapping copies whatever is in it, also what is put there later.
+	save("m/n/one")
+	if status, said := f.do("PUT", "/mapping", mappingInput{Src: "m", Dst: "/x/", Revision: f.list().Revision}, nil); status != 200 {
+		t.Fatal(status, said)
+	}
+	remove("m/n/one")
+	if there("m/n") || !there("m") || f.list().Mappings[0].Error != "" {
+		t.Fatal("the source of a mapping", there("m/n"), there("m"), f.list().Mappings)
+	}
+}
+
+// A mapping that the host made is of any file there. That it is broken is no
+// reason to tell where and why in the answer to another change.
+func TestARefusedMappingNamesNoFileOfTheHost(t *testing.T) {
+	f := newShareFixture(t)
+	secret := filepath.Join(t.TempDir(), "their secret")
+	if err := settings.Save(f.root, settings.Config{Files: []filemap.Mapping{{Src: secret, Dst: "/x"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if status, said := f.do("PUT", "/file", sharedContent{sharedPath: sharedPath{Path: "a"}, Data: []byte("x")}, nil); status != 200 {
+		t.Fatal(status, said)
+	}
+	status, said := f.do("PUT", "/mapping", mappingInput{Src: "a", Dst: "/y", Revision: f.list().Revision}, nil)
+	if status != 422 || strings.Contains(said, "secret") || strings.Contains(said, f.root) {
+		t.Error(status, said)
+	}
+	f.fail = &os.PathError{Op: "open", Path: secret, Err: os.ErrNotExist}
+	if err := settings.Save(f.root, settings.Config{}); err != nil {
+		t.Fatal(err)
+	}
+	if status, said = f.do("POST", "/sync", struct{}{}, nil); status != 200 || strings.Contains(said, "secret") || !strings.Contains(said, "error") {
+		t.Error(status, said)
+	}
+}

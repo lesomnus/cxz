@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -35,10 +36,11 @@ func TestABrowserStagesTheGatewaysAddresses(t *testing.T) {
 	root := t.TempDir()
 	// Docker is not there to ask, which does not hide the rest.
 	topics := hostadmin.Topics{"gateway": hostGateway{root, func(_ context.Context, _ string, cfg webconfig.Config, path string) (installer.WebState, error) {
-		return installer.WebState{ConfigPath: path, Origin: cfg.Origin, Listen: cfg.Listen, TLS: cfg.Certificate != ""}, errors.New("no docker")
+		applied, pending := installer.WebApplied(root, cfg)
+		return installer.WebState{ConfigPath: path, Origin: cfg.Origin, Listen: cfg.Listen, TLS: cfg.Certificate != "", Applied: applied, Pending: pending}, errors.New("no docker")
 	}}}
 	put := func(listen, origin, revision string) (int, string) {
-		body, _ := json.Marshal(gatewayInput{gatewayAddress{listen, origin}, revision})
+		body, _ := json.Marshal(gatewayInput{installer.WebAddress{Listen: listen, Origin: origin}, revision})
 		return askHost(t, topics, "PUT", "gateway", string(body), nil)
 	}
 	var v gatewayDocument
@@ -61,7 +63,7 @@ func TestABrowserStagesTheGatewaysAddresses(t *testing.T) {
 		}
 	}
 	_, said := askHost(t, topics, "GET", "gateway", "", &v)
-	if !v.Editable || v.Origin != "http://127.0.0.1:7350" || v.Applied.Origin != "http://127.0.0.1:7000" || v.Error != "no docker" || strings.Contains(said, secret) {
+	if !v.Editable || v.Origin != "http://127.0.0.1:7350" || v.Applied.Origin != "http://127.0.0.1:7000" || v.Error != "no docker" || !slices.Contains(v.Pending, "host_changes") || strings.Contains(said, secret) {
 		t.Fatal(said)
 	}
 	for _, address := range [][2]string{
