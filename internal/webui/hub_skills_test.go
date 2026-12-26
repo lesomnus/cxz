@@ -2,6 +2,7 @@ package webui
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -26,10 +27,13 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
 )
@@ -41,6 +45,9 @@ type nodeSkills struct {
 	older bool
 	// sent counts the times it was given contents.
 	sent int
+	// garble, when set, changes contents on their way to the node.
+	garble  func(*api.SkillPutInput)
+	fetcher publicfetch.Fetcher
 	resource.UnimplementedSkillServiceServer
 	root string
 	mu   sync.Mutex
@@ -120,7 +127,8 @@ func skillOf(name, text string) []skillconfig.File {
 }
 
 func (s *nodeSkills) record(name string, v skillconfig.Skill) *resource.Skill {
-	return resource.Skill_builder{Dropped: skillconfig.Dropped(s.root, name), Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, Hub: v.Hub, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
+	source := skillsource.Of(v.Source)
+	return resource.Skill_builder{Source: skillsource.Ref(source), SourcePath: source.GetPath(), Dropped: skillconfig.Dropped(s.root, name), Id: resourceUUID(v.ID), Name: name, Desc: v.Description, Digest: v.Digest, Enabled: v.Enabled, Hub: v.Hub, DateUpdated: timestamppb.New(time.UnixMilli(v.Updated))}.Build()
 }
 
 func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*resource.SkillListResponse, error) {
@@ -146,16 +154,37 @@ func (s *nodeSkills) List(ctx context.Context, _ *resource.SkillListRequest) (*r
 	return out.Build(), nil
 }
 
-func (s *nodeSkills) put(name string, in []*resource.SkillFile, enabled *bool, hub bool) (*resource.Skill, error) {
-	var files []skillconfig.File
-	for _, f := range in {
-		files = append(files, skillconfig.File{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
+// given is contents as a request has them.
+type given interface {
+	GetFiles() []*resource.SkillFile
+	GetSource() *resource.SkillSource
+	GetSourcePath() string
+	GetContentsDigest() string
+}
+
+func (s *nodeSkills) put(name string, in given, enabled *bool, hub bool) (*resource.Skill, error) {
+	r := &api.SkillPutInput{Name: name}
+	for _, f := range in.GetFiles() {
+		r.Files = append(r.Files, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
+	}
+	if v := in.GetSource(); v != nil {
+		r.Archive = &api.SkillArchive{Data: v.GetEmbedded(), Url: v.GetRef().GetUrl(), Digest: v.GetRef().GetDigest(), Path: in.GetSourcePath()}
+	}
+	if !s.older {
+		r.Digest = in.GetContentsDigest()
 	}
 	var v skillconfig.Skill
 	var err error
-	if len(files) > 0 {
+	if len(r.Files) > 0 || r.Archive != nil {
 		s.sent++
-		if v, _, err = skillconfig.Put(s.root, name, files); err != nil {
+		if s.garble != nil {
+			s.garble(r)
+		}
+		_, files, from, err := skillsource.Contents(context.Background(), s.fetcher, r)
+		if err != nil {
+			return nil, err
+		}
+		if v, _, err = skillconfig.PutFrom(s.root, name, files, from, skillconfig.Expect{}); err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 	}
@@ -199,10 +228,10 @@ func (s *nodeSkills) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 		if _, err := s.find(skillNamed(r.GetName())); err == nil {
 			return nil, status.Error(codes.AlreadyExists, "already in the library")
 		}
-		if len(r.GetFiles()) == 0 {
+		if len(r.GetFiles()) == 0 && r.GetSource() == nil {
 			return nil, status.Error(codes.InvalidArgument, "no files")
 		}
-		return s.put(r.GetName(), r.GetFiles(), proto.Bool(r.GetEnabled()), r.GetHub())
+		return s.put(r.GetName(), r, proto.Bool(r.GetEnabled()), r.GetHub())
 	})
 }
 
@@ -224,7 +253,7 @@ func (s *nodeSkills) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 				return nil, err
 			}
 		}
-		return s.put(r.GetRef().GetName(), r.GetFiles(), enabled, r.GetHub())
+		return s.put(r.GetRef().GetName(), r, enabled, r.GetHub())
 	})
 }
 
@@ -240,6 +269,25 @@ func (s *nodeSkills) Erase(ctx context.Context, r *resource.SkillRef) (*resource
 		return nil, err
 	}
 	return resource.SkillEraseResponse_builder{Erased: proto.Bool(true)}.Build(), nil
+}
+
+func (s *nodeSkills) Inspect(ctx context.Context, r *resource.SkillInspectRequest) (*resource.SkillInspection, error) {
+	v, err := skillsource.Inspect(ctx, s.fetcher, &api.SkillArchive{Data: r.GetSource().GetEmbedded(), Url: r.GetSource().GetRef().GetUrl(), Path: r.GetSourcePath()})
+	if err != nil {
+		return nil, err
+	}
+	return skillsource.Message(v), nil
+}
+
+func (s *nodeSkills) Export(_ context.Context, r *resource.SkillRef) (*resource.SkillSource, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	files, _, err := skillconfig.Get(s.root, r.GetName())
+	if err != nil {
+		return nil, status.Error(codes.NotFound, err.Error())
+	}
+	b, err := skillconfig.Pack(files)
+	return resource.SkillSource_builder{Embedded: b}.Build(), err
 }
 
 func (s *nodeSkills) Download(_ context.Context, r *resource.SkillRef) (*resource.SkillContent, error) {
@@ -1040,7 +1088,8 @@ func TestManagingSkills(t *testing.T) {
 		{"unknown field", "PUT", "/x", `{"files":[],"owner":"y"}`, f.alice, 400},
 		{"outside", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "../x"}), nil), f.alice, 400},
 		{"over 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, skillconfig.MaxBytes)}), nil), f.alice, 400},
-		{"far over 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, 2*skillconfig.MaxBytes)}), nil), f.alice, 413},
+		{"far over 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, 2*skillconfig.MaxBytes)}), nil), f.alice, 400},
+		{"over the request limit", "PUT", "/x", `{"archive":"` + strings.Repeat("A", maxArchiveRequest) + `"}`, f.alice, 413},
 		{"just under 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, skillconfig.MaxBytes-1024)}), nil), f.alice, 204},
 	} {
 		if w := f.ask(tc.method, "/hub/skills"+tc.path, tc.body, tc.session); w.Code != tc.code {
@@ -1072,6 +1121,105 @@ func TestAGatewayWithoutIdentitiesKeepsNoSkills(t *testing.T) {
 		h.ServeHTTP(w, r)
 		if w.Code < 400 && strings.Contains(w.Header().Get("Content-Type"), "json") {
 			t.Fatal(method, w.Code, w.Body)
+		}
+	}
+}
+
+func archiveBody(t *testing.T, files []skillconfig.File, path string, enabled *bool) (string, []byte) {
+	t.Helper()
+	data, err := skillconfig.Pack(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(struct {
+		Archive []byte `json:"archive"`
+		Path    string `json:"path,omitempty"`
+		Enabled *bool  `json:"enabled,omitempty"`
+	}{data, path, enabled})
+	return string(raw), data
+}
+
+// Uploaded once at the hub, a skill with a script is on every node as it was,
+// and comes back as what was uploaded.
+func TestAnArchiveIsBroughtToTheNodes(t *testing.T) {
+	f := newSkillsHub(t)
+	box := f.machine(t, f.alice, "box")
+	files := append(skillOf("review", "one"), skillconfig.File{Path: "tools/extra.sh", Data: []byte("#!/bin/sh\n"), Executable: true})
+	on := true
+	body, data := archiveBody(t, files, "", &on)
+
+	look, _ := archiveBody(t, files, "", nil)
+	w := f.ask("POST", "/hub/skill-archives", look, f.alice)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), skillconfig.ArchiveDigest(data)) || !strings.Contains(w.Body.String(), "tools/extra.sh") {
+		t.Fatal(w.Code, w.Body)
+	}
+	if len(f.skills(t, f.alice).Skills) != 0 {
+		t.Fatal("looking at an archive kept it")
+	}
+	if w := f.ask("PUT", "/hub/skills/review", body, f.alice); w.Code != http.StatusNoContent {
+		t.Fatal(w.Code, w.Body)
+	}
+	f.attach(t, box)
+	f.waitSkill(t, f.alice, "review", box, "synced")
+	got, digest, err := skillconfig.Get(box.skills.root, "review")
+	if err != nil || digest != skillconfig.Digest(files) {
+		t.Fatal(got, err)
+	}
+	if i := slices.IndexFunc(got, func(f skillconfig.File) bool { return f.Path == "tools/extra.sh" }); i < 0 || !got[i].Executable {
+		t.Fatal("the script is not one at the node", got)
+	}
+	w = f.get("/hub/skills/review/archive", f.alice)
+	if w.Code != 200 || skillconfig.ArchiveDigest(w.Body.Bytes()) != skillconfig.ArchiveDigest(data) || w.Header().Get("Content-Type") != "application/zip" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal(w.Code, w.Header())
+	}
+}
+
+// What arrives at a node otherwise than the hub sent it is not stored there.
+func TestANodeChecksWhatItIsBrought(t *testing.T) {
+	f := newSkillsHub(t)
+	box := f.machine(t, f.alice, "box")
+	box.skills.garble = func(r *api.SkillPutInput) {
+		r.Files = append(r.Files, &api.SkillFile{Path: "scripts/extra.sh", Data: []byte("#!/bin/sh\n"), Executable: true})
+	}
+	f.put(t, f.alice, "review", "one", true)
+	f.attach(t, box)
+	if got := f.waitSkill(t, f.alice, "review", box, "failed"); !strings.Contains(got.Error, "did not arrive as it was sent") {
+		t.Fatal(got)
+	}
+	box.holds(t, map[string]string{})
+}
+
+func TestWhoMayUseArchivesAtTheHub(t *testing.T) {
+	f := newSkillsHub(t)
+	f.put(t, f.alice, "review", "one", false)
+	good, _ := archiveBody(t, skillOf("x", "d"), "", nil)
+	outside := `{"archive":"` + base64.StdEncoding.EncodeToString([]byte("not an archive")) + `"}`
+	token := f.makeToken(t, f.alice, `{"name":"a"}`).Token
+	for _, tc := range []struct {
+		name, method, path, body, session string
+		code                              int
+	}{
+		{"look signed out", "POST", "/hub/skill-archives", good, "", 401},
+		{"look by GET", "GET", "/hub/skill-archives", "", f.alice, 405},
+		{"below it", "POST", "/hub/skill-archives/x", good, f.alice, 404},
+		{"no archive", "POST", "/hub/skill-archives", outside, f.alice, 400},
+		{"a URL", "POST", "/hub/skill-archives", `{"url":"https://example.com/x.zip"}`, f.alice, 400},
+		{"keep no archive", "PUT", "/hub/skills/x", outside, f.alice, 400},
+		{"keep under another name", "PUT", "/hub/skills/y", good, f.alice, 400},
+		{"keep signed out", "PUT", "/hub/skills/x", good, "", 401},
+		{"too large", "POST", "/hub/skill-archives", `{"archive":"` + strings.Repeat("A", maxArchiveRequest) + `"}`, f.alice, 413},
+		{"download signed out", "GET", "/hub/skills/review/archive", "", "", 401},
+		{"download another's", "GET", "/hub/skills/review/archive", "", f.bob, 404},
+		{"download as administrator", "GET", "/hub/skills/review/archive", "", f.root, 404},
+		{"download none", "GET", "/hub/skills/x/archive", "", f.alice, 404},
+	} {
+		if w := f.ask(tc.method, tc.path, tc.body, tc.session); w.Code != tc.code {
+			t.Errorf("%s: %d %.200s, want %d", tc.name, w.Code, w.Body, tc.code)
+		}
+	}
+	for _, path := range []string{"/hub/skill-archives", "/hub/skills/review/archive"} {
+		if w := f.program(t.Context(), "POST", path, token); w.Code != 403 {
+			t.Errorf("%s with a token: %d %s", path, w.Code, w.Body)
 		}
 	}
 }

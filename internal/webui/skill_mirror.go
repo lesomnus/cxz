@@ -252,14 +252,20 @@ func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
 	return res.GetItems(), nil
 }
 
+// add stores a skill the node does not have. The node is told what the digest is
+// to be and stores nothing else. One too old for that is caught by what it
+// answers; see [settling.settle].
 func (c nodeSkillsClient) add(ctx context.Context, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
-	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Hub: proto.Bool(true), Files: skillFiles(files)}.Build())
+	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Hub: proto.Bool(true), Files: skillFiles(files), ContentsDigest: &v.Digest}.Build())
 }
 
 // patch replaces what the node holds, provided it still is what was seen there.
 // Without files only the default is switched.
 func (c nodeSkillsClient) patch(ctx context.Context, held *resource.Skill, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
 	req := resource.SkillPatchRequest_builder{Ref: skillNamed(v.Name), Enabled: proto.Bool(v.Enabled), Hub: proto.Bool(true), Files: skillFiles(files)}
+	if len(files) > 0 {
+		req.ContentsDigest = &v.Digest
+	}
 	if held.GetDateUpdated() != nil {
 		req.DateUpdated = held.GetDateUpdated()
 	} else {
