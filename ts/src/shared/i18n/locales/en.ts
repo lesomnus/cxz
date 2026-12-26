@@ -830,6 +830,24 @@ export const messages = {
     "Default for this agent in this browser",
   "{name}: Enter a model ID without spaces, at most 200 bytes.":
     "{name}: Enter a model ID without spaces, at most 200 bytes.",
+  "This installation's default model could not be read.":
+    "This installation's default model could not be read.",
+  "The default of this installation for new sessions.":
+    "The default of this installation for new sessions.",
+  "New sessions": "New sessions",
+  "This installation does not keep default models. Update its cxz.":
+    "This installation does not keep default models. Update its cxz.",
+  "The model a new session starts with, for everyone who uses this installation. Existing sessions keep theirs; change those in their own composer.":
+    "The model a new session starts with, for everyone who uses this installation. Existing sessions keep theirs; change those in their own composer.",
+  "Default model for {agent}": "Default model for {agent}",
+  "Model list from": "Model list from",
+  "No {agent} account to read a model list from.":
+    "No {agent} account to read a model list from.",
+  "Reported for {account} at {time}.": "Reported for {account} at {time}.",
+  "Refresh the {agent} model list": "Refresh the {agent} model list",
+  "This browser starts with {model} instead.":
+    "This browser starts with {model} instead.",
+  "Use the installation's": "Use the installation's",
   "Catalog as of {time}": "Catalog as of {time}",
   "Applied value unconfirmed": "Applied value unconfirmed",
   "Refresh choices": "Refresh choices",
@@ -1432,6 +1450,8 @@ export const messages = {
     "{date} (UTC): {count} finished turns",
   "Partial total: {count} of {total} connections. Not counted: {names}.":
     "Partial total: {count} of {total} connections. Not counted: {names}.",
+  "Without an installation ID: {names}. If two connections lead to one of these, it is counted twice. A newer cxz reports the ID.":
+    "Without an installation ID: {names}. If two connections lead to one of these, it is counted twice. A newer cxz reports the ID.",
   "Still waiting for: {names}.": "Still waiting for: {names}.",
   "Daily activity is without {name}: {reason}":
     "Daily activity is without {name}: {reason}",
@@ -1490,6 +1510,36 @@ export const messages = {
   "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.":
     "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.",
   "kept at the hub": "kept at the hub",
+  "brought by a hub": "brought by a hub",
+  "left out for Claude: {keys}": "left out for Claude: {keys}",
+  "From the repository": "From the repository",
+  "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.":
+    "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.",
+  "Given to Claude": "Given to Claude",
+  "Every project": "Every project",
+  "Unless it decides for itself.": "Unless it decides for itself.",
+  "Repository instructions on by default":
+    "Repository instructions on by default",
+  "Repository instructions in this project":
+    "Repository instructions in this project",
+  Instructions: "Instructions",
+  "a skill in the library has the name": "a skill in the library has the name",
+  "a mapped file has the name": "a mapped file has the name",
+  "another one in the repository has the name":
+    "another one in the repository has the name",
+  "it leads outside the workspace": "it leads outside the workspace",
+  "over the size or number limit": "over the size or number limit",
+  "only its beginning, being too long": "only its beginning, being too long",
+  "its name cannot be used": "its name cannot be used",
+  "without some of its files": "without some of its files",
+  "it cannot be read": "it cannot be read",
+  Yes: "Yes",
+  No: "No",
+  Shadowed: "Shadowed",
+  "This project's repository has nothing for Claude.":
+    "This project's repository has nothing for Claude.",
+  "The repository can be listed while the project runs, with a runtime that is up to date.":
+    "The repository can be listed while the project runs, with a runtime that is up to date.",
   "changed here, decide at the hub": "changed here, decide at the hub",
   "differs from the hub's": "differs from the hub's",
   "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.":

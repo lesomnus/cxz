@@ -15,9 +15,25 @@ export function isModelName(value: unknown): value is string {
   );
 }
 
-/** This browser's starting model for an agent; empty is the provider's default. */
-export function defaultSessionModel(document: SettingsDocument, agent: string) {
+/**
+ * The model this browser starts an agent's sessions with in place of the
+ * installation's default: empty is the provider's own, undefined is no
+ * preference.
+ */
+export function browserSessionModel(document: SettingsDocument, agent: string) {
   const key = defaultModelKey(agent);
-  const value = Object.hasOwn(document, key) ? document[key] : "";
-  return isModelName(value) ? value : "";
+  const value = Object.hasOwn(document, key) ? document[key] : undefined;
+  return value === "" || isModelName(value) ? value : undefined;
+}
+
+/** What a new session starts with, and whose choice that is. */
+export function startingModel(
+  document: SettingsDocument,
+  agent: string,
+  installation: string,
+) {
+  const own = browserSessionModel(document, agent);
+  return own === undefined
+    ? { model: installation, from: "installation" as const }
+    : { model: own, from: "browser" as const };
 }

@@ -829,6 +829,25 @@ export const messages = {
     "이 브라우저에서 이 에이전트의 기본 모델로",
   "{name}: Enter a model ID without spaces, at most 200 bytes.":
     "{name}: 공백 없이 200바이트 이하의 모델 ID를 입력하세요.",
+  "This installation's default model could not be read.":
+    "이 설치본의 기본 모델을 읽지 못했습니다.",
+  "The default of this installation for new sessions.":
+    "이 설치본이 새 세션에 쓰는 기본 모델입니다.",
+  "New sessions": "새 세션",
+  "This installation does not keep default models. Update its cxz.":
+    "이 설치본은 기본 모델을 저장하지 못합니다. cxz를 업데이트하세요.",
+  "The model a new session starts with, for everyone who uses this installation. Existing sessions keep theirs; change those in their own composer.":
+    "새 세션이 시작할 때 쓰는 모델이며, 이 설치본을 쓰는 모두에게 적용됩니다. 기존 세션의 모델은 그대로이고 각 세션의 입력창에서 바꿉니다.",
+  "Default model for {agent}": "{agent} 기본 모델",
+  "Model list from": "모델 목록을 읽을 계정",
+  "No {agent} account to read a model list from.":
+    "모델 목록을 읽을 {agent} 계정이 없습니다.",
+  "Reported for {account} at {time}.":
+    "{account} 계정에서 {time}에 읽었습니다.",
+  "Refresh the {agent} model list": "{agent} 모델 목록 새로 고침",
+  "This browser starts with {model} instead.":
+    "이 브라우저는 대신 {model}(으)로 시작합니다.",
+  "Use the installation's": "설치본의 기본값 사용",
   "Catalog as of {time}": "{time} 기준 목록",
   "Applied value unconfirmed": "적용 값 미확인",
   "Refresh choices": "목록 새로 고침",
@@ -1429,6 +1448,8 @@ export const messages = {
   "{date} (UTC): {count} finished turns": "{date} (UTC): 완료한 턴 {count}개",
   "Partial total: {count} of {total} connections. Not counted: {names}.":
     "부분 합계: 연결 {total}개 중 {count}개. 포함하지 않은 연결: {names}.",
+  "Without an installation ID: {names}. If two connections lead to one of these, it is counted twice. A newer cxz reports the ID.":
+    "설치본 ID를 알 수 없는 연결: {names}. 두 연결이 같은 설치본으로 이어지면 두 번 셉니다. 최신 cxz는 ID를 알려줍니다.",
   "Still waiting for: {names}.": "응답을 기다리는 연결: {names}.",
   "Daily activity is without {name}: {reason}":
     "일별 활동에 {name} 연결이 빠져 있습니다: {reason}",
@@ -1487,6 +1508,34 @@ export const messages = {
   "Remove {name}? Its files and what projects and sessions decided about it are deleted, which cannot be undone.":
     "{name} 스킬을 제거할까요? 파일과 함께 프로젝트와 세션이 정한 설정도 삭제되며, 되돌릴 수 없습니다.",
   "kept at the hub": "허브에 보관됨",
+  "brought by a hub": "허브에서 가져옴",
+  "left out for Claude: {keys}": "Claude에 전달하지 않음: {keys}",
+  "From the repository": "저장소에서 가져오는 것",
+  "Claude is given the CLAUDE.md, skills, commands and agents a project's repository has, but never its settings, hooks or MCP servers. Codex reads its own files there by itself.":
+    "프로젝트 저장소의 CLAUDE.md, 스킬, 명령, 에이전트를 Claude에 전달합니다. 저장소의 설정, 훅, MCP 서버는 전달하지 않습니다. Codex는 저장소의 자기 파일을 직접 읽습니다.",
+  "Given to Claude": "Claude에 전달",
+  "Every project": "모든 프로젝트",
+  "Unless it decides for itself.": "프로젝트가 따로 정하지 않은 경우입니다.",
+  "Repository instructions on by default": "저장소 지침을 기본으로 켜기",
+  "Repository instructions in this project": "이 프로젝트의 저장소 지침",
+  Instructions: "지침",
+  "a skill in the library has the name": "라이브러리의 스킬이 같은 이름을 씀",
+  "a mapped file has the name": "매핑된 파일이 같은 이름을 씀",
+  "another one in the repository has the name":
+    "저장소의 다른 항목이 같은 이름을 씀",
+  "it leads outside the workspace": "작업 공간 밖으로 연결됨",
+  "over the size or number limit": "크기나 개수 제한을 넘음",
+  "only its beginning, being too long": "너무 길어 앞부분만 전달",
+  "its name cannot be used": "쓸 수 없는 이름",
+  "without some of its files": "일부 파일 제외",
+  "it cannot be read": "읽을 수 없음",
+  Yes: "예",
+  No: "아니요",
+  Shadowed: "가려짐",
+  "This project's repository has nothing for Claude.":
+    "이 프로젝트의 저장소에는 Claude에 전달할 것이 없습니다.",
+  "The repository can be listed while the project runs, with a runtime that is up to date.":
+    "프로젝트가 실행 중이고 런타임이 최신일 때 저장소의 내용을 볼 수 있습니다.",
   "changed here, decide at the hub": "여기서 바뀜, 허브에서 결정하세요",
   "differs from the hub's": "허브의 내용과 다름",
   "The ID takes up to 64 letters, digits, hyphens and underscores, and begins with a letter or a digit.":

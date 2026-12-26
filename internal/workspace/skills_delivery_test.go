@@ -3,8 +3,10 @@ package workspace
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -130,6 +132,18 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 	if err != nil || len(records.Skills) != 2 || len(records.Activations) != 1 {
 		t.Fatal("the records do not say what was stored and decided", records, err)
 	}
+	// What Claude is not given is said, and stays in what is stored.
+	files.Files[0].Data = []byte("---\nname: deploy\ndescription: d\nallowed-tools: WebFetch\n---\n")
+	put, err := m.PutSkill(ctx, &api.SkillPutInput{Name: "deploy", Files: files.Files})
+	if err != nil || !slices.Equal(put.Skill.Dropped, []string{"allowed-tools"}) {
+		t.Fatal(put, err)
+	}
+	if view, err = m.ResolveSkills(ctx, &api.SkillsInput{}); err != nil || len(view.Entries) != 2 || len(view.Entries[0].Dropped) != 1 || len(view.Entries[1].Dropped) != 0 {
+		t.Fatal(view, err)
+	}
+	if files, err = m.GetSkill(ctx, &api.SkillGetInput{Name: "deploy"}); err != nil || !strings.Contains(string(files.Files[0].Data), "WebFetch") {
+		t.Fatal(files, err)
+	}
 	if _, err := m.EraseSkillActivation(ctx, &api.SkillActivationEraseInput{Session: "s1", Skill: "deploy"}); err != nil {
 		t.Fatal(err)
 	}
@@ -153,5 +167,47 @@ func TestAManagerBringsInSkillsFromTheShareDirectory(t *testing.T) {
 	files, err := m.GetSkill(context.Background(), &api.SkillGetInput{Name: "review"})
 	if err != nil || len(files.Files) != 1 {
 		t.Fatal("the registered skill was not brought into the library:", files, err)
+	}
+}
+
+// Off for a project reaches its runtime with the skills, and a project that is
+// not running has nobody to read its repository.
+func TestRepositoryInstructionsReachTheProject(t *testing.T) {
+	ctx := t.Context()
+	root := t.TempDir()
+	m := skillManager(t, root)
+	p := &Project{ID: "01a2188b-f6f9-8fb3-8007-a874daa89723", Name: "demo", Workspace: "/w", Sessions: []*api.Session{{Id: "s1"}}}
+	if err := m.save(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	off := func() bool {
+		t.Helper()
+		rt := &skillRuntime{}
+		if err := m.syncSkills(ctx, rt, p.ID); err != nil {
+			t.Fatal(err)
+		}
+		var plan skillconfig.Plan
+		if err := json.Unmarshal(rt.got.Plan, &plan); err != nil {
+			t.Fatal(err)
+		}
+		return plan.RepositoryOff
+	}
+	if off() {
+		t.Fatal("off without anyone having said so")
+	}
+	no := false
+	if v, err := m.SetRepositoryInstructions(ctx, &api.RepositoryInstructionsInput{Project: "/w", Enabled: &no}); err != nil || !v.Enabled || len(v.Projects) != 1 || v.Projects[0].Project != p.ID {
+		t.Fatal(v, err)
+	}
+	if !off() {
+		t.Fatal("the project was not told")
+	}
+	if _, err := m.SetRepositoryInstructions(ctx, &api.RepositoryInstructionsInput{}); err == nil {
+		t.Fatal("the default has nothing to inherit")
+	}
+	for _, in := range []*api.SkillsInput{{Project: p.ID}, {Session: "s1"}} {
+		if v, err := m.InspectRepository(ctx, in); err != nil || v.State != "unavailable" {
+			t.Fatal(v, err)
+		}
 	}
 }

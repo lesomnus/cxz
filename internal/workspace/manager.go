@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/installationid"
 	"github.com/lesomnus/cxz/internal/kube"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -65,6 +66,7 @@ type Manager struct {
 	dockerMu        sync.Mutex
 	filesMu         sync.Mutex
 	skillsMu        sync.Mutex
+	modelsMu        sync.Mutex
 	opsMu           sync.Mutex
 	writeMu         sync.Mutex
 	ops             map[string]*sync.Mutex
@@ -162,6 +164,10 @@ func New(db *sql.DB, root string) (*Manager, error) {
 	_, e := db.Exec(`CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY,data BLOB NOT NULL)`)
 	if e != nil {
 		return nil, e
+	}
+	// Nothing here depends on it, so a manager without one still runs.
+	if err := installationid.Ensure(root); err != nil {
+		fmt.Fprintln(os.Stderr, "installation id:", err)
 	}
 	if e = m.migrateProjectIdentities(context.Background()); e != nil {
 		return nil, e

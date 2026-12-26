@@ -12,8 +12,8 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installer"
+	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/resourceclient"
-	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/tui"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
@@ -94,7 +94,11 @@ func projectTUI(ctx context.Context, resources *resourceclient.Client, c *xli.Co
 		if err != nil {
 			return nil, err
 		}
-		r := &api.ProjectRequest{Workspace: projectID, NewSession: true, Account: alias, Agent: a.GetAgent(), Model: settings.From(ctx).Model(a.GetAgent()), TrustConfig: trust && p != nil && projectID == p.Id, ClientId: core.ID()}
+		model, err := modeldefault.For(ctx, resources, a.GetAgent())
+		if err != nil {
+			return nil, err
+		}
+		r := &api.ProjectRequest{Workspace: projectID, NewSession: true, Account: alias, Agent: a.GetAgent(), Model: model, TrustConfig: trust && p != nil && projectID == p.Id, ClientId: core.ID()}
 		return openWithProjectLogin(ctx, r, true, func(ctx context.Context, r *api.ProjectRequest) (*api.Session, error) { return resources.Open(ctx, r) }, func(ctx context.Context, alias, key string) error {
 			fmt.Fprintln(errOutput, "Session login required. Open the provider URL below and paste the returned code here.")
 			if err := projectAccountWorkflow(ctx, resources, c, a, "login", projectID, false, key); err != nil {

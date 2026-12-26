@@ -187,6 +187,459 @@ func (b0 SaveRetentionRequest_builder) Build() *SaveRetentionRequest {
 	return m0
 }
 
+type RepositoryInstructionsRequest struct {
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RepositoryInstructionsRequest) Reset() {
+	*x = RepositoryInstructionsRequest{}
+	mi := &file_cxz_installation_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryInstructionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryInstructionsRequest) ProtoMessage() {}
+
+func (x *RepositoryInstructionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+type RepositoryInstructionsRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+}
+
+func (b0 RepositoryInstructionsRequest_builder) Build() *RepositoryInstructionsRequest {
+	m0 := &RepositoryInstructionsRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	return m0
+}
+
+type RepositoryInstructionsPolicy struct {
+	state                  protoimpl.MessageState                    `protogen:"opaque.v1"`
+	xxx_hidden_Enabled     bool                                      `protobuf:"varint,1,opt,name=enabled"`
+	xxx_hidden_Projects    *[]*RepositoryInstructionsPolicy_Decision `protobuf:"bytes,2,rep,name=projects"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RepositoryInstructionsPolicy) Reset() {
+	*x = RepositoryInstructionsPolicy{}
+	mi := &file_cxz_installation_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryInstructionsPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryInstructionsPolicy) ProtoMessage() {}
+
+func (x *RepositoryInstructionsPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RepositoryInstructionsPolicy) GetEnabled() bool {
+	if x != nil {
+		return x.xxx_hidden_Enabled
+	}
+	return false
+}
+
+func (x *RepositoryInstructionsPolicy) GetProjects() []*RepositoryInstructionsPolicy_Decision {
+	if x != nil {
+		if x.xxx_hidden_Projects != nil {
+			return *x.xxx_hidden_Projects
+		}
+	}
+	return nil
+}
+
+func (x *RepositoryInstructionsPolicy) SetEnabled(v bool) {
+	x.xxx_hidden_Enabled = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *RepositoryInstructionsPolicy) SetProjects(v []*RepositoryInstructionsPolicy_Decision) {
+	x.xxx_hidden_Projects = &v
+}
+
+func (x *RepositoryInstructionsPolicy) HasEnabled() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RepositoryInstructionsPolicy) ClearEnabled() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Enabled = false
+}
+
+type RepositoryInstructionsPolicy_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Enabled *bool
+	// Only the projects that decided for themselves.
+	Projects []*RepositoryInstructionsPolicy_Decision
+}
+
+func (b0 RepositoryInstructionsPolicy_builder) Build() *RepositoryInstructionsPolicy {
+	m0 := &RepositoryInstructionsPolicy{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Enabled != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Enabled = *b.Enabled
+	}
+	x.xxx_hidden_Projects = &b.Projects
+	return m0
+}
+
+// Without a project it is the default. Without enabled the project follows the
+// default again. A project here is the bytes of its id.
+type SaveRepositoryInstructionsRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Project     []byte                 `protobuf:"bytes,1,opt,name=project"`
+	xxx_hidden_Enabled     bool                   `protobuf:"varint,2,opt,name=enabled"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SaveRepositoryInstructionsRequest) Reset() {
+	*x = SaveRepositoryInstructionsRequest{}
+	mi := &file_cxz_installation_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveRepositoryInstructionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveRepositoryInstructionsRequest) ProtoMessage() {}
+
+func (x *SaveRepositoryInstructionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SaveRepositoryInstructionsRequest) GetProject() []byte {
+	if x != nil {
+		return x.xxx_hidden_Project
+	}
+	return nil
+}
+
+func (x *SaveRepositoryInstructionsRequest) GetEnabled() bool {
+	if x != nil {
+		return x.xxx_hidden_Enabled
+	}
+	return false
+}
+
+func (x *SaveRepositoryInstructionsRequest) SetProject(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Project = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *SaveRepositoryInstructionsRequest) SetEnabled(v bool) {
+	x.xxx_hidden_Enabled = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *SaveRepositoryInstructionsRequest) HasProject() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SaveRepositoryInstructionsRequest) HasEnabled() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SaveRepositoryInstructionsRequest) ClearProject() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Project = nil
+}
+
+func (x *SaveRepositoryInstructionsRequest) ClearEnabled() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Enabled = false
+}
+
+type SaveRepositoryInstructionsRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Project []byte
+	Enabled *bool
+}
+
+func (b0 SaveRepositoryInstructionsRequest_builder) Build() *SaveRepositoryInstructionsRequest {
+	m0 := &SaveRepositoryInstructionsRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Project != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Project = b.Project
+	}
+	if b.Enabled != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Enabled = *b.Enabled
+	}
+	return m0
+}
+
+// session is the runtime's id, and wins over project.
+type InspectRepositoryRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Project     []byte                 `protobuf:"bytes,1,opt,name=project"`
+	xxx_hidden_Session     *string                `protobuf:"bytes,2,opt,name=session"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *InspectRepositoryRequest) Reset() {
+	*x = InspectRepositoryRequest{}
+	mi := &file_cxz_installation_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectRepositoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectRepositoryRequest) ProtoMessage() {}
+
+func (x *InspectRepositoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *InspectRepositoryRequest) GetProject() []byte {
+	if x != nil {
+		return x.xxx_hidden_Project
+	}
+	return nil
+}
+
+func (x *InspectRepositoryRequest) GetSession() string {
+	if x != nil {
+		if x.xxx_hidden_Session != nil {
+			return *x.xxx_hidden_Session
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *InspectRepositoryRequest) SetProject(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Project = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *InspectRepositoryRequest) SetSession(v string) {
+	x.xxx_hidden_Session = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *InspectRepositoryRequest) HasProject() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *InspectRepositoryRequest) HasSession() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *InspectRepositoryRequest) ClearProject() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Project = nil
+}
+
+func (x *InspectRepositoryRequest) ClearSession() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Session = nil
+}
+
+type InspectRepositoryRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Project []byte
+	Session *string
+}
+
+func (b0 InspectRepositoryRequest_builder) Build() *InspectRepositoryRequest {
+	m0 := &InspectRepositoryRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Project != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Project = b.Project
+	}
+	if b.Session != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Session = b.Session
+	}
+	return m0
+}
+
+type RepositoryContents struct {
+	state                  protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_State       *string                     `protobuf:"bytes,1,opt,name=state"`
+	xxx_hidden_Items       *[]*RepositoryContents_Item `protobuf:"bytes,2,rep,name=items"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RepositoryContents) Reset() {
+	*x = RepositoryContents{}
+	mi := &file_cxz_installation_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryContents) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryContents) ProtoMessage() {}
+
+func (x *RepositoryContents) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RepositoryContents) GetState() string {
+	if x != nil {
+		if x.xxx_hidden_State != nil {
+			return *x.xxx_hidden_State
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents) GetItems() []*RepositoryContents_Item {
+	if x != nil {
+		if x.xxx_hidden_Items != nil {
+			return *x.xxx_hidden_Items
+		}
+	}
+	return nil
+}
+
+func (x *RepositoryContents) SetState(v string) {
+	x.xxx_hidden_State = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *RepositoryContents) SetItems(v []*RepositoryContents_Item) {
+	x.xxx_hidden_Items = &v
+}
+
+func (x *RepositoryContents) HasState() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RepositoryContents) ClearState() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_State = nil
+}
+
+type RepositoryContents_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// "on", "off", "agent" when the agent reads the repository itself, or
+	// "unavailable" when the project is not running or its runtime is older.
+	State *string
+	Items []*RepositoryContents_Item
+}
+
+func (b0 RepositoryContents_builder) Build() *RepositoryContents {
+	m0 := &RepositoryContents{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.State != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_State = b.State
+	}
+	x.xxx_hidden_Items = &b.Items
+	return m0
+}
+
 type ForeignContainersRequest struct {
 	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -195,7 +648,7 @@ type ForeignContainersRequest struct {
 
 func (x *ForeignContainersRequest) Reset() {
 	*x = ForeignContainersRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[1]
+	mi := &file_cxz_installation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -207,7 +660,7 @@ func (x *ForeignContainersRequest) String() string {
 func (*ForeignContainersRequest) ProtoMessage() {}
 
 func (x *ForeignContainersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[1]
+	mi := &file_cxz_installation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -239,7 +692,7 @@ type ForeignContainersReply struct {
 
 func (x *ForeignContainersReply) Reset() {
 	*x = ForeignContainersReply{}
-	mi := &file_cxz_installation_proto_msgTypes[2]
+	mi := &file_cxz_installation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -251,7 +704,7 @@ func (x *ForeignContainersReply) String() string {
 func (*ForeignContainersReply) ProtoMessage() {}
 
 func (x *ForeignContainersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[2]
+	mi := &file_cxz_installation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -302,7 +755,7 @@ type ForeignContainer struct {
 
 func (x *ForeignContainer) Reset() {
 	*x = ForeignContainer{}
-	mi := &file_cxz_installation_proto_msgTypes[3]
+	mi := &file_cxz_installation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +767,7 @@ func (x *ForeignContainer) String() string {
 func (*ForeignContainer) ProtoMessage() {}
 
 func (x *ForeignContainer) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[3]
+	mi := &file_cxz_installation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -444,7 +897,7 @@ type SaveSharedFilesRequest struct {
 
 func (x *SaveSharedFilesRequest) Reset() {
 	*x = SaveSharedFilesRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[4]
+	mi := &file_cxz_installation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -456,7 +909,7 @@ func (x *SaveSharedFilesRequest) String() string {
 func (*SaveSharedFilesRequest) ProtoMessage() {}
 
 func (x *SaveSharedFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[4]
+	mi := &file_cxz_installation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -526,7 +979,7 @@ type SaveSkillsRequest struct {
 
 func (x *SaveSkillsRequest) Reset() {
 	*x = SaveSkillsRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[5]
+	mi := &file_cxz_installation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -538,7 +991,7 @@ func (x *SaveSkillsRequest) String() string {
 func (*SaveSkillsRequest) ProtoMessage() {}
 
 func (x *SaveSkillsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[5]
+	mi := &file_cxz_installation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -638,7 +1091,7 @@ type SaveMcpServersRequest struct {
 
 func (x *SaveMcpServersRequest) Reset() {
 	*x = SaveMcpServersRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[6]
+	mi := &file_cxz_installation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -650,7 +1103,7 @@ func (x *SaveMcpServersRequest) String() string {
 func (*SaveMcpServersRequest) ProtoMessage() {}
 
 func (x *SaveMcpServersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[6]
+	mi := &file_cxz_installation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -716,7 +1169,7 @@ type SaveDevcontainerRequest struct {
 
 func (x *SaveDevcontainerRequest) Reset() {
 	*x = SaveDevcontainerRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[7]
+	mi := &file_cxz_installation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -728,7 +1181,7 @@ func (x *SaveDevcontainerRequest) String() string {
 func (*SaveDevcontainerRequest) ProtoMessage() {}
 
 func (x *SaveDevcontainerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[7]
+	mi := &file_cxz_installation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -795,7 +1248,7 @@ type InstallationReceipt struct {
 
 func (x *InstallationReceipt) Reset() {
 	*x = InstallationReceipt{}
-	mi := &file_cxz_installation_proto_msgTypes[8]
+	mi := &file_cxz_installation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -807,7 +1260,7 @@ func (x *InstallationReceipt) String() string {
 func (*InstallationReceipt) ProtoMessage() {}
 
 func (x *InstallationReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[8]
+	mi := &file_cxz_installation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -879,7 +1332,7 @@ type RenderDevcontainerRequest struct {
 
 func (x *RenderDevcontainerRequest) Reset() {
 	*x = RenderDevcontainerRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[9]
+	mi := &file_cxz_installation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +1344,7 @@ func (x *RenderDevcontainerRequest) String() string {
 func (*RenderDevcontainerRequest) ProtoMessage() {}
 
 func (x *RenderDevcontainerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[9]
+	mi := &file_cxz_installation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1415,7 @@ type RenderedFile struct {
 
 func (x *RenderedFile) Reset() {
 	*x = RenderedFile{}
-	mi := &file_cxz_installation_proto_msgTypes[10]
+	mi := &file_cxz_installation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -974,7 +1427,7 @@ func (x *RenderedFile) String() string {
 func (*RenderedFile) ProtoMessage() {}
 
 func (x *RenderedFile) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[10]
+	mi := &file_cxz_installation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1140,7 +1593,7 @@ type RenderDevcontainerReply struct {
 
 func (x *RenderDevcontainerReply) Reset() {
 	*x = RenderDevcontainerReply{}
-	mi := &file_cxz_installation_proto_msgTypes[11]
+	mi := &file_cxz_installation_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1152,7 +1605,7 @@ func (x *RenderDevcontainerReply) String() string {
 func (*RenderDevcontainerReply) ProtoMessage() {}
 
 func (x *RenderDevcontainerReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[11]
+	mi := &file_cxz_installation_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1341,7 +1794,7 @@ type AgentProfile struct {
 
 func (x *AgentProfile) Reset() {
 	*x = AgentProfile{}
-	mi := &file_cxz_installation_proto_msgTypes[12]
+	mi := &file_cxz_installation_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1353,7 +1806,7 @@ func (x *AgentProfile) String() string {
 func (*AgentProfile) ProtoMessage() {}
 
 func (x *AgentProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[12]
+	mi := &file_cxz_installation_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1630,7 +2083,7 @@ type AgentsRequest struct {
 
 func (x *AgentsRequest) Reset() {
 	*x = AgentsRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[13]
+	mi := &file_cxz_installation_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1642,7 +2095,7 @@ func (x *AgentsRequest) String() string {
 func (*AgentsRequest) ProtoMessage() {}
 
 func (x *AgentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[13]
+	mi := &file_cxz_installation_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1677,7 +2130,7 @@ type SaveAgentsRequest struct {
 
 func (x *SaveAgentsRequest) Reset() {
 	*x = SaveAgentsRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[14]
+	mi := &file_cxz_installation_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1689,7 +2142,7 @@ func (x *SaveAgentsRequest) String() string {
 func (*SaveAgentsRequest) ProtoMessage() {}
 
 func (x *SaveAgentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[14]
+	mi := &file_cxz_installation_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1776,7 +2229,7 @@ type AgentProfiles struct {
 
 func (x *AgentProfiles) Reset() {
 	*x = AgentProfiles{}
-	mi := &file_cxz_installation_proto_msgTypes[15]
+	mi := &file_cxz_installation_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1788,7 +2241,7 @@ func (x *AgentProfiles) String() string {
 func (*AgentProfiles) ProtoMessage() {}
 
 func (x *AgentProfiles) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[15]
+	mi := &file_cxz_installation_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1954,6 +2407,332 @@ func (b0 AgentProfiles_builder) Build() *AgentProfiles {
 	return m0
 }
 
+type ModelDefaultsRequest struct {
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelDefaultsRequest) Reset() {
+	*x = ModelDefaultsRequest{}
+	mi := &file_cxz_installation_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelDefaultsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelDefaultsRequest) ProtoMessage() {}
+
+func (x *ModelDefaultsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+type ModelDefaultsRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+}
+
+func (b0 ModelDefaultsRequest_builder) Build() *ModelDefaultsRequest {
+	m0 := &ModelDefaultsRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	return m0
+}
+
+// An empty model leaves the choice to the provider.
+type SaveModelDefaultRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Agent       *string                `protobuf:"bytes,1,opt,name=agent"`
+	xxx_hidden_Model       *string                `protobuf:"bytes,2,opt,name=model"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SaveModelDefaultRequest) Reset() {
+	*x = SaveModelDefaultRequest{}
+	mi := &file_cxz_installation_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveModelDefaultRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveModelDefaultRequest) ProtoMessage() {}
+
+func (x *SaveModelDefaultRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SaveModelDefaultRequest) GetAgent() string {
+	if x != nil {
+		if x.xxx_hidden_Agent != nil {
+			return *x.xxx_hidden_Agent
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SaveModelDefaultRequest) GetModel() string {
+	if x != nil {
+		if x.xxx_hidden_Model != nil {
+			return *x.xxx_hidden_Model
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *SaveModelDefaultRequest) SetAgent(v string) {
+	x.xxx_hidden_Agent = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *SaveModelDefaultRequest) SetModel(v string) {
+	x.xxx_hidden_Model = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *SaveModelDefaultRequest) HasAgent() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SaveModelDefaultRequest) HasModel() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SaveModelDefaultRequest) ClearAgent() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Agent = nil
+}
+
+func (x *SaveModelDefaultRequest) ClearModel() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Model = nil
+}
+
+type SaveModelDefaultRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Agent *string
+	Model *string
+}
+
+func (b0 SaveModelDefaultRequest_builder) Build() *SaveModelDefaultRequest {
+	m0 := &SaveModelDefaultRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Agent != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Agent = b.Agent
+	}
+	if b.Model != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Model = b.Model
+	}
+	return m0
+}
+
+type ModelDefault struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Agent       *string                `protobuf:"bytes,1,opt,name=agent"`
+	xxx_hidden_Model       *string                `protobuf:"bytes,2,opt,name=model"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ModelDefault) Reset() {
+	*x = ModelDefault{}
+	mi := &file_cxz_installation_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelDefault) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelDefault) ProtoMessage() {}
+
+func (x *ModelDefault) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ModelDefault) GetAgent() string {
+	if x != nil {
+		if x.xxx_hidden_Agent != nil {
+			return *x.xxx_hidden_Agent
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ModelDefault) GetModel() string {
+	if x != nil {
+		if x.xxx_hidden_Model != nil {
+			return *x.xxx_hidden_Model
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ModelDefault) SetAgent(v string) {
+	x.xxx_hidden_Agent = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *ModelDefault) SetModel(v string) {
+	x.xxx_hidden_Model = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *ModelDefault) HasAgent() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ModelDefault) HasModel() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ModelDefault) ClearAgent() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Agent = nil
+}
+
+func (x *ModelDefault) ClearModel() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Model = nil
+}
+
+type ModelDefault_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Agent *string
+	Model *string
+}
+
+func (b0 ModelDefault_builder) Build() *ModelDefault {
+	m0 := &ModelDefault{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Agent != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Agent = b.Agent
+	}
+	if b.Model != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Model = b.Model
+	}
+	return m0
+}
+
+// Only the agents that have one.
+type InstallationModelDefaults struct {
+	state            protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Items *[]*ModelDefault       `protobuf:"bytes,1,rep,name=items"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *InstallationModelDefaults) Reset() {
+	*x = InstallationModelDefaults{}
+	mi := &file_cxz_installation_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstallationModelDefaults) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstallationModelDefaults) ProtoMessage() {}
+
+func (x *InstallationModelDefaults) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *InstallationModelDefaults) GetItems() []*ModelDefault {
+	if x != nil {
+		if x.xxx_hidden_Items != nil {
+			return *x.xxx_hidden_Items
+		}
+	}
+	return nil
+}
+
+func (x *InstallationModelDefaults) SetItems(v []*ModelDefault) {
+	x.xxx_hidden_Items = &v
+}
+
+type InstallationModelDefaults_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Items []*ModelDefault
+}
+
+func (b0 InstallationModelDefaults_builder) Build() *InstallationModelDefaults {
+	m0 := &InstallationModelDefaults{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Items = &b.Items
+	return m0
+}
+
 type RetentionRequest struct {
 	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1962,7 +2741,7 @@ type RetentionRequest struct {
 
 func (x *RetentionRequest) Reset() {
 	*x = RetentionRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[16]
+	mi := &file_cxz_installation_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1974,7 +2753,7 @@ func (x *RetentionRequest) String() string {
 func (*RetentionRequest) ProtoMessage() {}
 
 func (x *RetentionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[16]
+	mi := &file_cxz_installation_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2018,7 +2797,7 @@ type HistoryPolicy struct {
 
 func (x *HistoryPolicy) Reset() {
 	*x = HistoryPolicy{}
-	mi := &file_cxz_installation_proto_msgTypes[17]
+	mi := &file_cxz_installation_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2030,7 +2809,7 @@ func (x *HistoryPolicy) String() string {
 func (*HistoryPolicy) ProtoMessage() {}
 
 func (x *HistoryPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[17]
+	mi := &file_cxz_installation_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2309,7 +3088,7 @@ type RecordCategory struct {
 
 func (x *RecordCategory) Reset() {
 	*x = RecordCategory{}
-	mi := &file_cxz_installation_proto_msgTypes[18]
+	mi := &file_cxz_installation_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2321,7 +3100,7 @@ func (x *RecordCategory) String() string {
 func (*RecordCategory) ProtoMessage() {}
 
 func (x *RecordCategory) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[18]
+	mi := &file_cxz_installation_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2538,7 +3317,7 @@ type RecordCategories struct {
 
 func (x *RecordCategories) Reset() {
 	*x = RecordCategories{}
-	mi := &file_cxz_installation_proto_msgTypes[19]
+	mi := &file_cxz_installation_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2550,7 +3329,7 @@ func (x *RecordCategories) String() string {
 func (*RecordCategories) ProtoMessage() {}
 
 func (x *RecordCategories) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[19]
+	mi := &file_cxz_installation_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2602,7 +3381,7 @@ type RetentionTarget struct {
 
 func (x *RetentionTarget) Reset() {
 	*x = RetentionTarget{}
-	mi := &file_cxz_installation_proto_msgTypes[20]
+	mi := &file_cxz_installation_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2614,7 +3393,7 @@ func (x *RetentionTarget) String() string {
 func (*RetentionTarget) ProtoMessage() {}
 
 func (x *RetentionTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[20]
+	mi := &file_cxz_installation_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2751,7 +3530,7 @@ type EngineSpec struct {
 
 func (x *EngineSpec) Reset() {
 	*x = EngineSpec{}
-	mi := &file_cxz_installation_proto_msgTypes[21]
+	mi := &file_cxz_installation_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2763,7 +3542,7 @@ func (x *EngineSpec) String() string {
 func (*EngineSpec) ProtoMessage() {}
 
 func (x *EngineSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[21]
+	mi := &file_cxz_installation_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2889,7 +3668,7 @@ type EngineRequest struct {
 
 func (x *EngineRequest) Reset() {
 	*x = EngineRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[22]
+	mi := &file_cxz_installation_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2901,7 +3680,7 @@ func (x *EngineRequest) String() string {
 func (*EngineRequest) ProtoMessage() {}
 
 func (x *EngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[22]
+	mi := &file_cxz_installation_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2936,7 +3715,7 @@ type SaveEngineRequest struct {
 
 func (x *SaveEngineRequest) Reset() {
 	*x = SaveEngineRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[23]
+	mi := &file_cxz_installation_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2948,7 +3727,7 @@ func (x *SaveEngineRequest) String() string {
 func (*SaveEngineRequest) ProtoMessage() {}
 
 func (x *SaveEngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[23]
+	mi := &file_cxz_installation_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3004,7 +3783,7 @@ type StartEngineRequest struct {
 
 func (x *StartEngineRequest) Reset() {
 	*x = StartEngineRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[24]
+	mi := &file_cxz_installation_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3016,7 +3795,7 @@ func (x *StartEngineRequest) String() string {
 func (*StartEngineRequest) ProtoMessage() {}
 
 func (x *StartEngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[24]
+	mi := &file_cxz_installation_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3076,7 +3855,7 @@ type EngineReply struct {
 
 func (x *EngineReply) Reset() {
 	*x = EngineReply{}
-	mi := &file_cxz_installation_proto_msgTypes[25]
+	mi := &file_cxz_installation_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3088,7 +3867,7 @@ func (x *EngineReply) String() string {
 func (*EngineReply) ProtoMessage() {}
 
 func (x *EngineReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[25]
+	mi := &file_cxz_installation_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3164,7 +3943,7 @@ type EngineInfo struct {
 
 func (x *EngineInfo) Reset() {
 	*x = EngineInfo{}
-	mi := &file_cxz_installation_proto_msgTypes[26]
+	mi := &file_cxz_installation_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3176,7 +3955,7 @@ func (x *EngineInfo) String() string {
 func (*EngineInfo) ProtoMessage() {}
 
 func (x *EngineInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[26]
+	mi := &file_cxz_installation_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3498,6 +4277,7 @@ type InstallationVersion struct {
 	xxx_hidden_Pin            *string                `protobuf:"bytes,4,opt,name=pin"`
 	xxx_hidden_Error          *string                `protobuf:"bytes,5,opt,name=error"`
 	xxx_hidden_ProjectBackend *string                `protobuf:"bytes,6,opt,name=project_backend,json=projectBackend"`
+	xxx_hidden_InstallationId *string                `protobuf:"bytes,7,opt,name=installation_id,json=installationId"`
 	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
 	XXX_presence              [1]uint32
 	unknownFields             protoimpl.UnknownFields
@@ -3506,7 +4286,7 @@ type InstallationVersion struct {
 
 func (x *InstallationVersion) Reset() {
 	*x = InstallationVersion{}
-	mi := &file_cxz_installation_proto_msgTypes[27]
+	mi := &file_cxz_installation_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3518,7 +4298,7 @@ func (x *InstallationVersion) String() string {
 func (*InstallationVersion) ProtoMessage() {}
 
 func (x *InstallationVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[27]
+	mi := &file_cxz_installation_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3589,34 +4369,49 @@ func (x *InstallationVersion) GetProjectBackend() string {
 	return ""
 }
 
+func (x *InstallationVersion) GetInstallationId() string {
+	if x != nil {
+		if x.xxx_hidden_InstallationId != nil {
+			return *x.xxx_hidden_InstallationId
+		}
+		return ""
+	}
+	return ""
+}
+
 func (x *InstallationVersion) SetVersion(v string) {
 	x.xxx_hidden_Version = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
 }
 
 func (x *InstallationVersion) SetRevision(v string) {
 	x.xxx_hidden_Revision = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
 }
 
 func (x *InstallationVersion) SetChannel(v string) {
 	x.xxx_hidden_Channel = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
 }
 
 func (x *InstallationVersion) SetPin(v string) {
 	x.xxx_hidden_Pin = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
 }
 
 func (x *InstallationVersion) SetError(v string) {
 	x.xxx_hidden_Error = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 7)
 }
 
 func (x *InstallationVersion) SetProjectBackend(v string) {
 	x.xxx_hidden_ProjectBackend = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 7)
+}
+
+func (x *InstallationVersion) SetInstallationId(v string) {
+	x.xxx_hidden_InstallationId = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
 }
 
 func (x *InstallationVersion) HasVersion() bool {
@@ -3661,6 +4456,13 @@ func (x *InstallationVersion) HasProjectBackend() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
 }
 
+func (x *InstallationVersion) HasInstallationId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
 func (x *InstallationVersion) ClearVersion() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Version = nil
@@ -3691,6 +4493,11 @@ func (x *InstallationVersion) ClearProjectBackend() {
 	x.xxx_hidden_ProjectBackend = nil
 }
 
+func (x *InstallationVersion) ClearInstallationId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_InstallationId = nil
+}
+
 type InstallationVersion_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -3701,6 +4508,10 @@ type InstallationVersion_builder struct {
 	Error    *string
 	// The backend that interprets Project.Add's workspace and config fields.
 	ProjectBackend *string
+	// Which installation this is, whatever address or name it was reached by. A
+	// random value the manager made once and keeps with its state. Empty from a
+	// manager that could not read it, as from one older than the field.
+	InstallationId *string
 }
 
 func (b0 InstallationVersion_builder) Build() *InstallationVersion {
@@ -3708,28 +4519,32 @@ func (b0 InstallationVersion_builder) Build() *InstallationVersion {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
 		x.xxx_hidden_Version = b.Version
 	}
 	if b.Revision != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
 		x.xxx_hidden_Revision = b.Revision
 	}
 	if b.Channel != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
 		x.xxx_hidden_Channel = b.Channel
 	}
 	if b.Pin != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
 		x.xxx_hidden_Pin = b.Pin
 	}
 	if b.Error != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 7)
 		x.xxx_hidden_Error = b.Error
 	}
 	if b.ProjectBackend != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 7)
 		x.xxx_hidden_ProjectBackend = b.ProjectBackend
+	}
+	if b.InstallationId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		x.xxx_hidden_InstallationId = b.InstallationId
 	}
 	return m0
 }
@@ -3748,7 +4563,7 @@ type DiagnosticsRequest struct {
 
 func (x *DiagnosticsRequest) Reset() {
 	*x = DiagnosticsRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[28]
+	mi := &file_cxz_installation_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3760,7 +4575,7 @@ func (x *DiagnosticsRequest) String() string {
 func (*DiagnosticsRequest) ProtoMessage() {}
 
 func (x *DiagnosticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[28]
+	mi := &file_cxz_installation_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3911,7 +4726,7 @@ type CaptureRequest struct {
 
 func (x *CaptureRequest) Reset() {
 	*x = CaptureRequest{}
-	mi := &file_cxz_installation_proto_msgTypes[29]
+	mi := &file_cxz_installation_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3923,7 +4738,7 @@ func (x *CaptureRequest) String() string {
 func (*CaptureRequest) ProtoMessage() {}
 
 func (x *CaptureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[29]
+	mi := &file_cxz_installation_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3993,7 +4808,7 @@ type RpcRecord struct {
 
 func (x *RpcRecord) Reset() {
 	*x = RpcRecord{}
-	mi := &file_cxz_installation_proto_msgTypes[30]
+	mi := &file_cxz_installation_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4005,7 +4820,7 @@ func (x *RpcRecord) String() string {
 func (*RpcRecord) ProtoMessage() {}
 
 func (x *RpcRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[30]
+	mi := &file_cxz_installation_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4254,7 +5069,7 @@ type RpcStat struct {
 
 func (x *RpcStat) Reset() {
 	*x = RpcStat{}
-	mi := &file_cxz_installation_proto_msgTypes[31]
+	mi := &file_cxz_installation_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4266,7 +5081,7 @@ func (x *RpcStat) String() string {
 func (*RpcStat) ProtoMessage() {}
 
 func (x *RpcStat) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[31]
+	mi := &file_cxz_installation_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4511,7 +5326,7 @@ type DiagnosticsReply struct {
 
 func (x *DiagnosticsReply) Reset() {
 	*x = DiagnosticsReply{}
-	mi := &file_cxz_installation_proto_msgTypes[32]
+	mi := &file_cxz_installation_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4523,7 +5338,7 @@ func (x *DiagnosticsReply) String() string {
 func (*DiagnosticsReply) ProtoMessage() {}
 
 func (x *DiagnosticsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_installation_proto_msgTypes[32]
+	mi := &file_cxz_installation_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4634,13 +5449,423 @@ func (b0 DiagnosticsReply_builder) Build() *DiagnosticsReply {
 	return m0
 }
 
+type RepositoryInstructionsPolicy_Decision struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Project     []byte                 `protobuf:"bytes,1,opt,name=project"`
+	xxx_hidden_Enabled     bool                   `protobuf:"varint,2,opt,name=enabled"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) Reset() {
+	*x = RepositoryInstructionsPolicy_Decision{}
+	mi := &file_cxz_installation_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryInstructionsPolicy_Decision) ProtoMessage() {}
+
+func (x *RepositoryInstructionsPolicy_Decision) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) GetProject() []byte {
+	if x != nil {
+		return x.xxx_hidden_Project
+	}
+	return nil
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) GetEnabled() bool {
+	if x != nil {
+		return x.xxx_hidden_Enabled
+	}
+	return false
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) SetProject(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Project = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) SetEnabled(v bool) {
+	x.xxx_hidden_Enabled = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) HasProject() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) HasEnabled() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) ClearProject() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Project = nil
+}
+
+func (x *RepositoryInstructionsPolicy_Decision) ClearEnabled() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Enabled = false
+}
+
+type RepositoryInstructionsPolicy_Decision_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Project []byte
+	Enabled *bool
+}
+
+func (b0 RepositoryInstructionsPolicy_Decision_builder) Build() *RepositoryInstructionsPolicy_Decision {
+	m0 := &RepositoryInstructionsPolicy_Decision{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Project != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Project = b.Project
+	}
+	if b.Enabled != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Enabled = *b.Enabled
+	}
+	return m0
+}
+
+type RepositoryContents_Item struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Kind        *string                `protobuf:"bytes,1,opt,name=kind"`
+	xxx_hidden_Name        *string                `protobuf:"bytes,2,opt,name=name"`
+	xxx_hidden_Description *string                `protobuf:"bytes,3,opt,name=description"`
+	xxx_hidden_Path        *string                `protobuf:"bytes,4,opt,name=path"`
+	xxx_hidden_ShadowedBy  *string                `protobuf:"bytes,5,opt,name=shadowed_by,json=shadowedBy"`
+	xxx_hidden_Note        *string                `protobuf:"bytes,6,opt,name=note"`
+	xxx_hidden_Delivered   bool                   `protobuf:"varint,7,opt,name=delivered"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RepositoryContents_Item) Reset() {
+	*x = RepositoryContents_Item{}
+	mi := &file_cxz_installation_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryContents_Item) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryContents_Item) ProtoMessage() {}
+
+func (x *RepositoryContents_Item) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_installation_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RepositoryContents_Item) GetKind() string {
+	if x != nil {
+		if x.xxx_hidden_Kind != nil {
+			return *x.xxx_hidden_Kind
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents_Item) GetName() string {
+	if x != nil {
+		if x.xxx_hidden_Name != nil {
+			return *x.xxx_hidden_Name
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents_Item) GetDescription() string {
+	if x != nil {
+		if x.xxx_hidden_Description != nil {
+			return *x.xxx_hidden_Description
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents_Item) GetPath() string {
+	if x != nil {
+		if x.xxx_hidden_Path != nil {
+			return *x.xxx_hidden_Path
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents_Item) GetShadowedBy() string {
+	if x != nil {
+		if x.xxx_hidden_ShadowedBy != nil {
+			return *x.xxx_hidden_ShadowedBy
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents_Item) GetNote() string {
+	if x != nil {
+		if x.xxx_hidden_Note != nil {
+			return *x.xxx_hidden_Note
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *RepositoryContents_Item) GetDelivered() bool {
+	if x != nil {
+		return x.xxx_hidden_Delivered
+	}
+	return false
+}
+
+func (x *RepositoryContents_Item) SetKind(v string) {
+	x.xxx_hidden_Kind = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
+}
+
+func (x *RepositoryContents_Item) SetName(v string) {
+	x.xxx_hidden_Name = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+}
+
+func (x *RepositoryContents_Item) SetDescription(v string) {
+	x.xxx_hidden_Description = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
+}
+
+func (x *RepositoryContents_Item) SetPath(v string) {
+	x.xxx_hidden_Path = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
+}
+
+func (x *RepositoryContents_Item) SetShadowedBy(v string) {
+	x.xxx_hidden_ShadowedBy = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 7)
+}
+
+func (x *RepositoryContents_Item) SetNote(v string) {
+	x.xxx_hidden_Note = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 7)
+}
+
+func (x *RepositoryContents_Item) SetDelivered(v bool) {
+	x.xxx_hidden_Delivered = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
+}
+
+func (x *RepositoryContents_Item) HasKind() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RepositoryContents_Item) HasName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *RepositoryContents_Item) HasDescription() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *RepositoryContents_Item) HasPath() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *RepositoryContents_Item) HasShadowedBy() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *RepositoryContents_Item) HasNote() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *RepositoryContents_Item) HasDelivered() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
+func (x *RepositoryContents_Item) ClearKind() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Kind = nil
+}
+
+func (x *RepositoryContents_Item) ClearName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Name = nil
+}
+
+func (x *RepositoryContents_Item) ClearDescription() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Description = nil
+}
+
+func (x *RepositoryContents_Item) ClearPath() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Path = nil
+}
+
+func (x *RepositoryContents_Item) ClearShadowedBy() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_ShadowedBy = nil
+}
+
+func (x *RepositoryContents_Item) ClearNote() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_Note = nil
+}
+
+func (x *RepositoryContents_Item) ClearDelivered() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_Delivered = false
+}
+
+type RepositoryContents_Item_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// "instructions", "skill", "command" or "agent".
+	Kind        *string
+	Name        *string
+	Description *string
+	// Relative to the workspace.
+	Path *string
+	// What has the name instead, when this one is not given.
+	ShadowedBy *string
+	// Why it is not given, or not whole.
+	Note      *string
+	Delivered *bool
+}
+
+func (b0 RepositoryContents_Item_builder) Build() *RepositoryContents_Item {
+	m0 := &RepositoryContents_Item{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Kind != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
+		x.xxx_hidden_Kind = b.Kind
+	}
+	if b.Name != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		x.xxx_hidden_Name = b.Name
+	}
+	if b.Description != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
+		x.xxx_hidden_Description = b.Description
+	}
+	if b.Path != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
+		x.xxx_hidden_Path = b.Path
+	}
+	if b.ShadowedBy != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 7)
+		x.xxx_hidden_ShadowedBy = b.ShadowedBy
+	}
+	if b.Note != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 7)
+		x.xxx_hidden_Note = b.Note
+	}
+	if b.Delivered != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		x.xxx_hidden_Delivered = *b.Delivered
+	}
+	return m0
+}
+
 var File_cxz_installation_proto protoreflect.FileDescriptor
 
 const file_cxz_installation_proto_rawDesc = "" +
 	"\n" +
 	"\x16cxz/installation.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\"H\n" +
 	"\x14SaveRetentionRequest\x120\n" +
-	"\tretention\x18\x01 \x01(\v2\x12.cxz.HistoryPolicyR\tretention\"\x1a\n" +
+	"\tretention\x18\x01 \x01(\v2\x12.cxz.HistoryPolicyR\tretention\"\x1f\n" +
+	"\x1dRepositoryInstructionsRequest\"\xc0\x01\n" +
+	"\x1cRepositoryInstructionsPolicy\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12F\n" +
+	"\bprojects\x18\x02 \x03(\v2*.cxz.RepositoryInstructionsPolicy.DecisionR\bprojects\x1a>\n" +
+	"\bDecision\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\fR\aproject\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"W\n" +
+	"!SaveRepositoryInstructionsRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\fR\aproject\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"N\n" +
+	"\x18InspectRepositoryRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\fR\aproject\x12\x18\n" +
+	"\asession\x18\x02 \x01(\tR\asession\"\x98\x02\n" +
+	"\x12RepositoryContents\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x122\n" +
+	"\x05items\x18\x02 \x03(\v2\x1c.cxz.RepositoryContents.ItemR\x05items\x1a\xb7\x01\n" +
+	"\x04Item\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04path\x18\x04 \x01(\tR\x04path\x12\x1f\n" +
+	"\vshadowed_by\x18\x05 \x01(\tR\n" +
+	"shadowedBy\x12\x12\n" +
+	"\x04note\x18\x06 \x01(\tR\x04note\x12\x1c\n" +
+	"\tdelivered\x18\a \x01(\bR\tdelivered\"\x1a\n" +
 	"\x18ForeignContainersRequest\"E\n" +
 	"\x16ForeignContainersReply\x12+\n" +
 	"\x05items\x18\x01 \x03(\v2\x15.cxz.ForeignContainerR\x05items\"g\n" +
@@ -4690,7 +5915,16 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\bprofiles\x18\x02 \x03(\v2\x11.cxz.AgentProfileR\bprofiles\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x14\n" +
 	"\x05owner\x18\x04 \x01(\tR\x05owner\x12\x18\n" +
-	"\aaccount\x18\x05 \x01(\tR\aaccount\"\x12\n" +
+	"\aaccount\x18\x05 \x01(\tR\aaccount\"\x16\n" +
+	"\x14ModelDefaultsRequest\"E\n" +
+	"\x17SaveModelDefaultRequest\x12\x14\n" +
+	"\x05agent\x18\x01 \x01(\tR\x05agent\x12\x14\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\":\n" +
+	"\fModelDefault\x12\x14\n" +
+	"\x05agent\x18\x01 \x01(\tR\x05agent\x12\x14\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\"D\n" +
+	"\x19InstallationModelDefaults\x12'\n" +
+	"\x05items\x18\x01 \x03(\v2\x11.cxz.ModelDefaultR\x05items\"\x12\n" +
 	"\x10RetentionRequest\"\xdf\x02\n" +
 	"\rHistoryPolicy\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12\x17\n" +
@@ -4740,14 +5974,15 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"buildCache\x12 \n" +
 	"\vreclaimable\x18\b \x01(\tR\vreclaimable\x12\x1f\n" +
 	"\vusage_error\x18\t \x01(\tR\n" +
-	"usageError\"\xb6\x01\n" +
+	"usageError\"\xdf\x01\n" +
 	"\x13InstallationVersion\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\tR\brevision\x12\x18\n" +
 	"\achannel\x18\x03 \x01(\tR\achannel\x12\x10\n" +
 	"\x03pin\x18\x04 \x01(\tR\x03pin\x12\x14\n" +
 	"\x05error\x18\x05 \x01(\tR\x05error\x12'\n" +
-	"\x0fproject_backend\x18\x06 \x01(\tR\x0eprojectBackend\"\x93\x01\n" +
+	"\x0fproject_backend\x18\x06 \x01(\tR\x0eprojectBackend\x12'\n" +
+	"\x0finstallation_id\x18\a \x01(\tR\x0einstallationId\"\x93\x01\n" +
 	"\x12DiagnosticsRequest\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x120\n" +
 	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x14\n" +
@@ -4787,7 +6022,7 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"EngineMode\x12\x1b\n" +
 	"\x17ENGINE_MODE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fENGINE_MODE_OFF\x10\x01\x12\x14\n" +
-	"\x10ENGINE_MODE_DIND\x10\x022\xab\t\n" +
+	"\x10ENGINE_MODE_DIND\x10\x022\xe0\f\n" +
 	"\x13InstallationService\x126\n" +
 	"\n" +
 	"SaveEngine\x12\x16.cxz.SaveEngineRequest\x1a\x10.cxz.EngineReply\x128\n" +
@@ -4803,120 +6038,149 @@ const file_cxz_installation_proto_rawDesc = "" +
 	"\x06Agents\x12\x12.cxz.AgentsRequest\x1a\x12.cxz.AgentProfiles\x128\n" +
 	"\n" +
 	"SaveAgents\x12\x16.cxz.SaveAgentsRequest\x1a\x12.cxz.AgentProfiles\x12J\n" +
+	"\rModelDefaults\x12\x19.cxz.ModelDefaultsRequest\x1a\x1e.cxz.InstallationModelDefaults\x12P\n" +
+	"\x10SaveModelDefault\x12\x1c.cxz.SaveModelDefaultRequest\x1a\x1e.cxz.InstallationModelDefaults\x12J\n" +
 	"\x10SaveDevcontainer\x12\x1c.cxz.SaveDevcontainerRequest\x1a\x18.cxz.InstallationReceipt\x12H\n" +
 	"\x0fSaveSharedFiles\x12\x1b.cxz.SaveSharedFilesRequest\x1a\x18.cxz.InstallationReceipt\x12>\n" +
 	"\n" +
 	"SaveSkills\x12\x16.cxz.SaveSkillsRequest\x1a\x18.cxz.InstallationReceipt\x12F\n" +
-	"\x0eSaveMcpServers\x12\x1a.cxz.SaveMcpServersRequest\x1a\x18.cxz.InstallationReceipt\x12R\n" +
+	"\x0eSaveMcpServers\x12\x1a.cxz.SaveMcpServersRequest\x1a\x18.cxz.InstallationReceipt\x12_\n" +
+	"\x16RepositoryInstructions\x12\".cxz.RepositoryInstructionsRequest\x1a!.cxz.RepositoryInstructionsPolicy\x12g\n" +
+	"\x1aSaveRepositoryInstructions\x12&.cxz.SaveRepositoryInstructionsRequest\x1a!.cxz.RepositoryInstructionsPolicy\x12K\n" +
+	"\x11InspectRepository\x12\x1d.cxz.InspectRepositoryRequest\x1a\x17.cxz.RepositoryContents\x12R\n" +
 	"\x12RenderDevcontainer\x12\x1e.cxz.RenderDevcontainerRequest\x1a\x1c.cxz.RenderDevcontainerReply\x12=\n" +
 	"\vDiagnostics\x12\x17.cxz.DiagnosticsRequest\x1a\x15.cxz.DiagnosticsReply\x125\n" +
 	"\aCapture\x12\x13.cxz.CaptureRequest\x1a\x15.cxz.DiagnosticsReply\x12O\n" +
 	"\x11ForeignContainers\x12\x1d.cxz.ForeignContainersRequest\x1a\x1b.cxz.ForeignContainersReplyB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
 var file_cxz_installation_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_cxz_installation_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_cxz_installation_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_cxz_installation_proto_goTypes = []any{
-	(AuxKind)(0),                      // 0: cxz.AuxKind
-	(EngineMode)(0),                   // 1: cxz.EngineMode
-	(*SaveRetentionRequest)(nil),      // 2: cxz.SaveRetentionRequest
-	(*ForeignContainersRequest)(nil),  // 3: cxz.ForeignContainersRequest
-	(*ForeignContainersReply)(nil),    // 4: cxz.ForeignContainersReply
-	(*ForeignContainer)(nil),          // 5: cxz.ForeignContainer
-	(*SaveSharedFilesRequest)(nil),    // 6: cxz.SaveSharedFilesRequest
-	(*SaveSkillsRequest)(nil),         // 7: cxz.SaveSkillsRequest
-	(*SaveMcpServersRequest)(nil),     // 8: cxz.SaveMcpServersRequest
-	(*SaveDevcontainerRequest)(nil),   // 9: cxz.SaveDevcontainerRequest
-	(*InstallationReceipt)(nil),       // 10: cxz.InstallationReceipt
-	(*RenderDevcontainerRequest)(nil), // 11: cxz.RenderDevcontainerRequest
-	(*RenderedFile)(nil),              // 12: cxz.RenderedFile
-	(*RenderDevcontainerReply)(nil),   // 13: cxz.RenderDevcontainerReply
-	(*AgentProfile)(nil),              // 14: cxz.AgentProfile
-	(*AgentsRequest)(nil),             // 15: cxz.AgentsRequest
-	(*SaveAgentsRequest)(nil),         // 16: cxz.SaveAgentsRequest
-	(*AgentProfiles)(nil),             // 17: cxz.AgentProfiles
-	(*RetentionRequest)(nil),          // 18: cxz.RetentionRequest
-	(*HistoryPolicy)(nil),             // 19: cxz.HistoryPolicy
-	(*RecordCategory)(nil),            // 20: cxz.RecordCategory
-	(*RecordCategories)(nil),          // 21: cxz.RecordCategories
-	(*RetentionTarget)(nil),           // 22: cxz.RetentionTarget
-	(*EngineSpec)(nil),                // 23: cxz.EngineSpec
-	(*EngineRequest)(nil),             // 24: cxz.EngineRequest
-	(*SaveEngineRequest)(nil),         // 25: cxz.SaveEngineRequest
-	(*StartEngineRequest)(nil),        // 26: cxz.StartEngineRequest
-	(*EngineReply)(nil),               // 27: cxz.EngineReply
-	(*EngineInfo)(nil),                // 28: cxz.EngineInfo
-	(*InstallationVersion)(nil),       // 29: cxz.InstallationVersion
-	(*DiagnosticsRequest)(nil),        // 30: cxz.DiagnosticsRequest
-	(*CaptureRequest)(nil),            // 31: cxz.CaptureRequest
-	(*RpcRecord)(nil),                 // 32: cxz.RpcRecord
-	(*RpcStat)(nil),                   // 33: cxz.RpcStat
-	(*DiagnosticsReply)(nil),          // 34: cxz.DiagnosticsReply
-	(*timestamppb.Timestamp)(nil),     // 35: google.protobuf.Timestamp
+	(AuxKind)(0),                                  // 0: cxz.AuxKind
+	(EngineMode)(0),                               // 1: cxz.EngineMode
+	(*SaveRetentionRequest)(nil),                  // 2: cxz.SaveRetentionRequest
+	(*RepositoryInstructionsRequest)(nil),         // 3: cxz.RepositoryInstructionsRequest
+	(*RepositoryInstructionsPolicy)(nil),          // 4: cxz.RepositoryInstructionsPolicy
+	(*SaveRepositoryInstructionsRequest)(nil),     // 5: cxz.SaveRepositoryInstructionsRequest
+	(*InspectRepositoryRequest)(nil),              // 6: cxz.InspectRepositoryRequest
+	(*RepositoryContents)(nil),                    // 7: cxz.RepositoryContents
+	(*ForeignContainersRequest)(nil),              // 8: cxz.ForeignContainersRequest
+	(*ForeignContainersReply)(nil),                // 9: cxz.ForeignContainersReply
+	(*ForeignContainer)(nil),                      // 10: cxz.ForeignContainer
+	(*SaveSharedFilesRequest)(nil),                // 11: cxz.SaveSharedFilesRequest
+	(*SaveSkillsRequest)(nil),                     // 12: cxz.SaveSkillsRequest
+	(*SaveMcpServersRequest)(nil),                 // 13: cxz.SaveMcpServersRequest
+	(*SaveDevcontainerRequest)(nil),               // 14: cxz.SaveDevcontainerRequest
+	(*InstallationReceipt)(nil),                   // 15: cxz.InstallationReceipt
+	(*RenderDevcontainerRequest)(nil),             // 16: cxz.RenderDevcontainerRequest
+	(*RenderedFile)(nil),                          // 17: cxz.RenderedFile
+	(*RenderDevcontainerReply)(nil),               // 18: cxz.RenderDevcontainerReply
+	(*AgentProfile)(nil),                          // 19: cxz.AgentProfile
+	(*AgentsRequest)(nil),                         // 20: cxz.AgentsRequest
+	(*SaveAgentsRequest)(nil),                     // 21: cxz.SaveAgentsRequest
+	(*AgentProfiles)(nil),                         // 22: cxz.AgentProfiles
+	(*ModelDefaultsRequest)(nil),                  // 23: cxz.ModelDefaultsRequest
+	(*SaveModelDefaultRequest)(nil),               // 24: cxz.SaveModelDefaultRequest
+	(*ModelDefault)(nil),                          // 25: cxz.ModelDefault
+	(*InstallationModelDefaults)(nil),             // 26: cxz.InstallationModelDefaults
+	(*RetentionRequest)(nil),                      // 27: cxz.RetentionRequest
+	(*HistoryPolicy)(nil),                         // 28: cxz.HistoryPolicy
+	(*RecordCategory)(nil),                        // 29: cxz.RecordCategory
+	(*RecordCategories)(nil),                      // 30: cxz.RecordCategories
+	(*RetentionTarget)(nil),                       // 31: cxz.RetentionTarget
+	(*EngineSpec)(nil),                            // 32: cxz.EngineSpec
+	(*EngineRequest)(nil),                         // 33: cxz.EngineRequest
+	(*SaveEngineRequest)(nil),                     // 34: cxz.SaveEngineRequest
+	(*StartEngineRequest)(nil),                    // 35: cxz.StartEngineRequest
+	(*EngineReply)(nil),                           // 36: cxz.EngineReply
+	(*EngineInfo)(nil),                            // 37: cxz.EngineInfo
+	(*InstallationVersion)(nil),                   // 38: cxz.InstallationVersion
+	(*DiagnosticsRequest)(nil),                    // 39: cxz.DiagnosticsRequest
+	(*CaptureRequest)(nil),                        // 40: cxz.CaptureRequest
+	(*RpcRecord)(nil),                             // 41: cxz.RpcRecord
+	(*RpcStat)(nil),                               // 42: cxz.RpcStat
+	(*DiagnosticsReply)(nil),                      // 43: cxz.DiagnosticsReply
+	(*RepositoryInstructionsPolicy_Decision)(nil), // 44: cxz.RepositoryInstructionsPolicy.Decision
+	(*RepositoryContents_Item)(nil),               // 45: cxz.RepositoryContents.Item
+	(*timestamppb.Timestamp)(nil),                 // 46: google.protobuf.Timestamp
 }
 var file_cxz_installation_proto_depIdxs = []int32{
-	19, // 0: cxz.SaveRetentionRequest.retention:type_name -> cxz.HistoryPolicy
-	5,  // 1: cxz.ForeignContainersReply.items:type_name -> cxz.ForeignContainer
-	12, // 2: cxz.RenderDevcontainerReply.files:type_name -> cxz.RenderedFile
-	0,  // 3: cxz.AgentProfile.kind:type_name -> cxz.AuxKind
-	35, // 4: cxz.AgentProfile.since:type_name -> google.protobuf.Timestamp
-	14, // 5: cxz.SaveAgentsRequest.profiles:type_name -> cxz.AgentProfile
-	14, // 6: cxz.AgentProfiles.profiles:type_name -> cxz.AgentProfile
-	21, // 7: cxz.HistoryPolicy.records:type_name -> cxz.RecordCategories
-	20, // 8: cxz.HistoryPolicy.effective:type_name -> cxz.RecordCategory
-	22, // 9: cxz.HistoryPolicy.targets:type_name -> cxz.RetentionTarget
-	20, // 10: cxz.RecordCategories.items:type_name -> cxz.RecordCategory
-	1,  // 11: cxz.EngineSpec.mode:type_name -> cxz.EngineMode
-	23, // 12: cxz.SaveEngineRequest.spec:type_name -> cxz.EngineSpec
-	23, // 13: cxz.StartEngineRequest.spec:type_name -> cxz.EngineSpec
-	1,  // 14: cxz.EngineInfo.mode:type_name -> cxz.EngineMode
-	35, // 15: cxz.DiagnosticsRequest.since:type_name -> google.protobuf.Timestamp
-	35, // 16: cxz.RpcRecord.at:type_name -> google.protobuf.Timestamp
-	33, // 17: cxz.DiagnosticsReply.stats:type_name -> cxz.RpcStat
-	32, // 18: cxz.DiagnosticsReply.records:type_name -> cxz.RpcRecord
-	35, // 19: cxz.DiagnosticsReply.capturing_until:type_name -> google.protobuf.Timestamp
-	25, // 20: cxz.InstallationService.SaveEngine:input_type -> cxz.SaveEngineRequest
-	26, // 21: cxz.InstallationService.StartEngine:input_type -> cxz.StartEngineRequest
-	24, // 22: cxz.InstallationService.StopEngine:input_type -> cxz.EngineRequest
-	24, // 23: cxz.InstallationService.PruneEngine:input_type -> cxz.EngineRequest
-	24, // 24: cxz.InstallationService.EngineStatus:input_type -> cxz.EngineRequest
-	24, // 25: cxz.InstallationService.Engine:input_type -> cxz.EngineRequest
-	24, // 26: cxz.InstallationService.Version:input_type -> cxz.EngineRequest
-	18, // 27: cxz.InstallationService.Retention:input_type -> cxz.RetentionRequest
-	2,  // 28: cxz.InstallationService.SaveRetention:input_type -> cxz.SaveRetentionRequest
-	15, // 29: cxz.InstallationService.Agents:input_type -> cxz.AgentsRequest
-	16, // 30: cxz.InstallationService.SaveAgents:input_type -> cxz.SaveAgentsRequest
-	9,  // 31: cxz.InstallationService.SaveDevcontainer:input_type -> cxz.SaveDevcontainerRequest
-	6,  // 32: cxz.InstallationService.SaveSharedFiles:input_type -> cxz.SaveSharedFilesRequest
-	7,  // 33: cxz.InstallationService.SaveSkills:input_type -> cxz.SaveSkillsRequest
-	8,  // 34: cxz.InstallationService.SaveMcpServers:input_type -> cxz.SaveMcpServersRequest
-	11, // 35: cxz.InstallationService.RenderDevcontainer:input_type -> cxz.RenderDevcontainerRequest
-	30, // 36: cxz.InstallationService.Diagnostics:input_type -> cxz.DiagnosticsRequest
-	31, // 37: cxz.InstallationService.Capture:input_type -> cxz.CaptureRequest
-	3,  // 38: cxz.InstallationService.ForeignContainers:input_type -> cxz.ForeignContainersRequest
-	27, // 39: cxz.InstallationService.SaveEngine:output_type -> cxz.EngineReply
-	27, // 40: cxz.InstallationService.StartEngine:output_type -> cxz.EngineReply
-	27, // 41: cxz.InstallationService.StopEngine:output_type -> cxz.EngineReply
-	27, // 42: cxz.InstallationService.PruneEngine:output_type -> cxz.EngineReply
-	27, // 43: cxz.InstallationService.EngineStatus:output_type -> cxz.EngineReply
-	28, // 44: cxz.InstallationService.Engine:output_type -> cxz.EngineInfo
-	29, // 45: cxz.InstallationService.Version:output_type -> cxz.InstallationVersion
-	19, // 46: cxz.InstallationService.Retention:output_type -> cxz.HistoryPolicy
-	19, // 47: cxz.InstallationService.SaveRetention:output_type -> cxz.HistoryPolicy
-	17, // 48: cxz.InstallationService.Agents:output_type -> cxz.AgentProfiles
-	17, // 49: cxz.InstallationService.SaveAgents:output_type -> cxz.AgentProfiles
-	10, // 50: cxz.InstallationService.SaveDevcontainer:output_type -> cxz.InstallationReceipt
-	10, // 51: cxz.InstallationService.SaveSharedFiles:output_type -> cxz.InstallationReceipt
-	10, // 52: cxz.InstallationService.SaveSkills:output_type -> cxz.InstallationReceipt
-	10, // 53: cxz.InstallationService.SaveMcpServers:output_type -> cxz.InstallationReceipt
-	13, // 54: cxz.InstallationService.RenderDevcontainer:output_type -> cxz.RenderDevcontainerReply
-	34, // 55: cxz.InstallationService.Diagnostics:output_type -> cxz.DiagnosticsReply
-	34, // 56: cxz.InstallationService.Capture:output_type -> cxz.DiagnosticsReply
-	4,  // 57: cxz.InstallationService.ForeignContainers:output_type -> cxz.ForeignContainersReply
-	39, // [39:58] is the sub-list for method output_type
-	20, // [20:39] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	28, // 0: cxz.SaveRetentionRequest.retention:type_name -> cxz.HistoryPolicy
+	44, // 1: cxz.RepositoryInstructionsPolicy.projects:type_name -> cxz.RepositoryInstructionsPolicy.Decision
+	45, // 2: cxz.RepositoryContents.items:type_name -> cxz.RepositoryContents.Item
+	10, // 3: cxz.ForeignContainersReply.items:type_name -> cxz.ForeignContainer
+	17, // 4: cxz.RenderDevcontainerReply.files:type_name -> cxz.RenderedFile
+	0,  // 5: cxz.AgentProfile.kind:type_name -> cxz.AuxKind
+	46, // 6: cxz.AgentProfile.since:type_name -> google.protobuf.Timestamp
+	19, // 7: cxz.SaveAgentsRequest.profiles:type_name -> cxz.AgentProfile
+	19, // 8: cxz.AgentProfiles.profiles:type_name -> cxz.AgentProfile
+	25, // 9: cxz.InstallationModelDefaults.items:type_name -> cxz.ModelDefault
+	30, // 10: cxz.HistoryPolicy.records:type_name -> cxz.RecordCategories
+	29, // 11: cxz.HistoryPolicy.effective:type_name -> cxz.RecordCategory
+	31, // 12: cxz.HistoryPolicy.targets:type_name -> cxz.RetentionTarget
+	29, // 13: cxz.RecordCategories.items:type_name -> cxz.RecordCategory
+	1,  // 14: cxz.EngineSpec.mode:type_name -> cxz.EngineMode
+	32, // 15: cxz.SaveEngineRequest.spec:type_name -> cxz.EngineSpec
+	32, // 16: cxz.StartEngineRequest.spec:type_name -> cxz.EngineSpec
+	1,  // 17: cxz.EngineInfo.mode:type_name -> cxz.EngineMode
+	46, // 18: cxz.DiagnosticsRequest.since:type_name -> google.protobuf.Timestamp
+	46, // 19: cxz.RpcRecord.at:type_name -> google.protobuf.Timestamp
+	42, // 20: cxz.DiagnosticsReply.stats:type_name -> cxz.RpcStat
+	41, // 21: cxz.DiagnosticsReply.records:type_name -> cxz.RpcRecord
+	46, // 22: cxz.DiagnosticsReply.capturing_until:type_name -> google.protobuf.Timestamp
+	34, // 23: cxz.InstallationService.SaveEngine:input_type -> cxz.SaveEngineRequest
+	35, // 24: cxz.InstallationService.StartEngine:input_type -> cxz.StartEngineRequest
+	33, // 25: cxz.InstallationService.StopEngine:input_type -> cxz.EngineRequest
+	33, // 26: cxz.InstallationService.PruneEngine:input_type -> cxz.EngineRequest
+	33, // 27: cxz.InstallationService.EngineStatus:input_type -> cxz.EngineRequest
+	33, // 28: cxz.InstallationService.Engine:input_type -> cxz.EngineRequest
+	33, // 29: cxz.InstallationService.Version:input_type -> cxz.EngineRequest
+	27, // 30: cxz.InstallationService.Retention:input_type -> cxz.RetentionRequest
+	2,  // 31: cxz.InstallationService.SaveRetention:input_type -> cxz.SaveRetentionRequest
+	20, // 32: cxz.InstallationService.Agents:input_type -> cxz.AgentsRequest
+	21, // 33: cxz.InstallationService.SaveAgents:input_type -> cxz.SaveAgentsRequest
+	23, // 34: cxz.InstallationService.ModelDefaults:input_type -> cxz.ModelDefaultsRequest
+	24, // 35: cxz.InstallationService.SaveModelDefault:input_type -> cxz.SaveModelDefaultRequest
+	14, // 36: cxz.InstallationService.SaveDevcontainer:input_type -> cxz.SaveDevcontainerRequest
+	11, // 37: cxz.InstallationService.SaveSharedFiles:input_type -> cxz.SaveSharedFilesRequest
+	12, // 38: cxz.InstallationService.SaveSkills:input_type -> cxz.SaveSkillsRequest
+	13, // 39: cxz.InstallationService.SaveMcpServers:input_type -> cxz.SaveMcpServersRequest
+	3,  // 40: cxz.InstallationService.RepositoryInstructions:input_type -> cxz.RepositoryInstructionsRequest
+	5,  // 41: cxz.InstallationService.SaveRepositoryInstructions:input_type -> cxz.SaveRepositoryInstructionsRequest
+	6,  // 42: cxz.InstallationService.InspectRepository:input_type -> cxz.InspectRepositoryRequest
+	16, // 43: cxz.InstallationService.RenderDevcontainer:input_type -> cxz.RenderDevcontainerRequest
+	39, // 44: cxz.InstallationService.Diagnostics:input_type -> cxz.DiagnosticsRequest
+	40, // 45: cxz.InstallationService.Capture:input_type -> cxz.CaptureRequest
+	8,  // 46: cxz.InstallationService.ForeignContainers:input_type -> cxz.ForeignContainersRequest
+	36, // 47: cxz.InstallationService.SaveEngine:output_type -> cxz.EngineReply
+	36, // 48: cxz.InstallationService.StartEngine:output_type -> cxz.EngineReply
+	36, // 49: cxz.InstallationService.StopEngine:output_type -> cxz.EngineReply
+	36, // 50: cxz.InstallationService.PruneEngine:output_type -> cxz.EngineReply
+	36, // 51: cxz.InstallationService.EngineStatus:output_type -> cxz.EngineReply
+	37, // 52: cxz.InstallationService.Engine:output_type -> cxz.EngineInfo
+	38, // 53: cxz.InstallationService.Version:output_type -> cxz.InstallationVersion
+	28, // 54: cxz.InstallationService.Retention:output_type -> cxz.HistoryPolicy
+	28, // 55: cxz.InstallationService.SaveRetention:output_type -> cxz.HistoryPolicy
+	22, // 56: cxz.InstallationService.Agents:output_type -> cxz.AgentProfiles
+	22, // 57: cxz.InstallationService.SaveAgents:output_type -> cxz.AgentProfiles
+	26, // 58: cxz.InstallationService.ModelDefaults:output_type -> cxz.InstallationModelDefaults
+	26, // 59: cxz.InstallationService.SaveModelDefault:output_type -> cxz.InstallationModelDefaults
+	15, // 60: cxz.InstallationService.SaveDevcontainer:output_type -> cxz.InstallationReceipt
+	15, // 61: cxz.InstallationService.SaveSharedFiles:output_type -> cxz.InstallationReceipt
+	15, // 62: cxz.InstallationService.SaveSkills:output_type -> cxz.InstallationReceipt
+	15, // 63: cxz.InstallationService.SaveMcpServers:output_type -> cxz.InstallationReceipt
+	4,  // 64: cxz.InstallationService.RepositoryInstructions:output_type -> cxz.RepositoryInstructionsPolicy
+	4,  // 65: cxz.InstallationService.SaveRepositoryInstructions:output_type -> cxz.RepositoryInstructionsPolicy
+	7,  // 66: cxz.InstallationService.InspectRepository:output_type -> cxz.RepositoryContents
+	18, // 67: cxz.InstallationService.RenderDevcontainer:output_type -> cxz.RenderDevcontainerReply
+	43, // 68: cxz.InstallationService.Diagnostics:output_type -> cxz.DiagnosticsReply
+	43, // 69: cxz.InstallationService.Capture:output_type -> cxz.DiagnosticsReply
+	9,  // 70: cxz.InstallationService.ForeignContainers:output_type -> cxz.ForeignContainersReply
+	47, // [47:71] is the sub-list for method output_type
+	23, // [23:47] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_cxz_installation_proto_init() }
@@ -4930,7 +6194,7 @@ func file_cxz_installation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_installation_proto_rawDesc), len(file_cxz_installation_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   33,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
