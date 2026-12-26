@@ -37,7 +37,9 @@ type screen struct {
 func openScreen(t *testing.T, ctx context.Context, bin string, args ...string) *screen {
 	t.Helper()
 	cmd := exec.CommandContext(ctx, bin, args...)
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "CXZ_ENDPOINT=")
+	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "CXZ_ENDPOINT=",
+		// A sound cut off by leaving stays behind as a file.
+		"TMPDIR="+t.TempDir())
 	file, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 40, Cols: 120})
 	if err != nil {
 		t.Fatal(err)
