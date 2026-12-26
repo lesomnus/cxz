@@ -41,7 +41,7 @@ WITH points AS (
   FROM changes
   WHERE time >= fromUnixTimestamp64Milli({from:Int64}) AND isFinite(delta) AND delta>=0
 )
-SELECT toString(toDate(time,'UTC')) AS date, resource['cxz.session.id'] AS session,
+SELECT toString(toDate(time,'UTC')) AS date, resource['cxz.session.id'] AS session, %s AS account,
  sumIf(delta,key='cxz.conversation.events') AS events,
  sumIf(delta,key='cxz.conversation.inputs') AS inputs,
  sumIf(delta,key='cxz.conversation.assistants') AS assistants,
@@ -60,6 +60,6 @@ SELECT toString(toDate(time,'UTC')) AS date, resource['cxz.session.id'] AS sessi
  sumIf(delta,key='cxz.usage.cost_usd') AS cost
 FROM normalized
 WHERE key!=''
-GROUP BY date,session
-ORDER BY date,session
+GROUP BY date,session,account
+ORDER BY date,session,account
 FORMAT JSONEachRow

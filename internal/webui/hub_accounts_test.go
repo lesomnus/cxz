@@ -1135,6 +1135,71 @@ func TestAnAccountOfTheHubIsNeverToldAsANodesOwn(t *testing.T) {
 	}
 }
 
+// Usage of one account over several nodes is added up by this. The same key alone
+// is not enough: two nodes that each registered "work" gave it one key.
+func TestTheNodeListSaysWhichAccountsAreTheHubs(t *testing.T) {
+	f := newAccountsHub(t)
+	box, laptop, theirs := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "laptop"), f.machine(t, f.bob, "box")
+	for _, m := range []*accountMachine{box, laptop, theirs} {
+		m.accounts.register(t, "claude", "work", "Work on "+m.id)
+		m.accounts.register(t, "claude", "own", "Own")
+	}
+	said := func(body []byte) map[string][]string {
+		t.Helper()
+		var v struct{ Nodes []nodeView }
+		if err := json.Unmarshal(body, &v); err != nil {
+			t.Fatal(err, string(body))
+		}
+		out := map[string][]string{}
+		for _, n := range v.Nodes {
+			if n.KeptAccounts != nil {
+				out[n.ID.String()] = *n.KeptAccounts
+			}
+		}
+		return out
+	}
+	kept := func(want ...map[string][]string) {
+		t.Helper()
+		var got map[string][]string
+		eventually(t, fmt.Sprint(want), func() bool {
+			got = said(f.get(nodesPath, f.alice).Body.Bytes())
+			return maps.EqualFunc(got, want[0], func(a, b []string) bool { return a != nil && slices.Equal(a, b) })
+		})
+	}
+	kept(map[string][]string{box.id: {}, laptop.id: {}})
+	f.attach(t, box)
+	f.attach(t, theirs)
+	made := f.add(t, f.alice, "codex", "play", "")
+	f.wait(t, f.alice, made, box, "synced")
+	eventually(t, "box's own", func() bool { return len(f.accounts(t, f.alice).host(box).Local) == 2 })
+	f.do(t, f.alice, http.MethodPost, "work/adopt", `{"node":"`+box.id+`"}`)
+	// Not on a node that has not been there since, whatever that has by the key.
+	kept(map[string][]string{box.id: {made, "work"}, laptop.id: {}})
+	stop := f.attach(t, laptop)
+	f.wait(t, f.alice, "work", laptop, "conflict")
+	kept(map[string][]string{box.id: {made, "work"}, laptop.id: {made}})
+	f.resolve(t, "work", laptop, "hub")
+	f.wait(t, f.alice, "work", laptop, "synced")
+	stop()
+	// A node that is away, and an account that is out of use, are no less it.
+	f.exclude(t, "work", box, true)
+	f.do(t, f.alice, http.MethodDelete, made, "")
+	f.wait(t, f.alice, made, box, "retired")
+	kept(map[string][]string{box.id: {made, "work"}, laptop.id: {made, "work"}})
+
+	// A token is told the same, and nobody of another's.
+	token := f.makeToken(t, f.alice, `{"name":"cli"}`).Token
+	if got := said(f.program(t.Context(), http.MethodGet, nodesPath, token).Body.Bytes()); !slices.Equal(got[box.id], []string{made, "work"}) {
+		t.Fatal(got)
+	}
+	if got := said(f.get(nodesPath+"?all=true", f.root).Body.Bytes()); len(got) != 0 {
+		t.Fatal("an administrator was told of others' accounts", got)
+	}
+	if got := said(f.get(nodesPath, f.bob).Body.Bytes()); len(got) != 1 || len(got[theirs.id]) != 0 {
+		t.Fatal(got)
+	}
+}
+
 func TestRemovingANodeLeavesItsAccounts(t *testing.T) {
 	f := newAccountsHub(t)
 	box := f.machine(t, f.alice, "box")

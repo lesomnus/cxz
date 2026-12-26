@@ -91,10 +91,16 @@ func (f *joinFixture) attach(t *testing.T, register func(*grpc.Server)) {
 // attachManager runs a gateway for the Manager that listens in root.
 func (f *joinFixture) attachManager(t *testing.T, root string) {
 	t.Helper()
+	f.attachAs(t, "box", root)
+}
+
+// attachAs has an installation on the hub until stop is called.
+func (f *joinFixture) attachAs(t *testing.T, name, root string) (stop func()) {
+	t.Helper()
 	manager, closeProxy := webui.ManagerProxy(root)
 	t.Cleanup(closeProxy)
 
-	_, body := f.post(t, "/hub/nodes", `{"name":"box"}`)
+	_, body := f.post(t, "/hub/nodes", `{"name":"`+name+`"}`)
 	var made struct {
 		Token string `json:"join_token"`
 	}
@@ -121,7 +127,9 @@ func (f *joinFixture) attachManager(t *testing.T, root string) {
 			t.Error(err)
 		}
 	}()
-	t.Cleanup(func() { cancel(); <-done })
+	stop = func() { cancel(); <-done }
+	t.Cleanup(stop)
+	return stop
 }
 
 func (f *joinFixture) accessToken(t *testing.T) (id, token string) {

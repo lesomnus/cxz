@@ -16,6 +16,7 @@ function Preview({
   failing = false,
   again = false,
   old = false,
+  shared = false,
 }: {
   detached?: boolean;
   failing?: boolean;
@@ -23,18 +24,24 @@ function Preview({
   again?: boolean;
   /** Managers from before installations had an ID. */
   old?: boolean;
+  /** One account that a hub keeps is on both installations. */
+  shared?: boolean;
 }) {
   const [router] = useState(() => {
     const catalogs = [
       {
         handle: "@local",
-        connection: resourceFixture({ installationId: old ? "" : "one" }),
+        connection: resourceFixture({
+          installationId: old ? "" : "one",
+          hubAccount: shared ? "Team" : undefined,
+        }),
       },
       ...["west", ...(again ? ["east"] : [])].map((name) => ({
         handle: `@${name}`,
         connection: resourceFixture({
           installationId: old ? "" : "two",
           usageMultiplier: () => 3,
+          hubAccount: shared ? "Office" : undefined,
           usageFailures: failing ? 1000 : 0,
         }),
       })),
@@ -101,3 +108,7 @@ export const Complete: Story = {};
 export const SameInstallation: Story = { args: { again: true } };
 export const OldManagers: Story = { args: { again: true, old: true } };
 export const Partial: Story = { args: { detached: true, failing: true } };
+export const HubAccount: Story = { args: { shared: true } };
+export const IncompleteHubAccount: Story = {
+  args: { shared: true, detached: true },
+};

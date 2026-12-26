@@ -327,6 +327,7 @@ cxz account login --session SESSION ALIAS     # Claude, per session
 cxz account ls
 cxz account get ALIAS
 cxz account status ALIAS
+cxz account usage [--all-connections] [--from WHEN] [--to WHEN] [--format table|json|tsv]
 cxz account retire ALIAS                       # nothing new uses it; its sessions stay
 cxz account restore ALIAS                      # back in use
 cxz backend ls                                 # available auth strategies
@@ -339,6 +340,33 @@ Registering and logging in are separate. See [accounts](accounts.md). All but `l
 also work [on another machine](#which-commands-reach-another-machine). There, a Codex
 account is logged in with `cxz --endpoint NAME ai login ALIAS`, and a Claude account
 with each session: `session new`, or `session resume` for one that is there.
+
+### Usage by account
+
+`cxz account usage` prints what each account of an installation
+[used](conversation-stats.md): tokens, finished turns and the cost that was
+reported. It is available on Windows too, for connections.
+
+| Option | |
+|---|---|
+| `--all-connections` | Add up every configured connection. Not with `--endpoint` or `CXZ_ENDPOINT`. |
+| `--from`, `--to` | A day (`2026-10-01`, UTC), an RFC3339 instant or an age (`14d`). `--to` is not itself included. The last 30 days by default, at most 366. |
+| `--format` | `table`, `json`, which also has the days, or `tsv` |
+
+With `--all-connections`, an account that a [hub](#a-hub) keeps is one row over
+its nodes. Any other is its node's own: two called `work` are two rows, and stderr
+says so. An installation behind two connections counts once.
+
+A connection that does not answer in 45 seconds, or has no usage store, is named
+on stderr. Each account it may have is marked, as in `incomplete: 2 of 3 nodes`.
+The command fails only if none answers.
+
+`tsv` has no header. Its columns are the account's alias, name, agent, nodes, how
+many of them are counted, of how many, input, output, cache read and cache write
+tokens, turns, cost, `yes` if it is kept at a hub, and id. Numbers that are not
+known, and a cost that nobody reported, are empty and not 0. In `json`,
+`incomplete` and `missing` say the same for each account, and `not_counted` names
+the connections.
 
 ## Settings
 

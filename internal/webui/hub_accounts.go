@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -352,6 +353,30 @@ func (a *browserAuth) accountsOf(r *http.Request, user hubstore.User) ([]hubstor
 		known[accountAt{st.Node, st.Account}] = st
 	}
 	return all, known, nil
+}
+
+// keptAccounts is, for each of the user's nodes, the keys of the accounts there
+// that are the hub's. One that stands against the hub's without ever having come
+// from it is the node's own.
+func (a *browserAuth) keptAccounts(r *http.Request, user hubstore.User) (map[uuid.UUID][]string, error) {
+	all, known, err := a.accountsOf(r, user)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[uuid.UUID]hubstore.Account{}
+	for _, v := range all {
+		byID[v.ID] = v
+	}
+	out := map[uuid.UUID][]string{}
+	for at, st := range known {
+		if v, ok := byID[at.account]; ok && remembered(st) && conflictOver(v, st) != "kind" {
+			out[at.node] = append(out[at.node], v.Key)
+		}
+	}
+	for _, keys := range out {
+		slices.Sort(keys)
+	}
+	return out, nil
 }
 
 func (a *browserAuth) listAccounts(w http.ResponseWriter, r *http.Request, user hubstore.User) {

@@ -4,6 +4,7 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import {
@@ -21,7 +22,8 @@ import type {
   ConversationStatsRequestSchema,
   ConversationStatsValues,
 } from "#gen/cxz/session_svc_pb";
-import type { MessageInitShape } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { AccountSchema } from "#gen/cxz/account_pb";
 import { key } from "@lesomnus/payday/store";
 import { useRouteConnections } from "#src/app/router.tsx";
 import {
@@ -33,6 +35,7 @@ import {
   accountRef,
   listAccounts,
 } from "#src/features/accounts/account-data.ts";
+import { HubError, HubNodes, isAttached } from "#src/shared/api/hub.ts";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { ask } from "#src/features/settings/installation.ts";
@@ -48,13 +51,19 @@ import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { UsagePanel, type UsagePanelRead } from "./usage-panel";
 import { usageActivityRange } from "./usage-activity-data";
 import {
+  accountNodes,
+  AccountsOmitted,
   mergeAccountUsage,
   mergeInstallations,
+  sortAccountUsage,
   sumUsage,
   undistinguished,
   usageInstallations,
   type AccountUsage,
+  type AccountUsageColumn,
   type AccountUsageRow,
+  type AccountUsageSort,
+  type InstallationAccounts,
   type InstallationAnswer,
 } from "./usage-aggregate";
 import {
@@ -98,11 +107,38 @@ async function readUsage(
     timeoutMs: TIMEOUT_MS,
   });
   // An answer without a total says nothing, which is not zero.
-  if (!reply.total) throw new Error(t("The answer has no usage in it."));
+  if (!reply.total) throw noUsage();
   return reply;
 }
 
+const noUsage = () => new Error(t("The answer has no usage in it."));
+
+/** One question for all accounts, where the installation understands it. */
 async function readAccounts(
+  c: Connection,
+  range: { fromMs: bigint; toMs: bigint },
+  signal: AbortSignal,
+): Promise<InstallationAccounts> {
+  const all = await c.reads.read(
+    `${cachePrefix}accounts`,
+    USAGE_TTL,
+    (signal) => readUsage(c, { ...range, byAccount: true }, signal),
+    signal,
+  );
+  if (all.byAccount)
+    return {
+      omitted: all.accountsOmitted,
+      accounts: all.accounts.map(({ account, total }) => ({
+        account: account ?? create(AccountSchema),
+        values: total,
+        problem: total ? undefined : noUsage(),
+      })),
+    };
+  return { accounts: await readEachAccount(c, range, signal), omitted: 0 };
+}
+
+/** A manager from before that question is asked for each account by itself. */
+async function readEachAccount(
   c: Connection,
   range: { fromMs: bigint; toMs: bigint },
   signal: AbortSignal,
@@ -169,6 +205,51 @@ function useCombined(
       fromCache: false,
     };
   }, [installations, reads]);
+}
+
+/**
+ * Which accounts of its nodes the hub keeps, by the node's id. Undefined until
+ * it said, and with a problem when it does not. A gateway without nodes attached
+ * is not asked.
+ */
+function useKeptAccounts(attached: boolean, version: number) {
+  const [read, setRead] = useState<{
+    /** Accounts are told apart only once it is known which are one. */
+    pending: boolean;
+    kept?: ReadonlyMap<string, ReadonlySet<string>>;
+    problem?: unknown;
+  }>({ pending: attached });
+  useEffect(() => {
+    if (!attached) return;
+    const controller = new AbortController();
+    new HubNodes(location.origin)
+      .list(
+        false,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      )
+      .then(
+        (nodes) =>
+          setRead({
+            pending: false,
+            kept: new Map(
+              nodes.flatMap(({ id, kept_accounts }) =>
+                kept_accounts ? [[id, new Set(kept_accounts)]] : [],
+              ),
+            ),
+          }),
+        (problem: unknown) => {
+          if (controller.signal.aborted) return;
+          // A gateway of one owner has gateways attached and keeps no accounts.
+          setRead(
+            problem instanceof HubError && problem.status === 404
+              ? { pending: false }
+              : { pending: false, problem },
+          );
+        },
+      );
+    return () => controller.abort();
+  }, [attached, version]);
+  return read;
 }
 
 /**
@@ -297,15 +378,28 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
   );
   const ambiguous = undistinguished(rows.filter(({ recent }) => recent.data));
   const undated = rows.filter(({ history }) => history?.problem !== undefined);
-  const accountRows = useMemo(
-    () =>
-      mergeAccountUsage(
-        installations.map(({ id, aliases }) => ({
-          connection: aliases.join(", "),
-          accounts: accounts.get(id)?.data ?? [],
-        })),
-      ),
-    [installations, accounts],
+  const hub = useKeptAccounts(entries.some(isAttached), round.version);
+  const [sort, setSort] = useState<AccountUsageSort>({
+    by: "account",
+    descending: false,
+  });
+  const accountRows = useMemo(() => {
+    const nodeOf = new Map(entries.map(({ handle, id }) => [handle, id]));
+    return mergeAccountUsage(
+      installations.map(({ id, aliases, handles }) => ({
+        connection: aliases.join(", "),
+        answer: hub.pending ? undefined : accounts.get(id)?.data,
+        // One that did not answer the first question was not asked this one.
+        problem: recent.get(id)?.problem ?? accounts.get(id)?.problem,
+        kept: handles
+          .map((handle) => hub.kept?.get(nodeOf.get(handle) ?? ""))
+          .find((kept) => kept),
+      })),
+    );
+  }, [entries, installations, accounts, recent, hub]);
+  const sortedRows = useMemo(
+    () => sortAccountUsage(accountRows, sort),
+    [accountRows, sort],
   );
 
   function refresh() {
@@ -396,10 +490,21 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
       <UsageTable
         label={t("Usage by account")}
         heading={t("Account")}
+        nodes
+        sort={sort}
+        onSort={setSort}
         note={
           <>
             {t(
-              "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.",
+              "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.",
+            )}
+            {hub.problem !== undefined && (
+              <span role="alert">
+                {t(
+                  "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}",
+                  { reason: usageProblemMessage(hub.problem) },
+                )}
+              </span>
             )}
             {rows.map(
               ({ id, name, accounts }) =>
@@ -412,29 +517,59 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
                   </span>
                 ),
             )}
-            {rows.some(({ accounts }) => accounts?.loading) && (
+            {rows.map(
+              ({ id, name, accounts }) =>
+                !!accounts?.data?.omitted && (
+                  <span key={id}>
+                    {t("{name} has {count} more accounts than are listed.", {
+                      name,
+                      count: accounts.data.omitted,
+                    })}
+                  </span>
+                ),
+            )}
+            {(hub.pending ||
+              rows.some(({ accounts }) => accounts?.loading)) && (
               <span>{t("Loading…")}</span>
             )}
           </>
         }
       >
-        {accountRows.map((row) => (
+        {sortedRows.map((row) => (
           <TableRow
             key={JSON.stringify([
-              row.connections,
+              row.kept,
+              row.account.agent,
+              row.kept && row.account.loginIdentity
+                ? row.account.loginIdentity
+                : [
+                    ...row.counted,
+                    ...row.missing.map(({ connection }) => connection),
+                  ][0],
               row.account.id.length ? key(row.account.id) : row.account.alias,
             ])}
+            data-incomplete={row.missing.length > 0 || undefined}
           >
             <TableHead scope="row">
               <Identity
-                title={row.account.name || row.account.alias}
+                title={
+                  row.account.name ||
+                  row.account.alias ||
+                  t("No registered account")
+                }
                 detail={accountDetail(row)}
+                note={accountIncomplete(row)}
               />
             </TableHead>
+            <TableCell align="right">
+              {row.counted.length === accountNodes(row)
+                ? row.counted.length
+                : `${row.counted.length} / ${accountNodes(row)}`}
+            </TableCell>
             <UsageCells
               values={row.values}
               reason={row.missing
-                .map(({ problem }) => usageProblemMessage(problem))
+                .map(({ problem }) => missingReason(problem))
                 .join(" ")}
             />
           </TableRow>
@@ -447,21 +582,48 @@ export function AllConnectionsUsage({ c }: { c: Connection }) {
 const names = (rows: readonly { name: string }[]) =>
   rows.map(({ name }) => name).join(", ");
 
-function accountDetail({
-  account,
-  connections,
-  missing,
-  values,
-}: AccountUsageRow) {
-  const where = [account.agent, connections.join(" + ")].join(" · ");
-  return values && missing.length
-    ? `${where} · ${t("Partial, without {names}", {
-        names: missing.map(({ connection }) => connection).join(", "),
-      })}`
-    : where;
+function missingReason(problem: unknown) {
+  return problem instanceof AccountsOmitted
+    ? t("It has {count} more accounts than it lists.", { count: problem.count })
+    : usageProblemMessage(problem);
 }
 
-function Identity({ title, detail }: { title: string; detail?: string }) {
+function accountDetail({
+  account,
+  kept,
+  counted,
+  missing,
+  waiting,
+}: AccountUsageRow) {
+  const names = [
+    ...counted,
+    ...missing.map(({ connection }) => connection),
+    ...waiting,
+  ].join(" + ");
+  return [account.agent, kept ? names : t("Only on {name}", { name: names })]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Said of a number that is there. Without one, its place says why. */
+function accountIncomplete(row: AccountUsageRow) {
+  if (!row.values || !row.missing.length) return;
+  return t("Incomplete: {count} of {total} nodes, without {names}", {
+    count: row.counted.length,
+    total: accountNodes(row),
+    names: row.missing.map(({ connection }) => connection).join(", "),
+  });
+}
+
+function Identity({
+  title,
+  detail,
+  note,
+}: {
+  title: string;
+  detail?: string;
+  note?: string;
+}) {
   return (
     <span className={resourceTableStyles.identity}>
       <span className={resourceTableStyles.identityTitle} title={title}>
@@ -472,6 +634,7 @@ function Identity({ title, detail }: { title: string; detail?: string }) {
           {detail}
         </span>
       )}
+      {note && <span className={styles.incomplete}>{note}</span>}
     </span>
   );
 }
@@ -479,14 +642,68 @@ function Identity({ title, detail }: { title: string; detail?: string }) {
 function UsageTable({
   label,
   heading,
+  nodes = false,
+  sort,
+  onSort,
   note,
   children,
 }: {
   label: string;
   heading: string;
+  /** A column for how many nodes a row is of. */
+  nodes?: boolean;
+  /** With `onSort`, the headings sort. */
+  sort?: AccountUsageSort;
+  onSort?: (sort: AccountUsageSort) => void;
   note?: ReactNode;
   children: ReactNode;
 }) {
+  const columns: [AccountUsageColumn, string][] = [
+    ...(nodes ? [["nodes", t("Nodes")] as [AccountUsageColumn, string]] : []),
+    ["inputTokens", t("Input tokens")],
+    ["outputTokens", t("Output tokens")],
+    ["cacheReadTokens", t("Cache read")],
+    ["cacheWriteTokens", t("Cache write")],
+    ["finishedTurns", t("Finished turns")],
+    ["reportedCostUsd", t("Reported cost")],
+  ];
+  const headingOf = (by: AccountUsageColumn, label: string) => {
+    const align: ComponentProps<typeof TableHead>["align"] =
+      by === "account" ? undefined : "right";
+    if (!onSort)
+      return (
+        <TableHead key={by} align={align}>
+          {label}
+        </TableHead>
+      );
+    const active = sort?.by === by;
+    return (
+      <TableHead
+        key={by}
+        align={align}
+        aria-sort={
+          active ? (sort.descending ? "descending" : "ascending") : undefined
+        }
+      >
+        <button
+          type="button"
+          className={styles.sort}
+          // The most first, but names from the beginning.
+          onClick={() =>
+            onSort({
+              by,
+              descending: active ? !sort.descending : by !== "account",
+            })
+          }
+        >
+          {label}
+          <span aria-hidden="true" className={styles.sortMark}>
+            {active && (sort.descending ? "↓" : "↑")}
+          </span>
+        </button>
+      </TableHead>
+    );
+  };
   return (
     <TableSection aria-label={label}>
       <div className={styles.scroll}>
@@ -500,19 +717,8 @@ function UsageTable({
           </colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead>{heading}</TableHead>
-              {[
-                t("Input tokens"),
-                t("Output tokens"),
-                t("Cache read"),
-                t("Cache write"),
-                t("Finished turns"),
-                t("Reported cost"),
-              ].map((label) => (
-                <TableHead key={label} align="right">
-                  {label}
-                </TableHead>
-              ))}
+              {headingOf("account", heading)}
+              {columns.map(([by, label]) => headingOf(by, label))}
             </TableRow>
           </TableHeader>
           <TableBody>{children}</TableBody>

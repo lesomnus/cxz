@@ -31,6 +31,7 @@ export function resourceFixture({
   auxiliaryNeedsLogin = false,
   auxiliaryMixedProfiles = false,
   installationId,
+  hubAccount,
 }: {
   eraseFailures?: number;
   usageDelayMs?: number;
@@ -48,12 +49,14 @@ export function resourceFixture({
   auxiliaryMixedProfiles?: boolean;
   /** Without one it answers as a manager from before there were any. */
   installationId?: string;
+  /** What one account that a hub keeps is called here. All usage is its. */
+  hubAccount?: string;
 } = {}) {
   const modelDefaults = new Map([["codex", "demo-model"]]);
   const savedModelDefaults = () => ({
     items: [...modelDefaults].map(([agent, model]) => ({ agent, model })),
   });
-  const accounts: Pick<
+  const accounts: (Pick<
     Account,
     | "id"
     | "alias"
@@ -63,7 +66,8 @@ export function resourceFixture({
     | "authBackend"
     | "dateCreated"
     | "dateUpdated"
-  >[] = [
+  > &
+    Partial<Pick<Account, "profileKey">>)[] = [
     {
       id: projectFixtureId(10),
       dateCreated: timestampFromDate(new Date("2026-10-20T00:00:00Z")),
@@ -84,6 +88,17 @@ export function resourceFixture({
       authBackend: "project-local-oauth",
     },
   ];
+  if (hubAccount)
+    accounts.push({
+      id: projectFixtureId(12),
+      dateUpdated: timestampFromDate(new Date("2026-10-20T00:00:00Z")),
+      alias: hubAccount.toLowerCase(),
+      name: hubAccount,
+      desc: "",
+      agent: "claude",
+      authBackend: "project-local-oauth",
+      profileKey: `hub-${"0f".repeat(16)}`,
+    });
   if (longAccountDetails) {
     accounts[0].name =
       "Work account with a very long display name that must not resize the panel";
@@ -435,6 +450,16 @@ export function resourceFixture({
           complete: true,
           total,
           days: recorded,
+          // Without such an account it answers as a manager from before it could.
+          ...(request.byAccount &&
+            hubAccount && {
+              byAccount: true,
+              accounts: accounts.map((account) =>
+                account.profileKey
+                  ? { account, total, days: recorded }
+                  : { account, total: {} },
+              ),
+            }),
         };
       },
       background: () => ({
