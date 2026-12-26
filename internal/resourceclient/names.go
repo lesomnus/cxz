@@ -58,7 +58,10 @@ func (c *Client) openProject(ctx context.Context, r *api.ProjectRequest, opts ..
 	if err != nil {
 		return nil, err
 	}
-	if r.Name != "" || r.Alias != "" {
+	if err = keepsProjectNames(p, r); err != nil {
+		return nil, err
+	}
+	if !r.NewSession && (r.Name != "" || r.Alias != "") {
 		var name, alias *string
 		if r.Name != "" {
 			name = &r.Name

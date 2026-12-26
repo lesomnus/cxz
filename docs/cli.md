@@ -124,7 +124,9 @@ cxz session move [--account ACCOUNT] [--erase-source] ID CONNECTION[::PROJECT]
 cxz session move --finish ID         # let what arrived start when its source is gone
 ```
 
-`--account` is required. Sessions accept their
+`--account` is required. With `session new`, `--name` and `--alias` are those of a
+project it creates. They never rename one that exists: a different one is refused
+before anything starts, and `cxz project set` is what renames. Sessions accept their
 alias anywhere an ID is taken, and shell completion offers both. Completion does not
 start `ssh`, so an SSH connection completes only once it is
 [enrolled](remote.md#mutual-tls-on-your-own-network).
@@ -407,7 +409,8 @@ cxz ai title --text TITLE SESSION    # name it without a model
 ```
 
 Background summaries, next-message suggestions and session titles, on their own
-account. `set` and `disable` name a kind, `models` and `login` name an account,
+account. `models` also answers before a login, with `needs_login` and what the agent
+offers to anyone. `set` and `disable` name a kind, `models` and `login` name an account,
 and the rest name a session. Generating a title needs a configured title profile
 and an idle session; naming one with `--text` needs neither, and either way
 automatic naming for that session ends. See

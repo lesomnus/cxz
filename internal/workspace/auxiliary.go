@@ -66,24 +66,30 @@ func (m *Manager) runAuxiliary(ctx context.Context, in auxiliary.Input) (auxilia
 		return auxiliary.Output{}, e
 	}
 	q := auxiliary.HelperInput{Input: in, Binary: bin}
+	loggedOut := false
 	metrics, finishMetrics := m.auxiliaryTelemetry(ctx, in)
 	defer finishMetrics()
 	if in.Profile.Backend == accounts.BrokeredAccessToken {
 		if in.Task == "models" {
-			if _, err := accounts.CentralToken(m.Root, in.Profile.Account); err != nil {
-				return auxiliary.Output{NeedsLogin: true}, nil
+			// The helper still says what the agent offers without an account.
+			_, err := accounts.CentralToken(m.Root, in.Profile.Account)
+			loggedOut = err != nil
+		}
+		if !loggedOut {
+			g, e := accounts.IssueAuxiliaryGrant(m.Root, in.Profile.Account)
+			if e != nil {
+				return auxiliary.Output{}, e
 			}
+			q.Grant = &g
 		}
-		g, e := accounts.IssueAuxiliaryGrant(m.Root, in.Profile.Account)
-		if e != nil {
-			return auxiliary.Output{}, e
-		}
-		q.Grant = &g
 	}
 	b, _ := json.Marshal(q)
 	var output limitedAuxBuffer
 	var diagnostic limitedAuxBuffer
 	e = runAuxProcess(ctx, append(args, "_auxiliary-job"), bytes.NewReader(b), &output, &diagnostic)
+	if e != nil && loggedOut && ctx.Err() == nil {
+		return auxiliary.Output{NeedsLogin: true}, nil
+	}
 	if e != nil {
 		return auxiliary.Output{}, fmt.Errorf("auxiliary execution failed: %w: %s", e, diagnostic.String())
 	}

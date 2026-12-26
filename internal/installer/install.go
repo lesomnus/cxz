@@ -8,12 +8,14 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/lesomnus/cxz/internal/collectorbuild"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/engine"
+	"github.com/lesomnus/cxz/internal/networkservices"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/versionpin"
@@ -152,10 +154,43 @@ func Install(ctx context.Context, root, workspaceRoot, image string, recreate bo
 		return err
 	}
 	if recreate {
-		if err := RefreshWebLocked(ctx, root, out); err != nil {
-			return err
+		return refreshNetworkServices(ctx, root, out)
+	}
+	return nil
+}
+
+// refreshNetworkServices moves the gateway and the relay to the manager that was
+// just installed. That manager does the same by itself when automatic updates
+// are on, so finding it at work, or not getting the lock from a slow Docker, is
+// not a failed install: say what is left and how to finish it.
+func refreshNetworkServices(ctx context.Context, root string, out io.Writer) error {
+	err := RefreshWebLocked(ctx, root, out)
+	if err == nil {
+		err = RefreshRelayLocked(ctx, root, out)
+	}
+	if !errors.Is(err, networkservices.ErrBusy) {
+		return err
+	}
+	v, loadErr := transport.Load(root)
+	if loadErr != nil {
+		return loadErr
+	}
+	look, stop := context.WithTimeout(ctx, 30*time.Second)
+	defer stop()
+	report := networkservices.Inspect(look, v.Container, v.Owner)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	for _, s := range []struct {
+		name, check, retry string
+		state              networkservices.Service
+	}{
+		{"web gateway", "cxz web status", "cxz web up", report.Web},
+		{"relay", "cxz expose status", "cxz expose up", report.Relay},
+	} {
+		if s.state.NeedsRefresh || s.state.Error != "" || report.Error != "" {
+			fmt.Fprintf(out, "cxz: warning: the manager is installed, but its %s could not be moved to the new build here: %v. The manager does that by itself within a few minutes when automatic updates are on. Check it with %s; if it is still out of date, run %s.\n", s.name, err, s.check, s.retry)
 		}
-		return RefreshRelayLocked(ctx, root, out)
 	}
 	return nil
 }

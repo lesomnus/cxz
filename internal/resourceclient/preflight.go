@@ -1,6 +1,7 @@
 package resourceclient
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,12 +9,35 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/settings"
+	"github.com/lesomnus/payday/slug"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 var ErrAccountRequired = errors.New("no matching session to resume; select an account with --account ACCOUNT (list profiles with cxz account ls)")
+
+// keepsProjectNames refuses a new session that would rename the project it is
+// made in. A name and an alias given with one are for a project it creates.
+func keepsProjectNames(p *api.Project, r *api.ProjectRequest) error {
+	if !r.NewSession {
+		return nil
+	}
+	handle := cmp.Or(p.Alias, p.Id)
+	if r.Alias != "" {
+		alias, err := slug.ParseAlias(r.Alias)
+		if err != nil {
+			return err
+		}
+		if alias != p.Alias {
+			return status.Errorf(codes.FailedPrecondition, "project %s exists with the alias %q, and a new session does not rename it; leave out --alias, or rename it with cxz project set --alias %s %s", p.Workspace, p.Alias, alias, handle)
+		}
+	}
+	if r.Name != "" && r.Name != p.Name {
+		return status.Errorf(codes.FailedPrecondition, "project %s exists with the name %q, and a new session does not rename it; leave out --name, or rename it with cxz project set --name %q %s", p.Workspace, p.Name, r.Name, handle)
+	}
+	return nil
+}
 
 // CheckOpen performs read-only prerequisite checks before project registration,
 // provisioning or destructive recreation. Open checks again for non-CLI callers.
@@ -50,6 +74,9 @@ func (c *Client) CheckOpen(ctx context.Context, r *api.ProjectRequest, opts ...g
 		return newSessionAllowed(r.Account, retired)
 	}
 	if err != nil {
+		return err
+	}
+	if err := keepsProjectNames(p, r); err != nil {
 		return err
 	}
 	list, err := c.List(ctx, &api.Empty{}, opts...)

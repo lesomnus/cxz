@@ -32,6 +32,16 @@ export function sessionModelOptions(
   ];
 }
 
+/** Why the choices are not the account's own, when nobody is logged in to it. */
+export const modelsWithoutLoginNote = (listed: number) =>
+  listed
+    ? t(
+        "What the agent offers. Log in under Settings › Auxiliary AI to see what this account may use.",
+      )
+    : t(
+        "Reading this account's models needs a login under Settings › Auxiliary AI.",
+      );
+
 export function SessionModelField({
   c,
   account,
@@ -68,9 +78,7 @@ export function SessionModelField({
     : catalog.loading || starting === "loading"
       ? t("Loading model choices…")
       : needsLogin
-        ? t(
-            "Reading this account's models needs a login under Settings › Auxiliary AI.",
-          )
+        ? modelsWithoutLoginNote(models.length)
         : catalog.error
           ? t("Model choices are unavailable for this account.")
           : value && !models.some(({ id }) => id === value)

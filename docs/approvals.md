@@ -34,6 +34,10 @@ After you decide, focus returns to the composer. That is deliberate: a second
 Resolved approvals update their original row in place, with distinct colours for
 allowed, denied and cancelled.
 
+In the web client, a line above the editor shows the tool and what it would do for
+the request that **Allow** and **Deny** decide next; see
+[the web client](web.md).
+
 ## MCP confirmations
 
 A fieldless MCP permission prompt (for example, “Allow cxz_memory to run

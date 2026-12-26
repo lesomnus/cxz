@@ -142,6 +142,11 @@ for (const resolved of [true, false]) {
       kind: "approval",
       text: "Bash",
       requestId: "permission",
+      payload: Buffer.from(
+        JSON.stringify({
+          input: { command: "git push <img src=x onerror=alert(1)>" },
+        }),
+      ).toString("base64"),
     };
     await page.addInitScript(() => {
       (window as any).approvalFlashed = false;
@@ -226,6 +231,14 @@ for (const resolved of [true, false]) {
       await expect(
         page.getByRole("button", { name: "Deny", exact: true }),
       ).toBeEnabled();
+      // What is being allowed is on the page, not behind a hover, and is text.
+      const summary = page.locator("[data-approval-summary]");
+      await expect(summary).toBeVisible();
+      await expect(summary.locator("strong")).toHaveText("Bash");
+      await expect(summary.locator("code")).toHaveText(
+        "git push <img src=x onerror=alert(1)>",
+      );
+      await expect(summary.locator("img")).toHaveCount(0);
     }
   });
 }

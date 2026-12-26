@@ -58,6 +58,7 @@ export function ConversationComposer({
   latestVisible = false,
   onLatest,
   approvals,
+  approvalSummary,
   menu,
   upload,
   secretFiles,
@@ -93,6 +94,8 @@ export function ConversationComposer({
   latestVisible?: boolean;
   onLatest?: () => void;
   approvals?: ReactNode;
+  /** What `approvals` decides, shown above the editor. */
+  approvalSummary?: ReactNode;
   menu?: ReactNode | ((pick: (directory?: boolean) => void) => ReactNode);
   upload?: UploadFile;
   secretFiles?: SecretFiles;
@@ -190,6 +193,7 @@ export function ConversationComposer({
         </>
       )}
       {queued}
+      {approvalSummary}
       <div className="composer-wrapper">
         <div className="composer-toolbar-surface">
           <ComposerAurora active={working} />

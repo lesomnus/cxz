@@ -815,6 +815,15 @@ export const messages = {
   "Projects view": "프로젝트 보기",
   "Provider choices not reported": "에이전트가 선택지를 보고하지 않았습니다",
   "Provider default": "공급자 기본값",
+  "What the agent offers. Log in under Settings › Auxiliary AI to see what this account may use.":
+    "에이전트가 제공하는 목록입니다. 이 계정이 쓸 수 있는 모델을 보려면 설정 › 보조 AI에서 로그인하세요.",
+  "Another model…": "다른 모델…",
+  "Model ID": "모델 ID",
+  "An ID or alias as the agent takes it, without spaces. It is not checked against the list.":
+    "에이전트가 받는 ID나 별칭을 공백 없이 입력하세요. 목록에 있는지는 확인하지 않습니다.",
+  Permissions: "권한",
+  "Waiting for approval": "승인 대기 중",
+  "{count} more": "외 {count}건",
   "Choose an account to see its models.": "계정을 고르면 모델 목록이 나옵니다.",
   "Loading model choices…": "모델 목록을 불러오는 중…",
   "Reading this account's models needs a login under Settings › Auxiliary AI.":

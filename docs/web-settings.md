@@ -44,7 +44,11 @@ everyone who uses this installation; see
 [choosing a model](web.md#choosing-a-model). A choice is saved at once and changes
 no existing session. The list is what one account of that agent reports, picked
 under **Model list from** when there are several. The line below says which
-account and when it was asked, and **Refresh choices** asks the provider again. A
+account and when it was asked, and **Refresh choices** asks the provider again.
+Nobody has to be logged in: without a login under Auxiliary AI the list is what the
+agent offers to anyone, and the line says so. **Another model…** takes an ID or
+alias typed by hand, which is not checked against the list, also where there is no
+account yet or no list. A
 default that the account does not report stays in the list. If this browser has a
 default of its own, the row says so and can remove it. There is no default effort:
 a session is created with a model only, and its effort is chosen in the composer.

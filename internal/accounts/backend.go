@@ -150,6 +150,22 @@ func (b projectLocalOAuth) Launch(root, account string, env []string) (LaunchAut
 	}
 	return out, nil
 }
+
+// LaunchWithoutLogin starts an agent with no account at all, in a directory of
+// its own. It can say which models it offers, and nothing more.
+func LaunchWithoutLogin(root, account, agent string, env []string) (LaunchAuth, error) {
+	if err := Validate(account, agent); err != nil {
+		return LaunchAuth{}, err
+	}
+	if err := Prepare(root, account, agent); err != nil {
+		return LaunchAuth{}, err
+	}
+	out := LaunchAuth{Env: Environment(env, root, account, agent), ConfigDir: Config(root, account)}
+	if agent == string(Codex) {
+		out.Args = []string{"-c", `cli_auth_credentials_store="ephemeral"`, "-c", `model_provider="openai"`}
+	}
+	return out, nil
+}
 func (b projectLocalOAuth) Login(ctx context.Context, r LoginRequest) error {
 	if err := Validate(r.Account, string(b.agent)); err != nil {
 		return err
