@@ -52,7 +52,7 @@ var localNames = map[string]bool{
 
 	// The browser gateway and the relay, kept beside the installation they serve.
 	"web.json": true, "web-token": true, "web-hub-token": true, "web-installation.json": true,
-	"web-connections.json": true, "web-identity.json": true, "configuration-editor": true,
+	"web-connections.json": true, "web-identity.json": true, "configuration-editor": true, "web-audit": true,
 	"relay-installation.json": true,
 	// This client: its certificates for remote installations, its recordings.
 	"connections": true, "recordings": true,

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"sort"
 
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/settings"
 )
@@ -65,6 +67,23 @@ type Editor struct {
 	Access func(context.Context, projectconfig.Spec) ([]string, error)
 }
 
+// unresolved is what a browser is told of a Compose file that could not be
+// resolved: what is wrong with the text alone. Anything else may quote a
+// variable, the .env or another file, and so may what is wrong with a text that
+// has variables, which is not the same without their values.
+func unresolved(b []byte) error {
+	if use, err := projectconfig.HostUses(projectconfig.Filename, b); err != nil || len(use.Variables) == 0 {
+		if err := projectconfig.CheckFile(b); err != nil {
+			return err
+		}
+	}
+	return errUnresolved
+}
+
+// errUnresolved is said to a browser. Why is about files and variables of the
+// host, and is said there.
+var errUnresolved = errors.New("the shared Compose override cannot be resolved with the files and variables of the host; run cxz edit docker-compose there to see why")
+
 type source struct {
 	document      Document
 	composePath   string
@@ -103,7 +122,7 @@ func linked(root, path string) (string, error) {
 // read and replace the installation's file and no other.
 func (s source) notLinked() error {
 	if s.link != "" {
-		return fmt.Errorf("the Compose file is behind a symbolic link (%s), so it is changed on the host", s.link)
+		return fmt.Errorf("the Compose file is behind a symbolic link, so it is changed on the host")
 	}
 	return nil
 }
@@ -189,7 +208,7 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		current, status, err := e.open(kind, false)
 		if err != nil {
-			http.Error(w, err.Error(), status)
+			http.Error(w, hostadmin.Plain(err), status)
 			return
 		}
 		writeJSON(w, current)
@@ -207,7 +226,7 @@ func (e Editor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		result, status, err := e.apply(r.Context(), kind, next, nil)
 		if err != nil {
-			http.Error(w, err.Error(), status)
+			http.Error(w, hostadmin.Plain(err), status)
 			return
 		}
 		writeJSON(w, result)
@@ -226,7 +245,7 @@ func (e Editor) open(kind string, direct bool) (Document, int, error) {
 	defer lock.Close()
 	cfg, err := settings.Load(e.Root)
 	if err != nil {
-		return Document{}, http.StatusUnprocessableEntity, err
+		return Document{}, http.StatusUnprocessableEntity, hostadmin.ErrSettings
 	}
 	current, err := e.read(kind, cfg)
 	if err != nil {
@@ -267,7 +286,7 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 	defer lock.Close()
 	cfg, err := settings.Load(e.Root)
 	if err != nil {
-		return Result{}, http.StatusUnprocessableEntity, err
+		return Result{}, http.StatusUnprocessableEntity, hostadmin.ErrSettings
 	}
 	current, err := e.read(kind, cfg)
 	if err != nil {
@@ -319,6 +338,9 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 		if err == nil {
 			spec.Template, err = projectconfig.SnapshotTemplate(e.Root)
 		}
+		if err != nil && allow != nil {
+			err = unresolved(f.Data)
+		}
 		if err != nil {
 			return Result{}, http.StatusUnprocessableEntity, err
 		}
@@ -359,6 +381,9 @@ func (e Editor) apply(ctx context.Context, kind string, next Document, allow fun
 		}
 		// Resolve Compose with the same host directory and environment as the CLI.
 		spec, err = cfg.Devcontainer.WithTemplate(e.Root, spec.Template)
+		if err != nil && allow != nil {
+			err = errUnresolved
+		}
 		if err != nil {
 			return Result{}, http.StatusUnprocessableEntity, err
 		}

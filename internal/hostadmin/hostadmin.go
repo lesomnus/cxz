@@ -76,12 +76,21 @@ type Refused struct {
 
 func (e *Refused) Error() string { return e.Reason }
 
-// Refuse is a [Refused] as an error.
+// Refuse is a [Refused] as an error. The reason is told as it is: what is in it
+// of an error that something on the host made goes through [Plain].
 func Refuse(status int, reason string) error { return &Refused{Status: status, Reason: reason} }
+
+// ErrSettings refuses to go on without the host's settings. What is wrong with
+// them quotes them, and is said on the host.
+var ErrSettings = Refuse(http.StatusConflict, "the host's settings cannot be read; run cxz edit there to see why and correct them")
 
 // Read answers with what get returns.
 func Read[T any](get func(*http.Request) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if Changes(r) {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		v, err := get(r)
 		if err != nil {
 			Fail(w, err)
@@ -120,9 +129,9 @@ func Fail(w http.ResponseWriter, err error) {
 	status, body := http.StatusInternalServerError, struct {
 		Message  string   `json:"message"`
 		Findings []string `json:"findings,omitempty"`
-	}{Message: err.Error()}
+	}{Message: Plain(err)}
 	if refused := (*Refused)(nil); errors.As(err, &refused) {
-		status, body.Findings = refused.Status, refused.Findings
+		status, body.Message, body.Findings = refused.Status, refused.Reason, refused.Findings
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

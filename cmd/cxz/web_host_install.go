@@ -56,7 +56,7 @@ func readInstallScope(ctx context.Context, root string, projects func(context.Co
 	out.WorkspaceRoot, out.Image, out.Container = v.WorkspaceRoot, v.Image, v.Container
 	c, err := dockerx.Owned(ctx, v.Container, v.Owner, "")
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = hostadmin.Plain(err)
 		return out, nil
 	}
 	out.State, out.Image = c.State.Status, c.Config.Image
@@ -71,7 +71,7 @@ func readInstallScope(ctx context.Context, root string, projects func(context.Co
 	}
 	list, err := projects(ctx, root)
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = hostadmin.Plain(err)
 	}
 	for _, p := range list {
 		if p.State == "foreign" {

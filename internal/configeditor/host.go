@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -52,7 +53,7 @@ func (e Editor) Host() http.Handler {
 			hostadmin.Read(func(r *http.Request) (Document, error) {
 				out, status, err := e.open(r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:], true)
 				if err != nil {
-					return out, hostadmin.Refuse(status, first(err))
+					return out, hostadmin.Refuse(status, hostadmin.Plain(err))
 				}
 				return out, nil
 			})(w, r)
@@ -78,24 +79,24 @@ func (e Editor) standing() (Standing, error) {
 	var out Standing
 	cfg, err := settings.Load(e.Root)
 	if err != nil {
-		return out, hostadmin.Refuse(http.StatusConflict, "the host's settings cannot be read; correct them there with cxz edit: "+first(err))
+		return out, hostadmin.ErrSettings
 	}
 	if v, err := e.read("compose", cfg); err != nil {
-		out.Compose, out.ComposeLocked = true, first(err)
+		out.Compose, out.ComposeLocked = true, hostadmin.Plain(err)
 	} else {
 		out.Compose = v.exists
 		if err := v.notLinked(); err != nil {
-			out.ComposeLocked = first(err)
+			out.ComposeLocked = hostadmin.Plain(err)
 		}
 	}
 	template, err := projectconfig.ReadTemplate(e.Root)
 	if err != nil {
-		out.Template, out.TemplateLocked = true, first(err)
+		out.Template, out.TemplateLocked = true, hostadmin.Plain(err)
 		return out, nil
 	}
 	out.Template = template != nil
 	if use, err := template.HostUses(); err != nil {
-		out.TemplateLocked = first(err)
+		out.TemplateLocked = hostadmin.Plain(err)
 	} else if len(use.Commands) > 0 {
 		out.TemplateLocked = templateRuns(use)
 	}
@@ -111,7 +112,7 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 	result, status, err := e.apply(ctx, kind, Document{Revision: v.Revision, Files: v.Files}, func(c change) error {
 		found, err := e.adds(ctx, c)
 		if err != nil {
-			return hostadmin.Refuse(http.StatusUnprocessableEntity, first(err))
+			return hostadmin.Refuse(http.StatusUnprocessableEntity, hostadmin.Plain(err))
 		}
 		if slices.ContainsFunc(found, func(line string) bool { return !slices.Contains(v.Agreed, line) }) {
 			return &hostadmin.Refused{Status: http.StatusConflict, Reason: name + " asks for access to the host, which has to be agreed to", Findings: found}
@@ -121,9 +122,12 @@ func (e Editor) save(ctx context.Context, kind string, v hostInput) (Result, str
 	})
 	if err != nil {
 		if refused := (*hostadmin.Refused)(nil); !errors.As(err, &refused) {
-			err = hostadmin.Refuse(status, first(err))
+			err = hostadmin.Refuse(status, hostadmin.Plain(err))
 		}
 		return Result{}, "", err
+	}
+	if result.Error != "" {
+		result.Error = hostadmin.Plain(errors.New(result.Error))
 	}
 	said := name + " saved"
 	if len(v.Files) == 0 {
@@ -188,6 +192,11 @@ func hostOnly(c change) error {
 			what = append(what, v.does+" ("+strings.Join(added, ", ")+")")
 		}
 	}
+	// Nor is a variable that is there used for something else: what it holds would
+	// be told by the finding or the error that this makes.
+	if len(what) == 0 && slices.ContainsFunc(is.Filled, func(s string) bool { return !slices.Contains(was.Filled, s) }) {
+		what = append(what, "fill in variables of its environment ("+strings.Join(is.Variables, ", ")+") in another place")
+	}
 	if len(what) > 0 {
 		return hostadmin.Refuse(http.StatusForbidden, "the host itself would "+strings.Join(what, " and ")+" for this, so it is added on the host only")
 	}
@@ -196,7 +205,8 @@ func hostOnly(c change) error {
 
 func uses(path string, files Files) (projectconfig.HostUse, error) {
 	if path != "" {
-		return projectconfig.HostUses(path, files[projectconfig.Filename].Data)
+		// Which file it is would be in what is wrong with it.
+		return projectconfig.HostUses(projectconfig.Filename, files[projectconfig.Filename].Data)
 	}
 	if len(files) == 0 {
 		return projectconfig.HostUse{}, nil
@@ -221,8 +231,18 @@ func (e Editor) adds(ctx context.Context, c change) ([]string, error) {
 	}
 	// One that cannot be read has not been agreed to.
 	had, _ := e.Access(ctx, was)
-	return slices.DeleteFunc(is, func(line string) bool { return slices.Contains(had, line) }), nil
+	// One that only moved in its list is no other. It may be of a variable of the
+	// host, which is not to be told for having moved.
+	for i := range had {
+		had[i] = position.ReplaceAllString(had[i], "/-$1\":")
+	}
+	return slices.DeleteFunc(is, func(line string) bool {
+		return slices.Contains(had, position.ReplaceAllString(line, "/-$1\":"))
+	}), nil
 }
+
+// position is a place in a list, in the pointer that a finding has.
+var position = regexp.MustCompile(`/\d+(/[^"]*)?":`)
 
 // first is the first line of an error. The lines after it quote a file.
 func first(err error) string {

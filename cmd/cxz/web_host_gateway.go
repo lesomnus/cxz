@@ -26,15 +26,11 @@ type hostGateway struct {
 	status func(context.Context, string, webconfig.Config, string) (installer.WebState, error)
 }
 
-type gatewayAddress struct {
-	Listen string `json:"listen"`
-	Origin string `json:"origin"`
-}
+// errGateway leaves out why, which quotes the file.
+var errGateway = hostadmin.Refuse(http.StatusConflict, "web.json cannot be read; run cxz web status on the host to see why and correct it")
 
 type gatewayDocument struct {
 	installer.WebState
-	// Applied is what `cxz web up` applied last, which web.json may differ from.
-	Applied *gatewayAddress `json:"applied,omitempty"`
 	// Editable is whether there is a web.json to edit.
 	Editable bool   `json:"editable"`
 	Revision string `json:"revision,omitempty"`
@@ -44,7 +40,7 @@ type gatewayDocument struct {
 }
 
 type gatewayInput struct {
-	gatewayAddress
+	installer.WebAddress
 	Revision string `json:"revision"`
 }
 
@@ -65,19 +61,19 @@ func (g hostGateway) read(ctx context.Context) (gatewayDocument, error) {
 	var out gatewayDocument
 	var cfg webconfig.Config
 	path, applied := webconfig.DefaultPath(g.root), filepath.Join(g.root, "web-installation.json")
-	if saved, err := webconfig.Load(applied, false); err == nil {
-		out.Applied = &gatewayAddress{saved.Listen, saved.Origin}
+	saved, savedErr := webconfig.Load(applied, false)
+	if savedErr == nil {
 		cfg = saved
 	}
 	switch data, err := os.ReadFile(path); {
 	case err == nil:
 		out.Editable, out.Revision = true, gatewayRevision(data)
 		if cfg, err = webconfig.Load(path, false); err != nil {
-			return out, hostadmin.Refuse(http.StatusConflict, "correct "+path+" on the host: "+err.Error())
+			return out, errGateway
 		}
 	case !os.IsNotExist(err):
 		return out, err
-	case out.Applied != nil:
+	case savedErr == nil:
 		path = applied
 	default:
 		path = ""
@@ -85,7 +81,7 @@ func (g hostGateway) read(ctx context.Context) (gatewayDocument, error) {
 	state, err := g.status(ctx, g.root, cfg, path)
 	out.WebState, out.TLSProxy = state, cfg.TLSProxy
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = hostadmin.Plain(err)
 	}
 	return out, nil
 }
@@ -110,12 +106,12 @@ func (g hostGateway) save(ctx context.Context, v gatewayInput) (gatewayDocument,
 	}
 	cfg, err := webconfig.Load(path, false)
 	if err != nil {
-		return none, "", hostadmin.Refuse(http.StatusConflict, err.Error())
+		return none, "", errGateway
 	}
-	before := gatewayAddress{cfg.Listen, cfg.Origin}
+	before := installer.WebAddress{Listen: cfg.Listen, Origin: cfg.Origin}
 	cfg.Listen, cfg.Origin = v.Listen, v.Origin
 	if err = installer.CheckWeb(cfg); err != nil {
-		return none, "", hostadmin.Refuse(http.StatusUnprocessableEntity, err.Error())
+		return none, "", hostadmin.Refuse(http.StatusUnprocessableEntity, hostadmin.Plain(err))
 	}
 	if err = webconfig.Set(path, map[string]any{"listen": v.Listen, "origin": v.Origin}); err != nil {
 		return none, "", err

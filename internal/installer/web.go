@@ -1,6 +1,7 @@
 package installer
 
 import (
+	"bytes"
 	"context"
 	"crypto/x509"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/hostaudit"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/networkservices"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -124,7 +127,7 @@ func findWeb(ctx context.Context, v transport.Installation) (dockerx.Container, 
 	return cs[0], true, nil
 }
 
-func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, connectionsFile, identityFile string) ([]string, error) {
+func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, auditDir, connectionsFile, identityFile string) ([]string, error) {
 	host, port, err := net.SplitHostPort(cfg.Listen)
 	if err != nil {
 		return nil, fmt.Errorf("web listen: %w", err)
@@ -147,8 +150,9 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 		publish = net.JoinHostPort(host, port) + ":7350"
 	}
 	// Host-owned 0600 keys need DAC_OVERRIDE for container root. The root
-	// filesystem and all mounts remain read-only, but for the state directory of
-	// a hub with identities; no other capabilities are granted.
+	// filesystem and all mounts remain read-only, but for the audit of changes to
+	// the host and the state directory of a hub with identities; no other
+	// capabilities are granted.
 	args := []string{"run", "-d", "--name", v.Container + "-web", "--restart", "unless-stopped", "--label", "cxz.role=web", "--label", "cxz.owner=" + v.Owner, "--read-only", "--cap-drop=ALL", "--cap-add=DAC_OVERRIDE", "--security-opt=no-new-privileges", "--publish", publish, "--mount", "type=volume,source=" + v.StateVolume + ",target=/var/lib/cxz/run,volume-subpath=run,readonly"}
 	mounts := [][2]string{{cfg.TokenFile, "token"}}
 	if cfg.Certificate != "" {
@@ -165,6 +169,11 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, co
 	if configEditorDir != "" {
 		args = append(args, "--mount", "type=bind,source="+configEditorDir+",target=/web/configuration-editor,readonly",
 			"-e", configeditor.SocketEnv+"=/web/configuration-editor/host.sock")
+	}
+	// Its log goes with the container; this stays. The files in it are the host
+	// user's already.
+	if auditDir != "" {
+		args = append(args, "--mount", "type=bind,source="+auditDir+",target=/web/audit", "-e", hostaudit.Env+"=/web/audit")
 	}
 	// Each fronted connection's token is mounted where the generated
 	// connections file says it is, so a path that means something on the host
@@ -230,7 +239,7 @@ func CheckWeb(cfg webconfig.Config) error {
 	if _, err := cfg.Runtime(); err != nil {
 		return err
 	}
-	if _, err := webArgs(transport.Installation{}, cfg, "", "", ""); err != nil {
+	if _, err := webArgs(transport.Installation{}, cfg, "", "", "", ""); err != nil {
 		return err
 	}
 	if cfg.Certificate == "" {
@@ -258,6 +267,10 @@ func replaceWeb(ctx context.Context, root string, v transport.Installation, cfg 
 	if err != nil {
 		return err
 	}
+	audit, err := hostaudit.Prepare(root)
+	if err != nil {
+		return err
+	}
 	connections, err := webconfig.WriteConnections(root, cfg.Connections)
 	if err != nil {
 		return err
@@ -275,7 +288,7 @@ func replaceWeb(ctx context.Context, root string, v transport.Installation, cfg 
 	if err != nil {
 		return err
 	}
-	args, err := webArgs(v, cfg, dir, connections, identity)
+	args, err := webArgs(v, cfg, dir, audit, connections, identity)
 	if err != nil {
 		return err
 	}
@@ -374,6 +387,48 @@ type WebState struct {
 	NeedsRefresh     bool     `json:"needs_refresh"`
 	// Hub is what the running gateway says of the hub it attaches to.
 	Hub webui.AttachState `json:"hub"`
+	// Applied is where the gateway serves by what `cxz web up` applied last, and
+	// Pending the settings that were saved since and differ from that.
+	Applied *WebAddress `json:"applied,omitempty"`
+	Pending []string    `json:"pending,omitempty"`
+}
+
+type WebAddress struct {
+	Listen string `json:"listen"`
+	Origin string `json:"origin"`
+}
+
+// WebApplied compares a configuration with what `cxz web up` applied last.
+func WebApplied(root string, cfg webconfig.Config) (*WebAddress, []string) {
+	applied, err := webconfig.Load(filepath.Join(root, "web-installation.json"), false)
+	if err != nil {
+		return nil, nil
+	}
+	// One that was not chosen was given it by applying it.
+	if cfg.ConnectionID == "" {
+		cfg.ConnectionID = applied.ConnectionID
+	}
+	is, was := webSettings(cfg), webSettings(applied)
+	var pending []string
+	for name := range is {
+		if !bytes.Equal(is[name], was[name]) {
+			pending = append(pending, name)
+		}
+	}
+	for name := range was {
+		if is[name] == nil {
+			pending = append(pending, name)
+		}
+	}
+	slices.Sort(pending)
+	return &WebAddress{applied.Listen, applied.Origin}, pending
+}
+
+func webSettings(cfg webconfig.Config) map[string]json.RawMessage {
+	var out map[string]json.RawMessage
+	data, _ := json.Marshal(cfg)
+	_ = json.Unmarshal(data, &out)
+	return out
 }
 
 // WebStatus reports rather than fails: a host with no Manager, no configuration
@@ -382,6 +437,9 @@ type WebState struct {
 // the same name -- is returned as one.
 func WebStatus(ctx context.Context, root string, cfg webconfig.Config, configPath string) (WebState, error) {
 	s := WebState{ConfigPath: configPath, Origin: cfg.Origin, Listen: cfg.Listen, TLS: cfg.Certificate != "", TokenFile: cfg.TokenFile, State: "not installed", Hub: webui.AttachState{State: "not configured"}}
+	if configPath != "" {
+		s.Applied, s.Pending = WebApplied(root, cfg)
+	}
 	if cfg.Hub != nil {
 		s.Hub = webui.AttachState{Hub: cfg.Hub.Origin, State: "gateway is not running"}
 	}

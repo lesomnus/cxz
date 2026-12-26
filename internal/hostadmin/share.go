@@ -124,7 +124,7 @@ func (s Share) dir() (*os.Root, error) {
 func (s Share) config() (settings.Config, error) {
 	cfg, err := settings.Load(s.Root)
 	if err != nil {
-		return cfg, Refuse(http.StatusConflict, "the host's settings cannot be read; correct them there with cxz edit: "+err.Error())
+		return cfg, ErrSettings
 	}
 	return cfg, nil
 }
@@ -161,7 +161,7 @@ func (s Share) list() (Shared, error) {
 	for _, m := range cfg.Files {
 		v := SharedMapping{Src: m.Src, Dst: m.Dst, Agent: m.Agent, Shared: s.shared(m)}
 		if _, err := filemap.Snapshot(s.Root, []filemap.Mapping{m}); err != nil {
-			v.Error = err.Error()
+			v.Error = Plain(err)
 		}
 		out.Mappings = append(out.Mappings, v)
 	}
@@ -298,7 +298,7 @@ func (s Share) save(ctx context.Context, v sharedContent) (Saved, string, error)
 			return Saved{}, "", err
 		}
 		if _, after := filemap.Snapshot(s.Root, cfg.Files); after != nil && before == nil {
-			return Saved{}, "", errors.Join(Refuse(http.StatusUnprocessableEntity, after.Error()), undo())
+			return Saved{}, "", errors.Join(Refuse(http.StatusUnprocessableEntity, Plain(after)), undo())
 		}
 		return s.publishFor(ctx, cfg, name, fmt.Sprintf("saved shared file %q (%d bytes)", name, len(v.Data)))
 	})
@@ -362,6 +362,17 @@ func (s Share) remove(ctx context.Context, v sharedPath) (Saved, string, error) 
 		}
 		if err := share.Remove(name); err != nil {
 			return Saved{}, "", err
+		}
+		// Nor are the directories left that it was the last file of, which this
+		// page made with it and does not list. One that a mapping copies stays:
+		// without it nothing would be copied anymore.
+		for at := filepath.Dir(name); at != "."; at = filepath.Dir(at) {
+			if slices.ContainsFunc(cfg.Files, func(m filemap.Mapping) bool {
+				src, err := filemap.SourcePath(s.Root, m.Src)
+				return err != nil || src == filepath.Join(dir, at)
+			}) || share.Remove(at) != nil {
+				break // It has something in it.
+			}
 		}
 		return s.publishFor(ctx, cfg, name, fmt.Sprintf("deleted shared file %q", name))
 	})
@@ -433,7 +444,7 @@ func (s Share) changeMappings(ctx context.Context, v mappingInput, change func(f
 		// One that is broken already may still be removed, others in its place
 		// or not.
 		if _, err := filemap.Snapshot(s.Root, files); err != nil && len(files) >= len(cfg.Files) {
-			return Saved{}, "", Refuse(http.StatusUnprocessableEntity, err.Error())
+			return Saved{}, "", Refuse(http.StatusUnprocessableEntity, Plain(err))
 		}
 		cfg.Files = files
 		if err := settings.Save(s.Root, cfg); err != nil {
@@ -463,7 +474,7 @@ func (s Share) publish(ctx context.Context, cfg settings.Config, said string) (S
 		err = s.Publish(ctx, bundle)
 	}
 	if err != nil {
-		return Saved{Error: err.Error()}, said + "; not published", nil
+		return Saved{Error: Plain(err)}, said + "; not published", nil
 	}
 	return Saved{Published: true}, said, nil
 }

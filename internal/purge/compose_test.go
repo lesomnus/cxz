@@ -202,7 +202,7 @@ func TestLocalFilesCxzWrites(t *testing.T) {
 		"relay-installation.json", "rollout.lock", "settings.lock", "cxz-update.json", "frontend-1234-ready.json"} {
 		write(name)
 	}
-	for _, name := range []string{"configuration-editor", "connections", "recordings"} {
+	for _, name := range []string{"configuration-editor", "web-audit", "connections", "recordings"} {
 		if err := os.Mkdir(filepath.Join(root, name), 0700); err != nil {
 			t.Fatal(err)
 		}

@@ -122,8 +122,91 @@ func TestEngineSettingsAreSavedAndThenApplied(t *testing.T) {
 	if status, said, _ := f.ask("POST", "/apply", engineApply{Revision: f.get().Revision}); status != 500 || !strings.Contains(said, "it did not start") || !strings.Contains(said, "applied engine settings") {
 		t.Fatal(status, said)
 	}
-	// The file is there, unused, and may be anybody's.
-	f.put(409, "dind", "", "services:\n  dind:\n    cpus: 2\n")
+	// The file is still what was written here, and so can be again.
+	const limits = "services:\n  dind:\n    cpus: 2\n"
+	f.put(200, "dind", "", limits)
+	f.put(200, "dind", "", "")
+	// Once somebody has put something else there it may be anybody's.
+	if err := os.WriteFile(filepath.Join(f.root, newOverride), []byte("services:\n  dind:\n    cpus: 8 # mine\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f.put(409, "dind", "", limits)
+	// Unless it is in use, and so was seen before it was cleared.
+	if err := settings.Save(f.root, settings.Config{Docker: engine.Config{Compose: newOverride}}); err != nil {
+		t.Fatal(err)
+	}
+	f.put(200, "dind", "", limits+"# more\n")
+}
+
+func TestAnOverrideOfTheHostIsNotReplacedOnceItIsCleared(t *testing.T) {
+	f := newEngineFixture(t)
+	const limits = "services:\n  dind:\n    cpus: 2\n"
+	if err := os.WriteFile(filepath.Join(f.root, newOverride), []byte(limits), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := settings.Save(f.root, settings.Config{Docker: engine.Config{Compose: newOverride}}); err != nil {
+		t.Fatal(err)
+	}
+	f.put(200, "dind", "", "")
+	f.put(409, "dind", "", limits)
+}
+
+// A variable that is named without a value is filled in from where the engine is
+// started, and so is one that a value is made of.
+func TestABrowserGivesTheEngineNoVariableOfTheHost(t *testing.T) {
+	t.Setenv("CXZ_TEST_SECRET", "host-value")
+	f := newEngineFixture(t)
+	const service = "services:\n  dind:\n"
+	for _, text := range []string{
+		"    environment: [HOME]\n",
+		"    environment: {HOME: }\n",
+		"    environment: {A: x, HOME: null}\n",
+		"    environment: {A: $HOME}\n",
+		"    extra_hosts: ['a:$HOME']\n",
+	} {
+		if said := f.put(403, "dind", "", service+text); !strings.Contains(said, "(HOME)") || !strings.Contains(said, "on the host only") {
+			t.Error(text, said)
+		}
+	}
+	f.put(422, "dind", "", service+"    environment: {A: '${CXZ_TEST_SECRET}'}\n")
+	f.put(200, "dind", "", service+"    environment: {A: x, B: '', C: $$HOME}\n")
+
+	// What the host has there stays, and the rest can be edited.
+	const own = service + "    environment: [HOME]\n"
+	if err := os.WriteFile(filepath.Join(f.root, "own.yaml"), []byte(own), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := settings.Save(f.root, settings.Config{Docker: engine.Config{Compose: "own.yaml"}}); err != nil {
+		t.Fatal(err)
+	}
+	f.put(200, "dind", "", own+"    cpus: 2\n")
+	f.put(403, "dind", "", service+"    environment: [HOME, CXZ_TEST_SECRET]\n")
+}
+
+func TestARefusalOfTheEngineNamesNoFile(t *testing.T) {
+	f := newEngineFixture(t)
+	if err := settings.Save(f.root, settings.Config{Docker: engine.Config{Compose: "none.yaml"}}); err != nil {
+		t.Fatal(err)
+	}
+	v := f.get()
+	status, said, _ := f.ask("POST", "/apply", engineApply{Revision: v.Revision})
+	if status != 422 || v.Error == "" || strings.Contains(said+v.Error, f.root) {
+		t.Error(status, said, v.Error)
+	}
+	f.topics = Topics{"engine": Engine{Root: f.root,
+		Publish: func(context.Context, string) error { return errors.New("bind source /srv/secret does not exist") },
+		Running: func(context.Context) (bool, error) { return false, nil },
+	}}
+	f.put(200, "dind", "", "services:\n  dind:\n    cpus: 2\n")
+	if status, said, _ := f.ask("POST", "/apply", engineApply{Revision: f.get().Revision}); status != 500 || strings.Contains(said, "/srv") {
+		t.Error(status, said)
+	}
+	if err := os.WriteFile(filepath.Join(f.root, settings.Filename), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if status, said, _ := f.ask("PUT", "", engineInput{EngineSettings{Mode: "off"}, "x"}); status != 409 || strings.Contains(said, f.root) {
+		t.Error(status, said)
+	}
 }
 
 func TestABrowserGivesTheEngineNoMoreOfTheHost(t *testing.T) {

@@ -6,9 +6,11 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/hostadmin"
+	"github.com/lesomnus/cxz/internal/hostaudit"
 )
 
 // hostRoute lets the owner of an installation see and change its host's
@@ -91,9 +93,10 @@ func changesHost(r *http.Request) bool {
 	return hostadmin.Changes(r) && (strings.HasPrefix(r.URL.Path, hostadmin.Prefix) || strings.HasPrefix(r.URL.Path, configeditor.Prefix))
 }
 
-// audited logs who changed what on a host, from where, and what came of it,
-// refusals included. connection is "" for this gateway's own installation. At a
-// connection it is logged twice: here, where the person is known, and there.
+// audited records who changed what on a host, from where, and what came of it,
+// refusals included: in the log, and in the installation's state, which outlives
+// this process and its container. connection is "" for this gateway's own installation. At a
+// connection it is recorded twice: here, where the person is known, and there.
 func (a *browserAuth) audited(w http.ResponseWriter, r *http.Request, connection string, next http.Handler) {
 	if !changesHost(r) {
 		next.ServeHTTP(w, r)
@@ -106,7 +109,14 @@ func (a *browserAuth) audited(w http.ResponseWriter, r *http.Request, connection
 	who, method, path := a.actor(r), r.Method, r.URL.Path
 	out := &statusRecorder{ResponseWriter: w}
 	defer func() {
-		log.Printf("cxz web: host change at %s by %s from %s: %s %q: %d %q", at, who, r.RemoteAddr, method, path, out.status, out.Header().Get(hostadmin.ChangeHeader))
+		what := out.Header().Get(hostadmin.ChangeHeader)
+		log.Printf("cxz web: host change at %s by %s from %s: %s %q: %d %q", at, who, r.RemoteAddr, method, path, out.status, what)
+		if a.audit == nil {
+			return
+		}
+		if err := a.audit.Append(hostaudit.Entry{Time: time.Now().UTC(), At: at, Who: who, From: r.RemoteAddr, Method: method, Path: path, Status: out.status, What: what}); err != nil {
+			log.Printf("cxz web: the host change above is only in this log: %v", err)
+		}
 	}()
 	next.ServeHTTP(out, r)
 }
