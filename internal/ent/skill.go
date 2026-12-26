@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -31,6 +32,10 @@ type Skill struct {
 	Hub bool `json:"hub,omitempty"`
 	// Dropped holds the value of the "dropped" field.
 	Dropped []string `json:"dropped,omitempty"`
+	// Source holds the value of the "source" field.
+	Source *resource.SkillSource `json:"source,omitempty"`
+	// SourcePath holds the value of the "source_path" field.
+	SourcePath string `json:"source_path,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateErased holds the value of the "date_erased" field.
@@ -49,12 +54,14 @@ func (*Skill) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case entskill.FieldEnabled, entskill.FieldHub:
 			values[i] = new(sql.NullBool)
-		case entskill.FieldName, entskill.FieldDesc, entskill.FieldDigest:
+		case entskill.FieldName, entskill.FieldDesc, entskill.FieldDigest, entskill.FieldSourcePath:
 			values[i] = new(sql.NullString)
 		case entskill.FieldDateUpdated, entskill.FieldDateErased, entskill.FieldDateCreated:
 			values[i] = new(sql.NullTime)
 		case entskill.FieldId:
 			values[i] = new(uuid.UUID)
+		case entskill.FieldSource:
+			values[i] = entskill.ValueScanner.Source.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -113,6 +120,18 @@ func (_m *Skill) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.Dropped); err != nil {
 					return fmt.Errorf("unmarshal field dropped: %w", err)
 				}
+			}
+		case entskill.FieldSource:
+			if value, err := entskill.ValueScanner.Source.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Source = value
+			}
+		case entskill.FieldSourcePath:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field source_path", values[i])
+			} else if value.Valid {
+				_m.SourcePath = value.String
 			}
 		case entskill.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -186,6 +205,12 @@ func (_m *Skill) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("dropped=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Dropped))
+	builder.WriteString(", ")
+	builder.WriteString("source=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Source))
+	builder.WriteString(", ")
+	builder.WriteString("source_path=")
+	builder.WriteString(_m.SourcePath)
 	builder.WriteString(", ")
 	builder.WriteString("date_updated=")
 	builder.WriteString(_m.DateUpdated.Format(time.ANSIC))

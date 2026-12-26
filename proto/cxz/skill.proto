@@ -8,6 +8,29 @@ import "cxz/session.proto";
 option features.field_presence = IMPLICIT;
 option go_package = "github.com/lesomnus/cxz/resource";
 
+// The archive that a skill comes in: a zip or a gzipped tar.
+//
+// It has the shape and the field numbers of `payday.Asset`, and would be one if
+// it could: payday keeps the files of an entity in the store of its tenant and a
+// skill has no tenant, and it reads no URL out of a request. Here a request may
+// name one, and the Manager fetches it.
+message SkillSource {
+  message Ref {
+    // "sha256:..." of the archive's bytes. Whoever gives a URL gives this too,
+    // so that what is stored is what they were shown.
+    string digest = 1;
+    int64 size = 2;
+    // An https URL at a public address. In an answer it has no query, which may
+    // hold a secret, and it is empty for an archive that was sent.
+    string url = 3;
+  }
+  oneof body {
+    Ref ref = 1;
+    // The archive itself, at most 7 MiB. Never in what a skill answers with.
+    bytes embedded = 2;
+  }
+}
+
 // An Agent Skill in the installation's library: a directory with a SKILL.md,
 // which both agents read from their own configuration directory.
 //
@@ -36,6 +59,11 @@ message Skill {
   // The front matter keys of its SKILL.md that Claude is not given, because they
   // do more than describe the skill. Read from the contents; never written.
   repeated string dropped = 11;
+  // The archive its contents came in, unless they came as files or were edited
+  // since. In a request it is where to read them.
+  SkillSource source = 12;
+  // The skill's directory in that archive, empty for its root.
+  string source_path = 16 [(orm.field) = {default: ""}];
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true, default: ""}];

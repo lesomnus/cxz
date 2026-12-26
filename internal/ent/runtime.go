@@ -64,4 +64,11 @@ func init() {
 	skillDescHub := skillFields[5].Descriptor()
 	// entskill.DefaultHub holds the default value on creation for the hub field.
 	entskill.DefaultHub = skillDescHub.Default.(bool)
+	// skillDescSource is the schema descriptor for source field.
+	skillDescSource := skillFields[7].Descriptor()
+	entskill.ValueScanner.Source = skillDescSource.ValueScanner.(field.TypeValueScanner[*resource.SkillSource])
+	// skillDescSourcePath is the schema descriptor for source_path field.
+	skillDescSourcePath := skillFields[8].Descriptor()
+	// entskill.DefaultSourcePath holds the default value on creation for the source_path field.
+	entskill.DefaultSourcePath = skillDescSourcePath.Default.(string)
 }

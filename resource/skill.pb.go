@@ -23,6 +23,184 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The archive that a skill comes in: a zip or a gzipped tar.
+//
+// It has the shape and the field numbers of `payday.Asset`, and would be one if
+// it could: payday keeps the files of an entity in the store of its tenant and a
+// skill has no tenant, and it reads no URL out of a request. Here a request may
+// name one, and the Manager fetches it.
+type SkillSource struct {
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Body isSkillSource_Body     `protobuf_oneof:"body"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SkillSource) Reset() {
+	*x = SkillSource{}
+	mi := &file_cxz_skill_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillSource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillSource) ProtoMessage() {}
+
+func (x *SkillSource) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillSource) GetRef() *SkillSource_Ref {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Body.(*skillSource_Ref_); ok {
+			return x.Ref
+		}
+	}
+	return nil
+}
+
+func (x *SkillSource) GetEmbedded() []byte {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Body.(*skillSource_Embedded); ok {
+			return x.Embedded
+		}
+	}
+	return nil
+}
+
+func (x *SkillSource) SetRef(v *SkillSource_Ref) {
+	if v == nil {
+		x.xxx_hidden_Body = nil
+		return
+	}
+	x.xxx_hidden_Body = &skillSource_Ref_{v}
+}
+
+func (x *SkillSource) SetEmbedded(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Body = &skillSource_Embedded{v}
+}
+
+func (x *SkillSource) HasBody() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Body != nil
+}
+
+func (x *SkillSource) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Body.(*skillSource_Ref_)
+	return ok
+}
+
+func (x *SkillSource) HasEmbedded() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Body.(*skillSource_Embedded)
+	return ok
+}
+
+func (x *SkillSource) ClearBody() {
+	x.xxx_hidden_Body = nil
+}
+
+func (x *SkillSource) ClearRef() {
+	if _, ok := x.xxx_hidden_Body.(*skillSource_Ref_); ok {
+		x.xxx_hidden_Body = nil
+	}
+}
+
+func (x *SkillSource) ClearEmbedded() {
+	if _, ok := x.xxx_hidden_Body.(*skillSource_Embedded); ok {
+		x.xxx_hidden_Body = nil
+	}
+}
+
+const SkillSource_Body_not_set_case case_SkillSource_Body = 0
+const SkillSource_Ref_case case_SkillSource_Body = 1
+const SkillSource_Embedded_case case_SkillSource_Body = 2
+
+func (x *SkillSource) WhichBody() case_SkillSource_Body {
+	if x == nil {
+		return SkillSource_Body_not_set_case
+	}
+	switch x.xxx_hidden_Body.(type) {
+	case *skillSource_Ref_:
+		return SkillSource_Ref_case
+	case *skillSource_Embedded:
+		return SkillSource_Embedded_case
+	default:
+		return SkillSource_Body_not_set_case
+	}
+}
+
+type SkillSource_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Fields of oneof xxx_hidden_Body:
+	Ref *SkillSource_Ref
+	// The archive itself, at most 7 MiB. Never in what a skill answers with.
+	Embedded []byte
+	// -- end of xxx_hidden_Body
+}
+
+func (b0 SkillSource_builder) Build() *SkillSource {
+	m0 := &SkillSource{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Ref != nil {
+		x.xxx_hidden_Body = &skillSource_Ref_{b.Ref}
+	}
+	if b.Embedded != nil {
+		x.xxx_hidden_Body = &skillSource_Embedded{b.Embedded}
+	}
+	return m0
+}
+
+type case_SkillSource_Body protoreflect.FieldNumber
+
+func (x case_SkillSource_Body) String() string {
+	md := file_cxz_skill_proto_msgTypes[0].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isSkillSource_Body interface {
+	isSkillSource_Body()
+}
+
+type skillSource_Ref_ struct {
+	Ref *SkillSource_Ref `protobuf:"bytes,1,opt,name=ref,oneof"`
+}
+
+type skillSource_Embedded struct {
+	// The archive itself, at most 7 MiB. Never in what a skill answers with.
+	Embedded []byte `protobuf:"bytes,2,opt,name=embedded,oneof"`
+}
+
+func (*skillSource_Ref_) isSkillSource_Body() {}
+
+func (*skillSource_Embedded) isSkillSource_Body() {}
+
 // An Agent Skill in the installation's library: a directory with a SKILL.md,
 // which both agents read from their own configuration directory.
 //
@@ -40,6 +218,8 @@ type Skill struct {
 	xxx_hidden_Enabled     bool                   `protobuf:"varint,9,opt,name=enabled"`
 	xxx_hidden_Hub         bool                   `protobuf:"varint,10,opt,name=hub"`
 	xxx_hidden_Dropped     []string               `protobuf:"bytes,11,rep,name=dropped"`
+	xxx_hidden_Source      *SkillSource           `protobuf:"bytes,12,opt,name=source"`
+	xxx_hidden_SourcePath  string                 `protobuf:"bytes,16,opt,name=source_path,json=sourcePath"`
 	xxx_hidden_DateUpdated *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
@@ -49,7 +229,7 @@ type Skill struct {
 
 func (x *Skill) Reset() {
 	*x = Skill{}
-	mi := &file_cxz_skill_proto_msgTypes[0]
+	mi := &file_cxz_skill_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -61,7 +241,7 @@ func (x *Skill) String() string {
 func (*Skill) ProtoMessage() {}
 
 func (x *Skill) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_proto_msgTypes[0]
+	mi := &file_cxz_skill_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -121,6 +301,20 @@ func (x *Skill) GetDropped() []string {
 	return nil
 }
 
+func (x *Skill) GetSource() *SkillSource {
+	if x != nil {
+		return x.xxx_hidden_Source
+	}
+	return nil
+}
+
+func (x *Skill) GetSourcePath() string {
+	if x != nil {
+		return x.xxx_hidden_SourcePath
+	}
+	return ""
+}
+
 func (x *Skill) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -173,6 +367,14 @@ func (x *Skill) SetDropped(v []string) {
 	x.xxx_hidden_Dropped = v
 }
 
+func (x *Skill) SetSource(v *SkillSource) {
+	x.xxx_hidden_Source = v
+}
+
+func (x *Skill) SetSourcePath(v string) {
+	x.xxx_hidden_SourcePath = v
+}
+
 func (x *Skill) SetDateUpdated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateUpdated = v
 }
@@ -183,6 +385,13 @@ func (x *Skill) SetDateErased(v *timestamppb.Timestamp) {
 
 func (x *Skill) SetDateCreated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateCreated = v
+}
+
+func (x *Skill) HasSource() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Source != nil
 }
 
 func (x *Skill) HasDateUpdated() bool {
@@ -204,6 +413,10 @@ func (x *Skill) HasDateCreated() bool {
 		return false
 	}
 	return x.xxx_hidden_DateCreated != nil
+}
+
+func (x *Skill) ClearSource() {
+	x.xxx_hidden_Source = nil
 }
 
 func (x *Skill) ClearDateUpdated() {
@@ -239,7 +452,12 @@ type Skill_builder struct {
 	Hub bool
 	// The front matter keys of its SKILL.md that Claude is not given, because they
 	// do more than describe the skill. Read from the contents; never written.
-	Dropped     []string
+	Dropped []string
+	// The archive its contents came in, unless they came as files or were edited
+	// since. In a request it is where to read them.
+	Source *SkillSource
+	// The skill's directory in that archive, empty for its root.
+	SourcePath  string
 	DateUpdated *timestamppb.Timestamp
 	DateErased  *timestamppb.Timestamp
 	DateCreated *timestamppb.Timestamp
@@ -256,6 +474,8 @@ func (b0 Skill_builder) Build() *Skill {
 	x.xxx_hidden_Enabled = b.Enabled
 	x.xxx_hidden_Hub = b.Hub
 	x.xxx_hidden_Dropped = b.Dropped
+	x.xxx_hidden_Source = b.Source
+	x.xxx_hidden_SourcePath = b.SourcePath
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateErased = b.DateErased
 	x.xxx_hidden_DateCreated = b.DateCreated
@@ -282,7 +502,7 @@ type SkillActivation struct {
 
 func (x *SkillActivation) Reset() {
 	*x = SkillActivation{}
-	mi := &file_cxz_skill_proto_msgTypes[1]
+	mi := &file_cxz_skill_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +514,7 @@ func (x *SkillActivation) String() string {
 func (*SkillActivation) ProtoMessage() {}
 
 func (x *SkillActivation) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_proto_msgTypes[1]
+	mi := &file_cxz_skill_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -490,11 +710,108 @@ func (b0 SkillActivation_builder) Build() *SkillActivation {
 	return m0
 }
 
+type SkillSource_Ref struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Digest string                 `protobuf:"bytes,1,opt,name=digest"`
+	xxx_hidden_Size   int64                  `protobuf:"varint,2,opt,name=size"`
+	xxx_hidden_Url    string                 `protobuf:"bytes,3,opt,name=url"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SkillSource_Ref) Reset() {
+	*x = SkillSource_Ref{}
+	mi := &file_cxz_skill_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillSource_Ref) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillSource_Ref) ProtoMessage() {}
+
+func (x *SkillSource_Ref) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillSource_Ref) GetDigest() string {
+	if x != nil {
+		return x.xxx_hidden_Digest
+	}
+	return ""
+}
+
+func (x *SkillSource_Ref) GetSize() int64 {
+	if x != nil {
+		return x.xxx_hidden_Size
+	}
+	return 0
+}
+
+func (x *SkillSource_Ref) GetUrl() string {
+	if x != nil {
+		return x.xxx_hidden_Url
+	}
+	return ""
+}
+
+func (x *SkillSource_Ref) SetDigest(v string) {
+	x.xxx_hidden_Digest = v
+}
+
+func (x *SkillSource_Ref) SetSize(v int64) {
+	x.xxx_hidden_Size = v
+}
+
+func (x *SkillSource_Ref) SetUrl(v string) {
+	x.xxx_hidden_Url = v
+}
+
+type SkillSource_Ref_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// "sha256:..." of the archive's bytes. Whoever gives a URL gives this too,
+	// so that what is stored is what they were shown.
+	Digest string
+	Size   int64
+	// An https URL at a public address. In an answer it has no query, which may
+	// hold a secret, and it is empty for an archive that was sent.
+	Url string
+}
+
+func (b0 SkillSource_Ref_builder) Build() *SkillSource_Ref {
+	m0 := &SkillSource_Ref{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Digest = b.Digest
+	x.xxx_hidden_Size = b.Size
+	x.xxx_hidden_Url = b.Url
+	return m0
+}
+
 var File_cxz_skill_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_proto_rawDesc = "" +
 	"\n" +
-	"\x0fcxz/skill.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x11cxz/project.proto\x1a\x11cxz/session.proto\"\xf0\x03\n" +
+	"\x0fcxz/skill.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x11cxz/project.proto\x1a\x11cxz/session.proto\"\xa2\x01\n" +
+	"\vSkillSource\x12(\n" +
+	"\x03ref\x18\x01 \x01(\v2\x14.cxz.SkillSource.RefH\x00R\x03ref\x12\x1c\n" +
+	"\bembedded\x18\x02 \x01(\fH\x00R\bembedded\x1aC\n" +
+	"\x03Ref\x12\x16\n" +
+	"\x06digest\x18\x01 \x01(\tR\x06digest\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x10\n" +
+	"\x03url\x18\x03 \x01(\tR\x03urlB\x06\n" +
+	"\x04body\"\xc4\x04\n" +
 	"\x05Skill\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x04name\x18\x05 \x01(\tB\b\xea\x82\x16\x040\x01@\x01R\x04name\x12\x12\n" +
@@ -503,7 +820,10 @@ const file_cxz_skill_proto_rawDesc = "" +
 	"\aenabled\x18\t \x01(\bR\aenabled\x12\x19\n" +
 	"\x03hub\x18\n" +
 	" \x01(\bB\a\xea\x82\x16\x03\x82\x01\x00R\x03hub\x12\x18\n" +
-	"\adropped\x18\v \x03(\tR\adropped\x12F\n" +
+	"\adropped\x18\v \x03(\tR\adropped\x12(\n" +
+	"\x06source\x18\f \x01(\v2\x10.cxz.SkillSourceR\x06source\x12(\n" +
+	"\vsource_path\x18\x10 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\n" +
+	"sourcePath\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +
@@ -539,29 +859,33 @@ const file_cxz_skill_proto_rawDesc = "" +
 	"\x02id\x1a\x05\n" +
 	"\x03ref \xc8\x01(\xe8\a:\x00*\x00B'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
-var file_cxz_skill_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_cxz_skill_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_cxz_skill_proto_goTypes = []any{
-	(*Skill)(nil),                 // 0: cxz.Skill
-	(*SkillActivation)(nil),       // 1: cxz.SkillActivation
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
-	(*Project)(nil),               // 3: cxz.Project
-	(*Session)(nil),               // 4: cxz.Session
+	(*SkillSource)(nil),           // 0: cxz.SkillSource
+	(*Skill)(nil),                 // 1: cxz.Skill
+	(*SkillActivation)(nil),       // 2: cxz.SkillActivation
+	(*SkillSource_Ref)(nil),       // 3: cxz.SkillSource.Ref
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(*Project)(nil),               // 5: cxz.Project
+	(*Session)(nil),               // 6: cxz.Session
 }
 var file_cxz_skill_proto_depIdxs = []int32{
-	2, // 0: cxz.Skill.date_updated:type_name -> google.protobuf.Timestamp
-	2, // 1: cxz.Skill.date_erased:type_name -> google.protobuf.Timestamp
-	2, // 2: cxz.Skill.date_created:type_name -> google.protobuf.Timestamp
-	0, // 3: cxz.SkillActivation.skill:type_name -> cxz.Skill
-	3, // 4: cxz.SkillActivation.project:type_name -> cxz.Project
-	4, // 5: cxz.SkillActivation.session:type_name -> cxz.Session
-	2, // 6: cxz.SkillActivation.date_updated:type_name -> google.protobuf.Timestamp
-	2, // 7: cxz.SkillActivation.date_erased:type_name -> google.protobuf.Timestamp
-	2, // 8: cxz.SkillActivation.date_created:type_name -> google.protobuf.Timestamp
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	3,  // 0: cxz.SkillSource.ref:type_name -> cxz.SkillSource.Ref
+	0,  // 1: cxz.Skill.source:type_name -> cxz.SkillSource
+	4,  // 2: cxz.Skill.date_updated:type_name -> google.protobuf.Timestamp
+	4,  // 3: cxz.Skill.date_erased:type_name -> google.protobuf.Timestamp
+	4,  // 4: cxz.Skill.date_created:type_name -> google.protobuf.Timestamp
+	1,  // 5: cxz.SkillActivation.skill:type_name -> cxz.Skill
+	5,  // 6: cxz.SkillActivation.project:type_name -> cxz.Project
+	6,  // 7: cxz.SkillActivation.session:type_name -> cxz.Session
+	4,  // 8: cxz.SkillActivation.date_updated:type_name -> google.protobuf.Timestamp
+	4,  // 9: cxz.SkillActivation.date_erased:type_name -> google.protobuf.Timestamp
+	4,  // 10: cxz.SkillActivation.date_created:type_name -> google.protobuf.Timestamp
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_cxz_skill_proto_init() }
@@ -571,13 +895,17 @@ func file_cxz_skill_proto_init() {
 	}
 	file_cxz_project_proto_init()
 	file_cxz_session_proto_init()
+	file_cxz_skill_proto_msgTypes[0].OneofWrappers = []any{
+		(*skillSource_Ref_)(nil),
+		(*skillSource_Embedded)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_skill_proto_rawDesc), len(file_cxz_skill_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
