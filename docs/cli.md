@@ -118,6 +118,9 @@ cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
 ```
 
+`session new` without a terminal cannot log in. When the account needs a login it
+fails and leaves no session behind.
+
 `--account` is required; only the TUI's `n` offers a picker. Sessions accept their
 alias anywhere an ID is taken, and shell completion offers both. Completion does not
 start `ssh`, so an SSH connection completes only once it is
@@ -134,8 +137,11 @@ accept an idempotency key so retrying is your decision.
 
 ### Listing sessions
 
-`session ls` puts the most recently active first: the last time a session changed
-state, asked something or was renamed. **ATTENTION** says what the agent waits for a
+`session ls` puts the most recently active first: the last time
+something was said or done in a session: a message, an answer, a tool, a question
+or the end of a turn. Asking the provider for usage does not count, nor does
+restarting. A project whose runtime is older than this shows when the session's
+record last changed. **ATTENTION** says what the agent waits for a
 person to do, `approval` or `question`; a request the session's permission mode
 answers by itself is not shown.
 

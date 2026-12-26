@@ -39,7 +39,7 @@ func TestPreparationProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"configuration checks passed", "image pull/build", "selected agent binary", "workspace ready"} {
+	for _, want := range []string{"requesting workspace preparation", "image pull/build", "selected agent binary", "workspace ready"} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatal(out.String())
 		}

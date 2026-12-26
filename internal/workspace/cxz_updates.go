@@ -7,6 +7,7 @@ import (
 	"github.com/lesomnus/cxz/internal/projectspec"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -124,13 +125,14 @@ func (m *Manager) RunCxzUpdates(ctx context.Context) {
 		// A pod's runtime is copied from the manager's image when it starts.
 		return
 	}
+	step := m.cxzUpdateStep
 	if !cxzupdate.Current().Managed() {
-		return
+		step = m.unmanagedStep
 	}
 	tick := time.NewTicker(30 * time.Second)
 	defer tick.Stop()
 	for {
-		m.cxzUpdateStep(ctx)
+		step(ctx)
 		select {
 		case <-ctx.Done():
 			return
@@ -148,10 +150,11 @@ func (m *Manager) RunCxzUpdates(ctx context.Context) {
 // See cxz#253.
 func (m *Manager) noteUpdateStop(state, reason string) {
 	s, err := cxzupdate.Load(m.Root)
-	if err != nil || (s.State == state && s.Reason == reason) {
+	outdated := m.outdatedRuntimes()
+	if err != nil || (s.State == state && s.Reason == reason && slices.Equal(s.Outdated, outdated)) {
 		return
 	}
-	s.State, s.Reason = state, reason
+	s.State, s.Reason, s.Outdated = state, reason, outdated
 	_ = cxzupdate.Save(m.Root, s)
 }
 
@@ -189,6 +192,94 @@ func tryLockFor(mu *sync.Mutex, d time.Duration) bool {
 	}
 }
 
+// runtimesInterval is how often the running projects are asked for their build.
+const runtimesInterval = 5 * time.Minute
+
+// noteRuntimes records which projects run another build than this one, whether
+// or not anything is going to replace it: with a build that is not on the
+// channel, or with updates off, nothing does until a person recreates them.
+func (m *Manager) noteRuntimes(ctx context.Context) {
+	m.runtimesMu.Lock()
+	interval := runtimesInterval
+	if len(m.outdated) > 0 {
+		interval = time.Minute // Until what it says is no longer so.
+	}
+	due := time.Since(m.runtimesAt) >= interval
+	m.runtimesMu.Unlock()
+	if !due {
+		return
+	}
+	ps, err := m.all(ctx)
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, quietSweep)
+	defer cancel()
+	var found []cxzupdate.OutdatedRuntime
+	for _, p := range ps {
+		if p.ContainerID == "" {
+			continue
+		}
+		v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+		if err != nil || !v.State.Running {
+			continue
+		}
+		h, err := cxzupdate.ContainerHealth(ctx, p.ContainerID, p.RemoteUser, projectspec.StateDir, "health", "")
+		if err != nil || h.Build.Revision == "" || h.Build.Revision == cxzupdate.Current().Revision && h.Build.Dirty == cxzupdate.Current().Dirty {
+			continue
+		}
+		found = append(found, cxzupdate.OutdatedRuntime{Project: p.ID, Workspace: p.Workspace, Revision: h.Build.Revision, Replace: "cxz project recreate " + p.ID})
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	m.runtimesMu.Lock()
+	m.runtimesAt, m.outdated = time.Now(), found
+	m.runtimesMu.Unlock()
+}
+
+func (m *Manager) outdatedRuntimes() []cxzupdate.OutdatedRuntime {
+	m.runtimesMu.Lock()
+	defer m.runtimesMu.Unlock()
+	return slices.Clone(m.outdated)
+}
+
+// runtimeReplaced forgets what was found of a project that has a new runtime.
+func (m *Manager) runtimeReplaced(id string) {
+	m.runtimesMu.Lock()
+	defer m.runtimesMu.Unlock()
+	m.outdated = slices.DeleteFunc(slices.Clone(m.outdated), func(v cxzupdate.OutdatedRuntime) bool { return v.Project == id })
+	m.runtimesAt = time.Time{} // Or has not: it is asked again.
+}
+
+// runtimeOutdated reports a project that [Manager.noteRuntimes] last found so.
+func (m *Manager) runtimeOutdated(id string) bool {
+	return slices.ContainsFunc(m.outdatedRuntimes(), func(v cxzupdate.OutdatedRuntime) bool { return v.Project == id })
+}
+
+// stuck adds to why there will be no update what a person can do about the
+// projects it leaves behind.
+func (m *Manager) stuck(reason string) string {
+	found := m.outdatedRuntimes()
+	if len(found) == 0 {
+		return reason
+	}
+	names := make([]string, len(found))
+	for i, v := range found {
+		names[i] = v.Workspace
+	}
+	return reason + "; these projects keep the runtime of another build until they are recreated (cxz project recreate PROJECT): " + strings.Join(names, ", ")
+}
+
+// unmanagedStep is cxzUpdateStep for a build that nothing updates.
+func (m *Manager) unmanagedStep(ctx context.Context) {
+	if cxzupdate.Current().Revision == "" {
+		return // Nothing to compare a runtime with.
+	}
+	m.noteRuntimes(ctx)
+	m.noteUpdateStop("waiting", m.stuck("the running build has local modifications and is not updated"))
+}
+
 func (m *Manager) cxzUpdateStep(ctx context.Context) {
 	// Policy belongs to this installation, not whichever frontend last connected.
 	cfg, err := cxzupdate.Policy(m.Root)
@@ -197,7 +288,8 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		return
 	}
 	if !cfg.Active() {
-		m.noteUpdateStop("waiting", "automatic updates are paused")
+		m.noteRuntimes(ctx)
+		m.noteUpdateStop("waiting", m.stuck("automatic updates are paused"))
 		return
 	}
 	lock, e := core.Lock(filepath.Join(m.Root, "rollout.lock"))
@@ -230,6 +322,11 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 			return
 		}
 	}
+	m.noteRuntimes(work)
+	if s, err := cxzupdate.Load(m.Root); err == nil && !slices.Equal(s.Outdated, m.outdatedRuntimes()) {
+		s.Outdated = m.outdatedRuntimes()
+		_ = cxzupdate.Save(m.Root, s)
+	}
 	s, e := cxzupdate.Check(work, m.Root, false)
 	if e != nil {
 		m.noteUpdateStop("waiting", "release channel unavailable: "+e.Error())
@@ -254,7 +351,7 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 	r := *s.Release
 	if !r.CanReplace(cxzupdate.Current()) {
 		s.State = "waiting"
-		s.Reason = "selected channel cannot replace the running build"
+		s.Reason = m.stuck("selected channel cannot replace the running build")
 		_ = cxzupdate.Save(m.Root, s)
 		return
 	}

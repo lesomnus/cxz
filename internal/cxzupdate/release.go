@@ -301,6 +301,18 @@ type State struct {
 	Reason          string                  `json:"reason,omitempty"`
 	AppliedSequence int64                   `json:"applied_sequence,omitempty"`
 	Running         Build                   `json:"running"`
+	// Outdated are the projects whose runtime is another build than the manager.
+	// Their sessions keep to what that build knows, the format they are recorded
+	// in included, until the runtime is replaced.
+	Outdated []OutdatedRuntime `json:"outdated_runtimes,omitempty"`
+}
+
+type OutdatedRuntime struct {
+	Project   string `json:"project"`
+	Workspace string `json:"workspace"`
+	Revision  string `json:"revision"`
+	// Replace is the command that replaces it now.
+	Replace string `json:"replace"`
 }
 
 func StatePath(root string) string { return filepath.Join(root, "cxz-update.json") }

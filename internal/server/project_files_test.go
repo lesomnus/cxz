@@ -277,16 +277,16 @@ func TestRenderedFilesAreTheProjects(t *testing.T) {
 // The view of the effective configuration, for a project that keeps to itself.
 func TestRenderedFilesOfAnOrdinaryProject(t *testing.T) {
 	f := newManagerFiles(t)
+	f.write(t, "devcontainer.json", `{"service":"dev","dockerComposeFile":"compose.yaml"}`)
+	f.write(t, "compose.yaml", "services:\n  dev:\n    image: x\n    env_file: ../project.env\n")
+	if err := os.WriteFile(filepath.Join(f.work, "project.env"), []byte("OWN=value\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	p, err := f.add(t, ".devcontainer/devcontainer.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := projectid.String(p.GetId())
-	f.write(t, "devcontainer.json", `{"service":"dev","dockerComposeFile":"compose.yaml"}`)
-	f.write(t, "compose.yaml", "services:\n  dev:\n    image: x\n    env_file: ../project.env\n")
-	if err = os.WriteFile(filepath.Join(f.work, "project.env"), []byte("OWN=value\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
 	own := filepath.Join(f.state, "projects", id, "compose.json")
 	f.provisioned(t, id, `{"service":"dev","dockerComposeFile":["`+filepath.Join(f.work, ".devcontainer", "compose.yaml")+`","`+own+`"]}`)
 	if err = os.WriteFile(own, []byte(`{"name":"cxz"}`), 0600); err != nil {

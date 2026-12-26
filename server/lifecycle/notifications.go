@@ -401,8 +401,8 @@ func (s Layer) CollectNotifications(ctx context.Context) error {
 		}
 	sessionLoop:
 		for _, session := range page.GetItems() {
-			if session.GetProject() == nil {
-				continue
+			if session.GetProject() == nil || awaitingFirstRun(session) {
+				continue // One that never ran has no events, nor a runtime that knows it.
 			}
 			baseline := uint64(0)
 			if first {

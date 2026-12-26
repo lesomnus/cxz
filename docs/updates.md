@@ -43,6 +43,14 @@ you selected. Checks are daily; the apply queue re-evaluates safety every 30
 seconds. Modified builds and builds that are not ancestors of published `main` are
 never replaced automatically.
 
+A manager on such a build does not replace project runtimes either, and neither
+does one whose updates are paused. A project that was running when you installed
+the build keeps its old runtime, and its sessions keep the format that runtime
+records, until you replace it with `cxz project recreate PROJECT` or it next
+starts. `cxz self-update status --server` names those projects in the reason and
+lists them, with the command, in `outdated_runtimes`; `cxz project ls --format
+json` has `runtime_outdated`, and the web marks the project's state.
+
 ```sh
 cxz self-update status      # frontend policy and state
 cxz self-update check       # re-read the manifest; does not restart

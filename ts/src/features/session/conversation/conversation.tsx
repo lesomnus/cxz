@@ -115,6 +115,7 @@ import { key } from "@lesomnus/payday/store";
 import { transcriptRows } from "#src/features/session/model/tool-activity.ts";
 import { Transcript } from "./transcript";
 import { ConversationLoading } from "./conversation-loading";
+import { ConversationAsleep } from "./conversation-asleep";
 import { atScrollBottom } from "./scroll-physics";
 import {
   uploadFile,
@@ -137,7 +138,13 @@ import { SecretInput } from "#src/features/session/composer/secret-input.tsx";
 import { pasteRanges } from "#src/features/session/composer/composer-pastes.ts";
 import { SessionSearch } from "./session-search";
 
-type ConversationProps = { c: Connection; id: string; projects: Project[] };
+type ConversationProps = {
+  c: Connection;
+  id: string;
+  projects: Project[];
+  /** What starts a project that is asleep; nothing for one that is not. */
+  waker?: (project: Project) => (() => Promise<unknown>) | undefined;
+};
 type ForkRequest = {
   source: string;
   run: string;
@@ -176,7 +183,7 @@ export function Conversation(props: ConversationProps) {
     </FloatingCardProvider>
   );
 }
-function ConversationContent({ c, id, projects }: ConversationProps) {
+function ConversationContent({ c, id, projects, waker }: ConversationProps) {
   const { sessionLocation, resourceLocation, accountLocation } =
     useResourceRoutes();
   const conversationArea = useRef<HTMLElement>(null);
@@ -574,6 +581,7 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
     s?.project?.id &&
     projects.find((project) => key(project.id) === key(s.project!.id));
   const projectId = projectUUID(sessionProject) ?? "";
+  const wake = sessionProject ? waker?.(sessionProject) : undefined;
   const taskProject = sessionProject || s?.project;
   const taskSource = useMemo(
     () =>
@@ -1255,7 +1263,14 @@ function ConversationContent({ c, id, projects }: ConversationProps) {
         taskSource={taskSource}
         memorySource={memorySource}
         searchMatches={searchMatches}
-        loading={initialLoad && <ConversationLoading {...initialLoad} />}
+        loading={
+          initialLoad &&
+          (wake ? (
+            <ConversationAsleep wake={wake} />
+          ) : (
+            <ConversationLoading {...initialLoad} />
+          ))
+        }
         viewportCache={feed.viewport}
         pane={pane}
         source={eventListSource(transcript.events)}

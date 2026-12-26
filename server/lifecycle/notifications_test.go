@@ -389,3 +389,32 @@ func TestNotificationCollectionIsolatesUnavailableConversations(t *testing.T) {
 		t.Fatal("unavailable session blocked another session", page)
 	}
 }
+
+// A session that never ran is one no runtime knows, and asking for it reported
+// an error on every pass.
+func TestNotificationsLeaveOutSessionsThatNeverRan(t *testing.T) {
+	f := notificationTestFixture()
+	f.s.State, f.s.RunId = "created", ""
+	ctx, _, _, layer := notificationTestStack(t, filepath.Join(t.TempDir(), "resources.db"), f)
+	unknown := &unknownSessions{f}
+	layer.shared.runtime = unknown
+	if err := layer.CollectNotifications(ctx); err != nil {
+		t.Fatal(err)
+	}
+	f.s.State, f.s.RunId = "idle", "run-1"
+	if err := layer.Reconcile(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := layer.CollectNotifications(ctx); err == nil {
+		t.Fatal("a session that ran was left out")
+	}
+}
+
+type unknownSessions struct{ *notificationFixture }
+
+func (*unknownSessions) NotificationHead(context.Context, string) (uint64, error) {
+	return 0, errors.New("session not found")
+}
+func (*unknownSessions) NotificationBoundary(context.Context, string) (uint64, error) {
+	return 0, errors.New("session not found")
+}

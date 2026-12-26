@@ -37,7 +37,7 @@ func fileMappingsCommand() *xli.Command {
 			c.Args = arg.Args{stringArg("DST", false)}
 		}
 		if op == "add" || op == "remove" {
-			c.Flags = flg.Flags{stringFlag("agent", "Only claude or codex; omitted applies to both", "")}
+			c.Flags = flg.Flags{stringFlag("agent", map[string]string{"add": "Only claude or codex; omitted applies to both", "remove": "Only the mapping for claude or codex; omitted removes the destination for every agent"}[op], "")}
 		}
 		c.Handler = onRun(func(ctx context.Context, c *xli.Command) error {
 			root := stateFrom(ctx)
@@ -66,7 +66,7 @@ func fileMappingsCommand() *xli.Command {
 				files := make([]filemap.Mapping, 0, len(cfg.Files)+1)
 				found := false
 				for _, m := range cfg.Files {
-					if m.Dst == dst && m.Agent == agent {
+					if m.Dst == dst && (m.Agent == agent || c.Name == "remove" && agent == "") {
 						found = true
 						continue
 					}

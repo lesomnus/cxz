@@ -10,6 +10,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/xli/xlitest"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -57,6 +58,7 @@ func TestOpenWithProjectLogin(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := &api.ProjectRequest{Workspace: "/work/project", Account: tc.account, Recreate: true, Confirmed: true, TrustConfig: true, NewSession: true, ClientId: "request", Model: "model"}
 			opens, logins := 0, 0
+			var forgotten []string
 			_, err := openWithProjectLogin(context.Background(), r, tc.interactive, func(_ context.Context, retry *api.ProjectRequest) (*api.Session, error) {
 				opens++
 				if opens == 1 {
@@ -72,7 +74,10 @@ func TestOpenWithProjectLogin(t *testing.T) {
 					t.Fatal(alias)
 				}
 				return tc.loginErr
-			})
+			}, func(_ context.Context, id string) error { forgotten = append(forgotten, id); return nil })
+			if want := map[bool]int{true: 1}[tc.name == "script"]; len(forgotten) != want || want == 1 && forgotten[0] != core.SessionID(r.ClientId) {
+				t.Fatal("sessions removed:", forgotten)
+			}
 			if opens != tc.opens || logins != tc.logins {
 				t.Fatalf("open=%d login=%d err=%v", opens, logins, err)
 			}
@@ -95,7 +100,7 @@ func TestOpenWithProjectLogin(t *testing.T) {
 func TestProjectLoginRetryIsBounded(t *testing.T) {
 	errLogin := projectLoginRequired(t, "main")
 	opens, logins := 0, 0
-	_, err := openWithProjectLogin(context.Background(), &api.ProjectRequest{Account: "main"}, true, func(context.Context, *api.ProjectRequest) (*api.Session, error) { opens++; return nil, errLogin }, func(context.Context, string, string) error { logins++; return nil })
+	_, err := openWithProjectLogin(context.Background(), &api.ProjectRequest{Account: "main"}, true, func(context.Context, *api.ProjectRequest) (*api.Session, error) { opens++; return nil, errLogin }, func(context.Context, string, string) error { logins++; return nil }, nil)
 	if err == nil || opens != 2 || logins != 1 {
 		t.Fatalf("%d %d %v", opens, logins, err)
 	}
@@ -118,8 +123,18 @@ func TestResumeLoginUsesOriginalSessionKey(t *testing.T) {
 			t.Fatalf("wrong login target: %s %s", alias, key)
 		}
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Only a session the script asked for is taken back, not one `up` may resume.
+func TestScriptedUpKeepsTheSessionWaitingForLogin(t *testing.T) {
+	_, err := openWithProjectLogin(context.Background(), &api.ProjectRequest{Account: "main", ClientId: "request"}, false, func(context.Context, *api.ProjectRequest) (*api.Session, error) {
+		return nil, projectLoginRequired(t, "main")
+	}, nil, func(context.Context, string) error { t.Fatal("removed"); return nil })
+	if err == nil {
+		t.Fatal("no error")
 	}
 }
