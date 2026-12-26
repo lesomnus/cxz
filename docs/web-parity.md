@@ -90,6 +90,34 @@ authentication store, search index, or memory library.
   per-project activation, and each session's connection states, logs and
   reconnect. See [managing MCP servers](web.md#managing-mcp-servers).
 
+- **Host settings**: [Settings → Installation](web-settings.md#host-settings)
+  says whether this browser may change the settings of the installation's host,
+  which its gateway decides and by default refuses.
+- **Files for agents**: read, edit, add and delete files of the shared directory
+  and the mappings that copy them, with changes from the web allowed. Mapping
+  any other file of the host stays on the host.
+- **Web gateway**: see its addresses, certificate and token state, and save new
+  addresses for `cxz web up` on the host to apply.
+- **Remote access**: see the relay and its client certificates, and stop and start
+  the relay. Its address and certificates are managed on the host.
+- **Manager installation**: see the workspace root, the Manager's image and the
+  projects that another root would leave outside. Changing them stays on the
+  host.
+- **Git and GitHub**: copy the host's Git configuration to projects, with each
+  one's result, and see whom gh is logged in as. Copying that login stays on the
+  host.
+- **Engine settings**: edit the shared engine's mode, image and override, and
+  apply them after confirming what that interrupts. Options that reach more of the
+  host are edited there.
+- **Automatic updates**: their state and channel, paused and resumed. Choosing a
+  version or a channel, and applying an update, stay on the host.
+- **Devcontainer defaults**: edit the shared Compose override and the default
+  template, agreeing to what they newly reach on the host, which each project is
+  still asked about before it starts, and see which projects
+  use the template or need to be recreated.
+- **Usage collection**: see and save how long usage is kept and how large its
+  queue may get, apart from what is in force. Applying it stays on the host.
+
 ## Composer support
 
 The composer menu and local slash commands open shared memory, usage, background
@@ -115,10 +143,10 @@ card or force a scroll jump.
 ## What the web does not have
 
 - In the CLI: devcontainer registration, the overall history budget and turning removal off,
-  and changing the version, channel or automatic updates. The web sets the
+  and changing the version or channel. The web sets the
   [limits per kind of record](history.md), shows the
-  [version and the shared Docker engine](web-settings.md#installation) and starts,
-  stops and cleans the engine; its mode, image and override stay on the host.
+  [version](web-settings.md#installation), and pauses and resumes automatic updates
+  where [host settings](web-settings.md#host-settings) may be changed from it.
 - In the CLI: session, project and Manager logs.
 - In the TUI: debug recording.
 - In the TUI: MCP requested-schema forms and their dedicated accept/decline/cancel workflow.

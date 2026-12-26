@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -40,6 +42,9 @@ type Config struct {
 	// Identity is who may sign in to this gateway and what they reach, when
 	// that is more than its one owner.
 	Identity *Identity `json:"identity,omitempty"`
+	// HostChanges lets whoever owns this installation change its host's settings
+	// from a browser.
+	HostChanges bool `json:"host_changes,omitempty"`
 }
 
 // Connection is another installation's gateway. The id is that installation's
@@ -114,7 +119,7 @@ func (c Config) Runtime() (webui.Config, error) {
 	if err != nil {
 		return webui.Config{}, err
 	}
-	v := webui.Config{Listen: c.Listen, Origin: c.Origin, Certificate: c.Certificate, Key: c.Key, Token: token, TLSProxy: c.TLSProxy, ConnectionAlias: c.ConnectionAlias}
+	v := webui.Config{Listen: c.Listen, Origin: c.Origin, Certificate: c.Certificate, Key: c.Key, Token: token, TLSProxy: c.TLSProxy, ConnectionAlias: c.ConnectionAlias, HostChanges: c.HostChanges}
 	if c.ConnectionID != "" {
 		v.ConnectionID, err = uuid.Parse(c.ConnectionID)
 		if err != nil || v.ConnectionID == uuid.Nil {
@@ -207,9 +212,12 @@ func (h *Hub) target() (*attach.Target, error) {
 	return t, nil
 }
 
-// SetHub replaces the hub in a configuration file and leaves the rest of the
-// file as it was written. The file has to be one [Load] takes.
-func SetHub(path string, h Hub) error {
+// SetHub replaces the hub in a configuration file; see [Set].
+func SetHub(path string, h Hub) error { return Set(path, map[string]any{"hub": h}) }
+
+// Set replaces top-level settings in a configuration file and leaves the rest of
+// the file as it was written. The file has to be one [Load] takes.
+func Set(path string, values map[string]any) error {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -218,11 +226,20 @@ func SetHub(path string, h Hub) error {
 	if err != nil {
 		return fmt.Errorf("web config: %w", err)
 	}
-	value, err := json.Marshal(h)
+	type operation struct {
+		Op    string `json:"op"`
+		Path  string `json:"path"`
+		Value any    `json:"value"`
+	}
+	var patch []operation
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		patch = append(patch, operation{"add", "/" + name, values[name]})
+	}
+	data, err := json.Marshal(patch)
 	if err != nil {
 		return err
 	}
-	if err = doc.Patch([]byte(`[{"op":"add","path":"/hub","value":` + string(value) + `}]`)); err != nil {
+	if err = doc.Patch(data); err != nil {
 		return fmt.Errorf("web config: %w", err)
 	}
 	doc.Format()

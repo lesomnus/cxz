@@ -35,20 +35,20 @@ type nodesFixture struct {
 	manager            grpc.ClientConnInterface // every gateway's
 }
 
-func newNodesFixture(t *testing.T) *nodesFixture {
+func newNodesFixture(t *testing.T, configure ...func(*Config)) *nodesFixture {
 	t.Helper()
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir())
+	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir(), configure...)
 	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
 	return f
 }
 
 // startNodesHub runs a hub on what is in dir, for as long as the test or until it
 // is stopped.
-func startNodesHub(t *testing.T, identity Identity, dir string) *nodesFixture {
+func startNodesHub(t *testing.T, identity Identity, dir string, configure ...func(*Config)) *nodesFixture {
 	t.Helper()
-	f := &nodesFixture{identityFixture: newIdentityFixture(t, identity, dir), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
+	f := &nodesFixture{identityFixture: newIdentityFixture(t, identity, dir, configure...), streams: make(chan string, 1), streamEnd: make(chan string, 1)}
 	server := httptest.NewServer(f.handler)
 	t.Cleanup(server.Close)
 	f.url, _ = url.Parse(server.URL)

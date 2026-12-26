@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/projectconfig"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -266,17 +269,27 @@ func (m *Manager) render(ctx context.Context, p *Project, dir string) (rendered,
 	if err != nil {
 		return out, err
 	}
-	// The default devcontainer and the shared override are set on the host, by
-	// its owner, for every project. What they mount is not for each project to
-	// ask about; what the project brings is.
+	// Whoever set the installation's template and its shared override agreed to
+	// them for the installation. That a project is given what they reach is for
+	// the project to say, as they may come to reach it after it said yes to its
+	// own. Only what is built into cxz asks for nothing.
 	own, err := configurationPath(p)
 	if err != nil {
 		return out, err
 	}
-	if own != "" {
-		seen.judged = true
-		m.judge(ctx, p, seen, p.Workspace)
+	spec, err := projectconfig.Load(m.Root)
+	if err != nil {
+		return out, err
 	}
+	if own != "" || spec.Template != nil {
+		seen.judged = true
+		roots := []string{p.Workspace}
+		if own == "" {
+			roots = append(roots, filepath.Dir(configFile))
+		}
+		m.judge(ctx, p, seen, roots...)
+	}
+	m.judgeOverride(ctx, p, seen, override)
 	return rendered{configFile: configFile, override: override, trust: seen}, nil
 }
 
@@ -306,6 +319,67 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 		m.composeReads(p, r, t.compose, model)
 	}
 	t.reaches(fmt.Sprintf("configuration %q, as Compose resolves it:", t.compose[0]), r.found)
+}
+
+// overrideLabel is where the findings of the shared override are said to be from.
+const overrideLabel = "the installation's shared Compose override:"
+
+// judgeOverride adds what the shared override gives the container beyond what
+// its configuration was already judged for. It is judged as merged: half of a
+// mount may be in either.
+func (m *Manager) judgeOverride(ctx context.Context, p *Project, t *trust, override Override) {
+	r := m.reach(p, p.Workspace, filepath.Dir(t.file))
+	if override.ComposeFile == "" {
+		if len(override.Image.Mounts) > 0 {
+			mounts := make([]any, len(override.Image.Mounts))
+			for i, v := range override.Image.Mounts {
+				mounts[i] = v
+			}
+			r.devcontainer(map[string]any{"mounts": mounts}, filepath.Dir(t.file))
+		}
+		t.reaches(overrideLabel, r.found)
+		return
+	}
+	project := composeProjectName(m.Owner, p.storageID())
+	environ := os.Environ()
+	model, err := composeModel(ctx, append(slices.Clone(t.compose), override.ComposeFile), project, environ)
+	if err != nil {
+		// The file's own name is of one rendering, and not for an answer.
+		r.unclear("", "Compose files that cxz cannot resolve with the shared override", t.compose)
+		t.reaches(overrideLabel, r.found)
+		return
+	}
+	r.compose(model)
+	had := m.reach(p, r.roots...)
+	before := t.model
+	if before == nil {
+		// It was not judged. One that cannot be resolved had nothing.
+		before, _ = composeModel(ctx, t.compose, project, environ)
+	}
+	had.compose(before)
+	t.reaches(overrideLabel, slices.DeleteFunc(r.found, func(a access) bool {
+		return slices.ContainsFunc(had.found, func(b access) bool { return a.what == b.what && place(a.at) == place(b.at) })
+	}))
+	// The container is made from the image that is left after the merge. The
+	// built-in template's is not looked at, unless this puts another in its place.
+	service, _ := t.config["service"].(string)
+	for _, key := range []string{"image", "build"} {
+		was, _ := dig(before, "services", service, key)
+		is, _ := dig(model, "services", service, key)
+		t.judged = t.judged || !reflect.DeepEqual(was, is)
+	}
+	t.model = model
+}
+
+// place is a pointer without the indices of its lists, which a merge renumbers.
+func place(at string) string {
+	parts := strings.Split(at, "/")
+	for i, v := range parts {
+		if _, err := strconv.Atoi(v); err == nil {
+			parts[i] = "*"
+		}
+	}
+	return strings.Join(parts, "/")
 }
 
 // composeReads adds the files outside the workspace that become part of the

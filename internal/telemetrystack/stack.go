@@ -5,7 +5,6 @@ package telemetrystack
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -302,10 +301,12 @@ func (s Stack) ensureExternal(ctx context.Context, client *telemetrystore.Client
 	}
 }
 
+// schemaStamp is what the tables were last initialized with, in schema.json.
+type schemaStamp struct{ Version, Days int }
+
 func (s Stack) initializeSchema(ctx context.Context, client *telemetrystore.Client) error {
-	type stamp struct{ Version, Days int }
-	expected := stamp{1, s.Config.Days()}
-	var existing stamp
+	expected := schemaStamp{1, s.Config.Days()}
+	var existing schemaStamp
 	file := filepath.Join(s.directory(), "schema.json")
 	if b, err := os.ReadFile(file); err == nil && json.Unmarshal(b, &existing) == nil && existing == expected {
 		b, err := client.Query(ctx, `SELECT count() FROM system.tables WHERE database=currentDatabase() AND name IN ('otel_metrics_sum','otel_metrics_histogram','otel_metrics_gauge','otel_metrics_exp_histogram','otel_metrics_summary','collection','erased_sessions')`, nil)
@@ -322,7 +323,7 @@ func (s Stack) initializeSchema(ctx context.Context, client *telemetrystore.Clie
 // Inspect labels before replacement; fetch the replacement image before removing
 // a healthy service. A configuration/image change affects telemetry only.
 func (s Stack) ensureContainer(ctx context.Context, name, image, config string, args []string) error {
-	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(image+"\n"+config)))
+	hash := configHash(image, config)
 	old, err := dockerx.Inspect(ctx, name)
 	if err == nil {
 		if old.Config.Labels["cxz.owner"] != s.Owner || old.Config.Labels["cxz.project"] != "telemetry" {

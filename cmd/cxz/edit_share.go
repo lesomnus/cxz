@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/xli"
@@ -35,10 +34,10 @@ func editShareCommand() *xli.Command {
 // Shared files are ordinary source files: open the actual path in the editor,
 // without putting temporary drafts or lock files into a mapped directory.
 func editSharedFile(root, name string, open func(string) error) (string, error) {
-	if !filepath.IsLocal(name) || filepath.Clean(name) == "." || strings.ContainsAny(name, "\x00\r\n") {
-		return "", fmt.Errorf("share path must name a relative file inside ${CXZ_SHARE_DIR}")
+	name, err := filemap.SharedName(name)
+	if err != nil {
+		return "", err
 	}
-	name = filepath.Clean(name)
 	share, err := filepath.Abs(filemap.ShareDir(root))
 	if err != nil {
 		return "", err
@@ -53,17 +52,8 @@ func editSharedFile(root, name string, open func(string) error) (string, error) 
 	defer dir.Close()
 	// File mappings only accept regular sources. Reject symlink parents too so
 	// editing and later copying refer to the same file within the share tree.
-	for part := name; part != "."; part = filepath.Dir(part) {
-		info, err := dir.Lstat(part)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return "", err
-		}
-		if info.Mode()&os.ModeSymlink != 0 || (part == name && !info.Mode().IsRegular()) || (part != name && !info.IsDir()) {
-			return "", fmt.Errorf("share path requires regular files and directories: %s", part)
-		}
+	if err := filemap.CheckShared(dir, name); err != nil {
+		return "", err
 	}
 	if err := dir.MkdirAll(filepath.Dir(name), 0700); err != nil {
 		return "", err
@@ -80,16 +70,10 @@ func editSharedFile(root, name string, open func(string) error) (string, error) 
 }
 
 func sharedEditMappings(root, path string, mappings []filemap.Mapping) (*filemap.Bundle, error) {
-	for _, mapping := range mappings {
-		src, err := filemap.SourcePath(root, mapping.Src)
-		if err != nil {
-			return nil, err
-		}
-		rel, err := filepath.Rel(src, path)
-		if err == nil && filepath.IsLocal(rel) {
-			bundle, err := filemap.Snapshot(root, mappings)
-			return &bundle, err
-		}
+	covers, err := filemap.Covers(root, path, mappings)
+	if err != nil || !covers {
+		return nil, err
 	}
-	return nil, nil
+	bundle, err := filemap.Snapshot(root, mappings)
+	return &bundle, err
 }

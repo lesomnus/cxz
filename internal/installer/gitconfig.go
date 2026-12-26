@@ -17,44 +17,21 @@ import (
 
 // SyncGitConfig publishes host settings, then applies them without restarting agents.
 func SyncGitConfig(ctx context.Context, root string, out io.Writer, projects ...*api.Project) error {
-	v, err := transport.Load(root)
-	if os.IsNotExist(err) {
+	if _, err := transport.Load(root); os.IsNotExist(err) {
 		return nil
-	}
-	if err != nil {
-		return err
 	}
 	b, err := hostgit.Snapshot(ctx)
 	if err != nil {
 		return err
 	}
-	c, err := dockerx.Inspect(ctx, v.Container)
+	results, err := PublishGitConfig(ctx, root, b, projects)
 	if err != nil {
 		return err
-	}
-	if c.Config.Labels["cxz.owner"] != v.Owner || c.Config.Labels["cxz.role"] != "daemon" {
-		return fmt.Errorf("refusing Git config sync to unowned manager")
-	}
-	data, err := json.Marshal(b)
-	if err != nil {
-		return err
-	}
-	script := `set -eu
-umask 077
-tmp=$(mktemp /var/lib/cxz/.host-git.XXXXXX)
-trap 'rm -f "$tmp"' EXIT
-cat > "$tmp"
-mv -f "$tmp" /var/lib/cxz/host-git.json`
-	if err = dockerx.Input(ctx, bytes.NewReader(data), "exec", "-i", v.Container, "sh", "-c", script); err != nil {
-		return fmt.Errorf("could not sync host Git configuration to manager")
 	}
 	var failures []error
-	for _, p := range projects {
-		if _, err = dockerx.Owned(ctx, p.ContainerId, v.Owner, p.Id); err == nil {
-			err = hostgit.Inject(ctx, p.ContainerId, p.RemoteUser, b)
-		}
+	for i, err := range results {
 		if err != nil {
-			failures = append(failures, fmt.Errorf("project %s: %w", p.Id, err))
+			failures = append(failures, fmt.Errorf("project %s: %w", projects[i].Id, err))
 		}
 	}
 	if len(failures) > 0 {
@@ -64,6 +41,44 @@ mv -f "$tmp" /var/lib/cxz/host-git.json`
 		fmt.Fprintln(out, "cxz: host Git configuration synced (project provisioning applies it)")
 	}
 	return nil
+}
+
+// PublishGitConfig keeps a snapshot at the Manager, which projects take when they
+// are provisioned, and applies it to the given ones. What came of each is at its
+// index.
+func PublishGitConfig(ctx context.Context, root string, b hostgit.Bundle, projects []*api.Project) ([]error, error) {
+	v, err := transport.Load(root)
+	if err != nil {
+		return nil, err
+	}
+	c, err := dockerx.Inspect(ctx, v.Container)
+	if err != nil {
+		return nil, err
+	}
+	if c.Config.Labels["cxz.owner"] != v.Owner || c.Config.Labels["cxz.role"] != "daemon" {
+		return nil, fmt.Errorf("refusing Git config sync to unowned manager")
+	}
+	data, err := json.Marshal(b)
+	if err != nil {
+		return nil, err
+	}
+	script := `set -eu
+umask 077
+tmp=$(mktemp /var/lib/cxz/.host-git.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp"
+mv -f "$tmp" /var/lib/cxz/host-git.json`
+	if err = dockerx.Input(ctx, bytes.NewReader(data), "exec", "-i", v.Container, "sh", "-c", script); err != nil {
+		return nil, fmt.Errorf("could not sync host Git configuration to manager")
+	}
+	results := make([]error, len(projects))
+	for i, p := range projects {
+		if _, err = dockerx.Owned(ctx, p.ContainerId, v.Owner, p.Id); err == nil {
+			err = hostgit.Inject(ctx, p.ContainerId, p.RemoteUser, b)
+		}
+		results[i] = err
+	}
+	return results, nil
 }
 
 func SyncHostConfig(ctx context.Context, root string, out io.Writer, projects ...*api.Project) error {

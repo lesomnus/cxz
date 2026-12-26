@@ -77,12 +77,18 @@ export function useSettingsNavigation(
     let frame = 0;
     // The end as it was when the viewport was last at it, while it stays there.
     let end: number | undefined;
+    // The section somebody is using, and where it was. The browser holds on to
+    // what is at the top of the viewport, which may be an earlier section that
+    // is still filling in: what was just clicked, and a menu it opened, would
+    // go out of view.
+    let held: { section: HTMLElement; top: number } | undefined;
+    const topOf = (section: HTMLElement) => section.getBoundingClientRect().top;
     // The browser follows content that grows by moving the viewport, by part of
     // it when it grows in several places. That would pass for the reader leaving,
     // so it does not while the viewport is kept in place here.
     const anchor = () => {
       root.style.overflowAnchor =
-        target.current || end !== undefined ? "none" : "";
+        target.current || end !== undefined || held ? "none" : "";
     };
     const updateActive = () => {
       frame = 0;
@@ -123,6 +129,9 @@ export function useSettingsNavigation(
         )
       )
         root.scrollTop = end = maximumTop(root);
+      else if (held && !near(topOf(held.section), held.top))
+        root.scrollTop += topOf(held.section) - held.top;
+      if (held) held.top = topOf(held.section);
       updateActive();
     };
     const scroll = () => {
@@ -142,6 +151,12 @@ export function useSettingsNavigation(
           !near(scrollTop, topicTop(root, content, target.current) ?? scrollTop)
         )
           target.current = null;
+        if (held) {
+          const { top, bottom } = held.section.getBoundingClientRect();
+          const view = root.getBoundingClientRect();
+          held.top = top;
+          if (bottom <= view.top || top >= view.bottom) held = undefined;
+        }
         anchor();
       }
       if (!frame) frame = requestAnimationFrame(updateActive);
@@ -155,8 +170,13 @@ export function useSettingsNavigation(
       moving.current = false;
     };
     root.addEventListener("scrollend", arrived);
-    const releaseTarget = () => {
+    const releaseTarget = (event: Event) => {
       target.current = null;
+      const section =
+        event.type !== "wheel" &&
+        event.target instanceof Element &&
+        event.target.closest<HTMLElement>("[data-settings-topic]");
+      held = section ? { section, top: topOf(section) } : undefined;
       anchor();
     };
     const gestures = ["wheel", "touchstart", "pointerdown", "keydown"];

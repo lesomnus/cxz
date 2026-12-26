@@ -1139,6 +1139,298 @@ export const messages = {
   Reclaimable: "Reclaimable",
   "The engine is turned off in the settings of its host.":
     "The engine is turned off in the settings of its host.",
+  "Changes from the web": "Changes from the web",
+  "Web gateway": "Web gateway",
+  "Browser address": "Browser address",
+  "Listens on": "Listens on",
+  Encryption: "Encryption",
+  "By the gateway's certificate": "By the gateway's certificate",
+  "By a proxy in front": "By a proxy in front",
+  "None: this machine only": "None: this machine only",
+  "Certificate for": "Certificate for",
+  "Cannot be read": "Cannot be read",
+  "Certificate expires": "Certificate expires",
+  "Sign-in token": "Sign-in token",
+  Present: "Present",
+  Missing: "Missing",
+  Container: "Container",
+  "The certificate has expired.": "The certificate has expired.",
+  "The gateway is older than the Manager. Run `cxz web up` on the host.":
+    "The gateway is older than the Manager. Run `cxz web up` on the host.",
+  "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.":
+    "Not applied yet: it still serves {origin} on {listen}. Run `cxz web up` on the host, then open the new address and sign in again.",
+  "Change addresses": "Change addresses",
+  "There is no web.json in this installation's state directory, so its addresses are changed on the host.":
+    "There is no web.json in this installation's state directory, so its addresses are changed on the host.",
+  "Applying addresses, and replacing the token or the certificate, is done on the host: it replaces this page's server, and a mistake would lock every browser out.":
+    "Applying addresses, and replacing the token or the certificate, is done on the host: it replaces this page's server, and a mistake would lock every browser out.",
+  "Makes a new sign-in token. It signs everyone out once `cxz web up` applies it; sign in with the token in that file.":
+    "Makes a new sign-in token. It signs everyone out once `cxz web up` applies it; sign in with the token in that file.",
+  "Applies web.json, a renewed certificate and a new token. Everyone signs in again; agents keep running.":
+    "Applies web.json, a renewed certificate and a new token. Everyone signs in again; agents keep running.",
+  "Saved in web.json. Run `cxz web up` on the host to apply it.":
+    "Saved in web.json. Run `cxz web up` on the host to apply it.",
+  "Nothing changes until `cxz web up` runs on the host. After that, this page's address stops working: open the new one and sign in again. Agents keep running.":
+    "Nothing changes until `cxz web up` runs on the host. After that, this page's address stops working: open the new one and sign in again. Agents keep running.",
+  "Listening on 0.0.0.0 or a network address lets other machines reach this gateway, and needs an https address with a certificate.":
+    "Listening on 0.0.0.0 or a network address lets other machines reach this gateway, and needs an https address with a certificate.",
+  "Changing host settings": "Changing host settings",
+  "Engine settings": "Engine settings",
+  "Edits docker.mode, docker.image and docker.compose.":
+    "Edits docker.mode, docker.image and docker.compose.",
+  "Applies them. Other settings than before restart the engine and end what runs in it.":
+    "Applies them. Other settings than before restart the engine and end what runs in it.",
+  "What this installation's host has saved for the Docker engine above. The engine itself keeps what was applied last.":
+    "What this installation's host has saved for the Docker engine above. The engine itself keeps what was applied last.",
+  "{image} (default)": "{image} (default)",
+  Override: "Override",
+  "Edited on the host": "Edited on the host",
+  Set: "Set",
+  "Allow and save": "Allow and save",
+  "Between 1 and 3660 days, and between 1 and 1024 MiB.":
+    "Between 1 and 3660 days, and between 1 and 1024 MiB.",
+  "Built-in": "Built-in",
+  "Check projects": "Check projects",
+  "Days to keep": "Days to keep",
+  "Delete and use the built-in": "Delete and use the built-in",
+  "Devcontainer defaults": "Devcontainer defaults",
+  "Edit Compose override": "Edit Compose override",
+  "Edit template": "Edit template",
+  "Edit usage collection": "Edit usage collection",
+  "Edits telemetry.retention_days and telemetry.queue_mib.":
+    "Edits telemetry.retention_days and telemetry.queue_mib.",
+  "Edits the shared Compose override. The template is the devcontainer directory beside settings.jsonc.":
+    "Edits the shared Compose override. The template is the devcontainer directory beside settings.jsonc.",
+  "Has a devcontainer of its own": "Has a devcontainer of its own",
+  "In the Manager": "In the Manager",
+  "Kept for": "Kept for",
+  "Needs to be recreated": "Needs to be recreated",
+  "No container, or none to compare": "No container, or none to compare",
+  "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
+    "Not applied yet. These settings take effect when the Manager is installed again, on the host:",
+  "Not known: its Manager is older, or its files cannot be read.":
+    "Not known: its Manager is older, or its files cannot be read.",
+  "Once applied, usage older than this is permanently removed.":
+    "Once applied, usage older than this is permanently removed.",
+  "Project containers": "Project containers",
+  "Queue on disk": "Queue on disk",
+  "Queue on disk (MiB)": "Queue on disk (MiB)",
+  "Replaces the Manager with the same image. Run it when no work is in progress.":
+    "Replaces the Manager with the same image. Run it when no work is in progress.",
+  "Running containers stay as they are. A container takes this when it is created or recreated.":
+    "Running containers stay as they are. A container takes this when it is created or recreated.",
+  "Saved on the host, and not applied yet.":
+    "Saved on the host, and not applied yet.",
+  "Saved on the host, but not given to the Manager. {error}":
+    "Saved on the host, but not given to the Manager. {error}",
+  "Saved on the host.": "Saved on the host.",
+  "Saved. Containers take it when they are created or recreated.":
+    "Saved. Containers take it when they are created or recreated.",
+  "The Manager has these settings, and ClickHouse or the Collector does not follow them yet. The Manager keeps trying.":
+    "The Manager has these settings, and ClickHouse or the Collector does not follow them yet. The Manager keeps trying.",
+  "The files of this installation's own template are deleted from the host. Running containers stay as they are.":
+    "The files of this installation's own template are deleted from the host. Running containers stay as they are.",
+  "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.":
+    "The token counts and costs behind the usage pages, kept in this installation. Collection is always on.",
+  "This gives the container of every project that uses it access to the host. Each project is still asked before its container starts with it:":
+    "This gives the container of every project that uses it access to the host. Each project is still asked before its container starts with it:",
+  "This installation's own": "This installation's own",
+  "This is a copy of the built-in template. Saving it makes it this installation's own.":
+    "This is a copy of the built-in template. Saving it makes it this installation's own.",
+  "Up to date": "Up to date",
+  "Usage collection": "Usage collection",
+  "Use the built-in template": "Use the built-in template",
+  "Uses the default template": "Uses the default template",
+  "What every project's container gets: the Compose override is merged into each, and the template makes those of projects without a devcontainer of their own.":
+    "What every project's container gets: the Compose override is merged into each, and the template makes those of projects without a devcontainer of their own.",
+  "Which projects use the default template, and whose container was made with files that have changed since. Recreate those from the project's page: it ends what runs in them.":
+    "Which projects use the default template, and whose container was made with files that have changed since. Recreate those from the project's page: it ends what runs in them.",
+  "settings.jsonc has telemetry.enabled off. It no longer has an effect.":
+    "settings.jsonc has telemetry.enabled off. It no longer has an effect.",
+  "{count} days": "{count} days",
+  "{name} is edited on the host: {reason}":
+    "{name} is edited on the host: {reason}",
+  "Edit engine settings": "Edit engine settings",
+  "Apply to the engine": "Apply to the engine",
+  "Saved on the host. The engine is unchanged yet.":
+    "Saved on the host. The engine is unchanged yet.",
+  "Turn off": "Turn off",
+  "Restart and apply": "Restart and apply",
+  "Engine settings applied.": "Engine settings applied.",
+  "The shared engine is removed. Docker builds and containers of every project running in it end now, and projects have no Docker until it is turned on again.":
+    "The shared engine is removed. Docker builds and containers of every project running in it end now, and projects have no Docker until it is turned on again.",
+  "If the settings differ from the running engine's, it is restarted: Docker builds and containers of every project running in it end now. A new image is pulled first.":
+    "If the settings differ from the running engine's, it is restarted: Docker builds and containers of every project running in it end now. A new image is pulled first.",
+  "Agents keep running. Images, volumes and build cache are kept.":
+    "Agents keep running. Images, volumes and build cache are kept.",
+  "The engine runs privileged on the host. Use only an image you trust with that.":
+    "The engine runs privileged on the host. Use only an image you trust with that.",
+  "Compose override of services.dind": "Compose override of services.dind",
+  "Changed on the host only: {options}.":
+    "Changed on the host only: {options}.",
+  Allowed: "Allowed",
+  "Manager installation": "Manager installation",
+  "Workspace root": "Workspace root",
+  "Manager image": "Manager image",
+  "An installation with root {root} and image {image} was started and is not what runs. Run `cxz install` on the host to see why.":
+    "An installation with root {root} and image {image} was started and is not what runs. Run `cxz install` on the host to see why.",
+  "Projects can only be directories of the host inside the workspace root, and only those are given to the Manager. The Manager image is this installation's version; changing it is a version switch.":
+    "Projects can only be directories of the host inside the workspace root, and only those are given to the Manager. The Manager image is this installation's version; changing it is a version switch.",
+  "Preview another workspace root": "Preview another workspace root",
+  "Enter an absolute path without . and ...":
+    "Enter an absolute path without . and ...",
+  "This is the root it has.": "This is the root it has.",
+  "These projects would be outside. Nothing of them is moved or deleted, but the Manager no longer sees their files: setting up or recreating their containers fails until the root covers them again.":
+    "These projects would be outside. Nothing of them is moved or deleted, but the Manager no longer sees their files: setting up or recreating their containers fails until the root covers them again.",
+  "Projects outside the new root": "Projects outside the new root",
+  "Every project of this installation stays inside it.":
+    "Every project of this installation stays inside it.",
+  "It takes a reinstallation on the host, which checks the path and that the Manager is its own. The Manager is replaced and this page reconnects; data and containers are kept.":
+    "It takes a reinstallation on the host, which checks the path and that the Manager is its own. The Manager is replaced and this page reconnects; data and containers are kept.",
+  "Replaces the Manager with the same image and the new root. Run it when no work is in progress.":
+    "Replaces the Manager with the same image and the new root. Run it when no work is in progress.",
+  "Host helper": "Host helper",
+  "Remote access": "Remote access",
+  "The relay lets cxz on other machines reach this installation with a certificate. This page does not use it.":
+    "The relay lets cxz on other machines reach this installation with a certificate. This page does not use it.",
+  "Not set up": "Not set up",
+  "Root fingerprint": "Root fingerprint",
+  "The relay is older than the Manager. Run `cxz expose up` on the host.":
+    "The relay is older than the Manager. Run `cxz expose up` on the host.",
+  "Relay started.": "Relay started.",
+  "Client certificates": "Client certificates",
+  Revoked: "Revoked",
+  Expired: "Expired",
+  Valid: "Valid",
+  Issued: "Issued",
+  "No client has a certificate.": "No client has a certificate.",
+  "Where the relay listens and who gets in is decided on the host, where the installation's root key stays. Signing needs the client's request file.":
+    "Where the relay listens and who gets in is decided on the host, where the installation's root key stays. Signing needs the client's request file.",
+  "Sets the relay up, or moves it to another address.":
+    "Sets the relay up, or moves it to another address.",
+  "Lets a client in for 30 days.": "Lets a client in for 30 days.",
+  "Refuses a client's certificate from its next connection on.":
+    "Refuses a client's certificate from its next connection on.",
+  "Stop the relay": "Stop the relay",
+  "Relay stopped.": "Relay stopped.",
+  "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
+    "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.",
+  "Older version": "Older version",
+  "Git and GitHub": "Git and GitHub",
+  "Copies the host's Git configuration to every running project.":
+    "Copies the host's Git configuration to every running project.",
+  "Git configuration": "Git configuration",
+  "The host's global configuration, from {count} files with those it includes.":
+    "The host's global configuration, from {count} files with those it includes.",
+  "The host has no global Git configuration.":
+    "The host has no global Git configuration.",
+  "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.":
+    "It holds credentials in {names}, so it is copied from the host only, with `cxz gitconfig sync`.",
+  "Gets it when it starts next": "Gets it when it starts next",
+  "Running: gets it with the next copy": "Running: gets it with the next copy",
+  "No projects.": "No projects.",
+  "Copied to {synced} running projects. {failed} failed, as shown.":
+    "Copied to {synced} running projects. {failed} failed, as shown.",
+  "Copied to {synced} running projects. {later} more get it when they start.":
+    "Copied to {synced} running projects. {later} more get it when they start.",
+  "Copy Git configuration": "Copy Git configuration",
+  "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.":
+    "New Git commands use it at once; agents are not restarted. The settings of a container or repository still win.",
+  "GitHub CLI login": "GitHub CLI login",
+  "Unknown user": "Unknown user",
+  "The host is not logged in with gh.": "The host is not logged in with gh.",
+  "Copying the login hands its token to projects, which is done on the host. The token is never shown here.":
+    "Copying the login hands its token to projects, which is done on the host. The token is never shown here.",
+  "Copies the host's gh logins to every running project; the others get them when they start.":
+    "Copies the host's gh logins to every running project; the others get them when they start.",
+  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
+    "This connection's gateway is older than host settings in the web. Update cxz on its host.",
+  'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
+    'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.',
+  "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
+    "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.",
+  "The helper on the host is older than this page. Update cxz there and start it again.":
+    "The helper on the host is older than this page. Update cxz there and start it again.",
+  "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
+    "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
+  "Serves this host's settings to the gateway.":
+    "Serves this host's settings to the gateway.",
+  "Automatic updates": "Automatic updates",
+  "Pauses automatic updates; enable resumes them.":
+    "Pauses automatic updates; enable resumes them.",
+  "Automatic updates are on.": "Automatic updates are on.",
+  "Automatic updates are paused.": "Automatic updates are paused.",
+  Paused: "Paused",
+  "Last checked": "Last checked",
+  Never: "Never",
+  "Last result": "Last result",
+  "Pinned to {version}, so nothing updates by itself. Unpin it on the host with cxz use --unpin.":
+    "Pinned to {version}, so nothing updates by itself. Unpin it on the host with cxz use --unpin.",
+  "This installation was made with CXZ_AUTO_UPDATE off, which only installing it again on the host changes.":
+    "This installation was made with CXZ_AUTO_UPDATE off, which only installing it again on the host changes.",
+  "The channel, the version and applying an update are chosen on the host.":
+    "The channel, the version and applying an update are chosen on the host.",
+  "Pause automatic updates": "Pause automatic updates",
+  "Resume automatic updates": "Resume automatic updates",
+  "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.":
+    "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.",
+  "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.":
+    "Every change is written to the gateway's log. Switching the version, logins, keys, certificates and uninstalling stay on the host.",
+  "Check again": "Check again",
+  "Files for agents": "Files for agents",
+  "Edits or creates a file in the shared directory.":
+    "Edits or creates a file in the shared directory.",
+  "Copies a file or directory of the host to agents.":
+    "Copies a file or directory of the host to agents.",
+  "Stops copying. Files that agents already have stay.":
+    "Stops copying. Files that agents already have stay.",
+  "Saved on the host, but not given to the Manager. Publish again. {error}":
+    "Saved on the host, but not given to the Manager. Publish again. {error}",
+  "Files in the installation's shared directory are copied to agents by the mappings below. An agent gets them when it starts next; the running ones keep what they have.":
+    "Files in the installation's shared directory are copied to agents by the mappings below. An agent gets them when it starts next; the running ones keep what they have.",
+  "Shared files": "Shared files",
+  "{bytes} bytes": "{bytes} bytes",
+  "Copied to agents": "Copied to agents",
+  "Not copied by any mapping": "Not copied by any mapping",
+  "Edit {name}": "Edit {name}",
+  "Delete {name}": "Delete {name}",
+  "No shared files.": "No shared files.",
+  "There are more files than this list shows.":
+    "There are more files than this list shows.",
+  "Links and special files are not copied: {names}":
+    "Links and special files are not copied: {names}",
+  Mappings: "Mappings",
+  "From {source}": "From {source}",
+  "Every agent": "Every agent",
+  "Outside the shared directory": "Outside the shared directory",
+  "No mappings.": "No mappings.",
+  "New file": "New file",
+  "Add mapping": "Add mapping",
+  "Published the files as they are on the host now.":
+    "Published the files as they are on the host now.",
+  "Publish again": "Publish again",
+  "Mapping a file from elsewhere on the host is done there with `cxz config files add`: from here it would hand any file of the host to an agent.":
+    "Mapping a file from elsewhere on the host is done there with `cxz config files add`: from here it would hand any file of the host to an agent.",
+  "Saved {name}.": "Saved {name}.",
+  "Mapping added.": "Mapping added.",
+  "Deleted {name}.": "Deleted {name}.",
+  "The file is deleted from the host. Copies that agents already have stay.":
+    "The file is deleted from the host. Copies that agents already have stay.",
+  "Remove the mapping": "Remove the mapping",
+  "Mapping removed.": "Mapping removed.",
+  "New shared file": "New shared file",
+  "Path in the shared directory": "Path in the shared directory",
+  "This is not a text file. It is saved as it is.":
+    "This is not a text file. It is saved as it is.",
+  Contents: "Contents",
+  "Files that agents get are read by them and by whoever uses their projects. Keep passwords and keys out.":
+    "Files that agents get are read by them and by whoever uses their projects. Keep passwords and keys out.",
+  "File or directory in the shared directory":
+    "File or directory in the shared directory",
+  "Empty is all of it": "Empty is all of it",
+  "Destination in the container": "Destination in the container",
+  "A destination starts with ${AGENT_CONFIG_DIR}/, ${SESSION_HOME}/ or ${WORKSPACE}/, or is an absolute path in the container. One that is mapped already for the same agent is replaced.":
+    "A destination starts with ${AGENT_CONFIG_DIR}/, ${SESSION_HOME}/ or ${WORKSPACE}/, or is an absolute path in the container. One that is mapped already for the same agent is replaced.",
   "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.":
     "Mode, image and override belong to settings.jsonc on the installation's host, and `cxz docker up` publishes them from there. A change saved here would be overwritten, so edit them with `cxz edit` on that host.",
   "Installation files": "Installation files",

@@ -106,6 +106,18 @@ func TestPlaintextWebPublishesOnlyOnLoopback(t *testing.T) {
 	}
 }
 
+func TestHostChangesReachTheContainerOnlyWhenOn(t *testing.T) {
+	v, c, _ := webFixture(t)
+	for _, on := range []bool{false, true} {
+		c.HostChanges = on
+		args, err := webArgs(v, c, "", "", "")
+		// An image from before the flag still starts while it is off.
+		if err != nil || strings.Contains(strings.Join(args, " "), "--host-changes") != on {
+			t.Fatalf("%v: %v %v", on, args, err)
+		}
+	}
+}
+
 func fakeWebDocker(t *testing.T, root string) string {
 	t.Helper()
 	bin := t.TempDir()
@@ -117,7 +129,7 @@ printf '%s\n' "$*" >> "$WEB_TEST_ROOT/calls"
 case "$1" in
  ps) if [ ! -e "$WEB_TEST_ROOT/renamed" ] && [ "$WEB_TEST_MISSING" != 1 ]; then echo old; fi;;
  inspect) if [ "$2" = manager ]; then printf '[{"Id":"manager","Config":{"Image":"fixture:new","Labels":{"cxz.owner":"fixture","cxz.role":"daemon"}},"State":{"Running":true},"Mounts":[{"Type":"volume","Name":"fixture-state","Destination":"/var/lib/cxz"}]}]'; exit 0; fi
-          printf '[{"Id":"old","Config":{"Image":"fixture:old","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s}}]' "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}";;
+          printf '[{"Id":"old","Config":{"Image":"%s","Labels":{"cxz.owner":"%s","cxz.role":"%s"}},"State":{"Running":%s}}]' "${WEB_TEST_IMAGE:-fixture:old}" "${WEB_TEST_OWNER:-fixture}" "${WEB_TEST_ROLE:-web}" "${WEB_TEST_RUNNING:-true}";;
  exec) if [ "$3" = cat ]; then [ -n "$WEB_TEST_ATTACH" ] || exit 1; printf '%s' "$WEB_TEST_ATTACH"; fi;;
  rename) if [ "$3" = manager-web ]; then rm -f "$WEB_TEST_ROOT/renamed"; else touch "$WEB_TEST_ROOT/renamed"; fi;;
  run) case "$*" in *cxz.role=network-lock*) printf 'locked\n'; cat >/dev/null; exit 0;; esac

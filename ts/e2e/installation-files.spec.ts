@@ -23,6 +23,10 @@ test("installation files are shown for the active host and changed only on it", 
       ]),
     ),
   );
+  // A host that takes changes has another editor: host-devcontainer.spec.ts.
+  await page.route("**/host/", (route) =>
+    route.fulfill({ json: { changes: false, host: "ready", topics: [] } }),
+  );
   await page.goto("/setting/connection");
   const table = page.getByRole("table", { name: "Connections" });
   const row = table.getByRole("row").filter({

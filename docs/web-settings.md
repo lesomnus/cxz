@@ -6,7 +6,9 @@ In **Settings → Connections**, the active connection's row menu shows its shar
 Compose override and default devcontainer template, read-only, with the
 connection's address. These files live on the installation's host.
 
-They are not changed from a browser. They set the mounts and privileges of the
+They are not changed here unless the host allows it as
+[devcontainer defaults](#devcontainer-defaults); the same menu then opens the
+editor. They set the mounts and privileges of the
 projects' containers, so whoever writes them has the host, and a gateway refuses
 to pass such a change on from a session or an access token; see
 [what a browser cannot set](security.md#what-a-browser-or-an-access-token-cannot-set).
@@ -72,6 +74,187 @@ Mode, image and override are not edited here. They belong to the host's
 `settings.jsonc`, from which `cxz docker up` publishes them, and a value saved
 from the web would be overwritten by the next one. Kubernetes installations have
 no shared engine, and the page says so.
+
+### Host settings
+
+**Changes from the web** says whether this page may change the settings of the
+installation's host, and whether the gateway reaches that host. Changing them is
+off by default; [turning it on](web.md#changing-the-host-from-a-browser) is done
+on the host. While it is off, what the page shows of the host is read-only and
+comes with the command to use there. An older host helper, or an older gateway,
+is named as such, with what to run. A containerized gateway reaches the host
+through `cxz web config-editor`, as for the [installation files](#installation-files):
+it has to be running there, and serves both.
+
+#### Files for agents
+
+The files of the installation's shared directory (`${CXZ_SHARE_DIR}`), and the
+[mappings](settings.md) that copy files of the host to agents, each with
+its source, its destination in the container and the agent it is for. The same
+things as `cxz edit share` and `cxz config files` on the host.
+
+- With changes allowed, files are read, edited, added and deleted, and mappings
+  added and removed. Contents are read only then: they need the trust that
+  writing them does.
+- A new mapping copies from the shared directory only. A mapping of another file
+  of the host is shown, and can be removed, but is added on the host.
+- What agents could not be given is not saved: over 512 files or 2 MiB in all,
+  two mappings to one destination, a link or a special file.
+- A change is saved on the host and published to the Manager. If publishing
+  fails, the page says so and **Publish again** retries it. An agent gets the
+  files when it starts next. Files it already has stay, also after a mapping or
+  a file is removed.
+- A file or a list of mappings that changed on the host meanwhile is not
+  overwritten; open it again.
+
+#### Web gateway
+
+The gateway behind this page: its browser address and listen address, how it is
+encrypted, whom the certificate is for and when it expires, whether the sign-in
+token is there, and whether the running container is older than the Manager. The
+token and the private key are never shown.
+
+- With changes allowed, **Change addresses** saves `listen` and `origin` in
+  `STATE/web.json`. What `cxz web up` would refuse is refused here too, and so is
+  an address that the certificate is not for. An installation configured by
+  flags or by another file has nothing to edit here.
+- Saving applies nothing. `cxz web up` on the host does, and the page shows both
+  the saved and the served address until then. Afterwards the old address stops
+  working: open the new one and sign in again. Agents keep running.
+- Replacing the sign-in token, the certificate or its key stays on the host, with
+  the commands shown.
+
+#### Remote access
+
+The [relay](remote.md#on-the-host-run-a-relay) that cxz's own clients come in by:
+whether it runs, where it listens, the installation's root fingerprint, and the
+client certificates that were issued, with their serials, dates and whether they
+are revoked. Looking at it creates neither a relay nor a root.
+
+With changes allowed, **Stop** and **Start** act on the relay that `cxz expose up`
+made. Stopping disconnects every client that came through it; it asks first, and
+agents keep running. A relay older than the Manager is brought up to date on the
+host. Where it listens, and issuing and revoking certificates, stay on the host:
+each writes certificates, and the root key is there.
+
+#### Manager installation
+
+What `cxz install` was given: the [workspace root](installation.md#the-workspace-root)
+that every project has to be inside of, and the Manager's image. It is read from
+the running Manager, and an installation that was started and is not what runs is
+named.
+
+**Preview another workspace root** lists the projects that would be outside and
+shows the command that changes it. It changes nothing itself, whatever
+`host_changes` says: the root decides which directories of the host projects can
+mount, and the image is the version of cxz. `cxz install --recreate` on the host
+checks the path and the Manager's ownership. The command keeps the image, since
+without one `--recreate` builds another.
+
+#### Git and GitHub
+
+Two things that projects take over from the host's user, apart from each other.
+
+- **Git configuration**: how many files it has, and the projects it is for. With
+  changes allowed, **Copy Git configuration** does what
+  [`cxz gitconfig sync`](accounts.md#host-git-configuration) does: running
+  projects get it at once, without restarting an agent, and the others when they
+  start next. Each project says what came of it. A configuration that holds a
+  credential itself -- a header, a token, an address with a password -- is copied
+  on the host only; the page names the settings, not their values.
+- **GitHub CLI login**: the hosts that gh is logged in to, and as whom. Copying the
+  login writes its token into projects, which stays on the host:
+  `cxz github sync`. The token is not read for this page, and is in no answer and
+  no log.
+
+#### Engine settings
+
+What the host has saved for the [shared Docker engine](docker.md#the-shared-docker-engine),
+apart from the state of the engine that runs: `docker.mode`, `docker.image` and the
+`services.dind` override of `docker.compose` in `settings.jsonc`.
+
+- With changes allowed, **Edit engine settings** saves them there, comments
+  included. The engine is unchanged by that, and so is what the Manager has:
+  projects keep starting with what was applied last.
+- **Apply to the engine** does what `cxz docker up` does, or turns the engine off.
+  Other settings than before restart it, which ends every project's Docker builds
+  and containers in it. The page says so first, and the host refuses it for a
+  running engine unless that was agreed to. Agents keep running.
+- Of the override, `volumes`, `devices`, `cap_add`, `security_opt`, `sysctls` and
+  `command` are changed on the host only, since they give the engine more of the
+  host. So is an override that is a file outside the state directory. The engine
+  is privileged, so an image is trusted with the host as well.
+- What the override says is read, like a shared file, only with changes allowed,
+  since its `environment` may hold a credential.
+- Clearing the override stops using its file and does not delete it.
+
+#### Automatic updates
+
+Whether the installation updates itself, its channel, and what came of the last
+look at it: what `cxz self-update status --server` says.
+
+- With changes allowed, automatic updates are paused and resumed there. Resuming
+  is confirmed first, since a new version then restarts the Manager and agents
+  once their sessions are idle. Running work is waited for.
+- A pinned installation, or one made with `CXZ_AUTO_UPDATE` off, says so and has
+  no button.
+- The channel, a pin and applying an update stay with
+  [the host's commands](updates.md).
+
+#### Usage collection
+
+How the [usage analytics](managed-telemetry.md) of this installation are kept:
+for how many days, and how large the queue on disk may get.
+
+Turning collection on or off is not offered, because it is
+[part of every installation](managed-telemetry.md) by design: it is the only source
+of usage statistics, and what it collects stays on this installation. A `telemetry.enabled` in `settings.jsonc` that says
+otherwise is named as having no effect.
+
+- The page tells apart what `settings.jsonc` has, what the Manager was installed
+  with, and what ClickHouse and the Collector run with. The latter two follow the
+  Manager by themselves, and the page says so while they do not yet.
+- With changes allowed, **Edit usage collection** saves both in `settings.jsonc`.
+  That applies nothing: the page shows `cxz install --recreate` with this
+  installation's root and image, to run on the host when no work is in progress.
+- A shorter period permanently removes older usage once it is applied.
+
+#### Devcontainer defaults
+
+The shared Compose override and the default template, which every project's
+container is made from; see [Docker](docker.md). With changes allowed they are
+edited here, or from the active connection's row menu in **Settings →
+Connections**.
+
+- A save checks the files, and that they are still those that were opened, before
+  it replaces them. Compose keeps its comments, and includes are resolved from
+  where the file is on the host. The template is replaced as one directory.
+  Running containers stay as they are.
+- What the files newly give containers of the host, such as a mount or
+  privileges, is listed, and saved only once you agree. It is what
+  [the trust check](security.md#what-the-trust-check-sees) looks for in a
+  project's own files. Agreeing is for the installation: each project is still
+  asked before its container starts with them. What an image adds by its own
+  metadata is not looked at here, since each project's start judges the image of
+  its merged configuration.
+- A Compose file that is behind a symbolic link is edited on the host.
+- What the host itself would read or run is not added here: another file by
+  `include` or `extends`, a variable of the host's environment, a Compose
+  `provider`, and an `initializeCommand`. What is already there stays, but a
+  template that runs a command is edited on the host as a whole.
+- If the Manager could not be given a saved file, the page says so and **Retry**
+  sends it again.
+- **Use the built-in template** deletes the installation's own.
+
+### Project containers
+
+**Check projects** asks for each project whether it uses the default template or a
+devcontainer of its own, and whether its container was made with files that have
+changed since: its own, the Compose override or the template. Such a project keeps
+running with the old ones until its container is
+[recreated](web.md#a-projects-devcontainer-configuration), which ends what runs in
+it. It needs neither `host_changes` nor the host helper. An older Manager reports
+neither, and the page says that it is not known.
 
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.

@@ -304,3 +304,26 @@ func TestRenderedFilesOfAnOrdinaryProject(t *testing.T) {
 		t.Fatal("the merge lost the project's own env_file:", last)
 	}
 }
+
+// A project that was never started has no files to show, and still an answer to
+// where it stands.
+func TestABriefRenderSaysWhereAProjectStands(t *testing.T) {
+	f := newManagerFiles(t)
+	if _, err := f.add(t, ""); err != nil {
+		t.Fatal(err)
+	}
+	brief := func() *resource.RenderDevcontainerReply {
+		reply, err := f.installation.RenderDevcontainer(t.Context(), resource.RenderDevcontainerRequest_builder{Handle: &f.work, Brief: new(true)}.Build())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reply
+	}
+	if v := brief(); !v.GetDefaultTemplate() || v.HasOutdated() || len(v.GetFiles()) != 0 {
+		t.Fatal(v)
+	}
+	f.write(t, "devcontainer.json", `{"image":"alpine"}`)
+	if v := brief(); !v.HasDefaultTemplate() || v.GetDefaultTemplate() || v.HasOutdated() {
+		t.Fatal(v)
+	}
+}

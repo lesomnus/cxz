@@ -22,6 +22,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -351,6 +352,49 @@ func TestASocketCarriesNoHostOnlyCall(t *testing.T) {
 			c.CloseNow()
 		} else if res == nil || res.StatusCode != http.StatusForbidden {
 			t.Errorf("%s: %v %v", path, res, err)
+		}
+	}
+	if got := m.reached(t); got != "" {
+		t.Fatal(got)
+	}
+}
+
+// Where the host allows it, its owner edits the engine through the helper there,
+// and that is all: the Manager's own calls stay refused.
+func TestTheHostHelperIsTheOnlyWayToEngineSettings(t *testing.T) {
+	m, rpc := newHostManager(t)
+	root := t.TempDir()
+	var published []string
+	h, stop, err := Handler(Config{
+		Listen: "127.0.0.1:7350", Origin: identityOrigin, Token: identityToken, HostChanges: true,
+		Host: hostadmin.Topics{"engine": hostadmin.Engine{
+			Root:    root,
+			Publish: func(_ context.Context, op string) error { published = append(published, op); return nil },
+			Running: func(context.Context) (bool, error) { return false, nil },
+		}},
+	}, nil, nil, rpc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	f := &identityFixture{handler: h}
+	session := f.token(t)
+	var have struct{ Revision string }
+	if err := json.Unmarshal(f.get("/host/engine", session).Body.Bytes(), &have); err != nil {
+		t.Fatal(err)
+	}
+	body := fmt.Sprintf(`{"mode":"dind","image":"docker:30-dind","override":"","revision":%q}`, have.Revision)
+	w := f.ask(http.MethodPut, "/host/engine", body, session)
+	if err := json.Unmarshal(w.Body.Bytes(), &have); err != nil || w.Code != http.StatusOK {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := f.ask(http.MethodPost, "/host/engine/apply", fmt.Sprintf(`{"revision":%q}`, have.Revision), session); w.Code != http.StatusOK || len(published) != 1 {
+		t.Fatal(w.Code, w.Body, published)
+	}
+	for path := range hostOnly {
+		w := f.ask(http.MethodPost, path, `{"spec":{"image":"docker:30-dind"}}`, session, "Content-Type", "application/json", "Connect-Protocol-Version", "1")
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
 		}
 	}
 	if got := m.reached(t); got != "" {
