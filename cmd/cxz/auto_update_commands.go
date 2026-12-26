@@ -44,7 +44,7 @@ func automaticUpdateCommands() xli.Commands {
 		server := false
 		force := false
 		project := ""
-		flags := flg.Flags{&flg.Switch{Name: "server", Brief: "Operate on the locally installed manager instead of this frontend", Default: &server}}
+		flags := flg.Flags{&flg.Switch{Name: "server", Brief: "Operate on the locally installed manager instead of this frontend; status also asks the one --endpoint names", Default: &server}}
 		if name == "apply" {
 			// Waiting for the next tick, and then for every session to look
 			// quiet, is what makes testing an update cost twenty minutes.
@@ -53,7 +53,7 @@ func automaticUpdateCommands() xli.Commands {
 		if name == "retry" {
 			flags = append(flags, &flg.String{Name: "project", Brief: "Project ID, name, or workspace path whose runtime recovery should retry", Default: &project})
 		}
-		commands = append(commands, &xli.Command{Name: name, Brief: map[string]string{"status": "Print cxz automatic update state", "check": "Check the selected release channel without restarting", "enable": "Enable cxz automatic updates", "disable": "Pause cxz automatic updates", "apply": "Roll the installed manager out now instead of on the next tick", "retry": "Reset a project's runtime recovery budget; all safety checks remain required"}[name], Flags: flags, Handler: xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
+		commands = append(commands, &xli.Command{Name: name, Brief: map[string]string{"status": "Print cxz automatic update state", "check": "Check the selected release channel without restarting", "enable": "Enable cxz automatic updates", "disable": "Pause cxz automatic updates", "apply": "Roll the installed manager out now instead of on the next tick", "retry": "Reset a project's runtime recovery budget; all safety checks remain required"}[name], Flags: flags, Handler: xli.OnRun(func(ctx context.Context, c *xli.Command, next xli.Next) error {
 			root := c
 			for root.HasParent() {
 				root = root.Parent()
@@ -76,6 +76,9 @@ func automaticUpdateCommands() xli.Commands {
 				}
 				_, err = c.Writer.Write(b)
 				return err
+			}
+			if asksThere(c) {
+				return withRemote(serverVersion).Handle(ctx, c, next)
 			}
 			if flg.MustGet[bool](c, "server") {
 				b, e := serverUpdateCommand(ctx, state, action)
