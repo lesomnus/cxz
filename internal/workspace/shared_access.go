@@ -13,9 +13,9 @@ import (
 )
 
 // SharedAccess is what the devcontainer files of an installation ask of its
-// host, in the words a project's configuration is asked about. No project is
-// asked about these, as whoever set them on the host decided it for all of them;
-// see [Manager.render]. It is for somebody who changes them from elsewhere.
+// host, in the words a project's configuration is asked about. It is for somebody
+// who changes them from elsewhere, who is told before saving. Each project is
+// asked about what of it reaches the project; see [Manager.render].
 //
 // owner and volumes are the installation's. A variable stays unresolved, and so
 // is something that cannot be told: neither its value nor the Manager's

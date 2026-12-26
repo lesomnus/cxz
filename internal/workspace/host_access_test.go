@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -364,19 +365,160 @@ func TestHostAccessCannotWriteTheQuestion(t *testing.T) {
 func TestDefaultDevcontainerAsksNothing(t *testing.T) {
 	f := newAccessProject(t, nil)
 	expectAsked(t, f.asked(t), "")
-	// It is not judged, as it is the installation's. It would pass if it were.
+	// It is not judged, as it is built in. It would pass if it were.
 	r := f.render(t)
 	f.m.judge(context.Background(), f.p, r.trust, f.p.Workspace, filepath.Dir(r.configFile))
 	if len(r.trust.compose) == 0 || len(r.trust.hostFindings) != 0 {
 		t.Fatal(r.trust.compose, r.trust.hostFindings)
 	}
-	// Nor is what cxz adds: it is not in what is judged, and the mounts of the
-	// installation's owner are not each project's to ask about.
-	if err := projectconfig.Save(f.m.Root, projectconfig.Spec{Compose: json.RawMessage(`{"services":{"${DEVCONTAINER_SERVICE}":{"volumes":["/home/me/workspaces:/workspaces"]}}}`)}); err != nil {
-		t.Fatal(err)
-	}
+	// Nor is a shared override or a template that reaches nothing.
+	f.share(t, projectconfig.Spec{Compose: json.RawMessage(`{"services":{"${DEVCONTAINER_SERVICE}":{"environment":{"A":"b"},"volumes":["cache:/cache"]}},"volumes":{"cache":{}}}`)})
 	f.write(t, "devcontainer.json", `{"image":"alpine"}`)
 	expectAsked(t, f.asked(t), "")
+	f = newAccessProject(t, nil)
+	f.share(t, projectconfig.Spec{Template: templateOf(`{"dockerComposeFile":"c.yaml","service":"dev","workspaceFolder":"/w"}`, "services: {dev: {image: alpine, volumes: ['${cxz:workspace}:/w', './data:/d']}}")})
+	expectAsked(t, f.asked(t), "")
+}
+
+func (f accessProject) share(t *testing.T, spec projectconfig.Spec) {
+	t.Helper()
+	if err := os.MkdirAll(f.m.Root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := projectconfig.Save(f.m.Root, spec); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func templateOf(config, compose string) *projectconfig.DefaultTemplate {
+	return &projectconfig.DefaultTemplate{Files: map[string]projectconfig.TemplateFile{"devcontainer.json": {Data: []byte(config)}, "c.yaml": {Data: []byte(compose)}}}
+}
+
+// Whoever sets the installation's files says yes for the installation. What they
+// give a project is asked of the project, whatever it said yes to before.
+func TestSharedFilesThatReachTheHostAreAskedAboutPerProject(t *testing.T) {
+	mount := func(source string) json.RawMessage {
+		return json.RawMessage(`{"services":{"${DEVCONTAINER_SERVICE}":{"volumes":["` + source + `:/x"]}}}`)
+	}
+	const composed = `{"dockerComposeFile":"compose.yaml","service":"dev"}`
+	for _, tc := range []struct {
+		name string
+		// files are the project's own, and agreed what it was asked about them.
+		files  map[string]string
+		agreed string
+		// The shared files begin to reach the host, and then reach more.
+		first, second projectconfig.Spec
+		// merges needs the Compose CLI.
+		merges bool
+	}{
+		{"the override of an image", map[string]string{"devcontainer.json": `{"image":"alpine"}`}, "",
+			projectconfig.Spec{Compose: mount("/srv")}, projectconfig.Spec{Compose: mount("/")}, false},
+		{"the override of a project that was trusted", map[string]string{"devcontainer.json": `{"image":"alpine","mounts":["type=bind,source=/etc,target=/e"]}`}, `"/etc"`,
+			projectconfig.Spec{Compose: mount("/srv")}, projectconfig.Spec{Compose: mount("/")}, false},
+		{"the override of Compose files", map[string]string{"devcontainer.json": composed, "compose.yaml": "services: {dev: {image: alpine, volumes: ['/etc:/e']}}\n"}, `"/etc"`,
+			projectconfig.Spec{Compose: mount("/srv")}, projectconfig.Spec{Compose: mount("/")}, true},
+		{"the override of the built-in template", nil, "",
+			projectconfig.Spec{Compose: mount("/srv")}, projectconfig.Spec{Compose: mount("/")}, true},
+		{"the template", nil, "",
+			projectconfig.Spec{Template: templateOf(`{"image":"alpine","mounts":["type=bind,source=/srv,target=/x"]}`, "")},
+			projectconfig.Spec{Template: templateOf(`{"image":"alpine","mounts":["type=bind,source=/,target=/x"]}`, "")}, false},
+		{"the template's Compose file", nil, "",
+			projectconfig.Spec{Template: templateOf(`{"dockerComposeFile":"c.yaml","service":"dev","workspaceFolder":"/w"}`, "services: {dev: {image: alpine, volumes: ['/srv:/x']}}")},
+			projectconfig.Spec{Template: templateOf(`{"dockerComposeFile":"c.yaml","service":"dev","workspaceFolder":"/w"}`, "services: {dev: {image: alpine, volumes: ['/:/x']}}")}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := exec.LookPath("docker"); tc.merges && err != nil {
+				t.Skip(err)
+			}
+			f := newAccessProject(t, tc.files)
+			expectAsked(t, f.asked(t), tc.agreed)
+			yes := func() {
+				t.Helper()
+				if err := f.render(t).trust.put(f.p, true); err != nil {
+					t.Fatal(err)
+				}
+				expectAsked(t, f.asked(t), "")
+			}
+			yes()
+			f.share(t, tc.first)
+			got := f.asked(t)
+			expectAsked(t, got, outsideMount+`"/srv"`)
+			if strings.Count(got, `"/srv"`) != 1 || strings.Count(got, `"/etc"`) > 1 {
+				t.Fatal("said twice", got)
+			}
+			if tc.first.Compose != nil && !strings.Contains(got, overrideLabel) {
+				t.Fatal("not said whose it is", got)
+			}
+			// Nor does the container it has start without an answer.
+			r := f.render(t)
+			f.p.ConfigDigest = r.trust.Digest()
+			if err := r.startable(f.p, answer{}); !configtrust.IsRequired(err) {
+				t.Fatal(err)
+			}
+			yes()
+			f.share(t, tc.second)
+			expectAsked(t, f.asked(t), outsideMount+`"/"`)
+			f.share(t, projectconfig.Spec{})
+			if got := f.asked(t); strings.Contains(got, `"/"`) || (got == "") != (tc.agreed == "") {
+				t.Fatal("asked about what is gone", got)
+			}
+		})
+	}
+}
+
+// Neither file mounts anything of the host by itself.
+func TestTheSharedOverrideIsJudgedAsMerged(t *testing.T) {
+	if _, err := exec.LookPath("docker"); err != nil {
+		t.Skip(err)
+	}
+	f := newAccessProject(t, map[string]string{"devcontainer.json": `{"dockerComposeFile":"compose.yaml","service":"dev"}`,
+		"compose.yaml": "services: {dev: {image: alpine, volumes: ['v:/x']}}\nvolumes: {v: {driver_opts: {type: none, o: bind}}}\n"})
+	before := f.asked(t)
+	if strings.Contains(before, `"/srv"`) {
+		t.Fatal(before)
+	}
+	f.share(t, projectconfig.Spec{Compose: json.RawMessage(`{"services":{},"volumes":{"v":{"driver_opts":{"device":"/srv"}}}}`)})
+	expectAsked(t, f.asked(t), outsideMount+`"/srv"`)
+}
+
+// What an image adds is asked about for the image that the container gets.
+func TestTheImageOfTheInstallationsFilesIsLookedAt(t *testing.T) {
+	images := func(f accessProject) string {
+		t.Helper()
+		r := f.render(t)
+		if !r.trust.judged {
+			return "none"
+		}
+		b, err := json.Marshal(imageSources(r.trust)[0].config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	f := newAccessProject(t, nil)
+	if got := images(f); got != "none" {
+		t.Fatal(got)
+	}
+	f.share(t, projectconfig.Spec{Template: templateOf(`{"image":"theirs"}`, "")})
+	if got := images(f); got != `{"image":"theirs"}` {
+		t.Fatal(got)
+	}
+	if _, err := exec.LookPath("docker"); err != nil {
+		t.Skip(err)
+	}
+	f.share(t, projectconfig.Spec{Compose: json.RawMessage(`{"services":{"${DEVCONTAINER_SERVICE}":{"environment":{"A":"b"}}}}`)})
+	if got := images(f); got != "none" {
+		t.Fatal(got)
+	}
+	f.share(t, projectconfig.Spec{Compose: json.RawMessage(`{"services":{"${DEVCONTAINER_SERVICE}":{"image":"theirs"}}}`)})
+	if got := images(f); got != `{"image":"theirs"}` {
+		t.Fatal(got)
+	}
+	f.write(t, "devcontainer.json", `{"dockerComposeFile":"compose.yaml","service":"dev"}`)
+	f.write(t, "compose.yaml", "services: {dev: {image: own}}\n")
+	if got := images(f); got != `{"image":"theirs"}` {
+		t.Fatal(got)
+	}
 }
 
 // The template that docs/docker.md shows, as a project's own.
