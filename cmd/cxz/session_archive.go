@@ -302,6 +302,6 @@ func sessionImport(ctx context.Context, c *xli.Command) error {
 	if session.AuthBackend == accounts.ProjectLocalOAuth {
 		login = "cxz account login --session " + handle + " " + session.Account
 	}
-	fmt.Fprintf(c.ErrWriter, "No login came with it. Log in from the TUI or the browser, or on that installation's host with:\n  %s\nthen: cxz session resume %s\n", login, handle)
+	fmt.Fprintf(c.ErrWriter, "No login came with it. Log in from the browser, or on that installation's host with:\n  %s\nthen: cxz session resume %s\n", login, handle)
 	return nil
 }

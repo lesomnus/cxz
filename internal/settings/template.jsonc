@@ -3,7 +3,7 @@
 
   // cxz settings: JSON with // comments, /* block comments */, and trailing commas.
   // Examples below are disabled. Uncomment only the settings you want to use.
-  // Changes to connections take effect the next time you open the TUI.
+  // Changes to connections take effect the next time you run cxz.
 
   // Show every connection's projects together, e.g. "project1 via work".
   // "default" chooses the initial focus; it does not hide other connections.
