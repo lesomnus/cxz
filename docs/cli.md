@@ -398,8 +398,10 @@ piping into `yq` or a diff.
 
 ```sh
 cxz skill list [--project PROJECT | --session SESSION]
-cxz skill add PATH                          # store a local directory with SKILL.md
-cxz skill get [--to DIR] NAME
+cxz skill add DIR                           # store a local directory with SKILL.md
+cxz skill add [--path DIR] FILE             # or what a zip or tar.gz has
+cxz skill add [--path DIR] [--digest DIGEST] URL  # show what a URL has; with its digest, store it
+cxz skill get [--to DIR | --zip FILE] NAME
 cxz skill remove NAME
 cxz skill enable [--project PROJECT | --session SESSION] NAME
 cxz skill disable [--project PROJECT | --session SESSION] NAME
@@ -418,7 +420,8 @@ cxz mcp restart --project PROJECT --session SESSION ID
 
 Both follow the same shape: a global default, with an optional per-project override,
 and `inherit` to drop the override. Skills add a third, narrowest level, a
-session's own decision (`--session`). See [skills](skills.md) and [MCP](mcp.md).
+session's own decision (`--session`). With `--endpoint`, `skill add` sends a
+directory or file of this machine there, and the Manager there fetches a URL. See [skills](skills.md) and [MCP](mcp.md).
 
 ## Auxiliary AI
 

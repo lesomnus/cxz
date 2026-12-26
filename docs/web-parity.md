@@ -84,6 +84,7 @@ authentication store, search index, or memory library.
   only while its view is open and the tab is visible.
 
 - **Skills**: the Manager's skill library in Settings, with adding from a folder,
+  an archive or a URL, download,
   file editing, defaults, per-project activation and removal. A session's own
   decision is made with the CLI. See [managing skills](web.md#managing-skills).
 - **MCP servers**: registration, editing without reading secrets back, defaults,
