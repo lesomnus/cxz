@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { reset, signIn } from "./hub.ts";
+
+test.beforeEach(({ request }) => reset(request));
 
 // A real hub and a real gateway attached to it, in front of a real skill library.
 // Only the Manager around that library is missing.
@@ -14,9 +17,7 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
     mimeType: "text/markdown",
     buffer: Buffer.from(`---\nname: ${name}\ndescription: ${text}\n---\n`),
   });
-  await page.goto("/setting/connection");
-  await page.getByLabel("Web access token").fill("a".repeat(32));
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await signIn(page);
   const section = page.getByRole("region", { name: "Your skills" });
   await expect(section).toContainText("No skills yet.");
 
@@ -114,10 +115,4 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   await expect(
     library.getByRole("row", { name: /own/ }).getByRole("switch"),
   ).toBeEnabled();
-
-  // The other test of this hub starts without nodes.
-  await page.evaluate(
-    (id) => fetch(`/hub/nodes/${id}`, { method: "DELETE" }),
-    node.id,
-  );
 });
