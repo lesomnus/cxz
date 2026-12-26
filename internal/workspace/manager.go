@@ -11,6 +11,7 @@ import (
 	"github.com/lesomnus/cxz/internal/containerterm"
 	"github.com/lesomnus/cxz/internal/convindex"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installationid"
 	"github.com/lesomnus/cxz/internal/kube"
@@ -21,6 +22,7 @@ import (
 	"github.com/lesomnus/cxz/internal/telemetrystore"
 	"github.com/lesomnus/cxz/internal/transport"
 	"google.golang.org/grpc"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -28,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -76,6 +79,11 @@ type Manager struct {
 	runtimeGone map[string]bool
 	// sweepClient replaces client in tests of the sweep.
 	sweepClient func(context.Context, *Project) (*grpc.ClientConn, api.SessionsClient, error)
+	// outdated is the projects whose runtime was another build when they were
+	// last asked, at runtimesAt.
+	runtimesMu sync.Mutex
+	runtimesAt time.Time
+	outdated   []cxzupdate.OutdatedRuntime
 	// kube is set when projects run as pods; nothing then asks Docker for a
 	// project. See kube_backend.go.
 	kube         *kube.Client
@@ -403,7 +411,7 @@ func (m *Manager) Projects(ctx context.Context) (*api.ProjectList, error) {
 			}
 		}
 		seen[p.ContainerID] = true
-		out.Projects = append(out.Projects, &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, ContainerName: containerName(p, inventory, lookErr), State: containerState(p, inventory, lookErr), Error: p.Error, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, ProvisionState: p.Job.State, ProvisionStep: p.Job.Step, ProvisionAttempt: p.Job.Attempt})
+		out.Projects = append(out.Projects, &api.Project{Id: p.ID, Workspace: p.Workspace, Name: p.Name, Config: p.Config, ContainerId: p.ContainerID, ContainerName: containerName(p, inventory, lookErr), State: containerState(p, inventory, lookErr), Error: p.Error, RemoteUser: p.RemoteUser, RemoteWorkspace: p.RemoteWorkspace, ProvisionState: p.Job.State, ProvisionStep: p.Job.Step, ProvisionAttempt: p.Job.Attempt, RuntimeOutdated: m.runtimeOutdated(p.ID)})
 	}
 	if lookErr != nil {
 		return out, nil
@@ -533,6 +541,7 @@ func startKind(r *api.ProjectRequest, answer answer) operationKind {
 
 // start is StartContainer's work, under the project's lock.
 func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, answer answer) (result *api.Receipt, retErr error) {
+	defer m.runtimeReplaced(p.ID)
 	if r.Config != "" {
 		p.Config = r.Config
 	}
@@ -731,14 +740,45 @@ func (m *Manager) stopSession(ctx context.Context, client api.SessionsClient, s 
 	return nil
 }
 
+// Discover is where a workspace has devcontainer configurations. One that
+// cannot be followed is among them: it is there, and taking the default instead
+// would run something other than what the project says.
 func Discover(path string) []string {
 	var out []string
-	for _, p := range []string{filepath.Join(path, ".devcontainer", "devcontainer.json"), filepath.Join(path, ".devcontainer.json")} {
-		if st, e := os.Stat(p); e == nil && !st.IsDir() {
+	dir := filepath.Join(path, ".devcontainer")
+	for _, p := range []string{filepath.Join(dir, "devcontainer.json"), filepath.Join(path, ".devcontainer.json")} {
+		if st, e := os.Stat(p); e == nil && !st.IsDir() || e != nil && (!errors.Is(e, fs.ErrNotExist) && !errors.Is(e, syscall.ENOTDIR) || broken(path, p)) {
 			out = append(out, p)
 		}
 	}
-	extra, _ := filepath.Glob(filepath.Join(path, ".devcontainer", "*", "devcontainer.json"))
+	if broken(path, dir) {
+		return out
+	}
+	extra, _ := filepath.Glob(filepath.Join(dir, "*", "devcontainer.json"))
 	sort.Strings(extra)
-	return append(out, extra...)
+	if out = append(out, extra...); len(out) > 0 {
+		return out
+	}
+	// Such a link need not be to a configuration. With no other one it may be.
+	links, _ := filepath.Glob(filepath.Join(dir, "*"))
+	for _, p := range links {
+		if broken(path, p) {
+			return []string{filepath.Join(p, "devcontainer.json")}
+		}
+	}
+	return nil
+}
+
+// broken reports a path that goes through a symbolic link below root and ends
+// where nothing is, or nothing that the Manager can see.
+func broken(root, name string) bool {
+	if _, err := os.Stat(name); err == nil {
+		return false
+	}
+	for ; within(root, name) && name != root; name = filepath.Dir(name) {
+		if st, err := os.Lstat(name); err == nil {
+			return st.Mode()&fs.ModeSymlink != 0
+		}
+	}
+	return false
 }

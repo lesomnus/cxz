@@ -200,6 +200,10 @@ message Session {
   string permission_mode = 20;
   // The one message waiting for an agent that cannot take it yet.
   string queued = 21;
+  // When something was last said or done here, or when it was created. What cxz
+  // records on its own, such as an account's quota, is neither. Zero from a
+  // runtime that does not say.
+  int64 active_at = 22;
 }
 message SessionList { repeated Session sessions = 1; }
 message Input { string session_id = 1; string run_id = 2; string client_id = 3; string text = 4; bool cancel = 5; }

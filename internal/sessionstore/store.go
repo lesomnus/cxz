@@ -441,6 +441,18 @@ func (s *Store) LatestPerRun(ctx context.Context, kind string) ([]core.Event, er
 		` ORDER BY k.seq`, s.session, s.session, kind)
 }
 
+// LastActive is when something was last said or done, in milliseconds, or zero.
+// The other kinds are what cxz records by itself, and what it asks a provider for
+// every minute.
+func (s *Store) LastActive(ctx context.Context) (int64, error) {
+	found, err := s.records(ctx, `SELECT data FROM events WHERE session_id=? AND seq=(SELECT MAX(seq) FROM transcript_records WHERE session_id=?`+
+		` AND kind IN ('input','assistant','tool_call','tool_result','approval','turn_end'))`, s.session, s.session)
+	if err != nil || len(found) == 0 {
+		return 0, err
+	}
+	return found[0].TimeMS, nil
+}
+
 // EachOfKind answers every record of a kind in order, for a reduction that is a
 // fold rather than a last-one-wins. It is bounded by how many records of that
 // kind a session wrote, not by how long the conversation is.

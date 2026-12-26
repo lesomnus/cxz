@@ -515,7 +515,8 @@ later than the setting says. The time starts over when the manager restarts.
 **What wakes it:** sending a message or a file, resuming or creating
 a session, opening a terminal, `cxz project exec`, `shell` and `start`. Reading
 does not, because an open browser tab reads all the time; so a conversation the
-browser has not loaded can only be read once the project is awake. The sessions
+browser has not loaded can only be read once the project is awake, and the browser
+says so and offers to wake it. The sessions
 that were running are resumed. What wakes the project waits for that, and people
 who arrive at the same time wait for the same start.
 

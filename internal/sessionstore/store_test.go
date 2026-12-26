@@ -370,3 +370,32 @@ func TestUsageCountsTheConversationAndNotTheFile(t *testing.T) {
 		t.Fatal("the file is expected to stay larger than the conversation in it", info.Size(), trimmed)
 	}
 }
+
+// Usage is asked for every minute and state is cxz's own: a session left alone
+// was last active when its last turn ended.
+func TestLastActiveIsTheLastTurn(t *testing.T) {
+	dir := t.TempDir()
+	l, err := journal.Open(filepath.Join(dir, "events.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, kind := range []string{"vendor", "input", "assistant", "turn_end", "state", "usage", "usage", "raw"} {
+		if _, err := l.Append(core.Event{SessionID: "s", RunID: "run", Kind: kind, Text: "idle", TimeMS: int64(i+1) * 1000, Payload: json.RawMessage(`{}`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events := l.All()
+	l.Close()
+	if _, err := Convert(t.Context(), dir, "s"); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(t.Context(), Path(dir), "s", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	at, err := s.LastActive(t.Context())
+	if err != nil || at != events[3].TimeMS {
+		t.Fatal(at, "is not when the turn ended,", events[3].TimeMS, err)
+	}
+}

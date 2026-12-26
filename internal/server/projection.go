@@ -38,6 +38,8 @@ type sessionProjection struct {
 	// derived says the reduced state above was built from this store, so a call
 	// that finds the session unmoved can answer without building it again.
 	derived bool
+	// active is when something was last said or done, or zero.
+	active int64
 }
 
 // projectionMutex is a mutex whose waiter can give up. A page of a long
@@ -190,6 +192,9 @@ func (s *Server) deriveFromStore(ctx context.Context, p *sessionProjection, m co
 		return err
 	}
 	p.background = background
+	if p.active, err = p.store.LastActive(ctx); err != nil {
+		return err
+	}
 	// The trim floor is already durable, in the policy table this server owns.
 	// It is read in a transaction because that is what the policy helper takes,
 	// and it creates its table on the way past.

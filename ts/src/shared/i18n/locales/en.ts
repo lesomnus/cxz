@@ -779,6 +779,11 @@ export const messages = {
   "Loading workspace…": "Loading workspace…",
   "Loading…": "Loading…",
   "Loading session…": "Loading session…",
+  "This session's project is asleep.": "This session's project is asleep.",
+  "It was idle, so it was put to sleep. The conversation is kept and is shown once the project runs again.":
+    "It was idle, so it was put to sleep. The conversation is kept and is shown once the project runs again.",
+  "Waking…": "Waking…",
+  "Wake project": "Wake project",
   "Loading conversation…": "Loading conversation…",
   "Retrying conversation…": "Retrying conversation…",
   "Long history": "Long history",

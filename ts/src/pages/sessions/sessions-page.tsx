@@ -32,6 +32,8 @@ import {
 import { useWorkspaceRoute } from "#src/app/router.tsx";
 import { createFileSizeReader } from "#src/shared/content/file-size.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
+import { startContainer } from "#src/pages/projects/project-container.ts";
+import { asleep } from "#src/pages/projects/project-state.ts";
 import styles from "./sessions-page.module.css";
 export function SessionsPage({
   c,
@@ -151,7 +153,15 @@ function SessionWorkspace({
             { "--session-resized-width": `${pane.value}px` } as CSSProperties
           }
         >
-          <Conversation key={id} c={c} id={id} projects={projects} />
+          <Conversation
+            key={id}
+            c={c}
+            id={id}
+            projects={projects}
+            waker={(project) =>
+              asleep(project) ? () => startContainer(c, project) : undefined
+            }
+          />
           {activated && !!project?.id.length && (
             <>
               <ResizeHandle

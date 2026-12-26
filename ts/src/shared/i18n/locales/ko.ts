@@ -778,6 +778,11 @@ export const messages = {
   "Loading workspace…": "워크스페이스 로딩 중…",
   "Loading…": "로딩 중…",
   "Loading session…": "세션을 불러오는 중…",
+  "This session's project is asleep.": "이 세션의 프로젝트가 잠들어 있습니다.",
+  "It was idle, so it was put to sleep. The conversation is kept and is shown once the project runs again.":
+    "유휴 상태여서 잠들었습니다. 대화는 보존되어 있으며 프로젝트가 다시 실행되면 표시됩니다.",
+  "Waking…": "깨우는 중…",
+  "Wake project": "프로젝트 깨우기",
   "Loading conversation…": "대화를 불러오는 중…",
   "Retrying conversation…": "대화 로딩을 다시 시도하는 중…",
   "Long history": "긴 대화 기록",

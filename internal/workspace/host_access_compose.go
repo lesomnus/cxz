@@ -54,7 +54,7 @@ var composeHarmless = keySet("annotations attach blkio_config cap_drop command c
 	"image init isolation labels links logging mac_address mem_limit mem_reservation mem_swappiness memswap_limit models networks oom_kill_disable oom_score_adj pids_limit platform " +
 	"ports profiles pull_policy pull_refresh_after read_only restart scale secrets shm_size stdin_open stop_grace_period stop_signal storage_opt sysctls tmpfs tty ulimits user working_dir")
 
-var composeBuildHarmless = keySet("args dockerfile_inline extra_hosts isolation labels no_cache no_cache_filter platforms provenance pull sbom secrets shm_size ssh tags target ulimits")
+var composeBuildHarmless = keySet("args dockerfile_inline extra_hosts isolation labels no_cache no_cache_filter platforms provenance pull sbom secrets shm_size tags target ulimits")
 
 func keySet(s string) map[string]bool {
 	out := map[string]bool{}
@@ -223,10 +223,19 @@ func (r *reach) composeVolume(at string, v any) {
 func (r *reach) composeBuild(at string, v any) {
 	b, ok := v.(map[string]any)
 	if !ok {
-		r.buildContext(at, text(v), v)
-		return
+		b = map[string]any{"context": v}
 	}
 	context := text(b["context"])
+	if filepath.IsAbs(context) && b["dockerfile_inline"] == nil {
+		dockerfile := text(b["dockerfile"])
+		if dockerfile == "" {
+			dockerfile = "Dockerfile"
+			if _, out := r.outside(context); !out {
+				r.hostPath(at, doesBuild, context+"/"+dockerfile, context)
+			}
+		}
+		r.ignoreFiles(at, context, r.from(context, dockerfile))
+	}
 	for _, key := range sorted(b) {
 		v, here := b[key], pointer(at, key)
 		switch key {
@@ -249,6 +258,15 @@ func (r *reach) composeBuild(at string, v any) {
 			}
 		case "cache_from":
 			each(here, v, func(at string, v any) { r.buildCache(at, doesRead, text(v)) })
+		case "ssh":
+			switch x := v.(type) {
+			case map[string]any:
+				for _, name := range sorted(x) {
+					r.buildKeys(pointer(here, name), name+"="+text(x[name]))
+				}
+			default:
+				each(here, v, func(at string, v any) { r.buildKeys(at, text(v)) })
+			}
 		case "cache_to":
 			each(here, v, func(at string, v any) { r.buildCache(at, doesWrite, text(v)) })
 		case "network":

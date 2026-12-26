@@ -74,7 +74,7 @@ or the capability, and never a command or an environment value:
 
 | Asked for | Where |
 |---|---|
-| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build`, `include`, `extends`, and a `.env` that leads there |
+| a path outside the workspace, mounted, read or built from | `mounts`, `workspaceMount`, `build`, `runArgs`; Compose `volumes`, `driver_opts`, `env_file`, `secrets`, `configs`, `build` with its Dockerfile, ignore file and SSH keys, `include`, `extends`, and a `.env` or a local feature that leads there |
 | a volume of the cxz installation, or another container's | the same, `--volumes-from`, `volumes_from` |
 | privileges | `privileged`, `capAdd`, `securityOpt`, devices and GPUs, in every spelling, and privileged builds |
 | a namespace of the host or of another container | network, PID, IPC, UTS, user and cgroup |
@@ -114,7 +114,10 @@ What it does **not** see:
 - **What changes in the last moment.** Just before the container is made or
   started, cxz reads everything again and stops if it is not what was decided on.
   The Dev Container CLI and Compose then read the Compose files, Dockerfiles and
-  scripts themselves, by name, and a build takes minutes.
+  scripts themselves, by name, and a build takes minutes. The CLI also writes the
+  configuration's lock file, as the manager and through a link: one that already
+  leads out of the workspace is refused, but a process in the container that puts
+  the link there in that moment is not caught.
 - **Named volumes that are not cxz's**, networks, published ports, and what
   `${localEnv:…}` or a Compose variable puts into the container from the manager's
   environment.
@@ -127,7 +130,10 @@ starts nothing, and does not wait for a start that someone else said yes to.
 The manager reads the files a project names, and it can read more than whoever
 wrote the names. A project's configuration therefore has to be in its workspace,
 wherever its path and symbolic links lead: adding or starting a project with
-another is refused. `cxz devcontainer render` and the web give out only files of
+another is refused, also when the file is at a default path and nobody named it,
+and when the link leads to nothing the manager can see. The same goes for
+`devcontainer-lock.json` beside it, which the Dev Container CLI writes. 
+`cxz devcontainer render` and the web give out only files of
 the workspace and what cxz made itself, and say what they leave out. The merged
 Compose result is left out if any of its `include`, `extends`, `env_file`,
 `label_file` or `.env` leads elsewhere, or is named by a variable or a remote
