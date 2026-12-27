@@ -19,6 +19,10 @@ import {
   SettingsListNote,
   SettingsRowName,
 } from "#src/features/settings/components/settings-table.tsx";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import { SettingsTopicSection } from "#src/features/settings/components/settings-topic-section.tsx";
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { HubSkillStatus } from "#src/shared/api/hub-skills.ts";
@@ -180,9 +184,15 @@ export function SkillsSettings({ c }: { c: Connection }) {
     activations.apply(next.id, next);
   }
   const failure = library.error ?? activations.error;
+  const element = useReservedHeight<HTMLElement>(
+    `skills ${c.baseUrl}`,
+    loadState(library.unsupported || !!skills, failure),
+    470,
+  );
 
   return (
     <SettingsTopicSection
+      ref={element}
       topic="skills"
       title={t("Skills")}
       summary={t(

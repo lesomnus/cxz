@@ -10,6 +10,7 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { ask, engineControls, pruneSummary } from "../installation";
+import { loadState, useReservedHeight } from "../use-reserved-height";
 import { HostAccessSection } from "./host-access";
 import { HostCommands } from "./host-commands";
 import { HostDevcontainer } from "./host-devcontainer";
@@ -65,9 +66,20 @@ export function InstallationSettings({ c }: { c: Connection }) {
     enabled:
       seen && !!version.data && !forbidden && !kubernetes && !c.inProcess,
   });
+  // Until it is known what there is; from then on each part has its own room.
+  const element = useReservedHeight<HTMLElement>(
+    `installation ${c.baseUrl}`,
+    loadState(
+      seen && !!version.data && !(host.loading && !host.data),
+      version.error,
+    ),
+    2400,
+  );
   return (
     <section
-      ref={section}
+      ref={(node) => {
+        section.current = element.current = node;
+      }}
       id="settings-installation"
       className="settings-editor-body"
       data-settings-topic="installation"
@@ -277,8 +289,14 @@ function Engine({
       return pruneSummary(status) || t("Build cache cleaned.");
     });
 
+  const element = useReservedHeight<HTMLElement>(
+    `engine ${c.baseUrl}`,
+    loadState(!!kind, engine.error),
+    220,
+  );
   return (
     <Section
+      ref={element}
       className={styles.section}
       aria-label={t("Docker engine")}
       aria-busy={busy || engine.loading}

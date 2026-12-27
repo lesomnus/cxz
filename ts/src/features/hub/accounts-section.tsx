@@ -17,6 +17,10 @@ import { AccountEditDialog } from "./account-edit-dialog";
 import { AccountNodeDialog } from "./account-node-dialog";
 import { HubItemName, HubTable, nodeStatusText } from "./hub-table";
 import { errorText, useHubList } from "./use-hub-list";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import styles from "./hub.module.css";
 
 const moving = (list: HubAccountList | null) =>
@@ -81,9 +85,17 @@ export function AccountsSection() {
         },
   ];
 
+  const element = useReservedHeight<HTMLElement>(
+    "hub-accounts",
+    loadState(!!list, error),
+  );
   if (list === null) return null;
   return (
-    <section className={styles.section} aria-labelledby="hub-accounts-title">
+    <section
+      ref={element}
+      className={styles.section}
+      aria-labelledby="hub-accounts-title"
+    >
       <header className={styles.heading}>
         <div>
           <h2 id="hub-accounts-title">{t("Your accounts")}</h2>

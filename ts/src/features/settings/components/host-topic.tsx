@@ -5,6 +5,7 @@ import { type HostAccess, readHost } from "#src/shared/api/host.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
+import { loadState, useReservedHeight } from "../use-reserved-height";
 import { HostCommands } from "./host-commands";
 import styles from "./installation-settings.module.css";
 
@@ -80,9 +81,16 @@ export function HostTopic<T>({
       void data.reload();
     }
   }
+  const element = useReservedHeight<HTMLElement>(
+    `host-${topic} ${c.baseUrl}`,
+    ready ? loadState(!known || shown !== undefined, data.error) : "failed",
+    // About what the shortest topic takes.
+    150,
+  );
   if (!ready) return null;
   return (
     <Section
+      ref={element}
       className={styles.section}
       aria-label={title}
       aria-busy={busy || data.loading}
@@ -106,7 +114,7 @@ export function HostTopic<T>({
           )}
           {shown !== undefined
             ? children(shown, { changes: access.changes, busy, error, act })
-            : !data.error && <p className={styles.loading}>{t("Loading…")}</p>}
+            : !data.error && <p>{t("Loading…")}</p>}
         </>
       )}
       {error && <ErrorNotice error={error} local />}

@@ -17,6 +17,10 @@ import {
   SettingsRowName,
 } from "#src/features/settings/components/settings-table.tsx";
 import tableStyles from "#src/features/settings/components/settings-table.module.css";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import { SettingsTopicSection } from "#src/features/settings/components/settings-topic-section.tsx";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
@@ -84,8 +88,15 @@ export function RecordsSettings({ c }: { c: Connection }) {
     }
   }
 
+  const element = useReservedHeight<HTMLElement>(
+    `records ${c.baseUrl}`,
+    loadState(unsupported || !!policy, error),
+    510,
+  );
+
   return (
     <SettingsTopicSection
+      ref={element}
       topic="records"
       title={t("Session records")}
       summary={t(
