@@ -61,7 +61,11 @@ func accountLoginMissing(ctx context.Context, c *xli.Command, account, agent str
 	if goesRemote(ctx, c) {
 		name, endpoint, err := remoteTarget(c)
 		if err == nil && endpoint.Scheme == "hub" {
-			return fmt.Errorf("account %s is not logged in there, and a hub does not carry logins for an access token; log in on the account's page in the hub's web page, or over a direct connection to the machine, then run this again", account)
+			token := ""
+			if accounts.AgentKind(agent) == accounts.Claude {
+				token = "make a token with claude setup-token on a computer with a browser, and "
+			}
+			return fmt.Errorf("account %s is not logged in there, and a hub does not carry logins for an access token; %slog in on the account's page in the hub's web page, or over a direct connection to the machine, then run this again", account, token)
 		}
 		command = fmt.Sprintf("cxz --endpoint %s ai login %s", cmp.Or(name, inheritedFlag(c, "endpoint")), account)
 	}
