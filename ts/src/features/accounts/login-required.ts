@@ -34,7 +34,7 @@ export function requiredCentralLogin(error: unknown) {
 
 export function centralLoginMessage(account: string) {
   return t(
-    "Account {account} is not logged in. Log in on its account page, then start the session again.",
+    "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.",
     { account },
   );
 }

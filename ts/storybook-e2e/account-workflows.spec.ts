@@ -840,3 +840,68 @@ test("the expired-session notice is laid out against the conversation", async ({
   expect(rows.centers).toBeLessThan(2);
   expect(rows.order).toBeGreaterThan(0);
 });
+
+test("a Claude account's token is replaced, and given up for a login for each session", async ({
+  page,
+}) => {
+  await open(page, "claude-account-token");
+  const authentication = page.getByRole("region", {
+    name: "Authentication",
+    exact: true,
+  });
+  await expect(authentication).toContainText("Token set, added on");
+  await authentication
+    .getByRole("button", { name: "Replace token", exact: true })
+    .click();
+  const panel = loginPanel(page);
+  const token = panel.getByLabel("Token", { exact: true });
+  await expect(token).toHaveAttribute("type", "password");
+  await token.fill("demo-code");
+  await panel.getByRole("button", { name: "Save token", exact: true }).click();
+  await expect(panel).toHaveCount(0);
+
+  await page
+    .getByRole("button", { name: "Log in for each session", exact: true })
+    .click();
+  const confirm = page.getByRole("dialog", { name: "Log in for each session" });
+  await expect(confirm).toContainText(
+    "The token kept for this account is removed",
+  );
+  await confirm
+    .getByRole("button", { name: "Change login", exact: true })
+    .click();
+  await expect(confirm).toHaveCount(0);
+  await expect(authentication).toContainText("Login belongs to each session.");
+  await expect(
+    page.getByRole("button", { name: "Log in once for the account" }),
+  ).toBeVisible();
+});
+
+test("a new Claude account logs in once unless it is set to each session", async ({
+  page,
+}) => {
+  for (const [choice, backend] of [
+    [undefined, "brokered-access-token"],
+    ["For each session", "project-local-oauth"],
+  ] as const) {
+    await open(page, "add-account");
+    await page
+      .getByRole("button", { name: "Add account", exact: true })
+      .click();
+    const form = page.getByRole("dialog", { name: "Add account", exact: true });
+    await form.getByRole("combobox", { name: "Agent", exact: true }).click();
+    await page.getByRole("option", { name: "Claude", exact: true }).click();
+    const login = form.getByRole("combobox", { name: "Login", exact: true });
+    await expect(login).toContainText("Once for the account");
+    if (choice) {
+      await login.click();
+      await page.getByRole("option", { name: choice, exact: true }).click();
+    }
+    await form
+      .getByRole("textbox", { name: "Alias", exact: true })
+      .fill("claude-work");
+    await form.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByText(backend, { exact: true })).toBeVisible();
+  }
+});

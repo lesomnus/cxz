@@ -2,15 +2,14 @@ package skillconfig
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/claudematter"
@@ -22,14 +21,6 @@ import (
 // the manager's host; that only ever worked where the editor and the manager
 // shared a filesystem, which a Docker installation's volume and a Kubernetes
 // manager's volume do not.
-
-// MaxFiles and MaxBytes bound one skill by what one delivery may carry, so a
-// skill that is accepted can always be delivered on its own.
-const (
-	MaxFiles = 512
-	MaxBytes = filemap.Limit
-	maxPath  = 256
-)
 
 // File is one file of a skill, its path relative to the skill's directory.
 type File struct {
@@ -46,8 +37,17 @@ func Library(root string) string { return filepath.Join(root, "skills") }
 func LegacyLibrary(root string) string { return filepath.Join(filemap.ShareDir(root), "skills") }
 
 func validatePath(p string) error {
+	if len(p) > maxPath {
+		return fmt.Errorf("skill file path must be 1-%d characters", maxPath)
+	}
+	return validateEntry(p)
+}
+
+// validateEntry is validatePath for a name in an archive, where a skill's own
+// may be below others.
+func validateEntry(p string) error {
 	switch {
-	case p == "" || len(p) > maxPath:
+	case p == "" || len(p) > 4*maxPath:
 		return fmt.Errorf("skill file path must be 1-%d characters", maxPath)
 	case strings.ContainsAny(p, "\\\x00"):
 		return fmt.Errorf("skill file path %q must use / and no NUL", p)
@@ -65,19 +65,18 @@ func validatePath(p string) error {
 // Digest is the identity of a skill's contents: paths, executability and bytes,
 // independent of order. Equal digests are equal skills.
 func Digest(files []File) string {
-	sorted := append([]File(nil), files...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
-	h := sha256.New()
-	for _, f := range sorted {
-		h.Write([]byte(f.Path))
-		h.Write([]byte{0})
-		h.Write([]byte(strconv.FormatBool(f.Executable)))
-		h.Write([]byte{0})
-		h.Write([]byte(strconv.Itoa(len(f.Data))))
-		h.Write([]byte{0})
+	h := newDigester()
+	for _, f := range inOrder(files) {
+		h.file(f.Path, f.Executable, int64(len(f.Data)))
 		h.Write(f.Data)
 	}
-	return "sha256:" + hex.EncodeToString(h.Sum(nil))
+	return h.digest()
+}
+
+func inOrder(files []File) []File {
+	sorted := append([]File(nil), files...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
+	return sorted
 }
 
 // Check refuses what cannot be stored or delivered, and reads what the skill
@@ -89,10 +88,13 @@ func Check(name string, files []File) (Skill, error) {
 	if len(files) == 0 {
 		return Skill{}, fmt.Errorf("%s has no files", name)
 	}
-	if len(files) > MaxFiles {
-		return Skill{}, fmt.Errorf("%s has more than %d files", name, MaxFiles)
+	total := int64(0)
+	for _, f := range files {
+		total += int64(len(f.Data))
 	}
-	total := 0
+	if err := withinSkill(name, len(files), total); err != nil {
+		return Skill{}, err
+	}
 	seen := map[string]bool{}
 	var skill []byte
 	for _, f := range files {
@@ -103,7 +105,6 @@ func Check(name string, files []File) (Skill, error) {
 			return Skill{}, fmt.Errorf("%s lists %s twice", name, f.Path)
 		}
 		seen[f.Path] = true
-		total += len(f.Data)
 		if f.Path == "SKILL.md" {
 			skill = f.Data
 		}
@@ -116,13 +117,12 @@ func Check(name string, files []File) (Skill, error) {
 			}
 		}
 	}
-	if total > MaxBytes {
-		return Skill{}, fmt.Errorf("%s exceeds %d MiB", name, MaxBytes>>20)
-	}
 	if skill == nil {
 		return Skill{}, fmt.Errorf("%s has no SKILL.md", name)
 	}
-	return parse(name, skill)
+	s, err := parse(name, skill)
+	s.Files, s.Size = len(files), total
+	return s, err
 }
 
 // writeSkill replaces a skill's directory with files, all or nothing: the new
@@ -181,7 +181,7 @@ func readDir(dir string) ([]File, error) {
 			return fmt.Errorf("skill must contain regular files only: %s", p)
 		}
 		if len(out) >= MaxFiles {
-			return fmt.Errorf("skill has more than %d files", MaxFiles)
+			return over("%s has more than %d files, the most that a skill holds", filepath.Base(dir), MaxFiles)
 		}
 		info, err := d.Info()
 		if err != nil {
@@ -210,6 +210,28 @@ func readDir(dir string) ([]File, error) {
 // skill's record and whether it was new. The contents are the installation's own
 // until [SetHub] says otherwise.
 func Put(root, name string, files []File) (Skill, bool, error) {
+	return PutFrom(root, name, files, Source{}, Expect{})
+}
+
+var (
+	// ErrExists is a new skill whose name is taken.
+	ErrExists = errors.New("already in the library")
+	// ErrChanged is a skill that is not as it was when it was read.
+	ErrChanged = errors.New("changed since it was read")
+)
+
+// Expect is what has to be so for a skill to be stored. It is looked at when it
+// is, since reading an archive takes a while.
+type Expect struct {
+	// New is that there is none of that name, or [ErrExists].
+	New bool
+	// Updated is when the one there was changed last, or [ErrChanged]. Zero is
+	// any time.
+	Updated int64
+}
+
+// PutFrom is [Put] for a skill out of an archive.
+func PutFrom(root, name string, files []File, source Source, expect Expect) (Skill, bool, error) {
 	s, err := Check(name, files)
 	if err != nil {
 		return Skill{}, false, err
@@ -218,11 +240,14 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 	created := false
 	err = edit(root, func(c *Config) error {
 		prev, existed := c.Skills[name]
-		if !existed && len(c.Skills) >= MaxSkills {
-			return fmt.Errorf("installation already holds %d skills", MaxSkills)
+		if existed && expect.New {
+			return fmt.Errorf("%s is %w", name, ErrExists)
 		}
-		if err := writeSkill(root, name, files); err != nil {
-			return err
+		if expect.Updated != 0 && prev.Updated != expect.Updated {
+			return fmt.Errorf("%s was %w", name, ErrChanged)
+		}
+		if !existed && len(c.Skills) >= MaxSkills {
+			return over("the library has %d skills, the most that it holds; remove one first", len(c.Skills))
 		}
 		t := now()
 		out = prev
@@ -230,9 +255,17 @@ func Put(root, name string, files []File) (Skill, bool, error) {
 			out = Skill{ID: newID(skillDomain), Created: t}
 			created = true
 		}
-		out.Description, out.Digest, out.Updated, out.Hub = s.Description, Digest(files), t, false
+		out.Description, out.Digest, out.Source, out.Updated, out.Hub = s.Description, Digest(files), source, t, false
+		out.Files, out.Size = s.Files, s.Size
+		before := Config{Skills: map[string]Skill{}, Activations: c.Activations}
+		for k, v := range c.Skills {
+			before.Skills[k] = v
+		}
 		c.Skills[name] = out
-		return nil
+		if err := c.room(before); err != nil {
+			return err
+		}
+		return writeSkill(root, name, files)
 	})
 	return out, created, err
 }
@@ -281,9 +314,10 @@ func MigrateLegacy(root string) ([]string, error) {
 	changed := false
 	for name, s := range c.Skills {
 		if _, err := os.Stat(filepath.Join(Library(root), name)); err == nil {
-			if s.Digest == "" {
+			// One from before sizes were kept is measured here, once.
+			if s.Digest == "" || s.Files == 0 {
 				if files, err := readDir(filepath.Join(Library(root), name)); err == nil {
-					s.Digest = Digest(files)
+					s.contain(files)
 					c.Skills[name] = s
 					changed = true
 				}
@@ -300,7 +334,7 @@ func MigrateLegacy(root string) ([]string, error) {
 			failed = append(failed, name)
 			continue
 		}
-		s.Digest = Digest(files)
+		s.contain(files)
 		c.Skills[name] = s
 		changed = true
 	}
@@ -311,4 +345,12 @@ func MigrateLegacy(root string) ([]string, error) {
 	}
 	sort.Strings(failed)
 	return failed, nil
+}
+
+// contain records what the contents are.
+func (s *Skill) contain(files []File) {
+	s.Digest, s.Files, s.Size = Digest(files), len(files), 0
+	for _, f := range files {
+		s.Size += int64(len(f.Data))
+	}
 }

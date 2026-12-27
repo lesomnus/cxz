@@ -64,7 +64,7 @@ func TestAccountStatusAndLogoutResolveRegisteredAccount(t *testing.T) {
 	if err != nil || got.GetState() != resource.AccountAuthStatus_STATE_LOGIN_REQUIRED || !got.GetCanLogin() || got.GetCredentialPresent() {
 		t.Fatal(got, err)
 	}
-	_, err = stack.Account().Add(ctx, resource.AccountAddRequest_builder{Alias: "personal", Agent: "claude"}.Build())
+	_, err = stack.Account().Add(ctx, resource.AccountAddRequest_builder{Alias: "personal", Agent: "claude", AuthBackend: accounts.ProjectLocalOAuth}.Build())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,6 +14,8 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/memoryview"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type memoryMount struct {
@@ -22,6 +24,9 @@ type memoryMount struct {
 }
 
 func (m *Manager) memoryHelper(ctx context.Context, project, entry string, input any, mounts []memoryMount) ([]byte, error) {
+	if m.kube != nil {
+		return nil, status.Error(codes.Unimplemented, "the storage of a project on Kubernetes cannot be read from outside its pod")
+	}
 	mounts = append(mounts, memoryMount{volume: m.ToolsVolume, target: "/cxz/tools"})
 	name := "cxz-memory-" + core.ID()
 	args := []string{"run", "--rm", "-i", "--name", name, "--network", "none", "--read-only", "--cap-drop", "ALL", "--cap-add", "DAC_OVERRIDE", "--cap-add", "CHOWN", "--security-opt", "no-new-privileges", "--label", "cxz.owner=" + m.Owner, "--label", "cxz.project=" + project}
@@ -63,7 +68,7 @@ func (m *Manager) memoryHelper(ctx context.Context, project, entry string, input
 			defer cancel()
 			_, _ = dockerx.Run(cleanup, "rm", "-f", name)
 		}
-		return nil, fmt.Errorf("retained agent data unavailable: %w: %s", err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("retained agent data unavailable: %w", &dockerx.Error{Command: "run", Output: stderr.String(), Err: err})
 	}
 	return out, nil
 }
@@ -89,7 +94,7 @@ func (m *Manager) Memory(ctx context.Context, r *api.MemoryRequest) (*api.Memory
 	if err != nil {
 		return nil, err
 	}
-	out, err := m.memoryHelper(ctx, p.ID, "_memory-read", memoryview.Query{Session: memorySession(s), Path: r.Path}, []memoryMount{{volume: p.Volume, project: p.storageID(), target: "/cxz/state"}})
+	out, err := m.memoryHelper(ctx, p.ID, "_memory-read", memoryview.Query{Session: memorySession(s), Path: r.Path}, []memoryMount{m.stateMount(p, "/cxz/state", false)})
 	if err != nil {
 		return nil, err
 	}

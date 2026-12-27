@@ -160,6 +160,18 @@ func Resolve(ctx context.Context, channel string) (Release, error) {
 	} else if channel != "edge" {
 		return Release{}, fmt.Errorf("unknown channel %q", channel)
 	}
+	return published(ctx, tag)
+}
+
+// Published is the release of a stable tag.
+func Published(ctx context.Context, tag string) (Release, error) {
+	if !StableTag(tag) {
+		return Release{}, fmt.Errorf("invalid release tag")
+	}
+	return published(ctx, tag)
+}
+
+func published(ctx context.Context, tag string) (Release, error) {
 	b, e := Fetch(ctx, DownloadBase+tag+"/cxz-update.json", 1<<20)
 	if e != nil {
 		return Release{}, fmt.Errorf("%s has no complete channel publication: %w", tag, e)

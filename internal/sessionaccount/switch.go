@@ -51,8 +51,8 @@ func Switch(root string, session core.Session, target Target) (core.Session, err
 	if err := accounts.Validate(target.Account, kind); err != nil {
 		return session, err
 	}
-	if target.Account == session.Account {
-		if target.AuthBackend != session.AuthBackend || target.AuthBinding != session.AuthBinding {
+	if target.Account == session.Account && target.AuthBackend == session.AuthBackend {
+		if target.AuthBinding != session.AuthBinding {
 			return session, fmt.Errorf("session already uses this account with a different binding")
 		}
 		return session, nil
@@ -61,6 +61,12 @@ func Switch(root string, session core.Session, target Target) (core.Session, err
 	// made before project UUIDs existed used the legacy handle.
 	if _, err := accounts.ResolveBinding(kind, target.AuthBackend, session.ProjectID, target.Account, target.AuthBinding); err != nil {
 		return session, err
+	}
+	if target.Account == session.Account {
+		// The account logs in another way now. Its configuration directory is the
+		// same one, so the history stays, and so does a login made there.
+		session.AuthBackend, session.AuthBinding, session.LegacyProjectID = target.AuthBackend, target.AuthBinding, ""
+		return session, nil
 	}
 	profile := accounts.SessionRoot(root, session.CreateID)
 	if err := accounts.Prepare(profile, target.Account, kind); err != nil {

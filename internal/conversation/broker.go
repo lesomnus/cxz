@@ -13,7 +13,8 @@ import (
 	"time"
 )
 
-const Socket = "/cxz/tools/conversation-registry.sock"
+// Socket is a variable for the same reason as accounts.BrokerSocket.
+var Socket = "/cxz/tools/conversation-registry.sock"
 
 type RegistryRequest struct {
 	Project string `json:"project"`

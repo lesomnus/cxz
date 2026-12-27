@@ -26,6 +26,7 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 
 	"github.com/lesomnus/cxz/internal/attach"
+	"github.com/lesomnus/cxz/internal/hubupdate"
 )
 
 // maxAnswer is the largest message read, as on every other transport.
@@ -91,35 +92,100 @@ type Node struct {
 	Name         string     `json:"name"`
 	State        string     `json:"state"`
 	LastAttached *time.Time `json:"date_last_attached,omitempty"`
+	// KeptAccounts are the profile keys of the accounts there that the hub keeps.
+	// Nil is a hub that does not say, being from before this.
+	KeptAccounts []string `json:"kept_accounts,omitempty"`
 }
 
 // Nodes asks the hub for the nodes of whoever the token is.
 func (l Login) Nodes(ctx context.Context) ([]Node, error) {
+	var v struct {
+		Nodes []Node `json:"nodes"`
+	}
+	if err := l.get(ctx, "/hub/nodes", &v); err != nil {
+		return nil, plain(err)
+	}
+	if v.Nodes == nil {
+		return nil, l.noHub()
+	}
+	return v.Nodes, nil
+}
+
+func (l Login) noHub() error { return fmt.Errorf("%s is not a hub that people sign in to", l.Origin) }
+
+// Owner is whose node one is, which only a hub's administrator is told.
+type Owner struct {
+	Email string `json:"email"`
+	Name  string `json:"name,omitempty"`
+}
+
+// NodeUpdate is how one of the nodes is updated, as the hub knows it.
+type NodeUpdate struct {
+	ID     string            `json:"id"`
+	Name   string            `json:"name"`
+	State  string            `json:"state"`
+	Owner  *Owner            `json:"owner,omitempty"`
+	Status *hubupdate.Status `json:"status,omitempty"`
+	Seen   *time.Time        `json:"date_seen,omitempty"`
+	Update *Update           `json:"update,omitempty"`
+}
+
+// Update is the last request to update a node.
+type Update struct {
+	ID       string     `json:"id"`
+	Batch    string     `json:"batch,omitempty"`
+	State    string     `json:"state"`
+	Target   string     `json:"target"`
+	From     string     `json:"from,omitempty"`
+	To       string     `json:"to,omitempty"`
+	Turns    int        `json:"turns,omitempty"`
+	Code     string     `json:"code,omitempty"`
+	Reason   string     `json:"reason,omitempty"`
+	Expires  time.Time  `json:"date_expires"`
+	Finished *time.Time `json:"date_finished,omitempty"`
+}
+
+// Updates asks the hub which versions the nodes of whoever the token is run, and
+// what came of updating them.
+func (l Login) Updates(ctx context.Context) ([]NodeUpdate, error) {
+	var v struct {
+		Nodes []NodeUpdate `json:"nodes"`
+	}
+	if err := l.get(ctx, "/hub/updates", &v); err != nil {
+		if connect.CodeOf(err) == connect.CodePermissionDenied {
+			return nil, fmt.Errorf("%w; a hub from before its nodes could be updated from it answers the same", plain(err))
+		}
+		return nil, plain(err)
+	}
+	if v.Nodes == nil {
+		return nil, l.noHub()
+	}
+	return v.Nodes, nil
+}
+
+func (l Login) get(ctx context.Context, path string, into any) error {
 	client, err := l.client()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer client.CloseIdleConnections()
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.Origin+"/hub/nodes", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.Origin+path, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	res, err := client.Do(req)
 	if err != nil {
-		return nil, plain(err)
+		return err
 	}
 	defer res.Body.Close()
-	var v struct {
-		Nodes []Node `json:"nodes"`
-	}
 	// A gateway that is no hub answers this path with its page.
 	if kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type")); kind != "application/json" ||
-		json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&v) != nil || v.Nodes == nil {
-		return nil, fmt.Errorf("%s is not a hub that people sign in to", l.Origin)
+		json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(into) != nil {
+		return l.noHub()
 	}
-	return v.Nodes, nil
+	return nil
 }
 
 // plain is an error in the hub's words alone, without the URL and the code that
@@ -152,6 +218,15 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	res, err := t.base.RoundTrip(r)
 	if sending != nil {
+		if err == nil {
+			// Read here, for the caller comes to it only after it has sent
+			// what it is sending, and it is stuck in that when the hub does
+			// not read any more. By then the hub has closed the connection.
+			begun := &bytes.Buffer{}
+			_, _ = begun.ReadFrom(io.LimitReader(res.Body, maxAnswer+64<<10))
+			// An error, or the end, is what the body goes on to say.
+			res.Body = &readAhead{Reader: io.MultiReader(begun, res.Body), Closer: res.Body}
+		}
 		sending.answered.Store(true)
 	}
 	if err != nil {
@@ -189,7 +264,14 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	return nil, connect.NewError(code, fmt.Errorf("hub %s: %s", t.login.Host(), said))
 }
 
-// untilAnswered ends a request's body once there is an answer. A node that
+// readAhead is an answer of which the beginning, or all, was read already.
+type readAhead struct {
+	io.Reader
+	io.Closer
+}
+
+// untilAnswered ends a request's body once there is an answer, all of it: one
+// that has only begun can be from a node that still reads. A node that
 // refuses a stream says so without reading the rest of it and closes the
 // connection. Going on to send would fail, and HTTP/1.1's Transport then drops
 // the answer that says why.

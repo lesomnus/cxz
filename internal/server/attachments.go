@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/assets"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/dockerx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -65,6 +66,9 @@ func (s *Server) UploadAttachment(ctx context.Context, r assets.Upload, src io.R
 	if s.manager == nil {
 		project = "local"
 	} else if err = s.manager.CheckAssetMount(ctx, project); err != nil {
+		if _, engine := dockerx.Describe(err); engine {
+			return "", err
+		}
 		return "", status.Error(codes.FailedPrecondition, err.Error())
 	}
 	vault := filepath.Join(s.root, "assets")

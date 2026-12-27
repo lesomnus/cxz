@@ -9,9 +9,32 @@ export type SkillFile = {
 };
 export type PickedSkill = { name: string; bytes: number; files: SkillFile[] };
 
-/** What a library takes (internal/skillconfig). */
-export const maxSkillBytes = 2 * 1024 * 1024;
-export const maxSkillFiles = 512;
+/** An archive as a library is given it: a file, or where it is fetched. */
+export type SkillArchive = { data: Blob } | { url: string };
+/** A skill in an archive that was looked at, to be stored as it was seen. */
+export type ArchivedSkill = {
+  name: string;
+  archive: SkillArchive;
+  /** Of the archive. What a URL has is stored only while it still has this. */
+  digest: string;
+  path: string;
+};
+export type SkillToStore = PickedSkill | ArchivedSkill;
+
+const MiB = 1024 * 1024;
+
+/** What a library takes (internal/skillconfig/limits.go). */
+export const maxSkillBytes = 16 * MiB;
+export const maxSkillFiles = 2000;
+/** The largest archive that is sent. One at a URL may be larger. */
+export const maxArchiveBytes = 32 * MiB;
+/** What is sent within a call. More goes ahead of it; see skill-upload.ts. */
+export const inlineSkillBytes = 2 * MiB;
+export const inlineSkillFiles = 512;
+export const inlineArchiveBytes = 5 * MiB;
+
+/** For somebody who is told that it is too much, so never less than it is. */
+export const inMiB = (bytes: number) => Math.ceil((bytes / MiB) * 10) / 10;
 
 /** What desktops and version control leave in a directory. */
 const clutter = /(^|\/)(\.git|\.DS_Store|Thumbs\.db)(\/|$)/;
@@ -35,7 +58,12 @@ export async function readSkill(picked: readonly File[]): Promise<PickedSkill> {
   if (!skill) throw new Error(t("There is no SKILL.md in it."));
   const bytes = files.reduce((sum, { file }) => sum + file.size, 0);
   if (bytes > maxSkillBytes || files.length > maxSkillFiles)
-    throw new Error(t("A skill holds at most 512 files and 2 MiB."));
+    throw new Error(
+      t(
+        "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.",
+        { count: files.length, size: inMiB(bytes) },
+      ),
+    );
   const name = declaredName(await skill.file.text());
   if (!name)
     throw new Error(

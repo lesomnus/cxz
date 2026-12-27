@@ -8,15 +8,21 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { HostTopic } from "./host-topic";
 import styles from "./installation-settings.module.css";
 
+type Mode = "self" | "hub" | "manual";
 type UpdatePolicy = {
   enabled: boolean;
+  /** Who starts updates; absent from an installation older than the choice. */
+  mode?: Mode;
+  /** The hub that was agreed to, and the one that could be. */
+  hub?: string;
+  attached_hub?: string;
   channel: string;
   pinned?: string;
   held_by_environment?: boolean;
   update: { state?: string; reason?: string; checked_at?: string };
 };
 
-/** Whether the installation updates itself; which version it runs is the host's. */
+/** Who starts the installation's updates; which version it runs is the host's. */
 export function HostUpdates({
   c,
   access,
@@ -25,6 +31,7 @@ export function HostUpdates({
   access?: HostAccess;
 }) {
   const [resuming, setResuming] = useState(false);
+  const [following, setFollowing] = useState(false);
   return (
     <HostTopic<UpdatePolicy>
       c={c}
@@ -36,6 +43,10 @@ export function HostUpdates({
           "cxz self-update disable --server",
           t("Pauses automatic updates; enable resumes them."),
         ],
+        [
+          "cxz self-update mode --server",
+          t("Shows who starts updates; add self, hub or manual to set it."),
+        ],
       ]}
     >
       {(policy, { changes, busy, error, act }) => {
@@ -46,6 +57,25 @@ export function HostUpdates({
               ? t("Automatic updates are on.")
               : t("Automatic updates are paused.");
           });
+        const choose = (mode: Mode) =>
+          act(async () => {
+            await changeHost(c, "updates", { mode });
+            switch (mode) {
+              case "self":
+                return t("Automatic updates are on.");
+              case "hub":
+                return t("Updates are started from the hub now.");
+              case "manual":
+                return t("Updates are started on the host only now.");
+            }
+          });
+        const resume = () => (policy.mode ? choose("self") : set(true));
+        const follows = policy.mode === "hub";
+        // Another hub than the one agreed to is agreed to anew.
+        const hub =
+          policy.mode && !(follows && policy.hub === policy.attached_hub)
+            ? policy.attached_hub
+            : undefined;
         const checked = policy.update.checked_at;
         return (
           <>
@@ -57,6 +87,18 @@ export function HostUpdates({
                     ? t("On")
                     : t("Paused"),
                 ],
+                ...(policy.mode
+                  ? [
+                      [
+                        t("Updates are started"),
+                        follows
+                          ? t("from the hub {hub}", { hub: policy.hub ?? "" })
+                          : policy.mode === "self"
+                            ? t("by itself")
+                            : t("by hand on the host"),
+                      ] as const,
+                    ]
+                  : []),
                 [t("Channel"), policy.channel],
                 [
                   t("Last checked"),
@@ -96,12 +138,27 @@ export function HostUpdates({
             {changes && !policy.pinned && !policy.held_by_environment && (
               <div className={styles.actions}>
                 {policy.enabled ? (
-                  <Button disabled={busy} onClick={() => void set(false)}>
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      void (policy.mode ? choose("manual") : set(false))
+                    }
+                  >
                     {t("Pause automatic updates")}
                   </Button>
                 ) : (
                   <Button disabled={busy} onClick={() => setResuming(true)}>
                     {t("Resume automatic updates")}
+                  </Button>
+                )}
+                {hub && (
+                  <Button disabled={busy} onClick={() => setFollowing(true)}>
+                    {t("Let the hub start updates")}
+                  </Button>
+                )}
+                {follows && (
+                  <Button disabled={busy} onClick={() => void choose("manual")}>
+                    {t("Take no updates from the hub")}
                   </Button>
                 )}
               </div>
@@ -111,12 +168,28 @@ export function HostUpdates({
                 title={t("Resume automatic updates")}
                 confirmLabel={t("Resume")}
                 failureMessage={error || undefined}
-                execute={() => set(true)}
+                execute={resume}
                 close={() => setResuming(false)}
               >
                 <p>
                   {t(
                     "A new version on the channel is then installed by itself. It restarts the Manager and agents once their sessions are idle, and running work is waited for.",
+                  )}
+                </p>
+              </ConfirmationDialog>
+            )}
+            {following && hub && (
+              <ConfirmationDialog
+                title={t("Let the hub start updates")}
+                confirmLabel={t("Allow")}
+                failureMessage={error || undefined}
+                execute={() => choose("hub")}
+                close={() => setFollowing(false)}
+              >
+                <p>
+                  {t(
+                    "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.",
+                    { hub },
                   )}
                 </p>
               </ConfirmationDialog>

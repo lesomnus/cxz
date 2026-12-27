@@ -43,7 +43,7 @@ func startMoving(t *testing.T, events []core.Event) moving {
 		home:   startInstallation(t, nil), client: t.TempDir(),
 	}
 	addProject(t, m.home)
-	if err := m.home.client.EnsureAccount(t.Context(), "work", "claude"); err != nil {
+	if err := m.home.client.EnsureAccount(t.Context(), "work", "claude", accounts.ProjectLocalOAuth); err != nil {
 		t.Fatal(err)
 	}
 	m.connect(t, "unix://"+filepath.Join(m.home.state, "run", "daemon.sock"))

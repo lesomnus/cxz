@@ -136,6 +136,14 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 		}
 		return nil, status.Error(codes.FailedPrecondition, "stale run_id")
 	}
+	if followed, err := s.followAccount(ctx, v); err != nil {
+		return nil, err
+	} else if followed {
+		if v, err = get(resource.SessionRef_builder{Id: v.GetId()}.Build()); err != nil {
+			return nil, err
+		}
+	}
+	defer func() { result = accounts.NamedLogin(result, v.GetAccount().GetAlias(), v.GetAgent()) }()
 	first := awaitingFirstRun(v)
 	refused := false
 	var out *api.Session

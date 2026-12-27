@@ -304,9 +304,9 @@ func (f accountsHub) attach(t *testing.T, m *accountMachine) (stop func()) {
 	return attachGateway(t, f.url, m.id, m.credential, nil, m.rpc)
 }
 
-func (f accountsHub) add(t *testing.T, session, agent, alias, name string) (key string) {
+func (f accountsHub) add(t *testing.T, session, agent, alias, name string, backend ...string) (key string) {
 	t.Helper()
-	w := f.ask(http.MethodPost, accountsPath, fmt.Sprintf(`{"agent":%q,"alias":%q,"name":%q}`, agent, alias, name), session)
+	w := f.ask(http.MethodPost, accountsPath, fmt.Sprintf(`{"agent":%q,"alias":%q,"name":%q,"auth_backend":%q}`, agent, alias, name, strings.Join(backend, "")), session)
 	var v struct{ Key string }
 	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || w.Code != http.StatusCreated || accounts.ValidateProfileKey(v.Key) != nil {
 		t.Fatalf("add %s: %d %s", alias, w.Code, w.Body)
@@ -453,7 +453,7 @@ func TestHowANodeStandsWithALoginIsTold(t *testing.T) {
 	f := newAccountsHub(t)
 	box := f.machine(t, f.alice, "box")
 	f.attach(t, box)
-	codex, claude := f.add(t, f.alice, "codex", "codex", ""), f.add(t, f.alice, "claude", "claude", "")
+	codex, claude := f.add(t, f.alice, "codex", "codex", ""), f.add(t, f.alice, "claude", "claude", "", accounts.ProjectLocalOAuth)
 	login := func(key, want string) {
 		t.Helper()
 		eventually(t, key+" "+want, func() bool { return f.accounts(t, f.alice).at(key, box).Login == want })
@@ -494,7 +494,7 @@ func TestAnAccountIsNotSettledBeforeItsLoginIsKnown(t *testing.T) {
 			t.Fatalf("%s: %+v", when, got)
 		}
 		answer <- struct{}{}
-		if got := f.wait(t, f.alice, key, box, "synced"); got.Login != "session_scoped" {
+		if got := f.wait(t, f.alice, key, box, "synced"); got.Login != "login_required" {
 			t.Fatalf("%s: %+v", when, got)
 		}
 	}
@@ -817,6 +817,29 @@ func TestAnAccountIsKeptOffANode(t *testing.T) {
 	f.wait(t, f.alice, key, box, "excluded")
 }
 
+// How a Claude account logs in is each node's own choice, and no conflict.
+func TestANodeChoosesHowAnAccountLogsIn(t *testing.T) {
+	f := newAccountsHub(t)
+	box := f.machine(t, f.alice, "box")
+	f.attach(t, box)
+	unasked := f.add(t, f.alice, "claude", "default", "")
+	f.wait(t, f.alice, unasked, box, "synced")
+	if v := box.accounts.get(t, "default"); v.GetAuthBackend() != accounts.BrokeredAccessToken {
+		t.Fatal("not the default", v)
+	}
+	key := f.add(t, f.alice, "claude", "work", "Work", accounts.ProjectLocalOAuth)
+	f.wait(t, f.alice, key, box, "synced")
+	box.accounts.edit(t, "work", resource.AccountPatchRequest_builder{AuthBackend: proto.String(accounts.BrokeredAccessToken)})
+	time.Sleep(3 * mirrorInterval)
+	f.wait(t, f.alice, key, box, "synced")
+	f.do(t, f.alice, http.MethodPatch, key, `{"name":"Work 2"}`)
+	eventually(t, "renamed", func() bool { return box.accounts.has(t)["work"] == "Work 2" })
+	f.wait(t, f.alice, key, box, "synced")
+	if v := box.accounts.get(t, "work"); v.GetAuthBackend() != accounts.BrokeredAccessToken {
+		t.Fatal("the hub changed it", v)
+	}
+}
+
 func TestAnAccountOfOneNodeIsAdopted(t *testing.T) {
 	f := newAccountsHub(t)
 	box, laptop := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "laptop")
@@ -1135,6 +1158,71 @@ func TestAnAccountOfTheHubIsNeverToldAsANodesOwn(t *testing.T) {
 	}
 }
 
+// Usage of one account over several nodes is added up by this. The same key alone
+// is not enough: two nodes that each registered "work" gave it one key.
+func TestTheNodeListSaysWhichAccountsAreTheHubs(t *testing.T) {
+	f := newAccountsHub(t)
+	box, laptop, theirs := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "laptop"), f.machine(t, f.bob, "box")
+	for _, m := range []*accountMachine{box, laptop, theirs} {
+		m.accounts.register(t, "claude", "work", "Work on "+m.id)
+		m.accounts.register(t, "claude", "own", "Own")
+	}
+	said := func(body []byte) map[string][]string {
+		t.Helper()
+		var v struct{ Nodes []nodeView }
+		if err := json.Unmarshal(body, &v); err != nil {
+			t.Fatal(err, string(body))
+		}
+		out := map[string][]string{}
+		for _, n := range v.Nodes {
+			if n.KeptAccounts != nil {
+				out[n.ID.String()] = *n.KeptAccounts
+			}
+		}
+		return out
+	}
+	kept := func(want ...map[string][]string) {
+		t.Helper()
+		var got map[string][]string
+		eventually(t, fmt.Sprint(want), func() bool {
+			got = said(f.get(nodesPath, f.alice).Body.Bytes())
+			return maps.EqualFunc(got, want[0], func(a, b []string) bool { return a != nil && slices.Equal(a, b) })
+		})
+	}
+	kept(map[string][]string{box.id: {}, laptop.id: {}})
+	f.attach(t, box)
+	f.attach(t, theirs)
+	made := f.add(t, f.alice, "codex", "play", "")
+	f.wait(t, f.alice, made, box, "synced")
+	eventually(t, "box's own", func() bool { return len(f.accounts(t, f.alice).host(box).Local) == 2 })
+	f.do(t, f.alice, http.MethodPost, "work/adopt", `{"node":"`+box.id+`"}`)
+	// Not on a node that has not been there since, whatever that has by the key.
+	kept(map[string][]string{box.id: {made, "work"}, laptop.id: {}})
+	stop := f.attach(t, laptop)
+	f.wait(t, f.alice, "work", laptop, "conflict")
+	kept(map[string][]string{box.id: {made, "work"}, laptop.id: {made}})
+	f.resolve(t, "work", laptop, "hub")
+	f.wait(t, f.alice, "work", laptop, "synced")
+	stop()
+	// A node that is away, and an account that is out of use, are no less it.
+	f.exclude(t, "work", box, true)
+	f.do(t, f.alice, http.MethodDelete, made, "")
+	f.wait(t, f.alice, made, box, "retired")
+	kept(map[string][]string{box.id: {made, "work"}, laptop.id: {made, "work"}})
+
+	// A token is told the same, and nobody of another's.
+	token := f.makeToken(t, f.alice, `{"name":"cli"}`).Token
+	if got := said(f.program(t.Context(), http.MethodGet, nodesPath, token).Body.Bytes()); !slices.Equal(got[box.id], []string{made, "work"}) {
+		t.Fatal(got)
+	}
+	if got := said(f.get(nodesPath+"?all=true", f.root).Body.Bytes()); len(got) != 0 {
+		t.Fatal("an administrator was told of others' accounts", got)
+	}
+	if got := said(f.get(nodesPath, f.bob).Body.Bytes()); len(got) != 1 || len(got[theirs.id]) != 0 {
+		t.Fatal(got)
+	}
+}
+
 func TestRemovingANodeLeavesItsAccounts(t *testing.T) {
 	f := newAccountsHub(t)
 	box := f.machine(t, f.alice, "box")
@@ -1189,7 +1277,7 @@ func TestManagingAccounts(t *testing.T) {
 		{"far too long", "PATCH", at, `{"description":"` + strings.Repeat("x", 20<<10) + `"}`, f.alice, 413},
 		{"add: bad alias", "POST", "", `{"agent":"claude","alias":"X"}`, f.alice, 400},
 		{"add: no agent", "POST", "", `{"alias":"x"}`, f.alice, 400},
-		{"add: unknown backend", "POST", "", `{"agent":"claude","alias":"x","auth_backend":"brokered-access-token"}`, f.alice, 400},
+		{"add: unknown backend", "POST", "", `{"agent":"claude","alias":"x","auth_backend":"api-key"}`, f.alice, 400},
 		{"add: a key of one's own", "POST", "", `{"agent":"claude","alias":"x","key":"x"}`, f.alice, 400},
 		{"add: taken", "POST", "", `{"agent":"claude","alias":"work"}`, f.alice, 409},
 		{"add: not JSON", "POST", "", `alias=x`, f.alice, 400},

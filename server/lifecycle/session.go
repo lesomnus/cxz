@@ -8,6 +8,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/memoryview"
 	"github.com/lesomnus/cxz/internal/sessionalias"
 	"github.com/lesomnus/cxz/internal/sessiontitle"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -78,7 +79,7 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 	key := resource.SessionRef_builder{ClientId: ptr(r.GetClientId())}.Build()
 	old, err := srv.Get(ctx, resource.SessionGetRequest_builder{Ref: key, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
 	if err == nil {
-		if !bytes.Equal(old.GetProject().GetId(), p.GetId()) || !bytes.Equal(old.GetAccount().GetId(), accountID) || !bytes.Equal(old.GetAuthBinding().GetId(), binding.GetId()) || old.GetAgent() != r.GetAgent() || old.GetModel() != r.GetModel() || old.GetName() != r.GetName() || old.GetDesc() != r.GetDesc() {
+		if !bytes.Equal(old.GetProject().GetId(), p.GetId()) || !bytes.Equal(old.GetAccount().GetId(), accountID) || !sameBinding(old, binding, account) || old.GetAgent() != r.GetAgent() || old.GetModel() != r.GetModel() || old.GetName() != r.GetName() || old.GetDesc() != r.GetDesc() {
 			return nil, status.Error(codes.AlreadyExists, "client_id reused")
 		}
 		return old, nil
@@ -97,6 +98,16 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 	}
 	id := core.SessionID(r.GetClientId())
 	return srv.Add(ctx, resource.SessionAddRequest_builder{Id: resourceID(8, id), Alias: &alias, Name: r.GetName(), Desc: r.GetDesc(), Project: resource.ProjectRef_builder{Id: p.GetId()}.Build(), Agent: r.GetAgent(), Model: r.GetModel(), Account: resource.AccountRef_builder{Id: accountID}.Build(), AuthBinding: resource.AuthBindingRef_builder{Id: binding.GetId()}.Build(), RuntimeId: id, ClientId: r.GetClientId(), DateCreated: timestamppb.Now(), Status: resource.SessionStatus_builder{State: "created"}.Build()}.Build())
+}
+
+// sameBinding is whether asking again for a session means the one there is. One
+// that never ran may have been asked for before its account changed how it logs
+// in; its start follows the account.
+func sameBinding(old *resource.Session, binding *resource.AuthBinding, account *resource.Account) bool {
+	if bytes.Equal(old.GetAuthBinding().GetId(), binding.GetId()) {
+		return true
+	}
+	return account != nil && accounts.ChoosesLogin(account.GetAgent()) && awaitingFirstRun(old)
 }
 func (s SessionServer) Get(ctx context.Context, r *resource.SessionGetRequest) (*resource.Session, error) {
 	if err := s.ensureSnapshot(ctx); err != nil {
@@ -504,9 +515,17 @@ func (s SessionServer) Logs(ctx context.Context, r *resource.SessionLogsRequest)
 }
 
 func (s SessionServer) ReadAgentData(ctx context.Context, r *resource.SessionReadAgentDataRequest) (*resource.SessionReadAgentDataReply, error) {
+	if !r.HasRef() {
+		return nil, status.Error(codes.InvalidArgument, "ref is required: the session whose agent data is read")
+	}
 	v, err := s.resolve(ctx, r.GetRef())
 	if err != nil {
 		return nil, err
+	}
+	if path := r.GetPath(); path != "." {
+		if err := memoryview.ValidatePath(v.GetAgent(), path); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "path: "+err.Error())
+		}
 	}
 	out, err := s.shared.runtime.Memory(ctx, &api.MemoryRequest{SessionId: v.GetRuntimeId(), Path: r.GetPath()})
 	if err != nil {
@@ -516,6 +535,14 @@ func (s SessionServer) ReadAgentData(ctx context.Context, r *resource.SessionRea
 }
 
 func (s SessionServer) CopyAgentData(ctx context.Context, r *resource.SessionCopyAgentDataRequest) (*resource.SessionReceipt, error) {
+	switch {
+	case !r.HasRef():
+		return nil, status.Error(codes.InvalidArgument, "ref is required: the session to copy from")
+	case !r.HasTarget():
+		return nil, status.Error(codes.InvalidArgument, "target is required: the session to copy to")
+	case r.GetPath() == "" || r.GetTargetPath() == "":
+		return nil, status.Error(codes.InvalidArgument, "path and target_path are required: a file or folder, not the whole profile")
+	}
 	s.shared.transition.RLock()
 	defer s.shared.transition.RUnlock()
 	source, err := s.resolve(ctx, r.GetRef())
@@ -525,6 +552,11 @@ func (s SessionServer) CopyAgentData(ctx context.Context, r *resource.SessionCop
 	target, err := s.resolve(ctx, r.GetTarget())
 	if err != nil {
 		return nil, err
+	}
+	for _, v := range []struct{ field, agent, path string }{{"path", source.GetAgent(), r.GetPath()}, {"target_path", target.GetAgent(), r.GetTargetPath()}} {
+		if err := memoryview.ValidatePath(v.agent, v.path); err != nil {
+			return nil, status.Error(codes.InvalidArgument, v.field+": "+err.Error())
+		}
 	}
 	return receipt(s.shared.runtime.CopyMemory(ctx, &api.CopyMemoryRequest{SessionId: source.GetRuntimeId(), Path: r.GetPath(), TargetId: target.GetRuntimeId(), TargetPath: r.GetTargetPath()}))
 }

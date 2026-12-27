@@ -6031,6 +6031,7 @@ type SkillEntry struct {
 	Digest          string                 `protobuf:"bytes,6,opt,name=digest,proto3" json:"digest,omitempty"`
 	Hub             bool                   `protobuf:"varint,7,opt,name=hub,proto3" json:"hub,omitempty"`
 	Dropped         []string               `protobuf:"bytes,8,rep,name=dropped,proto3" json:"dropped,omitempty"`
+	Source          *SkillArchive          `protobuf:"bytes,9,opt,name=source,proto3" json:"source,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -6117,6 +6118,13 @@ func (x *SkillEntry) GetHub() bool {
 func (x *SkillEntry) GetDropped() []string {
 	if x != nil {
 		return x.Dropped
+	}
+	return nil
+}
+
+func (x *SkillEntry) GetSource() *SkillArchive {
+	if x != nil {
+		return x.Source
 	}
 	return nil
 }
@@ -6476,6 +6484,7 @@ type SkillRecord struct {
 	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
 	Hub           bool                   `protobuf:"varint,8,opt,name=hub,proto3" json:"hub,omitempty"`
 	Dropped       []string               `protobuf:"bytes,9,rep,name=dropped,proto3" json:"dropped,omitempty"`
+	Source        *SkillArchive          `protobuf:"bytes,10,opt,name=source,proto3" json:"source,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6573,6 +6582,301 @@ func (x *SkillRecord) GetDropped() []string {
 	return nil
 }
 
+func (x *SkillRecord) GetSource() *SkillArchive {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+type SkillArchive struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	Digest        string                 `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	Size          int64                  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	Path          string                 `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkillArchive) Reset() {
+	*x = SkillArchive{}
+	mi := &file_cxz_proto_msgTypes[90]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillArchive) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillArchive) ProtoMessage() {}
+
+func (x *SkillArchive) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[90]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkillArchive.ProtoReflect.Descriptor instead.
+func (*SkillArchive) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{90}
+}
+
+func (x *SkillArchive) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *SkillArchive) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *SkillArchive) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *SkillArchive) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *SkillArchive) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type SkillFileInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	Executable    bool                   `protobuf:"varint,3,opt,name=executable,proto3" json:"executable,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkillFileInfo) Reset() {
+	*x = SkillFileInfo{}
+	mi := &file_cxz_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillFileInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillFileInfo) ProtoMessage() {}
+
+func (x *SkillFileInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkillFileInfo.ProtoReflect.Descriptor instead.
+func (*SkillFileInfo) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *SkillFileInfo) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *SkillFileInfo) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *SkillFileInfo) GetExecutable() bool {
+	if x != nil {
+		return x.Executable
+	}
+	return false
+}
+
+type SkillFound struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Files         []*SkillFileInfo       `protobuf:"bytes,4,rep,name=files,proto3" json:"files,omitempty"`
+	Problem       string                 `protobuf:"bytes,5,opt,name=problem,proto3" json:"problem,omitempty"`
+	Digest        string                 `protobuf:"bytes,6,opt,name=digest,proto3" json:"digest,omitempty"`
+	Dropped       []string               `protobuf:"bytes,7,rep,name=dropped,proto3" json:"dropped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkillFound) Reset() {
+	*x = SkillFound{}
+	mi := &file_cxz_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillFound) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillFound) ProtoMessage() {}
+
+func (x *SkillFound) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkillFound.ProtoReflect.Descriptor instead.
+func (*SkillFound) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *SkillFound) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *SkillFound) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SkillFound) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *SkillFound) GetFiles() []*SkillFileInfo {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+func (x *SkillFound) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *SkillFound) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *SkillFound) GetDropped() []string {
+	if x != nil {
+		return x.Dropped
+	}
+	return nil
+}
+
+type SkillInspection struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Source        *SkillArchive          `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	Skills        []*SkillFound          `protobuf:"bytes,2,rep,name=skills,proto3" json:"skills,omitempty"`
+	Chosen        *SkillFound            `protobuf:"bytes,3,opt,name=chosen,proto3" json:"chosen,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkillInspection) Reset() {
+	*x = SkillInspection{}
+	mi := &file_cxz_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillInspection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillInspection) ProtoMessage() {}
+
+func (x *SkillInspection) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkillInspection.ProtoReflect.Descriptor instead.
+func (*SkillInspection) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *SkillInspection) GetSource() *SkillArchive {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *SkillInspection) GetSkills() []*SkillFound {
+	if x != nil {
+		return x.Skills
+	}
+	return nil
+}
+
+func (x *SkillInspection) GetChosen() *SkillFound {
+	if x != nil {
+		return x.Chosen
+	}
+	return nil
+}
+
 type SkillActivationRecord struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -6588,7 +6892,7 @@ type SkillActivationRecord struct {
 
 func (x *SkillActivationRecord) Reset() {
 	*x = SkillActivationRecord{}
-	mi := &file_cxz_proto_msgTypes[90]
+	mi := &file_cxz_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6600,7 +6904,7 @@ func (x *SkillActivationRecord) String() string {
 func (*SkillActivationRecord) ProtoMessage() {}
 
 func (x *SkillActivationRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[90]
+	mi := &file_cxz_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6613,7 +6917,7 @@ func (x *SkillActivationRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillActivationRecord.ProtoReflect.Descriptor instead.
 func (*SkillActivationRecord) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{90}
+	return file_cxz_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *SkillActivationRecord) GetId() string {
@@ -6675,7 +6979,7 @@ type SkillRecords struct {
 
 func (x *SkillRecords) Reset() {
 	*x = SkillRecords{}
-	mi := &file_cxz_proto_msgTypes[91]
+	mi := &file_cxz_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6687,7 +6991,7 @@ func (x *SkillRecords) String() string {
 func (*SkillRecords) ProtoMessage() {}
 
 func (x *SkillRecords) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[91]
+	mi := &file_cxz_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6700,7 +7004,7 @@ func (x *SkillRecords) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillRecords.ProtoReflect.Descriptor instead.
 func (*SkillRecords) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{91}
+	return file_cxz_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *SkillRecords) GetSkills() []*SkillRecord {
@@ -6727,7 +7031,7 @@ type SkillPutReply struct {
 
 func (x *SkillPutReply) Reset() {
 	*x = SkillPutReply{}
-	mi := &file_cxz_proto_msgTypes[92]
+	mi := &file_cxz_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6739,7 +7043,7 @@ func (x *SkillPutReply) String() string {
 func (*SkillPutReply) ProtoMessage() {}
 
 func (x *SkillPutReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[92]
+	mi := &file_cxz_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6752,7 +7056,7 @@ func (x *SkillPutReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillPutReply.ProtoReflect.Descriptor instead.
 func (*SkillPutReply) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{92}
+	return file_cxz_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *SkillPutReply) GetSkill() *SkillRecord {
@@ -6780,7 +7084,7 @@ type SkillEnabledInput struct {
 
 func (x *SkillEnabledInput) Reset() {
 	*x = SkillEnabledInput{}
-	mi := &file_cxz_proto_msgTypes[93]
+	mi := &file_cxz_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6792,7 +7096,7 @@ func (x *SkillEnabledInput) String() string {
 func (*SkillEnabledInput) ProtoMessage() {}
 
 func (x *SkillEnabledInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[93]
+	mi := &file_cxz_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6805,7 +7109,7 @@ func (x *SkillEnabledInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillEnabledInput.ProtoReflect.Descriptor instead.
 func (*SkillEnabledInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{93}
+	return file_cxz_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *SkillEnabledInput) GetName() string {
@@ -6838,7 +7142,7 @@ type SkillNameInput struct {
 
 func (x *SkillNameInput) Reset() {
 	*x = SkillNameInput{}
-	mi := &file_cxz_proto_msgTypes[94]
+	mi := &file_cxz_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6850,7 +7154,7 @@ func (x *SkillNameInput) String() string {
 func (*SkillNameInput) ProtoMessage() {}
 
 func (x *SkillNameInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[94]
+	mi := &file_cxz_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6863,7 +7167,7 @@ func (x *SkillNameInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillNameInput.ProtoReflect.Descriptor instead.
 func (*SkillNameInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{94}
+	return file_cxz_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *SkillNameInput) GetName() string {
@@ -6885,7 +7189,7 @@ type SkillActivationInput struct {
 
 func (x *SkillActivationInput) Reset() {
 	*x = SkillActivationInput{}
-	mi := &file_cxz_proto_msgTypes[95]
+	mi := &file_cxz_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6897,7 +7201,7 @@ func (x *SkillActivationInput) String() string {
 func (*SkillActivationInput) ProtoMessage() {}
 
 func (x *SkillActivationInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[95]
+	mi := &file_cxz_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6910,7 +7214,7 @@ func (x *SkillActivationInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillActivationInput.ProtoReflect.Descriptor instead.
 func (*SkillActivationInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{95}
+	return file_cxz_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *SkillActivationInput) GetSkill() string {
@@ -6951,7 +7255,7 @@ type SkillActivationPatchInput struct {
 
 func (x *SkillActivationPatchInput) Reset() {
 	*x = SkillActivationPatchInput{}
-	mi := &file_cxz_proto_msgTypes[96]
+	mi := &file_cxz_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6963,7 +7267,7 @@ func (x *SkillActivationPatchInput) String() string {
 func (*SkillActivationPatchInput) ProtoMessage() {}
 
 func (x *SkillActivationPatchInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[96]
+	mi := &file_cxz_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6976,7 +7280,7 @@ func (x *SkillActivationPatchInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillActivationPatchInput.ProtoReflect.Descriptor instead.
 func (*SkillActivationPatchInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{96}
+	return file_cxz_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *SkillActivationPatchInput) GetId() string {
@@ -7005,7 +7309,7 @@ type SkillActivationEraseInput struct {
 
 func (x *SkillActivationEraseInput) Reset() {
 	*x = SkillActivationEraseInput{}
-	mi := &file_cxz_proto_msgTypes[97]
+	mi := &file_cxz_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7017,7 +7321,7 @@ func (x *SkillActivationEraseInput) String() string {
 func (*SkillActivationEraseInput) ProtoMessage() {}
 
 func (x *SkillActivationEraseInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[97]
+	mi := &file_cxz_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7030,7 +7334,7 @@ func (x *SkillActivationEraseInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillActivationEraseInput.ProtoReflect.Descriptor instead.
 func (*SkillActivationEraseInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{97}
+	return file_cxz_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *SkillActivationEraseInput) GetId() string {
@@ -7071,7 +7375,7 @@ type SyncSkillsInput struct {
 
 func (x *SyncSkillsInput) Reset() {
 	*x = SyncSkillsInput{}
-	mi := &file_cxz_proto_msgTypes[98]
+	mi := &file_cxz_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7083,7 +7387,7 @@ func (x *SyncSkillsInput) String() string {
 func (*SyncSkillsInput) ProtoMessage() {}
 
 func (x *SyncSkillsInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[98]
+	mi := &file_cxz_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7096,7 +7400,7 @@ func (x *SyncSkillsInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncSkillsInput.ProtoReflect.Descriptor instead.
 func (*SyncSkillsInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{98}
+	return file_cxz_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *SyncSkillsInput) GetBundle() []byte {
@@ -7124,7 +7428,7 @@ type SkillFile struct {
 
 func (x *SkillFile) Reset() {
 	*x = SkillFile{}
-	mi := &file_cxz_proto_msgTypes[99]
+	mi := &file_cxz_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7136,7 +7440,7 @@ func (x *SkillFile) String() string {
 func (*SkillFile) ProtoMessage() {}
 
 func (x *SkillFile) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[99]
+	mi := &file_cxz_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7149,7 +7453,7 @@ func (x *SkillFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillFile.ProtoReflect.Descriptor instead.
 func (*SkillFile) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{99}
+	return file_cxz_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *SkillFile) GetPath() string {
@@ -7178,13 +7482,18 @@ type SkillPutInput struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Files         []*SkillFile           `protobuf:"bytes,2,rep,name=files,proto3" json:"files,omitempty"`
 	Hub           bool                   `protobuf:"varint,3,opt,name=hub,proto3" json:"hub,omitempty"`
+	Archive       *SkillArchive          `protobuf:"bytes,4,opt,name=archive,proto3" json:"archive,omitempty"`
+	Digest        string                 `protobuf:"bytes,5,opt,name=digest,proto3" json:"digest,omitempty"`
+	Add           bool                   `protobuf:"varint,6,opt,name=add,proto3" json:"add,omitempty"`
+	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
+	Packed        bool                   `protobuf:"varint,8,opt,name=packed,proto3" json:"packed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SkillPutInput) Reset() {
 	*x = SkillPutInput{}
-	mi := &file_cxz_proto_msgTypes[100]
+	mi := &file_cxz_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7196,7 +7505,7 @@ func (x *SkillPutInput) String() string {
 func (*SkillPutInput) ProtoMessage() {}
 
 func (x *SkillPutInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[100]
+	mi := &file_cxz_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7209,7 +7518,7 @@ func (x *SkillPutInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillPutInput.ProtoReflect.Descriptor instead.
 func (*SkillPutInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{100}
+	return file_cxz_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *SkillPutInput) GetName() string {
@@ -7233,6 +7542,41 @@ func (x *SkillPutInput) GetHub() bool {
 	return false
 }
 
+func (x *SkillPutInput) GetArchive() *SkillArchive {
+	if x != nil {
+		return x.Archive
+	}
+	return nil
+}
+
+func (x *SkillPutInput) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *SkillPutInput) GetAdd() bool {
+	if x != nil {
+		return x.Add
+	}
+	return false
+}
+
+func (x *SkillPutInput) GetUpdatedMs() int64 {
+	if x != nil {
+		return x.UpdatedMs
+	}
+	return 0
+}
+
+func (x *SkillPutInput) GetPacked() bool {
+	if x != nil {
+		return x.Packed
+	}
+	return false
+}
+
 type SkillGetInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -7242,7 +7586,7 @@ type SkillGetInput struct {
 
 func (x *SkillGetInput) Reset() {
 	*x = SkillGetInput{}
-	mi := &file_cxz_proto_msgTypes[101]
+	mi := &file_cxz_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7254,7 +7598,7 @@ func (x *SkillGetInput) String() string {
 func (*SkillGetInput) ProtoMessage() {}
 
 func (x *SkillGetInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[101]
+	mi := &file_cxz_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7267,7 +7611,7 @@ func (x *SkillGetInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillGetInput.ProtoReflect.Descriptor instead.
 func (*SkillGetInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{101}
+	return file_cxz_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *SkillGetInput) GetName() string {
@@ -7288,7 +7632,7 @@ type SkillFiles struct {
 
 func (x *SkillFiles) Reset() {
 	*x = SkillFiles{}
-	mi := &file_cxz_proto_msgTypes[102]
+	mi := &file_cxz_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7300,7 +7644,7 @@ func (x *SkillFiles) String() string {
 func (*SkillFiles) ProtoMessage() {}
 
 func (x *SkillFiles) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[102]
+	mi := &file_cxz_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7313,7 +7657,7 @@ func (x *SkillFiles) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillFiles.ProtoReflect.Descriptor instead.
 func (*SkillFiles) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{102}
+	return file_cxz_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *SkillFiles) GetName() string {
@@ -7347,7 +7691,7 @@ type RenderDevcontainerInput struct {
 
 func (x *RenderDevcontainerInput) Reset() {
 	*x = RenderDevcontainerInput{}
-	mi := &file_cxz_proto_msgTypes[103]
+	mi := &file_cxz_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7359,7 +7703,7 @@ func (x *RenderDevcontainerInput) String() string {
 func (*RenderDevcontainerInput) ProtoMessage() {}
 
 func (x *RenderDevcontainerInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[103]
+	mi := &file_cxz_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7372,7 +7716,7 @@ func (x *RenderDevcontainerInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderDevcontainerInput.ProtoReflect.Descriptor instead.
 func (*RenderDevcontainerInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{103}
+	return file_cxz_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *RenderDevcontainerInput) GetHandle() string {
@@ -7401,7 +7745,7 @@ type RenderedFile struct {
 
 func (x *RenderedFile) Reset() {
 	*x = RenderedFile{}
-	mi := &file_cxz_proto_msgTypes[104]
+	mi := &file_cxz_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7413,7 +7757,7 @@ func (x *RenderedFile) String() string {
 func (*RenderedFile) ProtoMessage() {}
 
 func (x *RenderedFile) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[104]
+	mi := &file_cxz_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7426,7 +7770,7 @@ func (x *RenderedFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderedFile.ProtoReflect.Descriptor instead.
 func (*RenderedFile) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{104}
+	return file_cxz_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *RenderedFile) GetName() string {
@@ -7472,7 +7816,7 @@ type RenderDevcontainerReply struct {
 
 func (x *RenderDevcontainerReply) Reset() {
 	*x = RenderDevcontainerReply{}
-	mi := &file_cxz_proto_msgTypes[105]
+	mi := &file_cxz_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7484,7 +7828,7 @@ func (x *RenderDevcontainerReply) String() string {
 func (*RenderDevcontainerReply) ProtoMessage() {}
 
 func (x *RenderDevcontainerReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[105]
+	mi := &file_cxz_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7497,7 +7841,7 @@ func (x *RenderDevcontainerReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderDevcontainerReply.ProtoReflect.Descriptor instead.
 func (*RenderDevcontainerReply) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{105}
+	return file_cxz_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *RenderDevcontainerReply) GetProject() string {
@@ -7565,7 +7909,7 @@ type McpServer struct {
 
 func (x *McpServer) Reset() {
 	*x = McpServer{}
-	mi := &file_cxz_proto_msgTypes[106]
+	mi := &file_cxz_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7577,7 +7921,7 @@ func (x *McpServer) String() string {
 func (*McpServer) ProtoMessage() {}
 
 func (x *McpServer) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[106]
+	mi := &file_cxz_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7590,7 +7934,7 @@ func (x *McpServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServer.ProtoReflect.Descriptor instead.
 func (*McpServer) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{106}
+	return file_cxz_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *McpServer) GetName() string {
@@ -7663,7 +8007,7 @@ type McpEntry struct {
 
 func (x *McpEntry) Reset() {
 	*x = McpEntry{}
-	mi := &file_cxz_proto_msgTypes[107]
+	mi := &file_cxz_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7675,7 +8019,7 @@ func (x *McpEntry) String() string {
 func (*McpEntry) ProtoMessage() {}
 
 func (x *McpEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[107]
+	mi := &file_cxz_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7688,7 +8032,7 @@ func (x *McpEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpEntry.ProtoReflect.Descriptor instead.
 func (*McpEntry) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{107}
+	return file_cxz_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *McpEntry) GetId() string {
@@ -7743,7 +8087,7 @@ type McpServersReply struct {
 
 func (x *McpServersReply) Reset() {
 	*x = McpServersReply{}
-	mi := &file_cxz_proto_msgTypes[108]
+	mi := &file_cxz_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7755,7 +8099,7 @@ func (x *McpServersReply) String() string {
 func (*McpServersReply) ProtoMessage() {}
 
 func (x *McpServersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[108]
+	mi := &file_cxz_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7768,7 +8112,7 @@ func (x *McpServersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServersReply.ProtoReflect.Descriptor instead.
 func (*McpServersReply) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{108}
+	return file_cxz_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *McpServersReply) GetEntries() []*McpEntry {
@@ -7794,7 +8138,7 @@ type McpServersInput struct {
 
 func (x *McpServersInput) Reset() {
 	*x = McpServersInput{}
-	mi := &file_cxz_proto_msgTypes[109]
+	mi := &file_cxz_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7806,7 +8150,7 @@ func (x *McpServersInput) String() string {
 func (*McpServersInput) ProtoMessage() {}
 
 func (x *McpServersInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[109]
+	mi := &file_cxz_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7819,7 +8163,7 @@ func (x *McpServersInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServersInput.ProtoReflect.Descriptor instead.
 func (*McpServersInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{109}
+	return file_cxz_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *McpServersInput) GetProject() string {
@@ -7841,7 +8185,7 @@ type PutMcpServerInput struct {
 
 func (x *PutMcpServerInput) Reset() {
 	*x = PutMcpServerInput{}
-	mi := &file_cxz_proto_msgTypes[110]
+	mi := &file_cxz_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7853,7 +8197,7 @@ func (x *PutMcpServerInput) String() string {
 func (*PutMcpServerInput) ProtoMessage() {}
 
 func (x *PutMcpServerInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[110]
+	mi := &file_cxz_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7866,7 +8210,7 @@ func (x *PutMcpServerInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutMcpServerInput.ProtoReflect.Descriptor instead.
 func (*PutMcpServerInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{110}
+	return file_cxz_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *PutMcpServerInput) GetId() string {
@@ -7906,7 +8250,7 @@ type McpServerInput struct {
 
 func (x *McpServerInput) Reset() {
 	*x = McpServerInput{}
-	mi := &file_cxz_proto_msgTypes[111]
+	mi := &file_cxz_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7918,7 +8262,7 @@ func (x *McpServerInput) String() string {
 func (*McpServerInput) ProtoMessage() {}
 
 func (x *McpServerInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[111]
+	mi := &file_cxz_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7931,7 +8275,7 @@ func (x *McpServerInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServerInput.ProtoReflect.Descriptor instead.
 func (*McpServerInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{111}
+	return file_cxz_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *McpServerInput) GetId() string {
@@ -7951,7 +8295,7 @@ type McpServerDefaultInput struct {
 
 func (x *McpServerDefaultInput) Reset() {
 	*x = McpServerDefaultInput{}
-	mi := &file_cxz_proto_msgTypes[112]
+	mi := &file_cxz_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7963,7 +8307,7 @@ func (x *McpServerDefaultInput) String() string {
 func (*McpServerDefaultInput) ProtoMessage() {}
 
 func (x *McpServerDefaultInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[112]
+	mi := &file_cxz_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7976,7 +8320,7 @@ func (x *McpServerDefaultInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServerDefaultInput.ProtoReflect.Descriptor instead.
 func (*McpServerDefaultInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{112}
+	return file_cxz_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *McpServerDefaultInput) GetId() string {
@@ -8004,7 +8348,7 @@ type ProjectMcpServerInput struct {
 
 func (x *ProjectMcpServerInput) Reset() {
 	*x = ProjectMcpServerInput{}
-	mi := &file_cxz_proto_msgTypes[113]
+	mi := &file_cxz_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8016,7 +8360,7 @@ func (x *ProjectMcpServerInput) String() string {
 func (*ProjectMcpServerInput) ProtoMessage() {}
 
 func (x *ProjectMcpServerInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[113]
+	mi := &file_cxz_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8029,7 +8373,7 @@ func (x *ProjectMcpServerInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectMcpServerInput.ProtoReflect.Descriptor instead.
 func (*ProjectMcpServerInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{113}
+	return file_cxz_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *ProjectMcpServerInput) GetProject() string {
@@ -8063,7 +8407,7 @@ type ClearProjectMcpServerInput struct {
 
 func (x *ClearProjectMcpServerInput) Reset() {
 	*x = ClearProjectMcpServerInput{}
-	mi := &file_cxz_proto_msgTypes[114]
+	mi := &file_cxz_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8075,7 +8419,7 @@ func (x *ClearProjectMcpServerInput) String() string {
 func (*ClearProjectMcpServerInput) ProtoMessage() {}
 
 func (x *ClearProjectMcpServerInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[114]
+	mi := &file_cxz_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8088,7 +8432,7 @@ func (x *ClearProjectMcpServerInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearProjectMcpServerInput.ProtoReflect.Descriptor instead.
 func (*ClearProjectMcpServerInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{114}
+	return file_cxz_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *ClearProjectMcpServerInput) GetProject() string {
@@ -8114,7 +8458,7 @@ type McpSessionsInput struct {
 
 func (x *McpSessionsInput) Reset() {
 	*x = McpSessionsInput{}
-	mi := &file_cxz_proto_msgTypes[115]
+	mi := &file_cxz_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8126,7 +8470,7 @@ func (x *McpSessionsInput) String() string {
 func (*McpSessionsInput) ProtoMessage() {}
 
 func (x *McpSessionsInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[115]
+	mi := &file_cxz_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8139,7 +8483,7 @@ func (x *McpSessionsInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpSessionsInput.ProtoReflect.Descriptor instead.
 func (*McpSessionsInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{115}
+	return file_cxz_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *McpSessionsInput) GetProject() string {
@@ -8162,7 +8506,7 @@ type McpSessionStatus struct {
 
 func (x *McpSessionStatus) Reset() {
 	*x = McpSessionStatus{}
-	mi := &file_cxz_proto_msgTypes[116]
+	mi := &file_cxz_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8174,7 +8518,7 @@ func (x *McpSessionStatus) String() string {
 func (*McpSessionStatus) ProtoMessage() {}
 
 func (x *McpSessionStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[116]
+	mi := &file_cxz_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8187,7 +8531,7 @@ func (x *McpSessionStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpSessionStatus.ProtoReflect.Descriptor instead.
 func (*McpSessionStatus) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{116}
+	return file_cxz_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *McpSessionStatus) GetSessionId() string {
@@ -8235,7 +8579,7 @@ type McpSessionsReply struct {
 
 func (x *McpSessionsReply) Reset() {
 	*x = McpSessionsReply{}
-	mi := &file_cxz_proto_msgTypes[117]
+	mi := &file_cxz_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8247,7 +8591,7 @@ func (x *McpSessionsReply) String() string {
 func (*McpSessionsReply) ProtoMessage() {}
 
 func (x *McpSessionsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[117]
+	mi := &file_cxz_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8260,7 +8604,7 @@ func (x *McpSessionsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpSessionsReply.ProtoReflect.Descriptor instead.
 func (*McpSessionsReply) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{117}
+	return file_cxz_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *McpSessionsReply) GetSessions() []*McpSessionStatus {
@@ -8286,7 +8630,7 @@ type SyncMcpServersInput struct {
 
 func (x *SyncMcpServersInput) Reset() {
 	*x = SyncMcpServersInput{}
-	mi := &file_cxz_proto_msgTypes[118]
+	mi := &file_cxz_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8298,7 +8642,7 @@ func (x *SyncMcpServersInput) String() string {
 func (*SyncMcpServersInput) ProtoMessage() {}
 
 func (x *SyncMcpServersInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[118]
+	mi := &file_cxz_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8311,7 +8655,7 @@ func (x *SyncMcpServersInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncMcpServersInput.ProtoReflect.Descriptor instead.
 func (*SyncMcpServersInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{118}
+	return file_cxz_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *SyncMcpServersInput) GetServers() map[string]*McpServer {
@@ -8331,7 +8675,7 @@ type McpLogsInput struct {
 
 func (x *McpLogsInput) Reset() {
 	*x = McpLogsInput{}
-	mi := &file_cxz_proto_msgTypes[119]
+	mi := &file_cxz_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8343,7 +8687,7 @@ func (x *McpLogsInput) String() string {
 func (*McpLogsInput) ProtoMessage() {}
 
 func (x *McpLogsInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[119]
+	mi := &file_cxz_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8356,7 +8700,7 @@ func (x *McpLogsInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpLogsInput.ProtoReflect.Descriptor instead.
 func (*McpLogsInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{119}
+	return file_cxz_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *McpLogsInput) GetSessionId() string {
@@ -8383,7 +8727,7 @@ type McpLogsReply struct {
 
 func (x *McpLogsReply) Reset() {
 	*x = McpLogsReply{}
-	mi := &file_cxz_proto_msgTypes[120]
+	mi := &file_cxz_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8395,7 +8739,7 @@ func (x *McpLogsReply) String() string {
 func (*McpLogsReply) ProtoMessage() {}
 
 func (x *McpLogsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[120]
+	mi := &file_cxz_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8408,7 +8752,7 @@ func (x *McpLogsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpLogsReply.ProtoReflect.Descriptor instead.
 func (*McpLogsReply) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{120}
+	return file_cxz_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *McpLogsReply) GetText() string {
@@ -8435,7 +8779,7 @@ type RestartMcpInput struct {
 
 func (x *RestartMcpInput) Reset() {
 	*x = RestartMcpInput{}
-	mi := &file_cxz_proto_msgTypes[121]
+	mi := &file_cxz_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8447,7 +8791,7 @@ func (x *RestartMcpInput) String() string {
 func (*RestartMcpInput) ProtoMessage() {}
 
 func (x *RestartMcpInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[121]
+	mi := &file_cxz_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8460,7 +8804,7 @@ func (x *RestartMcpInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartMcpInput.ProtoReflect.Descriptor instead.
 func (*RestartMcpInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{121}
+	return file_cxz_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *RestartMcpInput) GetSessionId() string {
@@ -8488,7 +8832,7 @@ type EngineSpec struct {
 
 func (x *EngineSpec) Reset() {
 	*x = EngineSpec{}
-	mi := &file_cxz_proto_msgTypes[122]
+	mi := &file_cxz_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8500,7 +8844,7 @@ func (x *EngineSpec) String() string {
 func (*EngineSpec) ProtoMessage() {}
 
 func (x *EngineSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[122]
+	mi := &file_cxz_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8513,7 +8857,7 @@ func (x *EngineSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EngineSpec.ProtoReflect.Descriptor instead.
 func (*EngineSpec) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{122}
+	return file_cxz_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *EngineSpec) GetMode() string {
@@ -8546,7 +8890,7 @@ type SaveEngineInput struct {
 
 func (x *SaveEngineInput) Reset() {
 	*x = SaveEngineInput{}
-	mi := &file_cxz_proto_msgTypes[123]
+	mi := &file_cxz_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8558,7 +8902,7 @@ func (x *SaveEngineInput) String() string {
 func (*SaveEngineInput) ProtoMessage() {}
 
 func (x *SaveEngineInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[123]
+	mi := &file_cxz_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8571,7 +8915,7 @@ func (x *SaveEngineInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveEngineInput.ProtoReflect.Descriptor instead.
 func (*SaveEngineInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{123}
+	return file_cxz_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *SaveEngineInput) GetSpec() *EngineSpec {
@@ -8590,7 +8934,7 @@ type StartEngineInput struct {
 
 func (x *StartEngineInput) Reset() {
 	*x = StartEngineInput{}
-	mi := &file_cxz_proto_msgTypes[124]
+	mi := &file_cxz_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8602,7 +8946,7 @@ func (x *StartEngineInput) String() string {
 func (*StartEngineInput) ProtoMessage() {}
 
 func (x *StartEngineInput) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[124]
+	mi := &file_cxz_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8615,7 +8959,7 @@ func (x *StartEngineInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartEngineInput.ProtoReflect.Descriptor instead.
 func (*StartEngineInput) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{124}
+	return file_cxz_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *StartEngineInput) GetSpec() *EngineSpec {
@@ -8634,7 +8978,7 @@ type EngineReply struct {
 
 func (x *EngineReply) Reset() {
 	*x = EngineReply{}
-	mi := &file_cxz_proto_msgTypes[125]
+	mi := &file_cxz_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8646,7 +8990,7 @@ func (x *EngineReply) String() string {
 func (*EngineReply) ProtoMessage() {}
 
 func (x *EngineReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[125]
+	mi := &file_cxz_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8659,7 +9003,7 @@ func (x *EngineReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EngineReply.ProtoReflect.Descriptor instead.
 func (*EngineReply) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{125}
+	return file_cxz_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *EngineReply) GetStatus() string {
@@ -8686,7 +9030,7 @@ type EngineInfo struct {
 
 func (x *EngineInfo) Reset() {
 	*x = EngineInfo{}
-	mi := &file_cxz_proto_msgTypes[126]
+	mi := &file_cxz_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8698,7 +9042,7 @@ func (x *EngineInfo) String() string {
 func (*EngineInfo) ProtoMessage() {}
 
 func (x *EngineInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[126]
+	mi := &file_cxz_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8711,7 +9055,7 @@ func (x *EngineInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EngineInfo.ProtoReflect.Descriptor instead.
 func (*EngineInfo) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{126}
+	return file_cxz_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *EngineInfo) GetMode() string {
@@ -8792,7 +9136,7 @@ type InstallationVersion struct {
 
 func (x *InstallationVersion) Reset() {
 	*x = InstallationVersion{}
-	mi := &file_cxz_proto_msgTypes[127]
+	mi := &file_cxz_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8804,7 +9148,7 @@ func (x *InstallationVersion) String() string {
 func (*InstallationVersion) ProtoMessage() {}
 
 func (x *InstallationVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[127]
+	mi := &file_cxz_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8817,7 +9161,7 @@ func (x *InstallationVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallationVersion.ProtoReflect.Descriptor instead.
 func (*InstallationVersion) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{127}
+	return file_cxz_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *InstallationVersion) GetVersion() string {
@@ -8879,7 +9223,7 @@ type ModelDefault struct {
 
 func (x *ModelDefault) Reset() {
 	*x = ModelDefault{}
-	mi := &file_cxz_proto_msgTypes[128]
+	mi := &file_cxz_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8891,7 +9235,7 @@ func (x *ModelDefault) String() string {
 func (*ModelDefault) ProtoMessage() {}
 
 func (x *ModelDefault) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[128]
+	mi := &file_cxz_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8904,7 +9248,7 @@ func (x *ModelDefault) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelDefault.ProtoReflect.Descriptor instead.
 func (*ModelDefault) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{128}
+	return file_cxz_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *ModelDefault) GetAgent() string {
@@ -8921,6 +9265,50 @@ func (x *ModelDefault) GetModel() string {
 	return ""
 }
 
+type HubUpdate struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       []byte                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HubUpdate) Reset() {
+	*x = HubUpdate{}
+	mi := &file_cxz_proto_msgTypes[133]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HubUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HubUpdate) ProtoMessage() {}
+
+func (x *HubUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_proto_msgTypes[133]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HubUpdate.ProtoReflect.Descriptor instead.
+func (*HubUpdate) Descriptor() ([]byte, []int) {
+	return file_cxz_proto_rawDescGZIP(), []int{133}
+}
+
+func (x *HubUpdate) GetMessage() []byte {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
 type ModelDefaults struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*ModelDefault        `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -8930,7 +9318,7 @@ type ModelDefaults struct {
 
 func (x *ModelDefaults) Reset() {
 	*x = ModelDefaults{}
-	mi := &file_cxz_proto_msgTypes[129]
+	mi := &file_cxz_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8942,7 +9330,7 @@ func (x *ModelDefaults) String() string {
 func (*ModelDefaults) ProtoMessage() {}
 
 func (x *ModelDefaults) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_proto_msgTypes[129]
+	mi := &file_cxz_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8955,7 +9343,7 @@ func (x *ModelDefaults) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelDefaults.ProtoReflect.Descriptor instead.
 func (*ModelDefaults) Descriptor() ([]byte, []int) {
-	return file_cxz_proto_rawDescGZIP(), []int{129}
+	return file_cxz_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *ModelDefaults) GetItems() []*ModelDefault {
@@ -9506,7 +9894,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\athrough\x18\x01 \x01(\x04R\athrough\"A\n" +
 	"\vSkillsInput\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x18\n" +
-	"\asession\x18\x02 \x01(\tR\asession\"\x97\x02\n" +
+	"\asession\x18\x02 \x01(\tR\asession\"\xca\x02\n" +
 	"\n" +
 	"SkillEntry\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
@@ -9516,7 +9904,8 @@ const file_cxz_proto_rawDesc = "" +
 	"\x10session_override\x18\x05 \x01(\bH\x01R\x0fsessionOverride\x88\x01\x01\x12\x16\n" +
 	"\x06digest\x18\x06 \x01(\tR\x06digest\x12\x10\n" +
 	"\x03hub\x18\a \x01(\bR\x03hub\x12\x18\n" +
-	"\adropped\x18\b \x03(\tR\adroppedB\v\n" +
+	"\adropped\x18\b \x03(\tR\adropped\x121\n" +
+	"\x06source\x18\t \x01(\v2\x19.cxz.runtime.SkillArchiveR\x06sourceB\v\n" +
 	"\t_overrideB\x13\n" +
 	"\x11_session_override\"@\n" +
 	"\vSkillsReply\x121\n" +
@@ -9543,7 +9932,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\tdelivered\x18\a \x01(\bR\tdelivered\"]\n" +
 	"\x12RepositoryContents\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x121\n" +
-	"\x05items\x18\x02 \x03(\v2\x1b.cxz.runtime.RepositoryItemR\x05items\"\xef\x01\n" +
+	"\x05items\x18\x02 \x03(\v2\x1b.cxz.runtime.RepositoryItemR\x05items\"\xa2\x02\n" +
 	"\vSkillRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -9555,7 +9944,34 @@ const file_cxz_proto_rawDesc = "" +
 	"\n" +
 	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x12\x10\n" +
 	"\x03hub\x18\b \x01(\bR\x03hub\x12\x18\n" +
-	"\adropped\x18\t \x03(\tR\adropped\"\xc9\x01\n" +
+	"\adropped\x18\t \x03(\tR\adropped\x121\n" +
+	"\x06source\x18\n" +
+	" \x01(\v2\x19.cxz.runtime.SkillArchiveR\x06source\"t\n" +
+	"\fSkillArchive\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\x12\x16\n" +
+	"\x06digest\x18\x03 \x01(\tR\x06digest\x12\x12\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\x12\x12\n" +
+	"\x04path\x18\x05 \x01(\tR\x04path\"W\n" +
+	"\rSkillFileInfo\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x1e\n" +
+	"\n" +
+	"executable\x18\x03 \x01(\bR\n" +
+	"executable\"\xd4\x01\n" +
+	"\n" +
+	"SkillFound\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x120\n" +
+	"\x05files\x18\x04 \x03(\v2\x1a.cxz.runtime.SkillFileInfoR\x05files\x12\x18\n" +
+	"\aproblem\x18\x05 \x01(\tR\aproblem\x12\x16\n" +
+	"\x06digest\x18\x06 \x01(\tR\x06digest\x12\x18\n" +
+	"\adropped\x18\a \x03(\tR\adropped\"\xa6\x01\n" +
+	"\x0fSkillInspection\x121\n" +
+	"\x06source\x18\x01 \x01(\v2\x19.cxz.runtime.SkillArchiveR\x06source\x12/\n" +
+	"\x06skills\x18\x02 \x03(\v2\x17.cxz.runtime.SkillFoundR\x06skills\x12/\n" +
+	"\x06chosen\x18\x03 \x01(\v2\x17.cxz.runtime.SkillFoundR\x06chosen\"\xc9\x01\n" +
 	"\x15SkillActivationRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05skill\x18\x02 \x01(\tR\x05skill\x12\x18\n" +
@@ -9600,11 +10016,17 @@ const file_cxz_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1e\n" +
 	"\n" +
 	"executable\x18\x03 \x01(\bR\n" +
-	"executable\"c\n" +
+	"executable\"\xf9\x01\n" +
 	"\rSkillPutInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12,\n" +
 	"\x05files\x18\x02 \x03(\v2\x16.cxz.runtime.SkillFileR\x05files\x12\x10\n" +
-	"\x03hub\x18\x03 \x01(\bR\x03hub\"#\n" +
+	"\x03hub\x18\x03 \x01(\bR\x03hub\x123\n" +
+	"\aarchive\x18\x04 \x01(\v2\x19.cxz.runtime.SkillArchiveR\aarchive\x12\x16\n" +
+	"\x06digest\x18\x05 \x01(\tR\x06digest\x12\x10\n" +
+	"\x03add\x18\x06 \x01(\bR\x03add\x12\x1d\n" +
+	"\n" +
+	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x12\x16\n" +
+	"\x06packed\x18\b \x01(\bR\x06packed\"#\n" +
 	"\rSkillGetInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"f\n" +
 	"\n" +
@@ -9741,9 +10163,11 @@ const file_cxz_proto_rawDesc = "" +
 	"\x0finstallation_id\x18\a \x01(\tR\x0einstallationId\":\n" +
 	"\fModelDefault\x12\x14\n" +
 	"\x05agent\x18\x01 \x01(\tR\x05agent\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\"@\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\"%\n" +
+	"\tHubUpdate\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\fR\amessage\"@\n" +
 	"\rModelDefaults\x12/\n" +
-	"\x05items\x18\x01 \x03(\v2\x19.cxz.runtime.ModelDefaultR\x05items2\xa9-\n" +
+	"\x05items\x18\x01 \x03(\v2\x19.cxz.runtime.ModelDefaultR\x05items2\xf3.\n" +
 	"\bSessions\x12D\n" +
 	"\fDevcontainer\x12\x1e.cxz.runtime.DevcontainerInput\x1a\x14.cxz.runtime.Receipt\x12D\n" +
 	"\n" +
@@ -9755,7 +10179,10 @@ const file_cxz_proto_rawDesc = "" +
 	"\fEngineStatus\x12\x12.cxz.runtime.Empty\x1a\x18.cxz.runtime.EngineReply\x12<\n" +
 	"\rGetEngineInfo\x12\x12.cxz.runtime.Empty\x1a\x17.cxz.runtime.EngineInfo\x12N\n" +
 	"\x16GetInstallationVersion\x12\x12.cxz.runtime.Empty\x1a .cxz.runtime.InstallationVersion\x12B\n" +
-	"\x10GetModelDefaults\x12\x12.cxz.runtime.Empty\x1a\x1a.cxz.runtime.ModelDefaults\x12H\n" +
+	"\x10GetModelDefaults\x12\x12.cxz.runtime.Empty\x1a\x1a.cxz.runtime.ModelDefaults\x12<\n" +
+	"\n" +
+	"HubUpdates\x12\x16.cxz.runtime.HubUpdate\x1a\x16.cxz.runtime.HubUpdate\x12A\n" +
+	"\x0fChangeHubUpdate\x12\x16.cxz.runtime.HubUpdate\x1a\x16.cxz.runtime.HubUpdate\x12H\n" +
 	"\x0fSetModelDefault\x12\x19.cxz.runtime.ModelDefault\x1a\x1a.cxz.runtime.ModelDefaults\x12D\n" +
 	"\fFileMappings\x12\x1e.cxz.runtime.FileMappingsInput\x1a\x14.cxz.runtime.Receipt\x12:\n" +
 	"\x06Create\x12\x1a.cxz.runtime.CreateRequest\x1a\x14.cxz.runtime.Session\x12B\n" +
@@ -9815,7 +10242,8 @@ const file_cxz_proto_rawDesc = "" +
 	"\x0fSetSkillEnabled\x12\x1e.cxz.runtime.SkillEnabledInput\x1a\x18.cxz.runtime.SkillRecord\x12C\n" +
 	"\n" +
 	"EraseSkill\x12\x1b.cxz.runtime.SkillNameInput\x1a\x18.cxz.runtime.SkillRecord\x12?\n" +
-	"\bGetSkill\x12\x1a.cxz.runtime.SkillGetInput\x1a\x17.cxz.runtime.SkillFiles\x12[\n" +
+	"\bGetSkill\x12\x1a.cxz.runtime.SkillGetInput\x1a\x17.cxz.runtime.SkillFiles\x12G\n" +
+	"\fInspectSkill\x12\x19.cxz.runtime.SkillArchive\x1a\x1c.cxz.runtime.SkillInspection\x12[\n" +
 	"\x12SetSkillActivation\x12!.cxz.runtime.SkillActivationInput\x1a\".cxz.runtime.SkillActivationRecord\x12b\n" +
 	"\x14PatchSkillActivation\x12&.cxz.runtime.SkillActivationPatchInput\x1a\".cxz.runtime.SkillActivationRecord\x12b\n" +
 	"\x14EraseSkillActivation\x12&.cxz.runtime.SkillActivationEraseInput\x1a\".cxz.runtime.SkillActivationRecord\x12C\n" +
@@ -9850,7 +10278,7 @@ func file_cxz_proto_rawDescGZIP() []byte {
 	return file_cxz_proto_rawDescData
 }
 
-var file_cxz_proto_msgTypes = make([]protoimpl.MessageInfo, 134)
+var file_cxz_proto_msgTypes = make([]protoimpl.MessageInfo, 139)
 var file_cxz_proto_goTypes = []any{
 	(*Empty)(nil),                       // 0: cxz.runtime.Empty
 	(*CreateRequest)(nil),               // 1: cxz.runtime.CreateRequest
@@ -9942,50 +10370,55 @@ var file_cxz_proto_goTypes = []any{
 	(*RepositoryItem)(nil),              // 87: cxz.runtime.RepositoryItem
 	(*RepositoryContents)(nil),          // 88: cxz.runtime.RepositoryContents
 	(*SkillRecord)(nil),                 // 89: cxz.runtime.SkillRecord
-	(*SkillActivationRecord)(nil),       // 90: cxz.runtime.SkillActivationRecord
-	(*SkillRecords)(nil),                // 91: cxz.runtime.SkillRecords
-	(*SkillPutReply)(nil),               // 92: cxz.runtime.SkillPutReply
-	(*SkillEnabledInput)(nil),           // 93: cxz.runtime.SkillEnabledInput
-	(*SkillNameInput)(nil),              // 94: cxz.runtime.SkillNameInput
-	(*SkillActivationInput)(nil),        // 95: cxz.runtime.SkillActivationInput
-	(*SkillActivationPatchInput)(nil),   // 96: cxz.runtime.SkillActivationPatchInput
-	(*SkillActivationEraseInput)(nil),   // 97: cxz.runtime.SkillActivationEraseInput
-	(*SyncSkillsInput)(nil),             // 98: cxz.runtime.SyncSkillsInput
-	(*SkillFile)(nil),                   // 99: cxz.runtime.SkillFile
-	(*SkillPutInput)(nil),               // 100: cxz.runtime.SkillPutInput
-	(*SkillGetInput)(nil),               // 101: cxz.runtime.SkillGetInput
-	(*SkillFiles)(nil),                  // 102: cxz.runtime.SkillFiles
-	(*RenderDevcontainerInput)(nil),     // 103: cxz.runtime.RenderDevcontainerInput
-	(*RenderedFile)(nil),                // 104: cxz.runtime.RenderedFile
-	(*RenderDevcontainerReply)(nil),     // 105: cxz.runtime.RenderDevcontainerReply
-	(*McpServer)(nil),                   // 106: cxz.runtime.McpServer
-	(*McpEntry)(nil),                    // 107: cxz.runtime.McpEntry
-	(*McpServersReply)(nil),             // 108: cxz.runtime.McpServersReply
-	(*McpServersInput)(nil),             // 109: cxz.runtime.McpServersInput
-	(*PutMcpServerInput)(nil),           // 110: cxz.runtime.PutMcpServerInput
-	(*McpServerInput)(nil),              // 111: cxz.runtime.McpServerInput
-	(*McpServerDefaultInput)(nil),       // 112: cxz.runtime.McpServerDefaultInput
-	(*ProjectMcpServerInput)(nil),       // 113: cxz.runtime.ProjectMcpServerInput
-	(*ClearProjectMcpServerInput)(nil),  // 114: cxz.runtime.ClearProjectMcpServerInput
-	(*McpSessionsInput)(nil),            // 115: cxz.runtime.McpSessionsInput
-	(*McpSessionStatus)(nil),            // 116: cxz.runtime.McpSessionStatus
-	(*McpSessionsReply)(nil),            // 117: cxz.runtime.McpSessionsReply
-	(*SyncMcpServersInput)(nil),         // 118: cxz.runtime.SyncMcpServersInput
-	(*McpLogsInput)(nil),                // 119: cxz.runtime.McpLogsInput
-	(*McpLogsReply)(nil),                // 120: cxz.runtime.McpLogsReply
-	(*RestartMcpInput)(nil),             // 121: cxz.runtime.RestartMcpInput
-	(*EngineSpec)(nil),                  // 122: cxz.runtime.EngineSpec
-	(*SaveEngineInput)(nil),             // 123: cxz.runtime.SaveEngineInput
-	(*StartEngineInput)(nil),            // 124: cxz.runtime.StartEngineInput
-	(*EngineReply)(nil),                 // 125: cxz.runtime.EngineReply
-	(*EngineInfo)(nil),                  // 126: cxz.runtime.EngineInfo
-	(*InstallationVersion)(nil),         // 127: cxz.runtime.InstallationVersion
-	(*ModelDefault)(nil),                // 128: cxz.runtime.ModelDefault
-	(*ModelDefaults)(nil),               // 129: cxz.runtime.ModelDefaults
-	nil,                                 // 130: cxz.runtime.McpServer.EnvEntry
-	nil,                                 // 131: cxz.runtime.McpServer.HeadersEntry
-	nil,                                 // 132: cxz.runtime.McpSessionStatus.ServersEntry
-	nil,                                 // 133: cxz.runtime.SyncMcpServersInput.ServersEntry
+	(*SkillArchive)(nil),                // 90: cxz.runtime.SkillArchive
+	(*SkillFileInfo)(nil),               // 91: cxz.runtime.SkillFileInfo
+	(*SkillFound)(nil),                  // 92: cxz.runtime.SkillFound
+	(*SkillInspection)(nil),             // 93: cxz.runtime.SkillInspection
+	(*SkillActivationRecord)(nil),       // 94: cxz.runtime.SkillActivationRecord
+	(*SkillRecords)(nil),                // 95: cxz.runtime.SkillRecords
+	(*SkillPutReply)(nil),               // 96: cxz.runtime.SkillPutReply
+	(*SkillEnabledInput)(nil),           // 97: cxz.runtime.SkillEnabledInput
+	(*SkillNameInput)(nil),              // 98: cxz.runtime.SkillNameInput
+	(*SkillActivationInput)(nil),        // 99: cxz.runtime.SkillActivationInput
+	(*SkillActivationPatchInput)(nil),   // 100: cxz.runtime.SkillActivationPatchInput
+	(*SkillActivationEraseInput)(nil),   // 101: cxz.runtime.SkillActivationEraseInput
+	(*SyncSkillsInput)(nil),             // 102: cxz.runtime.SyncSkillsInput
+	(*SkillFile)(nil),                   // 103: cxz.runtime.SkillFile
+	(*SkillPutInput)(nil),               // 104: cxz.runtime.SkillPutInput
+	(*SkillGetInput)(nil),               // 105: cxz.runtime.SkillGetInput
+	(*SkillFiles)(nil),                  // 106: cxz.runtime.SkillFiles
+	(*RenderDevcontainerInput)(nil),     // 107: cxz.runtime.RenderDevcontainerInput
+	(*RenderedFile)(nil),                // 108: cxz.runtime.RenderedFile
+	(*RenderDevcontainerReply)(nil),     // 109: cxz.runtime.RenderDevcontainerReply
+	(*McpServer)(nil),                   // 110: cxz.runtime.McpServer
+	(*McpEntry)(nil),                    // 111: cxz.runtime.McpEntry
+	(*McpServersReply)(nil),             // 112: cxz.runtime.McpServersReply
+	(*McpServersInput)(nil),             // 113: cxz.runtime.McpServersInput
+	(*PutMcpServerInput)(nil),           // 114: cxz.runtime.PutMcpServerInput
+	(*McpServerInput)(nil),              // 115: cxz.runtime.McpServerInput
+	(*McpServerDefaultInput)(nil),       // 116: cxz.runtime.McpServerDefaultInput
+	(*ProjectMcpServerInput)(nil),       // 117: cxz.runtime.ProjectMcpServerInput
+	(*ClearProjectMcpServerInput)(nil),  // 118: cxz.runtime.ClearProjectMcpServerInput
+	(*McpSessionsInput)(nil),            // 119: cxz.runtime.McpSessionsInput
+	(*McpSessionStatus)(nil),            // 120: cxz.runtime.McpSessionStatus
+	(*McpSessionsReply)(nil),            // 121: cxz.runtime.McpSessionsReply
+	(*SyncMcpServersInput)(nil),         // 122: cxz.runtime.SyncMcpServersInput
+	(*McpLogsInput)(nil),                // 123: cxz.runtime.McpLogsInput
+	(*McpLogsReply)(nil),                // 124: cxz.runtime.McpLogsReply
+	(*RestartMcpInput)(nil),             // 125: cxz.runtime.RestartMcpInput
+	(*EngineSpec)(nil),                  // 126: cxz.runtime.EngineSpec
+	(*SaveEngineInput)(nil),             // 127: cxz.runtime.SaveEngineInput
+	(*StartEngineInput)(nil),            // 128: cxz.runtime.StartEngineInput
+	(*EngineReply)(nil),                 // 129: cxz.runtime.EngineReply
+	(*EngineInfo)(nil),                  // 130: cxz.runtime.EngineInfo
+	(*InstallationVersion)(nil),         // 131: cxz.runtime.InstallationVersion
+	(*ModelDefault)(nil),                // 132: cxz.runtime.ModelDefault
+	(*HubUpdate)(nil),                   // 133: cxz.runtime.HubUpdate
+	(*ModelDefaults)(nil),               // 134: cxz.runtime.ModelDefaults
+	nil,                                 // 135: cxz.runtime.McpServer.EnvEntry
+	nil,                                 // 136: cxz.runtime.McpServer.HeadersEntry
+	nil,                                 // 137: cxz.runtime.McpSessionStatus.ServersEntry
+	nil,                                 // 138: cxz.runtime.SyncMcpServersInput.ServersEntry
 }
 var file_cxz_proto_depIdxs = []int32{
 	17,  // 0: cxz.runtime.Session.pending:type_name -> cxz.runtime.Event
@@ -10020,196 +10453,209 @@ var file_cxz_proto_depIdxs = []int32{
 	77,  // 29: cxz.runtime.HistoryPolicy.effective:type_name -> cxz.runtime.RecordCategory
 	79,  // 30: cxz.runtime.HistoryPolicy.targets:type_name -> cxz.runtime.RetentionTarget
 	77,  // 31: cxz.runtime.RecordCategories.items:type_name -> cxz.runtime.RecordCategory
-	82,  // 32: cxz.runtime.SkillsReply.entries:type_name -> cxz.runtime.SkillEntry
-	84,  // 33: cxz.runtime.RepositoryInstructions.projects:type_name -> cxz.runtime.RepositoryDecision
-	87,  // 34: cxz.runtime.RepositoryContents.items:type_name -> cxz.runtime.RepositoryItem
-	89,  // 35: cxz.runtime.SkillRecords.skills:type_name -> cxz.runtime.SkillRecord
-	90,  // 36: cxz.runtime.SkillRecords.activations:type_name -> cxz.runtime.SkillActivationRecord
-	89,  // 37: cxz.runtime.SkillPutReply.skill:type_name -> cxz.runtime.SkillRecord
-	99,  // 38: cxz.runtime.SkillPutInput.files:type_name -> cxz.runtime.SkillFile
-	99,  // 39: cxz.runtime.SkillFiles.files:type_name -> cxz.runtime.SkillFile
-	104, // 40: cxz.runtime.RenderDevcontainerReply.files:type_name -> cxz.runtime.RenderedFile
-	130, // 41: cxz.runtime.McpServer.env:type_name -> cxz.runtime.McpServer.EnvEntry
-	131, // 42: cxz.runtime.McpServer.headers:type_name -> cxz.runtime.McpServer.HeadersEntry
-	106, // 43: cxz.runtime.McpEntry.server:type_name -> cxz.runtime.McpServer
-	107, // 44: cxz.runtime.McpServersReply.entries:type_name -> cxz.runtime.McpEntry
-	106, // 45: cxz.runtime.PutMcpServerInput.server:type_name -> cxz.runtime.McpServer
-	132, // 46: cxz.runtime.McpSessionStatus.servers:type_name -> cxz.runtime.McpSessionStatus.ServersEntry
-	116, // 47: cxz.runtime.McpSessionsReply.sessions:type_name -> cxz.runtime.McpSessionStatus
-	133, // 48: cxz.runtime.SyncMcpServersInput.servers:type_name -> cxz.runtime.SyncMcpServersInput.ServersEntry
-	122, // 49: cxz.runtime.SaveEngineInput.spec:type_name -> cxz.runtime.EngineSpec
-	122, // 50: cxz.runtime.StartEngineInput.spec:type_name -> cxz.runtime.EngineSpec
-	128, // 51: cxz.runtime.ModelDefaults.items:type_name -> cxz.runtime.ModelDefault
-	106, // 52: cxz.runtime.SyncMcpServersInput.ServersEntry.value:type_name -> cxz.runtime.McpServer
-	44,  // 53: cxz.runtime.Sessions.Devcontainer:input_type -> cxz.runtime.DevcontainerInput
-	123, // 54: cxz.runtime.Sessions.SaveEngine:input_type -> cxz.runtime.SaveEngineInput
-	124, // 55: cxz.runtime.Sessions.StartEngine:input_type -> cxz.runtime.StartEngineInput
-	0,   // 56: cxz.runtime.Sessions.StopEngine:input_type -> cxz.runtime.Empty
-	0,   // 57: cxz.runtime.Sessions.PruneEngine:input_type -> cxz.runtime.Empty
-	0,   // 58: cxz.runtime.Sessions.EngineStatus:input_type -> cxz.runtime.Empty
-	0,   // 59: cxz.runtime.Sessions.GetEngineInfo:input_type -> cxz.runtime.Empty
-	0,   // 60: cxz.runtime.Sessions.GetInstallationVersion:input_type -> cxz.runtime.Empty
-	0,   // 61: cxz.runtime.Sessions.GetModelDefaults:input_type -> cxz.runtime.Empty
-	128, // 62: cxz.runtime.Sessions.SetModelDefault:input_type -> cxz.runtime.ModelDefault
-	37,  // 63: cxz.runtime.Sessions.FileMappings:input_type -> cxz.runtime.FileMappingsInput
-	1,   // 64: cxz.runtime.Sessions.Create:input_type -> cxz.runtime.CreateRequest
-	2,   // 65: cxz.runtime.Sessions.ForkSession:input_type -> cxz.runtime.SessionForkInput
-	3,   // 66: cxz.runtime.Sessions.SwitchSessionAccount:input_type -> cxz.runtime.SessionAccountInput
-	0,   // 67: cxz.runtime.Sessions.List:input_type -> cxz.runtime.Empty
-	4,   // 68: cxz.runtime.Sessions.Get:input_type -> cxz.runtime.SessionRef
-	40,  // 69: cxz.runtime.Sessions.CopyMemory:input_type -> cxz.runtime.CopyMemoryRequest
-	38,  // 70: cxz.runtime.Sessions.Memory:input_type -> cxz.runtime.MemoryRequest
-	34,  // 71: cxz.runtime.Sessions.Logs:input_type -> cxz.runtime.LogsRequest
-	4,   // 72: cxz.runtime.Sessions.SessionStorage:input_type -> cxz.runtime.SessionRef
-	33,  // 73: cxz.runtime.Sessions.Permission:input_type -> cxz.runtime.PermissionInput
-	7,   // 74: cxz.runtime.Sessions.Send:input_type -> cxz.runtime.Input
-	8,   // 75: cxz.runtime.Sessions.Attach:input_type -> cxz.runtime.AttachmentInput
-	10,  // 76: cxz.runtime.Sessions.Activity:input_type -> cxz.runtime.ActivityInput
-	11,  // 77: cxz.runtime.Sessions.UpdateAgent:input_type -> cxz.runtime.AgentUpdateInput
-	13,  // 78: cxz.runtime.Sessions.Reply:input_type -> cxz.runtime.Answer
-	14,  // 79: cxz.runtime.Sessions.Interrupt:input_type -> cxz.runtime.Control
-	14,  // 80: cxz.runtime.Sessions.Resume:input_type -> cxz.runtime.Control
-	14,  // 81: cxz.runtime.Sessions.Stop:input_type -> cxz.runtime.Control
-	16,  // 82: cxz.runtime.Sessions.Watch:input_type -> cxz.runtime.WatchRequest
-	16,  // 83: cxz.runtime.Sessions.History:input_type -> cxz.runtime.WatchRequest
-	22,  // 84: cxz.runtime.Sessions.Transcript:input_type -> cxz.runtime.TranscriptRequest
-	24,  // 85: cxz.runtime.Sessions.Rows:input_type -> cxz.runtime.RowsRequest
-	26,  // 86: cxz.runtime.Sessions.EventDetails:input_type -> cxz.runtime.EventDetailsRequest
-	4,   // 87: cxz.runtime.Sessions.Background:input_type -> cxz.runtime.SessionRef
-	42,  // 88: cxz.runtime.Sessions.Models:input_type -> cxz.runtime.ModelsRequest
-	45,  // 89: cxz.runtime.Sessions.Search:input_type -> cxz.runtime.SearchRequest
-	0,   // 90: cxz.runtime.Sessions.Projects:input_type -> cxz.runtime.Empty
-	30,  // 91: cxz.runtime.Sessions.StartContainer:input_type -> cxz.runtime.ProjectRequest
-	29,  // 92: cxz.runtime.Sessions.BuildProject:input_type -> cxz.runtime.BuildProjectInput
-	30,  // 93: cxz.runtime.Sessions.StopContainer:input_type -> cxz.runtime.ProjectRequest
-	30,  // 94: cxz.runtime.Sessions.RemoveContainer:input_type -> cxz.runtime.ProjectRequest
-	58,  // 95: cxz.runtime.Sessions.AuxRun:input_type -> cxz.runtime.AuxRunInput
-	59,  // 96: cxz.runtime.Sessions.AuxCancel:input_type -> cxz.runtime.AuxCancelInput
-	61,  // 97: cxz.runtime.Sessions.AuxStatus:input_type -> cxz.runtime.AuxStatusInput
-	61,  // 98: cxz.runtime.Sessions.AuxEvents:input_type -> cxz.runtime.AuxStatusInput
-	63,  // 99: cxz.runtime.Sessions.AuxPrefer:input_type -> cxz.runtime.AuxPreferInput
-	60,  // 100: cxz.runtime.Sessions.AuxForget:input_type -> cxz.runtime.AuxForgetInput
-	0,   // 101: cxz.runtime.Sessions.AuxConfig:input_type -> cxz.runtime.Empty
-	65,  // 102: cxz.runtime.Sessions.AuxSetConfig:input_type -> cxz.runtime.AuxSetConfigInput
-	66,  // 103: cxz.runtime.Sessions.AuxModels:input_type -> cxz.runtime.AuxModelsInput
-	68,  // 104: cxz.runtime.Sessions.AuxLoginInfo:input_type -> cxz.runtime.AuxLoginInfoInput
-	73,  // 105: cxz.runtime.Sessions.EraseSession:input_type -> cxz.runtime.SessionEraseInput
-	0,   // 106: cxz.runtime.Sessions.GetHistoryPolicy:input_type -> cxz.runtime.Empty
-	76,  // 107: cxz.runtime.Sessions.SetHistoryPolicy:input_type -> cxz.runtime.HistoryPolicy
-	4,   // 108: cxz.runtime.Sessions.GetHistoryFloor:input_type -> cxz.runtime.SessionRef
-	70,  // 109: cxz.runtime.Sessions.PutSecretFile:input_type -> cxz.runtime.PutSecretFileInput
-	71,  // 110: cxz.runtime.Sessions.DeleteSecretFile:input_type -> cxz.runtime.DeleteSecretFileInput
-	0,   // 111: cxz.runtime.Sessions.ListSkills:input_type -> cxz.runtime.Empty
-	100, // 112: cxz.runtime.Sessions.PutSkill:input_type -> cxz.runtime.SkillPutInput
-	93,  // 113: cxz.runtime.Sessions.SetSkillEnabled:input_type -> cxz.runtime.SkillEnabledInput
-	94,  // 114: cxz.runtime.Sessions.EraseSkill:input_type -> cxz.runtime.SkillNameInput
-	101, // 115: cxz.runtime.Sessions.GetSkill:input_type -> cxz.runtime.SkillGetInput
-	95,  // 116: cxz.runtime.Sessions.SetSkillActivation:input_type -> cxz.runtime.SkillActivationInput
-	96,  // 117: cxz.runtime.Sessions.PatchSkillActivation:input_type -> cxz.runtime.SkillActivationPatchInput
-	97,  // 118: cxz.runtime.Sessions.EraseSkillActivation:input_type -> cxz.runtime.SkillActivationEraseInput
-	81,  // 119: cxz.runtime.Sessions.ResolveSkills:input_type -> cxz.runtime.SkillsInput
-	98,  // 120: cxz.runtime.Sessions.SyncSkills:input_type -> cxz.runtime.SyncSkillsInput
-	0,   // 121: cxz.runtime.Sessions.GetRepositoryInstructions:input_type -> cxz.runtime.Empty
-	86,  // 122: cxz.runtime.Sessions.SetRepositoryInstructions:input_type -> cxz.runtime.RepositoryInstructionsInput
-	81,  // 123: cxz.runtime.Sessions.InspectRepository:input_type -> cxz.runtime.SkillsInput
-	103, // 124: cxz.runtime.Sessions.RenderDevcontainer:input_type -> cxz.runtime.RenderDevcontainerInput
-	109, // 125: cxz.runtime.Sessions.GetMcpServers:input_type -> cxz.runtime.McpServersInput
-	110, // 126: cxz.runtime.Sessions.PutMcpServer:input_type -> cxz.runtime.PutMcpServerInput
-	111, // 127: cxz.runtime.Sessions.RemoveMcpServer:input_type -> cxz.runtime.McpServerInput
-	112, // 128: cxz.runtime.Sessions.SetMcpServerDefault:input_type -> cxz.runtime.McpServerDefaultInput
-	113, // 129: cxz.runtime.Sessions.SetProjectMcpServer:input_type -> cxz.runtime.ProjectMcpServerInput
-	114, // 130: cxz.runtime.Sessions.ClearProjectMcpServer:input_type -> cxz.runtime.ClearProjectMcpServerInput
-	115, // 131: cxz.runtime.Sessions.McpSessions:input_type -> cxz.runtime.McpSessionsInput
-	118, // 132: cxz.runtime.Sessions.SyncMcpServers:input_type -> cxz.runtime.SyncMcpServersInput
-	119, // 133: cxz.runtime.Sessions.McpLogs:input_type -> cxz.runtime.McpLogsInput
-	121, // 134: cxz.runtime.Sessions.RestartMcp:input_type -> cxz.runtime.RestartMcpInput
-	15,  // 135: cxz.runtime.Sessions.Devcontainer:output_type -> cxz.runtime.Receipt
-	125, // 136: cxz.runtime.Sessions.SaveEngine:output_type -> cxz.runtime.EngineReply
-	125, // 137: cxz.runtime.Sessions.StartEngine:output_type -> cxz.runtime.EngineReply
-	125, // 138: cxz.runtime.Sessions.StopEngine:output_type -> cxz.runtime.EngineReply
-	125, // 139: cxz.runtime.Sessions.PruneEngine:output_type -> cxz.runtime.EngineReply
-	125, // 140: cxz.runtime.Sessions.EngineStatus:output_type -> cxz.runtime.EngineReply
-	126, // 141: cxz.runtime.Sessions.GetEngineInfo:output_type -> cxz.runtime.EngineInfo
-	127, // 142: cxz.runtime.Sessions.GetInstallationVersion:output_type -> cxz.runtime.InstallationVersion
-	129, // 143: cxz.runtime.Sessions.GetModelDefaults:output_type -> cxz.runtime.ModelDefaults
-	129, // 144: cxz.runtime.Sessions.SetModelDefault:output_type -> cxz.runtime.ModelDefaults
-	15,  // 145: cxz.runtime.Sessions.FileMappings:output_type -> cxz.runtime.Receipt
-	5,   // 146: cxz.runtime.Sessions.Create:output_type -> cxz.runtime.Session
-	5,   // 147: cxz.runtime.Sessions.ForkSession:output_type -> cxz.runtime.Session
-	5,   // 148: cxz.runtime.Sessions.SwitchSessionAccount:output_type -> cxz.runtime.Session
-	6,   // 149: cxz.runtime.Sessions.List:output_type -> cxz.runtime.SessionList
-	5,   // 150: cxz.runtime.Sessions.Get:output_type -> cxz.runtime.Session
-	15,  // 151: cxz.runtime.Sessions.CopyMemory:output_type -> cxz.runtime.Receipt
-	39,  // 152: cxz.runtime.Sessions.Memory:output_type -> cxz.runtime.MemoryReply
-	35,  // 153: cxz.runtime.Sessions.Logs:output_type -> cxz.runtime.LogsReply
-	36,  // 154: cxz.runtime.Sessions.SessionStorage:output_type -> cxz.runtime.StorageUsage
-	15,  // 155: cxz.runtime.Sessions.Permission:output_type -> cxz.runtime.Receipt
-	15,  // 156: cxz.runtime.Sessions.Send:output_type -> cxz.runtime.Receipt
-	9,   // 157: cxz.runtime.Sessions.Attach:output_type -> cxz.runtime.Attachment
-	15,  // 158: cxz.runtime.Sessions.Activity:output_type -> cxz.runtime.Receipt
-	12,  // 159: cxz.runtime.Sessions.UpdateAgent:output_type -> cxz.runtime.AgentUpdateStatus
-	15,  // 160: cxz.runtime.Sessions.Reply:output_type -> cxz.runtime.Receipt
-	15,  // 161: cxz.runtime.Sessions.Interrupt:output_type -> cxz.runtime.Receipt
-	5,   // 162: cxz.runtime.Sessions.Resume:output_type -> cxz.runtime.Session
-	15,  // 163: cxz.runtime.Sessions.Stop:output_type -> cxz.runtime.Receipt
-	17,  // 164: cxz.runtime.Sessions.Watch:output_type -> cxz.runtime.Event
-	28,  // 165: cxz.runtime.Sessions.History:output_type -> cxz.runtime.EventBatch
-	23,  // 166: cxz.runtime.Sessions.Transcript:output_type -> cxz.runtime.TranscriptReply
-	25,  // 167: cxz.runtime.Sessions.Rows:output_type -> cxz.runtime.Row
-	28,  // 168: cxz.runtime.Sessions.EventDetails:output_type -> cxz.runtime.EventBatch
-	41,  // 169: cxz.runtime.Sessions.Background:output_type -> cxz.runtime.BackgroundReply
-	43,  // 170: cxz.runtime.Sessions.Models:output_type -> cxz.runtime.ModelsReply
-	50,  // 171: cxz.runtime.Sessions.Search:output_type -> cxz.runtime.SearchReply
-	32,  // 172: cxz.runtime.Sessions.Projects:output_type -> cxz.runtime.ProjectList
-	15,  // 173: cxz.runtime.Sessions.StartContainer:output_type -> cxz.runtime.Receipt
-	15,  // 174: cxz.runtime.Sessions.BuildProject:output_type -> cxz.runtime.Receipt
-	15,  // 175: cxz.runtime.Sessions.StopContainer:output_type -> cxz.runtime.Receipt
-	15,  // 176: cxz.runtime.Sessions.RemoveContainer:output_type -> cxz.runtime.Receipt
-	62,  // 177: cxz.runtime.Sessions.AuxRun:output_type -> cxz.runtime.AuxState
-	62,  // 178: cxz.runtime.Sessions.AuxCancel:output_type -> cxz.runtime.AuxState
-	62,  // 179: cxz.runtime.Sessions.AuxStatus:output_type -> cxz.runtime.AuxState
-	62,  // 180: cxz.runtime.Sessions.AuxEvents:output_type -> cxz.runtime.AuxState
-	62,  // 181: cxz.runtime.Sessions.AuxPrefer:output_type -> cxz.runtime.AuxState
-	15,  // 182: cxz.runtime.Sessions.AuxForget:output_type -> cxz.runtime.Receipt
-	64,  // 183: cxz.runtime.Sessions.AuxConfig:output_type -> cxz.runtime.AuxConfigReply
-	64,  // 184: cxz.runtime.Sessions.AuxSetConfig:output_type -> cxz.runtime.AuxConfigReply
-	67,  // 185: cxz.runtime.Sessions.AuxModels:output_type -> cxz.runtime.AuxModelsReply
-	69,  // 186: cxz.runtime.Sessions.AuxLoginInfo:output_type -> cxz.runtime.AuxLoginInfoReply
-	75,  // 187: cxz.runtime.Sessions.EraseSession:output_type -> cxz.runtime.SessionEraseReply
-	76,  // 188: cxz.runtime.Sessions.GetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
-	76,  // 189: cxz.runtime.Sessions.SetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
-	80,  // 190: cxz.runtime.Sessions.GetHistoryFloor:output_type -> cxz.runtime.HistoryFloorReply
-	72,  // 191: cxz.runtime.Sessions.PutSecretFile:output_type -> cxz.runtime.SecretFileReply
-	72,  // 192: cxz.runtime.Sessions.DeleteSecretFile:output_type -> cxz.runtime.SecretFileReply
-	91,  // 193: cxz.runtime.Sessions.ListSkills:output_type -> cxz.runtime.SkillRecords
-	92,  // 194: cxz.runtime.Sessions.PutSkill:output_type -> cxz.runtime.SkillPutReply
-	89,  // 195: cxz.runtime.Sessions.SetSkillEnabled:output_type -> cxz.runtime.SkillRecord
-	89,  // 196: cxz.runtime.Sessions.EraseSkill:output_type -> cxz.runtime.SkillRecord
-	102, // 197: cxz.runtime.Sessions.GetSkill:output_type -> cxz.runtime.SkillFiles
-	90,  // 198: cxz.runtime.Sessions.SetSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
-	90,  // 199: cxz.runtime.Sessions.PatchSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
-	90,  // 200: cxz.runtime.Sessions.EraseSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
-	83,  // 201: cxz.runtime.Sessions.ResolveSkills:output_type -> cxz.runtime.SkillsReply
-	15,  // 202: cxz.runtime.Sessions.SyncSkills:output_type -> cxz.runtime.Receipt
-	85,  // 203: cxz.runtime.Sessions.GetRepositoryInstructions:output_type -> cxz.runtime.RepositoryInstructions
-	85,  // 204: cxz.runtime.Sessions.SetRepositoryInstructions:output_type -> cxz.runtime.RepositoryInstructions
-	88,  // 205: cxz.runtime.Sessions.InspectRepository:output_type -> cxz.runtime.RepositoryContents
-	105, // 206: cxz.runtime.Sessions.RenderDevcontainer:output_type -> cxz.runtime.RenderDevcontainerReply
-	108, // 207: cxz.runtime.Sessions.GetMcpServers:output_type -> cxz.runtime.McpServersReply
-	108, // 208: cxz.runtime.Sessions.PutMcpServer:output_type -> cxz.runtime.McpServersReply
-	108, // 209: cxz.runtime.Sessions.RemoveMcpServer:output_type -> cxz.runtime.McpServersReply
-	108, // 210: cxz.runtime.Sessions.SetMcpServerDefault:output_type -> cxz.runtime.McpServersReply
-	108, // 211: cxz.runtime.Sessions.SetProjectMcpServer:output_type -> cxz.runtime.McpServersReply
-	108, // 212: cxz.runtime.Sessions.ClearProjectMcpServer:output_type -> cxz.runtime.McpServersReply
-	117, // 213: cxz.runtime.Sessions.McpSessions:output_type -> cxz.runtime.McpSessionsReply
-	15,  // 214: cxz.runtime.Sessions.SyncMcpServers:output_type -> cxz.runtime.Receipt
-	120, // 215: cxz.runtime.Sessions.McpLogs:output_type -> cxz.runtime.McpLogsReply
-	15,  // 216: cxz.runtime.Sessions.RestartMcp:output_type -> cxz.runtime.Receipt
-	135, // [135:217] is the sub-list for method output_type
-	53,  // [53:135] is the sub-list for method input_type
-	53,  // [53:53] is the sub-list for extension type_name
-	53,  // [53:53] is the sub-list for extension extendee
-	0,   // [0:53] is the sub-list for field type_name
+	90,  // 32: cxz.runtime.SkillEntry.source:type_name -> cxz.runtime.SkillArchive
+	82,  // 33: cxz.runtime.SkillsReply.entries:type_name -> cxz.runtime.SkillEntry
+	84,  // 34: cxz.runtime.RepositoryInstructions.projects:type_name -> cxz.runtime.RepositoryDecision
+	87,  // 35: cxz.runtime.RepositoryContents.items:type_name -> cxz.runtime.RepositoryItem
+	90,  // 36: cxz.runtime.SkillRecord.source:type_name -> cxz.runtime.SkillArchive
+	91,  // 37: cxz.runtime.SkillFound.files:type_name -> cxz.runtime.SkillFileInfo
+	90,  // 38: cxz.runtime.SkillInspection.source:type_name -> cxz.runtime.SkillArchive
+	92,  // 39: cxz.runtime.SkillInspection.skills:type_name -> cxz.runtime.SkillFound
+	92,  // 40: cxz.runtime.SkillInspection.chosen:type_name -> cxz.runtime.SkillFound
+	89,  // 41: cxz.runtime.SkillRecords.skills:type_name -> cxz.runtime.SkillRecord
+	94,  // 42: cxz.runtime.SkillRecords.activations:type_name -> cxz.runtime.SkillActivationRecord
+	89,  // 43: cxz.runtime.SkillPutReply.skill:type_name -> cxz.runtime.SkillRecord
+	103, // 44: cxz.runtime.SkillPutInput.files:type_name -> cxz.runtime.SkillFile
+	90,  // 45: cxz.runtime.SkillPutInput.archive:type_name -> cxz.runtime.SkillArchive
+	103, // 46: cxz.runtime.SkillFiles.files:type_name -> cxz.runtime.SkillFile
+	108, // 47: cxz.runtime.RenderDevcontainerReply.files:type_name -> cxz.runtime.RenderedFile
+	135, // 48: cxz.runtime.McpServer.env:type_name -> cxz.runtime.McpServer.EnvEntry
+	136, // 49: cxz.runtime.McpServer.headers:type_name -> cxz.runtime.McpServer.HeadersEntry
+	110, // 50: cxz.runtime.McpEntry.server:type_name -> cxz.runtime.McpServer
+	111, // 51: cxz.runtime.McpServersReply.entries:type_name -> cxz.runtime.McpEntry
+	110, // 52: cxz.runtime.PutMcpServerInput.server:type_name -> cxz.runtime.McpServer
+	137, // 53: cxz.runtime.McpSessionStatus.servers:type_name -> cxz.runtime.McpSessionStatus.ServersEntry
+	120, // 54: cxz.runtime.McpSessionsReply.sessions:type_name -> cxz.runtime.McpSessionStatus
+	138, // 55: cxz.runtime.SyncMcpServersInput.servers:type_name -> cxz.runtime.SyncMcpServersInput.ServersEntry
+	126, // 56: cxz.runtime.SaveEngineInput.spec:type_name -> cxz.runtime.EngineSpec
+	126, // 57: cxz.runtime.StartEngineInput.spec:type_name -> cxz.runtime.EngineSpec
+	132, // 58: cxz.runtime.ModelDefaults.items:type_name -> cxz.runtime.ModelDefault
+	110, // 59: cxz.runtime.SyncMcpServersInput.ServersEntry.value:type_name -> cxz.runtime.McpServer
+	44,  // 60: cxz.runtime.Sessions.Devcontainer:input_type -> cxz.runtime.DevcontainerInput
+	127, // 61: cxz.runtime.Sessions.SaveEngine:input_type -> cxz.runtime.SaveEngineInput
+	128, // 62: cxz.runtime.Sessions.StartEngine:input_type -> cxz.runtime.StartEngineInput
+	0,   // 63: cxz.runtime.Sessions.StopEngine:input_type -> cxz.runtime.Empty
+	0,   // 64: cxz.runtime.Sessions.PruneEngine:input_type -> cxz.runtime.Empty
+	0,   // 65: cxz.runtime.Sessions.EngineStatus:input_type -> cxz.runtime.Empty
+	0,   // 66: cxz.runtime.Sessions.GetEngineInfo:input_type -> cxz.runtime.Empty
+	0,   // 67: cxz.runtime.Sessions.GetInstallationVersion:input_type -> cxz.runtime.Empty
+	0,   // 68: cxz.runtime.Sessions.GetModelDefaults:input_type -> cxz.runtime.Empty
+	133, // 69: cxz.runtime.Sessions.HubUpdates:input_type -> cxz.runtime.HubUpdate
+	133, // 70: cxz.runtime.Sessions.ChangeHubUpdate:input_type -> cxz.runtime.HubUpdate
+	132, // 71: cxz.runtime.Sessions.SetModelDefault:input_type -> cxz.runtime.ModelDefault
+	37,  // 72: cxz.runtime.Sessions.FileMappings:input_type -> cxz.runtime.FileMappingsInput
+	1,   // 73: cxz.runtime.Sessions.Create:input_type -> cxz.runtime.CreateRequest
+	2,   // 74: cxz.runtime.Sessions.ForkSession:input_type -> cxz.runtime.SessionForkInput
+	3,   // 75: cxz.runtime.Sessions.SwitchSessionAccount:input_type -> cxz.runtime.SessionAccountInput
+	0,   // 76: cxz.runtime.Sessions.List:input_type -> cxz.runtime.Empty
+	4,   // 77: cxz.runtime.Sessions.Get:input_type -> cxz.runtime.SessionRef
+	40,  // 78: cxz.runtime.Sessions.CopyMemory:input_type -> cxz.runtime.CopyMemoryRequest
+	38,  // 79: cxz.runtime.Sessions.Memory:input_type -> cxz.runtime.MemoryRequest
+	34,  // 80: cxz.runtime.Sessions.Logs:input_type -> cxz.runtime.LogsRequest
+	4,   // 81: cxz.runtime.Sessions.SessionStorage:input_type -> cxz.runtime.SessionRef
+	33,  // 82: cxz.runtime.Sessions.Permission:input_type -> cxz.runtime.PermissionInput
+	7,   // 83: cxz.runtime.Sessions.Send:input_type -> cxz.runtime.Input
+	8,   // 84: cxz.runtime.Sessions.Attach:input_type -> cxz.runtime.AttachmentInput
+	10,  // 85: cxz.runtime.Sessions.Activity:input_type -> cxz.runtime.ActivityInput
+	11,  // 86: cxz.runtime.Sessions.UpdateAgent:input_type -> cxz.runtime.AgentUpdateInput
+	13,  // 87: cxz.runtime.Sessions.Reply:input_type -> cxz.runtime.Answer
+	14,  // 88: cxz.runtime.Sessions.Interrupt:input_type -> cxz.runtime.Control
+	14,  // 89: cxz.runtime.Sessions.Resume:input_type -> cxz.runtime.Control
+	14,  // 90: cxz.runtime.Sessions.Stop:input_type -> cxz.runtime.Control
+	16,  // 91: cxz.runtime.Sessions.Watch:input_type -> cxz.runtime.WatchRequest
+	16,  // 92: cxz.runtime.Sessions.History:input_type -> cxz.runtime.WatchRequest
+	22,  // 93: cxz.runtime.Sessions.Transcript:input_type -> cxz.runtime.TranscriptRequest
+	24,  // 94: cxz.runtime.Sessions.Rows:input_type -> cxz.runtime.RowsRequest
+	26,  // 95: cxz.runtime.Sessions.EventDetails:input_type -> cxz.runtime.EventDetailsRequest
+	4,   // 96: cxz.runtime.Sessions.Background:input_type -> cxz.runtime.SessionRef
+	42,  // 97: cxz.runtime.Sessions.Models:input_type -> cxz.runtime.ModelsRequest
+	45,  // 98: cxz.runtime.Sessions.Search:input_type -> cxz.runtime.SearchRequest
+	0,   // 99: cxz.runtime.Sessions.Projects:input_type -> cxz.runtime.Empty
+	30,  // 100: cxz.runtime.Sessions.StartContainer:input_type -> cxz.runtime.ProjectRequest
+	29,  // 101: cxz.runtime.Sessions.BuildProject:input_type -> cxz.runtime.BuildProjectInput
+	30,  // 102: cxz.runtime.Sessions.StopContainer:input_type -> cxz.runtime.ProjectRequest
+	30,  // 103: cxz.runtime.Sessions.RemoveContainer:input_type -> cxz.runtime.ProjectRequest
+	58,  // 104: cxz.runtime.Sessions.AuxRun:input_type -> cxz.runtime.AuxRunInput
+	59,  // 105: cxz.runtime.Sessions.AuxCancel:input_type -> cxz.runtime.AuxCancelInput
+	61,  // 106: cxz.runtime.Sessions.AuxStatus:input_type -> cxz.runtime.AuxStatusInput
+	61,  // 107: cxz.runtime.Sessions.AuxEvents:input_type -> cxz.runtime.AuxStatusInput
+	63,  // 108: cxz.runtime.Sessions.AuxPrefer:input_type -> cxz.runtime.AuxPreferInput
+	60,  // 109: cxz.runtime.Sessions.AuxForget:input_type -> cxz.runtime.AuxForgetInput
+	0,   // 110: cxz.runtime.Sessions.AuxConfig:input_type -> cxz.runtime.Empty
+	65,  // 111: cxz.runtime.Sessions.AuxSetConfig:input_type -> cxz.runtime.AuxSetConfigInput
+	66,  // 112: cxz.runtime.Sessions.AuxModels:input_type -> cxz.runtime.AuxModelsInput
+	68,  // 113: cxz.runtime.Sessions.AuxLoginInfo:input_type -> cxz.runtime.AuxLoginInfoInput
+	73,  // 114: cxz.runtime.Sessions.EraseSession:input_type -> cxz.runtime.SessionEraseInput
+	0,   // 115: cxz.runtime.Sessions.GetHistoryPolicy:input_type -> cxz.runtime.Empty
+	76,  // 116: cxz.runtime.Sessions.SetHistoryPolicy:input_type -> cxz.runtime.HistoryPolicy
+	4,   // 117: cxz.runtime.Sessions.GetHistoryFloor:input_type -> cxz.runtime.SessionRef
+	70,  // 118: cxz.runtime.Sessions.PutSecretFile:input_type -> cxz.runtime.PutSecretFileInput
+	71,  // 119: cxz.runtime.Sessions.DeleteSecretFile:input_type -> cxz.runtime.DeleteSecretFileInput
+	0,   // 120: cxz.runtime.Sessions.ListSkills:input_type -> cxz.runtime.Empty
+	104, // 121: cxz.runtime.Sessions.PutSkill:input_type -> cxz.runtime.SkillPutInput
+	97,  // 122: cxz.runtime.Sessions.SetSkillEnabled:input_type -> cxz.runtime.SkillEnabledInput
+	98,  // 123: cxz.runtime.Sessions.EraseSkill:input_type -> cxz.runtime.SkillNameInput
+	105, // 124: cxz.runtime.Sessions.GetSkill:input_type -> cxz.runtime.SkillGetInput
+	90,  // 125: cxz.runtime.Sessions.InspectSkill:input_type -> cxz.runtime.SkillArchive
+	99,  // 126: cxz.runtime.Sessions.SetSkillActivation:input_type -> cxz.runtime.SkillActivationInput
+	100, // 127: cxz.runtime.Sessions.PatchSkillActivation:input_type -> cxz.runtime.SkillActivationPatchInput
+	101, // 128: cxz.runtime.Sessions.EraseSkillActivation:input_type -> cxz.runtime.SkillActivationEraseInput
+	81,  // 129: cxz.runtime.Sessions.ResolveSkills:input_type -> cxz.runtime.SkillsInput
+	102, // 130: cxz.runtime.Sessions.SyncSkills:input_type -> cxz.runtime.SyncSkillsInput
+	0,   // 131: cxz.runtime.Sessions.GetRepositoryInstructions:input_type -> cxz.runtime.Empty
+	86,  // 132: cxz.runtime.Sessions.SetRepositoryInstructions:input_type -> cxz.runtime.RepositoryInstructionsInput
+	81,  // 133: cxz.runtime.Sessions.InspectRepository:input_type -> cxz.runtime.SkillsInput
+	107, // 134: cxz.runtime.Sessions.RenderDevcontainer:input_type -> cxz.runtime.RenderDevcontainerInput
+	113, // 135: cxz.runtime.Sessions.GetMcpServers:input_type -> cxz.runtime.McpServersInput
+	114, // 136: cxz.runtime.Sessions.PutMcpServer:input_type -> cxz.runtime.PutMcpServerInput
+	115, // 137: cxz.runtime.Sessions.RemoveMcpServer:input_type -> cxz.runtime.McpServerInput
+	116, // 138: cxz.runtime.Sessions.SetMcpServerDefault:input_type -> cxz.runtime.McpServerDefaultInput
+	117, // 139: cxz.runtime.Sessions.SetProjectMcpServer:input_type -> cxz.runtime.ProjectMcpServerInput
+	118, // 140: cxz.runtime.Sessions.ClearProjectMcpServer:input_type -> cxz.runtime.ClearProjectMcpServerInput
+	119, // 141: cxz.runtime.Sessions.McpSessions:input_type -> cxz.runtime.McpSessionsInput
+	122, // 142: cxz.runtime.Sessions.SyncMcpServers:input_type -> cxz.runtime.SyncMcpServersInput
+	123, // 143: cxz.runtime.Sessions.McpLogs:input_type -> cxz.runtime.McpLogsInput
+	125, // 144: cxz.runtime.Sessions.RestartMcp:input_type -> cxz.runtime.RestartMcpInput
+	15,  // 145: cxz.runtime.Sessions.Devcontainer:output_type -> cxz.runtime.Receipt
+	129, // 146: cxz.runtime.Sessions.SaveEngine:output_type -> cxz.runtime.EngineReply
+	129, // 147: cxz.runtime.Sessions.StartEngine:output_type -> cxz.runtime.EngineReply
+	129, // 148: cxz.runtime.Sessions.StopEngine:output_type -> cxz.runtime.EngineReply
+	129, // 149: cxz.runtime.Sessions.PruneEngine:output_type -> cxz.runtime.EngineReply
+	129, // 150: cxz.runtime.Sessions.EngineStatus:output_type -> cxz.runtime.EngineReply
+	130, // 151: cxz.runtime.Sessions.GetEngineInfo:output_type -> cxz.runtime.EngineInfo
+	131, // 152: cxz.runtime.Sessions.GetInstallationVersion:output_type -> cxz.runtime.InstallationVersion
+	134, // 153: cxz.runtime.Sessions.GetModelDefaults:output_type -> cxz.runtime.ModelDefaults
+	133, // 154: cxz.runtime.Sessions.HubUpdates:output_type -> cxz.runtime.HubUpdate
+	133, // 155: cxz.runtime.Sessions.ChangeHubUpdate:output_type -> cxz.runtime.HubUpdate
+	134, // 156: cxz.runtime.Sessions.SetModelDefault:output_type -> cxz.runtime.ModelDefaults
+	15,  // 157: cxz.runtime.Sessions.FileMappings:output_type -> cxz.runtime.Receipt
+	5,   // 158: cxz.runtime.Sessions.Create:output_type -> cxz.runtime.Session
+	5,   // 159: cxz.runtime.Sessions.ForkSession:output_type -> cxz.runtime.Session
+	5,   // 160: cxz.runtime.Sessions.SwitchSessionAccount:output_type -> cxz.runtime.Session
+	6,   // 161: cxz.runtime.Sessions.List:output_type -> cxz.runtime.SessionList
+	5,   // 162: cxz.runtime.Sessions.Get:output_type -> cxz.runtime.Session
+	15,  // 163: cxz.runtime.Sessions.CopyMemory:output_type -> cxz.runtime.Receipt
+	39,  // 164: cxz.runtime.Sessions.Memory:output_type -> cxz.runtime.MemoryReply
+	35,  // 165: cxz.runtime.Sessions.Logs:output_type -> cxz.runtime.LogsReply
+	36,  // 166: cxz.runtime.Sessions.SessionStorage:output_type -> cxz.runtime.StorageUsage
+	15,  // 167: cxz.runtime.Sessions.Permission:output_type -> cxz.runtime.Receipt
+	15,  // 168: cxz.runtime.Sessions.Send:output_type -> cxz.runtime.Receipt
+	9,   // 169: cxz.runtime.Sessions.Attach:output_type -> cxz.runtime.Attachment
+	15,  // 170: cxz.runtime.Sessions.Activity:output_type -> cxz.runtime.Receipt
+	12,  // 171: cxz.runtime.Sessions.UpdateAgent:output_type -> cxz.runtime.AgentUpdateStatus
+	15,  // 172: cxz.runtime.Sessions.Reply:output_type -> cxz.runtime.Receipt
+	15,  // 173: cxz.runtime.Sessions.Interrupt:output_type -> cxz.runtime.Receipt
+	5,   // 174: cxz.runtime.Sessions.Resume:output_type -> cxz.runtime.Session
+	15,  // 175: cxz.runtime.Sessions.Stop:output_type -> cxz.runtime.Receipt
+	17,  // 176: cxz.runtime.Sessions.Watch:output_type -> cxz.runtime.Event
+	28,  // 177: cxz.runtime.Sessions.History:output_type -> cxz.runtime.EventBatch
+	23,  // 178: cxz.runtime.Sessions.Transcript:output_type -> cxz.runtime.TranscriptReply
+	25,  // 179: cxz.runtime.Sessions.Rows:output_type -> cxz.runtime.Row
+	28,  // 180: cxz.runtime.Sessions.EventDetails:output_type -> cxz.runtime.EventBatch
+	41,  // 181: cxz.runtime.Sessions.Background:output_type -> cxz.runtime.BackgroundReply
+	43,  // 182: cxz.runtime.Sessions.Models:output_type -> cxz.runtime.ModelsReply
+	50,  // 183: cxz.runtime.Sessions.Search:output_type -> cxz.runtime.SearchReply
+	32,  // 184: cxz.runtime.Sessions.Projects:output_type -> cxz.runtime.ProjectList
+	15,  // 185: cxz.runtime.Sessions.StartContainer:output_type -> cxz.runtime.Receipt
+	15,  // 186: cxz.runtime.Sessions.BuildProject:output_type -> cxz.runtime.Receipt
+	15,  // 187: cxz.runtime.Sessions.StopContainer:output_type -> cxz.runtime.Receipt
+	15,  // 188: cxz.runtime.Sessions.RemoveContainer:output_type -> cxz.runtime.Receipt
+	62,  // 189: cxz.runtime.Sessions.AuxRun:output_type -> cxz.runtime.AuxState
+	62,  // 190: cxz.runtime.Sessions.AuxCancel:output_type -> cxz.runtime.AuxState
+	62,  // 191: cxz.runtime.Sessions.AuxStatus:output_type -> cxz.runtime.AuxState
+	62,  // 192: cxz.runtime.Sessions.AuxEvents:output_type -> cxz.runtime.AuxState
+	62,  // 193: cxz.runtime.Sessions.AuxPrefer:output_type -> cxz.runtime.AuxState
+	15,  // 194: cxz.runtime.Sessions.AuxForget:output_type -> cxz.runtime.Receipt
+	64,  // 195: cxz.runtime.Sessions.AuxConfig:output_type -> cxz.runtime.AuxConfigReply
+	64,  // 196: cxz.runtime.Sessions.AuxSetConfig:output_type -> cxz.runtime.AuxConfigReply
+	67,  // 197: cxz.runtime.Sessions.AuxModels:output_type -> cxz.runtime.AuxModelsReply
+	69,  // 198: cxz.runtime.Sessions.AuxLoginInfo:output_type -> cxz.runtime.AuxLoginInfoReply
+	75,  // 199: cxz.runtime.Sessions.EraseSession:output_type -> cxz.runtime.SessionEraseReply
+	76,  // 200: cxz.runtime.Sessions.GetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
+	76,  // 201: cxz.runtime.Sessions.SetHistoryPolicy:output_type -> cxz.runtime.HistoryPolicy
+	80,  // 202: cxz.runtime.Sessions.GetHistoryFloor:output_type -> cxz.runtime.HistoryFloorReply
+	72,  // 203: cxz.runtime.Sessions.PutSecretFile:output_type -> cxz.runtime.SecretFileReply
+	72,  // 204: cxz.runtime.Sessions.DeleteSecretFile:output_type -> cxz.runtime.SecretFileReply
+	95,  // 205: cxz.runtime.Sessions.ListSkills:output_type -> cxz.runtime.SkillRecords
+	96,  // 206: cxz.runtime.Sessions.PutSkill:output_type -> cxz.runtime.SkillPutReply
+	89,  // 207: cxz.runtime.Sessions.SetSkillEnabled:output_type -> cxz.runtime.SkillRecord
+	89,  // 208: cxz.runtime.Sessions.EraseSkill:output_type -> cxz.runtime.SkillRecord
+	106, // 209: cxz.runtime.Sessions.GetSkill:output_type -> cxz.runtime.SkillFiles
+	93,  // 210: cxz.runtime.Sessions.InspectSkill:output_type -> cxz.runtime.SkillInspection
+	94,  // 211: cxz.runtime.Sessions.SetSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
+	94,  // 212: cxz.runtime.Sessions.PatchSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
+	94,  // 213: cxz.runtime.Sessions.EraseSkillActivation:output_type -> cxz.runtime.SkillActivationRecord
+	83,  // 214: cxz.runtime.Sessions.ResolveSkills:output_type -> cxz.runtime.SkillsReply
+	15,  // 215: cxz.runtime.Sessions.SyncSkills:output_type -> cxz.runtime.Receipt
+	85,  // 216: cxz.runtime.Sessions.GetRepositoryInstructions:output_type -> cxz.runtime.RepositoryInstructions
+	85,  // 217: cxz.runtime.Sessions.SetRepositoryInstructions:output_type -> cxz.runtime.RepositoryInstructions
+	88,  // 218: cxz.runtime.Sessions.InspectRepository:output_type -> cxz.runtime.RepositoryContents
+	109, // 219: cxz.runtime.Sessions.RenderDevcontainer:output_type -> cxz.runtime.RenderDevcontainerReply
+	112, // 220: cxz.runtime.Sessions.GetMcpServers:output_type -> cxz.runtime.McpServersReply
+	112, // 221: cxz.runtime.Sessions.PutMcpServer:output_type -> cxz.runtime.McpServersReply
+	112, // 222: cxz.runtime.Sessions.RemoveMcpServer:output_type -> cxz.runtime.McpServersReply
+	112, // 223: cxz.runtime.Sessions.SetMcpServerDefault:output_type -> cxz.runtime.McpServersReply
+	112, // 224: cxz.runtime.Sessions.SetProjectMcpServer:output_type -> cxz.runtime.McpServersReply
+	112, // 225: cxz.runtime.Sessions.ClearProjectMcpServer:output_type -> cxz.runtime.McpServersReply
+	121, // 226: cxz.runtime.Sessions.McpSessions:output_type -> cxz.runtime.McpSessionsReply
+	15,  // 227: cxz.runtime.Sessions.SyncMcpServers:output_type -> cxz.runtime.Receipt
+	124, // 228: cxz.runtime.Sessions.McpLogs:output_type -> cxz.runtime.McpLogsReply
+	15,  // 229: cxz.runtime.Sessions.RestartMcp:output_type -> cxz.runtime.Receipt
+	145, // [145:230] is the sub-list for method output_type
+	60,  // [60:145] is the sub-list for method input_type
+	60,  // [60:60] is the sub-list for extension type_name
+	60,  // [60:60] is the sub-list for extension extendee
+	0,   // [0:60] is the sub-list for field type_name
 }
 
 func init() { file_cxz_proto_init() }
@@ -10220,16 +10666,16 @@ func file_cxz_proto_init() {
 	file_cxz_proto_msgTypes[77].OneofWrappers = []any{}
 	file_cxz_proto_msgTypes[82].OneofWrappers = []any{}
 	file_cxz_proto_msgTypes[86].OneofWrappers = []any{}
-	file_cxz_proto_msgTypes[93].OneofWrappers = []any{}
-	file_cxz_proto_msgTypes[105].OneofWrappers = []any{}
-	file_cxz_proto_msgTypes[107].OneofWrappers = []any{}
+	file_cxz_proto_msgTypes[97].OneofWrappers = []any{}
+	file_cxz_proto_msgTypes[109].OneofWrappers = []any{}
+	file_cxz_proto_msgTypes[111].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_proto_rawDesc), len(file_cxz_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   134,
+			NumMessages:   139,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -30,9 +30,9 @@ func (c *Client) ensureAccount(ctx context.Context, alias, agent, backend string
 		// the old shape of this call; let the far side answer as it used to.
 		return nil
 	}
-	_, err := c.accounts.Get(ctx, resource.AccountGetRequest_builder{Ref: ar(alias)}.Build(), opts...)
+	a, err := c.accounts.Get(ctx, resource.AccountGetRequest_builder{Ref: ar(alias), Select: resource.AccountSelect_builder{All: ptr(true)}.Build()}.Build(), opts...)
 	if err == nil {
-		return nil
+		return followLogin(ctx, c.accounts, a, agent, backend, opts...)
 	}
 	if status.Code(err) != codes.NotFound {
 		return err

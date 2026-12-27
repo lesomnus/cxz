@@ -69,6 +69,11 @@ the manager also serves it at `CXZ_BROKER_LISTEN` and issues grants naming
 capability issued for that project and account, as on the socket; the Service
 is not published on any node.
 
+The [token of a Claude account](accounts.md#claude-one-token-for-the-account) goes the
+same way. It is not short-lived: it is good for a year, and like all that the broker
+answers it crosses the cluster network without TLS. Where you do not trust that network,
+register the account with a login for each session.
+
 ### The usage database
 
 Installations share one ClickHouse server; each has its own account and
@@ -609,7 +614,7 @@ before these annotations existed is taken to speak the current protocol.
   of a Docker engine.
 - GitHub credential sync and host git configuration are Docker's: mount your
   own with a [pod template](#git-credentials).
-- The browser editor, file attachments, workspace downloads and copying memory
-  between projects still use Docker and are not available.
+- The browser editor, file attachments, workspace downloads, and browsing
+  an agent's own data or copying it between projects still use Docker and are not available.
 - **Moving a session** to or from a Kubernetes project: `cxz session move`,
   `export` and `import` refuse it.

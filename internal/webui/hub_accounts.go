@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -354,6 +355,30 @@ func (a *browserAuth) accountsOf(r *http.Request, user hubstore.User) ([]hubstor
 	return all, known, nil
 }
 
+// keptAccounts is, for each of the user's nodes, the keys of the accounts there
+// that are the hub's. One that stands against the hub's without ever having come
+// from it is the node's own.
+func (a *browserAuth) keptAccounts(r *http.Request, user hubstore.User) (map[uuid.UUID][]string, error) {
+	all, known, err := a.accountsOf(r, user)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[uuid.UUID]hubstore.Account{}
+	for _, v := range all {
+		byID[v.ID] = v
+	}
+	out := map[uuid.UUID][]string{}
+	for at, st := range known {
+		if v, ok := byID[at.account]; ok && remembered(st) && conflictOver(v, st) != "kind" {
+			out[at.node] = append(out[at.node], v.Key)
+		}
+	}
+	for _, keys := range out {
+		slices.Sort(keys)
+	}
+	return out, nil
+}
+
 func (a *browserAuth) listAccounts(w http.ResponseWriter, r *http.Request, user hubstore.User) {
 	// The reports are read before the store. An account is in the store before it
 	// is on any node, so one the hub just brought is not told as the node's own.
@@ -411,7 +436,7 @@ func conflictOver(v hubstore.Account, st hubstore.NodeAccount) string {
 	case st.Held == hubstore.AccountState{}, st.Held == st.Applied, st.Held == st.Offered:
 		// What the node has of it is as the hub gave it, so it is not that.
 		return "alias"
-	case st.Held.Agent != v.Agent, st.Held.AuthBackend != v.AuthBackend:
+	case !accounts.SameAccount(st.Held.Agent, st.Held.AuthBackend, v.Agent, v.AuthBackend):
 		return "kind"
 	}
 	return "changed"

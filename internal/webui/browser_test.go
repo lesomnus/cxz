@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -28,9 +29,11 @@ import (
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
+	"github.com/lesomnus/cxz/internal/publicfetch/fetchtest"
 	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
@@ -58,6 +61,7 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
 	resource.RegisterInstallationServiceServer(g, newFixtureInstallation(t))
 	library := newNodeSkills(t)
+	library.fetcher = fetchtest.Serve(t, serveFixtureSkill)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
 	f.mcp = registerFixtureMcp(t, g)
@@ -77,28 +81,45 @@ func TestBrowserFixture(t *testing.T) {
 	}
 	// A hub of several people, with its one built-in administrator.
 	if os.Getenv("CXZ_WEB_FIXTURE_HUB") == "1" {
-		c = Config{Listen: "127.0.0.1:18083", Origin: "http://127.0.0.1:18083", Token: strings.Repeat("a", 32), Identity: &Identity{StateDir: t.TempDir(), TokenLogin: true}}
+		c = Config{Listen: "127.0.0.1:18083", Origin: "http://127.0.0.1:18083", Token: strings.Repeat("a", 32), Identity: &Identity{TokenLogin: true}}
 	}
 	editor := fixtureEditor(t)
 	c.ConfigurationEditor = editor
 	c.Host = fixtureHost(t, editor)
 	// A hub that leaves it off, as every gateway does by itself.
 	c.HostChanges = c.Identity == nil
-	if c.Identity != nil {
-		fixtureSuspended(t, c.Identity.StateDir)
-	}
 	assets, err := Assets("../../internal/webui/assets")
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, stop, err := Handler(c, conn, assets, testManagerRPC(t, g, attachmenthttp.Handler{Uploader: f}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stop()
-	if c.Identity != nil {
+	rpc := testManagerRPC(t, g, attachmenthttp.Handler{Uploader: f})
+	var h http.Handler
+	if c.Identity == nil {
+		served, stop, err := Handler(c, conn, assets, rpc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer stop()
+		h = served
+	} else {
 		mirrorInterval = 500 * time.Millisecond
-		h = fixtureNodes(t, c.Origin, h)
+		updateIdle, updateActive, updateSweep = time.Second, 200*time.Millisecond, time.Second
+		hub := &fixtureHub{start: func() (http.Handler, func()) {
+			identity := *c.Identity
+			identity.StateDir = t.TempDir()
+			fixtureSuspended(t, identity.StateDir)
+			c := c
+			c.Identity = &identity
+			served, stop, err := Handler(c, conn, assets, rpc)
+			if err != nil {
+				t.Error(err)
+				return http.NotFoundHandler(), func() {}
+			}
+			return fixtureNodes(t, c.Origin, served), stop
+		}}
+		hub.reset()
+		defer func() { hub.stop() }()
+		h = hub
 	}
 	s := httptest.NewUnstartedServer(h)
 	s.Listener.Close()
@@ -166,6 +187,37 @@ func fixtureSuspended(t *testing.T, dir string) {
 	}
 }
 
+// fixtureHub is a hub that starts over when asked to, so that no test finds
+// what another one left, or failed to take away. Who was signed in is not
+// anymore.
+type fixtureHub struct {
+	start func() (http.Handler, func())
+
+	mu     sync.RWMutex
+	served http.Handler
+	stop   func()
+}
+
+func (h *fixtureHub) reset() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.stop != nil {
+		h.stop()
+	}
+	h.served, h.stop = h.start()
+}
+
+func (h *fixtureHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && r.URL.Path == "/fixture/reset" {
+		h.reset()
+		return
+	}
+	h.mu.RLock()
+	served := h.served
+	h.mu.RUnlock()
+	served.ServeHTTP(w, r)
+}
+
 // fixtureNodes adds the machines a browser cannot be: a gateway attached with a
 // credential, and what is done to skills and accounts on it.
 func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
@@ -184,11 +236,25 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
 	resource.RegisterInstallationServiceServer(g, newFixtureInstallation(t))
 	rpc := testManagerRPC(t, g)
+	manager := newUpdater(origin)
+	manager.set(func(s *hubupdate.Status) { s.Mode = "self" })
+	own := managerConn(t, manager)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
 	mux.HandleFunc("POST /fixture/attach", func(_ http.ResponseWriter, r *http.Request) {
-		attachHost(t, at, "node", r.FormValue("credential"), rpc, func(c *Config) {
+		attachManaged(t, at, "node", r.FormValue("credential"), own, rpc, func(c *Config) {
 			c.Host, c.HostChanges = fixtureHost(t, fixtureEditor(t)), true
+		})
+	})
+	// What the host of the attached machine is set to, and what becomes of the
+	// update it was asked for.
+	mux.HandleFunc("POST /fixture/update-mode", func(_ http.ResponseWriter, r *http.Request) {
+		manager.set(func(s *hubupdate.Status) { s.Mode = r.FormValue("mode") })
+	})
+	mux.HandleFunc("POST /fixture/update", func(_ http.ResponseWriter, r *http.Request) {
+		manager.becomes(t, func(p *hubupdate.Progress) {
+			p.State, p.Reason = r.FormValue("state"), r.FormValue("reason")
+			p.Turns, _ = strconv.Atoi(r.FormValue("turns"))
 		})
 	})
 	mux.HandleFunc("POST /fixture/edit", func(_ http.ResponseWriter, r *http.Request) {

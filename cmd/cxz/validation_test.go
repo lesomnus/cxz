@@ -18,7 +18,7 @@ func TestInvalidInputsHaveNoSideEffects(t *testing.T) {
 		{"account", "add", "other", "work"}, {"account", "add", "", "work"},
 		{"account", "add", "codex", "bad/account"},
 		{"account", "add", "--agent", "codex", "work"},
-		{"account", "add", "--auth-backend", "brokered-access-token", "claude", "work"},
+		{"account", "add", "--auth-backend", "api-key", "claude", "work"},
 		{"account", "add", "--auth-backend", "", "codex", "work"},
 		{"account", "get", ""}, {"account", "login", "../work"},
 		{"manager", "update"}, {"manager", "update", "--image", "cxz:edge"}, {"manager", "update", "cxz:latest"},

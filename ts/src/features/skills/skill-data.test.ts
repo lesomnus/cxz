@@ -1,9 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { expect, it } from "vitest";
 import { SkillActivationSchema, SkillSchema } from "#gen/cxz/skill_pb";
+import type { Connection } from "#src/shared/api/connection.ts";
 import type { HubSkillList } from "#src/shared/api/hub-skills.ts";
+import type { SkillArchive } from "#src/shared/content/skill-files.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
-import { isHeld, projectSkills } from "./skill-data";
+import { isHeld, projectSkills, withSource } from "./skill-data";
 import { heldAt } from "./use-hub-hold";
 
 const id = (n: number) => new Uint8Array(16).fill(n);
@@ -46,4 +48,20 @@ it("knows what the hub brings to one node, and what it leaves alone there", () =
     false,
     false,
   ]);
+});
+
+it("asks for an archive by its bytes, or by a URL with what was seen there", async () => {
+  const ask = (archive: SkillArchive, digest?: string) =>
+    withSource({} as Connection, archive, digest, async (source) => source);
+  expect(
+    (await ask({ data: new Blob([new Uint8Array([1])]) }, "sha256:x")).body,
+  ).toEqual({ case: "embedded", value: new Uint8Array([1]) });
+  const url = "https://example.com/x.zip";
+  expect((await ask({ url })).body).toEqual({
+    case: "ref",
+    value: { url, digest: "" },
+  });
+  expect((await ask({ url }, "sha256:x")).body).toMatchObject({
+    value: { digest: "sha256:x" },
+  });
 });

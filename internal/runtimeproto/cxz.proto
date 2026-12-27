@@ -20,6 +20,8 @@ service Sessions {
   // The model a new session of each agent starts with here, for clients that
   // have none of their own.
   rpc GetModelDefaults(Empty) returns (ModelDefaults);
+  rpc HubUpdates(HubUpdate) returns (HubUpdate);
+  rpc ChangeHubUpdate(HubUpdate) returns (HubUpdate);
   rpc SetModelDefault(ModelDefault) returns (ModelDefaults);
   rpc FileMappings(FileMappingsInput) returns (Receipt);
   rpc Create(CreateRequest) returns (Session);
@@ -111,6 +113,8 @@ service Sessions {
   rpc SetSkillEnabled(SkillEnabledInput) returns (SkillRecord);
   rpc EraseSkill(SkillNameInput) returns (SkillRecord);
   rpc GetSkill(SkillGetInput) returns (SkillFiles);
+  // Read an archive, fetching it when it is a URL, and store nothing.
+  rpc InspectSkill(SkillArchive) returns (SkillInspection);
   // A project's or a session's own decision: set by scope, changed by id,
   // erased by either.
   rpc SetSkillActivation(SkillActivationInput) returns (SkillActivationRecord);
@@ -572,6 +576,7 @@ message SkillEntry {
   string digest = 6;
   bool hub = 7;
   repeated string dropped = 8;
+  SkillArchive source = 9;
 }
 message SkillsReply { repeated SkillEntry entries = 1; }
 message RepositoryDecision { string project = 1; bool enabled = 2; }
@@ -603,7 +608,25 @@ message SkillRecord {
   bool hub = 8;
   // The front matter keys of its SKILL.md that Claude is not given.
   repeated string dropped = 9;
+  // The archive its contents came in, without the bytes.
+  SkillArchive source = 10;
 }
+// A zip or a gzipped tar: its bytes in data, or an https URL to fetch it from.
+// digest is of the bytes, and has to be given with a URL to store. With neither
+// bytes nor a URL it names an archive that was sent ahead. path is the skill's
+// directory in it.
+message SkillArchive { string url = 1; bytes data = 2; string digest = 3; int64 size = 4; string path = 5; }
+message SkillFileInfo { string path = 1; int64 size = 2; bool executable = 3; }
+message SkillFound {
+  string path = 1; string name = 2; string description = 3; repeated SkillFileInfo files = 4;
+  // Why it cannot be stored.
+  string problem = 5;
+  // Set for the one that is chosen.
+  string digest = 6; repeated string dropped = 7;
+}
+// chosen is the one that source.path names, or that needs no naming; unset when
+// there are several.
+message SkillInspection { SkillArchive source = 1; repeated SkillFound skills = 2; SkillFound chosen = 3; }
 // project is set on a session's decision too: the session's own project.
 message SkillActivationRecord {
   string id = 1; string skill = 2; string project = 3; string session = 4;
@@ -625,8 +648,16 @@ message SkillActivationEraseInput { string id = 1; string skill = 2; string proj
 message SyncSkillsInput { bytes bundle = 1; bytes plan = 2; }
 // A file of a skill: path is relative to the skill's directory, slash-separated.
 message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
-// Replaces the skill whole.
-message SkillPutInput { string name = 1; repeated SkillFile files = 2; bool hub = 3; }
+// Replaces the skill whole, with files or with what an archive has. With an
+// archive the name may be empty, and is then the one that its SKILL.md gives.
+// digest is what that of the skill has to be, if it is said. add refuses a name
+// that is taken, and updated_ms a skill that was changed since then. packed is an
+// archive that is only how the files were sent, and not where the skill is from.
+message SkillPutInput {
+  string name = 1; repeated SkillFile files = 2; bool hub = 3;
+  SkillArchive archive = 4; string digest = 5; bool add = 6; int64 updated_ms = 7;
+  bool packed = 8;
+}
 message SkillGetInput { string name = 1; }
 message SkillFiles { string name = 1; string digest = 2; repeated SkillFile files = 3; }
 
@@ -727,4 +758,6 @@ message InstallationVersion {
   string installation_id = 7;
 }
 message ModelDefault { string agent = 1; string model = 2; }
+// message is one of package hubupdate's, in JSON.
+message HubUpdate { bytes message = 1; }
 message ModelDefaults { repeated ModelDefault items = 1; }

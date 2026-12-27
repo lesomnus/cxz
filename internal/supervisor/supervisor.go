@@ -103,6 +103,9 @@ type Supervisor struct {
 	// forkHistory stands in for the provider history a fork copies, so a test
 	// can hold a copy open.
 	forkHistory func(sessionfork.HistorySource) sessionfork.HistorySource
+	// secret is the token this agent was started with, if any. It is only kept
+	// to be looked for in what the agent says.
+	secret []byte
 }
 type record struct {
 	Digest string `json:"digest,omitempty"`
@@ -272,7 +275,7 @@ func Run(ctx context.Context, root, id string) error {
 		return err
 	}
 	home := filepath.Join(accounts.Dir(accounts.SessionRoot(root, session.CreateID), session.Account), "home")
-	if err := skillconfig.ApplyRuntime(root, session.ID, session.Kind, auth.ConfigDir, home, session.Workspace); err != nil {
+	if _, err := skillconfig.ApplyRuntime(root, session.ID, auth.ConfigDir); err != nil {
 		return err
 	}
 	if err := filemap.Apply(root, session.Kind, auth.ConfigDir, home, session.Workspace); err != nil {
@@ -289,10 +292,24 @@ func Run(ctx context.Context, root, id string) error {
 	s.telemetry, args, auth.Env = telemetry.Prepare(root, session, s.snap.RunID, args, auth.Env)
 	defer s.telemetry.Close()
 	if session.AuthBackend == accounts.BrokeredAccessToken {
-		s.codex.token = func(previous string, refresh bool) (accounts.Token, error) {
+		fetch := func(previous string, refresh bool) (accounts.Token, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 			defer cancel()
 			return accounts.FetchToken(ctx, root, session.Account, session.AuthProjectID(), session.AuthBinding, previous, refresh)
+		}
+		if s.codex != nil {
+			s.codex.token = fetch
+		} else {
+			token, err := fetch("", false)
+			if err != nil {
+				// Read as a login that is needed: see authview.
+				s.event("diagnostic", "Central authentication unavailable; check account login", "", nil, nil)
+				s.event("state", "failed", "", nil, nil)
+				return err
+			}
+			// For this one process and nothing else that is started here.
+			auth.Env = accounts.ClaudeEnvironment(auth.Env, token)
+			s.secret = []byte(token.AccessToken)
 		}
 	}
 	s.cmd = exec.Command(session.Agent, args...)
@@ -518,7 +535,7 @@ func (s *Supervisor) read(out io.Reader) error {
 	r := bufio.NewReaderSize(out, 64*1024)
 	for {
 		line, overflow, err := readLine(r, MaxLineBytes)
-		line = bytes.TrimRight(line, "\r\n")
+		line = s.withoutSecret(bytes.TrimRight(line, "\r\n"))
 		if overflow {
 			s.recordOverflow(line)
 			return fmt.Errorf("agent message exceeds %d bytes; recorded %d and stopped reading", MaxLineBytes, len(line))
@@ -533,6 +550,17 @@ func (s *Supervisor) read(out io.Reader) error {
 			return err
 		}
 	}
+}
+
+// withoutSecret takes the account's token out of what the agent says. The agent
+// can read its own environment, and a tool that prints it would otherwise put a
+// token that outlives the session into a conversation that is kept, exported
+// and shown.
+func (s *Supervisor) withoutSecret(line []byte) []byte {
+	if len(s.secret) == 0 || !bytes.Contains(line, s.secret) {
+		return line
+	}
+	return bytes.ReplaceAll(line, s.secret, []byte("[token removed by cxz]"))
 }
 
 // readLine reads through the next newline, reporting overflow instead of

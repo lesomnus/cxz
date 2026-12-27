@@ -4,6 +4,37 @@ import type { Account } from "#gen/cxz/account_pb";
 import type { Session } from "#gen/cxz/session_pb";
 import { t } from "#src/shared/i18n/i18n.ts";
 
+/** One login for the account, which its sessions are given. */
+export const ACCOUNT_LOGIN = "brokered-access-token";
+/** A login for each session. */
+export const SESSION_LOGIN = "project-local-oauth";
+
+/** Whether an account keeps a token made with `claude setup-token`. */
+export const keepsToken = (
+  account?: Pick<Account, "agent" | "authBackend"> | null,
+) => account?.agent === "claude" && account.authBackend === ACCOUNT_LOGIN;
+
+/** Changes how a Claude account logs in. */
+export async function changeLogin(
+  client: Pick<Connection["accounts"], "patch">,
+  account: Account,
+  authBackend: string,
+) {
+  if (!account.dateUpdated)
+    throw new Error("Account version is unavailable. Refresh and try again.");
+  const updated = await client.patch(
+    {
+      ref: { key: { case: "id", value: account.id } },
+      dateUpdated: account.dateUpdated,
+      authBackend,
+    },
+    { signal: AbortSignal.timeout(20_000) },
+  );
+  if (updated.authBackend !== authBackend)
+    throw new Error(t("The Manager did not change the account. Update it."));
+  return updated;
+}
+
 export type AccountField = "name" | "alias" | "loginIdentity";
 export function validateAccountField(field: AccountField, value: string) {
   // Only clearing it is a person's to do: the pin is written by the login that

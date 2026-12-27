@@ -107,6 +107,7 @@ message AccountPatchRequest {
   string alias = 8;
   string name = 10;
   string desc = 12;
+  string auth_backend = 18;
   string login_identity = 20;
   bool retired = 24;
   // The version this update requires the stored date_updated to be.
@@ -260,6 +261,9 @@ message AccountAuthStatus {
   bool can_login = 5;
   bool can_logout = 6;
   string message = 7;
+  // When a token a person made was saved. Of the token itself nothing is ever
+  // said.
+  google.protobuf.Timestamp date_added = 8;
 }
 
 message AccountModels {

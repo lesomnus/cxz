@@ -361,11 +361,18 @@ each answer as it comes.
 - A manager from before there was an ID has none, and one can fail to answer for
   it. Such a connection counts by itself. Where that could count an installation
   twice, the report names the connections.
-- Accounts of several connections are one row only when they have the same
-  [profile key](accounts.md#the-same-account-on-several-installations), agent and
-  backend, and no two of their logins are pinned to different provider accounts.
-  Any other account is listed for each connection. A key defaults to the alias,
-  so two accounts that share one and are not pinned are taken for the same.
+- An account that the [hub keeps](accounts.md#accounts-kept-at-a-hub) is one row
+  over its nodes, unless its logins are pinned to different provider accounts. Any
+  other is its node's own and has a row there, "Only on NAME", also when another
+  has the same name. The rules are
+  [the same as the command line's](conversation-stats.md#one-account-over-several-servers).
+- **Nodes** says of how many connections an account's numbers are. "2 / 3" with
+  "Incomplete" and a name means that the third has the account, or may, and gave
+  no usage for it.
+- A heading of the accounts' table sorts by its column, and once more the other
+  way. An account whose number is not known is last either way.
+- The hub is asked which accounts it keeps. If it does not say, an account that it
+  took over from a node is listed for each node, and the report says why.
 - **Refresh** asks everything again, unavailable connections included. Nothing is
   asked in the background; answers are kept for a minute, as in the other reports.
 
@@ -519,7 +526,9 @@ only where the gateway's configuration says so:
 - Every change, refused ones too, is recorded: when, by whom, from which address,
   what and with which answer. `cxz web audit` shows the record on the host, and
   the settings page its last 50. At a hub the hub records it as well, with the
-  person's id.
+  person's id. A personal access token never gets here; its refused attempts are
+  recorded at the hub with the token's id and its owner's. One that is wrong or
+  expired is nobody's, as a request without a sign-in is, and is not recorded.
 
   The record is in `STATE/web-audit`, private to the host's user, and stays when
   the gateway is replaced or removed. `changes.jsonl` and `refusals.jsonl` hold a
@@ -708,9 +717,10 @@ hub, and each is the same account on all of your nodes, with the same alias and
 name. Logins are not kept: log in on each node, in its own **Accounts**.
 
 - **Add account** makes one for Claude or Codex. The agent is fixed from then on.
+  For Claude, choose whether it logs in once on each node or for each session.
   **Edit** changes the alias, display name and description everywhere.
 - **Nodes** says how each node stands with it: `logged in`, `needs a login there`,
-  `each session logs in` for Claude, `not used there`, `once it attaches`, or
+  `each session logs in` for a Claude account set to that, `not used there`, `once it attaches`, or
   `needs an update of cxz`. It is read from the node about once a minute.
 - Click a node to say **Do not use it on this node**. The account is retired
   there: its sessions stay, and nothing new can use it. The hub remembers that for
@@ -738,7 +748,10 @@ attaches. [What a skill is](skills.md) does not change.
 - **Add skill** takes the skill's folder, or its files if it has no
   subdirectories. One of the same name is replaced whole. A browser does not say
   whether a file is executable, so a file that begins with `#!` is made so. `.git`
-  and what desktops leave in folders is left out.
+  and what desktops leave in folders is left out. It also takes
+  [a zip or tar.gz](skills.md#from-an-archive) of at most 32 MiB, whose digest and
+  files it shows first. The hub fetches nothing from a URL.
+- **Download** in a row's menu gives the skill as a zip.
 - **On by default** is the skill's default on every node. A new one is off.
 - **Nodes** says where it is: `synced`, `on its way`, `once it attaches`,
   `did not take it` with the reason, or `needs an update of cxz` for a node whose
@@ -753,6 +766,32 @@ attaches. [What a skill is](skills.md) does not change.
 
 Nobody else sees them, administrators included. A gateway without an `identity`
 block has no such section.
+
+### Updating nodes
+
+**Updates of nodes**, below the nodes in **Settings → Connections**, says which version
+each node runs, who updates it, whether a newer one is available, and what came of the
+last update. An administrator sees everybody's nodes there, which gives no other access
+to them.
+
+A node can be updated from here once [its host agreed](updates.md#updates-started-from-a-hub).
+**Update** in its menu starts one; **Update all of mine**, and **Update everyone's** for an
+administrator, take one node after another and stop at the first that fails. A node waits
+for its running turns and says for how many. One that is not attached is asked when it is
+back within a day. **Cancel the update** works until the node begins.
+
+Every request, refusal and result is in the [record](#changing-the-host-from-a-browser)
+of the hub and of the node: who, which node, from which version and to which.
+
+Over HTTP, for a browser's session; an access token gets the first only:
+
+| Route | Answer |
+| --- | --- |
+| `GET /hub/updates` | the caller's nodes; `?all=true` everybody's, for an administrator |
+| `POST /hub/updates` `{"node", "to"}` or `{"all": true, "everybody", "to"}` | 201 with the requests and the nodes left out; a refusal is `{"code", "reason"}` |
+| `DELETE /hub/updates/ID`, `DELETE /hub/updates/sequence/ID` | 202 |
+
+One person may start 20 a minute, and a node takes 10 in ten minutes.
 
 ### Using your nodes from the command line
 
@@ -794,6 +833,16 @@ connection's Manager.
   subdirectories, by the same rules as [at a hub](#skills-on-every-node): a file
   that begins with `#!` is made executable, and `.git` and what desktops leave in
   folders is left out. One of the same name is replaced whole, after a notice.
+- It also takes [a zip or tar.gz](skills.md#from-an-archive), or the `https` URL of
+  one, which the Manager fetches after **Read**. A file may have 32 MiB, and what a URL
+  has 64 MiB. It shows the archive's digest and
+  files, those that are executable marked. If there are several skills in it, choose
+  one. Nothing is stored before **Add skill**, and then only what was shown.
+- **Download** in a row's menu gives the skill as a zip. **Look for an update** is
+  there for one that came from a URL. It reads that URL again at once and says
+  whether the archive is still the same; if not, it shows the new digest and files,
+  and replaces nothing before **Replace**. If the URL needed something after `?`,
+  type that again and press **Read**.
 - **Default** is what projects see that have not decided for themselves. A new
   skill is off.
 - **Edit files** in a row's menu opens its `SKILL.md` and other files in the
@@ -936,7 +985,7 @@ them, so the page offers neither action.
 | --- | --- |
 | Projects and sessions | Shared inventories and watches, creating/opening sessions, client-side visibility filters, editable titles and aliases |
 | Project configuration | [Effective configuration](#a-projects-devcontainer-configuration) and changing the devcontainer file with a confirmed container recreation, on Docker |
-| Accounts | Profile registration, central Codex login, isolated Claude session login and helper login |
+| Accounts | Profile registration, an account's one login, a login for each session of a Claude account set to that, and helper login |
 | Search | Indexed server search, project/date filters in an attached panel below the search bar, match filters, result paging and event navigation |
 | Shared memory | Project library, revision-checked documents, snapshots, forks, merge, import, rename and trash controls |
 | Conversation | Virtualized paged history, live events, Markdown, highlighted code, model/effort snapshots, response metrics and copy |

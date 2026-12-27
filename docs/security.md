@@ -34,6 +34,14 @@ history before repeating a task.
 - A capability is a secret proving access to a specific project or account. Public
   IDs and aliases are not capabilities.
 
+- The token of a Claude account that logs in once is given to the Claude process of
+  its sessions, and is **good for a year**. The agent can read it, as can anything that
+  runs as its user in the project's container, and it is not limited to the session,
+  the project or cxz. Whoever has it can use the subscription until it expires.
+  Give an account that you use with repositories you do not trust
+  [a login for each session](accounts.md#claude-a-login-for-each-session). See
+  [where the token is and what does not get it](accounts.md#claude-one-token-for-the-account).
+
 ### Moving a session
 
 A [move or an export](projects.md#moving-a-session-to-another-installation) carries
@@ -50,7 +58,8 @@ only what you would let your agent read.
 
 An access token may export, import, move and erase sessions on its owner's nodes. It
 can read every conversation there and erase it in any case, so this gives it nothing
-new. Logins and trust stay refused. A hub
+new. Logins and trust stay refused: a token cannot read or save the one kept for an
+account either, though it can remove it. A hub
 that a move goes through can read the conversation, as with everything it forwards,
 and stores none of it.
 
@@ -186,6 +195,39 @@ that does more than describe is dropped from all of them, and `cxz skill list` s
 skill are not reduced. Claude's own question before it runs a command is what
 stands in front of those.
 
+### Skills from an archive
+
+**A skill's scripts run with the rights of the session**: they can do what the agent
+can in the project's container, with its files, network and credentials. cxz checks
+how an archive is made, not what its scripts do. Look at what you add.
+
+[An archive](skills.md#from-an-archive) is held to [limits](skills.md#limits) before
+any of it is stored. The archive itself waits on disk, unread, and its files are only
+unpacked in memory. One that was sent ahead is there only for whoever sent it: at a hub,
+nobody else can name it by its digest. One with a link, a device, a setuid file or a name that leads
+out of its directory is refused, not repaired. Files are stored for their
+owner alone, as 0600, or as 0700 for a script; the session's user is the owner of its copy.
+`SKILL.md` is [reduced](skills.md#what-claude-is-given-of-one) as any other is.
+
+A URL is fetched by the Manager, which can reach more than whoever asked. So:
+
+- Only `https` and only public addresses. Loopback, private, link-local, shared and
+  reserved ranges are refused, cloud metadata services with them, and so is a name
+  that has any such address among others. The address is checked again at the
+  connection itself, so a name that changes in between gains nothing, and again
+  after each redirect.
+- No credential, cookie or referrer is sent, and no proxy is used. What follows `?`
+  in the URL goes to the server and is not kept.
+- 90 seconds, 64 MiB and two at a time.
+- What was fetched is stored only with the digest somebody was shown. The digest
+  says that it is the same archive, not that it is a good one.
+
+Whoever can change the library can have the Manager do this, which includes
+[access tokens](#several-people-on-one-web-gateway): they could already store a
+skill with scripts, and can now have a public URL fetched too. A Manager in a network
+whose *public* addresses are trusted by their firewall should not be reachable for
+people who are not.
+
 ### Reaching the manager from another machine
 
 Three links, and what each one proves:
@@ -305,6 +347,8 @@ that people sign in to with an OpenID Connect provider:
   no. Whoever gets into somebody's hub account can take their accounts out of use
   on every machine, which can be undone, and clear the pin, after which a login
   may reach another provider account unnoticed.
+- **It can start updates of nodes that agreed to that**, and of no other; see
+  [below](#updates-started-from-a-hub).
 - The hub's container can write to one directory, `state_dir`. It holds names,
   emails, whether the provider called them verified, nodes, the contents of
   skills, and what describes accounts, with the opaque token that tells one
@@ -312,6 +356,44 @@ that people sign in to with an OpenID Connect provider:
   access tokens only the hashes. Do not put
   a secret in a skill. It holds no provider secret or session, and no login of a
   node ever comes to it. Sessions are in memory.
+
+### Updates started from a hub
+
+A node takes [updates from its hub](updates.md#updates-started-from-a-hub) only after
+its own host agreed to that one hub. The setting is not changed through a hub: the
+node's gateway refuses it there, as well as pausing and resuming updates.
+
+Whoever takes over the hub, or an account on it, **can**, on nodes that agreed:
+
+- choose when a node updates, and to which newer release of its channel, among them one
+  with a known fault that a later release corrects;
+- withhold updates, by not asking or by cancelling, and lie to people about versions;
+- see each node's version, channel, number of projects on another build, and number of
+  turns it waits for.
+
+They **cannot**, with this:
+
+- bring a program of their own, or name an address or a path. The version is a word that
+  the node checks for its form, looks up in its own release source and verifies by
+  checksum, platform and build revision;
+- downgrade a node, change its channel, or get past a pin;
+- interrupt a running turn;
+- update a node that did not agree, or agreed to another hub.
+
+That limits this feature, not the hub: a hub that was taken over still
+[acts as the owner](#several-people-on-one-web-gateway) of every node attached to it.
+
+- **Who may ask** is checked at the hub when an update is asked for and again when it is
+  delivered: the node's owner or an administrator, not suspended since. A node cannot
+  tell people apart and records who the hub says it was. Access tokens cannot ask.
+- **A request is good once.** It has a random id, the installation it is for and an
+  expiry of 24 hours. The node remembers the ids it has seen, across restarts, and
+  refuses one for another installation, one that expired, and one with an expiry further
+  away than that.
+- **One at a time.** A request that meets an update under way, by itself or by another
+  request, is refused.
+- **Reasons** that a node gives name no path of its host and no project.
+- **Both sides record** requests, refusals and results, without credentials.
 
 ### Changing the host from a browser
 

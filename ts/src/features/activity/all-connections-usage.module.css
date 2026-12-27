@@ -45,3 +45,30 @@
   padding: calc(2 * var(--ui-space)) var(--ui-section-padding) 0;
   color: var(--ui-muted);
 }
+.incomplete {
+  color: var(--ui-action-error-color);
+  font-size: 0.75rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sort {
+  display: inline-flex;
+  gap: 2px;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.sort:hover {
+  color: var(--ui-text);
+}
+/* In the cell's padding, so that a heading stays over its numbers. */
+.sortMark {
+  width: 0.8em;
+  margin-inline-end: calc(-0.8em - 2px);
+}

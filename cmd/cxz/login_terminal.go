@@ -19,10 +19,13 @@ func canLogIn(c *xli.Command) bool {
 	return onTerminal(c.ReadCloser) && onTerminal(c.ErrWriter) && !exitOnError(c)
 }
 
+// openURL introduces a login that is done in a browser.
+const openURL = "Open the URL below in a browser. If it gives you a code, paste it here and press Enter; it is not shown."
+
 // terminalLogin runs a provider's login on another machine from this terminal.
 // What the provider prints goes to stderr, so that a command's result stays
 // alone on stdout, and what is typed goes to the provider without being shown.
-func terminalLogin(ctx context.Context, c *xli.Command, login func(context.Context, io.ReadCloser, io.Writer) error) error {
+func terminalLogin(ctx context.Context, c *xli.Command, intro string, login func(context.Context, io.ReadCloser, io.Writer) error) error {
 	in, ok := c.ReadCloser.(*os.File)
 	if !ok || !canLogIn(c) {
 		return fmt.Errorf("a login needs a terminal")
@@ -57,7 +60,9 @@ func terminalLogin(ctx context.Context, c *xli.Command, login func(context.Conte
 			return err
 		}))
 	}()
-	fmt.Fprintln(c.ErrWriter, "Open the URL below in a browser. If it gives you a code, paste it here and press Enter; it is not shown.")
+	if intro != "" {
+		fmt.Fprintln(c.ErrWriter, intro)
+	}
 	err = login(ctx, read, &plainWriter{w: c.ErrWriter})
 	fmt.Fprintln(c.ErrWriter)
 	if ctx.Err() != nil {

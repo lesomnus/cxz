@@ -1,4 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { tarGz } from "../test-support/tar-gz";
+import { reset, signIn } from "./hub.ts";
+
+test.beforeEach(({ request }) => reset(request));
 
 // A real hub and a real gateway attached to it, in front of a real skill library.
 // Only the Manager around that library is missing.
@@ -14,9 +19,7 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
     mimeType: "text/markdown",
     buffer: Buffer.from(`---\nname: ${name}\ndescription: ${text}\n---\n`),
   });
-  await page.goto("/setting/connection");
-  await page.getByLabel("Web access token").fill("a".repeat(32));
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await signIn(page);
   const section = page.getByRole("region", { name: "Your skills" });
   await expect(section).toContainText("No skills yet.");
 
@@ -41,7 +44,7 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   const add = async (text: string) => {
     await section.getByRole("button", { name: "Add skill" }).click();
     await dialog
-      .locator('input[type="file"]:not([webkitdirectory])')
+      .locator("input[multiple]:not([webkitdirectory])")
       .setInputFiles([skill("review", text)]);
     await expect(dialog.getByRole("status")).toContainText("review · files: 1");
   };
@@ -96,6 +99,37 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   await expect(review).toHaveCount(0);
   await expect.poll(held).toEqual({ notes: "from-the-box false" });
 
+  // An archive goes the same way, with its scripts, and comes back as a zip. This
+  // one is more than a request or a call to the node has room for.
+  await section.getByRole("button", { name: "Add skill" }).click();
+  await expect(dialog.getByLabel("Or the URL of an archive")).toHaveCount(0);
+  await dialog.locator('input[type="file"][accept]').setInputFiles({
+    name: "packed.tgz",
+    mimeType: "application/gzip",
+    buffer: tarGz([
+      {
+        path: "packed/SKILL.md",
+        text: "---\nname: packed\ndescription: from-an-archive\n---\n",
+      },
+      { path: "packed/run.sh", text: "#!/bin/sh\n", executable: true },
+      { path: "packed/x", text: randomBytes(9 << 20).toString("base64") },
+    ]),
+  });
+  await expect(dialog.getByRole("status")).toContainText("packed · files: 3");
+  await dialog.getByRole("button", { name: "Add skill" }).click();
+  const packed = mine.getByRole("row", { name: /packed/ });
+  await expect(packed).toContainText("synced", { timeout: 15_000 });
+  expect(await held()).toMatchObject({ packed: "from-an-archive false" });
+  await packed.getByRole("button", { name: "Controls for packed" }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Download" }).click();
+  expect((await downloading).suggestedFilename()).toBe("packed.zip");
+  await packed.getByRole("button", { name: "Controls for packed" }).click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(packed).toHaveCount(0);
+  await expect.poll(held).toEqual({ notes: "from-the-box false" });
+
   // On the node's own page, what the hub keeps is the hub's to change.
   await add("three");
   await dialog.getByRole("button", { name: "Add skill" }).click();
@@ -109,15 +143,12 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   await expect(kept).toContainText("kept at the hub");
   await expect(kept.getByRole("switch")).toBeDisabled();
   await kept.getByRole("button", { name: "Controls for review" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["View files"]);
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "View files",
+    "Download",
+  ]);
   await page.keyboard.press("Escape");
   await expect(
     library.getByRole("row", { name: /own/ }).getByRole("switch"),
   ).toBeEnabled();
-
-  // The other test of this hub starts without nodes.
-  await page.evaluate(
-    (id) => fetch(`/hub/nodes/${id}`, { method: "DELETE" }),
-    node.id,
-  );
 });

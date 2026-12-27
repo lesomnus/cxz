@@ -6,21 +6,32 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 )
 
 const (
 	skillsPath = "/hub/skills"
-	// maxSkillRequest is a whole skill in base64, with its paths around it.
-	maxSkillRequest = 4 << 20
+	// maxSkillRequest is a skill in base64, with its paths around it. A larger one
+	// is sent ahead, as an archive.
+	maxSkillRequest = skillconfig.InlineBytes * 2
+
+	skillArchivesPath = "/hub/skill-archives"
+	// maxArchiveRequest is an archive in base64. A larger one is sent ahead.
+	maxArchiveRequest = skillconfig.MaxInline/3*4 + 64<<10
 )
 
 type skillView struct {
@@ -64,16 +75,22 @@ type localSkillView struct {
 // and brings to their nodes. They are looked for among the user's own, so that
 // those of anybody else do not exist here, for an administrator too.
 func (a *browserAuth) serveSkills(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	if r.URL.Path == skillArchivesPath {
+		a.inspectSkill(w, r, user)
+		return
+	}
 	name, action, nested := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, skillsPath), "/"), "/")
 	switch at := r.Method + " " + action; {
 	case name == "" && !nested && r.Method == http.MethodGet:
 		a.listSkills(w, r, user)
 	case name == "" && !nested:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-	case skillconfig.ValidateName(name) != nil && at != "PUT ", nested && action != "resolve" && action != "adopt":
+	case skillconfig.ValidateName(name) != nil && at != "PUT ", nested && action != "resolve" && action != "adopt" && action != "archive":
 		http.Error(w, "no such skill", http.StatusNotFound)
 	case at == "PUT ":
 		a.putSkill(w, r, user, name)
+	case at == "GET archive":
+		a.exportSkill(w, r, user, name)
 	case at == "PATCH ":
 		a.enableSkill(w, r, user, name)
 	case at == "DELETE ":
@@ -98,14 +115,14 @@ func (a *browserAuth) changedSkill(w http.ResponseWriter, user hubstore.User, er
 	case errors.Is(err, hubstore.ErrNoConflict):
 		http.Error(w, "there is no conflict to resolve at that node", http.StatusConflict)
 	case errors.Is(err, hubstore.ErrSkillLimit):
-		http.Error(w, fmt.Sprintf("no room for it; one person keeps at most %d skills, of %d MiB together", hubstore.MaxSkills, hubstore.MaxSkillBytes>>20), http.StatusConflict)
+		http.Error(w, err.Error(), http.StatusConflict)
 	default:
 		unavailable(w, err)
 	}
 }
 
 func decodeSkillRequest(w http.ResponseWriter, r *http.Request, limit int64, into any) bool {
-	return decodeRequest(w, r, limit, fmt.Sprintf("a skill holds at most %d MiB", skillconfig.MaxBytes>>20), into)
+	return decodeRequest(w, r, limit, fmt.Sprintf("a skill within a request holds at most %d MiB; a larger one is sent ahead, to %s", skillconfig.InlineBytes>>20, skillArchivesPath), into)
 }
 
 // decodeRequest reads what somebody asks of the hub, and answers when that is not
@@ -133,9 +150,27 @@ func (a *browserAuth) putSkill(w http.ResponseWriter, r *http.Request, user hubs
 			Data       []byte `json:"data"`
 			Executable bool   `json:"executable"`
 		} `json:"files"`
+		// Archive is a zip or a gzipped tar, instead of files, and Path the
+		// skill's directory in it.
+		archiveRequest
+		// Packed is an archive that is only how the files were sent.
+		Packed  bool  `json:"packed"`
 		Enabled *bool `json:"enabled"`
 	}
-	if !decodeSkillRequest(w, r, maxSkillRequest, &req) {
+	if !decodeSkillRequest(w, r, max(maxSkillRequest, maxArchiveRequest), &req) {
+		return
+	}
+	if in := req.source(); in != nil {
+		if len(req.Files) > 0 {
+			http.Error(w, "a skill is stored from files or from an archive, not both", http.StatusBadRequest)
+			return
+		}
+		_, files, _, err := a.skillSources(user).Contents(r.Context(), &api.SkillPutInput{Name: name, Archive: in, Packed: req.Packed})
+		if err != nil {
+			refuseArchive(w, err)
+			return
+		}
+		a.keepSkill(w, r, user, name, files, req.Enabled)
 		return
 	}
 	var files []skillconfig.File
@@ -143,6 +178,123 @@ func (a *browserAuth) putSkill(w http.ResponseWriter, r *http.Request, user hubs
 		files = append(files, skillconfig.File(f))
 	}
 	a.keepSkill(w, r, user, name, files, req.Enabled)
+}
+
+// archiveRequest is an archive in a request: itself, or the digest of one that
+// was sent ahead. Path is the skill's directory in it.
+type archiveRequest struct {
+	Archive []byte `json:"archive"`
+	Digest  string `json:"digest"`
+	Path    string `json:"path"`
+}
+
+// source is what it names, nil for nothing. There is no URL among it: the hub
+// fetches nothing.
+func (r archiveRequest) source() *api.SkillArchive {
+	if len(r.Archive) == 0 && r.Digest == "" {
+		return nil
+	}
+	return &api.SkillArchive{Data: r.Archive, Digest: r.Digest, Path: r.Path}
+}
+
+func (a *browserAuth) skillSources(user hubstore.User) skillsource.Sources {
+	return skillsource.Sources{Stage: a.members.archives, Owner: user.ID.String()}
+}
+
+func refuseArchive(w http.ResponseWriter, err error) {
+	switch st := status.Convert(err); st.Code() {
+	case codes.InvalidArgument:
+		http.Error(w, st.Message(), http.StatusBadRequest)
+	case codes.FailedPrecondition:
+		http.Error(w, st.Message(), http.StatusConflict)
+	default:
+		unavailable(w, err)
+	}
+}
+
+// uploadSkill takes an archive as it is, for the request that will name it by
+// the digest that is answered. It goes to disk as it comes.
+func (a *browserAuth) uploadSkill(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	if r.ContentLength < 0 {
+		http.Error(w, "an archive is sent with its length", http.StatusLengthRequired)
+		return
+	}
+	if r.ContentLength > skillconfig.MaxUpload {
+		http.Error(w, skillconfig.TooLongToSend(r.ContentLength).Error(), http.StatusRequestEntityTooLarge)
+		return
+	}
+	v, err := a.members.archives.Put(user.ID.String(), r.ContentLength, r.Body)
+	if err != nil {
+		refuseArchive(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"digest": v.Digest, "size": v.Size})
+}
+
+// inspectSkill says what an archive has, before any of it is kept. The answer is
+// the one a Manager gives to cxz.SkillService/Inspect. An archive by itself, which
+// is not JSON, is only taken; see [browserAuth.uploadSkill].
+func (a *browserAuth) inspectSkill(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if r.Header.Get("Content-Type") == "application/octet-stream" {
+		a.uploadSkill(w, r, user)
+		return
+	}
+	var req archiveRequest
+	if !decodeRequest(w, r, maxArchiveRequest, fmt.Sprintf("an archive within a request holds at most %d MiB; a larger one is sent ahead", skillconfig.MaxInline>>20), &req) {
+		return
+	}
+	in := req.source()
+	if in == nil {
+		in = &api.SkillArchive{}
+	}
+	v, err := a.skillSources(user).Inspect(r.Context(), in)
+	if err != nil {
+		refuseArchive(w, err)
+		return
+	}
+	b, err := protojson.Marshal(skillsource.Message(v))
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+// exportSkill gives a skill the hub keeps, as the zip a Manager would.
+func (a *browserAuth) exportSkill(w http.ResponseWriter, r *http.Request, user hubstore.User, name string) {
+	skills, err := a.members.store.Skills(r.Context(), user.ID)
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	i := slices.IndexFunc(skills, func(v hubstore.Skill) bool { return v.Name == name })
+	if i < 0 {
+		http.Error(w, "no such skill", http.StatusNotFound)
+		return
+	}
+	_, files, err := a.members.store.SkillFiles(r.Context(), skills[i].ID)
+	if errors.Is(err, hubstore.ErrNoSkill) {
+		http.Error(w, "no such skill", http.StatusNotFound)
+		return
+	}
+	var b []byte
+	if err == nil {
+		b, err = skillconfig.Pack(files)
+	}
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.zip"`)
+	_, _ = w.Write(b)
 }
 
 func (a *browserAuth) keepSkill(w http.ResponseWriter, r *http.Request, user hubstore.User, name string, files []skillconfig.File, enabled *bool) {

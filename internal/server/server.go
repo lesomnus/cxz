@@ -31,6 +31,7 @@ import (
 	"github.com/lesomnus/cxz/internal/observe"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/settings"
+	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/sqlitetime"
 	"github.com/lesomnus/cxz/internal/supervisor"
 	"github.com/lesomnus/cxz/internal/telemetry"
@@ -56,6 +57,8 @@ type Server struct {
 	maintenance  *maintenance.Runner
 	api.UnimplementedSessionsServer
 	mu sync.Mutex
+	// skillsMu serializes what a manager delivers to this project.
+	skillsMu sync.Mutex
 	// forks are the sources and client ids of the forks being copied, each with
 	// a channel closed when that fork is over. Guarded by mu, which the copy
 	// itself does not hold. See session_fork.go.
@@ -127,6 +130,12 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		// session's store through it.
 		if !manager {
 			go s.Seed(ctx)
+		}
+	}
+	if !manager {
+		// Before a session starts, each of which would do it otherwise.
+		if _, err := skillconfig.Delivered(root); err != nil {
+			fmt.Fprintln(os.Stderr, "skills: taking over what an older runtime was delivered:", err)
 		}
 	}
 	if manager {
@@ -358,6 +367,15 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		secretsDone := make(chan struct{})
 		go func() { defer close(secretsDone); s.manager.RunSecretSweep(updatesCtx) }()
 		defer func() { cancelUpdates(); <-secretsDone }()
+		followDone := make(chan struct{})
+		go func() {
+			defer close(followDone)
+			layer, _ := resource.Find[lifecycle.Layer](resources)
+			if err := s.manager.FollowSessions(updatesCtx, layer.SaveSessionStatus); err != nil && updatesCtx.Err() == nil {
+				fmt.Fprintln(os.Stderr, "session follower:", err)
+			}
+		}()
+		defer func() { cancelUpdates(); <-followDone }()
 		s.manager.RepairReleases()
 		updatesDone := make(chan struct{})
 		go func() { defer close(updatesDone); s.manager.RunUpdates(updatesCtx) }()
@@ -573,7 +591,12 @@ func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, er
 	}
 	return v, nil
 }
-func authCheckError(err error, backend string, creationKeys ...string) error {
+func authCheckError(err error, agent, backend string, creationKeys ...string) error {
+	if backend == accounts.BrokeredAccessToken {
+		if missing := accounts.CentralLoginError(err, agent); accounts.IsLoginRequired(missing) {
+			return missing
+		}
+	}
 	st := status.New(codes.FailedPrecondition, err.Error())
 	var missing *accounts.LoginRequired
 	if backend == accounts.ProjectLocalOAuth && errors.As(err, &missing) {
@@ -581,6 +604,7 @@ func authCheckError(err error, backend string, creationKeys ...string) error {
 		if len(creationKeys) > 0 {
 			metadata["session_key"] = creationKeys[0]
 		}
+		st = status.New(codes.FailedPrecondition, accounts.SessionLoginRequired(missing.Account, agent))
 		withDetails, e := st.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED", Metadata: metadata})
 		if e == nil {
 			st = withDetails
@@ -596,7 +620,7 @@ func (s *Server) launch(ctx context.Context, m core.Session) (*api.Session, erro
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
 		if err := backend.Check(accounts.AuthRoot(s.root, m), m.Account); err != nil {
-			return nil, authCheckError(err, m.AuthBackend, m.CreateID)
+			return nil, authCheckError(err, m.Kind, m.AuthBackend, m.CreateID)
 		}
 	}
 	release, err := maintenance.VersionLease(ctx, s.root)
@@ -777,7 +801,7 @@ func (s *Server) Create(ctx context.Context, r *api.CreateRequest) (*api.Session
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
 		if err := backend.Check(accounts.AuthRoot(s.root, core.Session{CreateID: r.ClientId, AuthBackend: r.AuthBackend}), r.Account); err != nil {
-			return nil, authCheckError(err, r.AuthBackend, r.ClientId)
+			return nil, authCheckError(err, r.Agent, r.AuthBackend, r.ClientId)
 		}
 	}
 	project, err := s.RegisterProject(ctx, path, "")

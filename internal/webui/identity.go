@@ -21,6 +21,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/skillsource"
 )
 
 // Identity makes the gateway a hub of several people: a session is somebody's,
@@ -108,8 +109,10 @@ const (
 
 // members is what a gateway with an [Identity] knows about people.
 type members struct {
-	config   Identity
-	store    *hubstore.Store
+	config Identity
+	store  *hubstore.Store
+	// archives are the skills being sent here; see [browserAuth.uploadSkill].
+	archives *skillsource.Stage
 	oidc     *oidcLogin
 	catalog  connectioncatalog.Hub
 	failures failures
@@ -251,6 +254,13 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveNodes(w, r, session.user)
 			return
+		case path == updatesPath || strings.HasPrefix(path, updatesPath+"/"):
+			if !signedIn {
+				http.Error(w, "sign in required", http.StatusUnauthorized)
+				return
+			}
+			a.serveUpdates(w, r, session.user)
+			return
 		case path == accessTokensPath || strings.HasPrefix(path, accessTokensPath+"/"):
 			if !signedIn {
 				http.Error(w, "sign in required", http.StatusUnauthorized)
@@ -258,7 +268,7 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveAccessTokens(w, r, session.user)
 			return
-		case path == skillsPath || strings.HasPrefix(path, skillsPath+"/"):
+		case path == skillsPath || path == skillArchivesPath || strings.HasPrefix(path, skillsPath+"/"):
 			if !signedIn {
 				http.Error(w, "sign in required", http.StatusUnauthorized)
 				return

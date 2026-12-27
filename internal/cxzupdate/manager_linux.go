@@ -489,3 +489,25 @@ func ReserveInstall(ctx context.Context, name, owner, image string) (func(), err
 		_, _ = dockerx.Run(cleanup, "rm", id)
 	}, nil
 }
+
+// Unstage takes back a rollout of a revision that has touched nothing yet, so
+// that a helper which still tries it finds nothing to do. It reports whether
+// there is none any more; one that is under way is left alone. It is called under
+// rollout.lock, which the helper holds for as long as it is at work.
+func Unstage(root, revision, why string) (bool, error) {
+	tx, e := readManagerTransaction(root)
+	if os.IsNotExist(e) {
+		return true, nil
+	}
+	if e != nil {
+		return false, e
+	}
+	if tx.Release.Revision != revision || tx.State == "" || tx.State == "healthy" || tx.State == "rolled_back" {
+		return true, nil
+	}
+	if tx.State != "staged" {
+		return false, nil
+	}
+	tx.State, tx.Error = "rolled_back", why
+	return true, core.WriteJSON(ManagerTransactionPath(root), tx)
+}

@@ -92,6 +92,8 @@ func mutating(method string) bool {
 		"GetRepositoryInstructions", "RepositoryInstructions", "InspectRepository",
 		"EngineStatus", "GetEngineInfo", "GetInstallationVersion",
 		"GetModelDefaults", "ModelDefaults",
+		// What becomes of an update, which a hub asks during it.
+		"HubUpdates",
 		// Reading what the manager has been doing: asking why an update is
 		// stuck must not be refused by the update that is stuck.
 		"Diagnostics",

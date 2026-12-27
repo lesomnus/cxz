@@ -60,6 +60,22 @@ func SetPolicy(root string, enabled bool) error {
 	}
 	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), Config{Enabled: &enabled})
 }
+
+// FollowHub has the installation updated when the hub at origin asks for it, and
+// not by itself.
+func FollowHub(root, origin string) error {
+	if e := versionpin.Check(root); e != nil {
+		return e
+	}
+	if origin == "" {
+		return fmt.Errorf("which hub may start updates is required")
+	}
+	if e := os.MkdirAll(root, 0700); e != nil {
+		return e
+	}
+	enabled := false
+	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), Config{Enabled: &enabled, Mode: ModeHub, Hub: origin})
+}
 func ClientCandidate(ctx context.Context, c Client) (State, string, error) {
 	policy, e := Policy(c.Root)
 	if e != nil {

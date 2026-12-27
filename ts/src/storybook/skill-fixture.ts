@@ -4,6 +4,7 @@ import { SkillActivationSchema, SkillSchema } from "#gen/cxz/skill_pb";
 import {
   SkillActivationWatchResponseSchema,
   SkillContentSchema,
+  SkillInspectionSchema,
   SkillWatchResponseSchema,
 } from "#gen/cxz/skill_svc_pb";
 import type { Project } from "#gen/cxz/project_pb";
@@ -39,6 +40,18 @@ export function skillFixture(c: Connection, project: Project) {
         desc: desc as string,
         digest: `sha256:${String(i + 1).repeat(64)}`,
         enabled: enabled as boolean,
+        source:
+          name === "deploy"
+            ? {
+                body: {
+                  case: "ref",
+                  value: {
+                    url: "https://example.com/skills.tar.gz",
+                    digest: `sha256:${"a".repeat(64)}`,
+                  },
+                },
+              }
+            : undefined,
         dateUpdated: timestampFromDate(new Date("2026-10-20T09:30:00Z")),
       }),
     ]),
@@ -65,6 +78,22 @@ export function skillFixture(c: Connection, project: Project) {
     skills.set(next.name, next);
     return next;
   };
+  c.skills.inspect = async () =>
+    create(SkillInspectionSchema, {
+      source: {
+        body: { case: "ref", value: { digest: `sha256:${"b".repeat(64)}` } },
+      },
+      skills: [{ path: "skills/deploy", name: "deploy" }],
+      chosen: {
+        path: "skills/deploy",
+        name: "deploy",
+        desc: "Ships a release to the production cluster",
+        files: [
+          { path: "SKILL.md", size: 512n },
+          { path: "scripts/run.sh", size: 64n, executable: true },
+        ],
+      },
+    });
   c.skills.download = async (request) => {
     const { name, desc } = find(request.key?.value);
     return create(SkillContentSchema, {

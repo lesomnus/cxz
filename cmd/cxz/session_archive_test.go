@@ -252,7 +252,7 @@ func TestSessionMovesBetweenInstallations(t *testing.T) {
 	if child.Alias != "moved-here" || child.Id == movedID || child.State != "stopped" || child.Account != "work" || child.Title != "A conversation to move" {
 		t.Fatal("the session did not arrive as it was asked for", &child)
 	}
-	if !strings.Contains(got.Stderr, "cxz account login --session moved-here work") {
+	if !strings.Contains(got.Stderr, "cxz session resume moved-here") || strings.Contains(got.Stderr, "account login") {
 		t.Fatal("the login it needs was not said", got.Stderr)
 	}
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -20,14 +21,15 @@ func TestProjectLoginRequiredDetails(t *testing.T) {
 		t.Fatal(missing)
 	}
 	for _, backend := range []string{accounts.ProjectLocalOAuth, accounts.BrokeredAccessToken} {
-		s := status.Convert(authCheckError(missing, backend))
+		s := status.Convert(authCheckError(missing, "claude", backend))
 		if backend == accounts.BrokeredAccessToken {
-			if len(s.Details()) != 0 {
-				t.Fatal("central auth offered project login")
+			account, ok := accounts.RequiredCentralLogin(s.Err())
+			if _, _, project := accounts.RequiredProjectLogin(s.Err(), "", ""); project || !ok || account != "main" {
+				t.Fatal("central auth offered project login", s)
 			}
 			continue
 		}
-		if len(s.Details()) != 1 {
+		if len(s.Details()) != 1 || strings.Contains(s.Message(), "account login") {
 			t.Fatal(s)
 		}
 		d := s.Details()[0].(*errdetails.ErrorInfo)
@@ -42,7 +44,7 @@ func TestProjectLoginRequiredDetails(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, corrupt := accounts.Credential(root, "main", "claude")
-	if corrupt == nil || len(status.Convert(authCheckError(corrupt, accounts.ProjectLocalOAuth)).Details()) != 0 {
+	if corrupt == nil || len(status.Convert(authCheckError(corrupt, "claude", accounts.ProjectLocalOAuth)).Details()) != 0 {
 		t.Fatal("corrupt credentials offered automatic overwrite")
 	}
 }
@@ -58,7 +60,7 @@ func TestClearedClaudeCredentialsRequestSessionLogin(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, err := accounts.Credential(root, "work1", "claude")
-			st := status.Convert(authCheckError(err, accounts.ProjectLocalOAuth, "original-creation"))
+			st := status.Convert(authCheckError(err, "claude", accounts.ProjectLocalOAuth, "original-creation"))
 			if len(st.Details()) != 1 {
 				t.Fatal(st)
 			}

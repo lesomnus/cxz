@@ -198,6 +198,9 @@ func projectCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 			if err := unattendedLogin(c, account, backend, transport.Endpoint{}); err != nil {
 				return err
 			}
+			if err := accountLoggedIn(ctx, c, client.(*resourceclient.Client), a, backend); err != nil {
+				return err
+			}
 		}
 	}
 	model, _ := flg.Get[string](c, "model")

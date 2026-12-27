@@ -15,6 +15,7 @@ import {
 } from "#src/shared/api/read-cache.ts";
 import {
   accountRef,
+  keepsToken,
   listAccounts,
 } from "#src/features/accounts/account-data.ts";
 import { AccountSectionPicker } from "#src/features/accounts/account-section-picker.tsx";
@@ -23,6 +24,10 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { auxKinds } from "./auxiliary-controls";
 import actionStyles from "#src/shared/components/resource-action.module.css";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import styles from "./auxiliary-settings.module.css";
 
 const mixedValue = "__mixed__";
@@ -173,8 +178,17 @@ export function AuxiliarySettings({
     setProfiles(savedConfiguration.profiles);
     setError("");
   }
+  const element = useReservedHeight<HTMLDivElement>(
+    `auxiliary ${c.baseUrl}`,
+    loadState(!!configuration.data, configuration.error),
+    200,
+  );
   return (
-    <div className={styles.content} aria-label="Auxiliary AI settings">
+    <div
+      ref={element}
+      className={styles.content}
+      aria-label="Auxiliary AI settings"
+    >
       <div
         className={styles.configuration}
         role="group"
@@ -319,7 +333,12 @@ export function AuxiliarySettings({
         <LoginPanel
           modal
           c={c}
-          target={{ account }}
+          target={{
+            account,
+            token: keepsToken(
+              accounts.data?.find((candidate) => candidate.alias === account),
+            ),
+          }}
           complete={() => {
             setLogin(false);
             models.reload();

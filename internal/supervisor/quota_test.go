@@ -49,7 +49,7 @@ func TestQuotaPollingTimeoutAndRecovery(t *testing.T) {
 }
 
 // Two sessions under one account alias can hold credentials for different
-// provider accounts, because Claude's only backend logs in per session profile.
+// provider accounts, when the account logs in per session.
 // A shared poll therefore showed one session the other's limit; see cxz#400.
 // Nothing about the session says which case this is -- and the backend string
 // is not asked either, so a session whose manifest predates that field still

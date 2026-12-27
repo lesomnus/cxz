@@ -2,9 +2,13 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
+	"io"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -63,6 +67,62 @@ func (s InstallationServer) SaveSkills(ctx context.Context, r *resource.SaveSkil
 		return nil, err
 	}
 	return resource.InstallationReceipt_builder{Status: &out.Status}.Build(), nil
+}
+
+// receiver is this project's runtime taking skills by their digests. A Manager
+// has none: it is the side that sends.
+func (s InstallationServer) receiver() (skillconfig.Receiver, error) {
+	if err := s.effect(); err != nil {
+		return nil, err
+	}
+	r, ok := s.shared.runtime.(skillconfig.Receiver)
+	if !ok {
+		return nil, status.Error(codes.Unimplemented, "skills are delivered to a project")
+	}
+	return r, nil
+}
+
+func (s InstallationServer) OfferSkills(ctx context.Context, r *resource.OfferSkillsRequest) (*resource.OfferSkillsReply, error) {
+	to, err := s.receiver()
+	if err != nil {
+		return nil, err
+	}
+	offer := skillconfig.Offer{Plan: r.GetPlan()}
+	for _, v := range r.GetSkills() {
+		offer.Skills = append(offer.Skills, skillconfig.Offered{Name: v.GetName(), Digest: v.GetDigest()})
+	}
+	missing, err := to.OfferSkills(ctx, offer)
+	if err != nil {
+		return nil, refusedSkill(err)
+	}
+	return resource.OfferSkillsReply_builder{Missing: missing}.Build(), nil
+}
+
+func (s InstallationServer) SendSkill(stream grpc.ClientStreamingServer[resource.SkillPart, resource.InstallationReceipt]) error {
+	to, err := s.receiver()
+	if err != nil {
+		return err
+	}
+	first, err := stream.Recv()
+	if err != nil {
+		if errors.Is(err, io.EOF) {
+			err = status.Error(codes.InvalidArgument, "a skill has files")
+		}
+		return err
+	}
+	digest, next := first.GetDigest(), first
+	if err := to.ReceiveSkill(stream.Context(), digest, func() (skillconfig.Part, error) {
+		m := next
+		if next = nil; m == nil {
+			if m, err = stream.Recv(); err != nil {
+				return skillconfig.Part{}, err
+			}
+		}
+		return skillconfig.Part{Path: m.GetPath(), Executable: m.GetExecutable(), Size: m.GetSize(), Data: m.GetData()}, nil
+	}); err != nil {
+		return refusedSkill(err)
+	}
+	return stream.SendAndClose(resource.InstallationReceipt_builder{Status: proto.String("Skill received")}.Build())
 }
 
 func (s InstallationServer) SaveMcpServers(ctx context.Context, r *resource.SaveMcpServersRequest) (*resource.InstallationReceipt, error) {

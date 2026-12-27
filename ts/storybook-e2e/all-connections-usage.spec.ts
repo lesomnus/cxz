@@ -100,3 +100,58 @@ test("reasons for a partial total fit a phone without scrolling sideways", async
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+const accountTable = (page: Page) =>
+  page.getByRole("table", { name: "Usage by account" });
+
+test("an account of the hub is one row over its nodes, and others are not", async ({
+  page,
+}) => {
+  await open(page, "hub-account");
+  const accounts = accountTable(page);
+  const team = accounts.getByRole("row", { name: /^Team/ });
+  await expect(team).toContainText("claude · local + west");
+  await expect(team.getByRole("cell").first()).toHaveText("2");
+  await expect(team.getByLabel("48", { exact: true })).toBeVisible();
+  await expect(accounts.getByText(/Incomplete/)).toHaveCount(0);
+  await expect(accounts.getByRole("row", { name: /^Office/ })).toHaveCount(0);
+  const work = accounts.getByRole("row", { name: /^Work/ });
+  await expect(work).toHaveCount(2);
+  await expect(work.nth(0)).toContainText("Only on local");
+  await expect(work.nth(1)).toContainText("Only on west");
+});
+
+test("accounts are sorted by a column", async ({ page }) => {
+  await open(page, "hub-account");
+  const accounts = accountTable(page);
+  const names = accounts.locator("tbody th");
+  const heading = (name: string) =>
+    accounts.getByRole("columnheader", { name, exact: true });
+  await expect(heading("Account")).toHaveAttribute("aria-sort", "ascending");
+  await expect(names.first()).toContainText("Personal");
+  await heading("Input tokens").getByRole("button").click();
+  await expect(heading("Input tokens")).toHaveAttribute(
+    "aria-sort",
+    "descending",
+  );
+  await expect(heading("Account")).not.toHaveAttribute("aria-sort");
+  await expect(names.first()).toContainText("Team");
+  await heading("Input tokens").getByRole("button").press("Enter");
+  await expect(names.last()).toContainText("Team");
+});
+
+test("a node that does not answer leaves the account incomplete, also on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "incomplete-hub-account");
+  const team = accountTable(page).getByRole("row", { name: /^Team/ });
+  const note = team.getByText("Incomplete: 2 of 3 nodes, without box");
+  await expect(note).toBeVisible();
+  await expect(team.getByRole("cell").first()).toHaveText("2 / 3");
+  const box = await note.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

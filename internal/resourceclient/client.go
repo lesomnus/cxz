@@ -87,8 +87,8 @@ func (c *Client) view(ctx context.Context, s *resource.Session, opts ...grpc.Cal
 			return nil, err
 		}
 	}
-	st := s.GetStatus()
-	v := &api.Session{Id: s.GetRuntimeId(), Title: s.GetName(), Agent: s.GetAgent(), Model: s.GetModel(), CreateId: s.GetClientId(), ProjectId: projectid.String(p.GetId()), Workspace: p.GetWorkspace(), State: st.GetState(), PermissionMode: st.GetPermissionMode(), RunId: st.GetRunId(), VendorId: st.GetVendorId(), LastSeq: st.GetLastSeq(), Queued: st.GetQueued(), ActiveAt: st.GetActiveAt()}
+	v := state(s)
+	v.Agent, v.Model, v.CreateId, v.ProjectId, v.Workspace = s.GetAgent(), s.GetModel(), s.GetClientId(), projectid.String(p.GetId()), p.GetWorkspace()
 	v.Move, v.MoveLabel = s.GetMove().GetState(), s.GetMove().GetLabel()
 	v.ProjectName = p.GetName()
 	v.Alias = s.GetAlias()
@@ -113,14 +113,26 @@ func (c *Client) view(ctx context.Context, s *resource.Session, opts ...grpc.Cal
 			}
 		}
 		v.AuthBinding = b.GetBindingId()
+		if b.GetAuthBackend() != "" {
+			// The account may log in another way by now; the session does as it was
+			// bound until it starts again.
+			v.AuthBackend = b.GetAuthBackend()
+		}
 	}
 	if s.GetDateCreated() != nil {
 		v.CreatedAt = s.GetDateCreated().AsTime().UnixMilli()
 	}
+	return v, nil
+}
+
+// state is what a session is doing, with nothing that has to be looked up.
+func state(s *resource.Session) *api.Session {
+	st := s.GetStatus()
+	v := &api.Session{Id: s.GetRuntimeId(), Title: s.GetName(), State: st.GetState(), PermissionMode: st.GetPermissionMode(), RunId: st.GetRunId(), VendorId: st.GetVendorId(), LastSeq: st.GetLastSeq(), Queued: st.GetQueued(), ActiveAt: st.GetActiveAt()}
 	for _, e := range st.GetPending() {
 		v.Pending = append(v.Pending, event(v.Id, e))
 	}
-	return v, nil
+	return v
 }
 func (c *Client) Create(ctx context.Context, r *api.CreateRequest, opts ...grpc.CallOption) (*api.Session, error) {
 	if r.Account == "" {
@@ -353,3 +365,6 @@ func (c *Client) CopyMemory(ctx context.Context, r *api.CopyMemoryRequest, opts 
 	}
 	return &api.Receipt{Status: out.GetStatus()}, nil
 }
+
+// Conn is what the calls go over, for a caller that makes its own.
+func (c *Client) Conn() grpc.ClientConnInterface { return c.connection }

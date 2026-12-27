@@ -28,6 +28,8 @@ const (
 	Sessions_GetEngineInfo_FullMethodName             = "/cxz.runtime.Sessions/GetEngineInfo"
 	Sessions_GetInstallationVersion_FullMethodName    = "/cxz.runtime.Sessions/GetInstallationVersion"
 	Sessions_GetModelDefaults_FullMethodName          = "/cxz.runtime.Sessions/GetModelDefaults"
+	Sessions_HubUpdates_FullMethodName                = "/cxz.runtime.Sessions/HubUpdates"
+	Sessions_ChangeHubUpdate_FullMethodName           = "/cxz.runtime.Sessions/ChangeHubUpdate"
 	Sessions_SetModelDefault_FullMethodName           = "/cxz.runtime.Sessions/SetModelDefault"
 	Sessions_FileMappings_FullMethodName              = "/cxz.runtime.Sessions/FileMappings"
 	Sessions_Create_FullMethodName                    = "/cxz.runtime.Sessions/Create"
@@ -82,6 +84,7 @@ const (
 	Sessions_SetSkillEnabled_FullMethodName           = "/cxz.runtime.Sessions/SetSkillEnabled"
 	Sessions_EraseSkill_FullMethodName                = "/cxz.runtime.Sessions/EraseSkill"
 	Sessions_GetSkill_FullMethodName                  = "/cxz.runtime.Sessions/GetSkill"
+	Sessions_InspectSkill_FullMethodName              = "/cxz.runtime.Sessions/InspectSkill"
 	Sessions_SetSkillActivation_FullMethodName        = "/cxz.runtime.Sessions/SetSkillActivation"
 	Sessions_PatchSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/PatchSkillActivation"
 	Sessions_EraseSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/EraseSkillActivation"
@@ -116,6 +119,8 @@ type SessionsClient interface {
 	GetEngineInfo(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*EngineInfo, error)
 	GetInstallationVersion(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*InstallationVersion, error)
 	GetModelDefaults(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ModelDefaults, error)
+	HubUpdates(ctx context.Context, in *HubUpdate, opts ...grpc.CallOption) (*HubUpdate, error)
+	ChangeHubUpdate(ctx context.Context, in *HubUpdate, opts ...grpc.CallOption) (*HubUpdate, error)
 	SetModelDefault(ctx context.Context, in *ModelDefault, opts ...grpc.CallOption) (*ModelDefaults, error)
 	FileMappings(ctx context.Context, in *FileMappingsInput, opts ...grpc.CallOption) (*Receipt, error)
 	Create(ctx context.Context, in *CreateRequest, opts ...grpc.CallOption) (*Session, error)
@@ -170,6 +175,7 @@ type SessionsClient interface {
 	SetSkillEnabled(ctx context.Context, in *SkillEnabledInput, opts ...grpc.CallOption) (*SkillRecord, error)
 	EraseSkill(ctx context.Context, in *SkillNameInput, opts ...grpc.CallOption) (*SkillRecord, error)
 	GetSkill(ctx context.Context, in *SkillGetInput, opts ...grpc.CallOption) (*SkillFiles, error)
+	InspectSkill(ctx context.Context, in *SkillArchive, opts ...grpc.CallOption) (*SkillInspection, error)
 	SetSkillActivation(ctx context.Context, in *SkillActivationInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	PatchSkillActivation(ctx context.Context, in *SkillActivationPatchInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	EraseSkillActivation(ctx context.Context, in *SkillActivationEraseInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
@@ -283,6 +289,26 @@ func (c *sessionsClient) GetModelDefaults(ctx context.Context, in *Empty, opts .
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ModelDefaults)
 	err := c.cc.Invoke(ctx, Sessions_GetModelDefaults_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) HubUpdates(ctx context.Context, in *HubUpdate, opts ...grpc.CallOption) (*HubUpdate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HubUpdate)
+	err := c.cc.Invoke(ctx, Sessions_HubUpdates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) ChangeHubUpdate(ctx context.Context, in *HubUpdate, opts ...grpc.CallOption) (*HubUpdate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HubUpdate)
+	err := c.cc.Invoke(ctx, Sessions_ChangeHubUpdate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -865,6 +891,16 @@ func (c *sessionsClient) GetSkill(ctx context.Context, in *SkillGetInput, opts .
 	return out, nil
 }
 
+func (c *sessionsClient) InspectSkill(ctx context.Context, in *SkillArchive, opts ...grpc.CallOption) (*SkillInspection, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillInspection)
+	err := c.cc.Invoke(ctx, Sessions_InspectSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionsClient) SetSkillActivation(ctx context.Context, in *SkillActivationInput, opts ...grpc.CallOption) (*SkillActivationRecord, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SkillActivationRecord)
@@ -1068,6 +1104,8 @@ type SessionsServer interface {
 	GetEngineInfo(context.Context, *Empty) (*EngineInfo, error)
 	GetInstallationVersion(context.Context, *Empty) (*InstallationVersion, error)
 	GetModelDefaults(context.Context, *Empty) (*ModelDefaults, error)
+	HubUpdates(context.Context, *HubUpdate) (*HubUpdate, error)
+	ChangeHubUpdate(context.Context, *HubUpdate) (*HubUpdate, error)
 	SetModelDefault(context.Context, *ModelDefault) (*ModelDefaults, error)
 	FileMappings(context.Context, *FileMappingsInput) (*Receipt, error)
 	Create(context.Context, *CreateRequest) (*Session, error)
@@ -1122,6 +1160,7 @@ type SessionsServer interface {
 	SetSkillEnabled(context.Context, *SkillEnabledInput) (*SkillRecord, error)
 	EraseSkill(context.Context, *SkillNameInput) (*SkillRecord, error)
 	GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error)
+	InspectSkill(context.Context, *SkillArchive) (*SkillInspection, error)
 	SetSkillActivation(context.Context, *SkillActivationInput) (*SkillActivationRecord, error)
 	PatchSkillActivation(context.Context, *SkillActivationPatchInput) (*SkillActivationRecord, error)
 	EraseSkillActivation(context.Context, *SkillActivationEraseInput) (*SkillActivationRecord, error)
@@ -1177,6 +1216,12 @@ func (UnimplementedSessionsServer) GetInstallationVersion(context.Context, *Empt
 }
 func (UnimplementedSessionsServer) GetModelDefaults(context.Context, *Empty) (*ModelDefaults, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetModelDefaults not implemented")
+}
+func (UnimplementedSessionsServer) HubUpdates(context.Context, *HubUpdate) (*HubUpdate, error) {
+	return nil, status.Error(codes.Unimplemented, "method HubUpdates not implemented")
+}
+func (UnimplementedSessionsServer) ChangeHubUpdate(context.Context, *HubUpdate) (*HubUpdate, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangeHubUpdate not implemented")
 }
 func (UnimplementedSessionsServer) SetModelDefault(context.Context, *ModelDefault) (*ModelDefaults, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetModelDefault not implemented")
@@ -1339,6 +1384,9 @@ func (UnimplementedSessionsServer) EraseSkill(context.Context, *SkillNameInput) 
 }
 func (UnimplementedSessionsServer) GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSkill not implemented")
+}
+func (UnimplementedSessionsServer) InspectSkill(context.Context, *SkillArchive) (*SkillInspection, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectSkill not implemented")
 }
 func (UnimplementedSessionsServer) SetSkillActivation(context.Context, *SkillActivationInput) (*SkillActivationRecord, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetSkillActivation not implemented")
@@ -1576,6 +1624,42 @@ func _Sessions_GetModelDefaults_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SessionsServer).GetModelDefaults(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_HubUpdates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HubUpdate)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).HubUpdates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_HubUpdates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).HubUpdates(ctx, req.(*HubUpdate))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_ChangeHubUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HubUpdate)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).ChangeHubUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_ChangeHubUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).ChangeHubUpdate(ctx, req.(*HubUpdate))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2524,6 +2608,24 @@ func _Sessions_GetSkill_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Sessions_InspectSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillArchive)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).InspectSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_InspectSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).InspectSkill(ctx, req.(*SkillArchive))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Sessions_SetSkillActivation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SkillActivationInput)
 	if err := dec(in); err != nil {
@@ -2910,6 +3012,14 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Sessions_GetModelDefaults_Handler,
 		},
 		{
+			MethodName: "HubUpdates",
+			Handler:    _Sessions_HubUpdates_Handler,
+		},
+		{
+			MethodName: "ChangeHubUpdate",
+			Handler:    _Sessions_ChangeHubUpdate_Handler,
+		},
+		{
 			MethodName: "SetModelDefault",
 			Handler:    _Sessions_SetModelDefault_Handler,
 		},
@@ -3108,6 +3218,10 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSkill",
 			Handler:    _Sessions_GetSkill_Handler,
+		},
+		{
+			MethodName: "InspectSkill",
+			Handler:    _Sessions_InspectSkill_Handler,
 		},
 		{
 			MethodName: "SetSkillActivation",

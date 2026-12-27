@@ -61,6 +61,29 @@
 .nodesColumn {
   width: 36%;
 }
+.versionColumn {
+  width: 30%;
+}
+.headingActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space);
+}
+.lines {
+  display: grid;
+  gap: var(--ui-control-inset);
+  min-width: 0;
+  padding-block: var(--ui-control-inset);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.detail {
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .actionsColumn {
   width: calc(var(--resource-table-control-size) + var(--ui-control-inset));
 }

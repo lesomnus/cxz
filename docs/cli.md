@@ -47,7 +47,7 @@ passed through verbatim.
 | `--token-file FILE` | Bearer token for a `tcp://` endpoint. Or `CXZ_TOKEN_FILE`. |
 | `--session SESSION` | Without a subcommand, open this session's conversation as [`cxz chat`](#one-conversation) does: ID, alias or `CONNECTION::SESSION`. |
 | `--state DIR` | Client and runtime state directory. Use the same one consistently. |
-| `--format table\|json` | JSON preserves every field; table is for reading. |
+| `--format table\|json` | JSON preserves every field; table is for reading. On a terminal a table is cut to its width, except a message, which goes on on the next line; in a pipe or a file nothing is cut. |
 | `-x`, `--exit-on-error` | Return errors instead of offering interactive recovery. |
 
 ## Installation
@@ -163,12 +163,13 @@ current directory is of this machine. `--config` is also an absolute path there.
 Nothing of this machine is sent, neither its Git and GitHub settings nor its
 devcontainer settings. `--model` defaults to this client's setting.
 
-Each Claude session has [a login of its own](accounts.md#the-two-login-shapes). On a
+A session of a Claude account that logs in per session has
+[a login of its own](accounts.md#the-two-login-shapes). On a
 terminal the command shows the provider's URL; open it in any browser, paste the code
 it gives, and press Enter. The code is not shown. `Ctrl+C` gives up, and the session
 [stays, not started](accounts.md#the-two-login-shapes). Without a terminal, or with `--exit-on-error`, it is refused
-before anything is made: run the same command on a terminal. A Codex account is
-logged in once for the installation, so its sessions can be made from a script.
+before anything is made: run the same command on a terminal. Any other account, Claude
+or Codex, is logged in once for the installation, so its sessions can be made from a script.
 
 ### Listing sessions
 
@@ -322,11 +323,14 @@ everything. Spans accept `36h`, `14d`, `2w` or `3mo`; times accept RFC3339,
 
 ```sh
 cxz account add [--name "Display Name"] AGENT ALIAS
-cxz account login ALIAS
-cxz account login --session SESSION ALIAS     # Claude, per session
+cxz account login ALIAS                        # Claude: paste a token from claude setup-token
+cxz account logout ALIAS                       # remove the login kept for the account
+cxz account set --auth-backend BACKEND ALIAS   # Claude: one token, or a login for each session
+cxz account login --session SESSION ALIAS     # an account that logs in per session
 cxz account ls
 cxz account get ALIAS
 cxz account status ALIAS
+cxz account usage [--all-connections] [--from WHEN] [--to WHEN] [--format table|json|tsv]
 cxz account retire ALIAS                       # nothing new uses it; its sessions stay
 cxz account restore ALIAS                      # back in use
 cxz backend ls                                 # available auth strategies
@@ -336,9 +340,37 @@ cxz gitconfig sync                             # refresh host Git settings in al
 ```
 
 Registering and logging in are separate. See [accounts](accounts.md). All but `login`
-also work [on another machine](#which-commands-reach-another-machine). There, a Codex
-account is logged in with `cxz --endpoint NAME ai login ALIAS`, and a Claude account
-with each session: `session new`, or `session resume` for one that is there.
+also work [on another machine](#which-commands-reach-another-machine). There, an
+account with one login is logged in with `cxz --endpoint NAME ai login ALIAS`, and one
+that logs in per session with each: `session new`, or `session resume` for one that is
+there. [Which is which](accounts.md#the-two-login-shapes).
+
+### Usage by account
+
+`cxz account usage` prints what each account of an installation
+[used](conversation-stats.md): tokens, finished turns and the cost that was
+reported. It is available on Windows too, for connections.
+
+| Option | |
+|---|---|
+| `--all-connections` | Add up every configured connection. Not with `--endpoint` or `CXZ_ENDPOINT`. |
+| `--from`, `--to` | A day (`2026-10-01`, UTC), an RFC3339 instant or an age (`14d`). `--to` is not itself included. The last 30 days by default, at most 366. |
+| `--format` | `table`, `json`, which also has the days, or `tsv` |
+
+With `--all-connections`, an account that a [hub](#a-hub) keeps is one row over
+its nodes. Any other is its node's own: two called `work` are two rows, and stderr
+says so. An installation behind two connections counts once.
+
+A connection that does not answer in 45 seconds, or has no usage store, is named
+on stderr. Each account it may have is marked, as in `incomplete: 2 of 3 nodes`.
+The command fails only if none answers.
+
+`tsv` has no header. Its columns are the account's alias, name, agent, nodes, how
+many of them are counted, of how many, input, output, cache read and cache write
+tokens, turns, cost, `yes` if it is kept at a hub, and id. Numbers that are not
+known, and a cost that nobody reported, are empty and not 0. In `json`,
+`incomplete` and `missing` say the same for each account, and `not_counted` names
+the connections.
 
 ## Settings
 
@@ -370,8 +402,10 @@ piping into `yq` or a diff.
 
 ```sh
 cxz skill list [--project PROJECT | --session SESSION]
-cxz skill add PATH                          # store a local directory with SKILL.md
-cxz skill get [--to DIR] NAME
+cxz skill add DIR                           # store a local directory with SKILL.md
+cxz skill add [--path DIR] FILE             # or what a zip or tar.gz has
+cxz skill add [--path DIR] [--digest DIGEST] URL  # show what a URL has; with its digest, store it
+cxz skill get [--to DIR | --zip FILE] NAME
 cxz skill remove NAME
 cxz skill enable [--project PROJECT | --session SESSION] NAME
 cxz skill disable [--project PROJECT | --session SESSION] NAME
@@ -390,7 +424,8 @@ cxz mcp restart --project PROJECT --session SESSION ID
 
 Both follow the same shape: a global default, with an optional per-project override,
 and `inherit` to drop the override. Skills add a third, narrowest level, a
-session's own decision (`--session`). See [skills](skills.md) and [MCP](mcp.md).
+session's own decision (`--session`). With `--endpoint`, `skill add` sends a
+directory or file of this machine there, and the Manager there fetches a URL. See [skills](skills.md) and [MCP](mcp.md).
 
 ## Auxiliary AI
 
@@ -464,6 +499,7 @@ cxz use @edge | @stable | vX.Y.Z
 cxz use --unpin
 cxz self-update [--ref REF] [--client-only]
 cxz self-update status|check|enable|disable [--server]
+cxz self-update mode --server [--hub ORIGIN] [self|hub|manual]   # who starts updates
 cxz self-update retry --server --project PROJECT
 cxz manager update IMAGE            # explicit tag or digest, never latest
 cxz manager rollback                # the recorded previous image
@@ -506,7 +542,8 @@ session, as in `work::SESSION`, sends these there:
 - `ai`, `mcp`, `skill` and `devcontainer render`
 - `self-update status --server`, for the version, revision and channel of that manager
 
-`session new` and `project set` take `CONNECTION::PROJECT`. Without either, the
+`session new` and `project set` take `CONNECTION::PROJECT`. Only a connection's name goes
+before `::`; an address such as `hub://HOST/NODE` goes in `--endpoint`. Without either, the
 default connection is used where there is no installation on this machine; where
 there is one, it is asked, except by `session export`, `import`, `move` and `erase`, `ai`,
 `mcp`, `skill` and `devcontainer render`, which prefer the default connection. `chat`
@@ -549,13 +586,32 @@ hub, with these exceptions. The command says so when it meets one:
 
 | Not through a hub | Instead |
 |---|---|
-| `session new` of a Claude account | The browser or a direct connection: it needs a login, and an access token cannot carry one |
+| `session new` of an account that logs in per session | The browser or a direct connection: it needs a login, and an access token cannot carry one |
 | `ai login`, and `session resume` of a session that needs a login | A direct connection, or on the machine |
 | `session new --trust-config` | Trust the configuration in the browser or on the machine, then repeat without it |
 | In a conversation: `/terminal`, attaching a file from your machine, and `/@redact`, since the hub reads what it forwards | A direct connection or the browser |
 
 `project up`, `account login`, `github sync` and the other commands about one machine
 have to run on it.
+
+#### Updating the nodes of a hub
+
+```sh
+cxz hub update status [--format table|json] [ORIGIN]
+cxz hub update start [--to VERSION] [--wait] [--config FILE] NODE
+cxz hub update start --all [--to VERSION] [--wait] [--config FILE]
+cxz hub update cancel [--all] [--config FILE] [NODE]
+```
+
+Has nodes that [agreed to it](updates.md#updates-started-from-a-hub) update themselves.
+`--all` takes everybody's, one at a time, and stops at the first that fails. Without
+`--to` it is the newest version of each node's channel. `--wait` follows until it is
+over and fails if an update did.
+
+`start` and `cancel` run on the hub's own Linux host, as its administrator, and need
+`token_login`. An access token cannot start an update, so elsewhere use the browser.
+`status` works wherever you are logged in to the hub, on Windows too. `NODE` is a name
+or an id; a name that two people use needs the id.
 
 On the manager host:
 

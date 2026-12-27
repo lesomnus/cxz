@@ -98,6 +98,10 @@ func githubProtocol(config map[string]any) string {
 	return "https"
 }
 
+// githubTokenPatience is how long gh may take to give a token, which it does at
+// once unless it waits for a keychain.
+var githubTokenPatience = 5 * time.Second
+
 // Only the active credential for each configured host is exported. Neither
 // command errors nor YAML errors may include secret-bearing output.
 func githubSnapshot(ctx context.Context) ([]byte, int, error) {
@@ -123,15 +127,17 @@ func githubSnapshot(ctx context.Context) ([]byte, int, error) {
 		if envToken != "" {
 			token = envToken
 		} else if gh != "" {
-			call, cancel := context.WithTimeout(ctx, 5*time.Second)
+			call, cancel := context.WithTimeout(ctx, githubTokenPatience)
 			cmd := exec.CommandContext(call, gh, "auth", "token", "--hostname", host)
+			// What gh asked for the token may outlive it, holding its output open.
+			cmd.WaitDelay = time.Second
 			// Deliberately discard stderr; gh diagnostics can contain secrets.
 			value, e := cmd.Output()
 			cancel()
 			if e == nil {
 				token = strings.TrimSpace(string(value))
 			} else {
-				return nil, 0, fmt.Errorf("cannot export host gh credential; unlock the keychain or log in with gh")
+				return nil, 0, fmt.Errorf("cannot export host gh credential: gh auth token failed, or did not answer in %s; unlock the keychain or log in with gh", githubTokenPatience)
 			}
 		}
 		if token == "" {
@@ -211,5 +217,10 @@ func readyWithGitHub(ctx context.Context, root string, v transport.Installation,
 	if versionpin.Pending(root) {
 		return nil
 	}
-	return SyncHostConfig(ctx, root, out)
+	// The Manager is installed and answers. Neither of these is worth failing
+	// that for, or leaving out what is done after it.
+	if err := SyncHostConfig(ctx, root, out); err != nil {
+		return later(ctx, out, "Git settings were", err, "cxz gitconfig sync")
+	}
+	return nil
 }

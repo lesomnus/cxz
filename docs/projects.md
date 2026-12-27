@@ -264,9 +264,9 @@ write to a file. The destination's own
 a newer version is refused.
 
 **The login never leaves.** The session continues under the destination's
-account, which has to be logged in there: per session for Claude
+account, which has to be logged in there: per session for an account set to that
 (`cxz account login --session SESSION ACCOUNT`, or the prompt `cxz session resume` and the browser
-show), once per installation for Codex. Whether a provider accepts
+show), otherwise once per installation. Whether a provider accepts
 another account resuming a transcript is **untested**.
 
 The file is not encrypted. It holds everything that was said, including anything
@@ -353,19 +353,30 @@ Use an alias, runtime ID, unambiguous display name, or workspace path. Archived
 projects can also be removed by ID or path without bringing them up again.
 
 Removal stops the project's agents by removing its owned containers, then deletes
-its cxz-owned volumes and dedicated networks. It also removes project/session
+its cxz-owned volumes and dedicated networks, and the shell history
+(`command.history`) the built-in devcontainer keeps for it. It also removes project/session
 registry rows, related audit records, cached conversations, memories and snapshots
 inside the project volume, attachment references, derived summary/suggestion
 content, project MCP/skill overrides, and project token-supply grants.
 
 Host workspace sources, global accounts and logins, global MCP/skill definitions,
 other projects, the shared workspace network, shared Docker engine/images/build
-cache, and unlabelled user-managed volumes/networks are preserved. Docker resources
-must have both matching `cxz.owner` and `cxz.project` labels. Foreign endpoints or
+cache, and unlabelled user-managed volumes/networks are preserved, those that only your own
+Compose files declare among them. Docker resources
+must have both matching `cxz.owner` and `cxz.project` labels, or for the shell
+history and the project's Compose network the Compose project name cxz gave it. Foreign endpoints or
 volumes still in use cause an error; fix the reported conflict and repeat the same
 command. Cleanup is not atomic: some containers or volumes may already be gone,
 but registration remains available for retries until cleanup succeeds. Small
 content-free guards can remain to reject late events/auxiliary work.
+
+Versions before this one left the shell history volume behind. One of a project
+that is already gone stays until `cxz purge`, or until you remove it yourself:
+
+```sh
+docker volume ls --filter label=com.docker.compose.volume=command.history   # look for cxz-<owner>-<project>_command.history
+docker volume rm NAME
+```
 
 Registering the same directory after successful removal starts a fresh project;
 old sessions and memory do not return. Existing backups are unaffected. This is

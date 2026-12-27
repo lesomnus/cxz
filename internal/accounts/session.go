@@ -44,7 +44,7 @@ func LaunchSession(root string, s core.Session, env []string) (LaunchAuth, error
 	}
 	// Broker capabilities stay project-scoped; app-server state does not.
 	if s.AuthBackend == BrokeredAccessToken {
-		if _, err := os.Lstat(filepath.Join(Config(profile, s.Account), "auth.json")); !os.IsNotExist(err) {
+		if _, err := os.Lstat(filepath.Join(Config(profile, s.Account), "auth.json")); s.Kind == string(Codex) && !os.IsNotExist(err) {
 			return LaunchAuth{}, fmt.Errorf("brokered session must not contain auth.json")
 		}
 		auth.Env = Environment(env, profile, s.Account, s.Kind)

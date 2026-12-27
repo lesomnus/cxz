@@ -33,6 +33,10 @@ const maxMatter = 32 << 10
 // An alias can make a few lines mean gigabytes.
 var alias = regexp.MustCompile(`(?m)(?:^|[:\-\[,{?])\s*[&*]\S`)
 
+// Aliases reports front matter that may have YAML aliases, which nothing is to
+// expand that somebody else wrote.
+func Aliases(matter string) bool { return alias.MatchString(matter) }
+
 // Split takes the front matter off a file.
 func Split(b []byte) (map[string]any, string) {
 	text := strings.TrimPrefix(strings.ReplaceAll(strings.ToValidUTF8(string(b), "\uFFFD"), "\r\n", "\n"), "\uFEFF")
@@ -50,7 +54,7 @@ func Split(b []byte) (map[string]any, string) {
 		if len(matter) > maxMatter {
 			matter = matter[:maxMatter]
 		}
-		if alias.MatchString(matter) || yaml.Unmarshal([]byte(matter), &out) != nil {
+		if Aliases(matter) || yaml.Unmarshal([]byte(matter), &out) != nil {
 			out = plain(matter)
 		}
 		if out == nil {
@@ -145,6 +149,9 @@ func keysOf(name string) []string {
 	}
 	return nil
 }
+
+// Filters reports whether [Filter] does anything to a file of that name.
+func Filters(name string) bool { return keysOf(name) != nil }
 
 // Filter is a file of a Claude plugin as Claude may be given it, and the keys of
 // its front matter that are not in it any more. The file is written again even

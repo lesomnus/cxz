@@ -11,6 +11,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"google.golang.org/grpc"
+
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hostaudit"
@@ -193,6 +195,12 @@ func TestWhoChangesAHostAtAHub(t *testing.T) {
 // attachHost is attachGateway for one that has a host.
 func attachHost(t *testing.T, hub *url.URL, name, credential string, rpc http.Handler, configure ...func(*Config)) {
 	t.Helper()
+	attachManaged(t, hub, name, credential, nil, rpc, configure...)
+}
+
+// attachManaged is attachHost for one that reaches its Manager by itself too.
+func attachManaged(t *testing.T, hub *url.URL, name, credential string, manager grpc.ClientConnInterface, rpc http.Handler, configure ...func(*Config)) (stop func()) {
+	t.Helper()
 	l := listenLoopback(t)
 	address := l.Addr().String()
 	c := Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: hub, Token: credential}}
@@ -203,9 +211,11 @@ func attachHost(t *testing.T, hub *url.URL, name, credential string, rpc http.Ha
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if err := serve(ctx, c, nil, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc, func() (net.Listener, error) { return l, nil }); err != nil {
+		if err := serve(ctx, c, manager, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, rpc, func() (net.Listener, error) { return l, nil }); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}()
-	t.Cleanup(func() { cancel(); <-done })
+	stop = func() { cancel(); <-done }
+	t.Cleanup(stop)
+	return stop
 }

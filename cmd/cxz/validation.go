@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -17,6 +18,25 @@ import (
 
 // Called only in Run mode, before settings IO, connection setup or mutations.
 // Checks requiring resource/vendor state remain in the relevant workflow.
+// addressedName refuses ADDRESS::NAME, which reads like CONNECTION::NAME but is
+// not a name anywhere, so that a command would look for it on this machine.
+func addressedName(argument, value string) error {
+	switch argument {
+	case "SESSION", "PROJECT", "WORKSPACE":
+	default:
+		return nil
+	}
+	scheme, _, ok := strings.Cut(value, "://")
+	if !ok || !slices.Contains([]string{"hub", "ssh", "tcp", "mtls", "unix", "local"}, scheme) {
+		return nil
+	}
+	address, name := value, "NAME"
+	if i := strings.LastIndex(value, "::"); i >= 0 {
+		address, name = value[:i], value[i+2:]
+	}
+	return fmt.Errorf("%s: only the name of a connection goes before ::, not an address; use cxz --endpoint %s with %s %s, or name the address under connections in the settings and use CONNECTION::%s", value, address, argument, name, name)
+}
+
 func validateInvocation(c *xli.Command) error {
 	for _, a := range c.Args {
 		if a.IsMany() {
@@ -24,6 +44,8 @@ func validateInvocation(c *xli.Command) error {
 		}
 		if value, set := arg.Get[string](c, a.Info().Name); set && strings.TrimSpace(value) == "" {
 			return fmt.Errorf("%s must not be empty", a.Info().Name)
+		} else if err := addressedName(a.Info().Name, value); err != nil {
+			return err
 		}
 	}
 	for _, name := range []string{"state", "account", "agent", "model", "config", "name", "alias", "auth-backend", "image", "workspace-root", "project"} {

@@ -18,26 +18,6 @@ import (
 	"github.com/lesomnus/cxz/internal/accounts"
 )
 
-func allowed(agent, name string) bool {
-	names := []string{"skills", "rules", "memories", "memory", "history.jsonl"}
-	if agent == "claude" {
-		names = append(names, "CLAUDE.md", "projects", "plans", "agents", "commands", "todos")
-	}
-	if agent == "codex" {
-		names = append(names, "AGENTS.md", "sessions", "archived_sessions")
-	}
-	for _, v := range names {
-		if v == name {
-			return true
-		}
-	}
-	return false
-}
-func hidden(name string) bool {
-	n := strings.ToLower(name)
-	return strings.HasPrefix(n, ".cxz-memory-") || n == "auth.json" || n == ".credentials.json" || n == ".claude.json" || n == ".env" || strings.HasPrefix(n, ".env.")
-}
-
 // openBelow opens each component without following symlinks, including during
 // concurrent agent writes. It never creates directories or changes permissions.
 func openBelow(root, rel string) (*os.File, error) {
@@ -76,7 +56,7 @@ func Read(ctx context.Context, root string, q Query) (Page, error) {
 	if rel == "." {
 		rel = ""
 	}
-	if err := validatePath(s.Kind, rel); err != nil {
+	if err := ValidatePath(s.Kind, rel); err != nil {
 		return out, err
 	}
 	base := accounts.Config(accounts.SessionRoot(root, s.CreateID), s.Account)
@@ -180,20 +160,4 @@ func Serve(ctx context.Context, root string, in io.Reader, out io.Writer) error 
 		return err
 	}
 	return json.NewEncoder(out).Encode(p)
-}
-
-func validatePath(agent, rel string) error {
-	if filepath.IsAbs(rel) || strings.ContainsAny(rel, "\\\x00") {
-		return fmt.Errorf("invalid memory path")
-	}
-	for _, part := range strings.Split(rel, "/") {
-		if part == ".." || part == "." || (part == "" && rel != "") || hidden(part) {
-			return fmt.Errorf("path is outside browsable agent data")
-		}
-	}
-	if rel != "" && !allowed(agent, strings.Split(rel, "/")[0]) {
-		return fmt.Errorf("path is outside browsable agent data")
-	}
-
-	return nil
 }

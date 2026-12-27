@@ -161,7 +161,7 @@ func (m *Manager) CreateSession(ctx context.Context, r *api.CreateRequest) (*api
 	if err = resourceclient.New(conn).EnsureAccount(ctx, r.Account, r.Agent, r.AuthBackend); err != nil {
 		return nil, err
 	}
-	if err = m.connectAccount(ctx, p, r.Account, r.AuthBackend); err != nil {
+	if err = m.connectAccount(ctx, p, r.Account, r.Agent, r.AuthBackend); err != nil {
 		return nil, err
 	}
 	if err = m.syncRuntimePreferences(ctx, client, p.ID); err != nil {

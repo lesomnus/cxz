@@ -240,3 +240,35 @@ func TestRemoveProjectComposeNetwork(t *testing.T) {
 		t.Fatal("removed a network something is attached to", err)
 	}
 }
+
+func TestRemoveProjectTakesItsShellHistoryOnly(t *testing.T) {
+	owner := strings.Repeat("a", 24)
+	compose := composeProjectName(owner, "p")
+	volume := func(project, declared string) map[string]any {
+		return map[string]any{"Labels": map[string]string{"com.docker.compose.project": project, "com.docker.compose.volume": declared}}
+	}
+	kept := map[string]map[string]any{
+		"volume:" + compose + "_db":               volume(compose, "db"),
+		"volume:cxz-go-cache-mod":                 volume(compose, "go.cache.mod"),
+		"volume:" + compose + "x_command.history": volume(compose+"x", "command.history"),
+	}
+	history := "volume:" + compose + "_command.history"
+	f := &removalFake{items: map[string]map[string]any{history: volume(compose, "command.history")}}
+	for k, v := range kept {
+		f.items[k] = v
+	}
+	// A retry after a failure finds it again.
+	f.fail = history
+	if err := removeCommandHistory(t.Context(), f.run, owner, "p"); err == nil {
+		t.Fatal("ignored failure")
+	}
+	f.fail = ""
+	for range 2 {
+		if err := removeCommandHistory(t.Context(), f.run, owner, "p"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if strings.Join(f.removed, " ") != history || len(f.items) != len(kept) {
+		t.Fatal(f.removed, f.items)
+	}
+}

@@ -165,64 +165,163 @@ export type AccountUsage = {
   values?: ConversationStatsValues;
   problem?: unknown;
 };
+/** What one installation said of its accounts. */
+export type InstallationAccounts = {
+  accounts: readonly AccountUsage[];
+  /** How many it has besides those it listed. */
+  omitted: number;
+};
 export type ConnectionAccountUsage = {
   connection: string;
-  accounts: readonly AccountUsage[];
+  /** Absent while it is not known, and for good with a problem. */
+  answer?: InstallationAccounts;
+  problem?: unknown;
+  /** The accounts there that the hub keeps, by profile key, if that is known. */
+  kept?: ReadonlySet<string>;
 };
 export type AccountUsageRow = {
   account: AccountIdentity;
-  connections: string[];
+  /** Kept at the hub, and so one on several nodes. Any other is one node's own. */
+  kept: boolean;
+  /** The connections that are in `values`. */
+  counted: string[];
   /** Absent when none of its connections answered for it. */
   values?: ConversationStatsValues;
-  /** The connections that did not, and are not in `values`. */
+  /** The connections that have it, or may, and are not in `values`. */
   missing: { connection: string; problem: unknown }[];
+  /** Those that may yet answer. */
+  waiting: string[];
 };
 
+/** An installation has more accounts than it lists. */
+export class AccountsOmitted extends Error {
+  constructor(readonly count: number) {
+    super(`${count} more accounts are not listed.`);
+  }
+}
+
 /**
- * One row for each account. A profile key is what says that accounts of two
- * installations are one. A key defaults to the alias, though, so two logins
- * pinned to different provider accounts outweigh it: those are two people's
- * "work". An account whose login is not pinned then goes with neither.
+ * A key that a hub made. It is random, so nodes have it in common only from
+ * there. An account that was a node's first keeps that node's key, which is its
+ * alias: two nodes may have that by chance, and only the hub tells them apart.
+ */
+const madeAtHub = /^hub-[0-9a-f]{32}$/;
+
+/**
+ * One row for each account, by the same rules as internal/accountusage. Only an
+ * account that the hub keeps is one over several nodes, and is known by its id.
+ * Even then two logins pinned to different provider accounts are two, and a
+ * login that is not pinned goes with neither.
  */
 export function mergeAccountUsage(
   connections: readonly ConnectionAccountUsage[],
 ): AccountUsageRow[] {
-  type Entry = AccountUsage & { connection: string };
-  const entries = connections.flatMap(({ connection, accounts }) =>
-    accounts.map((usage): Entry => ({ ...usage, connection })),
+  type Entry = AccountUsage & { connection: string; same?: string };
+  const entries = connections.flatMap(({ connection, answer, kept }) =>
+    (answer?.accounts ?? []).map((usage): Entry => {
+      const { id, profileKey, agent, authBackend } = usage.account;
+      const same =
+        madeAtHub.test(profileKey) || kept?.has(profileKey)
+          ? JSON.stringify([
+              id.length ? [...id] : profileKey,
+              agent,
+              // Each installation chooses how a Claude account logs in.
+              agent === "claude" ? "" : authBackend,
+            ])
+          : undefined;
+      return { ...usage, connection, same };
+    }),
   );
-  const keyOf = ({ profileKey, agent, authBackend }: AccountIdentity) =>
-    profileKey && JSON.stringify([profileKey, agent, authBackend]);
   const pins = new Map<string, Set<string>>();
-  for (const { account } of entries) {
-    const key = keyOf(account);
-    if (!key || !account.loginIdentity) continue;
-    pins.set(key, (pins.get(key) ?? new Set()).add(account.loginIdentity));
+  for (const { same, account } of entries) {
+    if (!same || !account.loginIdentity) continue;
+    pins.set(same, (pins.get(same) ?? new Set()).add(account.loginIdentity));
   }
   const rows = new Map<unknown, Entry[]>();
   for (const entry of entries) {
-    const key = keyOf(entry.account);
+    const { same } = entry;
     const pin = entry.account.loginIdentity;
-    const disputed = (pins.get(key)?.size ?? 0) > 1;
+    const disputed = !!same && (pins.get(same)?.size ?? 0) > 1;
     const row =
-      !key || (disputed && !pin)
+      !same || (disputed && !pin)
         ? entry
         : disputed
-          ? JSON.stringify([key, pin])
-          : key;
+          ? JSON.stringify([same, pin])
+          : same;
     rows.set(row, [...(rows.get(row) ?? []), entry]);
   }
-  return [...rows.values()].map((same) => {
-    const answered = same.filter(({ values }) => values);
+  return [...rows.values()].map((found) => {
+    const { account, same } = found[0]!;
+    const answered = found.filter(({ values }) => values);
+    const listed = new Set(found.map(({ connection }) => connection));
+    const missing = found
+      .filter(({ values }) => !values)
+      .map(({ connection, problem }) => ({ connection, problem }));
+    const waiting: string[] = [];
+    if (same)
+      for (const { connection, answer, problem, kept } of connections) {
+        if (kept && !kept.has(account.profileKey)) continue;
+        if (listed.has(connection)) continue;
+        if (!answer && problem === undefined) waiting.push(connection);
+        else if (!answer) missing.push({ connection, problem });
+        else if (answer.omitted)
+          missing.push({
+            connection,
+            problem: new AccountsOmitted(answer.omitted),
+          });
+      }
     return {
-      account: same[0]!.account,
-      connections: same.map(({ connection }) => connection),
+      account,
+      kept: !!same,
+      counted: answered.map(({ connection }) => connection),
       values: answered.length
         ? sumUsageValues(answered.map(({ values }) => values))
         : undefined,
-      missing: same
-        .filter(({ values }) => !values)
-        .map(({ connection, problem }) => ({ connection, problem })),
+      missing,
+      waiting,
     };
+  });
+}
+
+/** How many nodes an account's usage should be of. */
+export const accountNodes = ({ counted, missing, waiting }: AccountUsageRow) =>
+  counted.length + missing.length + waiting.length;
+
+export type AccountUsageColumn =
+  | "account"
+  | "nodes"
+  | "inputTokens"
+  | "outputTokens"
+  | "cacheReadTokens"
+  | "cacheWriteTokens"
+  | "finishedTurns"
+  | "reportedCostUsd";
+export type AccountUsageSort = {
+  by: AccountUsageColumn;
+  descending: boolean;
+};
+
+/** An account whose number is not known comes last, whichever way it is sorted. */
+export function sortAccountUsage(
+  rows: readonly AccountUsageRow[],
+  { by, descending }: AccountUsageSort,
+): AccountUsageRow[] {
+  const name = ({ account }: AccountUsageRow) => account.name || account.alias;
+  const of = (row: AccountUsageRow) => {
+    if (by === "nodes") return row.counted.length;
+    if (by === "account" || !row.values) return undefined;
+    if (by === "reportedCostUsd" && !row.values.costReportedTurns)
+      return undefined;
+    return row.values[by];
+  };
+  const byName = (a: AccountUsageRow, b: AccountUsageRow) =>
+    name(a).localeCompare(name(b));
+  const way = descending ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    if (by === "account") return way * byName(a, b);
+    const [x, y] = [of(a), of(b)];
+    if (x === undefined || y === undefined)
+      return Number(x === undefined) - Number(y === undefined) || byName(a, b);
+    return x < y ? -way : x > y ? way : byName(a, b);
   });
 }

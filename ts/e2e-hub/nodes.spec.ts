@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { reset, signIn } from "./hub.ts";
+
+test.beforeEach(({ request }) => reset(request));
 
 // The hub itself, with its real store and sessions. Only the machine is missing:
 // what `cxz web join` sends is sent from here, and nothing attaches after it.
@@ -6,10 +9,7 @@ test("an administrator signs in with the token and manages a node on a real hub"
   page,
   request,
 }) => {
-  await page.goto("/setting/connection");
-  await page.getByLabel("Web access token").fill("a".repeat(32));
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
-  await expect(page).toHaveURL(/\/setting\/connection$/);
+  await signIn(page);
 
   // Somebody whose provider this hub does not have any more.
   const everyone = page.getByRole("table", { name: "Everyone's nodes" });

@@ -45,7 +45,7 @@ authentication store, search index, or memory library.
   and changes the file a project uses, recreating its container after
   confirmation and the trust question.
 - **Accounts**: register isolated Codex or Claude authentication profiles and log
-  in to a central Codex account. Claude credentials belong to each session.
+  in to them once, or for each session where a Claude account is set to that.
   The panel shows agent logo, display name and alias. Its add button opens a
   form beside the panel; selecting a profile shows its metadata, listed sessions
   and recorded usage in the main area. `AccountService.Status` reports saved
@@ -55,7 +55,8 @@ authentication store, search index, or memory library.
   profiles direct login management to their sessions.
   Missing session login opens the provider workflow before creation is retried
   with the same creation key. Other authentication errors are not retried.
-  An existing Claude session can log in again from its menu after stopping it.
+  An existing session with a login of its own can log in again from its menu after
+  stopping it.
   Credentials and login output are not persisted in browser storage or journals.
 - **New sessions**: the [model each agent starts with](web.md#choosing-a-model)
   is set for the installation in Settings, with the model list each account
@@ -84,6 +85,7 @@ authentication store, search index, or memory library.
   only while its view is open and the tab is visible.
 
 - **Skills**: the Manager's skill library in Settings, with adding from a folder,
+  an archive or a URL, download,
   file editing, defaults, per-project activation and removal. A session's own
   decision is made with the CLI. See [managing skills](web.md#managing-skills).
 - **MCP servers**: registration, editing without reading secrets back, defaults,

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -88,6 +89,17 @@ func (h *hub) nodesOf(owner uuid.UUID) []*remote {
 	return out
 }
 
+// allNodes answers everybody's, the earliest first.
+func (h *hub) allNodes() []*remote {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	out := slices.Collect(maps.Values(h.nodes))
+	slices.SortFunc(out, func(a, b *remote) int {
+		return cmp.Or(a.created.Compare(b.created), cmp.Compare(a.ID.String(), b.ID.String()))
+	})
+	return out
+}
+
 // rows is what the list says of nodes, all at one moment. Names that are changed
 // one after the other could otherwise be read as one and the same, and the list
 // leaves out the second of two connections of one name.
@@ -130,6 +142,7 @@ func (h *hub) attachNode(ctx context.Context, r *remote, credential string, conn
 		return err
 	}
 	h.mirror.attached(r)
+	h.updates.attached(r)
 	return nil
 }
 
@@ -149,6 +162,11 @@ type nodeView struct {
 	Joined       *time.Time `json:"date_joined,omitempty"`
 	LastAttached *time.Time `json:"date_last_attached,omitempty"`
 	Owner        *ownerView `json:"owner,omitempty"`
+	// KeptAccounts are the profile keys of the accounts there that this hub keeps
+	// for the one who asks. An account of the node's own may have the same key as
+	// another node's, so only this says which are one account. It is absent from
+	// others' nodes and never null in one's own.
+	KeptAccounts *[]string `json:"kept_accounts,omitempty"`
 }
 
 type ownerView struct {
@@ -223,6 +241,19 @@ func (a *browserAuth) serveNodes(w http.ResponseWriter, r *http.Request, user hu
 	}
 }
 
+// owners is what an administrator is told of whose nodes there are.
+func (a *browserAuth) owners(ctx context.Context) (map[uuid.UUID]*ownerView, error) {
+	users, err := a.members.store.Users(ctx)
+	owners := map[uuid.UUID]*ownerView{}
+	for _, u := range users {
+		owners[u.ID] = &ownerView{ID: u.ID, Email: u.Email}
+		if u.Email == "" && u.Issuer != hubstore.TokenIssuer {
+			owners[u.ID].Name = cmp.Or(u.Name, u.Subject)
+		}
+	}
+	return owners, err
+}
+
 func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hubstore.User) {
 	all := r.URL.Query().Get("all") == "true"
 	if all && !user.Admin {
@@ -236,17 +267,15 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 	}
 	owners := map[uuid.UUID]*ownerView{}
 	if all {
-		users, err := a.members.store.Users(r.Context())
-		if err != nil {
+		if owners, err = a.owners(r.Context()); err != nil {
 			unavailable(w, err)
 			return
 		}
-		for _, u := range users {
-			owners[u.ID] = &ownerView{ID: u.ID, Email: u.Email}
-			if u.Email == "" && u.Issuer != hubstore.TokenIssuer {
-				owners[u.ID].Name = cmp.Or(u.Name, u.Subject)
-			}
-		}
+	}
+	kept, err := a.keptAccounts(r, user)
+	if err != nil {
+		unavailable(w, err)
+		return
 	}
 	out := []nodeView{}
 	for _, n := range nodes {
@@ -254,6 +283,10 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 			continue
 		}
 		v := a.viewNode(n)
+		if n.Owner == user.ID {
+			keys := append([]string{}, kept[n.ID]...)
+			v.KeptAccounts = &keys
+		}
 		if all {
 			v.Owner = cmp.Or(owners[n.Owner], &ownerView{ID: n.Owner})
 		}

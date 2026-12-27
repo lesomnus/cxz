@@ -12,13 +12,66 @@ message SkillFile {
   bool executable = 3;
 }
 
-// A skill is added with its contents, and replaced whole by a patch that
-// carries files: a file the new version does not have is gone.
+// A skill is added with its contents, and replaced whole by a patch that has
+// some: a file the new version does not have is gone. They are files, or
+// `source` with `source_path`, and not both. One from a source may leave out the
+// name, and has the one its SKILL.md gives.
+//
+// contents_digest is what the digest of the skill has to be. When it is another,
+// nothing is stored. A hub says it of everything it brings.
+//
+// One message is no place for a large skill. Its files are packed into an
+// archive, which goes ahead with Upload, and `source` names that by its digest.
+// packed says so: the skill is those files as they are, and came in no archive.
 message SkillAddRequest {
   repeated SkillFile files = 100;
+  string contents_digest = 101;
+  bool packed = 102;
 }
 message SkillPatchRequest {
   repeated SkillFile files = 100;
+  string contents_digest = 101;
+  bool packed = 102;
+}
+
+// A piece of an archive that is sent ahead of the call that names it.
+message SkillUpload {
+  // How long all of it is, in the first message.
+  int64 size = 1;
+  // At most 1 MiB.
+  bytes data = 2;
+}
+
+// What an archive has, before any of it is stored.
+message SkillInspectRequest {
+  // A URL needs no digest here: this is how one is learned.
+  SkillSource source = 1;
+  string source_path = 2;
+}
+message SkillInspection {
+  message File {
+    string path = 1;
+    int64 size = 2;
+    bool executable = 3;
+  }
+  message Entry {
+    // Its directory in the archive, for source_path.
+    string path = 1;
+    string name = 2;
+    string desc = 3;
+    repeated File files = 4;
+    // Why it cannot be stored.
+    string problem = 5;
+    // Set for the one that is chosen, as [Skill] has them.
+    string digest = 6;
+    repeated string dropped = 7;
+  }
+  // The archive: digest, size and, when it was fetched, its URL.
+  SkillSource source = 1;
+  repeated Entry skills = 2;
+  // Which of them source_path names, or is the only one or the root's; absent
+  // when that has to be said.
+  Entry chosen = 3;
 }
 
 message SkillContent {
@@ -43,6 +96,14 @@ message SkillResolution {
 }
 
 service SkillService {
+  // Takes an archive in pieces, for one that is larger than a message, and
+  // answers its digest. Inspect, Add and Patch then take a `source` with that
+  // digest and no URL. What nobody asks for again is gone after an hour.
+  rpc Upload(stream SkillUpload) returns (SkillSource);
+  // Reads an archive, fetching it when it is a URL, and stores nothing.
+  rpc Inspect(SkillInspectRequest) returns (SkillInspection);
+  // The contents as a zip, embedded. The same skill is the same bytes.
+  rpc Export(SkillRef) returns (SkillSource);
   // The contents, read back whole.
   rpc Download(SkillRef) returns (SkillContent);
   // Every skill, and whether the scope sees it, with whose decision that is.

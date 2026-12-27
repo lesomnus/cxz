@@ -410,10 +410,18 @@ func TestCallsOfTheCommandLineThroughAHub(t *testing.T) {
 		resource.SessionService_Erase_FullMethodName:  true,
 		resource.SessionService_Export_FullMethodName: true,
 		resource.SessionService_Import_FullMethodName: true,
-		resource.SessionService_Move_FullMethodName:   true,
+		// skill add, for what is larger than a message.
+		resource.SkillService_Upload_FullMethodName: true,
+		resource.SessionService_Move_FullMethodName: true,
 		// The logins of session new and ai login.
 		resource.ProjectService_SessionLogin_FullMethodName:   false,
 		resource.ProjectService_AuxiliaryLogin_FullMethodName: false,
+		// A token neither reads nor saves an account's login: AuxiliaryLogin is the
+		// only way in, and Status says no more than that there is one. It can take
+		// one away, or change how an account logs in, as it can retire an account.
+		resource.AccountService_Status_FullMethodName: true,
+		resource.AccountService_Logout_FullMethodName: true,
+		resource.AccountService_Patch_FullMethodName:  true,
 	} {
 		if got := accessTokenRoute(node(method)); got != allowed {
 			t.Errorf("%s: %v, want %v", method, got, allowed)

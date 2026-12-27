@@ -25,6 +25,10 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { TokenCreateDialog } from "./token-create-dialog";
 import { useHubPoll } from "./use-hub-poll";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import styles from "./hub.module.css";
 
 /** Only when a token was last used changes by itself, a minute at a time. */
@@ -55,9 +59,17 @@ export function TokensSection({
     return () => hold?.(false);
   }, [creating, hold]);
 
+  const element = useReservedHeight<HTMLElement>(
+    "hub-tokens",
+    loadState(!!tokens, error),
+  );
   if (tokens === null) return null;
   return (
-    <section className={styles.section} aria-labelledby="hub-tokens-title">
+    <section
+      ref={element}
+      className={styles.section}
+      aria-labelledby="hub-tokens-title"
+    >
       <header className={styles.heading}>
         <div>
           <h2 id="hub-tokens-title">{t("Access tokens")}</h2>

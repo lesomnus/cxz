@@ -63,8 +63,8 @@ type registration struct {
 }
 
 var registry = map[AgentKind]registration{
-	Claude: {ProjectLocalOAuth, map[string]func() Backend{ProjectLocalOAuth: func() Backend { return projectLocalOAuth{Claude} }}},
-	Codex:  {BrokeredAccessToken, map[string]func() Backend{ProjectLocalOAuth: func() Backend { return projectLocalOAuth{Codex} }, BrokeredAccessToken: func() Backend { return brokered{} }}},
+	Claude: {BrokeredAccessToken, map[string]func() Backend{ProjectLocalOAuth: func() Backend { return projectLocalOAuth{Claude} }, BrokeredAccessToken: func() Backend { return brokered{Claude} }}},
+	Codex:  {BrokeredAccessToken, map[string]func() Backend{ProjectLocalOAuth: func() Backend { return projectLocalOAuth{Codex} }, BrokeredAccessToken: func() Backend { return brokered{Codex} }}},
 }
 
 func Catalog() []AgentInfo {
@@ -104,6 +104,18 @@ func Resolve(agent, id string) (Backend, error) {
 	}
 	return factory(), nil
 }
+
+// SameAccount is whether an account of this agent and backend can be the one of
+// that agent and backend. How a Claude account logs in is chosen on each
+// installation and may change; what else an account is does not.
+func SameAccount(agent, backend, otherAgent, otherBackend string) bool {
+	return agent == otherAgent && (backend == otherBackend || ChoosesLogin(agent))
+}
+
+// ChoosesLogin is whether accounts of an agent may go from one login for the
+// account to one for each session, and back.
+func ChoosesLogin(agent string) bool { return AgentKind(agent) == Claude }
+
 func BindingID(project, account, backend string) string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(project+"\x00"+account+"\x00"+backend)))
 }

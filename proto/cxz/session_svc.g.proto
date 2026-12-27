@@ -1,6 +1,7 @@
 edition = "2023";
 package cxz;
 
+import "cxz/account.proto";
 import "cxz/account_svc.g.proto";
 import "cxz/auth_binding_svc.g.proto";
 import "cxz/installation.proto";
@@ -362,6 +363,9 @@ message ConversationStatsRequest {
   int64 from_ms = 3;
   int64 to_ms = 4;
   AccountRef account = 5;
+  // Answer for each account besides, in one call. It takes no ref. A Manager
+  // from before this ignores it; the reply's by_account tells the two apart.
+  bool by_account = 6;
 }
 
 message ConversationStatsReply {
@@ -372,6 +376,13 @@ message ConversationStatsReply {
   repeated ConversationStatsDay days = 5;
   repeated ConversationStatsCoverage sessions = 6;
   bool complete = 7;
+  // The answer to by_account: every registered account, those with usage first
+  // and each part by alias, up to 256 of them.
+  repeated ConversationStatsAccount accounts = 8;
+  // Whether accounts is an answer, or this was not asked or not understood.
+  bool by_account = 9;
+  // How many more accounts there are than are listed.
+  uint32 accounts_omitted = 10;
 }
 
 message ConversationStatsValues {
@@ -406,6 +417,14 @@ message ConversationStatsCoverage {
   uint64 last_seq = 5;
   // True only if every seq from 1 through snapshot_seq was observed.
   bool complete = 6;
+}
+
+// The same numbers as asking for this account alone. Usage of an account that is
+// not registered any more has only its id, and usage of none not even that.
+message ConversationStatsAccount {
+  Account account = 1;
+  ConversationStatsValues total = 2;
+  repeated ConversationStatsDay days = 3;
 }
 
 message SessionControl {
@@ -536,8 +555,8 @@ message ArchiveHeader {
 // pin: without it the first login over there picks whichever provider account
 // the browser happened to be signed in to and remembers that one.
 //
-// No credential. Claude logs in per session profile and Codex once per
-// installation, so there is nothing here to copy even if it were wanted; what
+// No credential. An account logs in once per installation, or with each session
+// when it is set to, so there is nothing here to copy even if it were wanted; what
 // arrives is a name, a login shape and which provider account it means.
 message ArchiveAccount {
   string alias = 1;

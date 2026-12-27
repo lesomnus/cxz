@@ -11,6 +11,7 @@ import (
 	"github.com/protobuf-orm/protoc-gen-orm-ent/runtime/enttx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type AccountServer struct {
@@ -30,7 +31,11 @@ func authStatus(out accounts.AuthStatus) *resource.AccountAuthStatus {
 		"session_scoped": resource.AccountAuthStatus_STATE_SESSION_SCOPED,
 		"busy":           resource.AccountAuthStatus_STATE_BUSY,
 	}[out.State]
-	return resource.AccountAuthStatus_builder{State: &state, Scope: &out.Scope, CredentialPresent: &out.CredentialPresent, VendorVerified: ptr(false), CanLogin: &out.CanLogin, CanLogout: &out.CanLogout, Message: &out.Message}.Build()
+	var added *timestamppb.Timestamp
+	if !out.Added.IsZero() {
+		added = timestamppb.New(out.Added)
+	}
+	return resource.AccountAuthStatus_builder{State: &state, Scope: &out.Scope, CredentialPresent: &out.CredentialPresent, VendorVerified: ptr(false), CanLogin: &out.CanLogin, CanLogout: &out.CanLogout, Message: &out.Message, DateAdded: added}.Build()
 }
 
 func (s AccountServer) Status(ctx context.Context, ref *resource.AccountRef) (*resource.AccountAuthStatus, error) {
@@ -264,12 +269,46 @@ func (s AccountServer) Patch(ctx context.Context, r *resource.AccountPatchReques
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 	}
-	if _, err := s.accountProfile(ctx, a); err != nil {
+	key, err := s.accountProfile(ctx, a)
+	if err != nil {
 		return nil, err
+	}
+	if r.HasAuthBackend() && r.GetAuthBackend() != a.GetAuthBackend() {
+		if err := s.changesLogin(ctx, a, key, r); err != nil {
+			return nil, err
+		}
 	}
 	r.SetRef(resource.AccountRef_builder{Id: a.GetId()}.Build())
 	return s.AccountServiceServer.Patch(ctx, r)
 }
+
+// changesLogin prepares an account to log in another way. Its sessions follow
+// at their next start: see followAccount.
+//
+// The token of an account that is to log in per session is removed first: it is
+// good for a year, and whoever asks for this wants no such thing supplied.
+func (s AccountServer) changesLogin(ctx context.Context, a *resource.Account, key string, r *resource.AccountPatchRequest) error {
+	if !accounts.ChoosesLogin(a.GetAgent()) {
+		return status.Errorf(codes.InvalidArgument, "how a %s account logs in is fixed", a.GetAgent())
+	}
+	if _, err := accounts.Resolve(a.GetAgent(), r.GetAuthBackend()); err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if !a.GetDateUpdated().AsTime().Equal(r.GetDateUpdated().AsTime()) {
+		// The store says so too, but only once the token is gone.
+		return status.Error(codes.FailedPrecondition, "the account was changed meanwhile; read it again")
+	}
+	// A project runtime keeps no token; it is told of the change by the Manager.
+	if !s.shared.manager || a.GetAuthBackend() != accounts.BrokeredAccessToken {
+		return nil
+	}
+	runtime, ok := s.shared.runtime.(accountAuthentication)
+	if !ok {
+		return status.Error(codes.Unimplemented, "account logout unavailable; update the Manager")
+	}
+	return runtime.LogoutAccount(ctx, key, a.GetAgent(), a.GetAuthBackend())
+}
+
 func (s AccountServer) Apply(context.Context, *resource.AccountApplyRequest) (*resource.Account, error) {
 	return nil, closed()
 }
@@ -298,7 +337,7 @@ func (s Layer) ensureAccount(ctx context.Context, alias, agent, backend string, 
 	if err != nil {
 		return err
 	}
-	if v.GetAgent() != agent || v.GetAuthBackend() != backend {
+	if !accounts.SameAccount(v.GetAgent(), v.GetAuthBackend(), agent, backend) {
 		return status.Error(codes.FailedPrecondition, "account agent mismatch")
 	}
 	if identity == "" || v.GetLoginIdentity() == identity {

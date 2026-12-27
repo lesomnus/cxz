@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ConnectError } from "@connectrpc/connect";
+import { Code, ConnectError } from "@connectrpc/connect";
 import {
   ActionMenu,
   Button,
@@ -19,16 +19,27 @@ import {
   SettingsListNote,
   SettingsRowName,
 } from "#src/features/settings/components/settings-table.tsx";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import { SettingsTopicSection } from "#src/features/settings/components/settings-topic-section.tsx";
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { HubSkillStatus } from "#src/shared/api/hub-skills.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
+import {
+  type SkillContents,
+  skillContents,
+} from "#src/shared/api/skill-upload.ts";
 import { useResourceInventory } from "#src/shared/api/resource-inventory.ts";
 import { useWatchedRows } from "#src/shared/api/watched-rows.ts";
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
 import { DateTime } from "#src/shared/components/date-time.tsx";
 import resourceTableStyles from "#src/shared/components/resource-table.module.css";
-import type { PickedSkill } from "#src/shared/content/skill-files.ts";
+import type {
+  SkillArchive,
+  SkillToStore,
+} from "#src/shared/content/skill-files.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
@@ -36,7 +47,15 @@ import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { RepositoryInstructions } from "./repository-instructions";
 import { SkillAddDialog } from "./skill-add-dialog";
-import { decisionOf, isHeld, projectSkills, skillRef } from "./skill-data";
+import {
+  decisionOf,
+  isHeld,
+  originOf,
+  projectSkills,
+  saveSkill,
+  skillRef,
+  withSource,
+} from "./skill-data";
 import { SkillFilesDialog } from "./skill-files-dialog";
 import { useHubHold } from "./use-hub-hold";
 import styles from "./skills.module.css";
@@ -64,7 +83,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
   const inventory = useResourceInventory(c);
   const hub = useHubHold();
   const [chosen, choose] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<{ again?: Skill }>();
   const [opened, setOpened] = useState<string>();
   const [removing, setRemoving] = useState<Skill>();
   const [removeError, setRemoveError] = useState("");
@@ -91,20 +110,52 @@ export function SkillsSettings({ c }: { c: Connection }) {
     }
   }
   const saved = (skill: Skill) => library.apply(skill.id, skill);
-  async function store({ name, files }: PickedSkill, enabled?: boolean) {
+  async function inspect(
+    archive: SkillArchive,
+    sourcePath?: string,
+    digest?: string,
+  ) {
+    try {
+      return await withSource(c, archive, digest, (source) =>
+        c.skills.inspect({ source, sourcePath }, attended),
+      );
+    } catch (error) {
+      throw new Error(tooOld(error) ?? message(error));
+    }
+  }
+  async function store(skill: SkillToStore, enabled?: boolean) {
+    const { name } = skill;
     const current = skills?.find((skill) => skill.name === name);
+    const keep = (contents: SkillContents) =>
+      current
+        ? c.skills.patch({
+            ref: skillRef(name),
+            ...contents,
+            dateUpdated: current.dateUpdated,
+          })
+        : c.skills.add({ name, ...contents, enabled });
     try {
       saved(
-        current
-          ? await c.skills.patch({
-              ref: skillRef(name),
-              files,
-              dateUpdated: current.dateUpdated,
-            })
-          : await c.skills.add({ name, files, enabled }),
+        "files" in skill
+          ? await keep(await skillContents(c, skill.files))
+          : await withSource(c, skill.archive, skill.digest, (source) =>
+              keep({ source, sourcePath: skill.path }),
+            ),
       );
     } catch (error) {
       throw new Error(message(error));
+    }
+  }
+  async function download(name: string) {
+    try {
+      const { body } = await c.skills.export(skillRef(name), attended);
+      if (body.case === "embedded")
+        saveSkill(
+          name,
+          new Blob([new Uint8Array(body.value)], { type: "application/zip" }),
+        );
+    } catch (error) {
+      throw new Error(tooOld(error) ?? message(error));
     }
   }
   async function decide(skill: string, decision?: boolean) {
@@ -135,9 +186,15 @@ export function SkillsSettings({ c }: { c: Connection }) {
     activations.apply(next.id, next);
   }
   const failure = library.error ?? activations.error;
+  const element = useReservedHeight<HTMLElement>(
+    `skills ${c.baseUrl}`,
+    loadState(library.unsupported || !!skills, failure),
+    470,
+  );
 
   return (
     <SettingsTopicSection
+      ref={element}
       topic="skills"
       title={t("Skills")}
       summary={t(
@@ -160,7 +217,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
               <Button
                 type="button"
                 disabled={!skills}
-                onClick={() => setAdding(true)}
+                onClick={() => setAdding({})}
               >
                 {t("Add skill")}
               </Button>
@@ -248,7 +305,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
                               <DateTime value={skill.dateUpdated} />
                               <span
                                 className={resourceTableStyles.identityDetail}
-                                title={skill.digest}
+                                title={digestsOf(skill)}
                               >
                                 {shortDigest(skill.digest)}
                               </span>
@@ -273,6 +330,30 @@ export function SkillsSettings({ c }: { c: Connection }) {
                                   ),
                                   run: () => setOpened(name),
                                 },
+                                {
+                                  label: t("Download"),
+                                  icon: (
+                                    <Icon name="download" aria-hidden="true" />
+                                  ),
+                                  run: () =>
+                                    void act(`download:${name}`, () =>
+                                      download(name),
+                                    ),
+                                },
+                                ...(!held && originOf(skill)?.url
+                                  ? [
+                                      {
+                                        label: t("Look for an update"),
+                                        icon: (
+                                          <Icon
+                                            name="refresh"
+                                            aria-hidden="true"
+                                          />
+                                        ),
+                                        run: () => setAdding({ again: skill }),
+                                      },
+                                    ]
+                                  : []),
                                 ...(held
                                   ? []
                                   : [
@@ -335,6 +416,9 @@ export function SkillsSettings({ c }: { c: Connection }) {
         <SkillAddDialog
           has={(name) => !!skills?.some((skill) => skill.name === name)}
           store={store}
+          inspect={inspect}
+          fetches
+          from={adding.again && againFrom(adding.again)}
           replaceNote={(name) =>
             t("{name} is in the library already. This replaces it whole.", {
               name,
@@ -343,7 +427,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
           enabledHint={t(
             "Its name and description then reach every session here, unless a project or session decides otherwise.",
           )}
-          close={() => setAdding(false)}
+          close={() => setAdding(undefined)}
         />
       )}
       {opened !== undefined && (
@@ -386,7 +470,13 @@ function detailOf(skill: Skill, status?: HubSkillStatus) {
   const desc = skill.dropped.length
     ? `${t("left out for Claude: {keys}", { keys: skill.dropped.join(", ") })} · ${skill.desc}`
     : skill.desc;
-  if (!status) return skill.hub ? `${t("brought by a hub")} · ${desc}` : desc;
+  const url = originOf(skill)?.url;
+  if (!status)
+    return skill.hub
+      ? `${t("brought by a hub")} · ${desc}`
+      : url
+        ? `${desc} · ${t("from {url}", { url })}`
+        : desc;
   const where = isHeld(status)
     ? t("kept at the hub")
     : status === "conflict"
@@ -398,3 +488,21 @@ function detailOf(skill: Skill, status?: HubSkillStatus) {
 /** Enough of a digest to compare two by eye. */
 const shortDigest = (digest: string) =>
   digest.replace(/^sha256:/, "").slice(0, 12);
+
+/** The contents' digest, and that of the archive they came in. */
+function digestsOf(skill: Skill) {
+  const from = originOf(skill);
+  return from
+    ? `${skill.digest}\n${t("Archive")} ${from.digest}`
+    : skill.digest;
+}
+
+function againFrom(skill: Skill) {
+  const { url, digest } = originOf(skill)!;
+  return { name: skill.name, url, digest, path: skill.sourcePath };
+}
+
+const tooOld = (error: unknown) =>
+  ConnectError.from(error).code === Code.Unimplemented
+    ? t("This Manager is too old for skill archives. Update cxz there.")
+    : undefined;

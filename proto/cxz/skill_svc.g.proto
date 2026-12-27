@@ -49,6 +49,14 @@ service SkillService {
   // as a change that happened while it was being read -- and that is harmless,
   // since each is the whole row.
   rpc Watch(SkillWatchRequest) returns (stream SkillWatchResponse);
+  // Takes an archive in pieces, for one that is larger than a message, and
+  // answers its digest. Inspect, Add and Patch then take a `source` with that
+  // digest and no URL. What nobody asks for again is gone after an hour.
+  rpc Upload(stream SkillUpload) returns (SkillSource);
+  // Reads an archive, fetching it when it is a URL, and stores nothing.
+  rpc Inspect(SkillInspectRequest) returns (SkillInspection);
+  // The contents as a zip, embedded. The same skill is the same bytes.
+  rpc Export(SkillRef) returns (SkillSource);
   // The contents, read back whole.
   rpc Download(SkillRef) returns (SkillContent);
   // Every skill, and whether the scope sees it, with whose decision that is.
@@ -104,8 +112,12 @@ message SkillAddRequest {
   bool enabled = 9 [features.field_presence = IMPLICIT];
   bool hub = 10;
   repeated string dropped = 11;
+  SkillSource source = 12;
+  string source_path = 16;
   google.protobuf.Timestamp date_created = 15;
   repeated SkillFile files = 100;
+  string contents_digest = 101;
+  bool packed = 102;
 }
 
 // A file of a skill: path is relative to the skill's directory, slash-separated.
@@ -135,6 +147,8 @@ message SkillSelect {
   bool enabled = 9;
   bool hub = 10;
   bool dropped = 11;
+  bool source = 12;
+  bool source_path = 16;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -147,6 +161,13 @@ message SkillPatchRequest {
   bool enabled = 18;
   bool hub = 20;
   repeated string dropped = 22;
+  SkillSource source = 24;
+  // Clear source instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and source clears.
+  bool source_null = 25;
+  string source_path = 32;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.
@@ -162,6 +183,8 @@ message SkillPatchRequest {
   // apart from a caller who never considered locking at all.
   bool date_updated_force = 27;
   repeated SkillFile files = 100;
+  string contents_digest = 101;
+  bool packed = 102;
 }
 
 message SkillApplyRequest {
@@ -282,6 +305,47 @@ message SkillWatchItem {
   // Empty for what a stream begins with, which is not something anybody asked
   // for -- it is what is already there.
   string action = 3 [features.field_presence = IMPLICIT];
+}
+
+// A piece of an archive that is sent ahead of the call that names it.
+message SkillUpload {
+  // How long all of it is, in the first message.
+  int64 size = 1;
+  // At most 1 MiB.
+  bytes data = 2;
+}
+
+// What an archive has, before any of it is stored.
+message SkillInspectRequest {
+  // A URL needs no digest here: this is how one is learned.
+  SkillSource source = 1;
+  string source_path = 2;
+}
+
+message SkillInspection {
+  message File {
+    string path = 1;
+    int64 size = 2;
+    bool executable = 3;
+  }
+  message Entry {
+    // Its directory in the archive, for source_path.
+    string path = 1;
+    string name = 2;
+    string desc = 3;
+    repeated File files = 4;
+    // Why it cannot be stored.
+    string problem = 5;
+    // Set for the one that is chosen, as [Skill] has them.
+    string digest = 6;
+    repeated string dropped = 7;
+  }
+  // The archive: digest, size and, when it was fetched, its URL.
+  SkillSource source = 1;
+  repeated Entry skills = 2;
+  // Which of them source_path names, or is the only one or the root's; absent
+  // when that has to be said.
+  Entry chosen = 3;
 }
 
 message SkillContent {

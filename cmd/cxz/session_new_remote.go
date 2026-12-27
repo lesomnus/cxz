@@ -23,7 +23,8 @@ import (
 )
 
 const newSessionSynop = "On another machine, with --endpoint or as CONNECTION::PROJECT, WORKSPACE is a project's name, alias or ID there, or an absolute path on that machine.\n\n" +
-	"A new Claude session has a login of its own, which is done here on the terminal: open the URL it shows and paste the code back."
+	"A session uses the login of its account, which is made once with cxz account login ACCOUNT, or with cxz ai login ACCOUNT for a machine you are not on. " +
+	"Only a session of a Claude account set to log in with each session asks for a login here on the terminal: open the URL it shows and paste the code back."
 
 // remoteTarget is the connection a command goes to: its configured name, if it
 // has one, and where it leads.
@@ -97,6 +98,9 @@ func newRemoteSession(ctx context.Context, client api.SessionsClient, c *xli.Com
 		return fmt.Errorf("account %s logs in with each session, which can only be done from another machine for Claude; create the session on that machine", name)
 	}
 	if err := unattendedLogin(c, name, backend, endpoint); err != nil {
+		return err
+	}
+	if err := accountLoggedIn(ctx, c, resources, account, backend); err != nil {
 		return err
 	}
 	model := cmp.Or(flg.MustGet[string](c, "model"), cfg.Model(account.GetAgent()))

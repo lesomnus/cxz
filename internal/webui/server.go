@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -26,7 +27,10 @@ import (
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hostaudit"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
+	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/resource"
 
 	pdweb "github.com/lesomnus/payday/web"
@@ -234,8 +238,15 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		if auth.members.store, err = hubstore.Open(context.Background(), v.StateDir); err != nil {
 			return nil, nil, err
 		}
+		if auth.members.archives, err = skillsource.NewStage(filepath.Join(v.StateDir, "skill-uploads")); err != nil {
+			_ = auth.members.store.Close()
+			return nil, nil, err
+		}
 		if err = fronted.load(context.Background(), auth.members.store); err == nil {
 			err = auth.recheck(context.Background())
+		}
+		if err == nil {
+			fronted.updates, err = newUpdates(context.Background(), auth)
 		}
 		if err != nil {
 			_ = auth.members.store.Close()
@@ -264,9 +275,14 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 	if auth.members != nil {
 		served = auth.byAccessToken(auth.scopeMember(served, wrapped))
 	}
+	fromHub := newNodeUpdates(c, conn)
 	// A remote attaching is not a browser and has no session here: the
 	// credential it presents is checked before anything else is read.
 	entry := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == hubupdate.Path {
+			fromHub.ServeHTTP(w, r)
+			return
+		}
 		if r.URL.Path == attach.Path && fronted.attachable() {
 			fronted.accept(w, r)
 			return
@@ -340,6 +356,11 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 		if r.URL.Path == resource.SessionService_Import_FullMethodName {
 			// One request of many messages, each of which the Manager bounds.
 			bodyLimit = sessionarchive.MaxSize
+		}
+		if r.URL.Path == resource.SkillService_Upload_FullMethodName || r.URL.Path == skillArchivesPath {
+			// The archive goes to disk as it comes, by its size and no longer. What
+			// is over that is room for the pieces' headers.
+			bodyLimit = skillconfig.MaxUpload + 1<<20
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		// Exact host and origin binding also protects authenticated Connect GETs.
@@ -580,6 +601,9 @@ func serve(ctx context.Context, c Config, conn grpc.ClientConnInterface, assets 
 			h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), attachedKey{}, true)))
 		}))
 		defer served.Close()
+		recording, stopped := context.WithCancel(ctx)
+		defer stopped()
+		go newNodeUpdates(c, conn).run(recording)
 		go func() {
 			if err := served.Serve(listener); err != nil && !errors.Is(err, net.ErrClosed) && !errors.Is(err, http.ErrServerClosed) {
 				log.Printf("cxz web: attach to %s stopped: %v", hub, err)

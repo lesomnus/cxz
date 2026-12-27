@@ -3,7 +3,8 @@
 `cxz.SessionService/ConversationStats` is a read-only typed gRPC API, also
 available through the existing Connect web transport. The web client shows it for
 an account, project or session, and adds it up
-[over all connections](web.md#usage-of-all-connections). It does not start an agent or generate an auxiliary AI task.
+[over all connections](web.md#usage-of-all-connections); `cxz account usage`
+prints it [by account](cli.md#usage-by-account). It does not start an agent or generate an auxiliary AI task.
 
 Request:
 - `session`: SessionRef (UUID, alias, or runtime ID), for one session resolved by the API.
@@ -15,6 +16,8 @@ Request:
 - `from_ms`, `to_ms`: UTC half-open interval. End defaults to now; start defaults
   to 30 days before end. Maximum interval is 366 days. Negative/empty/reversed
   intervals are invalid. A zero value means default.
+- `by_account`: also answer for each account. It takes no scope with it
+  (`InvalidArgument`).
 
 Response:
 - `total` and ascending `days` (UTC YYYY-MM-DD; only days with events).
@@ -40,6 +43,40 @@ Response:
   table or unreported cost estimate is invented.
 - Per-session canonical UUID and coverage. `complete` is always false: see
   below. It never asserts complete provider token reporting or account billing.
+- With `by_account`, `by_account` again, and `accounts`: each with its `account`,
+  `total` and `days`, the same as asking for that account alone. See
+  [below](#every-account-in-one-call).
+
+### Every account in one call
+
+- Every registered account is there, one without usage with zeros. An account
+  that is not registered here any more has only its `id`. Usage that was recorded
+  without an account has no `id`.
+- Those with usage come first, and each part is by alias and then by id. At most
+  256 are listed; `accounts_omitted` says how many are not. `total` and the top
+  level `days` are of all of them either way.
+- A Manager from before this ignores the field and answers without `by_account`,
+  which is not an answer without accounts. The clients then list the accounts and
+  ask for each by itself.
+
+## One account over several servers
+
+No server adds them up. A client asks each for `by_account` over one interval and
+adds `total` and, by their date, `days`. `cxz account usage --all-connections` and
+the web's report go by these rules:
+
+- Accounts are one only if [a hub keeps them](accounts.md#accounts-kept-at-a-hub),
+  by their `id` and agent, and for Codex the backend. The same alias or profile key on two servers
+  says nothing: a key defaults to the alias.
+- A key that the hub made, `hub-` and 32 hex digits, shows that by itself. An
+  account that the hub took over from a node still has the node's key, so the hub
+  says which it keeps, in `kept_accounts` of
+  [`GET /hub/nodes`](plans/hub.md#managing-them).
+- Two logins pinned to different provider accounts are not added up, even so.
+- An installation counts once, by its installation ID.
+- A server that has the account, or may, and gave no usage for it makes the
+  account **incomplete**, as "2 of 3 nodes". It is never only a smaller number.
+  What the hub does not keep on a server is not expected there.
 
 ## Managed analytics
 

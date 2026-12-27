@@ -26,6 +26,8 @@ const (
 	InstallationService_EngineStatus_FullMethodName               = "/cxz.InstallationService/EngineStatus"
 	InstallationService_Engine_FullMethodName                     = "/cxz.InstallationService/Engine"
 	InstallationService_Version_FullMethodName                    = "/cxz.InstallationService/Version"
+	InstallationService_HubUpdates_FullMethodName                 = "/cxz.InstallationService/HubUpdates"
+	InstallationService_ChangeHubUpdate_FullMethodName            = "/cxz.InstallationService/ChangeHubUpdate"
 	InstallationService_Retention_FullMethodName                  = "/cxz.InstallationService/Retention"
 	InstallationService_SaveRetention_FullMethodName              = "/cxz.InstallationService/SaveRetention"
 	InstallationService_Agents_FullMethodName                     = "/cxz.InstallationService/Agents"
@@ -34,6 +36,8 @@ const (
 	InstallationService_SaveModelDefault_FullMethodName           = "/cxz.InstallationService/SaveModelDefault"
 	InstallationService_SaveDevcontainer_FullMethodName           = "/cxz.InstallationService/SaveDevcontainer"
 	InstallationService_SaveSharedFiles_FullMethodName            = "/cxz.InstallationService/SaveSharedFiles"
+	InstallationService_OfferSkills_FullMethodName                = "/cxz.InstallationService/OfferSkills"
+	InstallationService_SendSkill_FullMethodName                  = "/cxz.InstallationService/SendSkill"
 	InstallationService_SaveSkills_FullMethodName                 = "/cxz.InstallationService/SaveSkills"
 	InstallationService_SaveMcpServers_FullMethodName             = "/cxz.InstallationService/SaveMcpServers"
 	InstallationService_RepositoryInstructions_FullMethodName     = "/cxz.InstallationService/RepositoryInstructions"
@@ -76,6 +80,11 @@ type InstallationServiceClient interface {
 	Engine(ctx context.Context, in *EngineRequest, opts ...grpc.CallOption) (*EngineInfo, error)
 	// Which cxz this installation runs, and what it would move to.
 	Version(ctx context.Context, in *EngineRequest, opts ...grpc.CallOption) (*InstallationVersion, error)
+	// What a hub that this installation's gateway is attached to asks about its
+	// updates, and asks to be done. Only that gateway calls them: it says which hub
+	// it is, and passes neither on from a browser. See docs/updates.md.
+	HubUpdates(ctx context.Context, in *HubUpdatesRequest, opts ...grpc.CallOption) (*HubUpdatesReply, error)
+	ChangeHubUpdate(ctx context.Context, in *ChangeHubUpdateRequest, opts ...grpc.CallOption) (*ChangeHubUpdateReply, error)
 	// The history budgets. They bound cxz's own records only; provider context is
 	// not affected. See docs/history.md.
 	Retention(ctx context.Context, in *RetentionRequest, opts ...grpc.CallOption) (*HistoryPolicy, error)
@@ -98,6 +107,14 @@ type InstallationServiceClient interface {
 	// Manager to project: the skills and the MCP servers this project's
 	// sessions may see, already resolved. They land at the next agent start.
 	// A project's runtime answers these; a manager is the side that calls them.
+	//
+	// Skills are named by the digest of their contents, and only what the project
+	// does not have yet is sent: OfferSkills answers what is missing and changes
+	// nothing, or, with nothing missing, makes the offer what the project has.
+	// SendSkill is one that was missing. SaveSkills is what a manager from before
+	// these two sends, all of it in one message.
+	OfferSkills(ctx context.Context, in *OfferSkillsRequest, opts ...grpc.CallOption) (*OfferSkillsReply, error)
+	SendSkill(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillPart, InstallationReceipt], error)
 	SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
@@ -197,6 +214,26 @@ func (c *installationServiceClient) Version(ctx context.Context, in *EngineReque
 	return out, nil
 }
 
+func (c *installationServiceClient) HubUpdates(ctx context.Context, in *HubUpdatesRequest, opts ...grpc.CallOption) (*HubUpdatesReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HubUpdatesReply)
+	err := c.cc.Invoke(ctx, InstallationService_HubUpdates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) ChangeHubUpdate(ctx context.Context, in *ChangeHubUpdateRequest, opts ...grpc.CallOption) (*ChangeHubUpdateReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChangeHubUpdateReply)
+	err := c.cc.Invoke(ctx, InstallationService_ChangeHubUpdate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *installationServiceClient) Retention(ctx context.Context, in *RetentionRequest, opts ...grpc.CallOption) (*HistoryPolicy, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(HistoryPolicy)
@@ -276,6 +313,29 @@ func (c *installationServiceClient) SaveSharedFiles(ctx context.Context, in *Sav
 	}
 	return out, nil
 }
+
+func (c *installationServiceClient) OfferSkills(ctx context.Context, in *OfferSkillsRequest, opts ...grpc.CallOption) (*OfferSkillsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OfferSkillsReply)
+	err := c.cc.Invoke(ctx, InstallationService_OfferSkills_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) SendSkill(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillPart, InstallationReceipt], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &InstallationService_ServiceDesc.Streams[0], InstallationService_SendSkill_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SkillPart, InstallationReceipt]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type InstallationService_SendSkillClient = grpc.ClientStreamingClient[SkillPart, InstallationReceipt]
 
 func (c *installationServiceClient) SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -398,6 +458,11 @@ type InstallationServiceServer interface {
 	Engine(context.Context, *EngineRequest) (*EngineInfo, error)
 	// Which cxz this installation runs, and what it would move to.
 	Version(context.Context, *EngineRequest) (*InstallationVersion, error)
+	// What a hub that this installation's gateway is attached to asks about its
+	// updates, and asks to be done. Only that gateway calls them: it says which hub
+	// it is, and passes neither on from a browser. See docs/updates.md.
+	HubUpdates(context.Context, *HubUpdatesRequest) (*HubUpdatesReply, error)
+	ChangeHubUpdate(context.Context, *ChangeHubUpdateRequest) (*ChangeHubUpdateReply, error)
 	// The history budgets. They bound cxz's own records only; provider context is
 	// not affected. See docs/history.md.
 	Retention(context.Context, *RetentionRequest) (*HistoryPolicy, error)
@@ -420,6 +485,14 @@ type InstallationServiceServer interface {
 	// Manager to project: the skills and the MCP servers this project's
 	// sessions may see, already resolved. They land at the next agent start.
 	// A project's runtime answers these; a manager is the side that calls them.
+	//
+	// Skills are named by the digest of their contents, and only what the project
+	// does not have yet is sent: OfferSkills answers what is missing and changes
+	// nothing, or, with nothing missing, makes the offer what the project has.
+	// SendSkill is one that was missing. SaveSkills is what a manager from before
+	// these two sends, all of it in one message.
+	OfferSkills(context.Context, *OfferSkillsRequest) (*OfferSkillsReply, error)
+	SendSkill(grpc.ClientStreamingServer[SkillPart, InstallationReceipt]) error
 	SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error)
 	SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error)
 	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
@@ -470,6 +543,12 @@ func (UnimplementedInstallationServiceServer) Engine(context.Context, *EngineReq
 func (UnimplementedInstallationServiceServer) Version(context.Context, *EngineRequest) (*InstallationVersion, error) {
 	return nil, status.Error(codes.Unimplemented, "method Version not implemented")
 }
+func (UnimplementedInstallationServiceServer) HubUpdates(context.Context, *HubUpdatesRequest) (*HubUpdatesReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method HubUpdates not implemented")
+}
+func (UnimplementedInstallationServiceServer) ChangeHubUpdate(context.Context, *ChangeHubUpdateRequest) (*ChangeHubUpdateReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangeHubUpdate not implemented")
+}
 func (UnimplementedInstallationServiceServer) Retention(context.Context, *RetentionRequest) (*HistoryPolicy, error) {
 	return nil, status.Error(codes.Unimplemented, "method Retention not implemented")
 }
@@ -493,6 +572,12 @@ func (UnimplementedInstallationServiceServer) SaveDevcontainer(context.Context, 
 }
 func (UnimplementedInstallationServiceServer) SaveSharedFiles(context.Context, *SaveSharedFilesRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSharedFiles not implemented")
+}
+func (UnimplementedInstallationServiceServer) OfferSkills(context.Context, *OfferSkillsRequest) (*OfferSkillsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method OfferSkills not implemented")
+}
+func (UnimplementedInstallationServiceServer) SendSkill(grpc.ClientStreamingServer[SkillPart, InstallationReceipt]) error {
+	return status.Error(codes.Unimplemented, "method SendSkill not implemented")
 }
 func (UnimplementedInstallationServiceServer) SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSkills not implemented")
@@ -668,6 +753,42 @@ func _InstallationService_Version_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstallationService_HubUpdates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HubUpdatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).HubUpdates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_HubUpdates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).HubUpdates(ctx, req.(*HubUpdatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_ChangeHubUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangeHubUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).ChangeHubUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_ChangeHubUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).ChangeHubUpdate(ctx, req.(*ChangeHubUpdateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _InstallationService_Retention_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RetentionRequest)
 	if err := dec(in); err != nil {
@@ -811,6 +932,31 @@ func _InstallationService_SaveSharedFiles_Handler(srv interface{}, ctx context.C
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _InstallationService_OfferSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OfferSkillsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).OfferSkills(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_OfferSkills_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).OfferSkills(ctx, req.(*OfferSkillsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_SendSkill_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(InstallationServiceServer).SendSkill(&grpc.GenericServerStream[SkillPart, InstallationReceipt]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type InstallationService_SendSkillServer = grpc.ClientStreamingServer[SkillPart, InstallationReceipt]
 
 func _InstallationService_SaveSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveSkillsRequest)
@@ -1010,6 +1156,14 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstallationService_Version_Handler,
 		},
 		{
+			MethodName: "HubUpdates",
+			Handler:    _InstallationService_HubUpdates_Handler,
+		},
+		{
+			MethodName: "ChangeHubUpdate",
+			Handler:    _InstallationService_ChangeHubUpdate_Handler,
+		},
+		{
 			MethodName: "Retention",
 			Handler:    _InstallationService_Retention_Handler,
 		},
@@ -1040,6 +1194,10 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveSharedFiles",
 			Handler:    _InstallationService_SaveSharedFiles_Handler,
+		},
+		{
+			MethodName: "OfferSkills",
+			Handler:    _InstallationService_OfferSkills_Handler,
 		},
 		{
 			MethodName: "SaveSkills",
@@ -1078,6 +1236,12 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstallationService_ForeignContainers_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "SendSkill",
+			Handler:       _InstallationService_SendSkill_Handler,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "cxz/installation.proto",
 }

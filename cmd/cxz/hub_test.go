@@ -91,10 +91,16 @@ func (f *joinFixture) attach(t *testing.T, register func(*grpc.Server)) {
 // attachManager runs a gateway for the Manager that listens in root.
 func (f *joinFixture) attachManager(t *testing.T, root string) {
 	t.Helper()
+	f.attachAs(t, "box", root)
+}
+
+// attachAs has an installation on the hub until stop is called.
+func (f *joinFixture) attachAs(t *testing.T, name, root string) (stop func()) {
+	t.Helper()
 	manager, closeProxy := webui.ManagerProxy(root)
 	t.Cleanup(closeProxy)
 
-	_, body := f.post(t, "/hub/nodes", `{"name":"box"}`)
+	_, body := f.post(t, "/hub/nodes", `{"name":"`+name+`"}`)
 	var made struct {
 		Token string `json:"join_token"`
 	}
@@ -117,11 +123,13 @@ func (f *joinFixture) attachManager(t *testing.T, root string) {
 	go func() {
 		defer close(done)
 		if err := webui.Serve(ctx, webui.Config{Listen: address, Origin: "http://" + address, Token: strings.Repeat("n", 32), Attach: &attach.Target{Origin: hub, Token: joined.Token}},
-			nil, fstest.MapFS{"index.html": {}}, manager); err != nil {
+			f.manager, fstest.MapFS{"index.html": {}}, manager); err != nil {
 			t.Error(err)
 		}
 	}()
-	t.Cleanup(func() { cancel(); <-done })
+	stop = func() { cancel(); <-done }
+	t.Cleanup(stop)
+	return stop
 }
 
 func (f *joinFixture) accessToken(t *testing.T) (id, token string) {
@@ -356,7 +364,15 @@ func TestAdministeringANodeThroughAHub(t *testing.T) {
 			t.Errorf("%v: %v", args, r.Err)
 		}
 	}
-	if calls := far.take(); len(calls) != 0 {
-		t.Fatal("something was begun on the node", calls)
+	far.mu.Lock()
+	far.noToken = true
+	far.mu.Unlock()
+	if r := run("session", "new", "--account", "kept", "web"); r.Err == nil || !strings.Contains(r.Err.Error(), "account kept is not logged in there") || !strings.Contains(r.Err.Error(), "hub's web page") || !strings.Contains(r.Err.Error(), "claude setup-token") {
+		t.Error("an account without its token:", r.Err)
+	}
+	for _, call := range far.take() {
+		if !strings.HasPrefix(call, "account status ") {
+			t.Fatal("something was begun on the node", call)
+		}
 	}
 }

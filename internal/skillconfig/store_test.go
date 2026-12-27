@@ -1,13 +1,12 @@
 package skillconfig
 
 import (
-	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
-
-	"github.com/lesomnus/cxz/internal/filemap"
 )
 
 // A skill goes in and comes back whole, through the library the manager owns,
@@ -35,6 +34,17 @@ func TestPutStoresAndGetReadsBack(t *testing.T) {
 		if f.Path == "scripts/run.sh" && !f.Executable {
 			t.Fatal("the executable bit was lost")
 		}
+	}
+
+	// Its owner's alone, and a script its owner can run, as docs/security.md says.
+	for name, want := range map[string]os.FileMode{"SKILL.md": 0600, "scripts/run.sh": 0700} {
+		info, err := os.Stat(filepath.Join(Library(root), "review", name))
+		if err != nil || info.Mode().Perm() != want {
+			t.Fatal(name, info, err)
+		}
+	}
+	if out, err := exec.Command(filepath.Join(Library(root), "review", "scripts", "run.sh")).Output(); err != nil || string(out) != "hi\n" {
+		t.Fatal("a script does not run for its owner", string(out), err)
 	}
 
 	// Replacing is whole: a file the new version does not have is gone, and
@@ -84,18 +94,7 @@ func TestEachSessionGetsItsOwnShare(t *testing.T) {
 	must[Activation](t)(Activate(root, "deploy", Scope{Project: "alpha", Session: "s1"}, true))
 	deliver := func() {
 		t.Helper()
-		c, _ := Load(root)
-		b, err := filemap.Snapshot(root, c.Mappings(root, "alpha"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		plan, _ := json.Marshal(c.Plan("alpha"))
-		if err := SaveRuntime(runtime, b); err != nil {
-			t.Fatal(err)
-		}
-		if err := SavePlan(runtime, plan); err != nil {
-			t.Fatal(err)
-		}
+		deliverTo(t, root, runtime, "alpha")
 	}
 	has := func(config, name string) bool {
 		_, err := os.Stat(filepath.Join(config, "skills", name, "SKILL.md"))
@@ -104,7 +103,7 @@ func TestEachSessionGetsItsOwnShare(t *testing.T) {
 	deliver()
 	s1, s2 := filepath.Join(t.TempDir(), "s1"), filepath.Join(t.TempDir(), "s2")
 	for id, config := range map[string]string{"s1": s1, "s2": s2} {
-		if err := ApplyRuntime(runtime, id, "claude", config, t.TempDir(), t.TempDir()); err != nil {
+		if _, err := ApplyRuntime(runtime, id, config); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -113,7 +112,7 @@ func TestEachSessionGetsItsOwnShare(t *testing.T) {
 	}
 	must[Activation](t)(Activate(root, "deploy", Scope{Project: "alpha", Session: "s1"}, false))
 	deliver()
-	if err := ApplyRuntime(runtime, "s1", "claude", s1, t.TempDir(), t.TempDir()); err != nil {
+	if _, err := ApplyRuntime(runtime, "s1", s1); err != nil {
 		t.Fatal(err)
 	}
 	if has(s1, "deploy") {
@@ -123,7 +122,7 @@ func TestEachSessionGetsItsOwnShare(t *testing.T) {
 	if err := SavePlan(runtime, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := ApplyRuntime(runtime, "s2", "claude", s2, t.TempDir(), t.TempDir()); err != nil {
+	if _, err := ApplyRuntime(runtime, "s2", s2); err != nil {
 		t.Fatal(err)
 	}
 	if !has(s2, "review") {
@@ -163,4 +162,36 @@ func TestRegisteredLegacySkillsAreBroughtIn(t *testing.T) {
 	if strings.Contains(digest, " ") {
 		t.Fatal(digest)
 	}
+}
+
+// deliverTo brings a runtime what a library has for a project, as a Manager
+// does, and answers how many skills it sent.
+func deliverTo(t *testing.T, library, runtime, project string) (sent int) {
+	t.Helper()
+	offer, left, err := OfferFor(library, project)
+	if err != nil || len(left) > 0 {
+		t.Fatal(left, err)
+	}
+	missing, err := Accept(runtime, offer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range offer.Skills {
+		if !slices.Contains(missing, v.Digest) {
+			continue
+		}
+		files, err := Offering(library, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		digest, err := store(runtime, files)
+		if err != nil || digest != v.Digest {
+			t.Fatal(digest, err)
+		}
+		sent++
+	}
+	if missing, err = Accept(runtime, offer); err != nil || len(missing) > 0 {
+		t.Fatal("still missing after a delivery:", missing, err)
+	}
+	return sent
 }

@@ -350,8 +350,32 @@ export const messages = {
   "Claude account login": "Claude account login",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude account authentication expired. Log in again to resume this session.",
-  "Account {account} is not logged in. Log in on its account page, then start the session again.":
-    "Account {account} is not logged in. Log in on its account page, then start the session again.",
+  "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.":
+    "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.",
+  Login: "Login",
+  Token: "Token",
+  "Save token": "Save token",
+  "Once for the account": "Once for the account",
+  "For each session": "For each session",
+  "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.":
+    "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.",
+  "You log in for each session. Prefer this for repositories you do not trust.":
+    "You log in for each session. Prefer this for repositories you do not trust.",
+  "Log in for each session": "Log in for each session",
+  "Log in once for the account": "Log in once for the account",
+  "Change login": "Change login",
+  "Replace token": "Replace token",
+  "Token set, added on": "Token set, added on",
+  "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.":
+    "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.",
+  "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.":
+    "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.",
+  "Running sessions keep this token until they are restarted, and Anthropic still accepts it.":
+    "Running sessions keep this token until they are restarted, and Anthropic still accepts it.",
+  "The Manager did not change the account. Update it.":
+    "The Manager did not change the account. Update it.",
+  "Claude refused the login of account {account}. Log in again on its account page, then restart this session.":
+    "Claude refused the login of account {account}. Log in again on its account page, then restart this session.",
   "Open account": "Open account",
   "Log in again": "Log in again",
   "Session run changed. Open the menu again.":
@@ -542,8 +566,32 @@ export const messages = {
   "Keep the node's": "Keep the node's",
   "Delete it there": "Delete it there",
   "Use the hub's version": "Use the hub's version",
-  "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.":
-    "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.",
+  "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
+    "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
+  "Choose archive": "Choose archive",
+  "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.":
+    "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.",
+  "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.":
+    "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.",
+  "Or the URL of an archive": "Or the URL of an archive",
+  "Reading the archive\u2026": "Reading the archive…",
+  "The URL still has what is in the library.":
+    "The URL still has what is in the library.",
+  Archive: "Archive",
+  "Skill in the archive": "Skill in the archive",
+  "Choose one": "Choose one",
+  "Its scripts run with the rights of a session. Add only what you trust.":
+    "Its scripts run with the rights of a session. Add only what you trust.",
+  "Look for an update": "Look for an update",
+  "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.":
+    "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.",
+  "URL of the archive": "URL of the archive",
+  "The URL has another archive now.": "The URL has another archive now.",
+  "from {url}": "from {url}",
+  "This Manager is too old for skill archives. Update cxz there.":
+    "This Manager is too old for skill archives. Update cxz there.",
+  Read: "Read",
+  Download: "Download",
   "Choose folder": "Choose folder",
   "Choose files": "Choose files",
   "{name} · files: {count} · {size} KiB":
@@ -554,8 +602,8 @@ export const messages = {
     "Its name and description then reach every session on every node, unless a project or session decides otherwise.",
   Replace: "Replace",
   "There is no SKILL.md in it.": "There is no SKILL.md in it.",
-  "A skill holds at most 512 files and 2 MiB.":
-    "A skill holds at most 512 files and 2 MiB.",
+  "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.":
+    "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.",
   "Its SKILL.md does not begin with a name and description.":
     "Its SKILL.md does not begin with a name and description.",
   "This connection is unavailable.": "This connection is unavailable.",
@@ -1770,11 +1818,20 @@ export const messages = {
   "Daily activity is without {name}: {reason}":
     "Daily activity is without {name}: {reason}",
   "The same installation, counted once": "The same installation, counted once",
-  "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.":
-    "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.",
+  "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.":
+    "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.",
+  "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}":
+    "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}",
+  "{name} has {count} more accounts than are listed.":
+    "{name} has {count} more accounts than are listed.",
+  "It has {count} more accounts than it lists.":
+    "It has {count} more accounts than it lists.",
+  "Only on {name}": "Only on {name}",
+  "No registered account": "No registered account",
+  "Incomplete: {count} of {total} nodes, without {names}":
+    "Incomplete: {count} of {total} nodes, without {names}",
   "Accounts of {name} are unavailable: {reason}":
     "Accounts of {name} are unavailable: {reason}",
-  "Partial, without {names}": "Partial, without {names}",
   "Unavailable: {reason}": "Unavailable: {reason}",
   "No answer within {seconds} seconds.": "No answer within {seconds} seconds.",
   "This version of cxz does not report usage. Update it.":
@@ -1989,5 +2046,96 @@ export const messages = {
     "This limit itself removes nothing that is recorded now.",
   "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
     "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
+  "Kept at {version}": "Kept at {version}",
+  "Updates by itself": "Updates by itself",
+  "From this hub": "From this hub",
+  "By hand on its host": "By hand on its host",
+  "This node is too old to be updated from the hub":
+    "This node is too old to be updated from the hub",
+  "Managed by its deployment": "Managed by its deployment",
+  "It does not take updates from the hub":
+    "It does not take updates from the hub",
+  "It takes updates from another hub": "It takes updates from another hub",
+  "It is kept at one version on its host":
+    "It is kept at one version on its host",
+  "It was made never to update": "It was made never to update",
+  "It runs a build of its own": "It runs a build of its own",
+  "An update is under way or waiting already":
+    "An update is under way or waiting already",
+  "It is up to date": "It is up to date",
+  "That version is not newer than what it runs":
+    "That version is not newer than what it runs",
+  "Its release source has no such version":
+    "Its release source has no such version",
+  "That version is not of the channel it follows":
+    "That version is not of the channel it follows",
+  "Too many requests; try again later": "Too many requests; try again later",
+  "This node is suspended": "This node is suspended",
+  "Whoever asked for it may not do so anymore":
+    "Whoever asked for it may not do so anymore",
+  "Another installation has joined as this node since":
+    "Another installation has joined as this node since",
+  "The sequence was stopped by one that failed":
+    "The sequence was stopped by one that failed",
+  "It put the previous version back": "It put the previous version back",
+  "It does not take updates from the hub anymore":
+    "It does not take updates from the hub anymore",
+  "It was updated on its host meanwhile":
+    "It was updated on its host meanwhile",
+  "It has not said what became of it": "It has not said what became of it",
+  "It had begun already and goes on": "It had begun already and goes on",
+  "being cancelled": "being cancelled",
+  "waiting for its turn": "waiting for its turn",
+  "waiting for 1 turn": "waiting for 1 turn",
+  "waiting for {count} turns": "waiting for {count} turns",
+  "waiting until it is idle": "waiting until it is idle",
+  "being updated": "being updated",
+  updated: "updated",
+  failed: "failed",
+  refused: "refused",
+  skipped: "skipped",
+  cancelled: "cancelled",
+  "Updates of nodes": "Updates of nodes",
+  "A node takes an update from here only if its host agreed to that. It gets the release itself, and waits for running turns.":
+    "A node takes an update from here only if its host agreed to that. It gets the release itself, and waits for running turns.",
+  "Stop the sequence": "Stop the sequence",
+  "Update all of mine": "Update all of mine",
+  "Update everyone's": "Update everyone's",
+  "Left out:": "Left out:",
+  "Last update": "Last update",
+  "Update {name}": "Update {name}",
+  "Update everyone's nodes": "Update everyone's nodes",
+  "Update all your nodes": "Update all your nodes",
+  Update: "Update",
+  "It is asked for the newest version of the channel it follows. Its Manager restarts once its running turns are over.":
+    "It is asked for the newest version of the channel it follows. Its Manager restarts once its running turns are over.",
+  "It is not attached. It is asked when it comes back within a day.":
+    "It is not attached. It is asked when it comes back within a day.",
+  "One node at a time, and none after one that fails. Nodes that are not attached are asked when they come back within a day.":
+    "One node at a time, and none after one that fails. Nodes that are not attached are asked when they come back within a day.",
+  "Cancel the update": "Cancel the update",
+  "not known yet": "not known yet",
+  "As of when it was last attached.": "As of when it was last attached.",
+  "{version} is available": "{version} is available",
+  "1 project runs another build": "1 project runs another build",
+  "{count} projects run another build": "{count} projects run another build",
+  Until: "Until",
+  "Update controls for {name}": "Update controls for {name}",
+  "Shows who starts updates; add self, hub or manual to set it.":
+    "Shows who starts updates; add self, hub or manual to set it.",
+  "Updates are started from the hub now.":
+    "Updates are started from the hub now.",
+  "Updates are started on the host only now.":
+    "Updates are started on the host only now.",
+  "Updates are started": "Updates are started",
+  "from the hub {hub}": "from the hub {hub}",
+  "by itself": "by itself",
+  "by hand on the host": "by hand on the host",
+  "Let the hub start updates": "Let the hub start updates",
+  "Take no updates from the hub": "Take no updates from the hub",
+  "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.":
+    "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.",
+  "This is not changed through a hub. Open this installation at its own address, or use its host.":
+    "This is not changed through a hub. Open this installation at its own address, or use its host.",
 } as const;
 export type Message = keyof typeof messages;

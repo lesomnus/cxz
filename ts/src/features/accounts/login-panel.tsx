@@ -15,11 +15,19 @@ import {
 import type { Connection } from "#src/shared/api/connection.ts";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { Markdown } from "#src/shared/content/markdown.tsx";
+import { t } from "#src/shared/i18n/i18n.ts";
 import styles from "#src/shared/components/resource-surface.module.css";
 import loginStyles from "./login-panel.module.css";
 import { LoginTransportContext, type LoginSocket } from "./login-transport";
 
-export type LoginTarget = { account: string; project?: string; key?: string };
+export type LoginTarget = {
+  account: string;
+  project?: string;
+  key?: string;
+  /** What is asked for is a token a person made, and not a code. */
+  token?: boolean;
+};
+
 export function LoginPanel({
   c,
   target,
@@ -171,7 +179,10 @@ export function LoginPanel({
   );
   const codeField = (
     <Form as="fieldset" columns={1} className={loginStyles.code}>
-      <FormField label="Authentication code" htmlFor={codeId}>
+      <FormField
+        label={target.token ? t("Token") : "Authentication code"}
+        htmlFor={codeId}
+      >
         <input
           id={codeId}
           ref={input}
@@ -201,7 +212,7 @@ export function LoginPanel({
         disabled={!ready || !code}
         onClick={modal ? undefined : submitCode}
       >
-        Submit code
+        {target.token ? t("Save token") : "Submit code"}
       </Button>
       {!modal && retry}
       <Button type="button" onClick={dismissLogin}>

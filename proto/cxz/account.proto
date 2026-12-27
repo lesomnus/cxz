@@ -14,7 +14,10 @@ message Account {
   string name = 5;
   string desc = 6;
   string agent = 8 [(orm.field) = {immutable: true}];
-  string auth_backend = 9 [(orm.field) = {immutable: true}];
+  // How this account logs in. Only a Claude account may change it, between one
+  // login kept for the account and one for each session; its sessions follow at
+  // their next start.
+  string auth_backend = 9;
   // Which provider account the first login landed on, as an opaque equality
   // token -- never a readable subject, so it stays as unrevealing here as
   // everything else in this message. An alias is a label the person chose; it

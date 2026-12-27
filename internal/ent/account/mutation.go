@@ -131,6 +131,7 @@ func (m *Mutation) ResetAgent() {
 // SetAuthBackend sets the "auth_backend" field.
 func (m *Mutation) SetAuthBackend(s string) {
 	m.auth_backend = &s
+	delete(m.exprs, FieldAuthBackend)
 }
 
 // AuthBackend returns the value of the "auth_backend" field in the mutation.
@@ -145,6 +146,7 @@ func (m *Mutation) AuthBackend() (r string, exists bool) {
 // ResetAuthBackend resets all changes to the "auth_backend" field.
 func (m *Mutation) ResetAuthBackend() {
 	m.auth_backend = nil
+	delete(m.exprs, FieldAuthBackend)
 }
 
 // SetLoginIdentity sets the "login_identity" field.
@@ -389,7 +391,7 @@ func (m *Mutation) Fields() []string {
 	if m.agent != nil {
 		fields = append(fields, FieldAgent)
 	}
-	if m.auth_backend != nil {
+	if m.auth_backend != nil || m.exprs[FieldAuthBackend] != nil {
 		fields = append(fields, FieldAuthBackend)
 	}
 	if m.login_identity != nil || m.exprs[FieldLoginIdentity] != nil {
@@ -606,7 +608,7 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 	case FieldAgent:
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
 	case FieldAuthBackend:
-		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
+		m.ResetAuthBackend()
 	case FieldLoginIdentity:
 		m.ResetLoginIdentity()
 	case FieldProfileKey:
@@ -648,6 +650,9 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldDesc]; ok {
 		fields = append(fields, FieldDesc)
+	}
+	if _, ok := m.exprs[FieldAuthBackend]; ok {
+		fields = append(fields, FieldAuthBackend)
 	}
 	if _, ok := m.exprs[FieldLoginIdentity]; ok {
 		fields = append(fields, FieldLoginIdentity)

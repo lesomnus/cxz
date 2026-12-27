@@ -7,8 +7,11 @@ import {
 } from "#gen/cxz/session_svc_pb";
 import type { RoutableConnection } from "#src/shared/api/routable-connections.ts";
 import {
+  accountNodes,
+  type ConnectionAccountUsage,
   mergeAccountUsage,
   mergeInstallations,
+  sortAccountUsage,
   sumUsage,
   undistinguished,
   type InstallationAnswer,
@@ -177,91 +180,179 @@ describe("sumUsage", () => {
 });
 
 describe("mergeAccountUsage", () => {
+  const made = `hub-${"0f".repeat(16)}`;
+  const away = new Error("away");
   const usage = (
     alias: string,
     inputTokens: bigint | Error,
-    more: { profileKey?: string; agent?: string; loginIdentity?: string } = {},
+    more: {
+      profileKey?: string;
+      agent?: string;
+      authBackend?: string;
+      loginIdentity?: string;
+    } = {},
   ) => ({
-    account: create(AccountSchema, { alias, agent: "claude", ...more }),
+    account: create(AccountSchema, {
+      alias,
+      agent: "claude",
+      profileKey: alias,
+      ...more,
+    }),
     ...(inputTokens instanceof Error
       ? { problem: inputTokens }
       : { values: create(ConversationStatsValuesSchema, { inputTokens }) }),
   });
-  const merge = (...accounts: ReturnType<typeof usage>[][]) =>
-    mergeAccountUsage(
-      accounts.map((accounts, index) => ({
-        connection: ["dev", "box", "k8s"][index]!,
-        accounts,
-      })),
-    ).map(({ account, connections, values }) => [
-      account.alias,
-      connections.join("+"),
-      values?.inputTokens,
-    ]);
+  const node = (
+    connection: string,
+    accounts: ReturnType<typeof usage>[] | Error | undefined,
+    { kept, omitted = 0 }: { kept?: string[]; omitted?: number } = {},
+  ): ConnectionAccountUsage => ({
+    connection,
+    kept: kept && new Set(kept),
+    ...(accounts instanceof Error
+      ? { problem: accounts }
+      : accounts && { answer: { accounts, omitted } }),
+  });
+  /** A row in one line, as in internal/accountusage/merge_test.go. */
+  const told = (...connections: ConnectionAccountUsage[]) =>
+    mergeAccountUsage(connections).map((row) =>
+      [
+        `${row.account.alias}@${row.counted.join("+")}=${row.values?.inputTokens ?? "?"}`,
+        ...row.missing.map(({ connection }) => `-${connection}`),
+        ...row.waiting.map((connection) => `~${connection}`),
+        `${row.counted.length}/${accountNodes(row)}`,
+        ...(row.kept ? [] : ["own"]),
+      ].join(" "),
+    );
 
-  it("adds accounts of one profile key, whatever they are called", () => {
+  it("adds an account made at the hub, whatever it is called", () => {
     expect(
-      merge(
-        [usage("work", 3n, { profileKey: "work" })],
-        [usage("office", 4n, { profileKey: "work" })],
+      told(
+        node("dev", [usage("work", 3n, { profileKey: made })]),
+        node("box", [usage("office", 4n, { profileKey: made })]),
       ),
-    ).toEqual([["work", "dev+box", 7n]]);
+    ).toEqual(["work@dev+box=7 2/2"]);
   });
 
-  it("lists an account without a key for each connection", () => {
+  it("adds a Claude account that logs in differently on two nodes", () => {
+    const at = (tokens: bigint, authBackend: string) => [
+      usage("work", tokens, { profileKey: made, authBackend }),
+    ];
     expect(
-      merge(
-        [usage("work", 3n, { profileKey: "work" })],
-        [usage("work", 4n)],
-        [usage("work", 5n)],
+      told(
+        node("dev", at(3n, "brokered-access-token")),
+        node("box", at(4n, "project-local-oauth")),
       ),
-    ).toEqual([
-      ["work", "dev", 3n],
-      ["work", "box", 4n],
-      ["work", "k8s", 5n],
-    ]);
+    ).toEqual(["work@dev+box=7 2/2"]);
   });
 
-  it("does not take one key of two agents for one account", () => {
+  it("does not take one name on two nodes for one account", () => {
     expect(
-      merge(
-        [usage("work", 3n, { profileKey: "work" })],
-        [usage("work", 4n, { profileKey: "work", agent: "codex" })],
+      told(node("dev", [usage("work", 3n)]), node("box", [usage("work", 4n)])),
+    ).toEqual(["work@dev=3 1/1 own", "work@box=4 1/1 own"]);
+  });
+
+  it("adds what the hub took over from a node where the hub says it keeps it", () => {
+    expect(
+      told(
+        node("dev", [usage("work", 3n)], { kept: ["work"] }),
+        node("box", [usage("work", 4n)], { kept: ["work"] }),
+        node("k8s", [usage("work", 5n)], { kept: [] }),
       ),
-    ).toHaveLength(2);
+    ).toEqual(["work@dev+box=7 2/2", "work@k8s=5 1/1 own"]);
+  });
+
+  it("does not take one account of two agents for one", () => {
+    const at = (agent: string) => [
+      usage("work", 1n, { profileKey: made, agent }),
+    ];
+    expect(told(node("dev", at("claude")), node("box", at("codex")))).toEqual([
+      "work@dev=1 1/1",
+      "work@box=1 1/1",
+    ]);
   });
 
   it("keeps logins pinned to different provider accounts apart", () => {
-    const at = (tokens: bigint, loginIdentity?: string) =>
-      usage("work", tokens, { profileKey: "work", loginIdentity });
-    expect(merge([at(3n, "alice")], [at(4n, "bob")], [at(5n)])).toEqual([
-      ["work", "dev", 3n],
-      ["work", "box", 4n],
-      ["work", "k8s", 5n],
-    ]);
+    const at = (tokens: bigint, loginIdentity?: string) => [
+      usage("work", tokens, { profileKey: made, loginIdentity }),
+    ];
+    expect(
+      told(
+        node("a", at(1n, "alice")),
+        node("b", at(2n, "bob")),
+        node("c", at(4n, "alice")),
+        node("d", at(8n)),
+      ),
+    ).toEqual(["work@a+c=5 2/2", "work@b=2 1/1", "work@d=8 1/1"]);
     // A login that is not pinned disputes nothing.
-    expect(merge([at(3n, "alice")], [at(4n)])).toEqual([
-      ["work", "dev+box", 7n],
+    expect(told(node("a", at(1n, "alice")), node("b", at(2n)))).toEqual([
+      "work@a+b=3 2/2",
     ]);
   });
 
-  it("names the connections a merged account is missing", () => {
-    const problem = new Error("no telemetry");
-    const accounts = (tokens: bigint | Error) => [
-      usage("work", tokens, { profileKey: "work" }),
-    ];
-    const [partial] = mergeAccountUsage([
-      { connection: "dev", accounts: accounts(3n) },
-      { connection: "box", accounts: accounts(problem) },
+  it("is incomplete without a node that may have the account", () => {
+    const work = (tokens: bigint | Error) =>
+      usage("work", tokens, { profileKey: made });
+    expect(
+      told(
+        node("dev", [work(3n), usage("mine", 1n)], { kept: [made] }),
+        node("off", away, { kept: [made] }),
+        node("without", away, { kept: [] }),
+        node("unknown", away),
+        node("failed", [work(away)], { kept: [made] }),
+        node("many", [], { kept: [made], omitted: 2 }),
+        node("slow", undefined, { kept: [made] }),
+      ),
+    ).toEqual([
+      "work@dev=3 -failed -off -unknown -many ~slow 1/6",
+      "mine@dev=1 1/1 own",
     ]);
-    expect(partial).toMatchObject({
-      connections: ["dev", "box"],
-      values: { inputTokens: 3n },
-      missing: [{ connection: "box", problem }],
-    });
-    const [none] = mergeAccountUsage([
-      { connection: "box", accounts: accounts(problem) },
+  });
+
+  it("is unknown and not zero when nothing answered", () => {
+    expect(told(node("box", [usage("work", away)]))).toEqual([
+      "work@=? -box 0/1 own",
     ]);
-    expect(none!.values).toBeUndefined();
+  });
+});
+
+describe("sortAccountUsage", () => {
+  const rows = (
+    [
+      ["b", 5n, 0.2],
+      ["c", undefined],
+      ["a", 5n, undefined],
+      ["d", 9n, 0.1],
+    ] as const
+  ).map(([alias, inputTokens, cost]) => ({
+    account: create(AccountSchema, { alias }),
+    kept: false,
+    counted: inputTokens === undefined ? [] : ["dev"],
+    missing: [],
+    waiting: [],
+    values:
+      inputTokens === undefined
+        ? undefined
+        : create(ConversationStatsValuesSchema, {
+            inputTokens,
+            reportedCostUsd: cost ?? 0,
+            costReportedTurns: cost ? 1n : 0n,
+          }),
+  }));
+  it.each([
+    ["account", false, "abcd"],
+    ["account", true, "dcba"],
+    ["inputTokens", true, "dabc"],
+    ["inputTokens", false, "abdc"],
+    // One that reported no cost did not cost nothing.
+    ["reportedCostUsd", false, "dbac"],
+    ["reportedCostUsd", true, "bdac"],
+    ["nodes", false, "cabd"],
+  ] as const)("by %s, descending %s", (by, descending, want) => {
+    expect(
+      sortAccountUsage(rows, { by, descending })
+        .map(({ account }) => account.alias)
+        .join(""),
+    ).toBe(want);
   });
 });

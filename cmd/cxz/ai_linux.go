@@ -26,11 +26,17 @@ func aiLogin(ctx context.Context, c *xli.Command, client api.SessionsClient, acc
 	}
 	install, e := transport.Load(state)
 	if e != nil || install.Owner != r.Owner {
-		return remoteAILogin(ctx, c, client, account)
+		return remoteAILogin(ctx, c, client, account, r)
 	}
 	args := []string{"exec", "-i", install.Container, "/cxz/tools/cxz", "--state", "/var/lib/cxz", "_auxiliary-manager-login", r.Account, r.Agent, r.Backend}
 	if r.Backend == accounts.BrokeredAccessToken {
-		args = []string{"exec", "-i", install.Container, "/cxz/tools/cxz", "--state", "/var/lib/cxz", "_central-account-login", r.Account}
+		args = []string{"exec", "-i"}
+		if terminal(c) {
+			// The login hides what is pasted, which it can on a terminal of its own.
+			args = append(args, "-t")
+		}
+		args = append(args, install.Container, "/cxz/tools/cxz", "--state", "/var/lib/cxz", "_central-account-login", r.Account)
+		args = append(args, centralAgentArg(r.Agent)...)
 	}
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Stdin = c.ReadCloser
@@ -40,7 +46,7 @@ func aiLogin(ctx context.Context, c *xli.Command, client api.SessionsClient, acc
 }
 
 // remoteAILogin does the login over the connection.
-func remoteAILogin(ctx context.Context, c *xli.Command, client api.SessionsClient, account string) error {
+func remoteAILogin(ctx context.Context, c *xli.Command, client api.SessionsClient, account string, r *api.AuxLoginInfoReply) error {
 	_, endpoint, err := remoteTarget(c)
 	if err != nil {
 		return err
@@ -49,13 +55,20 @@ func remoteAILogin(ctx context.Context, c *xli.Command, client api.SessionsClien
 		return fmt.Errorf("a hub does not carry logins for an access token; run cxz ai login %s over a direct connection to the machine, or on it", account)
 	}
 	if !canLogIn(c) {
+		if r.Agent == string(accounts.Claude) && r.Backend == accounts.BrokeredAccessToken {
+			return fmt.Errorf("a login needs a person to paste a token made with claude setup-token; run cxz ai login %s on a terminal", account)
+		}
 		return fmt.Errorf("a login needs a person to open a URL and paste a code back; run cxz ai login %s on a terminal", account)
 	}
 	remote, ok := client.(accounts.AuxiliaryLoginClient)
 	if !ok {
 		return fmt.Errorf("run cxz ai login %s on the connected Manager host", account)
 	}
-	err = terminalLogin(ctx, c, func(ctx context.Context, in io.ReadCloser, out io.Writer) error {
+	intro := openURL
+	if r.Agent == string(accounts.Claude) && r.Backend == accounts.BrokeredAccessToken {
+		intro = ""
+	}
+	err = terminalLogin(ctx, c, intro, func(ctx context.Context, in io.ReadCloser, out io.Writer) error {
 		return remote.LoginAuxiliary(ctx, account, in, out)
 	})
 	if status.Code(err) == codes.Unimplemented {

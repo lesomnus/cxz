@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/resource"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -36,12 +37,39 @@ func (c *Client) EnsureAccount(ctx context.Context, alias, agent string, selecte
 		if status.Code(err) == codes.AlreadyExists {
 			a, err = c.Account(ctx, alias)
 		}
+		if status.Code(err) == codes.InvalidArgument && agent == string(accounts.Claude) && backend == accounts.BrokeredAccessToken {
+			return errOldRuntime
+		}
 	}
 	if err != nil {
 		return err
 	}
-	if a.GetAgent() != agent || a.GetAuthBackend() != backend {
+	if len(selected) == 0 || selected[0] == "" {
+		// What was not asked for changes nothing of an account that is there.
+		backend = a.GetAuthBackend()
+	}
+	return followLogin(ctx, c.Accounts, a, agent, backend)
+}
+
+// errOldRuntime is a project whose cxz knows a Claude account only by the login
+// of each session.
+var errOldRuntime = status.Error(codes.FailedPrecondition, "this project runs a cxz that knows no login kept for a Claude account; restart the project to update it")
+
+// followLogin makes what a project has of an account log in the way the account
+// does now.
+func followLogin(ctx context.Context, srv resource.AccountServiceClient, a *resource.Account, agent, backend string, opts ...grpc.CallOption) error {
+	if a.GetAgent() == agent && (a.GetAuthBackend() == backend || backend == "") {
+		return nil
+	}
+	if !accounts.SameAccount(a.GetAgent(), a.GetAuthBackend(), agent, backend) {
 		return fmt.Errorf("account agent mismatch")
+	}
+	now, err := srv.Patch(ctx, resource.AccountPatchRequest_builder{Ref: resource.AccountRef_builder{Id: a.GetId()}.Build(), AuthBackend: &backend, DateUpdated: a.GetDateUpdated()}.Build(), opts...)
+	if err != nil {
+		return err
+	}
+	if now.GetAuthBackend() != backend {
+		return errOldRuntime
 	}
 	return nil
 }

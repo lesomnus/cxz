@@ -3,7 +3,8 @@
 Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
 3 is the browser UI for both. Phase 4 has begun: skills are the first thing a
 person has at the hub rather than on each machine, and accounts the second. Phase 5
-is the CLI and the TUI using a node through the hub.
+is the CLI and the TUI using a node through the hub, and phase 6 starts updates of nodes
+from the hub.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -17,6 +18,7 @@ their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
 | 3. Browser | Signing in with a provider, and adding a node, from the UI |
 | 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes: their skills and accounts |
 | 5. Command line | Personal access tokens, and `hub://` as a connection of the CLI and the TUI |
+| 6. Updates | Nodes that agreed to it update themselves when the hub says so |
 
 The whole of it is opt-in. A gateway whose configuration has no `identity` block
 has one owner and behaves as it did before.
@@ -201,7 +203,9 @@ JSON on the hub's origin, with a session and the same `Origin` check as `/auth/*
 A node is `id`, `name`, `state`, `date_created`, and `date_joined` and
 `date_last_attached` once there are any. `state` is `pending` until it first
 joins, then `attached` or `detached`. It is `suspended` instead of any of these
-while its owner is [not admitted](#somebody-who-is-not-admitted-any-more). `owner`
+while its owner is [not admitted](#somebody-who-is-not-admitted-any-more).
+`kept_accounts` is on the caller's own nodes only: the profile keys of the
+[accounts](#accounts) there that the hub keeps, or none as `[]`. `owner`
 has a `name` when it has no email. Errors are plain text: 400 for a name that
 cannot be in a path, 409 for a name that is taken or a 65th node, 404 for a node
 that does not exist or is somebody else's.
@@ -395,6 +399,10 @@ own only, for administrators too.
 | --- | --- |
 | `GET /hub/skills` | 200 `{"skills": [...], "nodes": [...]}` |
 | `PUT /hub/skills/NAME` `{"files": [{"path", "data", "executable"}], "enabled"}` | 204; replaces the skill whole. `data` is base64. Without `enabled` a new one is off and one that is there stays as it is |
+| `PUT /hub/skills/NAME` `{"archive", "path", "enabled"}` | 204; the same out of a zip or tar.gz of at most 5 MiB, in base64. `path` is the skill's directory in it. For one that was sent ahead there is its `digest` instead of `archive`; with `packed` the archive is only how the files were sent |
+| `POST /hub/skill-archives` with `Content-Type: application/octet-stream` and the bytes of an archive of at most 32 MiB | 200 `{"digest", "size"}`. It waits an hour, for this person, to be named by the digest; 413 for a larger one |
+| `POST /hub/skill-archives` `{"archive", "path"}` or `{"digest", "path"}` | 200 with a `cxz.SkillInspection`: what an archive has, keeping none of it |
+| `GET /hub/skills/NAME/archive` | 200 with a zip |
 | `PATCH /hub/skills/NAME` `{"enabled": bool}` | 204 |
 | `DELETE /hub/skills/NAME` | 204 |
 | `POST /hub/skills/NAME/resolve` `{"node": ID, "use": "hub" \| "node"}` | 204; 409 when there is no conflict there |
@@ -426,33 +434,50 @@ it holds, while it is attached. A gateway without `identity` has none of this.
 - **Removing a node touches nothing on the machine.** Its skills stay, and are
   its own from then on. The node itself drops the mark that a hub brought them,
   when the hub answers that it does not know the node's credential.
-- **64 skills and 32 MiB for each person.** 64 is what one node's library takes,
-  so more could not be anywhere. One skill has the node's limits, 512 files and
-  2 MiB. The total is there because people share the hub's disk.
+- **The hub fetches no URL.** It is reachable for more people than a Manager is, and
+  often stands where its public address is trusted. Adding a skill from a URL to one
+  node and keeping that at the hub does the same.
+- **A node checks what it is given.** The hub sends the contents' digest along, and
+  a node that gets others stores nothing. One too old for that is caught by the
+  digest it answers with.
+- **256 skills, 20,000 files and 256 MiB for each person**, which is what a node's
+  library and a project take, so more could not be used anywhere. One skill has the
+  node's [limits](../skills.md#limits). People share the hub's disk: the volume in
+  `deploy/kubernetes/hub` is 1 GiB, which is enough for a few who keep that much.
+- **A large skill goes ahead of its call.** Over 512 files or 2 MiB, the hub sends
+  the node a zip with `SkillService.Upload` and names it by its digest. A node that
+  does not know that call gets every other skill, and this one is `failed` there with
+  the advice to update it.
 
 ### Limits
 
 - `Erase` takes no version, so an edit made between listing a node and erasing a
   removed skill there is lost.
-- A node with skills of its own can run out of room in its 64. The skill it
+- A node with skills of its own can run out of room in its 256. The skill it
   refuses is `failed` with what the node said.
 - There is no way yet to send a node's edit to the hub in one step when the hub
   has that skill already. Upload it, or remove it at the hub and adopt it.
-- The browser uploads, but does not show or download what the hub keeps, and
-  there is no `cxz` command for it.
+- The browser uploads and downloads, but does not show the files of what the hub
+  keeps, and there is no `cxz` command for it.
 
 ### Usage stays on the nodes
 
 Usage is not state the hub owns, and the hub keeps none. A person's total is made
 in their browser, which asks `ConversationStats` of each connection it can open
-([usage of all connections](../web.md#usage-of-all-connections)). Refs cxz#413.
+([usage of all connections](../web.md#usage-of-all-connections)), or by
+[`cxz account usage`](../cli.md#usage-by-account). Refs cxz#413.
 
 - The hub holds no ClickHouse credential and is in no query's path. A node that
   is away costs its own row, not the answer.
-- Totals of one account over several nodes rest on `profile_key`. The statistics
-  do not carry it; the browser reads it from each node's `Account.List` and asks
-  for that account's usage by id. An account the hub keeps, below, has the
-  same key everywhere and so is one row.
+- One account over several nodes is one that the hub keeps, below. It has the same
+  id on each, and a node answers for all of its accounts at once. Any other
+  account is its node's own, also with the same alias or profile key.
+- What the hub adds is which those are, as `kept_accounts` of a node. An adopted
+  account has the key its node made of its alias, so its key does not show it. It
+  is the keys only, and only for the caller's own nodes, where `Account.List`
+  shows the same keys; so a token may read it as well, although `/hub/accounts`
+  stays closed to one. See
+  [the rules](../conversation-stats.md#one-account-over-several-servers).
 - A node's id is made by the hub when the node is, and is not one the machine
   knows itself by. What tells that the hub's own installation is attached a second
   time as a node is the [installation ID](../installation.md#installation-id) each
@@ -601,7 +626,8 @@ and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
 
 | Request | |
 | --- | --- |
-| `GET /hub/nodes` | the caller's nodes |
+| `GET /hub/nodes` | the caller's nodes, with the keys of the accounts the hub keeps there |
+| `GET /hub/updates` | [the versions and updates](#phase-6-updates) of the same; starting and cancelling are 403 |
 | `POST /cxz.ConnectionService/List` | the catalogue |
 | `POST /c/HANDLE/cxz.*Service/*`, `payday.*` | a call to a connection |
 | `POST /cxz.*Service/*`, `payday.*` | a call to the hub's own installation |
@@ -680,3 +706,31 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
   `/attachments/` is not on the list.
 - The hub shows when a token was last used and not from where.
 - Logging out forgets the token on that machine. Revoking it takes the browser.
+
+## Phase 6: updates
+
+[Updates](../updates.md#updates-started-from-a-hub) has what it does and
+[security](../security.md#updates-started-from-a-hub) what it hands out. Refs cxz#496.
+
+The hub keeps requests in `hub.db` and brings them to the node over its attach
+connection, at `/attach/updates` of the node's gateway, which answers there only what
+came through a hub. The gateway passes them to its Manager, which decides, keeps the
+request in its state and carries it out with the rollout that updates by itself.
+The hub asks for the state until it is final.
+
+### Decisions
+
+- **The Manager decides, not the gateway or the hub.** What the hub checks before is for
+  the page only.
+- **Consent is for one hub**, by its origin. Another hub that a machine attaches to later
+  has not been agreed to.
+- **The mode is in the existing update policy**, written so that an older Manager reads
+  `hub` as paused rather than as updating by itself.
+- **A plain route and no RPC of the node.** A hub from before this lets access tokens
+  call RPCs of a node, and would have let them call this one.
+- **24 hours.** Long enough for a laptop that is closed overnight, short enough that a
+  forgotten request does not surprise anybody.
+- **A sequence stops at the first failure or refusal**, so that a bad release stays on
+  one machine.
+- **Only nodes that joined.** Gateways that the hub's configuration dials have no owner
+  and no attach connection, and are not listed.

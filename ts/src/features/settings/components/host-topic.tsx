@@ -5,6 +5,7 @@ import { type HostAccess, readHost } from "#src/shared/api/host.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
+import { loadState, useReservedHeight } from "../use-reserved-height";
 import { HostCommands } from "./host-commands";
 import styles from "./installation-settings.module.css";
 
@@ -80,9 +81,18 @@ export function HostTopic<T>({
       void data.reload();
     }
   }
+  const fixed = !!access?.fixed?.includes(topic);
+  const changes = !!access?.changes && !fixed;
+  const element = useReservedHeight<HTMLElement>(
+    `host-${topic} ${c.baseUrl}`,
+    ready ? loadState(!known || shown !== undefined, data.error) : "failed",
+    // About what the shortest topic takes.
+    150,
+  );
   if (!ready) return null;
   return (
     <Section
+      ref={element}
       className={styles.section}
       aria-label={title}
       aria-busy={busy || data.loading}
@@ -105,7 +115,7 @@ export function HostTopic<T>({
             </>
           )}
           {shown !== undefined
-            ? children(shown, { changes: access.changes, busy, error, act })
+            ? children(shown, { changes, busy, error, act })
             : !data.error && <p>{t("Loading…")}</p>}
         </>
       )}
@@ -113,7 +123,14 @@ export function HostTopic<T>({
       <p role="status" className={styles.status}>
         {result}
       </p>
-      {known && !access.changes && commands.length > 0 && (
+      {known && fixed && (
+        <p className={styles.note}>
+          {t(
+            "This is not changed through a hub. Open this installation at its own address, or use its host.",
+          )}
+        </p>
+      )}
+      {known && !changes && commands.length > 0 && (
         <HostCommands commands={commands} />
       )}
     </Section>

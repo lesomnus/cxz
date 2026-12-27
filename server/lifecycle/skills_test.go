@@ -12,7 +12,9 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/projectid"
+	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc/codes"
@@ -26,6 +28,7 @@ import (
 type skillFixture struct {
 	fixture
 	root    string
+	fetcher publicfetch.Fetcher
 	decided []*api.RepositoryDecision
 }
 
@@ -43,7 +46,7 @@ func (f *skillFixture) ListSkills(context.Context, *api.Empty) (*api.SkillRecord
 	}
 	out := &api.SkillRecords{}
 	for name, s := range skills {
-		out.Skills = append(out.Skills, &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Dropped: skillconfig.Dropped(f.root, name), CreatedMs: s.Created, UpdatedMs: s.Updated})
+		out.Skills = append(out.Skills, &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Source: skillsource.Of(s.Source), Dropped: skillconfig.Dropped(f.root, name), CreatedMs: s.Created, UpdatedMs: s.Updated})
 	}
 	for _, a := range activations {
 		out.Activations = append(out.Activations, &api.SkillActivationRecord{Id: a.ID, Skill: a.Skill, Project: a.Project, Session: a.Session, Enabled: a.Enabled, CreatedMs: a.Created, UpdatedMs: a.Updated})
@@ -52,26 +55,34 @@ func (f *skillFixture) ListSkills(context.Context, *api.Empty) (*api.SkillRecord
 }
 
 func (f *skillFixture) skillRec(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Dropped: skillconfig.Dropped(f.root, name), CreatedMs: s.Created, UpdatedMs: s.Updated}
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Source: skillsource.Of(s.Source), Dropped: skillconfig.Dropped(f.root, name), CreatedMs: s.Created, UpdatedMs: s.Updated}
 }
 
 func activationRec(a skillconfig.Activation) *api.SkillActivationRecord {
 	return &api.SkillActivationRecord{Id: a.ID, Skill: a.Skill, Project: a.Project, Session: a.Session, Enabled: a.Enabled, CreatedMs: a.Created, UpdatedMs: a.Updated}
 }
 
-func (f *skillFixture) PutSkill(_ context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
-	var files []skillconfig.File
-	for _, x := range r.Files {
-		files = append(files, skillconfig.File{Path: x.Path, Data: x.Data, Executable: x.Executable})
+func (f *skillFixture) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
+	name, files, from, err := f.sources().Contents(ctx, r)
+	if err != nil {
+		return nil, err
 	}
-	s, created, err := skillconfig.Put(f.root, r.Name, files)
+	s, created, err := skillconfig.PutFrom(f.root, name, files, from, skillconfig.Expect{New: r.Add, Updated: r.UpdatedMs})
 	if err == nil && r.Hub {
-		s, err = skillconfig.SetHub(f.root, r.Name, true)
+		s, err = skillconfig.SetHub(f.root, name, true)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &api.SkillPutReply{Skill: f.skillRec(r.Name, s), Created: created}, nil
+	return &api.SkillPutReply{Skill: f.skillRec(name, s), Created: created}, nil
+}
+
+func (f *skillFixture) InspectSkill(ctx context.Context, r *api.SkillArchive) (*api.SkillInspection, error) {
+	return f.sources().Inspect(ctx, r)
+}
+
+func (f *skillFixture) sources() skillsource.Sources {
+	return skillsource.Sources{Fetcher: f.fetcher}
 }
 
 func (f *skillFixture) SetSkillEnabled(_ context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {

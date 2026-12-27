@@ -32,7 +32,12 @@ type hostAccess struct {
 	// for one that is older than this route.
 	Host   string   `json:"host"`
 	Topics []string `json:"topics"`
+	// Fixed are the topics that are not changed from where the browser is, though
+	// others are.
+	Fixed []string `json:"fixed,omitempty"`
 }
+
+const updatesTopic = "updates"
 
 func (h *hostRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// [accessTokenRoute] does not have this route; refused here too, since it
@@ -51,6 +56,11 @@ func (h *hostRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if hostadmin.Changes(r) && !h.changes {
 		hostadmin.Fail(w, hostadmin.Refuse(http.StatusForbidden, "this gateway does not change host settings; set host_changes in its web.json on the host and run cxz web up"))
+		return
+	}
+	if hostadmin.Changes(r) && attachedRequest(r) && strings.HasPrefix(r.URL.Path, hostadmin.Prefix+updatesTopic) {
+		// Whether the hub may update this installation is not the hub's to say.
+		hostadmin.Fail(w, hostadmin.Refuse(http.StatusForbidden, "how this installation updates is not changed through a hub; use its own address, or cxz self-update mode on its host"))
 		return
 	}
 	if h.host == nil {
@@ -72,7 +82,10 @@ func (h *hostRoute) access(r *http.Request) hostAccess {
 		out.Host = "outdated"
 	case answer.status == http.StatusOK && json.Unmarshal(answer.body.Bytes(), &out) == nil:
 		// Only the topics are the host's to say.
-		out.Changes, out.Host = h.changes, "ready"
+		out.Changes, out.Host, out.Fixed = h.changes, "ready", nil
+		if attachedRequest(r) {
+			out.Fixed = []string{updatesTopic}
+		}
 	}
 	return out
 }
@@ -102,11 +115,16 @@ func (a *browserAuth) audited(w http.ResponseWriter, r *http.Request, connection
 		next.ServeHTTP(w, r)
 		return
 	}
+	a.record(w, r, connection, a.actor(r), next)
+}
+
+// record is audited for a request that is known to change a host, made by who.
+func (a *browserAuth) record(w http.ResponseWriter, r *http.Request, connection, who string, next http.Handler) {
 	at := "this installation"
 	if connection != "" {
 		at = "connection " + connection
 	}
-	who, method, path := a.actor(r), r.Method, r.URL.Path
+	method, path := r.Method, r.URL.Path
 	out := &statusRecorder{ResponseWriter: w}
 	defer func() {
 		what := out.Header().Get(hostadmin.ChangeHeader)

@@ -86,10 +86,19 @@ test("event details grow only the trigger's exterior, toggle and replace in plac
   const editor = (await card.locator(".detail-editor").boundingBox())!;
   expect(tabs.y).toBeGreaterThan(before!.y + before!.height + 4);
   expect(editor.y).toBeGreaterThan(tabs.y + tabs.height);
-  const lastLine = (await card.locator(".view-line").last().boundingBox())!;
-  expect(
-    editor.y + editor.height - lastLine.y - lastLine.height,
-  ).toBeGreaterThan(24);
+  // Monaco may replace its lines between finding the last one and measuring it.
+  await expect
+    .poll(() =>
+      card.locator(".detail-editor").evaluate((el) => {
+        const last = [...el.querySelectorAll(".view-line")].at(-1);
+        if (!last) return 0;
+        return (
+          el.getBoundingClientRect().bottom -
+          last.getBoundingClientRect().bottom
+        );
+      }),
+    )
+    .toBeGreaterThan(24);
   await card.locator(".view-lines").click();
   await expect(card).toBeVisible();
   await page.screenshot({ path: "test-results/anchored-details-desktop.png" });

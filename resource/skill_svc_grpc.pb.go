@@ -26,6 +26,9 @@ const (
 	SkillService_Erase_FullMethodName    = "/cxz.SkillService/Erase"
 	SkillService_List_FullMethodName     = "/cxz.SkillService/List"
 	SkillService_Watch_FullMethodName    = "/cxz.SkillService/Watch"
+	SkillService_Upload_FullMethodName   = "/cxz.SkillService/Upload"
+	SkillService_Inspect_FullMethodName  = "/cxz.SkillService/Inspect"
+	SkillService_Export_FullMethodName   = "/cxz.SkillService/Export"
 	SkillService_Download_FullMethodName = "/cxz.SkillService/Download"
 	SkillService_Resolve_FullMethodName  = "/cxz.SkillService/Resolve"
 )
@@ -72,6 +75,14 @@ type SkillServiceClient interface {
 	// as a change that happened while it was being read -- and that is harmless,
 	// since each is the whole row.
 	Watch(ctx context.Context, in *SkillWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SkillWatchResponse], error)
+	// Takes an archive in pieces, for one that is larger than a message, and
+	// answers its digest. Inspect, Add and Patch then take a `source` with that
+	// digest and no URL. What nobody asks for again is gone after an hour.
+	Upload(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillUpload, SkillSource], error)
+	// Reads an archive, fetching it when it is a URL, and stores nothing.
+	Inspect(ctx context.Context, in *SkillInspectRequest, opts ...grpc.CallOption) (*SkillInspection, error)
+	// The contents as a zip, embedded. The same skill is the same bytes.
+	Export(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*SkillSource, error)
 	// The contents, read back whole.
 	Download(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*SkillContent, error)
 	// Every skill, and whether the scope sees it, with whose decision that is.
@@ -165,6 +176,39 @@ func (c *skillServiceClient) Watch(ctx context.Context, in *SkillWatchRequest, o
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SkillService_WatchClient = grpc.ServerStreamingClient[SkillWatchResponse]
 
+func (c *skillServiceClient) Upload(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillUpload, SkillSource], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SkillService_ServiceDesc.Streams[1], SkillService_Upload_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SkillUpload, SkillSource]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SkillService_UploadClient = grpc.ClientStreamingClient[SkillUpload, SkillSource]
+
+func (c *skillServiceClient) Inspect(ctx context.Context, in *SkillInspectRequest, opts ...grpc.CallOption) (*SkillInspection, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillInspection)
+	err := c.cc.Invoke(ctx, SkillService_Inspect_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillServiceClient) Export(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*SkillSource, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillSource)
+	err := c.cc.Invoke(ctx, SkillService_Export_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *skillServiceClient) Download(ctx context.Context, in *SkillRef, opts ...grpc.CallOption) (*SkillContent, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SkillContent)
@@ -227,6 +271,14 @@ type SkillServiceServer interface {
 	// as a change that happened while it was being read -- and that is harmless,
 	// since each is the whole row.
 	Watch(*SkillWatchRequest, grpc.ServerStreamingServer[SkillWatchResponse]) error
+	// Takes an archive in pieces, for one that is larger than a message, and
+	// answers its digest. Inspect, Add and Patch then take a `source` with that
+	// digest and no URL. What nobody asks for again is gone after an hour.
+	Upload(grpc.ClientStreamingServer[SkillUpload, SkillSource]) error
+	// Reads an archive, fetching it when it is a URL, and stores nothing.
+	Inspect(context.Context, *SkillInspectRequest) (*SkillInspection, error)
+	// The contents as a zip, embedded. The same skill is the same bytes.
+	Export(context.Context, *SkillRef) (*SkillSource, error)
 	// The contents, read back whole.
 	Download(context.Context, *SkillRef) (*SkillContent, error)
 	// Every skill, and whether the scope sees it, with whose decision that is.
@@ -261,6 +313,15 @@ func (UnimplementedSkillServiceServer) List(context.Context, *SkillListRequest) 
 }
 func (UnimplementedSkillServiceServer) Watch(*SkillWatchRequest, grpc.ServerStreamingServer[SkillWatchResponse]) error {
 	return status.Error(codes.Unimplemented, "method Watch not implemented")
+}
+func (UnimplementedSkillServiceServer) Upload(grpc.ClientStreamingServer[SkillUpload, SkillSource]) error {
+	return status.Error(codes.Unimplemented, "method Upload not implemented")
+}
+func (UnimplementedSkillServiceServer) Inspect(context.Context, *SkillInspectRequest) (*SkillInspection, error) {
+	return nil, status.Error(codes.Unimplemented, "method Inspect not implemented")
+}
+func (UnimplementedSkillServiceServer) Export(context.Context, *SkillRef) (*SkillSource, error) {
+	return nil, status.Error(codes.Unimplemented, "method Export not implemented")
 }
 func (UnimplementedSkillServiceServer) Download(context.Context, *SkillRef) (*SkillContent, error) {
 	return nil, status.Error(codes.Unimplemented, "method Download not implemented")
@@ -408,6 +469,49 @@ func _SkillService_Watch_Handler(srv interface{}, stream grpc.ServerStream) erro
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SkillService_WatchServer = grpc.ServerStreamingServer[SkillWatchResponse]
 
+func _SkillService_Upload_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(SkillServiceServer).Upload(&grpc.GenericServerStream[SkillUpload, SkillSource]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SkillService_UploadServer = grpc.ClientStreamingServer[SkillUpload, SkillSource]
+
+func _SkillService_Inspect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillInspectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillServiceServer).Inspect(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillService_Inspect_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillServiceServer).Inspect(ctx, req.(*SkillInspectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillService_Export_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillRef)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillServiceServer).Export(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillService_Export_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillServiceServer).Export(ctx, req.(*SkillRef))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SkillService_Download_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SkillRef)
 	if err := dec(in); err != nil {
@@ -476,6 +580,14 @@ var SkillService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SkillService_List_Handler,
 		},
 		{
+			MethodName: "Inspect",
+			Handler:    _SkillService_Inspect_Handler,
+		},
+		{
+			MethodName: "Export",
+			Handler:    _SkillService_Export_Handler,
+		},
+		{
 			MethodName: "Download",
 			Handler:    _SkillService_Download_Handler,
 		},
@@ -489,6 +601,11 @@ var SkillService_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "Watch",
 			Handler:       _SkillService_Watch_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "Upload",
+			Handler:       _SkillService_Upload_Handler,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "cxz/skill_svc.g.proto",

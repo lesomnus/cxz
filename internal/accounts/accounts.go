@@ -17,6 +17,7 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 var aliasPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
@@ -30,16 +31,77 @@ func (e *LoginRequired) Error() string {
 // CentralLoginError reports a missing central login the way a missing project
 // login is reported, as a precondition naming the account. The reason differs
 // because the remedy does: a login made for one session cannot satisfy it.
-func CentralLoginError(err error) error {
+func CentralLoginError(err error, agent string) error {
 	var missing *LoginRequired
 	if !errors.As(err, &missing) {
 		return err
 	}
-	st := status.New(codes.FailedPrecondition, err.Error())
-	if detailed, e := st.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "CENTRAL_LOGIN_REQUIRED", Metadata: map[string]string{"account": missing.Account}}); e == nil {
+	return centralLoginRequired(missing.Account, agent)
+}
+
+func centralLoginRequired(account, agent string) error {
+	st := status.New(codes.FailedPrecondition, fmt.Sprintf("account %s is not logged in; %s, or log in on the account's page in the browser. Then start the session again", account, LoginAdvice(agent, "cxz account login "+account)))
+	if detailed, e := st.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "CENTRAL_LOGIN_REQUIRED", Metadata: map[string]string{"account": account}}); e == nil {
 		st = detailed
 	}
 	return st.Err()
+}
+
+// SessionLoginRequired says that a session cannot start for want of its own
+// login, and how it gets one. The account has none to log in to.
+func SessionLoginRequired(account, agent string) string {
+	how := "log in from the session's page in the browser, or resume it on a terminal, which asks for the login"
+	if AgentKind(agent) != Claude {
+		how = "on its machine, run cxz account login --session SESSION " + account
+	}
+	return fmt.Sprintf("this session has no login yet, and account %s logs in with each session; %s", account, how)
+}
+
+// LoginAdvice says how the one login of an account is made with a command.
+func LoginAdvice(agent, command string) string {
+	if AgentKind(agent) == Claude {
+		return "make a token with claude setup-token on a computer with a browser, and give it to " + command
+	}
+	return "run " + command
+}
+
+// NamedLogin makes a refusal for want of a login name the account as people do.
+// Below the resource layer an account is known by its profile key, which is not
+// its alias once it was renamed or when a hub made it.
+func NamedLogin(err error, alias, agent string) error {
+	st := status.Convert(err)
+	for _, detail := range st.Details() {
+		info, ok := detail.(*errdetails.ErrorInfo)
+		if !ok || info.Domain != "cxz.auth" {
+			continue
+		}
+		switch info.Reason {
+		case "CENTRAL_LOGIN_REQUIRED":
+			return centralLoginRequired(alias, agent)
+		case "PROJECT_LOGIN_REQUIRED":
+			info = proto.CloneOf(info)
+			if info.Metadata["account"] == "" {
+				return err
+			}
+			info.Metadata["account"] = alias
+			named := status.New(st.Code(), SessionLoginRequired(alias, agent))
+			if detailed, e := named.WithDetails(info); e == nil {
+				return detailed.Err()
+			}
+		}
+	}
+	return err
+}
+
+// RequiredCentralLogin is the account a start was refused for because the one
+// login it has is missing.
+func RequiredCentralLogin(err error) (account string, ok bool) {
+	for _, detail := range status.Convert(err).Details() {
+		if info, matched := detail.(*errdetails.ErrorInfo); matched && info.Domain == "cxz.auth" && info.Reason == "CENTRAL_LOGIN_REQUIRED" && info.Metadata["account"] != "" {
+			return info.Metadata["account"], true
+		}
+	}
+	return "", false
 }
 
 // IsLoginRequired is whether err is a start refused for want of a login, a

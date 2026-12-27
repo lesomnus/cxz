@@ -348,8 +348,32 @@ export const messages = {
   "Claude account login": "Claude 계정 로그인",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude 계정 인증이 만료되었습니다. 재로그인하면 세션이 재개됩니다.",
-  "Account {account} is not logged in. Log in on its account page, then start the session again.":
-    "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음 세션을 다시 시작하세요.",
+  "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.":
+    "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음(Claude는 claude setup-token으로 만든 토큰을 저장) 세션을 다시 시작하세요.",
+  Login: "로그인",
+  Token: "토큰",
+  "Save token": "토큰 저장",
+  "Once for the account": "계정에 한 번",
+  "For each session": "세션마다",
+  "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.":
+    "claude setup-token으로 만든 토큰을 한 번 저장하면 이 계정의 모든 세션이 사용합니다. 세션 안의 에이전트는 이 토큰을 읽을 수 있고, 토큰은 1년 동안 유효합니다.",
+  "You log in for each session. Prefer this for repositories you do not trust.":
+    "세션마다 로그인합니다. 신뢰하지 않는 저장소에는 이 방식을 권장합니다.",
+  "Log in for each session": "세션마다 로그인으로 변경",
+  "Log in once for the account": "계정에 한 번 로그인으로 변경",
+  "Change login": "로그인 방식 변경",
+  "Replace token": "토큰 교체",
+  "Token set, added on": "토큰 저장됨, 추가한 날짜:",
+  "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.":
+    "이 계정에 저장된 토큰을 여기서 삭제하고, 각 세션은 다음에 시작할 때 따로 로그인을 요구합니다. 실행 중인 세션은 재시작할 때까지 토큰을 계속 가지며, Anthropic은 그 토큰을 여전히 받아들입니다.",
+  "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.":
+    "claude setup-token으로 만든 토큰을 한 번 저장하면 이 계정의 세션이 다음 시작부터 사용합니다. 세션 안의 에이전트는 이 토큰을 읽을 수 있고, 토큰은 1년 동안 유효합니다. 신뢰하지 않는 저장소에는 세션마다 로그인하는 방식을 권장합니다.",
+  "Running sessions keep this token until they are restarted, and Anthropic still accepts it.":
+    "실행 중인 세션은 재시작할 때까지 이 토큰을 계속 가지며, Anthropic은 이 토큰을 여전히 받아들입니다.",
+  "The Manager did not change the account. Update it.":
+    "Manager가 계정을 변경하지 않았습니다. Manager를 업데이트하세요.",
+  "Claude refused the login of account {account}. Log in again on its account page, then restart this session.":
+    "Claude가 {account} 계정의 로그인을 거부했습니다. 계정 페이지에서 다시 로그인한 다음 이 세션을 재시작하세요.",
   "Open account": "계정 열기",
   "Log in again": "재로그인",
   "Session run changed. Open the menu again.":
@@ -556,8 +580,32 @@ export const messages = {
   "Keep the node's": "노드의 버전 유지",
   "Delete it there": "그 노드에서 삭제",
   "Use the hub's version": "허브의 버전 사용",
-  "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.":
-    "SKILL.md가 들어 있는 스킬 폴더를 선택하세요. 이름이 같은 스킬은 통째로 바뀝니다.",
+  "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
+    "SKILL.md가 있는 스킬 폴더나 그 zip 또는 tar.gz를 선택하세요. 이름이 같은 스킬은 통째로 교체됩니다.",
+  "Choose archive": "압축 파일 선택",
+  "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.":
+    "이 매니저가 이만큼 큰 스킬을 받기에는 오래되었습니다. 그곳의 cxz를 업데이트하거나 스킬을 2 MiB보다 작게 만드세요.",
+  "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.":
+    "압축 파일이 {size} MiB입니다. 올리는 압축 파일은 32 MiB까지입니다. 압축을 풀고 스킬 폴더를 선택하세요.",
+  "Or the URL of an archive": "또는 압축 파일의 URL",
+  "Reading the archive\u2026": "압축 파일을 읽는 중…",
+  "The URL still has what is in the library.":
+    "URL의 내용이 라이브러리에 있는 것과 같습니다.",
+  Archive: "압축 파일",
+  "Skill in the archive": "압축 파일 안의 스킬",
+  "Choose one": "하나 선택",
+  "Its scripts run with the rights of a session. Add only what you trust.":
+    "스크립트는 세션의 권한으로 실행됩니다. 신뢰하는 것만 추가하세요.",
+  "Look for an update": "업데이트 확인",
+  "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.":
+    "{name}을(를) 가져온 URL을 다시 읽습니다. 확인하기 전에는 아무것도 바꾸지 않습니다. URL에 ? 뒤의 값이 필요했다면 다시 입력하세요.",
+  "URL of the archive": "압축 파일 URL",
+  "The URL has another archive now.": "이제 URL에 다른 압축 파일이 있습니다.",
+  "from {url}": "출처: {url}",
+  "This Manager is too old for skill archives. Update cxz there.":
+    "이 Manager는 스킬 압축 파일을 지원하지 않는 버전입니다. 그곳의 cxz를 업데이트하세요.",
+  Read: "읽기",
+  Download: "다운로드",
   "Choose folder": "폴더 선택",
   "Choose files": "파일 선택",
   "{name} · files: {count} · {size} KiB":
@@ -568,8 +616,8 @@ export const messages = {
     "프로젝트나 세션에서 따로 정하지 않으면, 모든 노드의 모든 세션에 이름과 설명이 전달됩니다.",
   Replace: "바꾸기",
   "There is no SKILL.md in it.": "SKILL.md가 없습니다.",
-  "A skill holds at most 512 files and 2 MiB.":
-    "스킬은 파일 512개, 2 MiB까지 담을 수 있습니다.",
+  "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.":
+    "파일 {count}개, {size} MiB입니다. 스킬은 파일 2,000개, 16 MiB까지입니다. 설치된 의존성처럼 필요 없는 것은 빼세요.",
   "Its SKILL.md does not begin with a name and description.":
     "SKILL.md가 이름과 설명으로 시작하지 않습니다.",
   "This connection is unavailable.": "이 연결을 사용할 수 없습니다.",
@@ -1769,11 +1817,20 @@ export const messages = {
   "Daily activity is without {name}: {reason}":
     "일별 활동에 {name} 연결이 빠져 있습니다: {reason}",
   "The same installation, counted once": "같은 설치본이므로 한 번만 셉니다",
-  "An account is one row over several connections only where they agree on its profile key. Otherwise it is listed for each connection.":
-    "프로필 키가 같은 계정만 여러 연결을 한 행으로 합칩니다. 그 밖에는 연결마다 따로 표시합니다.",
+  "An account kept at the hub is one row over all of its nodes. Any other is its node's own and is not added to others, even under the same name.":
+    "허브가 보관하는 계정은 모든 노드를 한 행으로 합칩니다. 그 밖의 계정은 각 노드의 것이므로 이름이 같아도 합치지 않습니다.",
+  "The hub did not say which accounts it keeps, so some may be listed for each node: {reason}":
+    "허브가 어떤 계정을 보관하는지 확인할 수 없어 일부 계정이 노드마다 따로 표시될 수 있습니다: {reason}",
+  "{name} has {count} more accounts than are listed.":
+    "{name}에는 표시하지 않은 계정이 {count}개 더 있습니다.",
+  "It has {count} more accounts than it lists.":
+    "목록에 없는 계정이 {count}개 더 있습니다.",
+  "Only on {name}": "{name}에만 있음",
+  "No registered account": "등록되지 않은 계정",
+  "Incomplete: {count} of {total} nodes, without {names}":
+    "불완전: 노드 {total}개 중 {count}개, {names} 제외",
   "Accounts of {name} are unavailable: {reason}":
     "{name} 연결의 계정을 확인할 수 없습니다: {reason}",
-  "Partial, without {names}": "부분 합계, {names} 제외",
   "Unavailable: {reason}": "확인 불가: {reason}",
   "No answer within {seconds} seconds.": "{seconds}초 안에 응답이 없습니다.",
   "This version of cxz does not report usage. Update it.":
@@ -1986,4 +2043,95 @@ export const messages = {
     "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
   "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
     "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
+  "Kept at {version}": "{version}에 고정됨",
+  "Updates by itself": "스스로 업데이트",
+  "From this hub": "이 허브에서 시작",
+  "By hand on its host": "호스트에서 직접",
+  "This node is too old to be updated from the hub":
+    "이 노드는 허브에서 업데이트하기에는 너무 오래된 버전입니다",
+  "Managed by its deployment": "배포(Deployment)가 관리함",
+  "It does not take updates from the hub":
+    "허브에서 시작한 업데이트를 받지 않습니다",
+  "It takes updates from another hub": "다른 허브에서 업데이트를 받습니다",
+  "It is kept at one version on its host": "호스트에서 한 버전에 고정했습니다",
+  "It was made never to update": "업데이트하지 않도록 설치했습니다",
+  "It runs a build of its own": "자체 빌드를 실행하고 있습니다",
+  "An update is under way or waiting already":
+    "이미 업데이트 중이거나 대기 중입니다",
+  "It is up to date": "최신 버전입니다",
+  "That version is not newer than what it runs":
+    "지금 실행 중인 버전보다 새 버전이 아닙니다",
+  "Its release source has no such version":
+    "릴리스 소스에 그런 버전이 없습니다",
+  "That version is not of the channel it follows":
+    "따르는 채널의 버전이 아닙니다",
+  "Too many requests; try again later":
+    "요청이 너무 많습니다. 잠시 후 다시 시도하세요",
+  "This node is suspended": "이 노드는 정지되었습니다",
+  "Whoever asked for it may not do so anymore":
+    "요청한 사람에게 더 이상 권한이 없습니다",
+  "Another installation has joined as this node since":
+    "그 뒤에 다른 설치가 이 노드로 참가했습니다",
+  "The sequence was stopped by one that failed":
+    "실패한 노드가 있어 순서를 멈췄습니다",
+  "It put the previous version back": "이전 버전으로 되돌렸습니다",
+  "It does not take updates from the hub anymore":
+    "더 이상 허브에서 시작한 업데이트를 받지 않습니다",
+  "It was updated on its host meanwhile": "그 사이 호스트에서 업데이트했습니다",
+  "It has not said what became of it": "결과를 알려 오지 않았습니다",
+  "It had begun already and goes on": "이미 시작되어 계속 진행합니다",
+  "being cancelled": "취소하는 중",
+  "waiting for its turn": "차례를 기다리는 중",
+  "waiting for 1 turn": "턴 1개를 기다리는 중",
+  "waiting for {count} turns": "턴 {count}개를 기다리는 중",
+  "waiting until it is idle": "유휴 상태가 되기를 기다리는 중",
+  "being updated": "업데이트 중",
+  updated: "업데이트함",
+  failed: "실패",
+  refused: "거부됨",
+  skipped: "건너뜀",
+  cancelled: "취소됨",
+  "Updates of nodes": "노드 업데이트",
+  "A node takes an update from here only if its host agreed to that. It gets the release itself, and waits for running turns.":
+    "노드는 호스트에서 동의한 경우에만 여기서 시작한 업데이트를 받습니다. 릴리스는 노드가 직접 내려받고, 실행 중인 턴이 끝나기를 기다립니다.",
+  "Stop the sequence": "순서 멈추기",
+  "Update all of mine": "내 노드 모두 업데이트",
+  "Update everyone's": "모든 사람의 노드 업데이트",
+  "Left out:": "제외됨:",
+  "Last update": "마지막 업데이트",
+  "Update {name}": "{name} 업데이트",
+  "Update everyone's nodes": "모든 사람의 노드 업데이트",
+  "Update all your nodes": "내 노드 모두 업데이트",
+  Update: "업데이트",
+  "It is asked for the newest version of the channel it follows. Its Manager restarts once its running turns are over.":
+    "따르는 채널의 최신 버전으로 업데이트하도록 요청합니다. 실행 중인 턴이 끝나면 Manager가 다시 시작됩니다.",
+  "It is not attached. It is asked when it comes back within a day.":
+    "연결되어 있지 않습니다. 하루 안에 다시 연결되면 요청합니다.",
+  "One node at a time, and none after one that fails. Nodes that are not attached are asked when they come back within a day.":
+    "한 번에 한 노드씩 업데이트하고, 하나라도 실패하면 나머지는 하지 않습니다. 연결되지 않은 노드는 하루 안에 다시 연결되면 요청합니다.",
+  "Cancel the update": "업데이트 취소",
+  "not known yet": "아직 알 수 없음",
+  "As of when it was last attached.": "마지막으로 연결되었을 때 기준입니다.",
+  "{version} is available": "{version} 사용 가능",
+  "1 project runs another build": "프로젝트 1개가 다른 빌드를 실행 중",
+  "{count} projects run another build":
+    "프로젝트 {count}개가 다른 빌드를 실행 중",
+  Until: "기한:",
+  "Update controls for {name}": "{name} 업데이트 제어",
+  "Shows who starts updates; add self, hub or manual to set it.":
+    "업데이트를 누가 시작하는지 보여 줍니다. self, hub, manual을 붙이면 바꿉니다.",
+  "Updates are started from the hub now.":
+    "이제 허브에서 업데이트를 시작합니다.",
+  "Updates are started on the host only now.":
+    "이제 호스트에서만 업데이트를 시작합니다.",
+  "Updates are started": "업데이트 시작",
+  "from the hub {hub}": "허브 {hub}에서",
+  "by itself": "스스로",
+  "by hand on the host": "호스트에서 직접",
+  "Let the hub start updates": "허브가 업데이트를 시작하도록 허용",
+  "Take no updates from the hub": "허브의 업데이트 받지 않기",
+  "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.":
+    "{hub}에서 이 노드를 소유한 사람과 그 허브의 관리자가 채널의 더 새로운 버전으로 업데이트할 수 있게 됩니다. 더 이상 스스로 업데이트하지 않습니다.",
+  "This is not changed through a hub. Open this installation at its own address, or use its host.":
+    "허브를 통해서는 바꿀 수 없습니다. 이 설치의 주소를 직접 열거나 호스트에서 바꾸세요.",
 } satisfies LanguagePack;

@@ -50,7 +50,7 @@ func TestNoTopicNamesAFileOfTheHostInAnError(t *testing.T) {
 			return installer.WebState{}, failure
 		}},
 		"relay":   hostRelay{root, func(context.Context, string) (installer.RelayState, error) { return installer.RelayState{}, failure }, fail, fail},
-		"updates": hostUpdates{root, func(context.Context, string, string) ([]byte, error) { return nil, failure }},
+		"updates": hostUpdates{root: root, command: func(context.Context, string, string) ([]byte, error) { return nil, failure }},
 		"telemetry": hostTelemetry{root, func(context.Context, string, string) (telemetrystack.Look, error) {
 			return telemetrystack.Look{}, failure
 		}},

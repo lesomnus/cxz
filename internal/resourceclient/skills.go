@@ -3,10 +3,13 @@ package resourceclient
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 
 	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/projectref"
+	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -19,7 +22,7 @@ import (
 
 func skillRecordOf(v *resource.Skill) *api.SkillRecord {
 	return &api.SkillRecord{
-		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(), Hub: v.GetHub(), Dropped: v.GetDropped(),
+		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(), Hub: v.GetHub(), Source: archiveOf(v.GetSource(), v.GetSourcePath()), Dropped: v.GetDropped(),
 		CreatedMs: v.GetDateCreated().AsTime().UnixMilli(), UpdatedMs: v.GetDateUpdated().AsTime().UnixMilli(),
 	}
 }
@@ -87,15 +90,133 @@ func (c *Client) listActivations(ctx context.Context, opts ...grpc.CallOption) (
 	}
 }
 
-// PutSkill adds a skill, or replaces the contents of the one of that name.
+// skillSource is an archive as a request has it, nil for none.
+func skillSource(r *api.SkillArchive) *resource.SkillSource {
+	switch {
+	case r == nil:
+		return nil
+	case r.Url != "" || len(r.Data) == 0 && r.Digest != "":
+		return resource.SkillSource_builder{Ref: resource.SkillSource_Ref_builder{Url: r.Url, Digest: r.Digest}.Build()}.Build()
+	}
+	return resource.SkillSource_builder{Embedded: append([]byte{}, r.Data...)}.Build()
+}
+
+func archiveOf(v *resource.SkillSource, path string) *api.SkillArchive {
+	if v.GetRef() == nil {
+		return nil
+	}
+	return &api.SkillArchive{Url: v.GetRef().GetUrl(), Digest: v.GetRef().GetDigest(), Size: v.GetRef().GetSize(), Path: path}
+}
+
+// UploadSkill sends an archive ahead of the call that names it, and answers how
+// that call is to name it.
+func (c *Client) UploadSkill(ctx context.Context, data []byte, opts ...grpc.CallOption) (*api.SkillArchive, error) {
+	if n := int64(len(data)); n > skillconfig.MaxUpload {
+		return nil, status.Error(codes.InvalidArgument, skillconfig.TooLongToSend(n).Error())
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stream, err := c.skills.Upload(ctx, opts...)
+	if err == nil {
+		size := int64(len(data))
+		for left, first := data, true; err == nil && (first || len(left) > 0); first = false {
+			n := min(len(left), skillconfig.MaxPiece)
+			m := resource.SkillUpload_builder{Data: left[:n]}
+			if first {
+				m.Size = &size
+			}
+			err, left = stream.Send(m.Build()), left[n:]
+		}
+	}
+	// An end is that the Manager has answered already, and it says why.
+	var v *resource.SkillSource
+	if err == nil || errors.Is(err, io.EOF) {
+		v, err = stream.CloseAndRecv()
+	}
+	if status.Code(err) == codes.Unimplemented {
+		return nil, status.Errorf(codes.FailedPrecondition, "the cxz there is too old for a skill this large: it takes archives of %s, and skills of %d files and %s; update it", skillconfig.SizeText(skillconfig.MaxInline), skillconfig.InlineFiles, skillconfig.SizeText(skillconfig.InlineBytes))
+	}
+	if err != nil {
+		return nil, err
+	}
+	if v.GetRef().GetDigest() != skillconfig.ArchiveDigest(data) {
+		return nil, status.Error(codes.DataLoss, "the archive did not arrive as it was sent; send it again")
+	}
+	return archiveOf(v, ""), nil
+}
+
+// ahead sends an archive that is too large for the call it belongs to.
+func (c *Client) ahead(ctx context.Context, r *api.SkillArchive, opts ...grpc.CallOption) (*api.SkillArchive, error) {
+	if len(r.GetData()) <= skillconfig.MaxInline {
+		return r, nil
+	}
+	out, err := c.UploadSkill(ctx, r.Data, opts...)
+	if err != nil {
+		return nil, err
+	}
+	out.Path = r.Path
+	return out, nil
+}
+
+func (c *Client) InspectSkill(ctx context.Context, r *api.SkillArchive, opts ...grpc.CallOption) (*api.SkillInspection, error) {
+	r, err := c.ahead(ctx, r, opts...)
+	if err != nil {
+		return nil, err
+	}
+	v, err := c.skills.Inspect(ctx, resource.SkillInspectRequest_builder{Source: skillSource(r), SourcePath: &r.Path}.Build(), opts...)
+	if err != nil {
+		return nil, err
+	}
+	out := &api.SkillInspection{Source: archiveOf(v.GetSource(), v.GetChosen().GetPath())}
+	for _, e := range v.GetSkills() {
+		out.Skills = append(out.Skills, foundOf(e))
+	}
+	if v.HasChosen() {
+		out.Chosen = foundOf(v.GetChosen())
+	}
+	return out, nil
+}
+
+func foundOf(v *resource.SkillInspection_Entry) *api.SkillFound {
+	out := &api.SkillFound{Path: v.GetPath(), Name: v.GetName(), Description: v.GetDesc(), Problem: v.GetProblem(), Digest: v.GetDigest(), Dropped: v.GetDropped()}
+	for _, f := range v.GetFiles() {
+		out.Files = append(out.Files, &api.SkillFileInfo{Path: f.GetPath(), Size: f.GetSize(), Executable: f.GetExecutable()})
+	}
+	return out
+}
+
+// PutSkill adds a skill, or replaces the contents of the one of that name. One
+// without a name is added, or refused when its name is taken: the Manager alone
+// knows it.
 func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillPutReply, error) {
-	files := make([]*resource.SkillFile, 0, len(r.Files))
+	archive, err := c.ahead(ctx, r.Archive, opts...)
+	if err != nil {
+		return nil, err
+	}
+	var contents []skillconfig.File
 	for _, f := range r.Files {
+		contents = append(contents, skillconfig.File{Path: f.Path, Data: f.Data, Executable: f.Executable})
+	}
+	packed := r.Packed
+	if !skillconfig.Inline(contents) {
+		b, err := skillconfig.Pack(contents)
+		if err != nil {
+			return nil, err
+		}
+		if archive, err = c.UploadSkill(ctx, b, opts...); err != nil {
+			return nil, err
+		}
+		contents, packed = nil, true
+	}
+	files := make([]*resource.SkillFile, 0, len(contents))
+	for _, f := range contents {
 		files = append(files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
 	}
-	_, err := c.skills.Get(ctx, resource.SkillGetRequest_builder{Ref: skillName(r.Name)}.Build(), opts...)
-	if status.Code(err) == codes.NotFound {
-		v, err := c.skills.Add(ctx, resource.SkillAddRequest_builder{Name: r.Name, Files: files}.Build(), opts...)
+	if r.Name != "" && !r.Add {
+		_, err = c.skills.Get(ctx, resource.SkillGetRequest_builder{Ref: skillName(r.Name)}.Build(), opts...)
+	}
+	if r.Name == "" || r.Add || status.Code(err) == codes.NotFound {
+		v, err := c.skills.Add(ctx, resource.SkillAddRequest_builder{Name: r.Name, Files: files, Source: skillSource(archive), SourcePath: ptr(archive.GetPath()), ContentsDigest: &r.Digest, Packed: &packed}.Build(), opts...)
 		if err != nil {
 			return nil, err
 		}
@@ -104,7 +225,11 @@ func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grp
 	if err != nil {
 		return nil, err
 	}
-	v, err := c.skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: skillName(r.Name), Files: files, DateUpdatedForce: ptr(true)}.Build(), opts...)
+	req := resource.SkillPatchRequest_builder{Ref: skillName(r.Name), Files: files, ContentsDigest: &r.Digest, Packed: &packed, DateUpdatedForce: ptr(true)}
+	if archive != nil {
+		req.Source, req.SourcePath = skillSource(archive), &archive.Path
+	}
+	v, err := c.skills.Patch(ctx, req.Build(), opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +399,7 @@ func (c *Client) ResolveSkills(ctx context.Context, r *api.SkillsInput, opts ...
 	}
 	out := &api.SkillsReply{}
 	for _, e := range v.GetEntries() {
-		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Hub: e.GetSkill().GetHub(), Dropped: e.GetSkill().GetDropped(), Effective: e.GetEffective()}
+		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Hub: e.GetSkill().GetHub(), Source: archiveOf(e.GetSkill().GetSource(), e.GetSkill().GetSourcePath()), Dropped: e.GetSkill().GetDropped(), Effective: e.GetEffective()}
 		on := e.GetEffective()
 		switch e.GetSource() {
 		case "session":
@@ -308,6 +433,37 @@ func (c *Client) SyncSkills(ctx context.Context, r *api.SyncSkillsInput, opts ..
 		return nil, err
 	}
 	return &api.Receipt{Status: out.GetStatus()}, nil
+}
+
+// OfferSkills and SendSkill are the same for a runtime that keeps skills by
+// their digests; see [skillconfig.Deliverer].
+func (c *Client) OfferSkills(ctx context.Context, offer skillconfig.Offer) ([]string, error) {
+	r := resource.OfferSkillsRequest_builder{Plan: offer.Plan}
+	for _, v := range offer.Skills {
+		r.Skills = append(r.Skills, resource.OfferSkillsRequest_Offered_builder{Name: &v.Name, Digest: &v.Digest}.Build())
+	}
+	out, err := c.installation.OfferSkills(ctx, r.Build())
+	return out.GetMissing(), err
+}
+
+func (c *Client) SendSkill(ctx context.Context, digest string, files []skillconfig.File) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stream, err := c.installation.SendSkill(ctx)
+	if err != nil {
+		return err
+	}
+	first := &digest
+	err = skillconfig.Parts(files, func(p skillconfig.Part) error {
+		m := resource.SkillPart_builder{Digest: first, Path: &p.Path, Executable: &p.Executable, Size: &p.Size, Data: p.Data}.Build()
+		first = nil
+		return stream.Send(m)
+	})
+	if err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	_, err = stream.CloseAndRecv()
+	return err
 }
 
 func (c *Client) RenderDevcontainer(ctx context.Context, r *api.RenderDevcontainerInput, opts ...grpc.CallOption) (*api.RenderDevcontainerReply, error) {

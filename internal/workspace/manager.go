@@ -15,9 +15,11 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installationid"
 	"github.com/lesomnus/cxz/internal/kube"
+	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/internal/telemetryauth"
 	"github.com/lesomnus/cxz/internal/telemetrystore"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -53,6 +55,7 @@ type Project struct {
 type Runtime struct{ ProjectID, LegacyProjectID, Workspace, Token, Claude, Codex string }
 type Manager struct {
 	operations operations // see operation.go
+	follows    follows    // see follow_sessions.go
 	// Set once the telemetry store is reachable, possibly after startup; read
 	// through telemetryClient from request handlers.
 	telemetry       atomic.Pointer[telemetrystore.Client]
@@ -66,6 +69,8 @@ type Manager struct {
 	dockerMu        sync.Mutex
 	filesMu         sync.Mutex
 	skillsMu        sync.Mutex
+	skillFetcher    publicfetch.Fetcher
+	skillStage      *skillsource.Stage
 	modelsMu        sync.Mutex
 	opsMu           sync.Mutex
 	writeMu         sync.Mutex
@@ -84,6 +89,11 @@ type Manager struct {
 	runtimesMu sync.Mutex
 	runtimesAt time.Time
 	outdated   []cxzupdate.OutdatedRuntime
+	// hubMu orders changes of what the hub asked for, and is taken after
+	// rollout.lock by whoever takes both. See hub_updates.go.
+	hubMu    sync.Mutex
+	hubAsked []time.Time
+	hubWake  chan struct{}
 	// kube is set when projects run as pods; nothing then asks Docker for a
 	// project. See kube_backend.go.
 	kube         *kube.Client
@@ -157,7 +167,7 @@ func (m *Manager) projectLock(id string) *sync.Mutex {
 }
 
 func New(db *sql.DB, root string) (*Manager, error) {
-	m := &Manager{DB: db, Root: root, Owner: os.Getenv("CXZ_OWNER"), WorkspaceRoot: os.Getenv("CXZ_WORKSPACE_ROOT"), ToolsVolume: os.Getenv("CXZ_TOOLS_VOLUME"), StateVolume: os.Getenv("CXZ_STATE_VOLUME"), Image: os.Getenv("CXZ_MANAGER_IMAGE"), Container: os.Getenv("CXZ_MANAGER_CONTAINER")}
+	m := &Manager{hubWake: make(chan struct{}, 1), DB: db, Root: root, Owner: os.Getenv("CXZ_OWNER"), WorkspaceRoot: os.Getenv("CXZ_WORKSPACE_ROOT"), ToolsVolume: os.Getenv("CXZ_TOOLS_VOLUME"), StateVolume: os.Getenv("CXZ_STATE_VOLUME"), Image: os.Getenv("CXZ_MANAGER_IMAGE"), Container: os.Getenv("CXZ_MANAGER_CONTAINER")}
 	if e := m.useKubernetes(); e != nil {
 		return nil, e
 	}
@@ -176,6 +186,9 @@ func New(db *sql.DB, root string) (*Manager, error) {
 	// into the manager's own, once; delivery reads only that.
 	if failed, err := skillconfig.MigrateLegacy(root); err != nil || len(failed) > 0 {
 		fmt.Fprintf(os.Stderr, "skills: could not bring into the library %v: %v\n", failed, err)
+	}
+	if m.skillStage, e = skillsource.NewStage(filepath.Join(root, "skill-uploads")); e != nil {
+		return nil, e
 	}
 	manifests, e := filepath.Glob(filepath.Join(root, "projects", "*", "project.json"))
 	if e != nil {
@@ -259,7 +272,9 @@ func (m *Manager) save(ctx context.Context, p *Project) error {
 	if err := m.writeTelemetryRegistry(p); err != nil {
 		fmt.Fprintln(os.Stderr, "telemetry registry:", err)
 	}
-	_, e = m.DB.ExecContext(ctx, "INSERT INTO projects VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", p.ID, b)
+	if _, e = m.DB.ExecContext(ctx, "INSERT INTO projects VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", p.ID, b); e == nil {
+		m.follows.project(p.ID)
+	}
 	return e
 }
 func (m *Manager) all(ctx context.Context) ([]*Project, error) {
@@ -309,7 +324,7 @@ func (m *Manager) resolve(ctx context.Context, path string) (*Project, error) {
 
 // client reaches a project's runtime. A failure is a runtimeAbsentError when
 // the runtime was observed not to exist, rather than merely not reached.
-func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api.SessionsClient, error) {
+func (m *Manager) client(ctx context.Context, p *Project, opts ...grpc.DialOption) (*grpc.ClientConn, api.SessionsClient, error) {
 	if p.ContainerID == "" {
 		return nil, nil, &runtimeAbsentError{&Precondition{Message: "project has no container"}}
 	}
@@ -318,7 +333,7 @@ func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api
 		if e != nil {
 			return nil, nil, e
 		}
-		conn, e := transport.Remote(addr, p.Token)
+		conn, e := transport.Remote(addr, p.Token, opts...)
 		if e != nil {
 			return nil, nil, e
 		}
@@ -338,7 +353,7 @@ func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api
 	if ip == "" {
 		return nil, nil, fmt.Errorf("project network is not attached")
 	}
-	conn, e := transport.Remote(ip+":7348", p.Token)
+	conn, e := transport.Remote(ip+":7348", p.Token, opts...)
 	if e != nil {
 		return nil, nil, e
 	}

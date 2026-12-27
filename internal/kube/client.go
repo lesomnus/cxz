@@ -100,6 +100,11 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return err
 	}
 	if resp.StatusCode >= 300 {
+		if ctx.Err() != nil {
+			// net/http gives an answer that comes as the context ends, and it
+			// can be the server's to having been hung up on.
+			return ctx.Err()
+		}
 		var status struct {
 			Message string `json:"message"`
 			Reason  string `json:"reason"`
@@ -111,7 +116,10 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return &Error{Code: resp.StatusCode, Reason: status.Reason, Message: status.Message}
 	}
 	if out != nil {
-		return json.Unmarshal(b, out)
+		if err = json.Unmarshal(b, out); err != nil && ctx.Err() != nil {
+			return ctx.Err() // as above
+		}
+		return err
 	}
 	return nil
 }
