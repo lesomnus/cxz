@@ -26,6 +26,8 @@ const (
 	InstallationService_EngineStatus_FullMethodName               = "/cxz.InstallationService/EngineStatus"
 	InstallationService_Engine_FullMethodName                     = "/cxz.InstallationService/Engine"
 	InstallationService_Version_FullMethodName                    = "/cxz.InstallationService/Version"
+	InstallationService_HubUpdates_FullMethodName                 = "/cxz.InstallationService/HubUpdates"
+	InstallationService_ChangeHubUpdate_FullMethodName            = "/cxz.InstallationService/ChangeHubUpdate"
 	InstallationService_Retention_FullMethodName                  = "/cxz.InstallationService/Retention"
 	InstallationService_SaveRetention_FullMethodName              = "/cxz.InstallationService/SaveRetention"
 	InstallationService_Agents_FullMethodName                     = "/cxz.InstallationService/Agents"
@@ -76,6 +78,11 @@ type InstallationServiceClient interface {
 	Engine(ctx context.Context, in *EngineRequest, opts ...grpc.CallOption) (*EngineInfo, error)
 	// Which cxz this installation runs, and what it would move to.
 	Version(ctx context.Context, in *EngineRequest, opts ...grpc.CallOption) (*InstallationVersion, error)
+	// What a hub that this installation's gateway is attached to asks about its
+	// updates, and asks to be done. Only that gateway calls them: it says which hub
+	// it is, and passes neither on from a browser. See docs/updates.md.
+	HubUpdates(ctx context.Context, in *HubUpdatesRequest, opts ...grpc.CallOption) (*HubUpdatesReply, error)
+	ChangeHubUpdate(ctx context.Context, in *ChangeHubUpdateRequest, opts ...grpc.CallOption) (*ChangeHubUpdateReply, error)
 	// The history budgets. They bound cxz's own records only; provider context is
 	// not affected. See docs/history.md.
 	Retention(ctx context.Context, in *RetentionRequest, opts ...grpc.CallOption) (*HistoryPolicy, error)
@@ -191,6 +198,26 @@ func (c *installationServiceClient) Version(ctx context.Context, in *EngineReque
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InstallationVersion)
 	err := c.cc.Invoke(ctx, InstallationService_Version_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) HubUpdates(ctx context.Context, in *HubUpdatesRequest, opts ...grpc.CallOption) (*HubUpdatesReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HubUpdatesReply)
+	err := c.cc.Invoke(ctx, InstallationService_HubUpdates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) ChangeHubUpdate(ctx context.Context, in *ChangeHubUpdateRequest, opts ...grpc.CallOption) (*ChangeHubUpdateReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChangeHubUpdateReply)
+	err := c.cc.Invoke(ctx, InstallationService_ChangeHubUpdate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -398,6 +425,11 @@ type InstallationServiceServer interface {
 	Engine(context.Context, *EngineRequest) (*EngineInfo, error)
 	// Which cxz this installation runs, and what it would move to.
 	Version(context.Context, *EngineRequest) (*InstallationVersion, error)
+	// What a hub that this installation's gateway is attached to asks about its
+	// updates, and asks to be done. Only that gateway calls them: it says which hub
+	// it is, and passes neither on from a browser. See docs/updates.md.
+	HubUpdates(context.Context, *HubUpdatesRequest) (*HubUpdatesReply, error)
+	ChangeHubUpdate(context.Context, *ChangeHubUpdateRequest) (*ChangeHubUpdateReply, error)
 	// The history budgets. They bound cxz's own records only; provider context is
 	// not affected. See docs/history.md.
 	Retention(context.Context, *RetentionRequest) (*HistoryPolicy, error)
@@ -469,6 +501,12 @@ func (UnimplementedInstallationServiceServer) Engine(context.Context, *EngineReq
 }
 func (UnimplementedInstallationServiceServer) Version(context.Context, *EngineRequest) (*InstallationVersion, error) {
 	return nil, status.Error(codes.Unimplemented, "method Version not implemented")
+}
+func (UnimplementedInstallationServiceServer) HubUpdates(context.Context, *HubUpdatesRequest) (*HubUpdatesReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method HubUpdates not implemented")
+}
+func (UnimplementedInstallationServiceServer) ChangeHubUpdate(context.Context, *ChangeHubUpdateRequest) (*ChangeHubUpdateReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangeHubUpdate not implemented")
 }
 func (UnimplementedInstallationServiceServer) Retention(context.Context, *RetentionRequest) (*HistoryPolicy, error) {
 	return nil, status.Error(codes.Unimplemented, "method Retention not implemented")
@@ -664,6 +702,42 @@ func _InstallationService_Version_Handler(srv interface{}, ctx context.Context, 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InstallationServiceServer).Version(ctx, req.(*EngineRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_HubUpdates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HubUpdatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).HubUpdates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_HubUpdates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).HubUpdates(ctx, req.(*HubUpdatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_ChangeHubUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangeHubUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).ChangeHubUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_ChangeHubUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).ChangeHubUpdate(ctx, req.(*ChangeHubUpdateRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1008,6 +1082,14 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Version",
 			Handler:    _InstallationService_Version_Handler,
+		},
+		{
+			MethodName: "HubUpdates",
+			Handler:    _InstallationService_HubUpdates_Handler,
+		},
+		{
+			MethodName: "ChangeHubUpdate",
+			Handler:    _InstallationService_ChangeHubUpdate_Handler,
 		},
 		{
 			MethodName: "Retention",

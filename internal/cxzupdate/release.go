@@ -71,11 +71,36 @@ func Current() Build {
 }
 func (b Build) Managed() bool { return revisionPattern.MatchString(b.Revision) && !b.Dirty }
 
+// Config is how an installation updates. One that updates itself is what a file
+// without any of this says, as every file did that is older than Mode.
 type Config struct {
 	Enabled *bool `json:"enabled,omitempty"`
+	// Mode is "hub" for one that is updated when the hub asks, which is then off
+	// for Enabled: a version that does not know of it takes it for paused.
+	Mode string `json:"mode,omitempty"`
+	// Hub is the origin of the hub that was agreed to. Another one is not.
+	Hub string `json:"hub,omitempty"`
 }
 
 func (c Config) Active() bool { return c.Enabled == nil || *c.Enabled }
+
+// The ways an installation updates.
+const (
+	ModeSelf   = "self"
+	ModeHub    = "hub"
+	ModeManual = "manual"
+)
+
+// Way is one of them.
+func (c Config) Way() string {
+	switch {
+	case c.Active():
+		return ModeSelf
+	case c.Mode == ModeHub && c.Hub != "":
+		return ModeHub
+	}
+	return ModeManual
+}
 
 type Asset struct {
 	Name   string `json:"name"`

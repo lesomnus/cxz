@@ -28,7 +28,7 @@ func allowed(ctx context.Context, root, method string) bool {
 	}
 	name := method[strings.LastIndex(method, "/")+1:]
 	switch name {
-	case "Get", "List", "Watch", "Events", "History", "Background", "Logs", "Paths", "Memory":
+	case "Get", "List", "Watch", "Events", "History", "Background", "Logs", "Paths", "Memory", "HubUpdates":
 		return true
 	}
 	if name == "Resume" {
