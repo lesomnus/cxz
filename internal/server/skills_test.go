@@ -29,6 +29,9 @@ func TestTheLibraryNeedsAManager(t *testing.T) {
 	if _, err := s.PutSkill(t.Context(), &api.SkillPutInput{Name: "review"}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}
+	if _, err := s.InspectSkill(t.Context(), &api.SkillArchive{Url: "https://example.com/x.zip"}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal(err)
+	}
 	if _, err := s.SetSkillEnabled(t.Context(), &api.SkillEnabledInput{Name: "review"}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal(err)
 	}

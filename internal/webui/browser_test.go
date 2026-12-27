@@ -31,6 +31,7 @@ import (
 	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
+	"github.com/lesomnus/cxz/internal/publicfetch/fetchtest"
 	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
@@ -58,6 +59,7 @@ func TestBrowserFixture(t *testing.T) {
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
 	resource.RegisterInstallationServiceServer(g, newFixtureInstallation(t))
 	library := newNodeSkills(t)
+	library.fetcher = fetchtest.Serve(t, serveFixtureSkill)
 	resource.RegisterSkillServiceServer(g, fixtureSkills{library})
 	resource.RegisterSkillActivationServiceServer(g, fixtureActivations{nodeSkills: library})
 	f.mcp = registerFixtureMcp(t, g)

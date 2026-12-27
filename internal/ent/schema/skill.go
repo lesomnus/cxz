@@ -4,12 +4,14 @@
 package schema
 
 import (
+	resource "github.com/lesomnus/cxz/resource"
 	ent "github.com/protobuf-orm/ent"
 	entsql "github.com/protobuf-orm/ent/dialect/entsql"
 	schema "github.com/protobuf-orm/ent/schema"
 	edge "github.com/protobuf-orm/ent/schema/edge"
 	field "github.com/protobuf-orm/ent/schema/field"
 	index "github.com/protobuf-orm/ent/schema/index"
+	entpb "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpb"
 )
 
 type Skill struct {
@@ -31,6 +33,11 @@ func (Skill) Fields() []ent.Field {
 			Default(false),
 		field.Json("dropped", []string{}).
 			Optional(),
+		field.Json("source", &resource.SkillSource{}).ValueScanner(entpb.ValueScanner[*resource.SkillSource]{}).
+			Optional(),
+		field.String("source_path").
+			Optional().
+			Default(""),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().

@@ -82,6 +82,7 @@ const (
 	Sessions_SetSkillEnabled_FullMethodName           = "/cxz.runtime.Sessions/SetSkillEnabled"
 	Sessions_EraseSkill_FullMethodName                = "/cxz.runtime.Sessions/EraseSkill"
 	Sessions_GetSkill_FullMethodName                  = "/cxz.runtime.Sessions/GetSkill"
+	Sessions_InspectSkill_FullMethodName              = "/cxz.runtime.Sessions/InspectSkill"
 	Sessions_SetSkillActivation_FullMethodName        = "/cxz.runtime.Sessions/SetSkillActivation"
 	Sessions_PatchSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/PatchSkillActivation"
 	Sessions_EraseSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/EraseSkillActivation"
@@ -170,6 +171,7 @@ type SessionsClient interface {
 	SetSkillEnabled(ctx context.Context, in *SkillEnabledInput, opts ...grpc.CallOption) (*SkillRecord, error)
 	EraseSkill(ctx context.Context, in *SkillNameInput, opts ...grpc.CallOption) (*SkillRecord, error)
 	GetSkill(ctx context.Context, in *SkillGetInput, opts ...grpc.CallOption) (*SkillFiles, error)
+	InspectSkill(ctx context.Context, in *SkillArchive, opts ...grpc.CallOption) (*SkillInspection, error)
 	SetSkillActivation(ctx context.Context, in *SkillActivationInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	PatchSkillActivation(ctx context.Context, in *SkillActivationPatchInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	EraseSkillActivation(ctx context.Context, in *SkillActivationEraseInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
@@ -865,6 +867,16 @@ func (c *sessionsClient) GetSkill(ctx context.Context, in *SkillGetInput, opts .
 	return out, nil
 }
 
+func (c *sessionsClient) InspectSkill(ctx context.Context, in *SkillArchive, opts ...grpc.CallOption) (*SkillInspection, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SkillInspection)
+	err := c.cc.Invoke(ctx, Sessions_InspectSkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionsClient) SetSkillActivation(ctx context.Context, in *SkillActivationInput, opts ...grpc.CallOption) (*SkillActivationRecord, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SkillActivationRecord)
@@ -1122,6 +1134,7 @@ type SessionsServer interface {
 	SetSkillEnabled(context.Context, *SkillEnabledInput) (*SkillRecord, error)
 	EraseSkill(context.Context, *SkillNameInput) (*SkillRecord, error)
 	GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error)
+	InspectSkill(context.Context, *SkillArchive) (*SkillInspection, error)
 	SetSkillActivation(context.Context, *SkillActivationInput) (*SkillActivationRecord, error)
 	PatchSkillActivation(context.Context, *SkillActivationPatchInput) (*SkillActivationRecord, error)
 	EraseSkillActivation(context.Context, *SkillActivationEraseInput) (*SkillActivationRecord, error)
@@ -1339,6 +1352,9 @@ func (UnimplementedSessionsServer) EraseSkill(context.Context, *SkillNameInput) 
 }
 func (UnimplementedSessionsServer) GetSkill(context.Context, *SkillGetInput) (*SkillFiles, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSkill not implemented")
+}
+func (UnimplementedSessionsServer) InspectSkill(context.Context, *SkillArchive) (*SkillInspection, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectSkill not implemented")
 }
 func (UnimplementedSessionsServer) SetSkillActivation(context.Context, *SkillActivationInput) (*SkillActivationRecord, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetSkillActivation not implemented")
@@ -2524,6 +2540,24 @@ func _Sessions_GetSkill_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Sessions_InspectSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SkillArchive)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).InspectSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_InspectSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).InspectSkill(ctx, req.(*SkillArchive))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Sessions_SetSkillActivation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SkillActivationInput)
 	if err := dec(in); err != nil {
@@ -3108,6 +3142,10 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSkill",
 			Handler:    _Sessions_GetSkill_Handler,
+		},
+		{
+			MethodName: "InspectSkill",
+			Handler:    _Sessions_InspectSkill_Handler,
 		},
 		{
 			MethodName: "SetSkillActivation",

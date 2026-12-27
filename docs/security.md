@@ -195,6 +195,36 @@ that does more than describe is dropped from all of them, and `cxz skill list` s
 skill are not reduced. Claude's own question before it runs a command is what
 stands in front of those.
 
+### Skills from an archive
+
+**A skill's scripts run with the rights of the session**: they can do what the agent
+can in the project's container, with its files, network and credentials. cxz checks
+how an archive is made, not what its scripts do. Look at what you add.
+
+[An archive](skills.md#from-an-archive) is read in memory and held to limits before
+any of it is stored. One with a link, a device, a setuid file or a name that leads
+out of its directory is refused, not repaired. Files are stored as 0644 or 0755.
+`SKILL.md` is [reduced](skills.md#what-claude-is-given-of-one) as any other is.
+
+A URL is fetched by the Manager, which can reach more than whoever asked. So:
+
+- Only `https` and only public addresses. Loopback, private, link-local, shared and
+  reserved ranges are refused, cloud metadata services with them, and so is a name
+  that has any such address among others. The address is checked again at the
+  connection itself, so a name that changes in between gains nothing, and again
+  after each redirect.
+- No credential, cookie or referrer is sent, and no proxy is used. What follows `?`
+  in the URL goes to the server and is not kept.
+- 45 seconds, 32 MiB and two at a time.
+- What was fetched is stored only with the digest somebody was shown. The digest
+  says that it is the same archive, not that it is a good one.
+
+Whoever can change the library can have the Manager do this, which includes
+[access tokens](#several-people-on-one-web-gateway): they could already store a
+skill with scripts, and can now have a public URL fetched too. A Manager in a network
+whose *public* addresses are trusted by their firewall should not be reachable for
+people who are not.
+
 ### Reaching the manager from another machine
 
 Three links, and what each one proves:

@@ -3,7 +3,9 @@
 package skill
 
 import (
+	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent/dialect/sql"
+	"github.com/protobuf-orm/ent/schema/field"
 )
 
 const (
@@ -23,6 +25,10 @@ const (
 	FieldHub = "hub"
 	// FieldDropped holds the string denoting the dropped field in the database.
 	FieldDropped = "dropped"
+	// FieldSource holds the string denoting the source field in the database.
+	FieldSource = "source"
+	// FieldSourcePath holds the string denoting the source_path field in the database.
+	FieldSourcePath = "source_path"
 	// FieldDateUpdated holds the string denoting the date_updated field in the database.
 	FieldDateUpdated = "date_updated"
 	// FieldDateErased holds the string denoting the date_erased field in the database.
@@ -42,6 +48,8 @@ var Columns = []string{
 	FieldEnabled,
 	FieldHub,
 	FieldDropped,
+	FieldSource,
+	FieldSourcePath,
 	FieldDateUpdated,
 	FieldDateErased,
 	FieldDateCreated,
@@ -60,6 +68,12 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultHub holds the default value on creation for the "hub" field.
 	DefaultHub bool
+	// DefaultSourcePath holds the default value on creation for the "source_path" field.
+	DefaultSourcePath string
+	// ValueScanner of all Skill fields.
+	ValueScanner struct {
+		Source field.TypeValueScanner[*resource.SkillSource]
+	}
 )
 
 // OrderOption defines the ordering options for the Skill queries.
@@ -93,6 +107,11 @@ func ByEnabled(opts ...sql.OrderTermOption) OrderOption {
 // ByHub orders the results by the hub field.
 func ByHub(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHub, opts...).ToFunc()
+}
+
+// BySourcePath orders the results by the source_path field.
+func BySourcePath(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSourcePath, opts...).ToFunc()
 }
 
 // ByDateUpdated orders the results by the date_updated field.

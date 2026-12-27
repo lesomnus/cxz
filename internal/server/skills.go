@@ -38,6 +38,13 @@ func (s *Server) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.Skill
 	return s.manager.PutSkill(ctx, r)
 }
 
+func (s *Server) InspectSkill(ctx context.Context, r *api.SkillArchive) (*api.SkillInspection, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.InspectSkill(ctx, r)
+}
+
 func (s *Server) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
 	if err := s.requireManagerSkills(); err != nil {
 		return nil, err

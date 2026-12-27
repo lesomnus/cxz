@@ -2,6 +2,7 @@ package webui
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -145,4 +146,22 @@ func (s fixtureActivations) Watch(_ *resource.SkillActivationWatchRequest, strea
 		}
 		return stream.Send(out.Build())
 	})
+}
+
+// serveFixtureSkill is https://example.com to the fixture's Manager. The skill
+// there is another one with ?new.
+func serveFixtureSkill(w http.ResponseWriter, r *http.Request) {
+	text := "Takes notes"
+	if r.URL.RawQuery == "new" {
+		text = "Takes better notes"
+	}
+	b, err := skillconfig.Pack([]skillconfig.File{
+		{Path: "SKILL.md", Data: []byte("---\nname: notes\ndescription: " + text + "\n---\n")},
+		{Path: "scripts/note.sh", Data: []byte("#!/bin/sh\n"), Executable: true},
+	})
+	if err != nil || r.URL.Path != "/notes.zip" {
+		http.NotFound(w, r)
+		return
+	}
+	_, _ = w.Write(b)
 }

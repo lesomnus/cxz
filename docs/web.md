@@ -746,7 +746,10 @@ attaches. [What a skill is](skills.md) does not change.
 - **Add skill** takes the skill's folder, or its files if it has no
   subdirectories. One of the same name is replaced whole. A browser does not say
   whether a file is executable, so a file that begins with `#!` is made so. `.git`
-  and what desktops leave in folders is left out.
+  and what desktops leave in folders is left out. It also takes
+  [a zip or tar.gz](skills.md#from-an-archive) of at most 5 MiB, whose digest and
+  files it shows first. The hub fetches nothing from a URL.
+- **Download** in a row's menu gives the skill as a zip.
 - **On by default** is the skill's default on every node. A new one is off.
 - **Nodes** says where it is: `synced`, `on its way`, `once it attaches`,
   `did not take it` with the reason, or `needs an update of cxz` for a node whose
@@ -802,6 +805,13 @@ connection's Manager.
   subdirectories, by the same rules as [at a hub](#skills-on-every-node): a file
   that begins with `#!` is made executable, and `.git` and what desktops leave in
   folders is left out. One of the same name is replaced whole, after a notice.
+- It also takes [a zip or tar.gz](skills.md#from-an-archive), or the `https` URL of
+  one, which the Manager fetches after **Read**. It shows the archive's digest and
+  files, those that are executable marked. If there are several skills in it, choose
+  one. Nothing is stored before **Add skill**, and then only what was shown.
+- **Download** in a row's menu gives the skill as a zip. **Look for an update** is
+  there for one that came from a URL, and reads that URL again. It asks before it
+  replaces anything. If the URL needed something after `?`, type that again.
 - **Default** is what projects see that have not decided for themselves. A new
   skill is off.
 - **Edit files** in a row's menu opens its `SKILL.md` and other files in the

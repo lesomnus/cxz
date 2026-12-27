@@ -566,8 +566,26 @@ export const messages = {
   "Keep the node's": "Keep the node's",
   "Delete it there": "Delete it there",
   "Use the hub's version": "Use the hub's version",
-  "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.":
-    "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.",
+  "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
+    "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
+  "Choose archive": "Choose archive",
+  "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.":
+    "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.",
+  "Or the URL of an archive": "Or the URL of an archive",
+  "Reading the archive\u2026": "Reading the archive…",
+  "The URL still has what is in the library.":
+    "The URL still has what is in the library.",
+  Archive: "Archive",
+  "Skill in the archive": "Skill in the archive",
+  "Choose one": "Choose one",
+  "Its scripts run with the rights of a session. Add only what you trust.":
+    "Its scripts run with the rights of a session. Add only what you trust.",
+  "Look for an update": "Look for an update",
+  "from {url}": "from {url}",
+  "This Manager is too old for skill archives. Update cxz there.":
+    "This Manager is too old for skill archives. Update cxz there.",
+  Read: "Read",
+  Download: "Download",
   "Choose folder": "Choose folder",
   "Choose files": "Choose files",
   "{name} · files: {count} · {size} KiB":

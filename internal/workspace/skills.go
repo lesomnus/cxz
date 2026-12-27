@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -11,6 +12,9 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // syncSkills delivers only what this project's sessions are meant to see:
@@ -55,7 +59,7 @@ func (m *Manager) skillScope(ctx context.Context, project, session string) (skil
 }
 
 func (m *Manager) skillRecord(name string, s skillconfig.Skill) *api.SkillRecord {
-	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Dropped: skillconfig.Dropped(m.Root, name), CreatedMs: s.Created, UpdatedMs: s.Updated}
+	return &api.SkillRecord{Id: s.ID, Name: name, Description: s.Description, Digest: s.Digest, Enabled: s.Enabled, Hub: s.Hub, Source: skillsource.Of(s.Source), Dropped: skillconfig.Dropped(m.Root, name), CreatedMs: s.Created, UpdatedMs: s.Updated}
 }
 
 func activationRecord(a skillconfig.Activation) *api.SkillActivationRecord {
@@ -80,23 +84,34 @@ func (m *Manager) ListSkills(ctx context.Context, _ *api.Empty) (*api.SkillRecor
 }
 
 func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
-	files := make([]skillconfig.File, 0, len(r.Files))
-	for _, f := range r.Files {
-		files = append(files, skillconfig.File{Path: f.Path, Data: f.Data, Executable: f.Executable})
+	// A slow server holds up nobody else's change.
+	name, files, from, err := skillsource.Contents(ctx, m.skillFetcher, r)
+	if err != nil {
+		return nil, err
 	}
 	var created bool
 	s, err := changeSkill(m, ctx, "", func() (skillconfig.Skill, error) {
-		s, c, err := skillconfig.Put(m.Root, r.Name, files)
+		s, c, err := skillconfig.PutFrom(m.Root, name, files, from, skillconfig.Expect{New: r.Add, Updated: r.UpdatedMs})
 		created = c
+		if errors.Is(err, skillconfig.ErrExists) {
+			err = status.Error(codes.AlreadyExists, err.Error())
+		}
+		if errors.Is(err, skillconfig.ErrChanged) {
+			err = status.Error(codes.Aborted, err.Error())
+		}
 		if err == nil && r.Hub {
-			s, err = skillconfig.SetHub(m.Root, r.Name, true)
+			s, err = skillconfig.SetHub(m.Root, name, true)
 		}
 		return s, err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &api.SkillPutReply{Skill: m.skillRecord(r.Name, s), Created: created}, nil
+	return &api.SkillPutReply{Skill: m.skillRecord(name, s), Created: created}, nil
+}
+
+func (m *Manager) InspectSkill(ctx context.Context, r *api.SkillArchive) (*api.SkillInspection, error) {
+	return skillsource.Inspect(ctx, m.skillFetcher, r)
 }
 
 func (m *Manager) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
@@ -203,7 +218,7 @@ func (m *Manager) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.S
 	out := &api.SkillsReply{}
 	for _, e := range listing.Entries {
 		out.Entries = append(out.Entries, &api.SkillEntry{
-			Name: e.Name, Description: e.Description, Digest: e.Digest, Hub: e.Hub, Dropped: skillconfig.Dropped(m.Root, e.Name),
+			Name: e.Name, Description: e.Description, Digest: e.Digest, Hub: e.Hub, Source: skillsource.Of(e.Source), Dropped: skillconfig.Dropped(m.Root, e.Name),
 			Override: e.Override, SessionOverride: e.SessionOverride, Effective: e.Effective,
 		})
 	}

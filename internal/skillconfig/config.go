@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/goccy/go-yaml"
+	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/payday/pdid"
@@ -51,6 +52,9 @@ type Skill struct {
 	Description string `json:"description,omitempty"`
 	// Digest identifies the stored contents (see Digest).
 	Digest string `json:"digest,omitempty"`
+	// Source is the archive that the contents came in, empty for contents that
+	// came as files or were edited since.
+	Source Source `json:"source,omitzero"`
 	// The default for projects that have not decided for themselves. New
 	// skills start off: a name and description are loaded into every session's
 	// context whether or not the skill is used.
@@ -59,6 +63,18 @@ type Skill struct {
 	Hub     bool  `json:"hub,omitempty"`
 	Created int64 `json:"created,omitempty"`
 	Updated int64 `json:"updated,omitempty"`
+}
+
+// Source is the archive a skill was read from.
+type Source struct {
+	// URL is where it was fetched, without the query, which may hold a secret.
+	// Empty for one that was sent.
+	URL string `json:"url,omitempty"`
+	// Digest and Size are of the archive's bytes.
+	Digest string `json:"digest"`
+	Size   int64  `json:"size"`
+	// Path is the skill's directory in it.
+	Path string `json:"path,omitempty"`
 }
 
 // Activation is one project's or one session's own decision about one skill.
@@ -94,6 +110,7 @@ type Entry struct {
 	Name        string
 	Description string
 	Digest      string
+	Source      Source
 	Hub         bool
 	// Set when this project decided for itself rather than inheriting.
 	Override *bool
@@ -133,23 +150,39 @@ type frontmatter struct {
 	Description string `yaml:"description"`
 }
 
+// readMatter reads what a SKILL.md says of itself.
+func readMatter(b []byte) (frontmatter, error) {
+	var f frontmatter
+	if len(b) > maxSkillFile {
+		return f, fmt.Errorf("SKILL.md exceeds %d KiB", maxSkillFile/1024)
+	}
+	text := strings.ReplaceAll(string(b), "\r\n", "\n")
+	if !strings.HasPrefix(text, "---\n") {
+		return f, fmt.Errorf("SKILL.md must begin with YAML frontmatter")
+	}
+	end := strings.Index(text[4:], "\n---")
+	if end < 0 {
+		return f, fmt.Errorf("SKILL.md frontmatter is not terminated")
+	}
+	if claudematter.Aliases(text[4 : 4+end]) {
+		// Read as Claude is given it, without expanding any.
+		matter, _ := claudematter.Split(b)
+		f.Name, _ = matter["name"].(string)
+		f.Description, _ = matter["description"].(string)
+		return f, nil
+	}
+	if err := yaml.Unmarshal([]byte(text[4:4+end]), &f); err != nil {
+		return f, err
+	}
+	return f, nil
+}
+
 // parse refuses what the specification refuses: the frontmatter's name has to
 // match the directory that holds it, so a skill cannot be delivered under a
 // name it does not answer to.
 func parse(name string, b []byte) (Skill, error) {
-	if len(b) > maxSkillFile {
-		return Skill{}, fmt.Errorf("SKILL.md exceeds %d KiB", maxSkillFile/1024)
-	}
-	text := strings.ReplaceAll(string(b), "\r\n", "\n")
-	if !strings.HasPrefix(text, "---\n") {
-		return Skill{}, fmt.Errorf("%s: SKILL.md must begin with YAML frontmatter", name)
-	}
-	end := strings.Index(text[4:], "\n---")
-	if end < 0 {
-		return Skill{}, fmt.Errorf("%s: SKILL.md frontmatter is not terminated", name)
-	}
-	var f frontmatter
-	if err := yaml.Unmarshal([]byte(text[4:4+end]), &f); err != nil {
+	f, err := readMatter(b)
+	if err != nil {
 		return Skill{}, fmt.Errorf("%s: %w", name, err)
 	}
 	if f.Name != name {
@@ -290,7 +323,7 @@ func (c Config) View(scope Scope) Listing {
 	r := Listing{Entries: []Entry{}}
 	for name, s := range c.Skills {
 		on, project, session := c.effective(name, scope)
-		r.Entries = append(r.Entries, Entry{Name: name, Description: s.Description, Digest: s.Digest, Hub: s.Hub, Override: project, SessionOverride: session, Effective: on})
+		r.Entries = append(r.Entries, Entry{Name: name, Description: s.Description, Digest: s.Digest, Source: s.Source, Hub: s.Hub, Override: project, SessionOverride: session, Effective: on})
 	}
 	sort.Slice(r.Entries, func(i, j int) bool { return r.Entries[i].Name < r.Entries[j].Name })
 	return r
