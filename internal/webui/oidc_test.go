@@ -382,8 +382,10 @@ func TestOIDCProviderBehindAPrivateCA(t *testing.T) {
 
 func TestOIDCReturnsOnlyToAPageOfThisOrigin(t *testing.T) {
 	for in, want := range map[string]string{
-		"": "/", "/": "/", "/session/oak": "/session/oak", "/project/a%2Fb?x=1": "/project/a%2Fb?x=1", "/c/@far/session": "/c/@far/session",
-		"//evil.example": "/", "https://evil.example/": "/", `/\evil.example`: "/", "/\t/evil.example": "/", "session": "/",
+		"": "/", "/": "/", "/session/oak": "/session/oak", "/project/a%2Fb?x=1": "/project/a%2Fb?x=1", "/c/@far/session": "/",
+		"/session/oak?conn=%40far&seq=42": "/session/oak?conn=%40far&seq=42",
+		"/c/@far/cxz.SessionService/List": "/",
+		"//evil.example":                  "/", "https://evil.example/": "/", `/\evil.example`: "/", "/\t/evil.example": "/", "session": "/",
 		"/auth/oidc/login": "/", "/cxz.SessionService/List": "/", "/editor/p/": "/", "/session/" + strings.Repeat("a", 2000): "/",
 	} {
 		if got := returnPath(in); got != want {
