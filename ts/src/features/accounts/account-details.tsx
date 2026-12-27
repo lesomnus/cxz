@@ -103,7 +103,8 @@ export function AccountDetails({
     {
       cache: {
         store: c.reads,
-        key: `${cachePrefix}auth`,
+        // What was known of one way to log in says nothing of the other.
+        key: `${cachePrefix}auth/${account.authBackend}`,
         ttl: ACCOUNT_INFO_TTL,
       },
     },

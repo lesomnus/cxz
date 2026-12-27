@@ -38,6 +38,8 @@ test("an account kept at the hub is on the node, which keeps what is its own", a
   await expect(dialog.getByRole("alert")).toContainText("1–63 lowercase");
   await dialog.getByLabel("Alias").fill("work");
   await dialog.getByLabel("Display name").fill("Work");
+  await dialog.getByRole("combobox", { name: "Login", exact: true }).click();
+  await page.getByRole("option", { name: "For each session" }).click();
   await dialog.getByRole("button", { name: "Add account" }).click();
   await expect(dialog).toHaveCount(0);
   const mine = section.getByRole("table", { name: "Your accounts" });
@@ -69,7 +71,7 @@ test("an account kept at the hub is on the node, which keeps what is its own", a
   await local.getByRole("button", { name: "Controls for spare" }).click();
   await page.getByRole("menuitem", { name: "Keep at the hub" }).click();
   await expect(mine.getByRole("row", { name: /spare/ })).toContainText(
-    "box: each session logs in",
+    "box: needs a login there",
   );
   await expect(local).toHaveCount(0);
 
