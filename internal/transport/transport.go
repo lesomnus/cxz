@@ -77,12 +77,12 @@ func bridgeSocket(path string) error {
 	go func() { _, e := io.Copy(os.Stdout, c); done <- e }()
 	return <-done
 }
-func Remote(endpoint, token string) (*grpc.ClientConn, error) {
-	return grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(24*1024*1024)), grpc.WithUnaryInterceptor(func(ctx context.Context, m string, req, reply any, cc *grpc.ClientConn, invoke grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+func Remote(endpoint, token string, more ...grpc.DialOption) (*grpc.ClientConn, error) {
+	return grpc.NewClient(endpoint, append([]grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(24 * 1024 * 1024)), grpc.WithUnaryInterceptor(func(ctx context.Context, m string, req, reply any, cc *grpc.ClientConn, invoke grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		return invoke(metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token), m, req, reply, cc, opts...)
 	}), grpc.WithStreamInterceptor(func(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.ClientConn, m string, stream grpc.Streamer, opts ...grpc.CallOption) (grpc.ClientStream, error) {
 		return stream(metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token), desc, cc, m, opts...)
-	}))
+	})}, more...)...)
 }
 func RequireToken(ctx context.Context, token string) error {
 	v, ok := metadata.FromIncomingContext(ctx)

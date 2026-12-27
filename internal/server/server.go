@@ -358,6 +358,15 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		secretsDone := make(chan struct{})
 		go func() { defer close(secretsDone); s.manager.RunSecretSweep(updatesCtx) }()
 		defer func() { cancelUpdates(); <-secretsDone }()
+		followDone := make(chan struct{})
+		go func() {
+			defer close(followDone)
+			layer, _ := resource.Find[lifecycle.Layer](resources)
+			if err := s.manager.FollowSessions(updatesCtx, layer.SaveSessionStatus); err != nil && updatesCtx.Err() == nil {
+				fmt.Fprintln(os.Stderr, "session follower:", err)
+			}
+		}()
+		defer func() { cancelUpdates(); <-followDone }()
 		s.manager.RepairReleases()
 		updatesDone := make(chan struct{})
 		go func() { defer close(updatesDone); s.manager.RunUpdates(updatesCtx) }()

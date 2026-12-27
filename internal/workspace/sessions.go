@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
+	"google.golang.org/grpc"
 )
 
 // How long one project runtime has to list its sessions in a sweep. Projects
@@ -131,9 +132,11 @@ func (m *Manager) sweepProject(ctx context.Context, p *Project) sweepAnswer {
 		return sweepAnswer{err: err}
 	}
 	p = latest
-	dial := m.client
-	if m.sweepClient != nil {
-		dial = m.sweepClient
+	dial := m.sweepClient
+	if dial == nil {
+		dial = func(ctx context.Context, p *Project) (*grpc.ClientConn, api.SessionsClient, error) {
+			return m.client(ctx, p)
+		}
 	}
 	c, client, e := dial(ctx, p)
 	var list *api.SessionList
