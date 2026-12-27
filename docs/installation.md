@@ -1,5 +1,9 @@
 # Installation
 
+**Coming from v0.1.x?** v0.2.0 requires fresh state. Keep the old installation
+and its volumes separate. Read the [compatibility notes](updates.md#installing-v020)
+before installing.
+
 For a cluster, follow the [Kubernetes installation guide](kubernetes.md#install).
 It covers standalone and hub-connected installations, including how to reuse
 an existing ClickHouse server. The steps below use a Docker host.

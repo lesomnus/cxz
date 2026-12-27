@@ -14,7 +14,10 @@ import (
 	"time"
 )
 
-const StateSchema = 2
+// StateSchema gates automatic updates before an installation is stopped.
+// Generation 3 requires manager-owned Docker project storage and conversation
+// stores with split checkpoints. Neither has an upgrade path from v0.1.x.
+const StateSchema = 3
 
 const DownloadBase = "https://github.com/lesomnus/cxz/releases/download/"
 const APIBase = "https://api.github.com/repos/lesomnus/cxz/releases"

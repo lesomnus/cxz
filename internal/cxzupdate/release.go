@@ -29,8 +29,7 @@ import (
 
 const Protocol = 1
 
-// Schema 2 journals may start with a retention checkpoint. Schema 1 binaries
-// cannot recover these sessions, so this requires an explicit upgrade path.
+// Schema is the installation format accepted by the release channel.
 const Schema = releasechannel.StateSchema
 
 var Interval = Tunable("CXZ_UPDATE_FAILURE_INTERVAL", 24*time.Hour)

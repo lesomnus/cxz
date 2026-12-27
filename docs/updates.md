@@ -4,12 +4,26 @@ cxz has several pieces that can be at different versions: the **frontend** you
 typed into, the **manager**, each **project runtime**, and each session's
 **supervisor** and agent. They update independently and in that order.
 
+## Installing v0.2.0
+
+Start a fresh installation for v0.2.0. Docker projects now use storage owned by
+the manager, and the conversation store requires split checkpoints. There is no
+conversion from v0.1.x. Keep the old installation and its volumes if you need
+its data. Back them up before making changes.
+
+Channel updates reject incompatible state formats before replacing a binary.
+An older client may report an incompatible release when checking for updates.
+Do not force a switch across this boundary with a version pin or by replacing
+the manager image. Use a new state directory and fresh volumes for Docker,
+a new namespace for [Kubernetes](kubernetes.md#install), and a fresh
+`state_dir` for a hub. Install matching clients and gateways.
+
 ## Channels
 
 ```sh
 cxz use @edge      # latest main build that passed CI
 cxz use @stable    # latest published release
-cxz use v0.1.2     # install and pin that version
+cxz use v0.2.0     # pin a compatible installation to this version
 cxz use            # what is running, which channel, pinned or not (JSON)
 cxz use --unpin    # release the pin; nothing restarts
 ```

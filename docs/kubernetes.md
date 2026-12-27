@@ -14,6 +14,9 @@ is refused, not ignored.
 
 ## Install
 
+For v0.2.0, start with a new namespace and fresh volumes. See the
+[compatibility notes](updates.md#installing-v020) before replacing an older installation.
+
 Use one namespace per installation. Choose **worker** to open this cluster
 from an existing cxz hub or **standalone** to use it directly. Both run a
 manager, web gateway, usage collector and ClickHouse. All Services are
@@ -137,6 +140,20 @@ kubectl -n "$ns" port-forward svc/cxz-web 7350
 
 The commands above follow `main` and the `edge` image. For repeatable
 deployments pin the manifest revision and [the image](#updates) separately.
+For v0.2.0, save the following as `kustomization.yaml` in an empty directory
+and run `kubectl -n "$ns" apply -k .` there after preparing the Secrets.
+Use `standalone` in place of `worker` for direct access.
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/lesomnus/cxz//deploy/kubernetes/worker?ref=v0.2.0&submodules=false
+images:
+  - name: ghcr.io/lesomnus/cxz
+    newTag: v0.2.0
+```
+
 From a checkout, use `kubectl -n "$ns" apply -k deploy/kubernetes/worker`
 or add an overlay under [`deploy/kubernetes/examples`](../deploy/kubernetes/examples).
 To use your own configuration repository, replace the relative directory
