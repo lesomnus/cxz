@@ -2041,4 +2041,95 @@ export const messages = {
     "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
   "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
     "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
+  "Kept at {version}": "{version}에 고정됨",
+  "Updates by itself": "스스로 업데이트",
+  "From this hub": "이 허브에서 시작",
+  "By hand on its host": "호스트에서 직접",
+  "This node is too old to be updated from the hub":
+    "이 노드는 허브에서 업데이트하기에는 너무 오래된 버전입니다",
+  "Managed by its deployment": "배포(Deployment)가 관리함",
+  "It does not take updates from the hub":
+    "허브에서 시작한 업데이트를 받지 않습니다",
+  "It takes updates from another hub": "다른 허브에서 업데이트를 받습니다",
+  "It is kept at one version on its host": "호스트에서 한 버전에 고정했습니다",
+  "It was made never to update": "업데이트하지 않도록 설치했습니다",
+  "It runs a build of its own": "자체 빌드를 실행하고 있습니다",
+  "An update is under way or waiting already":
+    "이미 업데이트 중이거나 대기 중입니다",
+  "It is up to date": "최신 버전입니다",
+  "That version is not newer than what it runs":
+    "지금 실행 중인 버전보다 새 버전이 아닙니다",
+  "Its release source has no such version":
+    "릴리스 소스에 그런 버전이 없습니다",
+  "That version is not of the channel it follows":
+    "따르는 채널의 버전이 아닙니다",
+  "Too many requests; try again later":
+    "요청이 너무 많습니다. 잠시 후 다시 시도하세요",
+  "This node is suspended": "이 노드는 정지되었습니다",
+  "Whoever asked for it may not do so anymore":
+    "요청한 사람에게 더 이상 권한이 없습니다",
+  "Another installation has joined as this node since":
+    "그 뒤에 다른 설치가 이 노드로 참가했습니다",
+  "The sequence was stopped by one that failed":
+    "실패한 노드가 있어 순서를 멈췄습니다",
+  "It put the previous version back": "이전 버전으로 되돌렸습니다",
+  "It does not take updates from the hub anymore":
+    "더 이상 허브에서 시작한 업데이트를 받지 않습니다",
+  "It was updated on its host meanwhile": "그 사이 호스트에서 업데이트했습니다",
+  "It has not said what became of it": "결과를 알려 오지 않았습니다",
+  "It had begun already and goes on": "이미 시작되어 계속 진행합니다",
+  "being cancelled": "취소하는 중",
+  "waiting for its turn": "차례를 기다리는 중",
+  "waiting for 1 turn": "턴 1개를 기다리는 중",
+  "waiting for {count} turns": "턴 {count}개를 기다리는 중",
+  "waiting until it is idle": "유휴 상태가 되기를 기다리는 중",
+  "being updated": "업데이트 중",
+  updated: "업데이트함",
+  failed: "실패",
+  refused: "거부됨",
+  skipped: "건너뜀",
+  cancelled: "취소됨",
+  "Updates of nodes": "노드 업데이트",
+  "A node takes an update from here only if its host agreed to that. It gets the release itself, and waits for running turns.":
+    "노드는 호스트에서 동의한 경우에만 여기서 시작한 업데이트를 받습니다. 릴리스는 노드가 직접 내려받고, 실행 중인 턴이 끝나기를 기다립니다.",
+  "Stop the sequence": "순서 멈추기",
+  "Update all of mine": "내 노드 모두 업데이트",
+  "Update everyone's": "모든 사람의 노드 업데이트",
+  "Left out:": "제외됨:",
+  "Last update": "마지막 업데이트",
+  "Update {name}": "{name} 업데이트",
+  "Update everyone's nodes": "모든 사람의 노드 업데이트",
+  "Update all your nodes": "내 노드 모두 업데이트",
+  Update: "업데이트",
+  "It is asked for the newest version of the channel it follows. Its Manager restarts once its running turns are over.":
+    "따르는 채널의 최신 버전으로 업데이트하도록 요청합니다. 실행 중인 턴이 끝나면 Manager가 다시 시작됩니다.",
+  "It is not attached. It is asked when it comes back within a day.":
+    "연결되어 있지 않습니다. 하루 안에 다시 연결되면 요청합니다.",
+  "One node at a time, and none after one that fails. Nodes that are not attached are asked when they come back within a day.":
+    "한 번에 한 노드씩 업데이트하고, 하나라도 실패하면 나머지는 하지 않습니다. 연결되지 않은 노드는 하루 안에 다시 연결되면 요청합니다.",
+  "Cancel the update": "업데이트 취소",
+  "not known yet": "아직 알 수 없음",
+  "As of when it was last attached.": "마지막으로 연결되었을 때 기준입니다.",
+  "{version} is available": "{version} 사용 가능",
+  "1 project runs another build": "프로젝트 1개가 다른 빌드를 실행 중",
+  "{count} projects run another build":
+    "프로젝트 {count}개가 다른 빌드를 실행 중",
+  Until: "기한:",
+  "Update controls for {name}": "{name} 업데이트 제어",
+  "Shows who starts updates; add self, hub or manual to set it.":
+    "업데이트를 누가 시작하는지 보여 줍니다. self, hub, manual을 붙이면 바꿉니다.",
+  "Updates are started from the hub now.":
+    "이제 허브에서 업데이트를 시작합니다.",
+  "Updates are started on the host only now.":
+    "이제 호스트에서만 업데이트를 시작합니다.",
+  "Updates are started": "업데이트 시작",
+  "from the hub {hub}": "허브 {hub}에서",
+  "by itself": "스스로",
+  "by hand on the host": "호스트에서 직접",
+  "Let the hub start updates": "허브가 업데이트를 시작하도록 허용",
+  "Take no updates from the hub": "허브의 업데이트 받지 않기",
+  "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.":
+    "{hub}에서 이 노드를 소유한 사람과 그 허브의 관리자가 채널의 더 새로운 버전으로 업데이트할 수 있게 됩니다. 더 이상 스스로 업데이트하지 않습니다.",
+  "This is not changed through a hub. Open this installation at its own address, or use its host.":
+    "허브를 통해서는 바꿀 수 없습니다. 이 설치의 주소를 직접 열거나 호스트에서 바꾸세요.",
 } satisfies LanguagePack;

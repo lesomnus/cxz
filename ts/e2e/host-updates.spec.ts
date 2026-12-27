@@ -85,6 +85,71 @@ test("a pin, or changes that are off, leave nothing to press", async ({
   await expect(section).toContainText("edge");
   await expect(section.locator("code")).toHaveText([
     "cxz self-update disable --server",
+    "cxz self-update mode --server",
   ]);
+  await expect(section.getByRole("button", { name: /updates/ })).toHaveCount(0);
+});
+
+test("the host agrees to updates from its hub, and takes that back", async ({
+  baseURL,
+  page,
+}) => {
+  let mode = "self";
+  const policy = () => ({
+    enabled: mode === "self",
+    mode,
+    hub: mode === "hub" ? "https://hub.example" : undefined,
+    attached_hub: "https://hub.example",
+    channel: "stable",
+    update: {},
+  });
+  await page.route("**/host/updates", (route) => {
+    expect(Object.keys(route.request().postDataJSON())).toEqual(["mode"]);
+    mode = route.request().postDataJSON().mode;
+    return route.fulfill({ json: policy() });
+  });
+  const section = await open(page, baseURL!, true, policy);
+  await expect(section).toContainText("by itself");
+  await section
+    .getByRole("button", { name: "Let the hub start updates" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("https://hub.example");
+  expect(mode).toBe("self");
+  await dialog.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(section).toContainText("from the hub https://hub.example");
+  await expect(
+    section.getByRole("button", { name: "Let the hub start updates" }),
+  ).toHaveCount(0);
+  await section
+    .getByRole("button", { name: "Take no updates from the hub" })
+    .click();
+  await expect(section).toContainText("by hand on the host");
+  expect(mode).toBe("manual");
+});
+
+test("through a hub there is nothing to set", async ({ baseURL, page }) => {
+  const section = await open(page, baseURL!, true, () => ({
+    enabled: true,
+    mode: "self",
+    attached_hub: "https://hub.example",
+    channel: "stable",
+    update: {},
+  }));
+  await expect(section.getByRole("button", { name: /updates/ })).toHaveCount(2);
+  await page.unroute("**/host/");
+  await page.route("**/host/", (route) =>
+    route.fulfill({
+      json: {
+        changes: true,
+        host: "ready",
+        topics: ["updates"],
+        fixed: ["updates"],
+      },
+    }),
+  );
+  await page.reload();
+  await expect(section).toContainText("This is not changed through a hub");
   await expect(section.getByRole("button", { name: /updates/ })).toHaveCount(0);
 });

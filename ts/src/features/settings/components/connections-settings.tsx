@@ -21,6 +21,7 @@ import { AccountsSection } from "#src/features/hub/accounts-section.tsx";
 import { NodesSection } from "#src/features/hub/nodes-section.tsx";
 import { SkillsSection } from "#src/features/hub/skills-section.tsx";
 import { TokensSection } from "#src/features/hub/tokens-section.tsx";
+import { UpdatesSection } from "#src/features/hub/updates-section.tsx";
 import {
   HubSession,
   WorkspaceConnectionAccess,
@@ -212,6 +213,9 @@ export function ConnectionsSettings({
         <>
           <div className={styles.nodes}>
             <NodesSection user={user} />
+          </div>
+          <div className={styles.nodes}>
+            <UpdatesSection user={user} />
           </div>
           <div className={styles.nodes}>
             <AccountsSection />

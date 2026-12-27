@@ -5,6 +5,7 @@ import { AccountsSection } from "#src/features/hub/accounts-section.tsx";
 import { NodesSection } from "#src/features/hub/nodes-section.tsx";
 import { SkillsSection } from "#src/features/hub/skills-section.tsx";
 import { TokensSection } from "#src/features/hub/tokens-section.tsx";
+import { UpdatesSection } from "#src/features/hub/updates-section.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
@@ -64,6 +65,7 @@ export function HubNodesPage({
       <NodesSection user={user} hold={hold} />
       {!empty && (
         <>
+          <UpdatesSection user={user} />
           <AccountsSection />
           <SkillsSection />
           <TokensSection hold={hold} />

@@ -130,7 +130,7 @@ func (m *Manager) RunCxzUpdates(ctx context.Context) {
 	if !cxzupdate.Current().Managed() {
 		step = m.unmanagedStep
 	}
-	tick := time.NewTicker(30 * time.Second)
+	tick := time.NewTicker(cxzupdate.Tunable("CXZ_UPDATE_TICK", 30*time.Second))
 	defer tick.Stop()
 	for {
 		step(ctx)

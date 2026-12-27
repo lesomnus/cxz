@@ -2044,5 +2044,96 @@ export const messages = {
     "This limit itself removes nothing that is recorded now.",
   "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
     "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
+  "Kept at {version}": "Kept at {version}",
+  "Updates by itself": "Updates by itself",
+  "From this hub": "From this hub",
+  "By hand on its host": "By hand on its host",
+  "This node is too old to be updated from the hub":
+    "This node is too old to be updated from the hub",
+  "Managed by its deployment": "Managed by its deployment",
+  "It does not take updates from the hub":
+    "It does not take updates from the hub",
+  "It takes updates from another hub": "It takes updates from another hub",
+  "It is kept at one version on its host":
+    "It is kept at one version on its host",
+  "It was made never to update": "It was made never to update",
+  "It runs a build of its own": "It runs a build of its own",
+  "An update is under way or waiting already":
+    "An update is under way or waiting already",
+  "It is up to date": "It is up to date",
+  "That version is not newer than what it runs":
+    "That version is not newer than what it runs",
+  "Its release source has no such version":
+    "Its release source has no such version",
+  "That version is not of the channel it follows":
+    "That version is not of the channel it follows",
+  "Too many requests; try again later": "Too many requests; try again later",
+  "This node is suspended": "This node is suspended",
+  "Whoever asked for it may not do so anymore":
+    "Whoever asked for it may not do so anymore",
+  "Another installation has joined as this node since":
+    "Another installation has joined as this node since",
+  "The sequence was stopped by one that failed":
+    "The sequence was stopped by one that failed",
+  "It put the previous version back": "It put the previous version back",
+  "It does not take updates from the hub anymore":
+    "It does not take updates from the hub anymore",
+  "It was updated on its host meanwhile":
+    "It was updated on its host meanwhile",
+  "It has not said what became of it": "It has not said what became of it",
+  "It had begun already and goes on": "It had begun already and goes on",
+  "being cancelled": "being cancelled",
+  "waiting for its turn": "waiting for its turn",
+  "waiting for 1 turn": "waiting for 1 turn",
+  "waiting for {count} turns": "waiting for {count} turns",
+  "waiting until it is idle": "waiting until it is idle",
+  "being updated": "being updated",
+  updated: "updated",
+  failed: "failed",
+  refused: "refused",
+  skipped: "skipped",
+  cancelled: "cancelled",
+  "Updates of nodes": "Updates of nodes",
+  "A node takes an update from here only if its host agreed to that. It gets the release itself, and waits for running turns.":
+    "A node takes an update from here only if its host agreed to that. It gets the release itself, and waits for running turns.",
+  "Stop the sequence": "Stop the sequence",
+  "Update all of mine": "Update all of mine",
+  "Update everyone's": "Update everyone's",
+  "Left out:": "Left out:",
+  "Last update": "Last update",
+  "Update {name}": "Update {name}",
+  "Update everyone's nodes": "Update everyone's nodes",
+  "Update all your nodes": "Update all your nodes",
+  Update: "Update",
+  "It is asked for the newest version of the channel it follows. Its Manager restarts once its running turns are over.":
+    "It is asked for the newest version of the channel it follows. Its Manager restarts once its running turns are over.",
+  "It is not attached. It is asked when it comes back within a day.":
+    "It is not attached. It is asked when it comes back within a day.",
+  "One node at a time, and none after one that fails. Nodes that are not attached are asked when they come back within a day.":
+    "One node at a time, and none after one that fails. Nodes that are not attached are asked when they come back within a day.",
+  "Cancel the update": "Cancel the update",
+  "not known yet": "not known yet",
+  "As of when it was last attached.": "As of when it was last attached.",
+  "{version} is available": "{version} is available",
+  "1 project runs another build": "1 project runs another build",
+  "{count} projects run another build": "{count} projects run another build",
+  Until: "Until",
+  "Update controls for {name}": "Update controls for {name}",
+  "Shows who starts updates; add self, hub or manual to set it.":
+    "Shows who starts updates; add self, hub or manual to set it.",
+  "Updates are started from the hub now.":
+    "Updates are started from the hub now.",
+  "Updates are started on the host only now.":
+    "Updates are started on the host only now.",
+  "Updates are started": "Updates are started",
+  "from the hub {hub}": "from the hub {hub}",
+  "by itself": "by itself",
+  "by hand on the host": "by hand on the host",
+  "Let the hub start updates": "Let the hub start updates",
+  "Take no updates from the hub": "Take no updates from the hub",
+  "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.":
+    "Whoever owns this node on {hub}, and that hub's administrators, may then have it updated to a newer version of its channel. It does not update by itself anymore.",
+  "This is not changed through a hub. Open this installation at its own address, or use its host.":
+    "This is not changed through a hub. Open this installation at its own address, or use its host.",
 } as const;
 export type Message = keyof typeof messages;

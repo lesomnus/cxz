@@ -81,6 +81,8 @@ export function HostTopic<T>({
       void data.reload();
     }
   }
+  const fixed = !!access?.fixed?.includes(topic);
+  const changes = !!access?.changes && !fixed;
   const element = useReservedHeight<HTMLElement>(
     `host-${topic} ${c.baseUrl}`,
     ready ? loadState(!known || shown !== undefined, data.error) : "failed",
@@ -113,7 +115,7 @@ export function HostTopic<T>({
             </>
           )}
           {shown !== undefined
-            ? children(shown, { changes: access.changes, busy, error, act })
+            ? children(shown, { changes, busy, error, act })
             : !data.error && <p>{t("Loading…")}</p>}
         </>
       )}
@@ -121,7 +123,14 @@ export function HostTopic<T>({
       <p role="status" className={styles.status}>
         {result}
       </p>
-      {known && !access.changes && commands.length > 0 && (
+      {known && fixed && (
+        <p className={styles.note}>
+          {t(
+            "This is not changed through a hub. Open this installation at its own address, or use its host.",
+          )}
+        </p>
+      )}
+      {known && !changes && commands.length > 0 && (
         <HostCommands commands={commands} />
       )}
     </Section>
