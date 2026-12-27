@@ -48,7 +48,7 @@ function SessionPanel({
           ),
         },
         createMemoryHistory({
-          initialEntries: ["/session/session-0"],
+          initialEntries: ["/session/oak"],
         }),
       ),
     [count, loading, expanded, collapsible, unread, error, background, states],
