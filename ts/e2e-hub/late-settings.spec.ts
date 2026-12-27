@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   expectMenuToStay,
+  expectPressToHold,
   holdSettings,
 } from "../test-support/late-settings.ts";
 import { reset, signIn } from "./hub.ts";
@@ -27,6 +28,21 @@ for (const viewport of [
     await expectMenuToStay(page, release, "box", "New join token");
     await expect(page.getByRole("dialog")).toBeVisible();
   });
+
+test("a node's menu opens when Settings fills in during the press", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.evaluate(() =>
+    fetch("/hub/nodes", {
+      method: "POST",
+      body: JSON.stringify({ name: "box" }),
+    }),
+  );
+  const release = await holdSettings(page);
+  await page.goto("/setting/installation");
+  await expectPressToHold(page, release, "box", "New join token");
+});
 
 // The list of connections is in the same topic, above the nodes.
 test("a node's menu stays while another node becomes a connection", async ({
