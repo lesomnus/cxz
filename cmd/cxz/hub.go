@@ -33,15 +33,16 @@ func hubCommand() *xli.Command {
 	}
 	group := &xli.Command{Name: "hub", Brief: "Use your nodes on a hub without a route to them", Handler: xli.OnRun(func(_ context.Context, c *xli.Command, _ xli.Next) error { return c.PrintHelp(c.Writer) })}
 	group.Commands = xli.Commands{
-		{Name: "login", Brief: "Keep an access token for a hub", Synop: "Make the token in the hub's settings, under Access tokens. It is read from stdin unless\n--token-file names a file; it is never an argument, which other programs could read.",
+		{Name: "login", Brief: "Sign in to a hub", Synop: "At a terminal, approve a code in a browser on any device. For scripts, pass a roster API key\nissued for this app on stdin or in --token-file. Never pass the key as an argument.",
 			Args: origin(false), Flags: flg.Flags{
-				&flg.String{Name: "token-file", Brief: "File holding the access token", Default: remoteDefault("")},
+				&flg.Switch{Name: "device", Brief: "Sign in with a device code even when stdin is redirected", Default: remoteSwitch(false)},
+				&flg.String{Name: "token-file", Brief: "File holding a roster app key (rt_...), or - for stdin", Default: remoteDefault("")},
 				&flg.String{Name: "hub-ca-file", Brief: "CA certificate PEM verifying a hub with a private certificate", Default: remoteDefault("")},
 			}, Handler: xli.OnRun(hubLogin)},
 		{Name: "nodes", Brief: "List your nodes on every hub logged in to, or on one", Args: origin(true), Flags: flg.Flags{
 			&flg.String{Name: "format", Brief: "Output format: table or json", Default: remoteDefault("table")},
 		}, Handler: xli.OnRun(hubNodes)},
-		{Name: "logout", Brief: "Forget the access token for a hub; it stays good until it is revoked there", Args: origin(true), Handler: xli.OnRun(hubLogout)},
+		{Name: "logout", Brief: "Sign out of a hub on this machine", Args: origin(true), Handler: xli.OnRun(hubLogout)},
 		hubUpdateCommand(),
 	}
 	return group
@@ -67,11 +68,20 @@ func hubLogin(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	if _, err = attach.VerifyWith(login.CAFile); err != nil {
 		return err
 	}
-	if login.Token, err = accessToken(c); err != nil {
-		return err
+	file := flg.MustGet[string](c, "token-file")
+	device := flg.MustGet[bool](c, "device")
+	if device && file != "" {
+		return errors.New("--device and --token-file cannot be used together")
 	}
-	// Kept only if it works, so that what is kept is not a typing mistake.
-	nodes, err := login.Nodes(ctx)
+	in, terminal := c.ReadCloser.(*os.File)
+	terminal = terminal && term.IsTerminal(int(in.Fd()))
+	if !device && (file != "" || !terminal) {
+		login.Token, err = appKey(c, file)
+		if err != nil {
+			return err
+		}
+	}
+	nodes, err := login.SignIn(ctx, state, c.ErrWriter)
 	if errors.Is(err, attach.ErrHubUntrusted) {
 		if login.CAFile != "" {
 			return fmt.Errorf("%w; it is not the one in --hub-ca-file %s", err, login.CAFile)
@@ -79,9 +89,6 @@ func hubLogin(ctx context.Context, c *xli.Command, _ xli.Next) error {
 		return fmt.Errorf("%w; for a private CA, give its certificate with --hub-ca-file FILE", err)
 	}
 	if err != nil {
-		return err
-	}
-	if err = hubclient.Save(state, login); err != nil {
 		return err
 	}
 	fmt.Fprintf(c.Writer, "Logged in to %s\n", origin)
@@ -93,10 +100,10 @@ func hubLogin(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	return nil
 }
 
-// accessToken takes one line, so that a terminal needs no end of file.
-func accessToken(c *xli.Command) (string, error) {
+// appKey takes one line, so a terminal needs no end of file.
+func appKey(c *xli.Command, path string) (string, error) {
 	var token string
-	if path := flg.MustGet[string](c, "token-file"); path != "" {
+	if path != "" && path != "-" {
 		f, err := os.Open(path)
 		if err != nil {
 			return "", err
@@ -106,7 +113,7 @@ func accessToken(c *xli.Command) (string, error) {
 			return "", err
 		}
 	} else if f, ok := c.ReadCloser.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
-		fmt.Fprint(c.ErrWriter, "Access token: ")
+		fmt.Fprint(c.ErrWriter, "Roster app key: ")
 		b, err := term.ReadPassword(int(f.Fd()))
 		fmt.Fprintln(c.ErrWriter)
 		if err != nil {
@@ -120,8 +127,8 @@ func accessToken(c *xli.Command) (string, error) {
 		}
 	}
 	// Whatever else was pasted is not for the hub to see.
-	if token = strings.TrimSpace(token); !strings.HasPrefix(token, attach.AccessTokenPrefix) || strings.ContainsAny(token, " \t\r\n\x00") {
-		return "", fmt.Errorf("a hub's access token begins with %s; make one in the hub's settings", attach.AccessTokenPrefix)
+	if token = strings.TrimSpace(token); !hubclient.IsAppKey(token) {
+		return "", fmt.Errorf("a roster key issued for this app begins with %s, or use --device to sign in", attach.AccessTokenPrefix)
 	}
 	return token, nil
 }
@@ -208,7 +215,7 @@ func hubNodes(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	return errors.Join(w.Flush(), failed)
 }
 
-func hubLogout(_ context.Context, c *xli.Command, _ xli.Next) error {
+func hubLogout(ctx context.Context, c *xli.Command, _ xli.Next) error {
 	state, err := hubState(c)
 	if err != nil {
 		return err
@@ -220,9 +227,16 @@ func hubLogout(_ context.Context, c *xli.Command, _ xli.Next) error {
 	if len(logins) != 1 {
 		return fmt.Errorf("logged in to %d hubs; name the one to log out of", len(logins))
 	}
-	if _, err = hubclient.Forget(state, logins[0].Origin); err != nil {
+	login := logins[0]
+	revoked, err := login.Logout(ctx, state)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(c.Writer, "Forgot the access token for %s. It still works until it is revoked in the hub's settings.\n", logins[0].Origin)
+	fmt.Fprintf(c.Writer, "Signed out of %s on this machine.\n", login.Origin)
+	if login.Device == nil {
+		fmt.Fprintln(c.Writer, "The app key remains valid until it expires or you revoke it in roster.")
+	} else if !revoked {
+		fmt.Fprintln(c.ErrWriter, "The issuer did not confirm revocation. The tokens may still be valid.")
+	}
 	return nil
 }

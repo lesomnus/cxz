@@ -661,7 +661,7 @@ func TestSessionMoveThroughAHub(t *testing.T) {
 		events[10+i].Text = strings.Repeat("x", 512<<10)
 	}
 	m := startMoving(t, events)
-	f := newJoinFixture(t)
+	f := newRosterJoinFixture(t)
 	f.attachManager(t, m.home.state)
 	_, token := f.accessToken(t)
 	if login := (&xlitest.Harness{Cmd: newRoot(m.client), Stdin: token + "\n"}).Run(t, "hub", "login", f.origin); login.Err != nil {

@@ -17,6 +17,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
+	"github.com/lesomnus/payday/auth/authoidc"
 	"google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -74,8 +75,14 @@ func (l Login) client() (*http.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	a := &authorized{base: attach.Target{Origin: origin, TLS: verify}.Transport(), login: l}
+	if l.Device != nil {
+		if a.device, err = l.Device.terminal(); err != nil {
+			return nil, err
+		}
+	}
 	return &http.Client{
-		Transport: &authorized{base: attach.Target{Origin: origin, TLS: verify}.Transport(), login: l},
+		Transport: a,
 		// The token is for the hub that was named, and nowhere it points to.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}, nil
@@ -202,15 +209,47 @@ func plain(err error) error {
 // refuses into an error in the hub's words. A node's own answers pass as they
 // are: those are Connect's, errors too.
 type authorized struct {
-	base  *http.Transport
-	login Login
+	base   *http.Transport
+	login  Login
+	device *authoidc.Terminal
 }
 
 func (t *authorized) CloseIdleConnections() { t.base.CloseIdleConnections() }
 
+func (t *authorized) credential(ctx context.Context) (string, error) {
+	if t.device != nil {
+		token, err := t.device.Token(ctx)
+		if err == nil {
+			return token, nil
+		}
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if !errors.Is(err, authoidc.ErrNotSignedIn) {
+			return "", connect.NewError(connect.CodeUnavailable, errors.New("could not renew the hub login"))
+		}
+	} else if IsAppKey(t.login.Token) {
+		return t.login.Token, nil
+	}
+	return "", connect.NewError(connect.CodeUnauthenticated, fmt.Errorf("%w. Run cxz hub login %s", ErrNoLogin, t.login.Origin))
+}
+
 func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
-	r.Header.Set("Authorization", "Bearer "+t.login.Token)
+	var token string
+	if r.URL.Path == "/auth/cli" {
+		// Always ask for the public configuration without a credential.
+		r.Header.Del("Authorization")
+	} else {
+		var err error
+		if token, err = t.credential(r.Context()); err != nil {
+			if r.Body != nil {
+				r.Body.Close()
+			}
+			return nil, err
+		}
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
 	var sending *untilAnswered
 	if r.Body != nil && r.ContentLength < 0 {
 		sending = &untilAnswered{ReadCloser: r.Body}
@@ -236,14 +275,16 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, connect.NewError(connect.CodeUnavailable, fmt.Errorf("reach hub %s: %w", t.login.Origin, err))
 	}
 	kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
-	if res.StatusCode == http.StatusOK || strings.HasPrefix(kind, "application/") {
+	if res.StatusCode == http.StatusOK || (strings.HasPrefix(kind, "application/") && strings.HasPrefix(r.URL.Path, "/c/")) {
 		return res, nil
 	}
 	defer res.Body.Close()
 	said := http.StatusText(res.StatusCode)
 	if kind == "text/plain" {
 		b, _ := io.ReadAll(io.LimitReader(res.Body, 512))
-		if text := printable(string(b)); text != "" {
+		// A JWT can be longer than the part read. Even a prefix of
+		// an echoed credential is not part of a diagnostic.
+		if text := printable(string(b)); text != "" && token != "" && !strings.Contains(text, token[:min(len(token), 12)]) {
 			said = text
 		}
 	}
@@ -251,7 +292,7 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	switch res.StatusCode {
 	case http.StatusUnauthorized:
 		code = connect.CodeUnauthenticated
-		said += "; make a token in the hub's settings and run cxz hub login " + t.login.Origin
+		said += ". Run cxz hub login " + t.login.Origin
 	case http.StatusForbidden:
 		code = connect.CodePermissionDenied
 	case http.StatusNotFound, http.StatusMethodNotAllowed:

@@ -18,12 +18,23 @@ import (
 type Identity struct {
 	// StateDir is a directory of the hub's own, which it writes to.
 	StateDir string `json:"state_dir"`
-	// TokenLogin keeps the access token as an administrator's way in. Absent
-	// is true.
-	TokenLogin *bool `json:"token_login,omitempty"`
-	// Admins are emails, as the provider states them.
-	Admins []string `json:"admins,omitempty"`
-	OIDC   *OIDC    `json:"oidc,omitempty"`
+	// TokenLogin is the local installation owner's sign-in. It defaults off
+	// whenever a directory is configured.
+	TokenLogin *bool   `json:"token_login,omitempty"`
+	OIDC       *OIDC   `json:"oidc,omitempty"`
+	Roster     *Roster `json:"roster,omitempty"`
+}
+
+type Roster struct {
+	Address     string `json:"address"`
+	KeyFile     string `json:"key_file"`
+	Tenant      string `json:"tenant,omitempty"`
+	App         string `json:"app,omitempty"`
+	Account     string `json:"account,omitempty"`
+	CAFile      string `json:"ca_file,omitempty"`
+	Insecure    bool   `json:"insecure,omitempty"`
+	CLIClientID string `json:"cli_client_id,omitempty"`
+	Audience    string `json:"audience,omitempty"`
 }
 
 type OIDC struct {
@@ -32,18 +43,15 @@ type OIDC struct {
 	ClientSecretFile string `json:"client_secret_file"`
 	// CAFile holds the PEM certificates of authorities the provider is trusted
 	// by, besides the system's.
-	CAFile         string   `json:"ca_file,omitempty"`
-	Scopes         []string `json:"scopes,omitempty"`
-	AllowedEmails  []string `json:"allowed_emails,omitempty"`
-	AllowedDomains []string `json:"allowed_domains,omitempty"`
-	// AcceptUnverifiedEmail is for a provider that sends no email_verified and
-	// whose directory the operator controls.
-	AcceptUnverifiedEmail bool `json:"accept_unverified_email,omitempty"`
+	CAFile string   `json:"ca_file,omitempty"`
+	Scopes []string `json:"scopes,omitempty"`
 }
 
 // Where an installed gateway finds its identity settings, the directory it may
 // write to, and the provider's client secret and CA.
 const (
+	RosterKeyPath        = "/web/roster-key"
+	RosterCAPath         = "/web/roster-ca.pem"
 	IdentityPath         = "/web/identity.json"
 	IdentityStateDir     = "/web/hub"
 	OIDCClientSecretPath = "/web/oidc-client-secret"
@@ -52,7 +60,13 @@ const (
 
 // TokenLoginEnabled reports whether the access token signs anybody in.
 func (c Config) TokenLoginEnabled() bool {
-	return c.Identity == nil || c.Identity.TokenLogin == nil || *c.Identity.TokenLogin
+	if i := c.Identity; i != nil {
+		if i.TokenLogin != nil {
+			return *i.TokenLogin
+		}
+		return i.Roster == nil
+	}
+	return true
 }
 
 func (v *Identity) paths() []*string {
@@ -63,6 +77,9 @@ func (v *Identity) paths() []*string {
 	if v.OIDC != nil {
 		out = append(out, &v.OIDC.ClientSecretFile, &v.OIDC.CAFile)
 	}
+	if v.Roster != nil {
+		out = append(out, &v.Roster.KeyFile, &v.Roster.CAFile)
+	}
 	return out
 }
 
@@ -71,7 +88,7 @@ func (c Config) identity() (*webui.Identity, error) {
 	if v == nil {
 		return nil, nil
 	}
-	out := &webui.Identity{StateDir: v.StateDir, TokenLogin: c.TokenLoginEnabled(), Admins: v.Admins}
+	out := &webui.Identity{StateDir: v.StateDir, TokenLogin: c.TokenLoginEnabled()}
 	if o := v.OIDC; o != nil {
 		secret, err := readSecret(o.ClientSecretFile)
 		if err != nil {
@@ -81,7 +98,21 @@ func (c Config) identity() (*webui.Identity, error) {
 		if err != nil {
 			return nil, fmt.Errorf("identity oidc ca_file: %w", err)
 		}
-		out.OIDC = &webui.OIDC{Issuer: o.Issuer, ClientID: o.ClientID, ClientSecret: secret, RootCAs: roots, Scopes: o.Scopes, AllowedEmails: o.AllowedEmails, AllowedDomains: o.AllowedDomains, AcceptUnverifiedEmail: o.AcceptUnverifiedEmail}
+		out.OIDC = &webui.OIDC{Issuer: o.Issuer, ClientID: o.ClientID, ClientSecret: secret, RootCAs: roots, Scopes: o.Scopes}
+	}
+	if r := v.Roster; r != nil {
+		key, err := readSecret(r.KeyFile)
+		if err != nil {
+			return nil, fmt.Errorf("identity roster key_file: %w", err)
+		}
+		d := &webui.Roster{Address: r.Address, Key: key, Tenant: r.Tenant, App: r.App, Account: r.Account, Insecure: r.Insecure, CLIClientID: r.CLIClientID, Audience: r.Audience}
+		if r.CAFile != "" {
+			d.CA, err = os.ReadFile(r.CAFile)
+			if err != nil {
+				return nil, fmt.Errorf("identity roster ca_file: %w", err)
+			}
+		}
+		out.Roster = d
 	}
 	return out, nil
 }
@@ -171,6 +202,14 @@ func WriteIdentity(root string, v *Identity) (string, error) {
 			oidc.CAFile = OIDCCAPath
 		}
 		out.OIDC = &oidc
+	}
+	if v.Roster != nil {
+		r := *v.Roster
+		r.KeyFile = RosterKeyPath
+		if r.CAFile != "" {
+			r.CAFile = RosterCAPath
+		}
+		out.Roster = &r
 	}
 	return path, core.WriteJSON(path, out)
 }

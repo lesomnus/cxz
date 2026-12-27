@@ -14,11 +14,9 @@ import (
 	"time"
 )
 
-// AccessTokenPrefix begins every personal access token of a hub's users. It tells
-// one from whatever else a proxy may put in an Authorization header, keeps a
-// client from sending a hub some other secret, and lets a scanner find one that
-// was committed somewhere.
-const AccessTokenPrefix = "cxzp_"
+// AccessTokenPrefix identifies a roster API key. The hub checks whether the
+// key was issued for the cxz app.
+const AccessTokenPrefix = "rt_"
 
 // Loopback reports a host that is only ever this machine. A name resolving there
 // is not one, so only the literals are.

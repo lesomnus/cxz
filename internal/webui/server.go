@@ -16,11 +16,16 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
+	pdweb "github.com/lesomnus/payday/web"
+	"github.com/lesomnus/roster/reach"
+	"google.golang.org/grpc"
+
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/configeditor"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
@@ -32,9 +37,6 @@ import (
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/resource"
-
-	pdweb "github.com/lesomnus/payday/web"
-	"google.golang.org/grpc"
 )
 
 const cookieName = "__Host-cxz"
@@ -127,7 +129,8 @@ type browserSession struct {
 	cancel context.CancelFunc
 	// user is whose it is, in a hub with an [Identity]. Otherwise it is zero
 	// and every session is the owner's.
-	user hubstore.User
+	user   hubstore.User
+	grants reach.Reach
 }
 
 // bind ends a request with the session it is made under: signing out or expiry
@@ -192,7 +195,25 @@ func (a *browserAuth) sessionOf(r *http.Request) (browserSession, bool) {
 	if err != nil {
 		return browserSession{}, false
 	}
-	return a.session(c.Value)
+	s, ok := a.session(c.Value)
+	if !ok || a.members == nil || s.user.ID == hubstore.LocalOwner {
+		return s, ok
+	}
+	// Also check on use. The directory bounds repeated calls by its cache
+	// lifetime, including when a watch is interrupted.
+	rights, err := a.members.permissions(r.Context(), s.user.ID, s.user.Issued)
+	if err != nil || !slices.Equal(s.grants.Everywhere, rights.Everywhere) {
+		if r.Context().Err() == nil {
+			a.mu.Lock()
+			key := sha256.Sum256([]byte(c.Value))
+			if _, present := a.sessions[key]; present {
+				a.revoke(key)
+			}
+			a.mu.Unlock()
+		}
+		return browserSession{}, false
+	}
+	return s, s.ctx.Err() == nil
 }
 
 // Handler authenticates browser requests; the Manager handles Connect RPCs.
@@ -242,6 +263,13 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 			_ = auth.members.store.Close()
 			return nil, nil, err
 		}
+		if v.Roster != nil {
+			auth.members.directory, err = openDirectory(*v.Roster, auth.members.oidc.client)
+			if err != nil {
+				_ = auth.members.store.Close()
+				return nil, nil, fmt.Errorf("identity roster: %w", err)
+			}
+		}
 		if err = fronted.load(context.Background(), auth.members.store); err == nil {
 			err = auth.recheck(context.Background())
 		}
@@ -249,6 +277,9 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 			fronted.updates, err = newUpdates(context.Background(), auth)
 		}
 		if err != nil {
+			if auth.members.directory != nil {
+				auth.members.directory.conn.Close()
+			}
 			_ = auth.members.store.Close()
 			return nil, nil, err
 		}
@@ -297,7 +328,12 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		}
 		served.ServeHTTP(w, r)
 	})
+	stopDirectory := func() {}
+	if auth.members != nil {
+		stopDirectory = auth.startDirectory()
+	}
 	return entry, func() {
+		stopDirectory()
 		fronted.close()
 		auth.mu.Lock()
 		for k := range auth.sessions {
@@ -515,9 +551,9 @@ func (a *browserAuth) login(w http.ResponseWriter, r *http.Request) {
 	var user hubstore.User
 	var refused *refusal
 	if a.members != nil {
-		user, refused = a.signIn(w, r, hubstore.SignIn{Issuer: hubstore.TokenIssuer, Subject: hubstore.TokenSubject, Name: "Administrator", Admin: true})
+		user, refused = a.signIn(w, r, hubstore.SignIn{ID: hubstore.LocalOwner, Name: "Administrator", Issued: time.Now()})
 	} else {
-		refused = a.mint(w, r, user)
+		refused = a.mint(w, r, user, reach.Reach{})
 	}
 	if refused != nil {
 		http.Error(w, refused.message, refused.status)
@@ -544,7 +580,7 @@ func (a *browserAuth) full(user hubstore.User) bool {
 
 // mint gives the browser a new session in place of the one it had. When there
 // is none to give, it says why.
-func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore.User) *refusal {
+func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore.User, grants reach.Reach) *refusal {
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
 		return &refusal{http.StatusInternalServerError, "session unavailable", err}
@@ -565,7 +601,7 @@ func (a *browserAuth) mint(w http.ResponseWriter, r *http.Request, user hubstore
 		a.revoke(sha256.Sum256([]byte(c.Value)))
 	}
 	sessionCtx, cancel := context.WithDeadline(context.Background(), now.Add(lifetime))
-	a.sessions[sha256.Sum256([]byte(value))] = browserSession{ctx: sessionCtx, cancel: cancel, user: user}
+	a.sessions[sha256.Sum256([]byte(value))] = browserSession{ctx: sessionCtx, cancel: cancel, user: user, grants: grants}
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: int(lifetime.Seconds())})
 	return nil

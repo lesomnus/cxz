@@ -212,6 +212,12 @@ func webArgs(v transport.Installation, cfg webconfig.Config, configEditorDir, au
 				args = append(args, "--mount", "type=bind,source="+i.OIDC.CAFile+",target="+webconfig.OIDCCAPath+",readonly")
 			}
 		}
+		if r := i.Roster; r != nil {
+			args = append(args, "--mount", "type=bind,source="+r.KeyFile+",target="+webconfig.RosterKeyPath+",readonly")
+			if r.CAFile != "" {
+				args = append(args, "--mount", "type=bind,source="+r.CAFile+",target="+webconfig.RosterCAPath+",readonly")
+			}
+		}
 		args = append(args, "--mount", "type=bind,source="+identityFile+",target="+webconfig.IdentityPath+",readonly")
 	}
 	args = append(args, v.Image, "--state", "/var/lib/cxz", "-x", "_web-serve", "--listen", "0.0.0.0:7350", "--origin", cfg.Origin, "--access-token-file", "/web/token")

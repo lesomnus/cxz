@@ -40,7 +40,7 @@ func newNodesFixture(t *testing.T, configure ...func(*Config)) *nodesFixture {
 	p := newFakeProvider(t)
 	p.server.Start()
 	f := startNodesHub(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir(), configure...)
-	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
+	f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.person(t, p, "root", "root@example.com")
 	return f
 }
 

@@ -19,9 +19,11 @@ import (
 	"github.com/google/uuid"
 	pdweb "github.com/lesomnus/payday/web"
 
+	"github.com/lesomnus/cxz/internal/attachmenthttp"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/skillsource"
+	"github.com/lesomnus/cxz/resource"
 )
 
 // Identity makes the gateway a hub of several people: a session is somebody's,
@@ -33,10 +35,8 @@ type Identity struct {
 	// TokenLogin keeps the shared access token as a way in, as the hub's one
 	// built-in administrator.
 	TokenLogin bool
-	// Admins are the emails of people who administer the hub, as the provider
-	// states them.
-	Admins []string
-	OIDC   *OIDC
+	OIDC       *OIDC
+	Roster     *Roster
 }
 
 // OIDC is the provider people sign in with.
@@ -45,13 +45,6 @@ type OIDC struct {
 	// RootCAs verify the provider. Nil is the system's.
 	RootCAs *x509.CertPool
 	Scopes  []string
-	// AllowedEmails and AllowedDomains admit whoever either one names. Both
-	// empty admits everybody the provider authenticates.
-	AllowedEmails, AllowedDomains []string
-	// AcceptUnverifiedEmail takes the email of a provider that does not say
-	// whether it is verified. What a provider says is unverified is refused
-	// either way.
-	AcceptUnverifiedEmail bool
 }
 
 func (v *Identity) validate() error {
@@ -64,7 +57,14 @@ func (v *Identity) validate() error {
 	if !v.TokenLogin && v.OIDC == nil {
 		return fmt.Errorf("identity with token_login off requires oidc; nobody could sign in")
 	}
-	emails := slices.Clone(v.Admins)
+	if (v.OIDC == nil) != (v.Roster == nil) {
+		return fmt.Errorf("identity requires oidc and roster together")
+	}
+	if v.Roster != nil {
+		if err := v.Roster.validate(); err != nil {
+			return err
+		}
+	}
 	if o := v.OIDC; o != nil {
 		u, err := url.Parse(o.Issuer)
 		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
@@ -78,17 +78,6 @@ func (v *Identity) validate() error {
 		}
 		if len(o.Scopes) > 0 && !slices.Contains(o.Scopes, "openid") {
 			return fmt.Errorf("identity oidc scopes must include openid")
-		}
-		emails = append(emails, o.AllowedEmails...)
-		for _, d := range o.AllowedDomains {
-			if d == "" || strings.ContainsAny(d, "@ ") {
-				return fmt.Errorf("identity oidc allowed_domains: %q is not a domain", d)
-			}
-		}
-	}
-	for _, e := range emails {
-		if local, domain, ok := strings.Cut(e, "@"); !ok || local == "" || domain == "" {
-			return fmt.Errorf("identity: %q is not an email address", e)
 		}
 	}
 	return nil
@@ -112,19 +101,14 @@ type members struct {
 	config Identity
 	store  *hubstore.Store
 	// archives are the skills being sent here; see [browserAuth.uploadSkill].
-	archives *skillsource.Stage
-	oidc     *oidcLogin
-	catalog  connectioncatalog.Hub
-	failures failures
-	joins    failures
-	tokens   failures
-	uses     tokenUses
-}
-
-// administers reports somebody the configuration makes an administrator. That
-// holds for whoever it is that signed in with the address their provider gave.
-func (m *members) administers(u hubstore.User) bool {
-	return u.Issuer == hubstore.TokenIssuer || listed(m.config.Admins, u.Email)
+	archives  *skillsource.Stage
+	oidc      *oidcLogin
+	directory *directory
+	catalog   connectioncatalog.Hub
+	failures  failures
+	joins     failures
+	tokens    failures
+	uses      tokenUses
 }
 
 // authorize decides whether a user may reach a connection this hub fronts. It
@@ -136,7 +120,7 @@ func (m *members) administers(u hubstore.User) bool {
 // a hub is not a way into the machines people attach to it.
 func (a *browserAuth) authorize(user hubstore.User, r *remote) bool {
 	if r.Node {
-		return r.owner == user.ID && r.joined.Load()
+		return r.owner == user.ID && r.joined.Load() && (user.NodeScope == uuid.Nil || user.NodeScope == r.ID)
 	}
 	return user.Admin
 }
@@ -213,6 +197,33 @@ func reachesInstallation(r *http.Request) bool {
 	})
 }
 
+// permits checks the Manager methods a browser request uses, after the
+// connection prefix has been resolved. A WebSocket or raw upload carries
+// the same operation as its RPC and needs the same grant.
+func (s browserSession) permits(path string, connection bool) bool {
+	switch {
+	case !connection && (path == nodesPath || strings.HasPrefix(path, nodesPath+"/")):
+		return s.grants.Covers(nodesMethod)
+	case !connection && (path == updatesPath || strings.HasPrefix(path, updatesPath+"/")):
+		return s.grants.Covers(updatesMethod)
+	case strings.HasPrefix(path, "/terminal/"):
+		return s.grants.Covers(resource.ProjectService_Terminal_FullMethodName)
+	case path == "/login/session":
+		return s.grants.Covers(resource.ProjectService_SessionLogin_FullMethodName)
+	case path == "/login/auxiliary":
+		return s.grants.Covers(resource.ProjectService_AuxiliaryLogin_FullMethodName)
+	case path == "/editor/connect":
+		// editorProxy.connect resolves the project before opening its editor.
+		return s.grants.Covers(resource.ProjectService_Get_FullMethodName) && s.grants.Covers(resource.ProjectService_Editor_FullMethodName)
+	case strings.HasPrefix(path, "/editor/"):
+		return s.grants.Covers(resource.ProjectService_EditorTunnel_FullMethodName)
+	case strings.HasPrefix(path, attachmenthttp.Prefix):
+		return s.grants.Covers("/cxz.SessionService/Upload") // as in attachmenthttp.Guard
+	}
+	method := strings.TrimPrefix(path, "/rpc-stream")
+	return !streamRPCPath.MatchString(method) || s.grants.Covers(method)
+}
+
 // serveMembers is what [browserAuth.wrap] does for a hub with an [Identity],
 // once the request is known to come from this origin.
 func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next http.Handler) {
@@ -227,10 +238,22 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 		connection, path = true, rest
 	}
 
+	if signedIn && !session.permits(path, connection) {
+		http.Error(w, "roster permission denied", http.StatusForbidden)
+		return
+	}
 	if !connection {
 		switch {
 		case path == "/auth/methods" && r.Method == http.MethodGet:
 			writeJSON(w, a.methods())
+			return
+		case path == "/auth/cli" && r.Method == http.MethodGet:
+			c := a.members.config
+			if c.Roster == nil || c.Roster.CLIClientID == "" {
+				http.NotFound(w, r)
+				return
+			}
+			writeJSON(w, map[string]string{"issuer": c.OIDC.Issuer, "client_id": c.Roster.CLIClientID, "audience": c.Roster.Audience})
 			return
 		case path == oidcLoginPath && r.Method == http.MethodGet && a.members.oidc != nil:
 			a.members.oidc.login(w, r)

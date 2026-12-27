@@ -15,15 +15,20 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
-	"github.com/lesomnus/cxz/internal/webconfig"
-	"github.com/lesomnus/cxz/internal/webui"
+	"github.com/lesomnus/payday/auth/authoidc/oidctest"
 	"github.com/lesomnus/xli/xlitest"
 	"google.golang.org/grpc"
+
+	"github.com/lesomnus/cxz/internal/hubtest"
+	"github.com/lesomnus/cxz/internal/webconfig"
+	"github.com/lesomnus/cxz/internal/webui"
 )
 
 // joinFixture is a real hub, and what its owner does to have a node there.
 type joinFixture struct {
+	roster *hubtest.Directory
 	origin string
 	cookie *http.Cookie
 	names  int
@@ -31,12 +36,24 @@ type joinFixture struct {
 	manager grpc.ClientConnInterface
 }
 
-func newJoinFixture(t *testing.T) *joinFixture {
+func newJoinFixture(t *testing.T) *joinFixture       { return startJoinFixture(t, false) }
+func newRosterJoinFixture(t *testing.T) *joinFixture { return startJoinFixture(t, true) }
+func startJoinFixture(t *testing.T, roster bool) *joinFixture {
 	t.Helper()
 	server := httptest.NewUnstartedServer(nil)
 	f := &joinFixture{origin: "http://" + server.Listener.Addr().String()}
 	token := strings.Repeat("t", 32)
-	h, stop, err := webui.Handler(webui.Config{Listen: "127.0.0.1:7350", Origin: f.origin, Token: token, Identity: &webui.Identity{StateDir: t.TempDir(), TokenLogin: true}},
+	identity := &webui.Identity{StateDir: t.TempDir(), TokenLogin: true}
+	if roster {
+		f.roster = hubtest.New(t)
+		f.roster.Allow("owner", "/*.*/*")
+		issuer := oidctest.New(t)
+		issuer.Register(oidctest.Client{Id: "cxz", Secret: "secret", Redirects: []string{f.origin + "/auth/oidc/callback"}})
+		issuer.SignInAs(hubtest.ID("owner").String())
+		identity.OIDC = &webui.OIDC{Issuer: issuer.URL, ClientID: "cxz", ClientSecret: "secret"}
+		identity.Roster = &webui.Roster{Address: f.roster.Address, Tenant: "test", Key: hubtest.AppKey, Insecure: true}
+	}
+	h, stop, err := webui.Handler(webui.Config{Listen: "127.0.0.1:7350", Origin: f.origin, Token: token, Identity: identity},
 		nil, fstest.MapFS{"index.html": {}}, http.NotFoundHandler())
 	if err != nil {
 		t.Fatal(err)
@@ -45,9 +62,51 @@ func newJoinFixture(t *testing.T) *joinFixture {
 	server.Config.Handler = h
 	server.Start()
 	t.Cleanup(server.Close)
+	if roster {
+		client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		target := f.origin + "/auth/oidc/login"
+		var flow *http.Cookie
+		for step := range 3 {
+			req, err := http.NewRequest(http.MethodGet, target, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if step == 2 {
+				req.AddCookie(flow)
+			}
+			res, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			if res.StatusCode/100 != 3 {
+				t.Fatalf("OIDC step %d: %d", step, res.StatusCode)
+			}
+			switch step {
+			case 0:
+				flow = res.Cookies()[0]
+			case 2:
+				for _, c := range res.Cookies() {
+					if c.MaxAge >= 0 && c.Value != "" {
+						f.cookie = c
+					}
+				}
+			}
+			target = res.Header.Get("Location")
+		}
+		if f.cookie == nil {
+			t.Fatal("missing OIDC session")
+		}
+		return f
+	}
 	res, _ := f.post(t, "/auth/login", `{"token":"`+token+`"}`)
 	f.cookie = res.Cookies()[0]
 	return f
+}
+
+func (f *joinFixture) accessToken(t *testing.T) (string, string) {
+	t.Helper()
+	return f.roster.Key(hubtest.ID("owner"), "", time.Now().Add(time.Hour), "/*.*/*")
 }
 
 func (f *joinFixture) post(t *testing.T, path, body string) (*http.Response, []byte) {

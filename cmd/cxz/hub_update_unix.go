@@ -66,7 +66,7 @@ func signInToHub(ctx context.Context, state, path string) (*hubSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	if v := cfg.Identity.TokenLogin; v != nil && !*v {
+	if !cfg.TokenLoginEnabled() {
 		return nil, fmt.Errorf("this hub's token_login is off, so its host cannot sign in; start updates in the hub's settings")
 	}
 	if cfg.TokenFile == "" {
