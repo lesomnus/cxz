@@ -113,15 +113,18 @@ func (l Login) Nodes(ctx context.Context) ([]Node, error) {
 
 func (l Login) noHub() error { return fmt.Errorf("%s is not a hub that people sign in to", l.Origin) }
 
+// Owner is whose node one is, which only a hub's administrator is told.
+type Owner struct {
+	Email string `json:"email"`
+	Name  string `json:"name,omitempty"`
+}
+
 // NodeUpdate is how one of the nodes is updated, as the hub knows it.
 type NodeUpdate struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	State string `json:"state"`
-	Owner *struct {
-		Email string `json:"email"`
-		Name  string `json:"name,omitempty"`
-	} `json:"owner,omitempty"`
+	ID     string            `json:"id"`
+	Name   string            `json:"name"`
+	State  string            `json:"state"`
+	Owner  *Owner            `json:"owner,omitempty"`
 	Status *hubupdate.Status `json:"status,omitempty"`
 	Seen   *time.Time        `json:"date_seen,omitempty"`
 	Update *Update           `json:"update,omitempty"`

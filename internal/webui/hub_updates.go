@@ -844,7 +844,7 @@ func (a *browserAuth) asked(r *http.Request, user hubstore.User, v hubstore.Node
 var refusals = map[string]string{
 	hubupdate.TooOld:       errNodeTooOld.Error(),
 	hubupdate.Deployment:   "this node runs on Kubernetes and is managed by its deployment",
-	hubupdate.NotConsented: "this node does not take updates from the hub; that is set on the node, with cxz self-update mode hub --server",
+	hubupdate.NotConsented: "this node does not take updates from the hub; that is set on the node, with cxz self-update mode --server hub",
 	hubupdate.OtherHub:     "this node takes updates from another hub",
 	hubupdate.Pinned:       "this node is kept at one version on its host",
 	hubupdate.Held:         "this node was made never to update",

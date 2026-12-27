@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,7 +29,7 @@ func hubUpdateCommand() *xli.Command {
 		return &flg.String{Name: "config", Brief: "The hub's web configuration, when it is not web.json in the state directory", Default: remoteDefault("")}
 	}
 	start := &xli.Command{Name: "start", Brief: "Have a node update itself, or all of them; on the hub's host",
-		Synop: "Run it on the hub's own host, as its administrator. Everybody else starts updates of their nodes\nin the hub's settings. A node takes that only after cxz self-update mode hub --server there.",
+		Synop: "Run it on the hub's own host, as its administrator. Everybody else starts updates of their nodes\nin the hub's settings. A node takes that only after cxz self-update mode --server hub there.",
 		Args:  node(),
 		Flags: flg.Flags{
 			&flg.Switch{Name: "all", Brief: "Every node that takes updates from the hub, one at a time, until one fails", Default: remoteSwitch(false)},
@@ -95,10 +96,10 @@ func namedNode(nodes []hubclient.NodeUpdate, name string) (hubclient.NodeUpdate,
 }
 
 func ownedBy(n hubclient.NodeUpdate) string {
-	if n.Owner == nil || n.Owner.Email+n.Owner.Name == "" {
+	if n.Owner == nil || cmp.Or(n.Owner.Email, n.Owner.Name) == "" {
 		return ""
 	}
-	return " of " + tsvCell(n.Owner.Email+n.Owner.Name)
+	return " of " + tsvCell(cmp.Or(n.Owner.Email, n.Owner.Name))
 }
 
 func oneOrAll(c *xli.Command) (string, bool, error) {
@@ -304,7 +305,7 @@ func hubUpdateStatus(ctx context.Context, c *xli.Command, _ xli.Next) error {
 				available = s.Available.Named()
 			}
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", tsvCell(r.Name), r.State, tsvCell(version), mode, tsvCell(available), updateLine(r.NodeUpdate))
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", tsvCell(r.Name)+ownedBy(r.NodeUpdate), r.State, tsvCell(version), mode, tsvCell(available), updateLine(r.NodeUpdate))
 	}
 	return errors.Join(w.Flush(), failed)
 }
