@@ -125,7 +125,7 @@ func Build(ctx context.Context, db *sql.DB, r Runtime, o *observe.Log, options .
 		shared.retainedMemory = options[0].RetainedMemory
 		shared.manager = options[0].Manager
 	}
-	stack, err := resource.Build(sessionNamingSink{sink.WithWatch(w)}, pd.InterceptBuild([]grpc.UnaryServerInterceptor{projectReferencesUnary, taskWatchUnary(w)}, []grpc.StreamServerInterceptor{projectReferencesStream}), builder{shared}, pd.AuditBuild(), pd.GateBuild())
+	stack, err := resource.Build(sessionNamingSink{sink.WithWatch(w)}, pd.InterceptBuild([]grpc.UnaryServerInterceptor{taskWatchUnary(w)}, nil), builder{shared}, pd.AuditBuild(), pd.GateBuild())
 	if err != nil {
 		return nil, err
 	}

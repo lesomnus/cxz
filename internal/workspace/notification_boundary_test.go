@@ -25,11 +25,11 @@ func TestNotificationBoundaryReadsForkSessionManifest(t *testing.T) {
 	}
 	defer m.Close()
 	id := strings.Repeat("a", 24)
-	p := &Project{ID: "project-uuid", StorageID: "legacy-project", Sessions: []*api.Session{{Id: id}}}
+	p := &Project{ID: "project-uuid", Sessions: []*api.Session{{Id: id}}}
 	if err = m.save(ctx, p); err != nil {
 		t.Fatal(err)
 	}
-	dir, _ := m.projectState(p.storageID())
+	dir, _ := m.projectState(p.ID)
 	sessionDir := core.Dir(filepath.Join(dir, "data"), id)
 	if err = os.MkdirAll(sessionDir, 0700); err != nil {
 		t.Fatal(err)

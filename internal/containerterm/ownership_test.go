@@ -64,13 +64,13 @@ func TestContainerHelpersUseCanonicalProjectOwnership(t *testing.T) {
 		name, project, label, owner string
 		running, allowed            bool
 	}{
-		{"migrated project", projectid.Canonical(legacy), legacy, "manager", true, true},
-		{"legacy client", legacy, legacy, "manager", true, true},
-		{"new UUID project", uuid, uuid, "manager", true, true},
-		{"different project", projectid.Canonical(legacy), "abcdef0123456789abcdef01", "manager", true, false},
-		{"missing project label", projectid.Canonical(legacy), "", "manager", true, false},
-		{"missing owner", projectid.Canonical(legacy), legacy, "", true, false},
-		{"stopped container", projectid.Canonical(legacy), legacy, "manager", false, false},
+		{"different label for the same workspace", projectid.Canonical(legacy), legacy, "manager", true, false},
+		{"owned project", uuid, uuid, "manager", true, true},
+		{"different project", uuid, projectid.New(), "manager", true, false},
+		{"missing project label", uuid, "", "manager", true, false},
+		{"missing project and label", "", "", "manager", true, false},
+		{"missing owner", uuid, uuid, "", true, false},
+		{"stopped container", uuid, uuid, "manager", false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var c dockerx.Container

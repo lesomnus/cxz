@@ -373,7 +373,7 @@ func (m *Manager) resolvedCompose(ctx context.Context, p *Project, files []strin
 	}
 	defer os.RemoveAll(dir)
 	c := &composeCopy{workspace: p.Workspace, dir: dir, own: func(name string) bool { return m.madeFor(p, name) }, seen: map[string]bool{}}
-	args := []string{"compose", "--project-name", "cxz-" + m.Owner[:12] + "-" + p.storageID()}
+	args := []string{"compose", "--project-name", "cxz-" + m.Owner[:12] + "-" + p.ID}
 	for _, file := range files {
 		if err = c.add(file, []string{filepath.Dir(files[0])}); err != nil {
 			return nil, err

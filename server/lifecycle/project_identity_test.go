@@ -30,7 +30,7 @@ func TestTaskLinksRouteBothProjectReferencesByUUID(t *testing.T) {
 	layer.shared.runtime = runtime
 	client := resource.NewTaskLinkServiceClient(taskConn(t, stack))
 	for _, ref := range []*resource.ProjectRef{
-		resource.ProjectRef_builder{RuntimeId: proto.String(f.p.Id)}.Build(),
+		resource.ProjectRef_builder{Alias: proto.String("tasks")}.Build(),
 		projectid.Ref(f.p.Id),
 	} {
 		_, err := client.List(t.Context(), resource.TaskLinkListRequest_builder{Project: ref}.Build())
@@ -43,13 +43,13 @@ func TestTaskLinksRouteBothProjectReferencesByUUID(t *testing.T) {
 	}
 }
 
-func TestLegacyProjectReferencesResolveToSameUUIDOverRPC(t *testing.T) {
+func TestProjectAliasesAndIDsResolveToSameUUIDOverRPC(t *testing.T) {
 	f, stack, _ := taskStack(t)
 	conn := taskConn(t, stack)
 	client := resource.NewProjectServiceClient(conn)
-	legacy := resource.ProjectRef_builder{RuntimeId: proto.String(f.p.Id)}.Build()
+	alias := resource.ProjectRef_builder{Alias: proto.String("tasks")}.Build()
 	canonical := projectid.Ref(f.p.Id)
-	for _, ref := range []*resource.ProjectRef{legacy, canonical} {
+	for _, ref := range []*resource.ProjectRef{alias, canonical} {
 		p, err := client.Get(t.Context(), resource.ProjectGetRequest_builder{Ref: ref, Select: resource.ProjectSelect_builder{All: proto.Bool(true)}.Build()}.Build())
 		if err != nil || !bytes.Equal(p.GetId(), canonical.GetId()) {
 			t.Fatal(p, err)
@@ -59,8 +59,8 @@ func TestLegacyProjectReferencesResolveToSameUUIDOverRPC(t *testing.T) {
 			t.Fatal(list, err)
 		}
 	}
-	// A project reference nested in Task scope traverses the same translator.
-	v, err := resource.NewTaskServiceClient(conn).Add(t.Context(), resource.TaskAddRequest_builder{Project: legacy, ClientId: "legacy-reference", Name: "Retained work"}.Build())
+	// Task scope also resolves a project alias to the UUID.
+	v, err := resource.NewTaskServiceClient(conn).Add(t.Context(), resource.TaskAddRequest_builder{Project: alias, ClientId: "alias-reference", Name: "Retained work"}.Build())
 	if err != nil || !bytes.Equal(v.GetProject().GetId(), canonical.GetId()) {
 		t.Fatal(v, err)
 	}

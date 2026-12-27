@@ -10,7 +10,7 @@ import (
 
 func TestKubeRuntimeAge(t *testing.T) {
 	m := kubeManager(t, nil)
-	p := &Project{ID: "id", StorageID: "sid", RemoteWorkspace: "/workspaces/web"}
+	p := &Project{ID: "id", RemoteWorkspace: "/workspaces/web"}
 	spec, err := m.kubeSpec(p)
 	if err != nil {
 		t.Fatal(err)
@@ -24,7 +24,7 @@ func TestKubeRuntimeAge(t *testing.T) {
 	if pod.Metadata.Annotations[annotationProtocol] != strconv.Itoa(cxzupdate.Protocol) || pod.Metadata.Annotations[annotationRevision] != cxzupdate.Current().Revision {
 		t.Fatal(pod.Metadata.Annotations)
 	}
-	if pod.Metadata.Labels["app.kubernetes.io/managed-by"] != "cxz" || pod.Metadata.Labels["cxz.project"] != "sid" {
+	if pod.Metadata.Labels["app.kubernetes.io/managed-by"] != "cxz" || pod.Metadata.Labels["cxz.project"] != p.ID {
 		t.Fatal(pod.Metadata.Labels)
 	}
 	if m.kubeRuntimeAge(&pod) != runtimeCurrent {

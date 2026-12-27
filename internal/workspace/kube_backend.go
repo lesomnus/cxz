@@ -184,7 +184,7 @@ const KubernetesWorkspace = "/workspace"
 
 // kubeResource is the one name a project's pod, volume and secret share.
 func (m *Manager) kubeResource(p *Project) string {
-	return "cxz-" + m.Owner[:12] + "-" + p.storageID()
+	return "cxz-" + m.Owner[:12] + "-" + p.ID
 }
 
 func (m *Manager) kubeProject(p *Project) (image, user, storage string, requests, limits map[string]string) {
@@ -396,14 +396,14 @@ func (m *Manager) kubePod(ctx context.Context, p *Project) (*kubePod, error) {
 	}
 	// The name is cxz's, but the labels are what the pod says it is: both
 	// must be this installation's and this project's, as for a container.
-	if pod.Metadata.Labels[projectspec.LabelOwner] != m.Owner || pod.Metadata.Labels[projectspec.LabelProject] != p.storageID() {
+	if pod.Metadata.Labels[projectspec.LabelOwner] != m.Owner || pod.Metadata.Labels[projectspec.LabelProject] != p.ID {
 		return nil, fmt.Errorf("refusing pod %s: not owned by this cxz project", m.kubeResource(p))
 	}
 	return &pod, nil
 }
 
 func (m *Manager) kubeLabels(p *Project) map[string]string {
-	return map[string]string{projectspec.LabelOwner: m.Owner, projectspec.LabelProject: p.storageID(), "app.kubernetes.io/managed-by": "cxz", "app.kubernetes.io/component": "project"}
+	return map[string]string{projectspec.LabelOwner: m.Owner, projectspec.LabelProject: p.ID, "app.kubernetes.io/managed-by": "cxz", "app.kubernetes.io/component": "project"}
 }
 
 // kubeRuntimeSecret holds the runtime manifest, which carries the project's
@@ -477,7 +477,7 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 	} else if err != nil {
 		return err
 	}
-	runtime := Runtime{ProjectID: p.ID, LegacyProjectID: p.StorageID, Workspace: p.RemoteWorkspace, Token: p.Token}
+	runtime := Runtime{ProjectID: p.ID, Workspace: p.RemoteWorkspace, Token: p.Token}
 	if prev, err := m.kubeReadRuntime(ctx, p); err != nil {
 		return err
 	} else if len(prev) > 0 {
@@ -537,7 +537,7 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 // names are satisfied by the pod's volume and emptyDirs, not Docker volumes.
 func (m *Manager) kubeSpec(p *Project) (projectspec.Spec, error) {
 	spec := projectspec.Spec{
-		Owner: m.Owner, Project: p.storageID(),
+		Owner: m.Owner, Project: p.ID,
 		Env: map[string]string{
 			"CXZ_PROJECT_ID":     p.ID,
 			"CXZ_STATE":          projectspec.StateDir,
@@ -882,7 +882,7 @@ func (m *Manager) kubeProjects(ctx context.Context, all []*Project) (*api.Projec
 	for _, p := range all {
 		state, name, outdated := "unknown", "", false
 		if lookErr == nil {
-			observed := states[p.storageID()]
+			observed := states[p.ID]
 			state, outdated = observed.state, observed.outdated
 			switch {
 			case state != "":

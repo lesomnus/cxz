@@ -47,13 +47,13 @@ func (m *Manager) runtimeSpec(p *Project, cfg map[string]any, dockerHost, secret
 		if m.StateVolume == "" {
 			return projectspec.Spec{}, fmt.Errorf("project %s has no state volume and this manager was installed without one", p.ID)
 		}
-		_, subpath := m.projectState(p.storageID())
+		_, subpath := m.projectState(p.ID)
 		state = projectspec.Mount{Type: projectspec.Volume, Source: m.StateVolume, Subpath: subpath, Target: "/cxz/state"}
 	}
 	image, _ := cfg["image"].(string)
 	spec := projectspec.Spec{
 		Owner:   m.Owner,
-		Project: p.storageID(),
+		Project: p.ID,
 		Image:   image,
 		Env:     env,
 		Mounts: []projectspec.Mount{

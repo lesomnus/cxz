@@ -57,15 +57,13 @@ func Switch(root string, session core.Session, target Target) (core.Session, err
 		}
 		return session, nil
 	}
-	// A new binding is derived from the canonical project UUID; only bindings
-	// made before project UUIDs existed used the legacy handle.
 	if _, err := accounts.ResolveBinding(kind, target.AuthBackend, session.ProjectID, target.Account, target.AuthBinding); err != nil {
 		return session, err
 	}
 	if target.Account == session.Account {
 		// The account logs in another way now. Its configuration directory is the
 		// same one, so the history stays, and so does a login made there.
-		session.AuthBackend, session.AuthBinding, session.LegacyProjectID = target.AuthBackend, target.AuthBinding, ""
+		session.AuthBackend, session.AuthBinding = target.AuthBackend, target.AuthBinding
 		return session, nil
 	}
 	profile := accounts.SessionRoot(root, session.CreateID)
@@ -81,7 +79,6 @@ func Switch(root string, session core.Session, target Target) (core.Session, err
 	}
 	out := session
 	out.Account, out.AuthBackend, out.AuthBinding = target.Account, target.AuthBackend, target.AuthBinding
-	out.LegacyProjectID = ""
 	if out.Fork != nil && out.Fork.NativePath != "" {
 		// A fork that never ran still names its snapshot of the parent's
 		// transcript; it lives in the history that just moved.

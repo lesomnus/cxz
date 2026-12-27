@@ -20,9 +20,6 @@ export function projectRef(value: string) {
   try {
     return { key: { case: "id" as const, value: parse(value).bytes } };
   } catch {
-    // Saved links from releases before project UUIDs became canonical.
-    return /^[\da-f]{24}$/i.test(value)
-      ? { key: { case: "runtimeId" as const, value } }
-      : resourceRef(value);
+    return resourceRef(value);
   }
 }

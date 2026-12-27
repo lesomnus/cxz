@@ -139,7 +139,7 @@ export function ProjectsPage({
     cache: { store: c.reads, key: ACCOUNT_LIST_KEY, ttl: ACCOUNT_INFO_TTL },
   });
   const { project: selected } = useWorkspaceRoute();
-  const resolved = useProject(c, visibleProjects, selected);
+  const resolved = useProject(visibleProjects, selected);
   const project = selected ? resolved : undefined;
   return (
     <ResourcePage aria-label={t("Project workspace")}>

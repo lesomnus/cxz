@@ -43,7 +43,7 @@ func (m *Manager) FileMappings(ctx context.Context, b filemap.Bundle) (*api.Rece
 		if p.ContainerID == "" {
 			continue
 		}
-		v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+		v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("%s: %w", p.Name, err))
 			continue

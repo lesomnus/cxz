@@ -31,7 +31,7 @@ func TestMaintenanceUsesEveryProjectReferenceAndPropagatesDisabledPolicy(t *test
 	if err = m.save(ctx, p); err != nil {
 		t.Fatal(err)
 	}
-	state, _ := m.projectState(p.storageID())
+	state, _ := m.projectState(p.ID)
 	root := filepath.Join(state, "data")
 	session := filepath.Join(root, "sessions", "s")
 	os.MkdirAll(session, 0700)
@@ -95,14 +95,14 @@ func TestNeverRunProjectDoesNotBlockSharedCleanup(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	state, _ := m.projectState(ran.storageID())
+	state, _ := m.projectState(ran.ID)
 	session := filepath.Join(state, "data", "sessions", "s")
 	os.MkdirAll(session, 0700)
 	if err = core.WriteJSON(filepath.Join(session, "session.json"), map[string]string{"id": "s", "agent": "/cxz/tools/codex/0.1.0/bin/codex"}); err != nil {
 		t.Fatal(err)
 	}
 	// Provisioning makes the outer directory before there is a container.
-	state, _ = m.projectState(interrupted.storageID())
+	state, _ = m.projectState(interrupted.ID)
 	os.MkdirAll(state, 0700)
 	tools := t.TempDir()
 	for i := 1; i <= 4; i++ {
@@ -140,7 +140,7 @@ func TestPressureReclaimsStoppedProjectCacheWithoutStartingItsRuntime(t *testing
 	if err = m.save(ctx, project); err != nil {
 		t.Fatal(err)
 	}
-	state, _ := m.projectState(project.storageID())
+	state, _ := m.projectState(project.ID)
 	root := filepath.Join(state, "data")
 	profile := filepath.Join(root, "session-profiles", strings.Repeat("a", 32), "accounts", "work")
 	cache := filepath.Join(profile, "home", ".cache", "go-build")

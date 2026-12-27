@@ -334,6 +334,6 @@ func (m *Manager) projectRunning(ctx context.Context, p *Project) bool {
 		pod, err := m.kubePod(ctx, p)
 		return err == nil && pod != nil && pod.ready()
 	}
-	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 	return err == nil && v.State.Running
 }

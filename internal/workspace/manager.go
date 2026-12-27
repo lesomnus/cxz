@@ -36,8 +36,6 @@ import (
 )
 
 type Project struct {
-	// StorageID preserves pre-UUID paths and immutable Docker ownership labels.
-	StorageID                                                                                            string `json:",omitempty"`
 	ID, Workspace, Name, Config, ContainerID, Network, Volume, Token, RemoteWorkspace, RemoteUser, Error string
 	// TrustedConfig is what a person said yes to, see trust.consent, and ConfigDigest is what the last provision rendered. A boolean
 	// used to stand in for the first of these and never expired. See cxz#274.
@@ -51,7 +49,7 @@ type Project struct {
 	// Asleep is set while cxz keeps the project's pod down for being idle.
 	Asleep *KubeSleep `json:",omitempty"`
 }
-type Runtime struct{ ProjectID, LegacyProjectID, Workspace, Token, Claude, Codex string }
+type Runtime struct{ ProjectID, Workspace, Token, Claude, Codex string }
 type Manager struct {
 	operations operations // see operation.go
 	follows    follows    // see follow_sessions.go
@@ -178,9 +176,6 @@ func New(db *sql.DB, root string) (*Manager, error) {
 	if err := installationid.Ensure(root); err != nil {
 		fmt.Fprintln(os.Stderr, "installation id:", err)
 	}
-	if e = m.migrateProjectIdentities(context.Background()); e != nil {
-		return nil, e
-	}
 	if m.skillStage, e = skillsource.NewStage(filepath.Join(root, "skill-uploads")); e != nil {
 		return nil, e
 	}
@@ -197,7 +192,7 @@ func New(db *sql.DB, root string) (*Manager, error) {
 		if err = json.Unmarshal(b, &p); err != nil {
 			return nil, fmt.Errorf("invalid project manifest %s: %w", file, err)
 		}
-		if p.storageID() != filepath.Base(filepath.Dir(file)) {
+		if p.ID != filepath.Base(filepath.Dir(file)) {
 			return nil, fmt.Errorf("project manifest identity mismatch")
 		}
 		// Recreate only empty host-tmpfs directories after an engine-host reboot.
@@ -257,10 +252,10 @@ func (m *Manager) save(ctx context.Context, p *Project) error {
 	if e != nil {
 		return e
 	}
-	if e = os.MkdirAll(filepath.Join(m.Root, "projects", p.storageID()), 0700); e != nil {
+	if e = os.MkdirAll(filepath.Join(m.Root, "projects", p.ID), 0700); e != nil {
 		return e
 	}
-	if e = core.WriteJSON(filepath.Join(m.Root, "projects", p.storageID(), "project.json"), p); e != nil {
+	if e = core.WriteJSON(filepath.Join(m.Root, "projects", p.ID, "project.json"), p); e != nil {
 		return e
 	}
 	if err := m.writeTelemetryRegistry(p); err != nil {
@@ -297,7 +292,7 @@ func (m *Manager) resolve(ctx context.Context, path string) (*Project, error) {
 		return nil, e
 	}
 	for _, p := range all {
-		if p.ID == path || p.StorageID == path && path != "" || p.Workspace == path {
+		if p.ID == path || p.Workspace == path {
 			return p, nil
 		}
 	}
@@ -333,7 +328,7 @@ func (m *Manager) client(ctx context.Context, p *Project, opts ...grpc.DialOptio
 		}
 		return conn, resourceclient.New(conn), nil
 	}
-	v, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	v, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 	if dockerx.Missing(e) {
 		return nil, nil, &runtimeAbsentError{e}
 	}
@@ -592,9 +587,9 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 		return nil, e
 	}
 	for _, v := range foreign {
-		if v.Config.Labels["cxz.owner"] == m.Owner && v.Config.Labels["cxz.project"] == p.storageID() {
+		if v.Config.Labels["cxz.owner"] == m.Owner && v.Config.Labels["cxz.project"] == p.ID {
 			if p.ContainerID != "" && p.ContainerID != v.ID {
-				if _, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID()); err == nil {
+				if _, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID); err == nil {
 					return nil, fmt.Errorf("multiple owned workspace containers; inspect cxz project ls before retrying")
 				}
 			}

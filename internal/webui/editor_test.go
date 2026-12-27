@@ -180,7 +180,7 @@ func TestEditorProxyAuthenticationBytesUpgradeAndRevocation(t *testing.T) {
 	}
 	download := connect.NewClient[resource.ProjectDownloadRequest, resource.ProjectDownloadReply](client, server.URL+"/cxz.ProjectService/Download")
 	file := "/workspace/large"
-	stream, err := download.CallServerStream(context.Background(), connect.NewRequest(resource.ProjectDownloadRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: &id}.Build(), Path: &file}.Build()))
+	stream, err := download.CallServerStream(context.Background(), connect.NewRequest(resource.ProjectDownloadRequest_builder{Ref: projectid.Ref(id), Path: &file}.Build()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestEditorProxyAuthenticationBytesUpgradeAndRevocation(t *testing.T) {
 		t.Fatal("download still has the editor preview limit", stream.Err())
 	}
 	file = "/workspace/invalid\x00path"
-	stream, err = download.CallServerStream(context.Background(), connect.NewRequest(resource.ProjectDownloadRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: &id}.Build(), Path: &file}.Build()))
+	stream, err = download.CallServerStream(context.Background(), connect.NewRequest(resource.ProjectDownloadRequest_builder{Ref: projectid.Ref(id), Path: &file}.Build()))
 	if err != nil {
 		t.Fatal(err)
 	}

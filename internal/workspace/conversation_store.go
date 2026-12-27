@@ -73,7 +73,7 @@ func (m *Manager) conversationStore(ctx context.Context, session string) (*sessi
 	if err != nil {
 		return nil, err
 	}
-	dir, _ := m.projectState(p.storageID())
+	dir, _ := m.projectState(p.ID)
 	sessionDir := core.Dir(filepath.Join(dir, "data"), session)
 	path := sessionstore.Path(sessionDir)
 	if _, err = os.Stat(path); err != nil {

@@ -45,7 +45,7 @@ func TestPodTemplates(t *testing.T) {
 		w.Write([]byte(body))
 	}))
 	m.kubeSettings.PodTemplates = []string{"git"}
-	p := &Project{ID: "id", StorageID: "sid", RemoteWorkspace: "/workspaces/web", Kube: &KubeProject{
+	p := &Project{ID: "id", RemoteWorkspace: "/workspaces/web", Kube: &KubeProject{
 		PodTemplates: []string{"gpu"},
 		PodTemplate:  template(t, `{"spec": {"containers": [{"name": "runtime", "env": [{"name": "NODE_ENV", "value": "test"}]}]}}`),
 	}}
@@ -102,7 +102,7 @@ func TestPodTemplates(t *testing.T) {
 	if v := got.Spec.Volumes[len(got.Spec.Volumes)-1]; v["name"] != "gh" || len(got.Spec.Volumes) != 5 {
 		t.Fatal(got.Spec.Volumes)
 	}
-	if len(got.Spec.Tolerations) != 2 || got.Spec.NodeSelector["gpu"] != "true" || got.Metadata.Annotations["team"] != "ml" || got.Metadata.Labels["cxz.project"] != "sid" {
+	if len(got.Spec.Tolerations) != 2 || got.Spec.NodeSelector["gpu"] != "true" || got.Metadata.Annotations["team"] != "ml" || got.Metadata.Labels["cxz.project"] != p.ID {
 		t.Fatal(got.Spec.Tolerations, got.Spec.NodeSelector, got.Metadata)
 	}
 
@@ -114,7 +114,7 @@ func TestPodTemplates(t *testing.T) {
 
 func TestPodTemplateOwned(t *testing.T) {
 	m := kubeManager(t, nil)
-	p := &Project{ID: "id", StorageID: "sid", RemoteWorkspace: "/workspaces/web"}
+	p := &Project{ID: "id", RemoteWorkspace: "/workspaces/web"}
 	spec, err := m.kubeSpec(p)
 	if err != nil {
 		t.Fatal(err)

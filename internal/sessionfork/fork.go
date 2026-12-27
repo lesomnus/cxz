@@ -129,14 +129,13 @@ func Prepare(ctx context.Context, root string, source core.Session, snapshot cor
 	if p := request.Placement; p != nil {
 		target.ProjectID, target.Workspace = p.ProjectID, p.Workspace
 		target.Account, target.AuthBackend, target.AuthBinding = p.Account, p.AuthBackend, p.AuthBinding
-		target.LegacyProjectID = ""
 	}
 	target.Fork = &core.ForkOrigin{SessionID: source.ID, RunID: snapshot.RunID, VendorID: snapshot.VendorID, ThroughSeq: snapshot.LastSeq, Installation: source.Installation}
 	if source.ProjectID != target.ProjectID {
 		target.Fork.ProjectID = source.ProjectID
 	}
 	target.Installation = ""
-	_, err = accounts.ResolveBinding(target.Kind, target.AuthBackend, target.AuthProjectID(), target.Account, target.AuthBinding)
+	_, err = accounts.ResolveBinding(target.Kind, target.AuthBackend, target.ProjectID, target.Account, target.AuthBinding)
 	if err != nil {
 		return result, err
 	}

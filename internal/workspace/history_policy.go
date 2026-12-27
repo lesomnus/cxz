@@ -81,7 +81,7 @@ func (m *Manager) projectHistoryPolicy(ctx context.Context, p *Project) (reply *
 	if p.ContainerID == "" {
 		return nil, false, nil
 	}
-	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 	if err != nil {
 		return nil, true, err
 	}

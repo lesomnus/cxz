@@ -13,7 +13,6 @@ import (
 	"github.com/charmbracelet/x/vt"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
-	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/transport"
 )
 
@@ -41,6 +40,10 @@ func Open(ctx context.Context, p *api.Project, width, height int, notify func())
 	return Attach(terminal, width, height, notify), nil
 }
 
+func runningForProject(c dockerx.Container, id string) bool {
+	return id != "" && c.State.Running && c.Config.Labels["cxz.project"] == id && c.Config.Labels["cxz.owner"] != ""
+}
+
 // OpenPTY runs on the Docker host. Callers that serve remote clients must also
 // check the exact manager owner against the registered project before calling.
 func OpenPTY(ctx context.Context, p *api.Project, width, height int) (Terminal, error) {
@@ -56,9 +59,7 @@ func OpenPTY(ctx context.Context, p *api.Project, width, height int) (Terminal, 
 	if err != nil {
 		return nil, err
 	}
-	// Existing containers retain their legacy labels after the project UUID
-	// migration. Compare identities without changing the container or public ID.
-	if !c.State.Running || !projectid.Same(c.Config.Labels["cxz.project"], p.Id) || c.Config.Labels["cxz.owner"] == "" {
+	if !runningForProject(c, p.Id) {
 		return nil, fmt.Errorf("refusing terminal in an unowned or stopped project container")
 	}
 	cmd := exec.CommandContext(ctx, "docker", append([]string{"exec", "-it", "--user", p.RemoteUser, "--workdir", p.RemoteWorkspace, "--env", "TERM=xterm-256color", c.ID}, LoginShell()...)...)
