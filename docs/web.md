@@ -80,13 +80,13 @@ Older Managers that require individual IDs for Watch retain a paginated static
 list and show an update message instead of repeatedly retrying the unsupported
 subscription. The Manager must be updated to use shared live subscriptions.
 
-On plaintext HTTP origins, Connect subscriptions travel over authenticated
-`/rpc-stream/` WebSockets. Their Connect headers, message envelopes, errors and
-trailers are forwarded to the same Manager handler. This keeps long-lived
-subscriptions out of the browser's HTTP/1.1 connection pool shared across tabs,
-so opening more windows cannot block history reads or Send. Closing a subscription
-or signing out cancels its native RPC. HTTPS retains the ordinary Connect fetch
-transport. The loopback gateway must be updated for the WebSocket endpoint.
+On plaintext HTTP origins, Connect streams travel over authenticated
+`/rpc-stream/` WebSockets to keep the browser's HTTP/1.1 connection pool
+available across tabs. On HTTPS, WebKit uses secure WebSockets for `Watch` and
+`Listen`. Two nodes can keep six of these requests open, enough to block later
+calls in WebKit even over HTTP/2. Other HTTPS calls, including downloads, use
+fetch. The socket carries Connect headers, messages, errors and trailers to the
+same handler. Closing a subscription or signing out cancels its RPC.
 
 The conversation renders messages, tool activity and actionable notices.
 The composer toolbar shows the current run's active provider-reported background
@@ -333,8 +333,9 @@ instead, so they see the sign-in form, and the reason when they try it.
 
 A connection lost while in use keeps its page and loaded rows. Calls that fail
 report the same sentence in place of `HTTP 503`, and the subscriptions reconnect
-by themselves. Over a plaintext origin subscriptions are WebSockets, whose refused
-handshake a browser cannot read, so those report only that the stream failed.
+by themselves. When a subscription uses a WebSocket, a browser cannot read a
+refused handshake. That subscription reports a stream failure. The next project
+or session List can report the gateway's refusal.
 
 ### Usage of all connections
 
