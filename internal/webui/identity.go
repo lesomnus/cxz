@@ -251,6 +251,13 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveNodes(w, r, session.user)
 			return
+		case path == updatesPath || strings.HasPrefix(path, updatesPath+"/"):
+			if !signedIn {
+				http.Error(w, "sign in required", http.StatusUnauthorized)
+				return
+			}
+			a.serveUpdates(w, r, session.user)
+			return
 		case path == accessTokensPath || strings.HasPrefix(path, accessTokensPath+"/"):
 			if !signedIn {
 				http.Error(w, "sign in required", http.StatusUnauthorized)

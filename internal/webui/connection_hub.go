@@ -72,6 +72,8 @@ type hub struct {
 	// mirror brings what people keep here to their nodes, nil without an
 	// [Identity].
 	mirror *mirror
+	// updates has nodes update themselves, nil without an [Identity].
+	updates *updates
 }
 
 type remote struct {
@@ -292,6 +294,9 @@ func (h *hub) close() {
 	}
 	if h.mirror != nil {
 		h.mirror.close()
+	}
+	if h.updates != nil {
+		h.updates.close()
 	}
 	h.mu.RLock()
 	defer h.mu.RUnlock()

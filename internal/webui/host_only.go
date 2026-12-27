@@ -34,7 +34,13 @@ var hostOnly = map[string]string{
 	resource.InstallationService_StartEngine_FullMethodName:      "The Docker engine is started from here with the settings its host has saved only. To start it with others, run cxz edit on the host, then cxz docker up.",
 	resource.InstallationService_SaveDevcontainer_FullMethodName: "The default devcontainer is changed on the installation's host: run cxz edit there.",
 	resource.InstallationService_SaveSharedFiles_FullMethodName:  "The files shared with agents are changed on the installation's host: run cxz config files there.",
+	resource.InstallationService_HubUpdates_FullMethodName:       hubsAlone,
+	resource.InstallationService_ChangeHubUpdate_FullMethodName:  hubsAlone,
 }
+
+// hubsAlone is said of what passes between a hub and the gateways attached to it.
+// A browser asks the hub for it, which knows who may; see hub_updates.go.
+const hubsAlone = "Updates of a node are started in the hub's settings, or on its host with cxz hub update start."
 
 // hostFiles are the same settings as files, which a session may read where it is
 // served them.
@@ -65,6 +71,11 @@ const (
 // served ends in one.
 func refuseHostOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isUpdatesPath(r.URL.Path) {
+			// The hub's own word to a node, at whichever node or hub behind it.
+			http.Error(w, hubsAlone, http.StatusForbidden)
+			return
+		}
 		if _, token := tokenSession(r); token && raisesTrust(r.URL.Path) && !startsUntrusted(r) {
 			refuseCall(w, r, noTrust)
 			return

@@ -167,6 +167,40 @@ var migrations = [][]string{
 		)`,
 		`CREATE INDEX node_accounts_account ON node_accounts(account)`,
 	},
+	{
+		// What a node last said of its version and how it updates, in JSON.
+		`CREATE TABLE node_versions (
+			node TEXT PRIMARY KEY REFERENCES nodes(id) ON DELETE CASCADE,
+			status TEXT NOT NULL,
+			date_seen DATETIME NOT NULL
+		)`,
+		// Who asked and who cancelled are kept as they were, and not tied to the
+		// users there are. A node has one at most that is not finished.
+		`CREATE TABLE node_updates (
+			id TEXT PRIMARY KEY,
+			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+			batch TEXT NOT NULL DEFAULT '',
+			position INTEGER NOT NULL DEFAULT 0,
+			requester TEXT NOT NULL,
+			installation TEXT NOT NULL,
+			target TEXT NOT NULL,
+			state TEXT NOT NULL,
+			from_version TEXT NOT NULL DEFAULT '',
+			to_version TEXT NOT NULL DEFAULT '',
+			turns INTEGER NOT NULL DEFAULT 0,
+			code TEXT NOT NULL DEFAULT '',
+			reason TEXT NOT NULL DEFAULT '',
+			cancelled_by TEXT NOT NULL DEFAULT '',
+			date_created DATETIME NOT NULL,
+			date_expires DATETIME NOT NULL,
+			date_updated DATETIME NOT NULL,
+			date_delivered DATETIME,
+			date_finished DATETIME
+		)`,
+		`CREATE UNIQUE INDEX node_updates_open ON node_updates(node) WHERE date_finished IS NULL`,
+		`CREATE INDEX node_updates_node ON node_updates(node, date_created)`,
+		`CREATE INDEX node_updates_batch ON node_updates(batch)`,
+	},
 }
 
 // Verification is what a provider said of whether an email address is the
