@@ -147,6 +147,7 @@ func newEngine(t *testing.T, dir, image string, images map[string]string, env ..
 
 func (e *engine) command(executable string, env []string, args ...string) *exec.Cmd {
 	c := exec.Command(executable, args...)
+	c.Dir = e.dir
 	c.Env = append(slices.Clone(e.env), env...)
 	log, err := os.OpenFile(filepath.Join(e.dir, "log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err == nil {

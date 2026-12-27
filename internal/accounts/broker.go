@@ -22,7 +22,9 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 )
 
-const BrokerSocket = "/cxz/tools/auth-broker.sock"
+// BrokerSocket is a variable only so that a test can link a Manager that runs
+// outside of a container with another.
+var BrokerSocket = "/cxz/tools/auth-broker.sock"
 
 // BrokerAddress, when set, is where projects reach the broker instead of
 // BrokerSocket: tcp://host:port. A project pod on Kubernetes shares no volume

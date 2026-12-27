@@ -260,18 +260,22 @@ func (m *Manager) progress(ctx context.Context, q hubRequest) hubupdate.Progress
 	if hubupdate.Over(q.State) {
 		return q.Progress
 	}
+	// The Manager refuses its replacement by itself, or grants it and a project
+	// then does. The helper leaves the transaction staged for both, and says that
+	// it waits, so nothing is being replaced.
+	attempt, tried := cxzupdate.LastAttempt(m.Root)
 	if q.State == hubupdate.Applying {
-		if tx, err := cxzupdate.ReadManagerTransaction(m.Root); err == nil && tx.State == "staged" && tx.Release.Revision == q.Release.Revision {
-			if a, ok := cxzupdate.LastAttempt(m.Root); ok && a.Outcome == "refused" && a.At.After(q.Scheduled) {
+		if tx, err := cxzupdate.ReadManagerTransaction(m.Root); err == nil && tx.State == "staged" && tx.Release.Revision == q.Release.Revision && tried && attempt.At.After(q.Scheduled) {
+			s, err := cxzupdate.Load(m.Root)
+			if attempt.Outcome == "refused" || err == nil && s.State == "waiting" {
 				q.State = hubupdate.Waiting
 			}
 		}
 	}
 	if q.State == hubupdate.Waiting {
-		q.Turns = m.turns(ctx)
-		if a, refused := cxzupdate.LastAttempt(m.Root); q.Turns > 0 {
+		if q.Turns = m.turns(ctx); q.Turns > 0 {
 			q.Code = hubupdate.Turns
-		} else if refused && a.Outcome == "refused" && a.At.After(q.Taken) {
+		} else if q.Code == "" && tried && attempt.At.After(q.Taken) {
 			q.Code = hubupdate.NotIdle
 		}
 	}

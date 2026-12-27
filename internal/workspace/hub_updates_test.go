@@ -669,6 +669,33 @@ func TestAnUpdateWaitsForTurnsAndIsTakenBackOrExpires(t *testing.T) {
 	}
 }
 
+// The Manager was idle itself, and a project then was not.
+func TestAProjectThatIsNotIdleIsWaitedForToo(t *testing.T) {
+	l := newHubLab(t, "source-aaaaaaaaaaaa", "a")
+	l.files["edge"] = labRelease("b", "edge", 2, "a")
+	l.follow(testHub)
+	ask := l.ask("latest")
+	l.start(ask)
+	l.cxzUpdateStep(t.Context())
+	if err := cxzupdate.RecordAttempt(l.Root, cxzupdate.Attempt{At: time.Now(), Outcome: "granted"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := l.state(ask.ID); got.State != hubupdate.Applying {
+		t.Fatalf("%+v", got)
+	}
+	s, err := cxzupdate.Load(l.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.State, s.Reason = "waiting", "session one in /home/someone/secret: agent not idle"
+	if err = cxzupdate.Save(l.Root, s); err != nil {
+		t.Fatal(err)
+	}
+	if got := l.state(ask.ID); got.State != hubupdate.Waiting || got.Code != hubupdate.NotIdle || got.Reason != "" {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestAnInstallationOfTheHubLooksButDoesNotUpdateItself(t *testing.T) {
 	l := newHubLab(t, "source-aaaaaaaaaaaa", "a")
 	l.files["edge"] = labRelease("b", "edge", 2, "a")

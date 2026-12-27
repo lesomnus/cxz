@@ -299,7 +299,10 @@ func TestUpdatesStartedFromTheHub(t *testing.T) {
 	images := map[string]string{buildOf("c", 3).Image: ""} // One that does not start.
 	for _, letter := range []string{"a", "b", "d"} {
 		bin, r := filepath.Join(root, "cxz-"+letter), buildOf(letter, 1)
-		args := []string{"build", "-o", bin, "-ldflags", "-X main.version=" + r.Version + " -X main.buildRevision=" + r.Revision}
+		args := []string{"build", "-buildvcs=false", "-o", bin, "-ldflags", "-X main.version=" + r.Version + " -X main.buildRevision=" + r.Revision +
+			// Each in the directory of its own engine.
+			" -X github.com/lesomnus/cxz/internal/accounts.BrokerSocket=auth-broker.sock" +
+			" -X github.com/lesomnus/cxz/internal/conversation.Socket=conversation.sock"}
 		if os.Getenv("CXZ_TEST_RACE") == "1" {
 			args = append(args, "-race")
 		}
@@ -404,7 +407,11 @@ func TestUpdatesStartedFromTheHub(t *testing.T) {
 	// And back is no way from a hub, whatever the source has.
 	releases.publish(buildOf("b", 2, "a"))
 	hub.start(`{"node":"`+two.id+`"}`, http.StatusCreated)
-	if refused := hub.becomes(two, "refused"); refused.Code != "not_newer" || two.ran("stop ") != 2 {
+	if skipped := hub.becomes(two, "skipped"); skipped.Code != "up_to_date" {
+		t.Fatalf("%+v", skipped)
+	}
+	hub.start(`{"node":"`+two.id+`","to":"source-bbbbbbbbbbbb"}`, http.StatusCreated)
+	if refused := hub.becomes(two, "refused"); refused.Code != "unknown_version" || two.ran("stop ") != 2 {
 		t.Fatalf("%+v", refused)
 	}
 
