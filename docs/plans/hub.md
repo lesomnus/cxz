@@ -1,10 +1,8 @@
 # A hub of several people
 
-Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
-3 is the browser UI for both. Phase 4 has begun: skills are the first thing a
-person has at the hub rather than on each machine, and accounts the second. Phase 5
-is the CLI and the TUI using a node through the hub, and phase 6 starts updates of nodes
-from the hub.
+The hub serves one roster tenant. [Installation and role setup](../roster.md)
+describes the operator's steps. This document records how the gateway enforces
+those choices, routes calls to nodes and manages the state those nodes share.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -17,7 +15,7 @@ their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
 | 2. Nodes | Each person's own nodes, joined with a one-time token and routed to their owner only |
 | 3. Browser | Signing in with a provider, and adding a node, from the UI |
 | 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes: their skills and accounts |
-| 5. Command line | Personal access tokens, and `hub://` as a connection of the CLI and the TUI |
+| 5. Command line | Device sign-in, scoped roster app keys and `hub://` for the CLI and TUI |
 | 6. Updates | Nodes that agreed to it update themselves when the hub says so |
 
 The whole of it is opt-in. A gateway whose configuration has no `identity` block
@@ -27,35 +25,24 @@ has one owner and behaves as it did before.
 
 ### Who somebody is
 
-People sign in with one OpenID Connect provider. The shared access token stays,
-unless turned off, as the way in for the first administrator and for a day the
-provider is down.
+Hydra verifies a browser sign-in through the roster Login App. The verified
+`sub` is the roster holder ID. This ID owns the user's rows, even after a name
+or email change. Only a verified address is displayed. The hub checks the
+holder's standing and current app permissions with roster.
 
-A user is an issuer and a subject. The email and name are what the provider last
-said; they identify nobody, but `admins`, `allowed_emails` and `allowed_domains`
-compare the email, so those lists are only as good as the provider's word for
-it.
+A local owner can enable a separate administrator login with the host token.
+It has a reserved ID outside the space of roster holders. Enabling a directory
+disables this login by default.
 
-So `email_verified` has to be true. False is always refused. A token without the
-claim is refused too, unless `accept_unverified_email` is set: some providers,
-Microsoft Entra ID among them, may send none along with an address nobody
-proved. The option is for a single-tenant provider whose directory the operator
-controls.
-
-Users live in `internal/hubstore`, one SQLite file, `hub.db`, in the hub's
-`state_dir`. It is apart from the Manager's databases because the Manager has
-one owner and knows nothing of these people. Its schema is a list of steps; a
-later phase appends one.
-
-The access token is one built-in administrator, issuer `cxz:token` and subject
-`admin`. No provider can name that user, since an issuer is a URL.
+The hub initializes its current schema in a dedicated `state_dir`. Its database
+keeps nodes, skill and account state, and update requests. There is no local
+store of personal credentials or administrator privileges.
 
 ### Sessions
 
-A session is still an entry in the gateway's memory with the same cookie,
-twelve hours and cancellation of open streams. It now has a user. A restart
-signs everybody out. One person may hold 128 sessions and a hub 4096. Whether
-somebody is an administrator is read from the configuration when they sign in.
+The gateway keeps browser sessions in memory for twelve hours. Each holder
+can have up to 128 and the hub up to 4096. Signing out cancels open streams.
+A restart signs everyone out of the hub.
 
 ### Signing in
 
@@ -83,44 +70,14 @@ it does not answer, `/auth/oidc/login` is a 503 and the rest of the hub works.
 
 ### Somebody who is not admitted any more
 
-Admission is decided at sign-in, and what it gave used to last: a person taken
-off the allow lists kept their nodes attached. Now such a person is
-**suspended**, and nothing of theirs is deleted. The hub checks everybody in
-`hub.db` against its `identity` configuration when it starts, and when it
-refuses a sign-in whose ID token is valid. For somebody who would not get in:
-
-- their sessions end, with the streams open under them;
-- their nodes' attachments are dropped, which also ends bringing them anything;
-- attaching and joining are answered with 403 and the reason goes to the log. The
-  attach credential and a join token that is out stay good and are not used up;
-- an administrator sees their nodes as `suspended` and can remove them.
-
-It ends when the hub starts with a configuration that admits them, or when they
-sign in. Their gateways never stopped trying and attach within about a minute.
-Nobody joins again.
-
-Being suspended is not stored. It follows from the configuration and from what
-the provider last said, which the store keeps: `email`, and since schema 4
-`email_verified` as true, false or not stated. A refused sign-in updates both
-for somebody the hub knows, so a restart comes to the same answer. It makes
-nobody known.
-
-| Rule | Checked without a new ID token |
-| --- | --- |
-| `token_login`, for the access token's user | yes |
-| `oidc.issuer`, and there being a provider at all | yes: whoever came by another cannot sign in |
-| `allowed_emails`, `allowed_domains` | yes, against the address at the last sign-in |
-| `email_verified`, `accept_unverified_email` | yes, by what the provider said at the last sign-in; not for somebody who has not signed in since schema 4, who passes |
-| The address, or its verification, as it is at the provider now | no, only when they next try to sign in |
-| The account being disabled, deleted or taken out of the application at the provider | **no** |
-
-The last is the one to know about. A provider refuses such an account itself and
-does not say whose sign-in that was, so the hub learns nothing, even when they
-try. Take the person off the allow lists as well. With both lists empty there is
-nothing to take them off, and an administrator removes their nodes.
-
-A sign-in that fails before the ID token is verified says nothing about anybody,
-and nobody is checked for it.
+The hub checks `/cxz.Hub/Use` at sign-in and checks each operation against
+the tenant-wide grants from `HolderService/Reaches`. The administrator grant
+is `/cxz.Hub/Administer`. `SyncService/Watch` invalidates cached answers.
+After reconnecting and periodically, the hub checks active holders again.
+An invalidated session ends, including its live streams. Losing admission
+also disconnects a holder's nodes and suspends them until admission returns.
+A directory outage keeps undelivered requests pending. See the
+[revocation rules](../security.md#several-people-on-one-web-gateway).
 
 ### What each user reaches
 
@@ -386,7 +343,6 @@ because a Manager answers a change only after every running project got it.
 
 | The node | What happens |
 | --- | --- |
-| does not have the service | `needs_update`, and asked again every minute: a Manager can be updated without attaching again |
 | refuses a skill | `failed` with its words, and the others go on. The same one is sent again after 10 minutes, at a change, or when it attaches again |
 | does not answer | tried again after 5 seconds, then less often, up to a minute |
 
@@ -409,7 +365,7 @@ own only, for administrators too.
 | `POST /hub/skills/NAME/adopt` `{"node": ID}` | 204; 409 when the hub has one of that name, 503 when the node is not attached |
 
 Each skill has `nodes`, with a `status` for each node that has joined: `synced`,
-`pending`, `conflict`, `kept`, `failed` (with `error`), `needs_update`, or
+`pending`, `conflict`, `kept`, `failed` (with `error`), or
 `detached` for one that gets it once it attaches. `erased` marks a skill that was
 removed and is still on the nodes listed. Each node has `local`, the skills only
 it holds, while it is attached. A gateway without `identity` has none of this.
@@ -438,16 +394,13 @@ it holds, while it is attached. A gateway without `identity` has none of this.
   often stands where its public address is trusted. Adding a skill from a URL to one
   node and keeping that at the hub does the same.
 - **A node checks what it is given.** The hub sends the contents' digest along, and
-  a node that gets others stores nothing. One too old for that is caught by the
-  digest it answers with.
+  a node that receives different contents stores nothing.
 - **256 skills, 20,000 files and 256 MiB for each person**, which is what a node's
   library and a project take, so more could not be used anywhere. One skill has the
   node's [limits](../skills.md#limits). People share the hub's disk: the volume in
   `deploy/kubernetes/hub` is 1 GiB, which is enough for a few who keep that much.
 - **A large skill goes ahead of its call.** Over 512 files or 2 MiB, the hub sends
-  the node a zip with `SkillService.Upload` and names it by its digest. A node that
-  does not know that call gets every other skill, and this one is `failed` there with
-  the advice to update it.
+  the node a zip with `SkillService.Upload` and names it by its digest.
 
 ### Limits
 
@@ -532,12 +485,8 @@ says only whether there is a pin.
 #### Calling a node
 
 The hub calls `cxz.AccountService`: `List`, `Add`, `Patch` and, for display only,
-`Status`. A Manager from before profile keys ignores the key and makes an account
-of its own, which nobody could take away again but with its sessions. So one that
-lists an account without a key is `needs_update`. One that lists none is first
-asked to add an account that any version refuses: a key that is no key, and a name
-that is no name. A version that knows of keys refuses the key. It is asked again
-every minute, as for skills.
+`Status`. Each node supplies its profile keys. A node that cannot report its
+accounts receives no new account changes until the hub can read it again.
 
 #### Managing them
 
@@ -550,7 +499,7 @@ every minute, as for skills.
 | `POST /hub/accounts/KEY/restore` | 204 |
 | `POST /hub/accounts/KEY/exclude` `{"node": ID, "excluded": bool}` | 204 |
 | `POST /hub/accounts/KEY/resolve` `{"node": ID, "use": "hub" \| "node"}` | 204; 409 when there is no conflict, and for `hub` when it is about an alias or another agent |
-| `POST /hub/accounts/KEY/adopt` `{"node": ID}` | 204; 409 when the hub has it, its alias is taken or the node needs an update, 503 when it is not attached |
+| `POST /hub/accounts/KEY/adopt` `{"node": ID}` | 204; 409 for a duplicate, 502 for a service failure, 503 when detached |
 
 Another person's account or node is a 404, for administrators too. Each account
 has `nodes`, with a `status` as for skills or `retired` or `excluded`; `login`
@@ -605,24 +554,23 @@ needs the hub's address and one token.
 
 ### Access tokens
 
-A token is `cxzp_` and 32 random bytes in hex. A person makes it in the browser,
-sees it once, and it is good for 90 days unless they say otherwise, between 1 and
-365. There is no token without an end. Each person has at most 32, expired ones
-included until they are deleted. `hub.db` (schema 5) holds its SHA-256, a name,
-and when it was made, ends and was last used, to the minute.
+An interactive client reads `GET /auth/cli` and asks the issuer for a device
+code. After approval it sends a signed access token for the hub's audience.
+A script can present a roster API key issued for this application. The hub
+intersects the key's grants with the holder's and applies its optional node
+scope. A browser session manages the holder's keys via roster's relay.
 
 | Route | Answer |
 | --- | --- |
-| `GET /hub/tokens` | 200 `{"tokens": [{"id", "name", "date_created", "date_expires", "date_last_used"}]}`, the caller's own only |
-| `POST /hub/tokens` `{"name", "days"}` | 201 with the same and `token`; 409 when they have 32 |
-| `DELETE /hub/tokens/ID` | 204; 404 for one that is not theirs, administrators included |
-
-These take a browser session only. A token cannot make, list or revoke tokens.
+| `GET /hub/tokens` | Only this holder's keys for this app |
+| `POST /hub/tokens/begin` | A handle, user code, verification URL and polling interval |
+| `POST /hub/tokens/poll` | A pending or refused response, or the approved key once |
+| `DELETE /hub/tokens/ID` | Revoke the holder's key and end its live requests |
 
 ### What a token is accepted for
 
-`Authorization: Bearer cxzp_…`, and nowhere else, never a query string. No cookie
-and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
+Send a device token or app key in the Authorization header with the Bearer
+scheme. The caller needs no cookie. An Origin header must match the hub if sent.
 
 | Request | |
 | --- | --- |
@@ -642,33 +590,23 @@ to tokens until somebody adds it here.
 
 - With a token in the request a cookie is not looked at. It neither widens what
   the token may do nor decides who is asking.
-- A bearer credential without the prefix is ignored, because a proxy in front of
-  the hub may add its own to a browser's requests.
-- A stream ends with its token: when it expires, is revoked, or its owner is
-  suspended. A suspended owner's token is a 403 and is good again when they are
-  admitted.
-- `admins` is read at each request. The store has what somebody was at their last
-  sign-in, which for a token may be a year ago. Everything else that is only known
-  from the provider, such as a disabled account, is
-  [not noticed](#somebody-who-is-not-admitted-any-more).
+- A stream ends on expiry, revocation or loss of the required grants.
+- A node-scoped key sees only the named node and cannot use administrator
+  privileges. The browser alone can manage keys.
+
 - Ten wrong tokens in a minute from one address are answered with 429 until the
   minute is over. This is counted apart from signing in, and the same wrong token
   counts once, so that a client left running with a revoked one does not shut out
   whoever shares its address.
-- The log names a token by its id when it is made and revoked, and never holds the
-  token.
+- Host audit entries identify holders and credential IDs without recording
+  bearer secrets.
 
 ### The client
 
-`cxz hub login` keeps `{origin, token, ca_file}` for each hub in
-`STATE/hub-logins.json`, mode 0600. A node is a connection like any other, with
-the target `hub://HOST[:PORT]/NODE`, by name or id. The target holds no
-credential and no scheme; the login has both.
-
-`internal/hubclient` is a `grpc.ClientConnInterface` that speaks Connect over
-HTTP/1.1 to `/c/@NODE/`, which is what the browser does and what every gateway
-since attaching serves. gRPC itself would need HTTP/2 with trailers through the
-hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
+The [CLI](../cli.md#a-hub) keeps logins in a private index. Only the local
+client sees refresh credentials. A `hub://HOST[:PORT]/NODE` target names the
+connection without including credentials. The client uses Connect over the
+hub's authenticated HTTP route.
 
 | Kind of call | Through a hub |
 | --- | --- |
@@ -679,9 +617,6 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
 
 ### Decisions
 
-- **Tokens, not a device login.** A token needs no browser on the machine that
-  uses it and no exchange to wait for, and it is how a node's credential already
-  works. A device login can come later and end in the same token.
 - **No new tunnel.** What the gateway serves the browser is enough for
   everything but the bidirectional calls, and those are refused anyway.
 - **No terminal from a remote CLI.** A token is a file on a laptop, and may be on
@@ -697,15 +632,10 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
 
 ### Limits
 
-- A token is good for everything its owner may do on every node of theirs, except
-  what is listed above. There is no read-only one and none for a single node.
-- Importing needs this version at the hub and at the node's gateway. An older one
-  ends a request at 8 MiB, so a longer conversation is refused and nothing is made
-  of it.
-- Uploading a file from the client's machine to a session is refused, because
-  `/attachments/` is not on the list.
-- The hub shows when a token was last used and not from where.
-- Logging out forgets the token on that machine. Revoking it takes the browser.
+- File uploads through `/attachments/` are browser-only.
+- Logging out revokes device credentials at the issuer and removes local
+  state. A reusable API key remains active until its holder revokes it or
+  its lifetime ends.
 
 ## Phase 6: updates
 
@@ -724,10 +654,8 @@ The hub asks for the state until it is final.
   the page only.
 - **Consent is for one hub**, by its origin. Another hub that a machine attaches to later
   has not been agreed to.
-- **The mode is in the existing update policy**, written so that an older Manager reads
-  `hub` as paused rather than as updating by itself.
-- **A plain route and no RPC of the node.** A hub from before this lets access tokens
-  call RPCs of a node, and would have let them call this one.
+- The host stores one explicit mode. In `hub` mode it accepts requests from
+  the consenting origin on a dedicated path outside the Manager RPC routes.
 - **24 hours.** Long enough for a laptop that is closed overnight, short enough that a
   forgotten request does not surprise anybody.
 - **A sequence stops at the first failure or refusal**, so that a bad release stays on
