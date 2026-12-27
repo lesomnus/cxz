@@ -72,11 +72,11 @@ func (m *Manager) runAuxiliary(ctx context.Context, in auxiliary.Input) (auxilia
 	if in.Profile.Backend == accounts.BrokeredAccessToken {
 		if in.Task == "models" {
 			// The helper still says what the agent offers without an account.
-			_, err := accounts.CentralToken(m.Root, in.Profile.Account)
+			_, err := accounts.CentralToken(m.Root, in.Profile.Agent, in.Profile.Account)
 			loggedOut = err != nil
 		}
 		if !loggedOut {
-			g, e := accounts.IssueAuxiliaryGrant(m.Root, in.Profile.Account)
+			g, e := accounts.IssueAuxiliaryGrant(m.Root, in.Profile.Agent, in.Profile.Account)
 			if e != nil {
 				return auxiliary.Output{}, e
 			}
@@ -111,14 +111,16 @@ func (m *Manager) runAuxiliary(ctx context.Context, in auxiliary.Input) (auxilia
 }
 func (m *Manager) AuxiliaryLogin(ctx context.Context, p auxiliary.Profile, r io.Reader, w, errw io.Writer) error {
 	if p.Backend == accounts.BrokeredAccessToken {
-		if p.Agent != "codex" {
-			return fmt.Errorf("central login requires Codex")
+		request := accounts.LoginRequest{Root: m.Root, Account: p.Account, Env: os.Environ(), Input: r, Output: w, Error: errw}
+		if p.Agent != string(accounts.Codex) {
+			return accounts.CentralLogin(ctx, p.Agent, request)
 		}
 		bin, err := distribution.Ensure(ctx, "/cxz/tools", p.Agent, "", false)
 		if err != nil {
 			return err
 		}
-		return accounts.CentralLogin(ctx, accounts.LoginRequest{Root: m.Root, Account: p.Account, Binary: bin, Env: os.Environ(), Input: r, Output: w, Error: errw})
+		request.Binary = bin
+		return accounts.CentralLogin(ctx, p.Agent, request)
 	}
 	args, bin, e := m.auxiliaryArgs(ctx, p)
 	if e != nil {

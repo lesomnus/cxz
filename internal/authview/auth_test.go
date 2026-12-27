@@ -11,6 +11,13 @@ func TestAuthenticationFailed(t *testing.T) {
 		want                bool
 	}{
 		{"turn_end", "failed", `{"type":"result","subtype":"success","is_error":true,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"}`, true},
+		{"turn_end", "failed", `{"type":"result","is_error":true,"result":"Failed to authenticate: OAuth token revoked. Set CLAUDE_CODE_OAUTH_TOKEN to a new token from ` + "`claude setup-token`" + `, or unset it and run ` + "`claude auth login`" + `."}`, true},
+		{"turn_end", "failed", `{"type":"result","is_error":true,"result":"Failed to authenticate. API Error: 401 OAuth access token has expired"}`, true},
+		{"turn_end", "failed", `{"type":"result","is_error":true,"result":"OAuth token revoked · Please run /login"}`, true},
+		{"turn_end", "failed", `{"type":"result","is_error":true,"result":"Please run /login · API Error: 401 invalid"}`, true},
+		{"turn_end", "failed", `{"type":"result","is_error":true,"result":"Your account does not have access to Claude. Please login again or contact your administrator."}`, true},
+		{"diagnostic", "Central authentication unavailable; check account login", ``, true},
+		{"assistant", "OAuth token revoked", ``, false},
 		{"turn_end", "completed", `{"type":"result","is_error":false,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"}`, false},
 		{"diagnostic", "Claude error", `{"error":"authentication_failed"}`, false},
 		{"diagnostic", "Claude error", `{"error":{"code":"authentication_failed"}}`, true},

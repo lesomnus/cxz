@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -88,6 +89,9 @@ func Merge(answers []Answer) Report {
 			key := v.Account.GetProfileKey()
 			if hub, ok := n.keeps(key); ok {
 				e.of = identity{hub: hub, id: cmp.Or(string(v.Account.GetId()), key), agent: v.Account.GetAgent(), backend: v.Account.GetAuthBackend()}
+				if accounts.ChoosesLogin(e.of.agent) {
+					e.of.backend = "" // Each node chooses how such an account logs in.
+				}
 				if pin := v.Account.GetLoginIdentity(); pin != "" {
 					if pins[e.of] == nil {
 						pins[e.of] = map[string]bool{}

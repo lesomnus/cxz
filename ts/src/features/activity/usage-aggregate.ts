@@ -225,7 +225,8 @@ export function mergeAccountUsage(
           ? JSON.stringify([
               id.length ? [...id] : profileKey,
               agent,
-              authBackend,
+              // Each installation chooses how a Claude account logs in.
+              agent === "claude" ? "" : authBackend,
             ])
           : undefined;
       return { ...usage, connection, same };

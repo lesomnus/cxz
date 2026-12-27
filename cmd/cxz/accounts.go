@@ -27,10 +27,20 @@ import (
 
 func accountCommands() *xli.Command {
 	parent := &xli.Command{Name: "account", Brief: "Register isolated agent authentication profiles", Handler: onRun(func(_ context.Context, c *xli.Command) error { return c.PrintHelp(c.Writer) })}
-	for _, op := range []string{"add", "list", "get", "login", "status", "bindings", "unpin", "retire", "restore"} {
+	for _, op := range []string{"add", "list", "get", "login", "status", "bindings", "unpin", "retire", "restore", "set", "logout"} {
 		c := &xli.Command{Name: op, Handler: withConnection(accountCommand)}
 		if op == "login" {
 			c.Handler = withClient(accountCommand)
+		}
+		if op == "login" {
+			c.Brief = "Log in to an account; for a Claude account, paste a token made with claude setup-token"
+		}
+		if op == "logout" {
+			c.Brief = "Remove the login or token kept for an account; running sessions keep what they have until they are restarted"
+		}
+		if op == "set" {
+			c.Brief = "Change how a Claude account logs in; its sessions follow when they next start"
+			c.Flags = flg.Flags{stringFlag("auth-backend", "brokered-access-token (one token for the account) or project-local-oauth (a login for each session)", "")}
 		}
 		if op == "unpin" {
 			c.Brief = "Forget which provider account this one logged in to, so the next login may reach a different one"
@@ -46,7 +56,7 @@ func accountCommands() *xli.Command {
 		}
 		if op == "add" {
 			c.Args = arg.Args{agentArg(), stringArg("ACCOUNT", false)}
-			c.Flags = flg.Flags{stringFlag("name", "Display name (Account alias when omitted)", ""), stringFlag("auth-backend", "Strategy (codex: brokered-access-token; claude: project-local-oauth)", "")}
+			c.Flags = flg.Flags{stringFlag("name", "Display name (Account alias when omitted)", ""), stringFlag("auth-backend", "How it logs in: brokered-access-token (once for the account; default) or project-local-oauth (for each session)", "")}
 		}
 		if op == "login" || op == "status" {
 			c.Flags = flg.Flags{stringFlag("project", "Project workspace (central login needs no project)", "."), stringFlag("session", "Session alias or ID for independent session login/status", "")}
@@ -128,6 +138,17 @@ func accountCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		}
 		return writeResource(c, changed)
 	}
+	if c.Name == "logout" {
+		v, err := resources.Accounts.Logout(ctx, resource.AccountRef_builder{Id: a.GetId()}.Build())
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(c.ErrWriter, "Removed here. Running sessions keep what they have until they are restarted, and the provider still accepts it.")
+		return writeResource(c, v)
+	}
+	if c.Name == "set" {
+		return setAccountLogin(ctx, resources, c, a)
+	}
 	if c.Parent().Name == "binding" {
 		after := ""
 		var all []*resource.AuthBinding
@@ -185,12 +206,43 @@ func accountProfileKey(ctx context.Context, resources *resourceclient.Client, a 
 	return login.GetAccount(), nil
 }
 
+// setAccountLogin changes how an account logs in.
+func setAccountLogin(ctx context.Context, resources *resourceclient.Client, c *xli.Command, a *resource.Account) error {
+	backend := flg.MustGet[string](c, "auth-backend")
+	if backend == "" {
+		return fmt.Errorf("say how with --auth-backend: %s or %s", accounts.BrokeredAccessToken, accounts.ProjectLocalOAuth)
+	}
+	if a.GetAuthBackend() == backend {
+		return writeResource(c, a)
+	}
+	changed, err := resources.Accounts.Patch(ctx, resource.AccountPatchRequest_builder{Ref: resource.AccountRef_builder{Id: a.GetId()}.Build(), AuthBackend: &backend, DateUpdated: a.GetDateUpdated()}.Build())
+	if err != nil {
+		return err
+	}
+	if changed.GetAuthBackend() != backend {
+		return fmt.Errorf("the Manager did not change account %s; update it", a.GetAlias())
+	}
+	if backend == accounts.ProjectLocalOAuth {
+		fmt.Fprintf(c.ErrWriter, "Sessions of %s ask for a login of their own when they next start. A token kept for the account was removed here; running sessions keep it until they are restarted.\n", a.GetAlias())
+	} else {
+		fmt.Fprintf(c.ErrWriter, "Sessions of %s use one token from their next start. Save it with: cxz account login %s\n", a.GetAlias(), a.GetAlias())
+	}
+	return writeResource(c, changed)
+}
+
 func registeredAccountWorkflow(ctx context.Context, resources *resourceclient.Client, c *xli.Command, a *resource.Account, op, target string, prepare bool) error {
 	backend, err := accounts.Resolve(a.GetAgent(), a.GetAuthBackend())
 	if err != nil {
 		return err
 	}
 	if backend.Info().Workflow == "account-login" {
+		if op == "status" && a.GetAgent() == string(accounts.Claude) {
+			v, err := resources.Accounts.Status(ctx, resource.AccountRef_builder{Id: a.GetId()}.Build())
+			if err != nil {
+				return err
+			}
+			return writeResource(c, v)
+		}
 		profile, err := accountProfileKey(ctx, resources, a, op)
 		if err != nil {
 			return err
@@ -203,6 +255,7 @@ func registeredAccountWorkflow(ctx context.Context, resources *resourceclient.Cl
 				return err
 			}
 			cmd := exec.CommandContext(ctx, self, "--state", stateFrom(ctx), "_central-account-"+op, profile)
+			cmd.Args = append(cmd.Args, centralAgentArg(a.GetAgent())...)
 			cmd.Stdin = c.ReadCloser
 			cmd.Stdout = c.Writer
 			cmd.Stderr = c.ErrWriter
@@ -217,6 +270,7 @@ func registeredAccountWorkflow(ctx context.Context, resources *resourceclient.Cl
 			args = append(args, "-t")
 		}
 		args = append(args, install.Container, "/cxz/tools/cxz", "--state", "/var/lib/cxz", "_central-account-"+op, profile)
+		args = append(args, centralAgentArg(a.GetAgent())...)
 		cmd := exec.CommandContext(ctx, "docker", args...)
 		cmd.Stdin = c.ReadCloser
 		cmd.Stdout = c.Writer
@@ -330,30 +384,45 @@ func runAccountProcess(cmd *exec.Cmd, c *xli.Command, a *resource.Account, op st
 	return writeOutput(c, map[string]any{"account": a.GetAlias(), "agent": a.GetAgent(), "auth_backend": a.GetAuthBackend(), "credential_present": true, "vendor_verified": false})
 }
 
+// centralAgentArg names the agent of a central login. Codex goes unnamed, as a
+// Manager of before knows no other.
+func centralAgentArg(agent string) []string {
+	if agent == string(accounts.Codex) {
+		return nil
+	}
+	return []string{agent}
+}
+
 func accountInternalCommands() []*xli.Command {
 	var out []*xli.Command
 	for _, op := range []string{"login", "status"} {
-		out = append(out, &xli.Command{Name: "_central-account-" + op, Category: "Internal runtime", Args: arg.Args{stringArg("ACCOUNT", false)}, Handler: onRun(func(ctx context.Context, c *xli.Command) error {
+		out = append(out, &xli.Command{Name: "_central-account-" + op, Category: "Internal runtime", Args: arg.Args{stringArg("ACCOUNT", false), &arg.String{Name: "AGENT", Optional: true, Default: ptr(string(accounts.Codex))}}, Handler: onRun(func(ctx context.Context, c *xli.Command) error {
 			if os.Getenv("CXZ_OWNER") == "" {
 				return fmt.Errorf("central authentication requires manager")
 			}
 			alias := arg.MustGet[string](c, "ACCOUNT")
-			if err := accounts.Validate(alias, "codex"); err != nil {
+			agent := arg.MustGet[string](c, "AGENT")
+			if err := accounts.Validate(alias, agent); err != nil {
 				return err
 			}
 			if c.Name == "_central-account-status" {
-				_, err := accounts.CentralToken(stateFrom(ctx), alias)
+				_, err := accounts.CentralToken(stateFrom(ctx), agent, alias)
 				if err == nil {
-					fmt.Fprintln(c.Writer, "Central Codex login present; tokens are supplied only to connected projects.")
+					fmt.Fprintln(c.Writer, "Central login present; tokens are supplied only to connected projects.")
 				}
 				return err
+			}
+			request := accounts.LoginRequest{Root: stateFrom(ctx), Account: alias, Env: os.Environ(), Input: c.ReadCloser, Output: c.Writer, Error: c.ErrWriter}
+			if agent != string(accounts.Codex) {
+				return accounts.CentralLogin(ctx, agent, request)
 			}
 			bin, err := distribution.Ensure(ctx, "/cxz/tools", "codex", "", true)
 			if err != nil {
 				return err
 			}
+			request.Binary = bin
 			fmt.Fprintln(c.ErrWriter, "Log in to the selected Codex account. This login is shared by its authorized projects.")
-			return accounts.CentralLogin(ctx, accounts.LoginRequest{Root: stateFrom(ctx), Account: alias, Binary: bin, Env: os.Environ(), Input: c.ReadCloser, Output: c.Writer, Error: c.ErrWriter})
+			return accounts.CentralLogin(ctx, agent, request)
 		})})
 	}
 	out = append(out, &xli.Command{Name: "_account-bind", Category: "Internal runtime", Handler: onRun(func(ctx context.Context, c *xli.Command) error {

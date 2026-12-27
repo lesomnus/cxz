@@ -71,6 +71,20 @@ func (_u *AccountUpdate) SetNillableDesc(v *string) *AccountUpdate {
 	return _u
 }
 
+// SetAuthBackend sets the "auth_backend" field.
+func (_u *AccountUpdate) SetAuthBackend(v string) *AccountUpdate {
+	_u.mutation.SetAuthBackend(v)
+	return _u
+}
+
+// SetNillableAuthBackend sets the "auth_backend" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableAuthBackend(v *string) *AccountUpdate {
+	if v != nil {
+		_u.SetAuthBackend(*v)
+	}
+	return _u
+}
+
 // SetLoginIdentity sets the "login_identity" field.
 func (_u *AccountUpdate) SetLoginIdentity(v string) *AccountUpdate {
 	_u.mutation.SetLoginIdentity(v)
@@ -210,6 +224,12 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDesc); ok {
 		_spec.SetField(entaccount.FieldDesc, field.TypeString, e)
 	}
+	if value, ok := _u.mutation.AuthBackend(); ok {
+		_spec.SetField(entaccount.FieldAuthBackend, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldAuthBackend); ok {
+		_spec.SetField(entaccount.FieldAuthBackend, field.TypeString, e)
+	}
 	if value, ok := _u.mutation.LoginIdentity(); ok {
 		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, value)
 	}
@@ -309,6 +329,20 @@ func (_u *AccountUpdateOne) SetDesc(v string) *AccountUpdateOne {
 func (_u *AccountUpdateOne) SetNillableDesc(v *string) *AccountUpdateOne {
 	if v != nil {
 		_u.SetDesc(*v)
+	}
+	return _u
+}
+
+// SetAuthBackend sets the "auth_backend" field.
+func (_u *AccountUpdateOne) SetAuthBackend(v string) *AccountUpdateOne {
+	_u.mutation.SetAuthBackend(v)
+	return _u
+}
+
+// SetNillableAuthBackend sets the "auth_backend" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableAuthBackend(v *string) *AccountUpdateOne {
+	if v != nil {
+		_u.SetAuthBackend(*v)
 	}
 	return _u
 }
@@ -481,6 +515,12 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if e, ok := _u.mutation.FieldExpr(entaccount.FieldDesc); ok {
 		_spec.SetField(entaccount.FieldDesc, field.TypeString, e)
+	}
+	if value, ok := _u.mutation.AuthBackend(); ok {
+		_spec.SetField(entaccount.FieldAuthBackend, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entaccount.FieldAuthBackend); ok {
+		_spec.SetField(entaccount.FieldAuthBackend, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LoginIdentity(); ok {
 		_spec.SetField(entaccount.FieldLoginIdentity, field.TypeString, value)

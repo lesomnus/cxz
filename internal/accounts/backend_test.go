@@ -20,11 +20,7 @@ func TestBackendMappingsAndBindings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := ProjectLocalOAuth
-		if agent == "codex" {
-			want = BrokeredAccessToken
-		}
-		if b.Info().ID != want {
+		if b.Info().ID != BrokeredAccessToken || b.Info().Workflow != "account-login" {
 			t.Fatal("wrong default")
 		}
 		b, err = Resolve(agent, ProjectLocalOAuth)

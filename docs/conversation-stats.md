@@ -66,7 +66,7 @@ adds `total` and, by their date, `days`. `cxz account usage --all-connections` a
 the web's report go by these rules:
 
 - Accounts are one only if [a hub keeps them](accounts.md#accounts-kept-at-a-hub),
-  by their `id`, agent and backend. The same alias or profile key on two servers
+  by their `id` and agent, and for Codex the backend. The same alias or profile key on two servers
   says nothing: a key defaults to the alias.
 - A key that the hub made, `hub-` and 32 hex digits, shows that by itself. An
   account that the hub took over from a node still has the node's key, so the hub

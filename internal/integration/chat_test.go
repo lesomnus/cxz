@@ -141,7 +141,7 @@ func startDaemon(t *testing.T, ctx context.Context) *daemon {
 		b, _ := os.ReadFile(log.Name())
 		t.Fatalf("daemon failed: %v %s", err, b)
 	}
-	if err := d.client.EnsureAccount(ctx, "test-claude", "claude"); err != nil {
+	if err := d.client.EnsureAccount(ctx, "test-claude", "claude", accounts.ProjectLocalOAuth); err != nil {
 		t.Fatal(err)
 	}
 	return d

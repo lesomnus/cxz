@@ -15,6 +15,10 @@ import {
   type HubAccount,
   type HubAccounts,
 } from "#src/shared/api/hub-accounts.ts";
+import {
+  ACCOUNT_LOGIN,
+  SESSION_LOGIN,
+} from "#src/features/accounts/account-data.ts";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
@@ -41,6 +45,7 @@ export function AccountEditDialog({
   const id = useId();
   const dialog = useDialogClose(close);
   const [agent, setAgent] = useState(account?.agent ?? "claude");
+  const [login, setLogin] = useState(ACCOUNT_LOGIN);
   const [alias, setAlias] = useState(account?.alias ?? "");
   const [name, setName] = useState(account?.name ?? "");
   const [description, setDescription] = useState(account?.description ?? "");
@@ -64,7 +69,13 @@ export function AccountEditDialog({
     // Without a name an account is called by its alias, as on a node.
     const text = { alias, name: name.trim() || alias, description };
     try {
-      await (account ? api.edit(account.key, text) : api.add(agent, text));
+      await (account
+        ? api.edit(account.key, text)
+        : api.add(
+            agent,
+            text,
+            agent === "claude" && login === SESSION_LOGIN ? login : undefined,
+          ));
       saved();
       dialog.dismiss();
     } catch (error) {
@@ -108,6 +119,21 @@ export function AccountEditDialog({
                     icon: <AgentBrand agent={value} />,
                   }))}
                   choose={setAgent}
+                  disabled={busy}
+                />
+              </FormField>
+            )}
+            {!account && agent === "claude" && (
+              <FormField label={t("Login")}>
+                <ValueMenu
+                  label={t("Login")}
+                  alignItemWithTrigger
+                  value={login}
+                  options={[
+                    { value: ACCOUNT_LOGIN, label: t("Once for the account") },
+                    { value: SESSION_LOGIN, label: t("For each session") },
+                  ]}
+                  choose={setLogin}
                   disabled={busy}
                 />
               </FormField>

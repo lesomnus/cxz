@@ -51,7 +51,7 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 	if err != nil {
 		return nil, err
 	}
-	if bytes.Equal(a.GetId(), v.GetAccount().GetId()) {
+	if bytes.Equal(a.GetId(), v.GetAccount().GetId()) && !changedLogin(v, a) {
 		return v, nil
 	}
 	if err := inUse(a); err != nil {
@@ -71,23 +71,57 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 	default:
 		return nil, status.Error(codes.FailedPrecondition, "stop the session before switching its account")
 	}
+	if err = s.rebind(ctx, v, a); err != nil {
+		return nil, err
+	}
+	return get(resource.SessionRef_builder{Id: v.GetId()}.Build())
+}
+
+// changedLogin is whether a session's account logs in another way now than when
+// the session was bound to it.
+func changedLogin(v *resource.Session, a *resource.Account) bool {
+	return accounts.ChoosesLogin(a.GetAgent()) && v.GetAuthBinding().GetAuthBackend() != "" && v.GetAuthBinding().GetAuthBackend() != a.GetAuthBackend()
+}
+
+// followAccount puts a session that is about to start on the login its account
+// has now. One that is running keeps what it was started with. The caller holds
+// startGuard, and says whether anything was changed.
+func (s SessionServer) followAccount(ctx context.Context, v *resource.Session) (bool, error) {
+	if !changedLogin(v, v.GetAccount()) {
+		return false, nil
+	}
+	switch v.GetStatus().GetState() {
+	case "created", "stopping", "stopped", "interrupted", "failed":
+		return true, s.rebind(ctx, v, v.GetAccount())
+	}
+	return false, nil
+}
+
+// rebind puts a session that is not running on an account, or on its own
+// account's present login.
+func (s SessionServer) rebind(ctx context.Context, v *resource.Session, a *resource.Account) error {
 	key, err := s.accountProfile(ctx, a)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	project := projectid.String(v.GetProject().GetId())
 	s.shared.mu.Lock()
 	binding, err := s.ensureBinding(ctx, project, key, a.GetAgent(), a.GetAuthBackend())
 	s.shared.mu.Unlock()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	// A first start that failed may still have saved its runtime manifest
 	// (see Start), so only a session that never asked for one skips the runtime.
-	if v.GetStatus().GetState() != "created" {
-		_, err = s.shared.runtime.SwitchSessionAccount(ctx, &api.SessionAccountInput{SessionId: v.GetRuntimeId(), Account: key, Agent: a.GetAgent(), AuthBackend: a.GetAuthBackend(), AuthBinding: binding.GetBindingId()})
+	if v.GetStatus().GetState() != "created" || v.GetStatus().GetLoginAsked() {
+		var out *api.Session
+		out, err = s.shared.runtime.SwitchSessionAccount(ctx, &api.SessionAccountInput{SessionId: v.GetRuntimeId(), Account: key, Agent: a.GetAgent(), AuthBackend: a.GetAuthBackend(), AuthBinding: binding.GetBindingId()})
 		if err != nil && !(awaitingFirstRun(v) && runtimeSessionMissing(err)) {
-			return nil, err
+			return err
+		}
+		if err == nil && out.GetAuthBinding() != "" && out.GetAuthBinding() != binding.GetBindingId() {
+			// It came up on its own meanwhile, on the login it had.
+			return nil
 		}
 	}
 	s.shared.mu.Lock()
@@ -96,12 +130,12 @@ func (s SessionServer) SwitchAccount(ctx context.Context, r *resource.SessionSwi
 	// columns at once, then publish the change through the store so watchers,
 	// the version column and the audit trail see an ordinary update.
 	if _, err = s.shared.db.ExecContext(ctx, `UPDATE session SET account_id=?, auth_binding_id=? WHERE id=?`, projectid.String(a.GetId()), projectid.String(binding.GetId()), projectid.String(v.GetId())); err != nil {
-		return nil, err
+		return err
 	}
 	if _, err = s.Next().Session().Patch(ctx, resource.SessionPatchRequest_builder{Ref: resource.SessionRef_builder{Id: v.GetId()}.Build(), DateUpdatedForce: ptr(true)}.Build()); err != nil {
-		return nil, err
+		return err
 	}
-	return get(resource.SessionRef_builder{Id: v.GetId()}.Build())
+	return nil
 }
 
 // The project runtime answers NotFound; the host manager routing to it answers

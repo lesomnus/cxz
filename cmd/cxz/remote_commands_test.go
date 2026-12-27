@@ -205,7 +205,11 @@ func (f farAccounts) LoginInfo(context.Context, *resource.AccountRef) (*resource
 }
 func (f farAccounts) Patch(_ context.Context, r *resource.AccountPatchRequest) (*resource.Account, error) {
 	f.called("patch account", string(r.GetRef().GetId()))
-	return resource.Account_builder{Alias: "main", Agent: "claude", Retired: r.GetRetired()}.Build(), nil
+	return resource.Account_builder{Alias: "main", Agent: "claude", Retired: r.GetRetired(), AuthBackend: r.GetAuthBackend()}.Build(), nil
+}
+func (f farAccounts) Logout(_ context.Context, r *resource.AccountRef) (*resource.AccountAuthStatus, error) {
+	f.called("log out", string(r.GetId()))
+	return resource.AccountAuthStatus_builder{Message: ptr("gone there")}.Build(), nil
 }
 func (f farAccounts) Status(_ context.Context, r *resource.AccountRef) (*resource.AccountAuthStatus, error) {
 	f.called("account status", string(r.GetId()))
@@ -337,6 +341,15 @@ func TestAccountsAndProjectNamesOnAConnection(t *testing.T) {
 		t.Fatal(got)
 	}
 	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "add", "codex", "work"); got.Err != nil || !slices.Equal(f.take(), []string{"add account codex work"}) {
+		t.Fatal(got)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "logout", "shared"); got.Err != nil || !slices.Equal(f.take(), []string{"log out b"}) || !strings.Contains(got.Stderr, "until they are restarted") {
+		t.Fatal(got)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "set", "--auth-backend", accounts.BrokeredAccessToken, "main"); got.Err != nil || !slices.Equal(f.take(), []string{"patch account a"}) || !strings.Contains(got.Stderr, "cxz account login main") {
+		t.Fatal(got)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "set", "main"); got.Err == nil || len(f.take()) != 0 {
 		t.Fatal(got)
 	}
 	// A directory of this machine is not what a project of another is called.

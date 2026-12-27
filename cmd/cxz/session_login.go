@@ -103,7 +103,7 @@ func resumeSession(ctx context.Context, client api.SessionsClient, c *xli.Comman
 
 // sessionLogin runs the login of one session on this terminal.
 func sessionLogin(ctx context.Context, c *xli.Command, client accounts.SessionLoginClient, project, account, key string) error {
-	return terminalLogin(ctx, c, func(ctx context.Context, in io.ReadCloser, out io.Writer) error {
+	return terminalLogin(ctx, c, openURL, func(ctx context.Context, in io.ReadCloser, out io.Writer) error {
 		_, err := client.LoginSession(ctx, accounts.SessionLogin{Project: project, Account: account, Key: key, Input: in, Output: out})
 		if status.Code(err) == codes.Unimplemented {
 			return fmt.Errorf("that machine's cxz cannot do this login; update it, run cxz install --recreate there, and recreate the project")

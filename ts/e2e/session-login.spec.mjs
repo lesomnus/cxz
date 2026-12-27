@@ -52,6 +52,7 @@ async function fixture(
     forkError,
     forkReady,
     resumeError,
+    authBackend = "project-local-oauth",
   } = {},
 ) {
   const id = (v) => Buffer.from(v.padEnd(16, "0")).toString("base64");
@@ -67,7 +68,7 @@ async function fixture(
     alias: "work1",
     name: "Claude account",
     agent: "claude",
-    authBackend: "project-local-oauth",
+    authBackend,
   };
   const nextAccount = {
     ...initialAccount,
@@ -623,4 +624,23 @@ test("Escape cancels login before the card's closing animation completes", async
       (r) => r.path.endsWith("/Resume") || r.path.endsWith("/Send"),
     ),
   ).toBe(false);
+});
+
+test("a refused token of the account leads to the account, not to a session login", async ({
+  page,
+}) => {
+  const f = await fixture(page, { authBackend: "brokered-access-token" });
+  await expect(
+    page.getByText(/Claude refused the login of account work1/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log in again" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Open account", exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/work1/);
+  expect(f.sockets).toHaveLength(0);
+  expect(f.requests.some((r) => r.path.endsWith("/Stop"))).toBe(false);
+  await page.request.post("/auth/logout", {
+    headers: { Origin: "https://127.0.0.1:18081" },
+  });
 });

@@ -264,9 +264,9 @@ write to a file. The destination's own
 a newer version is refused.
 
 **The login never leaves.** The session continues under the destination's
-account, which has to be logged in there: per session for Claude
+account, which has to be logged in there: per session for an account set to that
 (`cxz account login --session SESSION ACCOUNT`, or the prompt `cxz session resume` and the browser
-show), once per installation for Codex. Whether a provider accepts
+show), otherwise once per installation. Whether a provider accepts
 another account resuming a transcript is **untested**.
 
 The file is not encrypted. It holds everything that was said, including anything

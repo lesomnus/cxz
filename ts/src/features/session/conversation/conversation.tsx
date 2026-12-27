@@ -39,7 +39,7 @@ import {
   canChangePermission,
   changePermission,
 } from "#src/features/session/model/session-permission.ts";
-import { accountRef } from "#src/features/accounts/account-data.ts";
+import { accountRef, keepsToken } from "#src/features/accounts/account-data.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { Button } from "@lesomnus/nox";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -817,6 +817,8 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
       mounted.current = false;
     };
   }, []);
+  const openAccount = () =>
+    void navigate(accountLocation(account?.alias || s?.account?.alias || ""));
   async function openSessionLogin(run: string) {
     const stopped = await prepareSessionLogin(
       c.sessions,
@@ -917,6 +919,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
   const needsLogin =
     s?.agent === "claude" &&
     authenticationRequired(metadata, s.status?.runId ?? "");
+  const accountLogin = keepsToken(account ?? s?.account);
   const startLabel = sessionStartLabel(s);
   const forkRequest = useRef<ForkRequest | undefined>(undefined);
   // Where the child went, kept until the dialog has finished closing: going
@@ -1390,24 +1393,33 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
           className={`error ${errorStyles.error} ${errorStyles.notice} ${errorStyles.action}`}
           role="status"
         >
-          {t(
-            "Claude account authentication expired. Log in again to resume this session.",
-          )}
+          {accountLogin
+            ? t(
+                "Claude refused the login of account {account}. Log in again on its account page, then restart this session.",
+                { account: account?.alias || s?.account?.alias || "" },
+              )
+            : t(
+                "Claude account authentication expired. Log in again to resume this session.",
+              )}
           <Button
             type="button"
             disabled={
-              busy ||
-              !["idle", "stopped", "failed", "interrupted"].includes(
-                s?.status?.state ?? "",
-              )
+              accountLogin
+                ? false
+                : busy ||
+                  !["idle", "stopped", "failed", "interrupted"].includes(
+                    s?.status?.state ?? "",
+                  )
             }
             onClick={() =>
-              void action((session) =>
-                openSessionLogin(session.status?.runId ?? ""),
-              )
+              accountLogin
+                ? openAccount()
+                : void action((session) =>
+                    openSessionLogin(session.status?.runId ?? ""),
+                  )
             }
           >
-            {t("Log in again")}
+            {accountLogin ? t("Open account") : t("Log in again")}
           </Button>
         </div>
       )}
@@ -1546,14 +1558,20 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
                       label: "Log in",
                       icon: <Icon name="accounts" />,
                       disabled:
-                        busy ||
-                        !["idle", "stopped", "failed", "interrupted"].includes(
-                          s.status?.state ?? "",
-                        ),
+                        !accountLogin &&
+                        (busy ||
+                          ![
+                            "idle",
+                            "stopped",
+                            "failed",
+                            "interrupted",
+                          ].includes(s.status?.state ?? "")),
                       run: () =>
-                        void action((session) =>
-                          openSessionLogin(session.status?.runId ?? ""),
-                        ),
+                        accountLogin
+                          ? openAccount()
+                          : void action((session) =>
+                              openSessionLogin(session.status?.runId ?? ""),
+                            ),
                     },
                   ]
                 : []),

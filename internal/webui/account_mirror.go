@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/resource"
 )
@@ -189,13 +190,23 @@ type settlingAccount struct {
 	resend  bool
 }
 
+// stateOf is what a node has, for telling it from what the hub has. How a Claude
+// account logs in is each node's own choice, so it is no difference.
+func (p *settlingAccount) stateOf(held heldAccount) hubstore.AccountState {
+	v := held.state()
+	if v.AuthBackend != "" && accounts.SameAccount(v.Agent, v.AuthBackend, p.account.Agent, p.account.AuthBackend) {
+		v.AuthBackend = p.account.AuthBackend
+	}
+	return v
+}
+
 // settle does what one account needs at one node. As with skills that follows
 // from three states: what the hub has, what the hub last gave or sent the node,
 // and what the node has. Accounts are the same when their profile key is; what
 // they are called decides nothing, except that a node has each alias once.
 func (p *settlingAccount) settle(ctx context.Context) error {
 	node := p.held[p.account.Key]
-	have := node.state()
+	have := p.stateOf(node)
 	if p.st.Status == hubstore.StatusKept {
 		if p.st.Held == have {
 			return nil
@@ -339,7 +350,7 @@ func (p *settlingAccount) add(ctx context.Context) error {
 		return p.failed(ctx, err)
 	case now.GetProfileKey() != p.account.Key:
 		return errNoProfileKeys
-	case (heldAccount{Account: now}).state() != want:
+	case p.stateOf(heldAccount{Account: now}) != want:
 		// Somebody else gave the node this key just now. It is for the next pass to
 		// say what that is to the hub.
 		return errHeldChanged
@@ -358,7 +369,7 @@ func (p *settlingAccount) answered(ctx context.Context, now *resource.Account, w
 	last := p.held[p.account.Key]
 	held := heldAccount{now, last.login, last.asked}
 	p.holds(held)
-	if held.state() != want {
+	if p.stateOf(held) != want {
 		return p.failed(ctx, connect.NewError(connect.CodeInternal, errors.New("the node did not keep the account as it was sent")))
 	}
 	p.st.Applied = want

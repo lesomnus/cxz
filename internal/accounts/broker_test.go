@@ -41,15 +41,15 @@ func TestBrokerIsolationRefreshAndRestart(t *testing.T) {
 	socket := filepath.Join(t.TempDir(), "broker.sock")
 	seedCentral(t, root, "work", "subject-work", "synthetic-old")
 	seedCentral(t, root, "personal", "subject-personal", "synthetic-personal")
-	grant, err := IssueGrant(root, "project-a", "work")
+	grant, err := IssueGrant(root, "codex", "project-a", "work")
 	if err != nil {
 		t.Fatal(err)
 	}
-	same, err := IssueGrant(root, "project-a", "work")
+	same, err := IssueGrant(root, "codex", "project-a", "work")
 	if err != nil || same != grant {
 		t.Fatal("grant retry", err)
 	}
-	other, err := IssueGrant(root, "project-b", "work")
+	other, err := IssueGrant(root, "codex", "project-b", "work")
 	if err != nil || other.Capability == grant.Capability || other.Binding == grant.Binding {
 		t.Fatal("project isolation", err)
 	}
@@ -154,11 +154,11 @@ printf '%s' '{"tokens":{"id_token":"e30.eyJzdWIiOiJ1c2VyLW90aGVyIn0.synthetic","
 		t.Fatal(err)
 	}
 	seedCentral(t, root, "work", "subject-work", "synthetic-original")
-	err := CentralLogin(context.Background(), LoginRequest{Root: root, Account: "work", Binary: binary, Env: os.Environ()})
+	err := CentralLogin(context.Background(), "codex", LoginRequest{Root: root, Account: "work", Binary: binary, Env: os.Environ()})
 	if err == nil || !strings.Contains(err.Error(), "different ChatGPT account") {
 		t.Fatal("different subject login not rejected by identity check", err)
 	}
-	tok, err := CentralToken(root, "work")
+	tok, err := CentralToken(root, "codex", "work")
 	if err != nil || tok.AccessToken != "synthetic-original" {
 		t.Fatal("existing login overwritten", err)
 	}
@@ -167,15 +167,15 @@ printf '%s' '{"tokens":{"id_token":"e30.eyJzdWIiOiJ1c2VyLW90aGVyIn0.synthetic","
 func TestRevokeProjectGrantsPreservesOtherScopes(t *testing.T) {
 	root := t.TempDir()
 	seedCentral(t, root, "work", "subject-work", "synthetic-token")
-	target, err := IssueGrant(root, "project-a", "work")
+	target, err := IssueGrant(root, "codex", "project-a", "work")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := IssueGrant(root, "project-b", "work")
+	other, err := IssueGrant(root, "codex", "project-b", "work")
 	if err != nil {
 		t.Fatal(err)
 	}
-	aux, err := IssueAuxiliaryGrant(root, "work")
+	aux, err := IssueAuxiliaryGrant(root, "codex", "work")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestRevokeProjectGrantsPreservesOtherScopes(t *testing.T) {
 			t.Fatal("other grant removed", err)
 		}
 	}
-	if _, err := CentralToken(root, "work"); err != nil {
+	if _, err := CentralToken(root, "codex", "work"); err != nil {
 		t.Fatal("central login removed", err)
 	}
 	if err := RevokeProjectGrants(root, "project-a"); err != nil {
@@ -204,7 +204,7 @@ func TestBrokerOverTCP(t *testing.T) {
 	ctx := context.Background()
 	root, projectRoot := t.TempDir(), t.TempDir()
 	seedCentral(t, root, "work", "subject-work", "synthetic-access")
-	socketGrant, err := IssueGrant(root, "project-a", "work")
+	socketGrant, err := IssueGrant(root, "codex", "project-a", "work")
 	if err != nil || socketGrant.Socket != BrokerSocket {
 		t.Fatal(socketGrant, err)
 	}
@@ -221,7 +221,7 @@ func TestBrokerOverTCP(t *testing.T) {
 	} else {
 		closer.Close()
 	}
-	grant, err := IssueGrant(root, "project-a", "work")
+	grant, err := IssueGrant(root, "codex", "project-a", "work")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ printf '%s' '{"tokens":{"id_token":"e30.eyJzdWIiOiJ1c2VyLXdvcmsifQ.synthetic","a
 	if err := os.WriteFile(binary, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := CentralLogin(context.Background(), LoginRequest{Root: root, Account: "work", Binary: binary, Env: os.Environ()}); err != nil {
+	if err := CentralLogin(context.Background(), "codex", LoginRequest{Root: root, Account: "work", Binary: binary, Env: os.Environ()}); err != nil {
 		t.Fatal("a new login did not take over the abandoned one:", err)
 	}
 	select {

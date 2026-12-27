@@ -11,6 +11,17 @@ func (m *Manager) SwitchSessionAccount(ctx context.Context, r *api.SessionAccoun
 	if err != nil {
 		return nil, err
 	}
+	// The login of the same account in another way is asked for by a start, which
+	// wakes the project; another account is not.
+	follows := false
+	for _, s := range p.Sessions {
+		follows = follows || s.Id == r.SessionId && s.Account == r.Account
+	}
+	if follows {
+		if err = m.kubeWake(ctx, p); err != nil {
+			return nil, err
+		}
+	}
 	lock := m.projectLock(p.ID)
 	lock.Lock()
 	defer lock.Unlock()
@@ -23,6 +34,14 @@ func (m *Manager) SwitchSessionAccount(ctx context.Context, r *api.SessionAccoun
 		return nil, err
 	}
 	defer conn.Close()
+	if follows {
+		// Waking resumes what was running, with the login it had.
+		if v, err := client.Get(ctx, &api.SessionRef{Id: r.SessionId}); err != nil {
+			return nil, err
+		} else if liveSession(v) {
+			return v, nil
+		}
+	}
 	out, err := client.SwitchSessionAccount(ctx, r)
 	if err != nil {
 		return nil, err

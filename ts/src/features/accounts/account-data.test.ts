@@ -3,8 +3,12 @@ import { expect, it, vi } from "vitest";
 import { AccountSchema } from "#gen/cxz/account_pb";
 import { SessionSchema } from "#gen/cxz/session_pb";
 import {
+  ACCOUNT_LOGIN,
+  SESSION_LOGIN,
   accountOption,
+  changeLogin,
   editAccount,
+  keepsToken,
   sessionsForAccount,
   validateAccountField,
 } from "./account-data";
@@ -105,4 +109,40 @@ it("supports alias-only legacy references without matching empty ids or aliases"
       create(SessionSchema, { account: {} }),
     ]),
   ).toEqual([]);
+});
+
+it("changes how a Claude account logs in, and notices a Manager that did not", async () => {
+  const account = create(AccountSchema, {
+    id: new Uint8Array(16).fill(1),
+    agent: "claude",
+    authBackend: SESSION_LOGIN,
+    dateUpdated: timestampFromDate(new Date("2026-10-20T00:00:00Z")),
+  });
+  const changed = create(AccountSchema, {
+    agent: "claude",
+    authBackend: ACCOUNT_LOGIN,
+  });
+  const patch = vi.fn().mockResolvedValue(changed);
+  expect(keepsToken(account)).toBe(false);
+  expect(keepsToken(await changeLogin({ patch }, account, ACCOUNT_LOGIN))).toBe(
+    true,
+  );
+  expect(patch).toHaveBeenCalledWith(
+    {
+      ref: { key: { case: "id", value: account.id } },
+      dateUpdated: account.dateUpdated,
+      authBackend: ACCOUNT_LOGIN,
+    },
+    { signal: expect.any(AbortSignal) },
+  );
+  patch.mockResolvedValue(account);
+  await expect(changeLogin({ patch }, account, ACCOUNT_LOGIN)).rejects.toThrow(
+    /Update it/,
+  );
+  // A central Codex login is no token a person made.
+  expect(
+    keepsToken(
+      create(AccountSchema, { agent: "codex", authBackend: ACCOUNT_LOGIN }),
+    ),
+  ).toBe(false);
 });

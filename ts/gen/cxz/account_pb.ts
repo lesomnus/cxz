@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/account.proto.
  */
 export const file_cxz_account: GenFile = /*@__PURE__*/
-  fileDesc("ChFjeHovYWNjb3VudC5wcm90bxIDY3h6IuADCgdBY2NvdW50EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIVCgVhbGlhcxgEIAEoCUIG6oIWAjABEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIVCgVhZ2VudBgIIAEoCUIG6oIWAkABEhwKDGF1dGhfYmFja2VuZBgJIAEoCUIG6oIWAkABEh8KDmxvZ2luX2lkZW50aXR5GAogASgJQgfqghYDggEAEh4KC3Byb2ZpbGVfa2V5GAsgASgJQgnqghYFQAGCAQASGAoHcmV0aXJlZBgMIAEoCEIH6oIWA4IBABI5CgxkYXRlX3VwZGF0ZWQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDigEAEjgKC2RhdGVfZXJhc2VkGA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA5IBABI7CgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgnqghYFQAGCAQA6R8r8FRESD4IBAIoBAJIBAJoBAKIBAIq7Fi4ICTImChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmIDIoyAE6ACoAQidaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlkgMCCAJiCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("ChFjeHovYWNjb3VudC5wcm90bxIDY3h6ItgDCgdBY2NvdW50EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIVCgVhbGlhcxgEIAEoCUIG6oIWAjABEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIVCgVhZ2VudBgIIAEoCUIG6oIWAkABEhQKDGF1dGhfYmFja2VuZBgJIAEoCRIfCg5sb2dpbl9pZGVudGl0eRgKIAEoCUIH6oIWA4IBABIeCgtwcm9maWxlX2tleRgLIAEoCUIJ6oIWBUABggEAEhgKB3JldGlyZWQYDCABKAhCB+qCFgOCAQASOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOkfK/BUREg+CAQCKAQCSAQCaAQCiAQCKuxYuCAkyJgoQCg4KDGRhdGVfY3JlYXRlZAoGCgQKAmlkGgUKA3JlZiAyKMgBOgAqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * An agent authentication profile, not a cxz user or tenant. Secrets never
@@ -50,6 +50,10 @@ export type Account = Message<"cxz.Account"> & {
   agent: string;
 
   /**
+   * How this account logs in. Only a Claude account may change it, between one
+   * login kept for the account and one for each session; its sessions follow at
+   * their next start.
+   *
    * @generated from field: string auth_backend = 9;
    */
   authBackend: string;

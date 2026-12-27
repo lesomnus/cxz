@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (m *Manager) connectAccount(ctx context.Context, p *Project, account, backend string) error {
+func (m *Manager) connectAccount(ctx context.Context, p *Project, account, agent, backend string) error {
 	if backend != accounts.BrokeredAccessToken {
 		return nil
 	}
@@ -30,7 +30,7 @@ func (m *Manager) connectAccount(ctx context.Context, p *Project, account, backe
 		}
 		scope = r.ProjectID
 	}
-	grant, err := accounts.IssueGrant(m.Root, scope, account)
+	grant, err := accounts.IssueGrant(m.Root, agent, scope, account)
 	if err != nil {
 		return accounts.CentralLoginError(err)
 	}
@@ -96,7 +96,7 @@ func (m *Manager) resumeSession(ctx context.Context, p *Project, r *api.Control)
 	if v.RunId != r.RunId {
 		return nil, status.Error(codes.FailedPrecondition, "stale run_id")
 	}
-	if err = m.connectAccount(ctx, p, v.Account, v.AuthBackend); err != nil {
+	if err = m.connectAccount(ctx, p, v.Account, v.Agent, v.AuthBackend); err != nil {
 		return nil, err
 	}
 	if err = m.syncRuntimePreferences(ctx, client, p.ID); err != nil {

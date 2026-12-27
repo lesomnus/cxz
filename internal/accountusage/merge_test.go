@@ -69,6 +69,10 @@ func TestMerge(t *testing.T) {
 		answers []Answer
 		want    string
 	}{
+		{"how a Claude account logs in on a node makes it no other account", []Answer{
+			{Connection: "box", Installation: "1", Hub: hub, Kept: []string{made}, Accounts: []Usage{used(made, "work", day(3))}},
+			{Connection: "lap", Installation: "2", Hub: hub, Kept: []string{made}, Accounts: []Usage{used(made, "work", day(4), func(a *resource.Account) { a.SetAuthBackend("brokered-access-token") })}},
+		}, "work@box+lap=7"},
 		{"an account made at the hub is one, whatever it is called", []Answer{
 			{Connection: "box", Installation: "1", Hub: hub, Kept: []string{made}, Accounts: []Usage{used(made, "work", day(3))}},
 			{Connection: "lap", Installation: "2", Hub: hub, Kept: []string{made}, Accounts: []Usage{used(made, "office", day(4))}},

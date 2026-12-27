@@ -121,10 +121,12 @@ func (s SessionServer) Import(stream grpc.ClientStreamingServer[resource.Archive
 		if account == nil && key != arriving.GetAlias() {
 			return status.Error(codes.FailedPrecondition, "the account "+arriving.GetAlias()+" has another name here; name the account to use here to continue under it")
 		}
-		if account != nil && (agent != arriving.GetAgent() || backend != arriving.GetAuthBackend()) {
+		if account != nil && !accounts.SameAccount(agent, backend, arriving.GetAgent(), arriving.GetAuthBackend()) {
 			return status.Error(codes.FailedPrecondition, "account agent mismatch")
 		}
-		agent, backend = arriving.GetAgent(), arriving.GetAuthBackend()
+		if account == nil {
+			agent, backend = arriving.GetAgent(), arriving.GetAuthBackend()
+		}
 	}
 	resolved, err := accounts.Resolve(agent, backend)
 	if err != nil {

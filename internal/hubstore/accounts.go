@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lesomnus/cxz/internal/accounts"
 )
 
 const (
@@ -241,8 +242,8 @@ func writeAccount(ctx context.Context, tx *sql.Tx, v Account) (Account, error) {
 		return Account{}, err
 	}
 	erased := sql.NullTime{Time: v.Erased, Valid: !v.Erased.IsZero()}
-	return scanAccount(tx.QueryRowContext(ctx, `UPDATE accounts SET alias=?, name=?, description=?, login_identity=?, date_erased=?, revision=revision+1, date_updated=? WHERE id=? RETURNING `+accountColumns,
-		v.Alias, v.Name, v.Desc, v.LoginIdentity, erased, time.Now().UTC(), v.ID.String()))
+	return scanAccount(tx.QueryRowContext(ctx, `UPDATE accounts SET alias=?, name=?, description=?, auth_backend=?, login_identity=?, date_erased=?, revision=revision+1, date_updated=? WHERE id=? RETURNING `+accountColumns,
+		v.Alias, v.Name, v.Desc, v.AuthBackend, v.LoginIdentity, erased, time.Now().UTC(), v.ID.String()))
 }
 
 // EraseAccount takes an account out of use. It is remembered, since the nodes
@@ -302,11 +303,11 @@ func (s *Store) AdoptAccount(ctx context.Context, owner, node uuid.UUID, key str
 	case err != nil:
 	case v.Erased.IsZero():
 		err = ErrAccountExists
-	case v.Agent != held.Agent || v.AuthBackend != held.AuthBackend:
+	case !accounts.SameAccount(v.Agent, v.AuthBackend, held.Agent, held.AuthBackend):
 		err = ErrAnotherAccount
 	default:
 		if err = roomForAccount(ctx, tx, owner); err == nil {
-			v.Alias, v.Name, v.Desc, v.LoginIdentity, v.Erased = held.Alias, held.Name, held.Desc, held.LoginIdentity, time.Time{}
+			v.Alias, v.Name, v.Desc, v.AuthBackend, v.LoginIdentity, v.Erased = held.Alias, held.Name, held.Desc, held.AuthBackend, held.LoginIdentity, time.Time{}
 			v, err = writeAccount(ctx, tx, v)
 		}
 	}

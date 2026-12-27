@@ -12,14 +12,14 @@ func TestCentralStatusLogoutPreservesIdentityAndOtherAccounts(t *testing.T) {
 	for _, account := range []string{"work", "other"} {
 		// Existing broker fixtures publish valid, pinned subscription credentials.
 		seedCentral(t, root, account, "subject-"+account, "synthetic-token")
-		if _, err := IssueGrant(root, "project", account); err != nil {
+		if _, err := IssueGrant(root, "codex", "project", account); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := IssueAuxiliaryGrant(root, "work"); err != nil {
+	if _, err := IssueAuxiliaryGrant(root, "codex", "work"); err != nil {
 		t.Fatal(err)
 	}
-	state, err := CentralStatus(root, "work")
+	state, err := CentralStatus(root, "codex", "work")
 	if err != nil || state.State != "ready" || !state.CredentialPresent || state.CanLogin || !state.CanLogout {
 		t.Fatal(state, err)
 	}
@@ -27,14 +27,14 @@ func TestCentralStatusLogoutPreservesIdentityAndOtherAccounts(t *testing.T) {
 	if err := CentralLogout(context.Background(), root, "work"); err != nil {
 		t.Fatal(err)
 	}
-	state, err = CentralStatus(root, "work")
+	state, err = CentralStatus(root, "codex", "work")
 	if err != nil || state.State != "login_required" || state.CredentialPresent || !state.CanLogin || state.CanLogout {
 		t.Fatal(state, err)
 	}
-	if _, err := IssueGrant(root, "project", "work"); err == nil {
+	if _, err := IssueGrant(root, "codex", "project", "work"); err == nil {
 		t.Fatal("logged-out account supplied tokens")
 	}
-	state, err = CentralStatus(root, "other")
+	state, err = CentralStatus(root, "codex", "other")
 	if err != nil || state.State != "ready" {
 		t.Fatal("other account was logged out", state, err)
 	}
@@ -53,7 +53,7 @@ func TestCentralStatusLogoutPreservesIdentityAndOtherAccounts(t *testing.T) {
 
 func TestCentralStatusMissingDoesNotCreateAnAccountAndCancelledLogoutPreservesLogin(t *testing.T) {
 	root := t.TempDir()
-	state, err := CentralStatus(root, "work")
+	state, err := CentralStatus(root, "codex", "work")
 	if err != nil || state.State != "login_required" || !state.CanLogin {
 		t.Fatal(state, err)
 	}
@@ -66,7 +66,7 @@ func TestCentralStatusMissingDoesNotCreateAnAccountAndCancelledLogoutPreservesLo
 	if err := CentralLogout(ctx, root, "work"); err == nil {
 		t.Fatal("cancelled logout succeeded")
 	}
-	state, err = CentralStatus(root, "work")
+	state, err = CentralStatus(root, "codex", "work")
 	if err != nil || state.State != "ready" {
 		t.Fatal("cancelled logout changed credentials", state, err)
 	}
@@ -76,11 +76,11 @@ func TestEraseCentralRemovesProfileAndGrantsButPreservesOtherAccounts(t *testing
 	root := t.TempDir()
 	for _, alias := range []string{"work", "other"} {
 		seedCentral(t, root, alias, "subject-"+alias, "synthetic-token")
-		if _, err := IssueGrant(root, "project", alias); err != nil {
+		if _, err := IssueGrant(root, "codex", "project", alias); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := IssueAuxiliaryGrant(root, "work"); err != nil {
+	if _, err := IssueAuxiliaryGrant(root, "codex", "work"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Prepare(root, "work", "claude"); err != nil {
@@ -100,7 +100,7 @@ func TestEraseCentralRemovesProfileAndGrantsButPreservesOtherAccounts(t *testing
 	if len(remaining) != 1 {
 		t.Fatal("grants retained", remaining)
 	}
-	if _, err := CentralToken(root, "other"); err != nil {
+	if _, err := CentralToken(root, "codex", "other"); err != nil {
 		t.Fatal("other account affected", err)
 	}
 	if err := EraseCentral(t.Context(), root, "work"); err != nil {

@@ -436,7 +436,7 @@ func conflictOver(v hubstore.Account, st hubstore.NodeAccount) string {
 	case st.Held == hubstore.AccountState{}, st.Held == st.Applied, st.Held == st.Offered:
 		// What the node has of it is as the hub gave it, so it is not that.
 		return "alias"
-	case st.Held.Agent != v.Agent, st.Held.AuthBackend != v.AuthBackend:
+	case !accounts.SameAccount(st.Held.Agent, st.Held.AuthBackend, v.Agent, v.AuthBackend):
 		return "kind"
 	}
 	return "changed"
