@@ -111,15 +111,9 @@ They are constants, in `internal/skillconfig/limits.go`, and not settings: the h
 the Manager and the project's runtime each check them, and one with a lower limit
 would refuse what the one before it took.
 
-**With an older cxz on one side** everything works that worked before:
-
-- A Manager or a node from before these limits takes skills of up to 512 files and
-  2 MiB, and archives of up to 5 MiB. For a larger one the CLI, the browser and the hub
-  say to update it. A hub goes on with the other skills.
-- A project's runtime from before them takes 512 files and 2 MiB of all skills
-  together. Skills there is no room for are left out, which the Manager's log says,
-  until the runtime is updated.
-- An older CLI cannot send or download more than it knew of.
+The CLI, hub, Manager and runtime use the same protocol. A failed transfer
+is reported to the caller. A session starts only after the Manager has
+delivered the project's current skill plan.
 
 ### What Claude is given of one
 
@@ -147,10 +141,6 @@ Claude's configuration directory, which no list shows. A command also loses
 asked, answer Claude's question or choose the session's permission mode.
 
 Codex reads the files as they were stored.
-
-Skills registered before the library was the manager's own -- directories
-under `${CXZ_SHARE_DIR}/skills/` -- are copied in the first time the manager
-starts after the change.
 
 ## The API
 
@@ -268,10 +258,8 @@ delivered before and no longer does, so it is removed — turning a skill off
 takes it away rather than leaving it behind. Dot-prefixed entries are left
 alone, which is where Codex keeps its own `.system` skills.
 
-A project runtime older than the manager does not know the push and is skipped
-rather than treated as a failure; the skills arrive when that runtime updates.
-One that knows the push but not the plan lays out every skill its project
-carries for every session.
+A session receives only the skills its plan enables. If the runtime has no
+plan, it grants no skills to any session.
 
 ## What the repository has
 

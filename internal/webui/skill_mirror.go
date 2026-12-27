@@ -3,7 +3,6 @@ package webui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"time"
 
@@ -276,11 +275,6 @@ func (c nodeSkillsClient) contents(ctx context.Context, files []skillconfig.File
 		left = left[n:]
 	}
 	res, err := stream.CloseAndReceive()
-	if connect.CodeOf(err) == connect.CodeUnimplemented {
-		// Of this skill alone: the node takes the others.
-		return contents{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("the node's cxz is too old for a skill this large; it takes %d files and %s. Update it",
-			skillconfig.InlineFiles, skillconfig.SizeText(skillconfig.InlineBytes)))
-	}
 	if err != nil {
 		return contents{}, err
 	}

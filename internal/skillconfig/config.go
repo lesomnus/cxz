@@ -50,10 +50,8 @@ type Skill struct {
 	Description string `json:"description,omitempty"`
 	// Digest identifies the stored contents (see Digest).
 	Digest string `json:"digest,omitempty"`
-	// Files and Size are how much they are. Zero files is one from before this
-	// was kept, until [MigrateLegacy] measured it.
-	Files int   `json:"files,omitempty"`
-	Size  int64 `json:"size,omitempty"`
+	Files  int    `json:"files,omitempty"`
+	Size   int64  `json:"size,omitempty"`
 	// Source is the archive that the contents came in, empty for contents that
 	// came as files or were edited since.
 	Source Source `json:"source,omitzero"`
@@ -97,15 +95,6 @@ type Config struct {
 	Skills      map[string]Skill `json:"skills"`
 	Activations []Activation     `json:"activations,omitempty"`
 	Repository  Repository       `json:"repository,omitzero"`
-	// The maps decisions were kept in before they were records. Read only to
-	// convert them; never written.
-	LegacyProjects map[string]map[string]bool `json:"projects,omitempty"`
-	LegacySessions map[string]legacySession   `json:"sessions,omitempty"`
-}
-
-type legacySession struct {
-	Project string          `json:"project"`
-	Skills  map[string]bool `json:"skills"`
 }
 
 type Entry struct {
@@ -203,9 +192,7 @@ func now() int64 { return time.Now().UnixMilli() }
 
 func newID(domain uint16) string { return pdid.New(pdid.Domain(domain)).Uuid().String() }
 
-// Load reads the index, giving every record what a record has -- an id and
-// its times -- and turning decisions kept as maps into records. The result is
-// written the next time anything is saved.
+// Load reads the skill library and activation records.
 func Load(root string) (Config, error) {
 	c := Config{Skills: map[string]Skill{}}
 	b, err := os.ReadFile(filepath.Join(root, filename))
@@ -221,32 +208,6 @@ func Load(root string) (Config, error) {
 	if c.Skills == nil {
 		c.Skills = map[string]Skill{}
 	}
-	t := now()
-	for name, s := range c.Skills {
-		if s.ID == "" {
-			s.ID = newID(skillDomain)
-		}
-		if s.Created == 0 {
-			s.Created, s.Updated = t, t
-		}
-		c.Skills[name] = s
-	}
-	projects := make([]string, 0, len(c.LegacyProjects))
-	for project := range c.LegacyProjects {
-		projects = append(projects, project)
-	}
-	sort.Strings(projects)
-	for _, project := range projects {
-		for name, on := range c.LegacyProjects[project] {
-			c.Activations = append(c.Activations, Activation{ID: newID(activationDomain), Skill: name, Project: project, Enabled: on, Created: t, Updated: t})
-		}
-	}
-	for session, s := range c.LegacySessions {
-		for name, on := range s.Skills {
-			c.Activations = append(c.Activations, Activation{ID: newID(activationDomain), Skill: name, Project: s.Project, Session: session, Enabled: on, Created: t, Updated: t})
-		}
-	}
-	c.LegacyProjects, c.LegacySessions = nil, nil
 	return c, nil
 }
 
@@ -254,7 +215,6 @@ func save(root string, c Config) error {
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return err
 	}
-	c.LegacyProjects, c.LegacySessions = nil, nil
 	return core.WriteJSON(filepath.Join(root, filename), c)
 }
 
@@ -336,9 +296,7 @@ func (c Config) View(scope Scope) Listing {
 type Plan struct {
 	Default  []string                   `json:"default"`
 	Sessions map[string]map[string]bool `json:"sessions,omitempty"`
-	// RepositoryOff is whether what the repository keeps for Claude is left
-	// out. It is the exception that is said, so that a manager from before it
-	// means the default.
+	// RepositoryOff disables Claude instructions from the project repository.
 	RepositoryOff bool `json:"repository_off,omitempty"`
 }
 
@@ -565,27 +523,16 @@ func edit(root string, change func(*Config) error) error {
 // decide is [edit] for a change of who sees what, which there has to be room for.
 func decide(root string, change func(*Config) error) error {
 	return edit(root, func(c *Config) error {
-		before, err := Load(root)
-		if err != nil {
-			return err
-		}
 		if err := change(c); err != nil {
 			return err
 		}
-		return c.room(before)
+		return c.room()
 	})
 }
 
-// SavePlan keeps who gets which of the delivered skills. An empty plan is a
-// manager that sends none, and leaves every delivered skill to every session.
+// SavePlan records which skills each session may receive.
 func SavePlan(root string, raw []byte) error {
 	path := filepath.Join(root, planFile)
-	if len(raw) == 0 {
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
-	}
 	var p Plan
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("invalid skills plan: %w", err)

@@ -381,13 +381,17 @@ func TestSkillWatchSendsStateThenChanges(t *testing.T) {
 
 type deliveryFixture struct {
 	skillFixture
-	skills *api.SyncSkillsInput
+	skills skillconfig.Offer
 	mcp    *api.SyncMcpServersInput
 }
 
-func (f *deliveryFixture) SyncSkills(_ context.Context, r *api.SyncSkillsInput) (*api.Receipt, error) {
-	f.skills = r
-	return &api.Receipt{Status: "saved"}, nil
+func (f *deliveryFixture) OfferSkills(_ context.Context, offer skillconfig.Offer) ([]string, error) {
+	f.skills = offer
+	return skillconfig.Accept(f.root, offer)
+}
+
+func (f *deliveryFixture) ReceiveSkill(_ context.Context, digest string, next func() (skillconfig.Part, error)) error {
+	return skillconfig.Receive(f.root, digest, next)
 }
 
 func (f *deliveryFixture) SyncMcpServers(_ context.Context, r *api.SyncMcpServersInput) (*api.Receipt, error) {
@@ -395,10 +399,7 @@ func (f *deliveryFixture) SyncMcpServers(_ context.Context, r *api.SyncMcpServer
 	return &api.Receipt{Status: "saved"}, nil
 }
 
-// A manager reaches a project's runtime through this API, so delivering skills
-// and MCP servers has to be a call here. They were refused on the client side
-// instead, and the refusal read as a runtime too old to take them: nothing was
-// delivered, and nothing said so.
+// A Manager sends both skill offers and MCP servers through the installation service.
 func TestDeliveryReachesTheProjectRuntime(t *testing.T) {
 	ctx := context.Background()
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "resources.db"), MaxOpenConns: 1}).Open(ctx)
@@ -416,11 +417,17 @@ func TestDeliveryReachesTheProjectRuntime(t *testing.T) {
 	}
 	installation := layerOf(t, stack).Installation()
 
-	out, err := installation.SaveSkills(ctx, resource.SaveSkillsRequest_builder{Bundle: []byte(`{"files":[]}`), Plan: []byte(`{"default":["review"]}`)}.Build())
-	if err != nil || out.GetStatus() != "saved" {
+	f.root = t.TempDir()
+	name, digest := "review", skillconfig.Digest(nil)
+	plan := []byte(`{"default":["review"]}`)
+	out, err := installation.OfferSkills(ctx, resource.OfferSkillsRequest_builder{
+		Skills: []*resource.OfferSkillsRequest_Offered{resource.OfferSkillsRequest_Offered_builder{Name: &name, Digest: &digest}.Build()},
+		Plan:   plan,
+	}.Build())
+	if err != nil || !slices.Equal(out.GetMissing(), []string{digest}) {
 		t.Fatal(out, err)
 	}
-	if f.skills == nil || string(f.skills.Bundle) != `{"files":[]}` || string(f.skills.Plan) != `{"default":["review"]}` {
+	if !bytes.Equal(f.skills.Plan, plan) || !slices.Equal(f.skills.Skills, []skillconfig.Offered{{Name: name, Digest: digest}}) {
 		t.Fatalf("skills reached the runtime as %+v", f.skills)
 	}
 

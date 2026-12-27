@@ -38,7 +38,6 @@ const (
 	InstallationService_SaveSharedFiles_FullMethodName            = "/cxz.InstallationService/SaveSharedFiles"
 	InstallationService_OfferSkills_FullMethodName                = "/cxz.InstallationService/OfferSkills"
 	InstallationService_SendSkill_FullMethodName                  = "/cxz.InstallationService/SendSkill"
-	InstallationService_SaveSkills_FullMethodName                 = "/cxz.InstallationService/SaveSkills"
 	InstallationService_SaveMcpServers_FullMethodName             = "/cxz.InstallationService/SaveMcpServers"
 	InstallationService_RepositoryInstructions_FullMethodName     = "/cxz.InstallationService/RepositoryInstructions"
 	InstallationService_SaveRepositoryInstructions_FullMethodName = "/cxz.InstallationService/SaveRepositoryInstructions"
@@ -111,11 +110,9 @@ type InstallationServiceClient interface {
 	// Skills are named by the digest of their contents, and only what the project
 	// does not have yet is sent: OfferSkills answers what is missing and changes
 	// nothing, or, with nothing missing, makes the offer what the project has.
-	// SendSkill is one that was missing. SaveSkills is what a manager from before
-	// these two sends, all of it in one message.
+	// SendSkill transfers one missing skill.
 	OfferSkills(ctx context.Context, in *OfferSkillsRequest, opts ...grpc.CallOption) (*OfferSkillsReply, error)
 	SendSkill(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillPart, InstallationReceipt], error)
-	SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
 	// agents the project's repository has: the default, and what each project
@@ -337,16 +334,6 @@ func (c *installationServiceClient) SendSkill(ctx context.Context, opts ...grpc.
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type InstallationService_SendSkillClient = grpc.ClientStreamingClient[SkillPart, InstallationReceipt]
 
-func (c *installationServiceClient) SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(InstallationReceipt)
-	err := c.cc.Invoke(ctx, InstallationService_SaveSkills_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *installationServiceClient) SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InstallationReceipt)
@@ -489,11 +476,9 @@ type InstallationServiceServer interface {
 	// Skills are named by the digest of their contents, and only what the project
 	// does not have yet is sent: OfferSkills answers what is missing and changes
 	// nothing, or, with nothing missing, makes the offer what the project has.
-	// SendSkill is one that was missing. SaveSkills is what a manager from before
-	// these two sends, all of it in one message.
+	// SendSkill transfers one missing skill.
 	OfferSkills(context.Context, *OfferSkillsRequest) (*OfferSkillsReply, error)
 	SendSkill(grpc.ClientStreamingServer[SkillPart, InstallationReceipt]) error
-	SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error)
 	SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error)
 	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
 	// agents the project's repository has: the default, and what each project
@@ -578,9 +563,6 @@ func (UnimplementedInstallationServiceServer) OfferSkills(context.Context, *Offe
 }
 func (UnimplementedInstallationServiceServer) SendSkill(grpc.ClientStreamingServer[SkillPart, InstallationReceipt]) error {
 	return status.Error(codes.Unimplemented, "method SendSkill not implemented")
-}
-func (UnimplementedInstallationServiceServer) SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error) {
-	return nil, status.Error(codes.Unimplemented, "method SaveSkills not implemented")
 }
 func (UnimplementedInstallationServiceServer) SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveMcpServers not implemented")
@@ -958,24 +940,6 @@ func _InstallationService_SendSkill_Handler(srv interface{}, stream grpc.ServerS
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type InstallationService_SendSkillServer = grpc.ClientStreamingServer[SkillPart, InstallationReceipt]
 
-func _InstallationService_SaveSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SaveSkillsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(InstallationServiceServer).SaveSkills(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: InstallationService_SaveSkills_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstallationServiceServer).SaveSkills(ctx, req.(*SaveSkillsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _InstallationService_SaveMcpServers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveMcpServersRequest)
 	if err := dec(in); err != nil {
@@ -1198,10 +1162,6 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OfferSkills",
 			Handler:    _InstallationService_OfferSkills_Handler,
-		},
-		{
-			MethodName: "SaveSkills",
-			Handler:    _InstallationService_SaveSkills_Handler,
 		},
 		{
 			MethodName: "SaveMcpServers",

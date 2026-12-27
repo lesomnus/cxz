@@ -4,7 +4,7 @@ import {
   toBinary,
   type MessageShape,
 } from "@bufbuild/protobuf";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { Code } from "@connectrpc/connect";
 import { afterEach, expect, it, vi } from "vitest";
 import { SkillSourceSchema } from "#gen/cxz/skill_pb";
 import { SkillUploadSchema } from "#gen/cxz/skill_svc_pb";
@@ -99,27 +99,15 @@ it("says why an archive is not taken", async () => {
   await expect(uploadSkill(c, new Blob(["x"]))).rejects.toThrow("no");
 });
 
-it("asks for an update of a Manager that does not know the call", async () => {
-  const old = async () => refused("unimplemented", "unknown method Upload");
-  // It may hang up on what is still being sent.
-  for (const first of [
-    old,
-    async () => new Response("404 page not found", { status: 404 }),
-    async () => Promise.reject(new TypeError("Failed to fetch")),
-  ]) {
-    vi.stubGlobal("fetch", vi.fn(old).mockImplementationOnce(first));
-    const error = await uploadSkill(c, new Blob(["x"])).catch((error) => error);
-    expect(ConnectError.from(error).rawMessage).toContain(
-      "too old for a skill",
-    );
-  }
-  // One that is only away is not taken for that.
-  vi.stubGlobal("fetch", () =>
-    Promise.reject(new TypeError("Failed to fetch")),
-  );
+it("reports a failed upload without probing the server again", async () => {
+  const fetch = vi.fn(async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  vi.stubGlobal("fetch", fetch);
   await expect(uploadSkill(c, new Blob(["x"]))).rejects.toThrow(
     "Failed to fetch",
   );
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 it("sends files in the call, and more of them as an archive ahead of it", async () => {

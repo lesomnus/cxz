@@ -31,7 +31,6 @@ import (
 	"github.com/lesomnus/cxz/internal/observe"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/settings"
-	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/sqlitetime"
 	"github.com/lesomnus/cxz/internal/supervisor"
 	"github.com/lesomnus/cxz/internal/telemetry"
@@ -130,12 +129,6 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		// session's store through it.
 		if !manager {
 			go s.Seed(ctx)
-		}
-	}
-	if !manager {
-		// Before a session starts, each of which would do it otherwise.
-		if _, err := skillconfig.Delivered(root); err != nil {
-			fmt.Fprintln(os.Stderr, "skills: taking over what an older runtime was delivered:", err)
 		}
 	}
 	if manager {

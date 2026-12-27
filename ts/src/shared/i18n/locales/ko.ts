@@ -583,8 +583,6 @@ export const messages = {
   "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
     "SKILL.md가 있는 스킬 폴더나 그 zip 또는 tar.gz를 선택하세요. 이름이 같은 스킬은 통째로 교체됩니다.",
   "Choose archive": "압축 파일 선택",
-  "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.":
-    "이 매니저가 이만큼 큰 스킬을 받기에는 오래되었습니다. 그곳의 cxz를 업데이트하거나 스킬을 2 MiB보다 작게 만드세요.",
   "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.":
     "압축 파일이 {size} MiB입니다. 올리는 압축 파일은 32 MiB까지입니다. 압축을 풀고 스킬 폴더를 선택하세요.",
   "Or the URL of an archive": "또는 압축 파일의 URL",

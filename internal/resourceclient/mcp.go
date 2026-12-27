@@ -74,8 +74,6 @@ func (c *Client) McpSessions(ctx context.Context, r *api.McpSessionsInput, opts 
 	return out, nil
 }
 
-// SyncMcpServers is the manager's call to a project container, for the same
-// reason SyncSkills is. See that one.
 // SyncMcpServers is a manager delivering to a project, whose runtime it
 // reaches through this client: the project's installation service takes it.
 func (c *Client) SyncMcpServers(ctx context.Context, r *api.SyncMcpServersInput, opts ...grpc.CallOption) (*api.Receipt, error) {
