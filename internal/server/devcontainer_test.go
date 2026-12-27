@@ -55,9 +55,8 @@ func TestDefaultTemplatePersistsAcrossServerRestart(t *testing.T) {
 		"devcontainer.json": {Data: []byte(`{"name":"${cxz:projectName}","image":"alpine"}`)},
 	}}}
 	b, _ := json.Marshal(spec)
-	receipt, err := s.Devcontainer(context.Background(), &api.DevcontainerInput{Spec: b})
-	if err != nil || receipt.Status != projectconfig.TemplateReceipt {
-		t.Fatal(receipt, err)
+	if _, err := s.Devcontainer(t.Context(), &api.DevcontainerInput{Spec: b}); err != nil {
+		t.Fatal(err)
 	}
 	saved, err := projectconfig.Load(root)
 	if err != nil || saved.Template == nil {

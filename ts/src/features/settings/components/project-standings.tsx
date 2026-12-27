@@ -88,7 +88,7 @@ function Details({ answer }: { answer?: Answer }) {
   if ("error" in answer) return <ErrorNotice error={answer.error} local />;
   const { defaultTemplate, outdated } = answer;
   if (defaultTemplate === undefined && outdated === undefined)
-    return t("Not known: its Manager is older, or its files cannot be read.");
+    return t("Could not determine which files this project uses.");
   return [
     defaultTemplate === undefined
       ? undefined

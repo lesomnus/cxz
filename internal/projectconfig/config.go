@@ -24,8 +24,6 @@ const ServiceVariable = "${DEVCONTAINER_SERVICE}"
 
 type Config struct {
 	Compose string `json:"compose,omitempty"`
-	// Read old inline settings only so the editor can migrate them without loss.
-	LegacyInline json.RawMessage `json:"-"`
 }
 
 func (c *Config) UnmarshalJSON(b []byte) error {
@@ -38,28 +36,15 @@ func (c *Config) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	*c = Config{}
-	if len(raw.Compose) == 0 || bytes.Equal(bytes.TrimSpace(raw.Compose), []byte("null")) {
+	if len(raw.Compose) == 0 {
 		return nil
 	}
-	if json.Unmarshal(raw.Compose, &c.Compose) == nil {
-		return c.Validate()
+	var path *string
+	if err := json.Unmarshal(raw.Compose, &path); err != nil || path == nil {
+		return fmt.Errorf("devcontainer.compose must be a file path")
 	}
-	if err := (Spec{Compose: raw.Compose}).Validate(); err != nil {
-		return err
-	}
-	c.LegacyInline = bytes.Clone(raw.Compose)
-	return nil
-}
-
-func (c Config) MarshalJSON() ([]byte, error) {
-	if len(c.LegacyInline) > 0 {
-		return json.Marshal(struct {
-			Compose json.RawMessage `json:"compose"`
-		}{c.LegacyInline})
-	}
-	return json.Marshal(struct {
-		Compose string `json:"compose,omitempty"`
-	}{c.Compose})
+	c.Compose = *path
+	return c.Validate()
 }
 
 // Spec stores the resolved override, including included Compose files. It never
@@ -72,9 +57,6 @@ type Spec struct {
 func (c Config) Validate() error {
 	if c.Compose != "" && (strings.TrimSpace(c.Compose) == "" || strings.ContainsRune(c.Compose, 0)) {
 		return fmt.Errorf("devcontainer.compose must be a file path")
-	}
-	if len(c.LegacyInline) > 0 {
-		return (Spec{Compose: c.LegacyInline}).Validate()
 	}
 	return nil
 }
@@ -121,9 +103,6 @@ func (c Config) WithTemplate(root string, template *DefaultTemplate) (Spec, erro
 }
 
 func (c Config) snapshotCompose(root string) (Spec, error) {
-	if len(c.LegacyInline) > 0 {
-		return Spec{}, fmt.Errorf("inline devcontainer.compose is no longer supported; run cxz edit docker-compose to move it into %s", Filename)
-	}
 	path, err := c.Path(root)
 	if err != nil {
 		return Spec{}, err
@@ -262,7 +241,7 @@ func (s Spec) Validate() error {
 	}
 	var v map[string]json.RawMessage
 	if json.Unmarshal(s.Compose, &v) != nil || v == nil {
-		return fmt.Errorf("devcontainer.compose must be a Compose object or file path")
+		return fmt.Errorf("the Compose snapshot must be an object")
 	}
 	raw, exists := v["services"]
 	if !exists {

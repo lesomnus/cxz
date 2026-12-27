@@ -15,8 +15,6 @@ import (
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/server"
 	"github.com/lesomnus/cxz/internal/settings"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func syncCurrentDevcontainer(ctx context.Context, client api.SessionsClient, root string) (*api.Receipt, error) {
@@ -47,17 +45,7 @@ func publishDevcontainerSpec(ctx context.Context, client api.SessionsClient, spe
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	out, err := client.Devcontainer(ctx, &api.DevcontainerInput{Spec: data})
-	if status.Code(err) == codes.Unimplemented {
-		if len(spec.Compose) == 0 && spec.Template == nil {
-			return &api.Receipt{}, nil // No override to lose on older managers.
-		}
-		return nil, fmt.Errorf("devcontainer overrides require an updated manager; run cxz install --recreate, then retry cxz up")
-	}
-	if err == nil && spec.Template != nil && (out == nil || out.Status != projectconfig.TemplateReceipt) {
-		return nil, fmt.Errorf("default devcontainer templates require an updated manager; run cxz install --recreate, then retry cxz up")
-	}
-	return out, err
+	return client.Devcontainer(ctx, &api.DevcontainerInput{Spec: data})
 }
 
 func publishDevcontainer(ctx context.Context, root string) (*api.Receipt, error) {

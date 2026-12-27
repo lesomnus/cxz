@@ -242,7 +242,7 @@ describe("checking a configuration before the container goes", () => {
       f.connection,
       f.project,
       "next.json",
-      agreed?.map((text) => ({ text })),
+      agreed?.map((text) => ({ text, kind: "unknown" })),
     ).finally(() => {
       expect(f.c.projects.remove).not.toHaveBeenCalled();
       expect(f.c.projects.start).not.toHaveBeenCalled();
@@ -287,11 +287,11 @@ describe("checking a configuration before the container goes", () => {
     const refusal = new ConnectError("outside", Code.InvalidArgument);
     await expect(check({ no: [refusal] })).rejects.toBe(refusal);
   });
-  it("leaves it to the start of an older manager", async () => {
-    const older = new ConnectError("unknown method", Code.Unimplemented);
-    expect(await check({ no: [older] })).toEqual({
-      asked: undefined,
-      trusted: 0,
-    });
+  it("stops before replacing a container when the check is unavailable", async () => {
+    const missing = new ConnectError("unknown method", Code.Unimplemented);
+    await expect(check({ no: [missing] })).rejects.toBe(missing);
+    await expect(
+      check({ no: [asks("a")], yes: [missing] }, ["a"]),
+    ).rejects.toBe(missing);
   });
 });

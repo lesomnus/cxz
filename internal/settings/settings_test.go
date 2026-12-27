@@ -41,3 +41,31 @@ func TestSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlySettingsJSONCIsUsed(t *testing.T) {
+	root := t.TempDir()
+	const other = `{"claude_model":"unrelated"}`
+	others := []string{"settings.json", "settings.jsonm"}
+	for _, name := range others {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(other), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg, err := Load(root)
+	if err != nil || cfg.ClaudeModel != "" {
+		t.Fatal(cfg, err)
+	}
+	cfg.Agent = "claude"
+	if err := Save(root, cfg); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(root)
+	if err != nil || cfg.Agent != "claude" || cfg.ClaudeModel != "" {
+		t.Fatal(cfg, err)
+	}
+	for _, name := range others {
+		if b, err := os.ReadFile(filepath.Join(root, name)); err != nil || string(b) != other {
+			t.Fatal("changed another file", name, err)
+		}
+	}
+}

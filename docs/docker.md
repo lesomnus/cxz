@@ -220,7 +220,9 @@ without editing each repository's devcontainer.
 - `${HOME}` expands on the Linux host.
 - `${DEVCONTAINER_SERVICE}` names the project's development service.
 - Compose `include` pulls in further files.
-- Set `devcontainer.compose` only to point at a different path.
+- To select another file, set `devcontainer.compose` to its path in
+  `settings.jsonc`. The editor rejects an embedded Compose object before
+  opening a draft. It leaves the settings and any existing override untouched.
 
 Existing containers need recreating.
 

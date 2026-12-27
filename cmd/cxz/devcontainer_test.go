@@ -20,10 +20,9 @@ import (
 
 type devcontainerSink struct {
 	api.SessionsClient
-	spec    projectconfig.Spec
-	err     error
-	calls   int
-	receipt string
+	spec  projectconfig.Spec
+	err   error
+	calls int
 }
 
 func (s *devcontainerSink) Devcontainer(_ context.Context, r *api.DevcontainerInput, _ ...grpc.CallOption) (*api.Receipt, error) {
@@ -32,14 +31,10 @@ func (s *devcontainerSink) Devcontainer(_ context.Context, r *api.DevcontainerIn
 	if err := json.Unmarshal(r.Spec, &s.spec); err != nil {
 		return nil, err
 	}
-	receipt := s.receipt
-	if receipt == "" {
-		receipt = "saved"
-	}
-	return &api.Receipt{Status: receipt}, s.err
+	return &api.Receipt{Status: "saved"}, s.err
 }
 
-func TestPublishDevcontainerSnapshotsAndCompatibility(t *testing.T) {
+func TestPublishDevcontainerSnapshots(t *testing.T) {
 	root := t.TempDir()
 	sink := &devcontainerSink{}
 	cfg := settings.Config{Devcontainer: projectconfig.Config{Compose: "override.yaml"}}
@@ -57,12 +52,11 @@ func TestPublishDevcontainerSnapshotsAndCompatibility(t *testing.T) {
 	if _, err := syncDevcontainer(context.Background(), sink, root, settings.Config{}); err != nil || len(sink.spec.Compose) != 0 {
 		t.Fatal("removed settings not published", sink.spec, err)
 	}
-	sink.err = status.Error(codes.Unimplemented, "older manager")
-	if _, err := syncDevcontainer(context.Background(), sink, root, cfg); err == nil || !strings.Contains(err.Error(), "cxz install --recreate") {
-		t.Fatal("override silently lost on older manager", err)
-	}
-	if _, err := syncDevcontainer(context.Background(), sink, root, settings.Config{}); err != nil {
-		t.Fatal("empty settings require upgrade", err)
+	sink.err = status.Error(codes.Unimplemented, "cannot save the settings")
+	for _, c := range []settings.Config{cfg, {}} {
+		if _, err := syncDevcontainer(t.Context(), sink, root, c); err != sink.err {
+			t.Fatal("save refusal lost", err)
+		}
 	}
 	if err := os.Remove(filepath.Join(root, "override.yaml")); err != nil {
 		t.Fatal(err)
@@ -111,18 +105,12 @@ func TestEditSelectsComposePathBeforeFileExists(t *testing.T) {
 	}
 }
 
-func TestPublishDefaultTemplateRequiresManagerSupport(t *testing.T) {
+func TestPublishAndClearDefaultTemplate(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, projectconfig.TemplateDirectory)
 	os.MkdirAll(dir, 0700)
 	os.WriteFile(filepath.Join(dir, "devcontainer.json"), []byte(`{"image":"alpine","name":"${cxz:projectName}"}`), 0600)
 	sink := &devcontainerSink{}
-	// An old manager accepts the JSON but ignores the new field. Do not silently
-	// report success just because the RPC itself exists.
-	if _, err := syncDevcontainer(context.Background(), sink, root, settings.Config{}); err == nil || !strings.Contains(err.Error(), "updated manager") {
-		t.Fatal("old manager silently discarded template", err)
-	}
-	sink.receipt = projectconfig.TemplateReceipt
 	if _, err := syncDevcontainer(context.Background(), sink, root, settings.Config{}); err != nil || sink.spec.Template == nil {
 		t.Fatal("template not published", err)
 	}
