@@ -256,6 +256,10 @@ class Hub {
 function installation(route: Route, path: string, name: string) {
   if (path === "/auth/status") return route.fulfill({ status: 204 });
   if (/\/(Watch|Listen)$/.test(path)) return;
+  if (path === "/host/")
+    return route.fulfill({
+      json: { changes: false, host: "unavailable", topics: [] },
+    });
   if (path === "/cxz.InstallationService/Version")
     return route.fulfill({ json: { projectBackend: "docker" } });
   return route.fulfill({

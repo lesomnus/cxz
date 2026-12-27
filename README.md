@@ -16,12 +16,16 @@ Successor to [cld](https://github.com/lesomnus/cld).
 
 ## Requirements
 
-- **Host:** Linux with Docker. Nothing else — Node, the devcontainer CLI and the
-  agent binaries are managed inside containers.
+- **Host:** Linux with Docker or a [Kubernetes cluster](docs/kubernetes.md#install).
+  Node and the agent binaries are managed inside containers.
 - **Client (optional):** Windows or Linux, connecting over SSH or authenticated
   TCP. Needs neither Docker nor Go.
 
 ## Install
+
+For Kubernetes, [install with Kustomize](docs/kubernetes.md#install) and
+run a standalone manager or connect a worker to an existing hub.
+For a Docker host, run the following commands.
 
 ```sh
 CGO_ENABLED=0 go build -o cxz ./cmd/cxz

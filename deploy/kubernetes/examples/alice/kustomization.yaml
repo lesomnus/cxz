@@ -14,6 +14,7 @@ resources:
 # passthrough to the gateway. The DNS name is the installation's own record.
 components:
   - ../../components/ingress
+  - ../../components/relay # optional, exposes TCP 30749 on every node
 
 images:
   # The manager and every project pod run this image. Pin a sha- tag.
@@ -39,7 +40,6 @@ secretGenerator:
 configMapGenerator:
   - name: cxz-telemetry
     behavior: replace
-    options: {disableNameSuffixHash: true}
     literals:
       - CXZ_TELEMETRY_DB_HTTP=https://clickhouse.example:8443 # CHANGE
       - CXZ_TELEMETRY_DB_NATIVE=tcp://clickhouse.example:9440?secure=true # CHANGE

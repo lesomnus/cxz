@@ -72,6 +72,14 @@ spec:
     spec:
       serviceAccountName: cxz-manager
       securityContext: {fsGroup: 65532}
+      # The collector waits for the manager to write this pod's configuration.
+      # A previous pod may have used a different database or password.
+      initContainers:
+        - name: reset-collector-config
+          image: ghcr.io/lesomnus/cxz:edge
+          command: [rm, -f, /var/lib/cxz-telemetry/collector.yaml]
+          volumeMounts:
+            - {name: state, subPath: telemetry, mountPath: /var/lib/cxz-telemetry}
       containers:
         - name: manager
           image: ghcr.io/lesomnus/cxz:edge
@@ -107,16 +115,6 @@ spec:
             - {name: tools, mountPath: /cxz/tools}
           resources:
             requests: {cpu: 100m, memory: 256Mi}
-        # Clients reach the manager through its token relay: cxz --endpoint
-        # tcp://NODE:30749 --token-file FILE. It is the manager's own socket,
-        # on the same volume.
-        - name: relay
-          image: ghcr.io/lesomnus/cxz:edge
-          args: [--state, /var/lib/cxz, expose, --listen, "tcp://0.0.0.0:7349", --token-file, /run/cxz/token]
-          ports: [{name: relay, containerPort: 7349}]
-          volumeMounts:
-            - {name: state, mountPath: /var/lib/cxz}
-            - {name: token, mountPath: /run/cxz, readOnly: true}
         # The usage collector. It reads the configuration and the project
         # registries the manager writes, and starts once the configuration is
         # there. Projects send to it over the cluster network, signed.
@@ -151,18 +149,6 @@ spec:
           persistentVolumeClaim: {claimName: cxz-manager}
         - name: tools
           emptyDir: {}
-        - name: token
-          secret: {secretName: cxz-manager, items: [{key: token, path: token}]}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: cxz-manager
-spec:
-  type: NodePort
-  selector: {app.kubernetes.io/name: cxz-manager}
-  ports:
-    - {name: relay, port: 7349, targetPort: relay, nodePort: 30749}
 ---
 # The browser UI is plaintext on a loopback origin: reach it through
 # port-forward rather than exposing this port.
@@ -194,17 +180,3 @@ spec:
   selector: {app.kubernetes.io/name: cxz-manager}
   ports:
     - {name: otlp, port: 4317, targetPort: otlp}
----
-# Where usage is stored: a ClickHouse server, possibly shared by many
-# installations, on which this one has its own account and database. The
-# password is the cxz-manager Secret's telemetry-password. An overlay sets
-# these; components/clickhouse runs a server of the installation's own.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: cxz-telemetry
-data:
-  CXZ_TELEMETRY_DB_HTTP: "http://clickhouse.example:8123"
-  CXZ_TELEMETRY_DB_NATIVE: "tcp://clickhouse.example:9000"
-  CXZ_TELEMETRY_DB_USER: "cxz"
-  CXZ_TELEMETRY_DB_NAME: "telemetry"

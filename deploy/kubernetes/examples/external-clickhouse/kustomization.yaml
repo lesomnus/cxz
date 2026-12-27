@@ -1,0 +1,37 @@
+# A worker using an existing ClickHouse server. Copy this overlay beside
+# the example, set both endpoints and use a dedicated database and user.
+# Omit components/attach for a standalone installation.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+components:
+  - ../../components/attach
+
+# Replace the entire connection so no old host or endpoint survives.
+# The generated name changes with the settings and rolls the manager.
+configMapGenerator:
+  - name: cxz-telemetry
+    behavior: replace
+    literals:
+      - CXZ_TELEMETRY_DB_HTTP=https://clickhouse.monitoring.svc:8443
+      - CXZ_TELEMETRY_DB_NATIVE=tcp://clickhouse.monitoring.svc:9440?secure=true
+      - CXZ_TELEMETRY_DB_USER=cxz_alice
+      - CXZ_TELEMETRY_DB_NAME=cxz_alice
+
+# Refer to a Secret in this namespace. Omit this patch to keep using
+# cxz-manager's telemetry-password.
+patches:
+  - target: {kind: Deployment, name: cxz-manager}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: cxz-manager}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: manager
+                env:
+                  - name: CXZ_TELEMETRY_PASSWORD
+                    valueFrom: {secretKeyRef: {name: cxz-clickhouse, key: password}}

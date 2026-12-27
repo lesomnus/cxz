@@ -14,44 +14,178 @@ is refused, not ignored.
 
 ## Install
 
-`deploy/kubernetes` is a [kustomize](https://kustomize.io) base, meant to be
-applied once per installation from an overlay in your own configuration
-repository. One installation is one namespace: a person's, or a team's.
+Use one namespace per installation. Choose **worker** to open this cluster
+from an existing cxz hub or **standalone** to use it directly. Both run a
+manager, web gateway, usage collector and ClickHouse. All Services are
+ClusterIP. Neither installation needs an Ingress, a public IP or a free
+NodePort. To host the hub itself, see [Several people on one gateway](#several-people-on-one-gateway).
 
-```text
-deploy/kubernetes/
-  base/                   the manager, its Role, volume, Services and settings
-  components/clickhouse/  a usage database of the installation's own
-  examples/alice/         one person's overlay, to copy
-  hub/                    a gateway several people sign in to, without a manager
-  examples/hub/           an organisation's hub, to copy
-```
+You need Git, OpenSSL and `kubectl` with Kustomize support. Check
+`kubectl config current-context` before creating anything. The cluster needs
+a default StorageClass for two 10 GiB ReadWriteOnce volumes and 20 GiB per
+project, or [set your own storage](#customize-the-installation). Nodes must
+be able to pull the images. A worker also needs the cxz CLI on a machine
+that can reach the hub and outbound HTTPS from the gateway pod to that hub.
 
-The [example overlay](../deploy/kubernetes/examples/alice/kustomization.yaml)
-marks what each installation provides with `CHANGE`:
+### Prepare the namespace
 
-- **the namespace**;
-- **the `cxz-manager` Secret**: `owner` (24 hex characters, unique per
-  installation), `token` (the TUI relay's), `web-token` (the browser's) and
-  `telemetry-password`. The example generates it from placeholder literals;
-  keep the real values in your secret management (a SealedSecret or an
-  ExternalSecret named `cxz-manager`) instead;
-- **the `cxz-telemetry` ConfigMap**: the usage database's connection, below;
-- **the image tag**, through `images:`. The manager reads the image it runs from
-  its own pod and project pods copy cxz from that same image, by digest when
-  the node reports one, so the tag is set in one place;
-- **`cxz-kubernetes` settings**, when projects need other than the defaults.
+Run once in a shell, keeping the variables for the next step. For an
+[existing ClickHouse](#the-usage-database), leave out the
+`telemetry-password` line and follow that example before deploying.
 
 ```sh
-kubectl apply -k overlays/alice
+ns=cxz
+manifests=https://github.com/lesomnus/cxz//deploy/kubernetes
+ref=main
+kubectl create namespace "$ns"
+{
+  printf 'owner=%s\n' "$(openssl rand -hex 12)"
+  printf 'web-token=%s\n' "$(openssl rand -hex 32)"
+  printf 'telemetry-password=%s\n' "$(openssl rand -hex 32)"
+} | kubectl -n "$ns" create secret generic cxz-manager --from-env-file=/dev/stdin
 ```
 
-The base creates a ServiceAccount whose Role is its namespace's pods,
-`pods/exec`, volume claims and secrets, and nothing else; a 10 GiB claim for the
-manager's state; the manager Deployment (one replica, `Recreate`, because its
-databases are SQLite on that one volume) with its token relay, usage collector
-and browser gateway beside it; a NodePort Service for the relay (30749) and
-ClusterIP Services for the web, the Codex token broker and the collector.
+Keep this Secret with the manager's volume. The 24-hex-character `owner`
+identifies the installation's resources, `web-token` signs the local owner in
+and `telemetry-password` is the bundled database password. Back up the Secret
+securely and reuse it on upgrades. You can also provision the same keys with
+a secret manager. Keep all credentials out of Git.
+
+### Worker connected to a hub
+
+On the hub, open **Settings → Connections → Add node**. Pick a name and copy
+the one-time join token. It expires in 15 minutes. Set `hub` to the exact
+HTTPS origin, including any nonstandard port. Paste the token when
+`cxz web join` prompts. [Check what access the hub gets](security.md#several-people-on-one-web-gateway)
+before joining. For a private CA, use the [next variant](#private-hub-ca).
+
+```sh
+hub=https://cxz.example
+credential=$(cxz web join --print "$hub") &&
+  printf '%s' "$credential" | kubectl -n "$ns" create secret generic cxz-hub \
+    --from-literal=origin="$hub" --from-file=token=/dev/stdin
+unset credential
+```
+
+Check that the Secret was created. Its `token` is the reusable attachment
+credential returned by the hub. The one-time token has been consumed.
+Keep the worker Secret in the worker namespace, separate from the hub's own
+Secrets. To reuse a database, continue with [the external example](#the-usage-database).
+Otherwise apply the [worker](../deploy/kubernetes/worker/kustomization.yaml).
+
+```sh
+kubectl -n "$ns" apply -k "$manifests/worker?ref=$ref&submodules=false"
+```
+
+#### Private hub CA
+
+Use these commands in place of the two blocks above. Both the joining CLI
+and the pod need the CA certificate in PEM format. The
+[private CA overlay](../deploy/kubernetes/examples/private-ca/kustomization.yaml)
+tells the gateway where the Secret mounts that certificate.
+
+```sh
+hub=https://cxz.example
+ca=/path/to/hub-ca.crt
+credential=$(cxz web join --print --hub-ca-file "$ca" "$hub") &&
+  printf '%s' "$credential" | kubectl -n "$ns" create secret generic cxz-hub \
+    --from-literal=origin="$hub" --from-file=token=/dev/stdin --from-file=ca.crt="$ca"
+unset credential
+```
+
+Once the Secret exists, apply the private CA overlay for a bundled database.
+For a shared server, follow [the external example](#the-usage-database).
+
+```sh
+kubectl -n "$ns" apply -k "$manifests/examples/private-ca?ref=$ref&submodules=false"
+```
+
+### Standalone
+
+Skip the hub steps. The [standalone overlay](../deploy/kubernetes/standalone/kustomization.yaml)
+only needs `cxz-manager`.
+
+```sh
+kubectl -n "$ns" apply -k "$manifests/standalone?ref=$ref&submodules=false"
+```
+
+### Verify the installation
+
+```sh
+kubectl -n "$ns" rollout status deploy/cxz-telemetry-db   # bundled database only
+kubectl -n "$ns" rollout status deploy/cxz-manager
+kubectl -n "$ns" get pods,pvc,svc
+kubectl -n "$ns" exec deploy/cxz-manager -c manager -- cxz --state /var/lib/cxz project ls
+```
+
+An empty project list is expected. For a worker, wait for the node to appear
+as attached under **Connections** and choose **Open**. If it stays offline,
+check `kubectl -n "$ns" logs deploy/cxz-manager -c web` for DNS, certificate or
+[proxy](web.md#attaching-to-a-hub-through-a-forward-proxy) errors.
+To replace a lost credential, issue a new join token for the same node,
+update the worker's Secret and restart the Deployment.
+
+For direct access, retrieve the local sign-in token in a private terminal
+and keep the port forward running. Open <http://127.0.0.1:7350>.
+
+```sh
+kubectl -n "$ns" get secret cxz-manager -o go-template='{{index .data "web-token" | base64decode}}{{"\n"}}'
+kubectl -n "$ns" port-forward svc/cxz-web 7350
+```
+
+### Customize the installation
+
+The commands above follow `main` and the `edge` image. For repeatable
+deployments pin the manifest revision and [the image](#updates) separately.
+From a checkout, use `kubectl -n "$ns" apply -k deploy/kubernetes/worker`
+or add an overlay under [`deploy/kubernetes/examples`](../deploy/kubernetes/examples).
+To use your own configuration repository, replace the relative directory
+references with Git URLs like the ones above, pinned to the same revision.
+
+| Directory under `deploy/kubernetes/` | Use |
+|---|---|
+| `base/` | Manager, web gateway, collector, RBAC, manager volume and ClusterIP Services. Supply a usage database. |
+| `components/clickhouse/` | Run the local ClickHouse service and its PVC. |
+| `components/attach/` | Dial a hub using the worker's `cxz-hub` Secret. |
+| `components/relay/` | Enable the optional [TUI relay](#using-it) and its NodePort. |
+| `components/ingress/`, `components/tls/` | Configure [direct HTTPS access](#using-it). |
+| [`examples/alice/`](../deploy/kubernetes/examples/alice/kustomization.yaml) | Direct HTTPS, relay, shared database, Git credentials and a build service. Replace every placeholder. |
+
+For example, save this as `deploy/kubernetes/examples/mine/kustomization.yaml`
+before the first install. Choose a StorageClass available in your cluster.
+This sets the class for both bundled claims. Set project storage separately
+in [settings](#settings). Apply the directory with
+`kubectl -n "$ns" apply -k deploy/kubernetes/examples/mine`.
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../worker
+patches:
+  - target: {kind: PersistentVolumeClaim}
+    patch: |
+      - {op: add, path: /spec/storageClassName, value: fast}
+  - target: {kind: ConfigMap, name: cxz-kubernetes}
+    patch: |
+      - op: replace
+        path: /data/settings.json
+        value: |
+          {
+            "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+            "user": "vscode",
+            "storage": "40Gi",
+            "storage_class": "fast",
+            "requests": {"cpu": "1", "memory": "2Gi"},
+            "limits": {"memory": "8Gi"}
+          }
+```
+
+### Namespace access
+
+The manager uses a single replica and `Recreate` because its SQLite databases
+have one writer. Its ServiceAccount can manage pods, claims and Secrets in
+this namespace, read PodTemplates, use pod exec and logs, and record Events.
 
 Every pod, volume and secret an installation creates carries its `cxz.owner`
 and `cxz.project` labels, and a manager acts only on objects whose labels are
@@ -76,28 +210,69 @@ register the account with a login for each session.
 
 ### The usage database
 
-Installations share one ClickHouse server; each has its own account and
-database on it, which whoever runs the server creates:
+To share an existing ClickHouse server, give each installation its own
+database and account. Have the server administrator create both, using a
+unique random password of at least 16 characters.
 
 ```sql
 CREATE DATABASE cxz_alice;
-CREATE USER cxz_alice IDENTIFIED BY '...';
+CREATE USER cxz_alice IDENTIFIED BY 'REPLACE_WITH_A_RANDOM_PASSWORD';
 GRANT SELECT, INSERT, ALTER, CREATE TABLE ON cxz_alice.* TO cxz_alice;
 ```
 
-The installation names them in `cxz-telemetry`, with the password as the
-Secret's `telemetry-password`:
+1. [Prepare the namespace](#prepare-the-namespace) and the worker's hub
+   Secret as above. Skip the bundled deployment commands.
+2. Copy [the external ClickHouse overlay](../deploy/kubernetes/examples/external-clickhouse/kustomization.yaml)
+   to `deploy/kubernetes/examples/mine/kustomization.yaml` in a checkout.
+   Set the endpoints, database and user. For standalone use, remove the
+   `components` block. For a private hub CA, append the web patch from
+   [the CA example](../deploy/kubernetes/examples/private-ca/kustomization.yaml)
+   to the existing `patches` list.
+3. Provide the password as `cxz-clickhouse` key `password` in this namespace.
+   Change the example's `secretKeyRef` to use a Secret you already manage.
+   The following commands use a file containing only the password, without
+   a trailing newline.
 
-| Key | |
+```sh
+kubectl -n "$ns" create secret generic cxz-clickhouse --from-file=password=/path/to/password
+kubectl kustomize deploy/kubernetes/examples/mine
+kubectl -n "$ns" apply -k deploy/kubernetes/examples/mine
+kubectl -n "$ns" rollout status deploy/cxz-manager
+```
+
+The example uses `base` and omits `components/clickhouse`, so it creates
+no database pod, Service or PVC. The manager creates its tables. The
+`cxz-telemetry` ConfigMap supplies the connection settings.
+
+| Key | Value |
 |---|---|
-| `CXZ_TELEMETRY_DB_HTTP` | the server's HTTP interface, `http[s]://host:port`, for queries and the schema |
-| `CXZ_TELEMETRY_DB_NATIVE` | its native protocol, `tcp://host:port`, `?secure=true` for TLS, for the collector |
-| `CXZ_TELEMETRY_DB_USER`, `CXZ_TELEMETRY_DB_NAME` | the account and database; default `cxz` and `telemetry` |
-| `CXZ_TELEMETRY_DB_HOST` | instead of both endpoints: a host on the default ports, plaintext |
+| `CXZ_TELEMETRY_DB_HTTP` | HTTP endpoint for queries and schema creation, e.g. `https://clickhouse.monitoring.svc:8443` |
+| `CXZ_TELEMETRY_DB_NATIVE` | Native endpoint for the collector, e.g. `tcp://clickhouse.monitoring.svc:9440?secure=true` |
+| `CXZ_TELEMETRY_DB_USER`, `CXZ_TELEMETRY_DB_NAME` | Account and database, defaulting to `cxz` and `telemetry` |
+| `CXZ_TELEMETRY_DB_HOST` | Alternative to both endpoints for plaintext on ports 8123 and 9000, e.g. `clickhouse.monitoring.svc` |
 
-cxz creates its tables in that database and touches nothing else. Without a
-shared server, add `components/clickhouse` to the overlay: it runs one for the
-installation and points `cxz-telemetry` at it.
+For example, on a trusted network replace the overlay's entire `literals`
+list with the following to use the default ports. Keep `behavior: replace`.
+
+```yaml
+    literals:
+      - CXZ_TELEMETRY_DB_HOST=clickhouse.monitoring.svc
+      - CXZ_TELEMETRY_DB_USER=cxz_alice
+      - CXZ_TELEMETRY_DB_NAME=cxz_alice
+```
+
+Reapply the overlay after editing it. The generated ConfigMap name changes
+with the connection and rolls the manager and collector together. After a
+password-only change, run `kubectl -n "$ns" rollout restart deploy/cxz-manager`.
+Check both `manager` and `collector` logs for connection errors. A new
+database starts with its own usage history. Changing the connection does
+not copy the old rows. Plain `kubectl apply` leaves previously deployed
+database resources in place. Keep the old volume until you have verified
+the new database and backed up any history you need.
+
+Keep the bundled `cxz-otelcol` sidecar even if the cluster already has a
+collector. Its `cxzidentity` processor [verifies project usage](#usage-telemetry)
+against the manager's private registry. A stock OTLP endpoint cannot do that.
 
 ## Settings
 
@@ -306,14 +481,17 @@ when others can read it. A Secret's contents are the installation's to manage
 them in the manager's container:
 
 ```sh
-alias kcxz='kubectl -n cxz-alice exec -it deploy/cxz-manager -c manager -- cxz --state /var/lib/cxz'
-kcxz project add demo
+alias kcxz='kubectl -n "$ns" exec -it deploy/cxz-manager -c manager -- cxz --state /var/lib/cxz'
+kcxz project add --name Demo --alias demo
 kcxz project start demo
 kcxz project exec demo -- git clone https://github.com/you/repo .
 kcxz account add claude work
 ```
 
-**TUI.** Through the relay, from anywhere that reaches a node:
+**TUI.** To allow direct TCP access, add [`components/relay`](../deploy/kubernetes/components/relay/kustomization.yaml)
+to your overlay and a separate random `token` key to `cxz-manager`. The relay
+opens TCP 30749 on every node. Choose a unique `nodePort` for each relay on
+the cluster. Keep a local copy of the token in a private file.
 
 ```sh
 cxz --endpoint tcp://NODE:30749 --token-file token                 # the sessions
@@ -328,7 +506,7 @@ Docker.
 secure without a certificate:
 
 ```sh
-kubectl -n cxz-alice port-forward svc/cxz-web 7350
+kubectl -n "$ns" port-forward svc/cxz-web 7350
 # open http://127.0.0.1:7350 and sign in with web-token
 ```
 
@@ -411,10 +589,8 @@ restart the Deployment to reread it. People sign in again and nodes reconnect.
 Take consistent backups of the `cxz-hub` volume, including SQLite's write-ahead
 log. Losing node registrations requires joining again.
 
-To attach a separate cluster installation, [register the node](web.md#attaching-your-own-machine-to-a-hub)
-and use `cxz web join --print` for the [attachment component](../deploy/kubernetes/components/attach/kustomization.yaml).
-Its Secret belongs in the node's namespace and holds only the node's attachment
-credential and optional CA. Update that node through its Deployment.
+[Attach a worker](#worker-connected-to-a-hub) in a separate namespace.
+Update that installation through its Deployment.
 
 ## Building images
 
@@ -457,12 +633,11 @@ asked for, never automatic. The browser UI has no build action yet.
 ## Usage telemetry
 
 Usage comes from [managed telemetry](managed-telemetry.md) here as on Docker,
-with the same database image, limits and schema. What differs is who runs it:
-the database is the [shared server](#the-usage-database) and the collector
-runs as a container beside the manager, and the manager configures and checks them
-instead of creating containers. It writes the collector's configuration and the
-per-project ingest registries to its own volume, which the collector reads, and
-creates the schema once the database answers.
+with the same schema. The server can be bundled or [shared](#the-usage-database).
+The collector runs beside the manager. The manager configures and checks both.
+It writes the collector configuration and per-project ingest registries to
+its own volume, which the collector reads, and creates the schema once the
+database answers.
 
 A project pod cannot reach the collector's socket, so its runtime makes that
 socket itself and forwards each connection to `CXZ_TELEMETRY_COLLECTOR`
@@ -568,7 +743,7 @@ where the installation is declared and let the cluster roll it out.
 ```yaml
 images:
   - name: ghcr.io/lesomnus/cxz
-    newTag: sha-1a2b3c4 # the new build
+    newTag: sha-39c5834ac4ef9b1760ad9851ad2a91a4bd1e3676 # use the full SHA of a published build
 ```
 
 `cxz self-update`, `cxz use`, `install`, `uninstall` and `purge` refuse to run
