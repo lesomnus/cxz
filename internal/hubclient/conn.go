@@ -155,6 +155,15 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	res, err := t.base.RoundTrip(r)
 	if sending != nil {
+		if err == nil {
+			// Read here, for the caller comes to it only after it has sent
+			// what it is sending, and it is stuck in that when the hub does
+			// not read any more. By then the hub has closed the connection.
+			begun := &bytes.Buffer{}
+			_, _ = begun.ReadFrom(io.LimitReader(res.Body, maxAnswer+64<<10))
+			// An error, or the end, is what the body goes on to say.
+			res.Body = &readAhead{Reader: io.MultiReader(begun, res.Body), Closer: res.Body}
+		}
 		sending.answered.Store(true)
 	}
 	if err != nil {
@@ -192,7 +201,14 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	return nil, connect.NewError(code, fmt.Errorf("hub %s: %s", t.login.Host(), said))
 }
 
-// untilAnswered ends a request's body once there is an answer. A node that
+// readAhead is an answer of which the beginning, or all, was read already.
+type readAhead struct {
+	io.Reader
+	io.Closer
+}
+
+// untilAnswered ends a request's body once there is an answer, all of it: one
+// that has only begun can be from a node that still reads. A node that
 // refuses a stream says so without reading the rest of it and closes the
 // connection. Going on to send would fail, and HTTP/1.1's Transport then drops
 // the answer that says why.

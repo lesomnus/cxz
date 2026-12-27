@@ -3,13 +3,17 @@
 package hubclient
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -289,6 +293,95 @@ func TestAStreamIsSentToTheNode(t *testing.T) {
 	defer conn.Close()
 	if _, err = resource.NewProjectServiceClient(conn).Terminal(t.Context()); status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "through a hub") {
 		t.Fatal(err)
+	}
+}
+
+// A hub that answers before it has the whole request reads no more of it, and
+// closes the connection some time later. What it said is read by then, though
+// the caller is still stuck in sending.
+func TestAnAnswerIsReadWhileSending(t *testing.T) {
+	const said = `{"error":{"code":"invalid_argument","message":"too much"}}`
+	message := string([]byte{2, 0, 0, 0, byte(len(said))}) + said
+	hub, here := net.Pipe() // a write ends when the other side has read it
+	defer hub.Close()
+	served := make(chan error, 1)
+	go func() {
+		defer hub.Close()
+		if _, err := http.ReadRequest(bufio.NewReader(hub)); err != nil {
+			served <- err
+			return
+		}
+		_ = hub.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		var err error
+		for _, part := range []string{
+			"HTTP/1.1 200 OK\r\nContent-Type: application/connect+proto\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n",
+			fmt.Sprintf("%x\r\n%s\r\n", len(message), message),
+			"0\r\n\r\n",
+		} {
+			if _, err = io.WriteString(hub, part); err != nil {
+				break
+			}
+		}
+		served <- err
+	}()
+	base := &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) { return here, nil }}
+	conn := &Conn{client: &http.Client{Transport: &authorized{base: base, login: Login{Token: token}}}, base: "http://hub"}
+	defer conn.Close()
+	s, err := resource.NewSessionServiceClient(conn).Import(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	chunk := resource.Archive_builder{Chunk: make([]byte, 1<<20)}.Build()
+	for err == nil {
+		err = s.Send(chunk)
+	}
+	if err != io.EOF {
+		t.Error(err)
+	}
+	if err = <-served; err != nil {
+		t.Error("the answer was not read:", err)
+	}
+	if _, err = s.CloseAndRecv(); status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != "too much" {
+		t.Error(err)
+	}
+}
+
+// An answer that has begun is not one that is complete: the node may still be
+// taking the request.
+func TestABegunAnswerDoesNotEndTheRequest(t *testing.T) {
+	began := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c := http.NewResponseController(w)
+		_ = c.EnableFullDuplex()
+		w.Header().Set("Content-Type", "text/plain")
+		_ = c.Flush()
+		n, err := io.Copy(io.Discard, r.Body)
+		fmt.Fprintf(w, "%d %v", n, err)
+	}))
+	defer server.Close()
+	client, err := Login{Origin: server.URL, Token: token}.client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.CloseIdleConnections()
+	body, sender := io.Pipe()
+	go func() {
+		<-began
+		for range 1000 { // time for whoever takes the beginning for the end
+			_, _ = io.WriteString(sender, "x")
+		}
+		sender.Close()
+	}()
+	ctx := httptrace.WithClientTrace(t.Context(), &httptrace.ClientTrace{GotFirstResponseByte: func() { close(began) }})
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, server.URL, body)
+	req.ContentLength = -1 // as Connect says it
+	res, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if b, err := io.ReadAll(res.Body); err != nil || string(b) != "1000 <nil>" {
+		t.Fatalf("%q %v", b, err)
 	}
 }
 
