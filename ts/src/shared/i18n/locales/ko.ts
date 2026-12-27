@@ -595,6 +595,10 @@ export const messages = {
   "Its scripts run with the rights of a session. Add only what you trust.":
     "스크립트는 세션의 권한으로 실행됩니다. 신뢰하는 것만 추가하세요.",
   "Look for an update": "업데이트 확인",
+  "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.":
+    "{name}을(를) 가져온 URL을 다시 읽습니다. 확인하기 전에는 아무것도 바꾸지 않습니다. URL에 ? 뒤의 값이 필요했다면 다시 입력하세요.",
+  "URL of the archive": "압축 파일 URL",
+  "The URL has another archive now.": "이제 URL에 다른 압축 파일이 있습니다.",
   "from {url}": "출처: {url}",
   "This Manager is too old for skill archives. Update cxz there.":
     "이 Manager는 스킬 압축 파일을 지원하지 않는 버전입니다. 그곳의 cxz를 업데이트하세요.",

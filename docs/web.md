@@ -810,8 +810,10 @@ connection's Manager.
   files, those that are executable marked. If there are several skills in it, choose
   one. Nothing is stored before **Add skill**, and then only what was shown.
 - **Download** in a row's menu gives the skill as a zip. **Look for an update** is
-  there for one that came from a URL, and reads that URL again. It asks before it
-  replaces anything. If the URL needed something after `?`, type that again.
+  there for one that came from a URL. It reads that URL again at once and says
+  whether the archive is still the same; if not, it shows the new digest and files,
+  and replaces nothing before **Replace**. If the URL needed something after `?`,
+  type that again and press **Read**.
 - **Default** is what projects see that have not decided for themselves. A new
   skill is off.
 - **Edit files** in a row's menu opens its `SKILL.md` and other files in the

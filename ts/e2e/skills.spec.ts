@@ -254,16 +254,23 @@ test("a skill is added from an archive and from a URL, and downloaded", async ({
 
   await notes.getByRole("button", { name: "Controls for notes" }).click();
   await page.getByRole("menuitem", { name: "Look for an update" }).click();
-  await expect(url).toHaveValue("https://example.com/notes.zip");
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog).toContainText(
+  // That press reads the URL again; storing is another one.
+  const update = page.getByRole("dialog", { name: "Look for an update" });
+  const address = update.getByRole("textbox", { name: "URL of the archive" });
+  await expect(address).toHaveValue("https://example.com/notes.zip");
+  await expect(update).toContainText(
     "The URL still has what is in the library.",
   );
-  await url.fill("https://example.com/notes.zip?new");
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog).toContainText("Takes better notes");
-  await dialog.getByRole("button", { name: "Replace" }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(update.getByRole("button", { name: "Replace" })).toBeDisabled();
+  await address.fill("https://example.com/notes.zip?new");
+  await update.getByRole("button", { name: "Read" }).click();
+  await expect(update).toContainText("The URL has another archive now.");
+  await expect(update).toContainText("sha256:");
+  await expect(update).toContainText("scripts/note.sh");
+  await expect(update).toContainText("Takes better notes");
+  await expect(notes).not.toContainText("Takes better notes");
+  await update.getByRole("button", { name: "Replace" }).click();
+  await expect(update).toHaveCount(0);
   await expect(notes).toContainText("Takes better notes");
 
   for (const name of ["two", "notes"]) {
