@@ -237,3 +237,39 @@ func TestClosingClientCancelsBlockedSourceWithoutParentCancellation(t *testing.T
 		t.Fatal("closing client leaked an active transfer")
 	}
 }
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// A source that ends because its upload was given up is not a file that ends
+// there. Sent as one, it is refused for its size, and that refusal can come
+// before the cancellation is seen.
+func TestACanceledUploadIsNotAShortOne(t *testing.T) {
+	in := assets.Upload{SessionID: "session", RunID: "run", Name: "partial", Size: 6}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	var sent error
+	client := &Client{Origin: "http://unused", HTTP: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		cancel()
+		_, sent = io.ReadAll(r.Body)
+		return nil, r.Context().Err()
+	})}}
+	if _, err := client.UploadAttachment(ctx, in, strings.NewReader("abc")); status.Code(err) != codes.Canceled {
+		t.Error(err)
+	}
+	if !errors.Is(sent, context.Canceled) {
+		t.Error("a canceled body was sent as a whole one", sent)
+	}
+
+	ctx, cancel = context.WithCancel(t.Context())
+	client = &Client{Origin: "http://unused", HTTP: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		Error(w, status.Error(codes.InvalidArgument, "write temp blob: unexpected EOF"))
+		cancel()
+		return w.Result(), nil
+	})}}
+	if _, err := client.UploadAttachment(ctx, in, strings.NewReader("abc")); status.Code(err) != codes.Canceled {
+		t.Error(err)
+	}
+}

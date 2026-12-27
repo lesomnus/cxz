@@ -100,6 +100,11 @@ func (c *Client) UploadAttachment(ctx context.Context, in assets.Upload, src io.
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
+		if ctx.Err() != nil {
+			// The server may have answered to what it got before it was hung up
+			// on, and net/http gives an answer that comes as the context ends.
+			return "", status.FromContextError(ctx.Err()).Err()
+		}
 		var failure struct {
 			Code    int32
 			Message string
@@ -194,6 +199,11 @@ type uploadBody struct {
 func (b *uploadBody) Read(p []byte) (int, error) {
 	n, err := b.Reader.Read(p)
 	if err == io.EOF {
+		if b.ctx.Err() != nil {
+			// It may have ended for that reason. Sent as the end of the file, a
+			// part of one would pass for all of it.
+			return n, b.ctx.Err()
+		}
 		b.eof.Store(true)
 	}
 	return n, err
