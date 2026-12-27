@@ -2048,8 +2048,6 @@ export const messages = {
   "Updates by itself": "Updates by itself",
   "From this hub": "From this hub",
   "By hand on its host": "By hand on its host",
-  "This node is too old to be updated from the hub":
-    "This node is too old to be updated from the hub",
   "Managed by its deployment": "Managed by its deployment",
   "It does not take updates from the hub":
     "It does not take updates from the hub",

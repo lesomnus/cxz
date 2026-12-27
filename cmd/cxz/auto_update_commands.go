@@ -105,7 +105,7 @@ func automaticUpdateCommands() xli.Commands {
 // modeAction is what `_update-policy` is asked for a mode, with the hub that is
 // agreed to in it.
 func modeAction(mode, hub string) string {
-	if mode == cxzupdate.ModeHub {
+	if mode == versionpin.ModeHub {
 		return "mode-hub=" + hub
 	}
 	return "mode-" + mode
@@ -124,11 +124,11 @@ func updateModeCommand() *xli.Command {
 		}, Handler: xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
 			mode, hub := arg.MustGet[string](c, "MODE"), flg.MustGet[string](c, "hub")
 			switch mode {
-			case "", cxzupdate.ModeSelf, cxzupdate.ModeHub, cxzupdate.ModeManual:
+			case "", versionpin.ModeSelf, versionpin.ModeHub, versionpin.ModeManual:
 			default:
 				return fmt.Errorf("mode must be self, hub or manual")
 			}
-			if hub != "" && mode != cxzupdate.ModeHub {
+			if hub != "" && mode != versionpin.ModeHub {
 				return fmt.Errorf("--hub goes with mode hub")
 			}
 			if !flg.MustGet[bool](c, "server") {
@@ -140,7 +140,7 @@ func updateModeCommand() *xli.Command {
 			}
 			action := "status"
 			if mode != "" {
-				if mode == cxzupdate.ModeHub {
+				if mode == versionpin.ModeHub {
 					if hub, e = consentedHub(root, hub); e != nil {
 						return e
 					}
@@ -156,7 +156,7 @@ func updateModeCommand() *xli.Command {
 				return e
 			}
 			if v.Mode == "" {
-				return fmt.Errorf("the installed manager is too old for this; update it first")
+				return fmt.Errorf("the Manager did not return an update mode")
 			}
 			fmt.Fprintln(c.Writer, strings.TrimSpace(v.Mode+" "+v.Hub))
 			return nil
@@ -183,12 +183,8 @@ func localUpdateCommand(ctx context.Context, root, action string) ([]byte, error
 		if e = cxzupdate.FollowHub(root, hub); e != nil {
 			return nil, e
 		}
-	case "mode-self", "mode-manual":
-		if e = cxzupdate.SetPolicy(root, action == "mode-self"); e != nil {
-			return nil, e
-		}
-	case "enable", "disable":
-		if e = cxzupdate.SetPolicy(root, action == "enable"); e != nil {
+	case "mode-self", "mode-manual", "enable", "disable":
+		if e = cxzupdate.SetPolicy(root, action == "enable" || action == "mode-self"); e != nil {
 			return nil, e
 		}
 	case "check":
@@ -235,8 +231,8 @@ func localUpdateCommand(ctx context.Context, root, action string) ([]byte, error
 	if len(attempts) > 5 {
 		attempts = attempts[len(attempts)-5:]
 	}
-	out := map[string]any{"channel": channel, "enabled": policy.Active(), "mode": policy.Way(), "running": cxzupdate.Current(), "update": state, "attempts": attempts}
-	if policy.Way() == cxzupdate.ModeHub {
+	out := map[string]any{"channel": channel, "mode": policy.Mode, "running": cxzupdate.Current(), "update": state, "attempts": attempts}
+	if policy.Mode == versionpin.ModeHub {
 		out["hub"] = policy.Hub
 	}
 	if pin, e := versionpin.Load(root); e != nil {

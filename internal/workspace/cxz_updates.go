@@ -18,6 +18,7 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/networkservices"
+	"github.com/lesomnus/cxz/internal/versionpin"
 	"strings"
 )
 
@@ -307,7 +308,7 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		m.noteUpdateStop("waiting", "update policy unreadable: "+err.Error())
 		return
 	}
-	fromHub := cfg.Way() == cxzupdate.ModeHub
+	fromHub := cfg.Mode == versionpin.ModeHub
 	if !cfg.Active() && !fromHub {
 		m.withdrawHubUpdate(ctx)
 		m.noteRuntimes(ctx)
