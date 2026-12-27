@@ -201,8 +201,10 @@ stands in front of those.
 can in the project's container, with its files, network and credentials. cxz checks
 how an archive is made, not what its scripts do. Look at what you add.
 
-[An archive](skills.md#from-an-archive) is read in memory and held to limits before
-any of it is stored. One with a link, a device, a setuid file or a name that leads
+[An archive](skills.md#from-an-archive) is held to [limits](skills.md#limits) before
+any of it is stored. The archive itself waits on disk, unread, and its files are only
+unpacked in memory. One that was sent ahead is there only for whoever sent it: at a hub,
+nobody else can name it by its digest. One with a link, a device, a setuid file or a name that leads
 out of its directory is refused, not repaired. Files are stored for their
 owner alone, as 0600, or as 0700 for a script; the session's user is the owner of its copy.
 `SKILL.md` is [reduced](skills.md#what-claude-is-given-of-one) as any other is.
@@ -216,7 +218,7 @@ A URL is fetched by the Manager, which can reach more than whoever asked. So:
   after each redirect.
 - No credential, cookie or referrer is sent, and no proxy is used. What follows `?`
   in the URL goes to the server and is not kept.
-- 45 seconds, 32 MiB and two at a time.
+- 90 seconds, 64 MiB and two at a time.
 - What was fetched is stored only with the digest somebody was shown. The digest
   says that it is the same archive, not that it is a good one.
 

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"io"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
@@ -43,6 +44,13 @@ func (s *Server) InspectSkill(ctx context.Context, r *api.SkillArchive) (*api.Sk
 		return nil, err
 	}
 	return s.manager.InspectSkill(ctx, r)
+}
+
+func (s *Server) UploadSkill(ctx context.Context, size int64, r io.Reader) (*api.SkillArchive, error) {
+	if err := s.requireManagerSkills(); err != nil {
+		return nil, err
+	}
+	return s.manager.UploadSkill(ctx, size, r)
 }
 
 func (s *Server) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
@@ -102,6 +110,8 @@ func (s *Server) SyncSkills(ctx context.Context, r *api.SyncSkillsInput) (*api.R
 	if s.manager != nil {
 		return s.manager.SyncSkills(ctx, r)
 	}
+	s.skillsMu.Lock()
+	defer s.skillsMu.Unlock()
 	b, err := filemap.Decode(r.Bundle)
 	if err != nil {
 		return nil, err
@@ -114,6 +124,26 @@ func (s *Server) SyncSkills(ctx context.Context, r *api.SyncSkillsInput) (*api.R
 	err = skillconfig.SavePlan(s.root, r.Plan)
 	return &api.Receipt{Status: "Skills saved for new agent launches"}, err
 }
+
+// OfferSkills and ReceiveSkill are the same from a manager that sends only what
+// is not here yet; see [skillconfig.Receiver].
+func (s *Server) OfferSkills(_ context.Context, offer skillconfig.Offer) ([]string, error) {
+	if s.manager != nil {
+		return nil, errDeliversSkills
+	}
+	s.skillsMu.Lock()
+	defer s.skillsMu.Unlock()
+	return skillconfig.Accept(s.root, offer)
+}
+
+func (s *Server) ReceiveSkill(_ context.Context, digest string, next func() (skillconfig.Part, error)) error {
+	if s.manager != nil {
+		return errDeliversSkills
+	}
+	return skillconfig.Receive(s.root, digest, next)
+}
+
+var errDeliversSkills = status.Error(codes.FailedPrecondition, "skills are delivered to a project, and this is what delivers them")
 
 // RenderDevcontainer reads files the manager host wrote, which a project
 // runtime cannot see.

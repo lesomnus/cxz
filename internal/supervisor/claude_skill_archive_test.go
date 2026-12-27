@@ -1,15 +1,14 @@
 package supervisor
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillconfig/skilltest"
 )
 
 // From an archive to what Claude is given: the library, the bundle for the
@@ -38,22 +37,8 @@ func TestASkillOfAnArchiveReachesThePlugin(t *testing.T) {
 	if _, err = skillconfig.SetEnabled(library, "review", true); err != nil {
 		t.Fatal(err)
 	}
-	c, err := skillconfig.Load(library)
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := filemap.Snapshot(library, c.Mappings(library, "p"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	root, session := deliveredSession(t)
-	if err = skillconfig.SaveRuntime(root, b); err != nil {
-		t.Fatal(err)
-	}
-	plan, _ := json.Marshal(c.Plan("p"))
-	if err = skillconfig.SavePlan(root, plan); err != nil {
-		t.Fatal(err)
-	}
+	skilltest.Deliver(t, library, root, "p")
 	args, err := deliverClaude(root, session, "")
 	if err != nil {
 		t.Fatal(err)

@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
-	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/xli"
@@ -31,7 +30,7 @@ func (s *archiveSink) InspectSkill(ctx context.Context, r *api.SkillArchive, _ .
 	if s.older {
 		return nil, status.Error(codes.Unimplemented, "unknown method Inspect")
 	}
-	v, err := skillsource.Inspect(ctx, publicfetch.Fetcher{}, &api.SkillArchive{Data: s.has, Digest: r.Digest, Path: r.Path})
+	v, err := skillsource.InspectData(&api.SkillArchive{Data: s.has, Digest: r.Digest, Path: r.Path})
 	if v != nil {
 		v.Source.Url = r.Url
 	}

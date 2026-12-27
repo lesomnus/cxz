@@ -48,6 +48,8 @@ type nodeSkills struct {
 	// garble, when set, changes contents on their way to the node.
 	garble  func(*api.SkillPutInput)
 	fetcher publicfetch.Fetcher
+	// stage takes archives ahead; without one the node is too old for that.
+	stage *skillsource.Stage
 	resource.UnimplementedSkillServiceServer
 	root string
 	mu   sync.Mutex
@@ -60,7 +62,40 @@ type nodeSkills struct {
 	wrote []string
 }
 
-func newNodeSkills(t *testing.T) *nodeSkills { return &nodeSkills{root: t.TempDir()} }
+func newNodeSkills(t *testing.T) *nodeSkills {
+	stage, err := skillsource.NewStage(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &nodeSkills{root: t.TempDir(), stage: stage}
+}
+
+func (s *nodeSkills) sources() skillsource.Sources {
+	return skillsource.Sources{Fetcher: s.fetcher, Stage: s.stage}
+}
+
+func (s *nodeSkills) Upload(stream grpc.ClientStreamingServer[resource.SkillUpload, resource.SkillSource]) error {
+	if s.stage == nil {
+		return s.UnimplementedSkillServiceServer.Upload(stream)
+	}
+	next, err := stream.Recv()
+	if err != nil {
+		return err
+	}
+	v, err := s.stage.Put("", next.GetSize(), skillsource.Pieces(func() ([]byte, error) {
+		m := next
+		if next = nil; m == nil {
+			if m, err = stream.Recv(); err != nil {
+				return nil, err
+			}
+		}
+		return m.GetData(), nil
+	}))
+	if err != nil {
+		return err
+	}
+	return stream.SendAndClose(skillsource.Ref(v))
+}
 
 func (s *nodeSkills) change(ctx context.Context, method string, do func() (*resource.Skill, error)) (*resource.Skill, error) {
 	s.mu.Lock()
@@ -160,10 +195,11 @@ type given interface {
 	GetSource() *resource.SkillSource
 	GetSourcePath() string
 	GetContentsDigest() string
+	GetPacked() bool
 }
 
 func (s *nodeSkills) put(name string, in given, enabled *bool, hub bool) (*resource.Skill, error) {
-	r := &api.SkillPutInput{Name: name}
+	r := &api.SkillPutInput{Name: name, Packed: in.GetPacked()}
 	for _, f := range in.GetFiles() {
 		r.Files = append(r.Files, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
 	}
@@ -180,7 +216,7 @@ func (s *nodeSkills) put(name string, in given, enabled *bool, hub bool) (*resou
 		if s.garble != nil {
 			s.garble(r)
 		}
-		_, files, from, err := skillsource.Contents(context.Background(), s.fetcher, r)
+		_, files, from, err := s.sources().Contents(context.Background(), r)
 		if err != nil {
 			return nil, err
 		}
@@ -272,7 +308,7 @@ func (s *nodeSkills) Erase(ctx context.Context, r *resource.SkillRef) (*resource
 }
 
 func (s *nodeSkills) Inspect(ctx context.Context, r *resource.SkillInspectRequest) (*resource.SkillInspection, error) {
-	v, err := skillsource.Inspect(ctx, s.fetcher, &api.SkillArchive{Data: r.GetSource().GetEmbedded(), Url: r.GetSource().GetRef().GetUrl(), Path: r.GetSourcePath()})
+	v, err := s.sources().Inspect(ctx, &api.SkillArchive{Data: r.GetSource().GetEmbedded(), Digest: r.GetSource().GetRef().GetDigest(), Url: r.GetSource().GetRef().GetUrl(), Path: r.GetSourcePath()})
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +364,7 @@ func TestTheHubCallsANodesManagerItself(t *testing.T) {
 
 	client := &http.Client{Transport: far.slot}
 	add := connect.NewClient[resource.SkillAddRequest, resource.Skill](client, far.target.String()+resource.SkillService_Add_FullMethodName)
-	big := make([]byte, skillconfig.MaxBytes-1024)
+	big := make([]byte, skillconfig.InlineBytes-1024)
 	made, err := add.CallUnary(t.Context(), connect.NewRequest(resource.SkillAddRequest_builder{Name: "review", Enabled: true, Files: []*resource.SkillFile{
 		resource.SkillFile_builder{Path: proto.String("SKILL.md"), Data: []byte("---\nname: review\ndescription: d\n---\n")}.Build(),
 		resource.SkillFile_builder{Path: proto.String("assets/big"), Data: big}.Build(),
@@ -1087,10 +1123,9 @@ func TestManagingSkills(t *testing.T) {
 		{"no files", "PUT", "/x", `{}`, f.alice, 400},
 		{"unknown field", "PUT", "/x", `{"files":[],"owner":"y"}`, f.alice, 400},
 		{"outside", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "../x"}), nil), f.alice, 400},
-		{"over 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, skillconfig.MaxBytes)}), nil), f.alice, 400},
-		{"far over 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, 2*skillconfig.MaxBytes)}), nil), f.alice, 400},
+		{"more than a request takes", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, skillconfig.MaxBytes)}), nil), f.alice, 413},
 		{"over the request limit", "PUT", "/x", `{"archive":"` + strings.Repeat("A", maxArchiveRequest) + `"}`, f.alice, 413},
-		{"just under 2 MiB", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, skillconfig.MaxBytes-1024)}), nil), f.alice, 204},
+		{"as much as a page sends in one", "PUT", "/x", skillBody(append(skillOf("x", "d"), skillconfig.File{Path: "big", Data: make([]byte, skillconfig.InlineBytes-1024)}), nil), f.alice, 204},
 	} {
 		if w := f.ask(tc.method, "/hub/skills"+tc.path, tc.body, tc.session); w.Code != tc.code {
 			t.Errorf("%s: %d %s, want %d", tc.name, w.Code, w.Body, tc.code)
@@ -1203,7 +1238,7 @@ func TestWhoMayUseArchivesAtTheHub(t *testing.T) {
 		{"look by GET", "GET", "/hub/skill-archives", "", f.alice, 405},
 		{"below it", "POST", "/hub/skill-archives/x", good, f.alice, 404},
 		{"no archive", "POST", "/hub/skill-archives", outside, f.alice, 400},
-		{"the largest that is read", "POST", "/hub/skill-archives", `{"archive":"` + base64.StdEncoding.EncodeToString(make([]byte, skillconfig.MaxUpload)) + `"}`, f.alice, 400},
+		{"the largest that is read", "POST", "/hub/skill-archives", `{"archive":"` + base64.StdEncoding.EncodeToString(make([]byte, skillconfig.MaxInline)) + `"}`, f.alice, 400},
 		{"a URL", "POST", "/hub/skill-archives", `{"url":"https://example.com/x.zip"}`, f.alice, 400},
 		{"keep no archive", "PUT", "/hub/skills/x", outside, f.alice, 400},
 		{"keep under another name", "PUT", "/hub/skills/y", good, f.alice, 400},

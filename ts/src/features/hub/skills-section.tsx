@@ -216,10 +216,7 @@ export function SkillsSection() {
           }
           inspect={(archive, path) =>
             // It has no URL to be given: the hub fetches nothing.
-            api.inspect(
-              "data" in archive ? archive.data : new Uint8Array(),
-              path,
-            )
+            api.inspect("data" in archive ? archive.data : new Blob(), path)
           }
           store={async (skill, enabled) => {
             try {

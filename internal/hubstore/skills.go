@@ -16,17 +16,24 @@ const (
 	// MaxSkills is how many skills a user may keep. A node takes no more than
 	// this altogether, so what is past it could be on no node.
 	MaxSkills = skillconfig.MaxSkills
-	// MaxSkillBytes is how much all the skills of a user may hold. One may be
-	// 2 MiB, and everybody on a hub shares its disk.
-	MaxSkillBytes = 32 << 20
+	// MaxSkillBytes and MaxSkillFiles bound all the skills of a user, to what a
+	// project takes. Everybody on a hub shares its disk.
+	MaxSkillBytes = skillconfig.MaxProjectBytes
+	MaxSkillFiles = skillconfig.MaxProjectFiles
 )
 
 var (
 	// ErrNoSkill is a skill its owner does not have, or not any more.
 	ErrNoSkill = errors.New("hub store: no such skill")
-	// ErrSkillLimit is a skill there is no room for.
+	// ErrSkillLimit is a skill there is no room for. What is returned says which
+	// limit that is, for whoever keeps the skill.
 	ErrSkillLimit = errors.New("hub store: too many skills")
 )
+
+type skillLimit string
+
+func (e skillLimit) Error() string        { return string(e) }
+func (e skillLimit) Is(target error) bool { return target == ErrSkillLimit }
 
 // Skill is a skill somebody keeps at the hub. Its name is what identifies it to
 // them and to their nodes. Revision moves with every change to it.
@@ -101,18 +108,23 @@ func (s *Store) PutSkill(ctx context.Context, owner uuid.UUID, name, description
 		return prev, false, nil
 	}
 
-	var count, held int64
+	var count, held, kept int64
 	if err = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM skills WHERE owner=? AND name<>? AND date_erased IS NULL`, owner.String(), name).Scan(&count); err != nil {
 		return Skill{}, false, err
 	}
-	if err = tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(LENGTH(data)),0) FROM skill_files JOIN skills ON id=skill WHERE owner=? AND name<>?`, owner.String(), name).Scan(&held); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(LENGTH(data)),0), COUNT(*) FROM skill_files JOIN skills ON id=skill WHERE owner=? AND name<>?`, owner.String(), name).Scan(&held, &kept); err != nil {
 		return Skill{}, false, err
 	}
 	for _, f := range files {
 		held += int64(len(f.Data))
 	}
-	if count >= MaxSkills || held > MaxSkillBytes {
-		return Skill{}, false, ErrSkillLimit
+	kept += int64(len(files))
+	switch {
+	case count >= MaxSkills:
+		return Skill{}, false, skillLimit(fmt.Sprintf("you keep %d skills here, the most that one person may; remove one first", count))
+	case held > MaxSkillBytes, kept > MaxSkillFiles:
+		return Skill{}, false, skillLimit(fmt.Sprintf("with it your skills would have %d files and %s together, and one person keeps at most %d files and %s; remove one first, or make it smaller",
+			kept, skillconfig.SizeText(held), MaxSkillFiles, skillconfig.SizeText(MaxSkillBytes)))
 	}
 
 	now := time.Now().UTC()

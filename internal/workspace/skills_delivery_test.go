@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,8 +15,14 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/filemap"
+	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillconfig/skilltest"
+	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
 type skillRuntime struct {
@@ -96,18 +104,18 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(skillconfig.Delivered(b), ","); got != "deploy,review" {
-		t.Fatalf("the project's delivery carries %q; s1 turned deploy on", got)
-	}
 	if err := skillconfig.SaveRuntime(runtime, b); err != nil {
 		t.Fatal(err)
+	}
+	if got, err := skillconfig.Delivered(runtime); err != nil || len(got) != 2 || got[0].Name != "deploy" || got[1].Name != "review" {
+		t.Fatalf("the project's delivery carries %v; s1 turned deploy on: %v", got, err)
 	}
 	if err := skillconfig.SavePlan(runtime, rt.got.Plan); err != nil {
 		t.Fatal(err)
 	}
 	for session, want := range map[string]string{"s1": "deploy,review", "s2": "review"} {
 		config := filepath.Join(t.TempDir(), session)
-		if err := skillconfig.ApplyRuntime(runtime, session, "claude", config, t.TempDir(), t.TempDir()); err != nil {
+		if _, err := skillconfig.ApplyRuntime(runtime, session, config); err != nil {
 			t.Fatal(err)
 		}
 		entries, _ := os.ReadDir(filepath.Join(config, "skills"))
@@ -209,5 +217,122 @@ func TestRepositoryInstructionsReachTheProject(t *testing.T) {
 		if v, err := m.InspectRepository(ctx, in); err != nil || v.State != "unavailable" {
 			t.Fatal(v, err)
 		}
+	}
+}
+
+// offeredRuntime is a runtime that keeps skills by their digests.
+type offeredRuntime struct {
+	skillRuntime
+	skilltest.Runtime
+	offers int
+	// before is asked at each offer.
+	before func()
+}
+
+func (r *offeredRuntime) OfferSkills(ctx context.Context, offer skillconfig.Offer) ([]string, error) {
+	r.offers++
+	if r.before != nil {
+		r.before()
+	}
+	return r.Runtime.OfferSkills(ctx, offer)
+}
+
+func enabledSkill(t *testing.T, m *Manager, name string, files []*api.SkillFile) {
+	t.Helper()
+	if _, err := m.PutSkill(t.Context(), &api.SkillPutInput{Name: name, Files: files}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.SetSkillEnabled(t.Context(), &api.SkillEnabledInput{Name: name, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOnlyChangedSkillsAreSentToAProject(t *testing.T) {
+	m := skillManager(t, t.TempDir())
+	for i := range 5 {
+		enabledSkill(t, m, fmt.Sprint("s", i), skillFiles(fmt.Sprint("s", i)))
+	}
+	rt := &offeredRuntime{Runtime: skilltest.Runtime{Root: t.TempDir()}}
+	sync := func(sent, offers int) {
+		t.Helper()
+		rt.Sent, rt.offers = nil, 0
+		if err := m.syncSkills(t.Context(), rt, "p"); err != nil {
+			t.Fatal(err)
+		}
+		if len(rt.Sent) != sent || rt.offers != offers {
+			t.Fatalf("sent %d in %d offers, want %d in %d", len(rt.Sent), rt.offers, sent, offers)
+		}
+	}
+	sync(5, 2)
+	sync(0, 1)
+	files := skillFiles("s3")
+	files[1].Data = []byte("#!/bin/sh\necho\n")
+	enabledSkill(t, m, "s3", files)
+	sync(1, 2)
+	if rt.got != nil {
+		t.Fatal("sent the bundle as well")
+	}
+	if has, err := skillconfig.GivenTo(rt.Root, "any"); err != nil || len(has) != 5 {
+		t.Fatal(has, err)
+	}
+	// It changes again while it is on its way.
+	rt.before = func() {
+		if rt.offers == 1 {
+			files[1].Data = []byte("#!/bin/sh\nexit\n")
+			enabledSkill(t, m, "s3", files)
+		}
+	}
+	files[1].Data = nil
+	enabledSkill(t, m, "s3", files)
+	sync(1, 3)
+	// And all the time.
+	n := 0
+	rt.before = func() {
+		n++
+		files[1].Data = []byte(fmt.Sprint(n))
+		enabledSkill(t, m, "s3", files)
+	}
+	rt.before()
+	if err := m.syncSkills(t.Context(), rt, "p"); status.Code(err) != codes.Aborted {
+		t.Fatal(err)
+	}
+}
+
+// olderRuntime takes skills in one message, and answers the rest as a server
+// that does not know it.
+type olderRuntime struct {
+	resource.UnimplementedInstallationServiceServer
+	got *resource.SaveSkillsRequest
+}
+
+func (r *olderRuntime) SaveSkills(_ context.Context, in *resource.SaveSkillsRequest) (*resource.InstallationReceipt, error) {
+	r.got = in
+	return &resource.InstallationReceipt{}, nil
+}
+
+func TestAnOlderRuntimeIsDeliveredWhatItTakes(t *testing.T) {
+	m := skillManager(t, t.TempDir())
+	enabledSkill(t, m, "small", skillFiles("small"))
+	enabledSkill(t, m, "big", append(skillFiles("big"), &api.SkillFile{Path: "x", Data: make([]byte, 3<<20)}))
+	rt := &olderRuntime{}
+	g := grpc.NewServer(grpc.MaxRecvMsgSize(8 << 20))
+	resource.RegisterInstallationServiceServer(g, rt)
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go g.Serve(l)
+	defer g.Stop()
+	conn, err := grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := m.syncSkills(t.Context(), resourceclient.New(conn), "p"); err != nil {
+		t.Fatal("an older runtime does not work any more:", err)
+	}
+	b, err := filemap.Decode(rt.got.GetBundle())
+	if err != nil || len(b.Files) != 2 || !strings.Contains(b.Files[0].Dst, "/skills/small/") {
+		t.Fatal(b.Files, err)
 	}
 }

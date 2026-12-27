@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
-	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/skillsource"
 	"google.golang.org/grpc/codes"
@@ -21,13 +22,16 @@ import (
 // every skill one of them may see, and the plan saying which session gets
 // which. Resolving before the push is what keeps a library the installation
 // shares from arriving everywhere: an unactivated skill costs the project
-// nothing, not even the bytes.
+// nothing, not even the bytes. Neither does one that the project has already.
 func (m *Manager) syncSkills(ctx context.Context, client api.SessionsClient, project string) error {
-	c, err := skillconfig.Load(m.Root)
-	if err != nil {
-		return err
+	if to, ok := client.(skillconfig.Deliverer); ok {
+		if err := m.deliverSkills(ctx, to, project); status.Code(err) != codes.Unimplemented {
+			return err
+		}
 	}
-	bundle, err := filemap.Snapshot(m.Root, c.Mappings(m.Root, project))
+	m.skillsMu.Lock()
+	bundle, plan, left, err := skillconfig.BundleFor(m.Root, project)
+	m.skillsMu.Unlock()
 	if err != nil {
 		return err
 	}
@@ -35,12 +39,61 @@ func (m *Manager) syncSkills(ctx context.Context, client api.SessionsClient, pro
 	if err != nil {
 		return err
 	}
-	plan, err := json.Marshal(c.Plan(project))
-	if err != nil {
-		return err
+	if _, err = client.SyncSkills(ctx, &api.SyncSkillsInput{Bundle: b, Plan: plan}); err == nil && len(left) > 0 {
+		// Its sessions go on with the others: a runtime updates only once they are
+		// quiet, and this must not be what keeps them from being used.
+		fmt.Fprintf(os.Stderr, "skills: project %s: its runtime is of an older cxz that takes 512 files and 2 MiB of skills together, and does not have %s; it gets them once the project's runtime is updated\n", project, strings.Join(left, ", "))
 	}
-	_, err = client.SyncSkills(ctx, &api.SyncSkillsInput{Bundle: b, Plan: plan})
 	return err
+}
+
+// deliverSkills brings a project the contents it does not have. The library is
+// read a skill at a time, and may change meanwhile, so what was offered is
+// offered again until nothing is missing.
+func (m *Manager) deliverSkills(ctx context.Context, to skillconfig.Deliverer, project string) error {
+	for range 4 {
+		m.skillsMu.Lock()
+		offer, left, err := skillconfig.OfferFor(m.Root, project)
+		m.skillsMu.Unlock()
+		if err != nil {
+			return err
+		}
+		if len(left) > 0 {
+			fmt.Fprintf(os.Stderr, "skills: project %s has more on than the %d files and %s that a project may have, and does not get %s; turn some off\n", project, skillconfig.MaxProjectFiles, skillconfig.SizeText(skillconfig.MaxProjectBytes), strings.Join(left, ", "))
+		}
+		missing, err := to.OfferSkills(ctx, offer)
+		if err != nil || len(missing) == 0 {
+			return err
+		}
+		for _, v := range offer.Skills {
+			if !slices.Contains(missing, v.Digest) {
+				continue
+			}
+			missing = slices.DeleteFunc(missing, func(d string) bool { return d == v.Digest })
+			m.skillsMu.Lock()
+			files, err := skillconfig.Offering(m.Root, v)
+			m.skillsMu.Unlock()
+			if errors.Is(err, skillconfig.ErrChanged) {
+				break
+			}
+			if err != nil {
+				return err
+			}
+			if err = to.SendSkill(ctx, v.Digest, files); err != nil {
+				return fmt.Errorf("deliver the skill %s: %w", v.Name, err)
+			}
+		}
+	}
+	return status.Error(codes.Aborted, "the skills kept changing while they were delivered; try again")
+}
+
+// UploadSkill takes an archive ahead of the call that names it.
+func (m *Manager) UploadSkill(_ context.Context, size int64, r io.Reader) (*api.SkillArchive, error) {
+	return m.skillStage.Put("", size, r)
+}
+
+func (m *Manager) skillSources() skillsource.Sources {
+	return skillsource.Sources{Fetcher: m.skillFetcher, Stage: m.skillStage}
 }
 
 // skillScope turns the handles a caller used into the scope the installation's
@@ -85,7 +138,7 @@ func (m *Manager) ListSkills(ctx context.Context, _ *api.Empty) (*api.SkillRecor
 
 func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
 	// A slow server holds up nobody else's change.
-	name, files, from, err := skillsource.Contents(ctx, m.skillFetcher, r)
+	name, files, from, err := m.skillSources().Contents(ctx, r)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +164,7 @@ func (m *Manager) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.Skil
 }
 
 func (m *Manager) InspectSkill(ctx context.Context, r *api.SkillArchive) (*api.SkillInspection, error) {
-	return skillsource.Inspect(ctx, m.skillFetcher, r)
+	return m.skillSources().Inspect(ctx, r)
 }
 
 func (m *Manager) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {
@@ -181,6 +234,9 @@ func (m *Manager) PatchSkillActivation(ctx context.Context, r *api.SkillActivati
 	m.skillsMu.Lock()
 	a, err := skillconfig.SetActivation(m.Root, r.Id, r.Enabled)
 	m.skillsMu.Unlock()
+	if errors.Is(err, skillconfig.ErrLimit) {
+		err = status.Error(codes.FailedPrecondition, err.Error())
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -199,6 +255,9 @@ func (m *Manager) EraseSkillActivation(ctx context.Context, r *api.SkillActivati
 	m.skillsMu.Lock()
 	a, err := skillconfig.EraseActivation(m.Root, r.Id, r.Skill, scope)
 	m.skillsMu.Unlock()
+	if errors.Is(err, skillconfig.ErrLimit) {
+		err = status.Error(codes.FailedPrecondition, err.Error())
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -242,6 +301,9 @@ func changeSkill[T any](m *Manager, ctx context.Context, project string, change 
 	m.skillsMu.Lock()
 	out, err := change()
 	m.skillsMu.Unlock()
+	if errors.Is(err, skillconfig.ErrLimit) {
+		err = status.Error(codes.FailedPrecondition, err.Error())
+	}
 	if err != nil {
 		return out, err
 	}

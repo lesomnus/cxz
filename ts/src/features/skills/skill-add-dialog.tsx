@@ -13,6 +13,7 @@ import type { SkillInspection } from "#gen/cxz/skill_svc_pb";
 import { Checkbox } from "#src/shared/components/checkbox.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import {
+  inMiB,
   maxArchiveBytes,
   type PickedSkill,
   readSkill,
@@ -126,12 +127,13 @@ export function SkillAddDialog({
       setSeen(undefined);
       setError(
         t(
-          "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.",
+          "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.",
+          { size: inMiB(file.size) },
         ),
       );
       return;
     }
-    await look({ data: new Uint8Array(await file.arrayBuffer()) });
+    await look({ data: file });
   }
   async function submit(event: FormEvent) {
     event.preventDefault();

@@ -21,12 +21,14 @@ message SkillSource {
     string digest = 1;
     int64 size = 2;
     // An https URL at a public address. In an answer it has no query, which may
-    // hold a secret, and it is empty for an archive that was sent.
+    // hold a secret, and it is empty for an archive that was sent. In a request
+    // it is empty for one that SkillService.Upload took.
     string url = 3;
   }
   oneof body {
     Ref ref = 1;
-    // The archive itself, at most 5 MiB. Never in what a skill answers with.
+    // The archive itself, at most 5 MiB; a larger one goes ahead with
+    // SkillService.Upload. Never in what a skill answers with.
     bytes embedded = 2;
   }
 }

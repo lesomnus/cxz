@@ -43,6 +43,10 @@ service SkillService {
   // once in that first message and once as a change that happened while it was
   // being read -- and that is harmless, since each is the whole row.
   rpc Watch(SkillWatchRequest) returns (stream SkillWatchResponse);
+  // Takes an archive in pieces, for one that is larger than a message, and
+  // answers its digest. Inspect, Add and Patch then take a `source` with that
+  // digest and no URL. What nobody asks for again is gone after an hour.
+  rpc Upload(stream SkillUpload) returns (SkillSource);
   // Reads an archive, fetching it when it is a URL, and stores nothing.
   rpc Inspect(SkillInspectRequest) returns (SkillInspection);
   // The contents as a zip, embedded. The same skill is the same bytes.
@@ -101,6 +105,7 @@ message SkillAddRequest {
   google.protobuf.Timestamp date_created = 15;
   repeated SkillFile files = 100;
   string contents_digest = 101;
+  bool packed = 102;
 }
 
 // A file of a skill: path is relative to the skill's directory, slash-separated.
@@ -167,6 +172,7 @@ message SkillPatchRequest {
   bool date_updated_force = 27;
   repeated SkillFile files = 100;
   string contents_digest = 101;
+  bool packed = 102;
 }
 
 message SkillApplyRequest {
@@ -282,6 +288,14 @@ message SkillWatchItem {
   // Empty in the first message, which is not something anybody asked for -- it
   // is what is already there.
   string action = 3 [features.field_presence = IMPLICIT];
+}
+
+// A piece of an archive that is sent ahead of the call that names it.
+message SkillUpload {
+  // How long all of it is, in the first message.
+  int64 size = 1;
+  // At most 1 MiB.
+  bytes data = 2;
 }
 
 // What an archive has, before any of it is stored.
