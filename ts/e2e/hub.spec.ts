@@ -568,7 +568,7 @@ test("a node that is not attached is waited for, and can still be managed", asyn
   const hub = new Hub();
   hub.user = alice;
   const node = hub.node(alice, "box", "detached");
-  await open(page, hub, `/c/${node.id}/`);
+  await open(page, hub, `/session?conn=${node.id}`);
   await expect(
     page.getByRole("heading", { name: "Waiting for this connection" }),
   ).toBeVisible();
