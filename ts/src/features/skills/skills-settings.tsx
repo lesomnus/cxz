@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { ConnectError } from "@connectrpc/connect";
 import {
   ActionMenu,
   Button,
@@ -120,7 +120,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
         c.skills.inspect({ source, sourcePath }, attended),
       );
     } catch (error) {
-      throw new Error(tooOld(error) ?? message(error));
+      throw new Error(message(error));
     }
   }
   async function store(skill: SkillToStore, enabled?: boolean) {
@@ -155,7 +155,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
           new Blob([new Uint8Array(body.value)], { type: "application/zip" }),
         );
     } catch (error) {
-      throw new Error(tooOld(error) ?? message(error));
+      throw new Error(message(error));
     }
   }
   async function decide(skill: string, decision?: boolean) {
@@ -188,7 +188,7 @@ export function SkillsSettings({ c }: { c: Connection }) {
   const failure = library.error ?? activations.error;
   const element = useReservedHeight<HTMLElement>(
     `skills ${c.baseUrl}`,
-    loadState(library.unsupported || !!skills, failure),
+    loadState(!!skills, failure),
     470,
   );
 
@@ -201,217 +201,195 @@ export function SkillsSettings({ c }: { c: Connection }) {
         "Agent Skills kept by this Manager, for its projects and sessions.",
       )}
     >
-      {library.unsupported ? (
-        <SettingsListNote>
-          {t("This Manager does not offer its skills. Update cxz there.")}
-        </SettingsListNote>
-      ) : (
-        <>
-          <SettingsList
-            id="skills-library"
-            title={t("Library")}
-            summary={t(
-              "Sessions see a change from their next agent start. A running agent is never restarted.",
-            )}
-            action={
-              <Button
-                type="button"
-                disabled={!skills}
-                onClick={() => setAdding({})}
-              >
-                {t("Add skill")}
-              </Button>
-            }
+      <SettingsList
+        id="skills-library"
+        title={t("Library")}
+        summary={t(
+          "Sessions see a change from their next agent start. A running agent is never restarted.",
+        )}
+        action={
+          <Button
+            type="button"
+            disabled={!skills}
+            onClick={() => setAdding({})}
           >
-            {hub.node && (
-              <SettingsListNote>
-                {t(
-                  "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.",
-                )}{" "}
-                <Button
-                  type="button"
-                  className={styles.link}
-                  onClick={() =>
-                    document
-                      .getElementById("hub-skills-title")
-                      ?.scrollIntoView({ block: "start" })
-                  }
-                >
-                  {t("Your skills")}
-                </Button>
-              </SettingsListNote>
-            )}
-            {!!failure && <ErrorNotice error={message(failure)} local />}
-            {error && <ErrorNotice error={error} local />}
-            {!skills ? (
-              !failure && <SettingsListNote>{t("Loading…")}</SettingsListNote>
-            ) : !skills.length ? (
-              <SettingsListNote>{t("No skills yet.")}</SettingsListNote>
-            ) : (
-              <TableSection>
-                <Table
-                  className={`${resourceTableStyles.panelTable} ${resourceTableStyles.layout}`}
-                  aria-label={t("Skills")}
-                  stickyHeader={false}
-                >
-                  <colgroup>
-                    <col />
-                    <col className={styles.defaultColumn} />
-                    <col className={styles.updatedColumn} />
-                    <col className={styles.actionsColumn} />
-                  </colgroup>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Name")}</TableHead>
-                      <TableHead>{t("Default")}</TableHead>
-                      <TableHead className={styles.updated}>
-                        {t("Updated")}
-                      </TableHead>
-                      <TableHead aria-label={t("Actions")} />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {skills.map((skill) => {
-                      const { name } = skill;
-                      const status = hub.held?.get(name);
-                      const held = isHeld(status);
-                      return (
-                        <TableRow key={name}>
-                          <SettingsRowName
-                            name={name}
-                            detail={detailOf(skill, status)}
-                          />
-                          <TableCell>
-                            <Switch
-                              label={t("{name} on by default", { name })}
-                              checked={skill.enabled}
-                              disabled={held}
-                              pending={busy === `default:${name}`}
-                              onChange={(enabled) =>
-                                void act(`default:${name}`, async () =>
-                                  saved(
-                                    await c.skills.patch({
-                                      ref: skillRef(name),
-                                      enabled,
-                                      dateUpdated: skill.dateUpdated,
-                                    }),
-                                  ),
-                                )
-                              }
-                            />
-                          </TableCell>
-                          <TableCell className={styles.updated}>
-                            <span className={resourceTableStyles.identity}>
-                              <DateTime value={skill.dateUpdated} />
-                              <span
-                                className={resourceTableStyles.identityDetail}
-                                title={digestsOf(skill)}
-                              >
-                                {shortDigest(skill.digest)}
-                              </span>
-                            </span>
-                          </TableCell>
-                          <TableCell
-                            className={resourceTableStyles.rowActionCell}
+            {t("Add skill")}
+          </Button>
+        }
+      >
+        {hub.node && (
+          <SettingsListNote>
+            {t(
+              "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.",
+            )}{" "}
+            <Button
+              type="button"
+              className={styles.link}
+              onClick={() =>
+                document
+                  .getElementById("hub-skills-title")
+                  ?.scrollIntoView({ block: "start" })
+              }
+            >
+              {t("Your skills")}
+            </Button>
+          </SettingsListNote>
+        )}
+        {!!failure && <ErrorNotice error={message(failure)} local />}
+        {error && <ErrorNotice error={error} local />}
+        {!skills ? (
+          !failure && <SettingsListNote>{t("Loading…")}</SettingsListNote>
+        ) : !skills.length ? (
+          <SettingsListNote>{t("No skills yet.")}</SettingsListNote>
+        ) : (
+          <TableSection>
+            <Table
+              className={`${resourceTableStyles.panelTable} ${resourceTableStyles.layout}`}
+              aria-label={t("Skills")}
+              stickyHeader={false}
+            >
+              <colgroup>
+                <col />
+                <col className={styles.defaultColumn} />
+                <col className={styles.updatedColumn} />
+                <col className={styles.actionsColumn} />
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Default")}</TableHead>
+                  <TableHead className={styles.updated}>
+                    {t("Updated")}
+                  </TableHead>
+                  <TableHead aria-label={t("Actions")} />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {skills.map((skill) => {
+                  const { name } = skill;
+                  const status = hub.held?.get(name);
+                  const held = isHeld(status);
+                  return (
+                    <TableRow key={name}>
+                      <SettingsRowName
+                        name={name}
+                        detail={detailOf(skill, status)}
+                      />
+                      <TableCell>
+                        <Switch
+                          label={t("{name} on by default", { name })}
+                          checked={skill.enabled}
+                          disabled={held}
+                          pending={busy === `default:${name}`}
+                          onChange={(enabled) =>
+                            void act(`default:${name}`, async () =>
+                              saved(
+                                await c.skills.patch({
+                                  ref: skillRef(name),
+                                  enabled,
+                                  dateUpdated: skill.dateUpdated,
+                                }),
+                              ),
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className={styles.updated}>
+                        <span className={resourceTableStyles.identity}>
+                          <DateTime value={skill.dateUpdated} />
+                          <span
+                            className={resourceTableStyles.identityDetail}
+                            title={digestsOf(skill)}
                           >
-                            <ActionMenu
-                              label={t("Controls for {name}", { name })}
-                              triggerClassName={
-                                resourceTableStyles.rowActionTrigger
-                              }
-                              motion={{ from: "top-right", effect: "reveal" }}
-                              items={[
-                                {
-                                  label: held
-                                    ? t("View files")
-                                    : t("Edit files"),
-                                  icon: (
-                                    <Icon name="folder" aria-hidden="true" />
-                                  ),
-                                  run: () => setOpened(name),
-                                },
-                                {
-                                  label: t("Download"),
-                                  icon: (
-                                    <Icon name="download" aria-hidden="true" />
-                                  ),
-                                  run: () =>
-                                    void act(`download:${name}`, () =>
-                                      download(name),
+                            {shortDigest(skill.digest)}
+                          </span>
+                        </span>
+                      </TableCell>
+                      <TableCell className={resourceTableStyles.rowActionCell}>
+                        <ActionMenu
+                          label={t("Controls for {name}", { name })}
+                          triggerClassName={
+                            resourceTableStyles.rowActionTrigger
+                          }
+                          motion={{ from: "top-right", effect: "reveal" }}
+                          items={[
+                            {
+                              label: held ? t("View files") : t("Edit files"),
+                              icon: <Icon name="folder" aria-hidden="true" />,
+                              run: () => setOpened(name),
+                            },
+                            {
+                              label: t("Download"),
+                              icon: <Icon name="download" aria-hidden="true" />,
+                              run: () =>
+                                void act(`download:${name}`, () =>
+                                  download(name),
+                                ),
+                            },
+                            ...(!held && originOf(skill)?.url
+                              ? [
+                                  {
+                                    label: t("Look for an update"),
+                                    icon: (
+                                      <Icon name="refresh" aria-hidden="true" />
                                     ),
-                                },
-                                ...(!held && originOf(skill)?.url
-                                  ? [
-                                      {
-                                        label: t("Look for an update"),
-                                        icon: (
-                                          <Icon
-                                            name="refresh"
-                                            aria-hidden="true"
-                                          />
-                                        ),
-                                        run: () => setAdding({ again: skill }),
-                                      },
-                                    ]
-                                  : []),
-                                ...(held
-                                  ? []
-                                  : [
-                                      {
-                                        label: t("Remove"),
-                                        icon: (
-                                          <Icon
-                                            name="remove"
-                                            aria-hidden="true"
-                                          />
-                                        ),
-                                        danger: true,
-                                        run: () => {
-                                          setRemoveError("");
-                                          setRemoving(skill);
-                                        },
-                                      },
-                                    ]),
-                              ]}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableSection>
-            )}
-          </SettingsList>
-          {!!skills?.length && (
-            <ProjectActivations
-              id="skills-project"
-              summary={t(
-                "A project follows the default until it decides for itself. A session may still decide otherwise, with cxz skill enable --session.",
-              )}
-              projects={inventory.projects}
-              project={project}
-              chooseProject={choose}
-              loading={inventory.loading.projects}
-              items={
-                activations.rows &&
-                projectSkills(skills, activations.rows, projectId(project))
-              }
-              busy={busy.replace(/^project:/, "")}
-              decide={({ id }, decision) =>
-                void act(`project:${id}`, () => decide(id, decision))
-              }
-            />
+                                    run: () => setAdding({ again: skill }),
+                                  },
+                                ]
+                              : []),
+                            ...(held
+                              ? []
+                              : [
+                                  {
+                                    label: t("Remove"),
+                                    icon: (
+                                      <Icon name="remove" aria-hidden="true" />
+                                    ),
+                                    danger: true,
+                                    run: () => {
+                                      setRemoveError("");
+                                      setRemoving(skill);
+                                    },
+                                  },
+                                ]),
+                          ]}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableSection>
+        )}
+      </SettingsList>
+      {!!skills?.length && (
+        <ProjectActivations
+          id="skills-project"
+          summary={t(
+            "A project follows the default until it decides for itself. A session may still decide otherwise, with cxz skill enable --session.",
           )}
-          <RepositoryInstructions
-            c={c}
-            projects={inventory.projects}
-            project={project}
-            chooseProject={choose}
-            loading={inventory.loading.projects}
-          />
-        </>
+          projects={inventory.projects}
+          project={project}
+          chooseProject={choose}
+          loading={inventory.loading.projects}
+          items={
+            activations.rows &&
+            projectSkills(skills, activations.rows, projectId(project))
+          }
+          busy={busy.replace(/^project:/, "")}
+          decide={({ id }, decision) =>
+            void act(`project:${id}`, () => decide(id, decision))
+          }
+        />
       )}
+      <RepositoryInstructions
+        c={c}
+        projects={inventory.projects}
+        project={project}
+        chooseProject={choose}
+        loading={inventory.loading.projects}
+      />
       {adding && (
         <SkillAddDialog
           has={(name) => !!skills?.some((skill) => skill.name === name)}
@@ -501,8 +479,3 @@ function againFrom(skill: Skill) {
   const { url, digest } = originOf(skill)!;
   return { name: skill.name, url, digest, path: skill.sourcePath };
 }
-
-const tooOld = (error: unknown) =>
-  ConnectError.from(error).code === Code.Unimplemented
-    ? t("This Manager is too old for skill archives. Update cxz there.")
-    : undefined;

@@ -72,9 +72,5 @@ func (m *Manager) InspectRepository(ctx context.Context, r *api.SkillsInput) (*a
 		return nil, err
 	}
 	defer conn.Close()
-	out, err := client.InspectRepository(ctx, &api.SkillsInput{Session: r.Session})
-	if unsupportedByRuntime(err) {
-		return unavailable, nil
-	}
-	return out, err
+	return client.InspectRepository(ctx, &api.SkillsInput{Session: r.Session})
 }

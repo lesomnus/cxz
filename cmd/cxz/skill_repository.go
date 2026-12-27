@@ -12,8 +12,6 @@ import (
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func repositoryCommand() *xli.Command {
@@ -58,9 +56,6 @@ func setRepository(ctx context.Context, w io.Writer, client api.SessionsClient, 
 		policy, err = client.SetRepositoryInstructions(ctx, in)
 	default:
 		return fmt.Errorf("choose on, off or inherit, not %q", choice)
-	}
-	if notServed(err) {
-		return fmt.Errorf("this installation is older than the setting; update cxz there")
 	}
 	if err != nil {
 		return err
@@ -108,9 +103,6 @@ func setRepository(ctx context.Context, w io.Writer, client api.SessionsClient, 
 	return nil
 }
 
-// notServed is an installation from before the call.
-func notServed(err error) bool { return status.Code(err) == codes.Unimplemented }
-
 var (
 	shadowedBy = map[string]string{
 		"library":                "the skill in the library",
@@ -139,7 +131,7 @@ func printRepository(w io.Writer, r *api.RepositoryContents) {
 		fmt.Fprintln(w, "\nRepository: Codex reads its instructions and skills itself.")
 		return
 	default:
-		fmt.Fprintln(w, "\nRepository: cannot be listed while the project is stopped or its runtime is older.")
+		fmt.Fprintln(w, "\nRepository: cannot be listed while the project is stopped.")
 		return
 	}
 	if len(r.Items) == 0 {

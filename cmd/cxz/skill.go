@@ -114,7 +114,7 @@ func skillCommand() *xli.Command {
 				return err
 			}
 			repo, err := client.InspectRepository(ctx, &api.SkillsInput{Project: project, Session: session})
-			if err != nil && !notServed(err) {
+			if err != nil {
 				return err
 			}
 			printRepository(c.Writer, repo)
@@ -143,8 +143,8 @@ func callSkill(ctx context.Context, client api.SessionsClient, op, project, sess
 		if err != nil {
 			return nil, "", err
 		}
-		if in.Archive != nil && out.Skill.Source == nil {
-			return nil, "", fmt.Errorf("the Manager is too old to read an archive; update cxz there")
+		if in.Archive != nil && out.GetSkill().GetSource() == nil {
+			return nil, "", fmt.Errorf("the Manager did not confirm the skill archive")
 		}
 		message = out.Skill.Name + " replaced"
 		if out.Created {
@@ -184,9 +184,6 @@ func readSkill(ctx context.Context, client api.SessionsClient, name string, from
 	if strings.Contains(name, "://") {
 		from.Url = name
 		found, err := client.InspectSkill(ctx, from)
-		if notServed(err) {
-			return nil, errNoInspect
-		}
 		if err != nil {
 			return nil, err
 		}
@@ -228,8 +225,6 @@ func readSkill(ctx context.Context, client api.SessionsClient, name string, from
 	return &api.SkillPutInput{Name: v.Name, Archive: from, Digest: v.Digest}, nil
 }
 
-var errNoInspect = fmt.Errorf("the Manager is too old to fetch a skill; update cxz there")
-
 func chosenSkill(found *api.SkillInspection) (*api.SkillFound, error) {
 	v := found.Chosen
 	if v == nil {
@@ -249,9 +244,6 @@ func chosenSkill(found *api.SkillInspection) (*api.SkillFound, error) {
 // somebody saw, which its digest says.
 func lookAtURL(ctx context.Context, w io.Writer, client api.SessionsClient, url, path string) error {
 	found, err := client.InspectSkill(ctx, &api.SkillArchive{Url: url, Path: path})
-	if notServed(err) {
-		return errNoInspect
-	}
 	if err != nil {
 		return err
 	}

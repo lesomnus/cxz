@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { ConnectError } from "@connectrpc/connect";
 import {
   Switch,
   Table,
@@ -86,10 +86,6 @@ export function RepositoryInstructions({
     return () => controller.abort();
     // The project's other fields change as it is used.
   }, [c, id, policy]);
-
-  // An older Manager gives its sessions nothing of the repository.
-  if (!policy && ConnectError.from(error).code === Code.Unimplemented)
-    return null;
 
   async function save(enabled?: boolean, of?: Project) {
     setBusy(true);
