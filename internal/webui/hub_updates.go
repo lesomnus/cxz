@@ -16,13 +16,11 @@ import (
 	"sync"
 	"time"
 
-	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
 	"github.com/lesomnus/cxz/internal/hostaudit"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/hubupdate"
-	"github.com/lesomnus/cxz/resource"
 )
 
 // A hub asks its nodes to update themselves. It says to which version and to
@@ -102,7 +100,7 @@ func newUpdates(ctx context.Context, a *browserAuth) (*updates, error) {
 	}
 	for id, v := range known {
 		var s hubupdate.Status
-		if json.Unmarshal(v.Status, &s) == nil {
+		if json.Unmarshal(v.Status, &s) == nil && validUpdateStatus(s) {
 			u.versions[id] = nodeVersion{s, v.Seen}
 		}
 	}
@@ -246,8 +244,6 @@ func (u *updates) visit(ctx context.Context, l *updateLoop) bool {
 	return true
 }
 
-var errNodeTooOld = errors.New("this node is too old to be updated from the hub")
-
 // exchange is one request to a node at [hubupdate.Path].
 func (u *updates) exchange(ctx context.Context, r *remote, limit time.Duration, method, query string, in, out any) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, limit)
@@ -270,18 +266,17 @@ func (u *updates) exchange(ctx context.Context, r *remote, limit time.Duration, 
 	}
 	defer res.Body.Close()
 	kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
-	if kind != "application/json" || res.StatusCode == http.StatusNotImplemented {
-		// An older gateway answers with its page, or that there is none.
-		if res.StatusCode == http.StatusOK || res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusNotImplemented || res.StatusCode == http.StatusMethodNotAllowed {
-			return res.StatusCode, errNodeTooOld
-		}
-		return res.StatusCode, fmt.Errorf("the node answered %s", http.StatusText(res.StatusCode))
+	if kind != "application/json" {
+		return res.StatusCode, fmt.Errorf("node returned an invalid update response (HTTP %d)", res.StatusCode)
 	}
 	return res.StatusCode, json.NewDecoder(io.LimitReader(res.Body, hubupdate.Most)).Decode(out)
 }
 
-// ask is what a node says of itself, and of the request with this id. One that is
-// too old for that says less, and is Refuses with [hubupdate.TooOld].
+func validUpdateStatus(s hubupdate.Status) bool {
+	return s.Installation != "" && s.Protocol == hubupdate.Protocol
+}
+
+// ask reads the node's current status and any outstanding request.
 func (u *updates) ask(ctx context.Context, r *remote, id uuid.UUID) (hubupdate.Status, error) {
 	var s hubupdate.Status
 	query := ""
@@ -289,36 +284,14 @@ func (u *updates) ask(ctx context.Context, r *remote, id uuid.UUID) (hubupdate.S
 		query = "?id=" + id.String()
 	}
 	code, err := u.exchange(ctx, r, updateAsk, http.MethodGet, query, nil, &s)
-	if errors.Is(err, errNodeTooOld) {
-		if s, err = u.askOld(ctx, r); err != nil {
-			return s, err
-		}
-	} else if err == nil && (code != http.StatusOK || s.Installation == "") {
-		err = errors.New("the node cannot say how it is updated now")
-	}
 	if err != nil {
 		return s, err
+	}
+	if code != http.StatusOK || !validUpdateStatus(s) {
+		return s, errors.New("the node cannot say how it is updated now")
 	}
 	s = bounded(s)
 	u.saw(ctx, r.ID, s)
-	return s, nil
-}
-
-func (u *updates) askOld(ctx context.Context, r *remote) (hubupdate.Status, error) {
-	client := connect.NewClient[resource.EngineRequest, resource.InstallationVersion](nodeClient(r), r.target.String()+resource.InstallationService_Version_FullMethodName)
-	v, err := call(ctx, client, updateAsk, &resource.EngineRequest{})
-	s := hubupdate.Status{Refuses: hubupdate.TooOld}
-	if connect.CodeOf(err) == connect.CodeUnimplemented {
-		return s, nil
-	}
-	if err != nil {
-		return s, err
-	}
-	s.Running = hubupdate.Version{Version: v.GetVersion(), Revision: v.GetRevision()}
-	s.Channel, s.Pin, s.Installation = v.GetChannel(), v.GetPin(), v.GetInstallationId()
-	if v.GetProjectBackend() == "kubernetes" {
-		s.Refuses = hubupdate.Deployment
-	}
 	return s, nil
 }
 
@@ -389,9 +362,6 @@ func (u *updates) deliver(ctx context.Context, r *remote, v hubstore.NodeUpdate,
 		return
 	}
 	switch {
-	case said.Refuses == hubupdate.TooOld:
-		u.finish(ctx, v.ID, updateRefused, hubupdate.TooOld, errNodeTooOld.Error())
-		return
 	case v.Installation != "" && v.Installation != said.Installation:
 		u.finish(ctx, v.ID, updateRefused, hubupdate.OtherNode, "another installation has joined as this node since it was asked for")
 		return
@@ -402,8 +372,6 @@ func (u *updates) deliver(ctx context.Context, r *remote, v hubstore.NodeUpdate,
 	var answer hubupdate.Answer
 	code, err := u.exchange(ctx, r, updateSend, http.MethodPost, "", ask, &answer)
 	switch {
-	case errors.Is(err, errNodeTooOld):
-		u.finish(ctx, v.ID, updateRefused, hubupdate.TooOld, err.Error())
 	case err != nil || answer.Later || code == http.StatusServiceUnavailable:
 		// Whether it arrived is seen when the node is next asked.
 	case answer.Progress != nil && answer.Progress.ID == v.ID:
@@ -842,7 +810,6 @@ func (a *browserAuth) asked(r *http.Request, user hubstore.User, v hubstore.Node
 
 // refusals are what the hub says for a node that would refuse, before asking it.
 var refusals = map[string]string{
-	hubupdate.TooOld:       errNodeTooOld.Error(),
 	hubupdate.Deployment:   "this node runs on Kubernetes and is managed by its deployment",
 	hubupdate.NotConsented: "this node does not take updates from the hub; that is set on the node, with cxz self-update mode --server hub",
 	hubupdate.OtherHub:     "this node takes updates from another hub",

@@ -20,8 +20,7 @@ import (
 
 // Path is where a node's gateway answers the hub it is attached to, and nobody
 // else: GET is [Status], POST takes an [Ask], and DELETE with the id takes one
-// back. It is outside of what an access token may ask of any hub, older ones
-// included.
+// back. Access tokens cannot use this path.
 const Path = "/attach/updates"
 
 const (
@@ -140,7 +139,6 @@ const (
 	Turns         = "turns"
 	NotIdle       = "not_idle"
 	// The rest are the hub's own.
-	TooOld    = "too_old"
 	Lost      = "lost"
 	Stopped   = "stopped"
 	Requester = "requester"

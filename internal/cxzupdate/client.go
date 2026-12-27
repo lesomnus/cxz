@@ -31,51 +31,34 @@ func ClientFrom(ctx context.Context) (Client, bool) {
 	c, ok := ctx.Value(clientKey{}).(Client)
 	return c, ok
 }
-func Policy(root string) (Config, error) {
+func Policy(root string) (versionpin.UpdatePolicy, error) {
 	if p, e := versionpin.Load(root); e != nil {
-		return Config{}, e
+		return versionpin.UpdatePolicy{}, e
 	} else if p.Pinned() || (p.Version != "" && !p.Ready) {
-		disabled := false
-		return Config{Enabled: &disabled}, nil
+		return versionpin.UpdatePolicy{Mode: versionpin.ModeManual}, nil
 	}
-	var c Config
-	b, e := os.ReadFile(filepath.Join(root, "cxz-update-policy.json"))
-	if os.IsNotExist(e) {
-		return c, nil
-	}
-	if e != nil {
-		return c, e
-	}
-	e = json.Unmarshal(b, &c)
-	return c, e
-}
-func SetPolicy(root string, enabled bool) error {
-	if enabled {
-		if e := versionpin.Check(root); e != nil {
-			return e
-		}
-	}
-	if e := os.MkdirAll(root, 0700); e != nil {
-		return e
-	}
-	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), Config{Enabled: &enabled})
+	return versionpin.ReadUpdatePolicy(root)
 }
 
-// FollowHub has the installation updated when the hub at origin asks for it, and
-// not by itself.
-func FollowHub(root, origin string) error {
-	if e := versionpin.Check(root); e != nil {
-		return e
+func SetPolicy(root string, enabled bool) error {
+	mode := versionpin.ModeManual
+	if enabled {
+		if err := versionpin.Check(root); err != nil {
+			return err
+		}
+		mode = versionpin.ModeSelf
 	}
-	if origin == "" {
-		return fmt.Errorf("which hub may start updates is required")
-	}
-	if e := os.MkdirAll(root, 0700); e != nil {
-		return e
-	}
-	enabled := false
-	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), Config{Enabled: &enabled, Mode: ModeHub, Hub: origin})
+	return versionpin.WriteUpdatePolicy(root, versionpin.UpdatePolicy{Mode: mode})
 }
+
+// FollowHub records consent for one hub origin.
+func FollowHub(root, origin string) error {
+	if err := versionpin.Check(root); err != nil {
+		return err
+	}
+	return versionpin.WriteUpdatePolicy(root, versionpin.UpdatePolicy{Mode: versionpin.ModeHub, Hub: origin})
+}
+
 func ClientCandidate(ctx context.Context, c Client) (State, string, error) {
 	policy, e := Policy(c.Root)
 	if e != nil {

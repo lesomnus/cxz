@@ -15,13 +15,12 @@ test("every way a node can be is told, with what can be done", async ({
     "put-back": "it did not start",
     "by-itself": "Updates by itself",
     kept: "Kept at v1.2.0",
-    old: "This node is too old to be updated from the hub",
     cluster: "Managed by its deployment",
     new: "not known yet",
     theirs: "bob@example.com",
   }))
     await expect(row(name)).toContainText(says);
-  for (const name of ["being-updated", "by-itself", "kept", "old", "cluster"])
+  for (const name of ["being-updated", "by-itself", "kept", "cluster"])
     await expect(row(name).getByRole("button")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Update all of mine" }).click();
@@ -29,7 +28,9 @@ test("every way a node can be is told, with what can be done", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Update", exact: true })
     .click();
-  await expect(page.getByText(/^old:/)).toContainText("too old to be updated");
+  await expect(page.getByText(/^cluster:/)).toContainText(
+    "Managed by its deployment",
+  );
 });
 
 test("the table fits a narrow window", async ({ page }) => {

@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/hostadmin"
+	"github.com/lesomnus/cxz/internal/versionpin"
 )
 
 // hostUpdates is who starts the installation's updates: itself, the hub it is
@@ -25,16 +25,14 @@ type hostUpdates struct {
 }
 
 type updatePolicy struct {
-	Enabled bool   `json:"enabled"`
 	Channel string `json:"channel"`
-	// Mode is self, hub or manual, and absent from a Manager without it. Hub is
-	// the one that was agreed to, and Attached the one that could be.
-	Mode     string `json:"mode,omitempty"`
+	Mode    string `json:"mode"`
+	// Hub is the origin the host agreed to. Attached is the current hub.
 	Hub      string `json:"hub,omitempty"`
 	Attached string `json:"attached_hub,omitempty"`
 	// Pinned is the version that is kept, with which nothing updates.
 	Pinned string `json:"pinned,omitempty"`
-	// Held is an installation made never to update, whatever Enabled is.
+	// Held is an installation made never to update, regardless of the chosen mode.
 	Held bool `json:"held_by_environment,omitempty"`
 	// State is what came of the last look at the channel.
 	State struct {
@@ -45,9 +43,7 @@ type updatePolicy struct {
 }
 
 type updateInput struct {
-	// Enabled is what a browser older than Mode sends.
-	Enabled *bool   `json:"enabled"`
-	Mode    *string `json:"mode"`
+	Mode string `json:"mode"`
 }
 
 func (h hostUpdates) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -64,35 +60,25 @@ func (h hostUpdates) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h hostUpdates) set(ctx context.Context, v updateInput) (updatePolicy, string, error) {
-	if (v.Enabled == nil) == (v.Mode == nil) {
-		return updatePolicy{}, "", hostadmin.Refuse(http.StatusBadRequest, "mode is required")
-	}
-	action, said := "disable", "automatic updates off"
-	if v.Enabled != nil && *v.Enabled {
-		action, said = "enable", "automatic updates on"
-	}
-	if v.Mode != nil {
-		hub := ""
-		switch *v.Mode {
-		case cxzupdate.ModeSelf:
-			said = "updates by itself"
-		case cxzupdate.ModeManual:
-			said = "updates by hand only"
-		case cxzupdate.ModeHub:
-			var err error
-			if hub, err = h.hub(); err != nil {
-				return updatePolicy{}, "", err
-			}
-			if hub == "" {
-				return updatePolicy{}, "", hostadmin.Refuse(http.StatusConflict, "this installation is attached to no hub; join one first with cxz web join on the host")
-			}
-			said = "updates started from the hub " + hub
-		default:
-			return updatePolicy{}, "", hostadmin.Refuse(http.StatusBadRequest, "mode must be self, hub or manual")
+	var hub, said string
+	switch v.Mode {
+	case versionpin.ModeSelf:
+		said = "updates by itself"
+	case versionpin.ModeManual:
+		said = "updates by hand only"
+	case versionpin.ModeHub:
+		var err error
+		if hub, err = h.hub(); err != nil {
+			return updatePolicy{}, "", err
 		}
-		action = modeAction(*v.Mode, hub)
+		if hub == "" {
+			return updatePolicy{}, "", hostadmin.Refuse(http.StatusConflict, "this installation is attached to no hub; join one first with cxz web join on the host")
+		}
+		said = "updates started from the hub " + hub
+	default:
+		return updatePolicy{}, "", hostadmin.Refuse(http.StatusBadRequest, "mode must be self, hub or manual")
 	}
-	if action != "disable" && action != modeAction(cxzupdate.ModeManual, "") {
+	if v.Mode != versionpin.ModeManual {
 		have, err := h.run(ctx, "status")
 		if err != nil {
 			return have, "", err
@@ -100,11 +86,8 @@ func (h hostUpdates) set(ctx context.Context, v updateInput) (updatePolicy, stri
 		if have.Pinned != "" {
 			return have, "", hostadmin.Refuse(http.StatusConflict, "this installation is pinned to "+have.Pinned+"; unpin it on the host with cxz use --unpin")
 		}
-		if v.Mode != nil && have.Mode == "" {
-			return have, "", hostadmin.Refuse(http.StatusConflict, "the Manager of this installation is too old for this; update it first")
-		}
 	}
-	out, err := h.run(ctx, action)
+	out, err := h.run(ctx, modeAction(v.Mode, hub))
 	return out, said, err
 }
 

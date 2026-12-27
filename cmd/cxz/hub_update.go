@@ -322,8 +322,6 @@ func updatesBy(s hubupdate.Status) string {
 	switch s.Refuses {
 	case hubupdate.Deployment:
 		return "managed by its deployment"
-	case hubupdate.TooOld:
-		return "too old to be updated from the hub"
 	case hubupdate.OtherHub:
 		return "another hub"
 	case hubupdate.Pinned:

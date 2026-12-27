@@ -2045,8 +2045,6 @@ export const messages = {
   "Updates by itself": "스스로 업데이트",
   "From this hub": "이 허브에서 시작",
   "By hand on its host": "호스트에서 직접",
-  "This node is too old to be updated from the hub":
-    "이 노드는 허브에서 업데이트하기에는 너무 오래된 버전입니다",
   "Managed by its deployment": "배포(Deployment)가 관리함",
   "It does not take updates from the hub":
     "허브에서 시작한 업데이트를 받지 않습니다",

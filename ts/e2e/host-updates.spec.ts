@@ -26,15 +26,15 @@ test("automatic updates are paused, and resumed after saying what they do", asyn
   baseURL,
   page,
 }) => {
-  let enabled = true;
+  let mode = "self";
   const policy = () => ({
-    enabled,
+    mode,
     channel: "stable",
     update: { reason: "busy this pass", checked_at: "2020-01-01T00:00:00Z" },
   });
   await page.route("**/host/updates", (route) => {
     expect(route.request().method()).toBe("PUT");
-    enabled = route.request().postDataJSON().enabled;
+    mode = route.request().postDataJSON().mode;
     return route.fulfill({ json: policy() });
   });
   const section = await open(page, baseURL!, true, policy);
@@ -44,20 +44,20 @@ test("automatic updates are paused, and resumed after saying what they do", asyn
     .getByRole("button", { name: "Pause automatic updates" })
     .click();
   await expect(section.locator("p[role=status]")).toHaveText(
-    "Automatic updates are paused.",
+    "Updates are started on the host only now.",
   );
   await section
     .getByRole("button", { name: "Resume automatic updates" })
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("restarts the Manager and agents");
-  expect(enabled).toBe(false);
+  expect(mode).toBe("manual");
   await dialog.getByRole("button", { name: "Resume", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(section.locator("p[role=status]")).toHaveText(
     "Automatic updates are on.",
   );
-  expect(enabled).toBe(true);
+  expect(mode).toBe("self");
 });
 
 test("a pin, or changes that are off, leave nothing to press", async ({
@@ -66,7 +66,7 @@ test("a pin, or changes that are off, leave nothing to press", async ({
 }) => {
   let changes = true;
   let policy: object = {
-    enabled: false,
+    mode: "manual",
     channel: "stable",
     pinned: "v1.2.3",
     update: {},
@@ -76,7 +76,7 @@ test("a pin, or changes that are off, leave nothing to press", async ({
   await expect(section.getByRole("button", { name: /updates/ })).toHaveCount(0);
 
   changes = false;
-  policy = { enabled: true, channel: "edge", update: {} };
+  policy = { mode: "self", channel: "edge", update: {} };
   await page.unroute("**/host/");
   await page.route("**/host/", (route) =>
     route.fulfill({ json: { changes, host: "ready", topics: ["updates"] } }),
@@ -96,7 +96,6 @@ test("the host agrees to updates from its hub, and takes that back", async ({
 }) => {
   let mode = "self";
   const policy = () => ({
-    enabled: mode === "self",
     mode,
     hub: mode === "hub" ? "https://hub.example" : undefined,
     attached_hub: "https://hub.example",
@@ -131,7 +130,6 @@ test("the host agrees to updates from its hub, and takes that back", async ({
 
 test("through a hub there is nothing to set", async ({ baseURL, page }) => {
   const section = await open(page, baseURL!, true, () => ({
-    enabled: true,
     mode: "self",
     attached_hub: "https://hub.example",
     channel: "stable",

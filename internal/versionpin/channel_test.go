@@ -1,9 +1,6 @@
 package versionpin
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -27,15 +24,11 @@ func TestChannelPinUnpinAndInterruptedSwitch(t *testing.T) {
 		t.Fatal(c, e)
 	}
 	enabled := func() bool {
-		var p struct{ Enabled bool }
-		b, e := os.ReadFile(filepath.Join(root, "cxz-update-policy.json"))
-		if e != nil {
-			t.Fatal(e)
+		p, err := ReadUpdatePolicy(root)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if e = json.Unmarshal(b, &p); e != nil {
-			t.Fatal(e)
-		}
-		return p.Enabled
+		return p.Active()
 	}
 	if !enabled() {
 		t.Fatal("channel not enabled")

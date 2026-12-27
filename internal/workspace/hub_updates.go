@@ -166,7 +166,7 @@ func (m *Manager) hubRefuses(hub string) (code, reason string) {
 	switch {
 	case err != nil:
 		return hubupdate.NotConsented, "this installation's update setting is unreadable"
-	case policy.Way() != cxzupdate.ModeHub:
+	case policy.Mode != versionpin.ModeHub:
 		return hubupdate.NotConsented, "this installation does not take updates from a hub"
 	case policy.Hub != hub:
 		return hubupdate.OtherHub, "this installation takes updates from another hub"
@@ -201,11 +201,11 @@ func (m *Manager) hubReport(ctx context.Context, q hubupdate.Query) (hubupdate.R
 	if err != nil {
 		return out, status.Error(codes.Unavailable, "this installation has no id to be known by")
 	}
-	out.Protocol, out.Installation, out.Running, out.Mode = hubupdate.Protocol, id, versionOf(cxzupdate.Current()), cxzupdate.ModeManual
+	out.Protocol, out.Installation, out.Running, out.Mode = hubupdate.Protocol, id, versionOf(cxzupdate.Current()), versionpin.ModeManual
 	out.Refuses, _ = m.hubRefuses(q.Hub)
 	if policy, err := cxzupdate.Policy(m.Root); err == nil {
-		out.Mode = policy.Way()
-		out.Hub = out.Mode == cxzupdate.ModeHub && policy.Hub == q.Hub
+		out.Mode = policy.Mode
+		out.Hub = out.Mode == versionpin.ModeHub && policy.Hub == q.Hub
 	}
 	if pin, err := versionpin.Load(m.Root); err == nil && pin.Pinned() {
 		out.Pin = pin.Version
