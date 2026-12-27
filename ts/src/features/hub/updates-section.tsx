@@ -42,8 +42,10 @@ import styles from "./hub.module.css";
 
 const moving = (nodes: NodeUpdate[] | null) =>
   !!nodes?.some(
-    ({ state, update }) =>
-      state === "attached" && updateOpen(update) && !update?.turns,
+    ({ state, status, update }) =>
+      state === "attached" &&
+      (!status ||
+        (updateOpen(update) && (update?.cancelling || !update?.turns))),
   );
 
 type Asking = { node: NodeUpdate } | { everybody: boolean };
