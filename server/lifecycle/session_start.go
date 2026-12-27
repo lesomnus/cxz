@@ -143,6 +143,7 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 			return nil, err
 		}
 	}
+	defer func() { result = accounts.NamedLogin(result, v.GetAccount().GetAlias(), v.GetAgent()) }()
 	first := awaitingFirstRun(v)
 	refused := false
 	var out *api.Session

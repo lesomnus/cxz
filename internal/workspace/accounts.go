@@ -32,7 +32,7 @@ func (m *Manager) connectAccount(ctx context.Context, p *Project, account, agent
 	}
 	grant, err := accounts.IssueGrant(m.Root, agent, scope, account)
 	if err != nil {
-		return accounts.CentralLoginError(err)
+		return accounts.CentralLoginError(err, agent)
 	}
 	raw, err := json.Marshal(grant)
 	if err != nil {

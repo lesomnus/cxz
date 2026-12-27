@@ -81,6 +81,10 @@ func TestMissingCentralLoginIsAPrecondition(t *testing.T) {
 	if !ok || info.Domain != "cxz.auth" || info.Reason != "CENTRAL_LOGIN_REQUIRED" || info.Metadata["account"] != "work" {
 		t.Fatal(st.Details())
 	}
+	err = m.connectAccount(t.Context(), &Project{ID: "0123456789abcdef01234567"}, "work", "claude", accounts.BrokeredAccessToken)
+	if account, ok := accounts.RequiredCentralLogin(err); !ok || account != "work" || !strings.Contains(err.Error(), "claude setup-token") {
+		t.Fatal("a new Claude account without a token:", err)
+	}
 	if _, _, ok := accounts.RequiredProjectLogin(err, "work", ""); ok {
 		t.Fatal("a central login was offered as a session login")
 	}

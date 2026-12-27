@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,12 +131,18 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	if err != nil || retained.GetStatus().GetState() != "created" || untouched(retained) {
 		t.Fatal("a start without a login", retained, err)
 	}
+	// The runtime knows the account by its profile, a person by its alias.
+	f.createErr = accounts.CentralLoginError(&accounts.LoginRequired{Account: "hub-0123"}, "codex")
+	_, err = stack.Session().Start(ctx, control)
+	if account, ok := accounts.RequiredCentralLogin(err); !ok || account != "work" || !strings.Contains(err.Error(), "cxz account login work") || strings.Contains(err.Error(), "hub-") {
+		t.Fatal("the login that is missing", err)
+	}
 	f.createErr = nil
 	started, err := stack.Session().Start(ctx, control)
-	if err != nil || !bytes.Equal(started.GetId(), added.GetId()) || started.GetStatus().GetState() != "idle" || f.creates != 3 || f.s.Title != "Edited before starting" || started.GetDesc() != "Retained description" {
+	if err != nil || !bytes.Equal(started.GetId(), added.GetId()) || started.GetStatus().GetState() != "idle" || f.creates != 4 || f.s.Title != "Edited before starting" || started.GetDesc() != "Retained description" {
 		t.Fatal("start retry", started, f.creates, err)
 	}
-	if _, err = stack.Session().Start(ctx, control); err != nil || f.creates != 3 {
+	if _, err = stack.Session().Start(ctx, control); err != nil || f.creates != 4 {
 		t.Fatal("duplicate first start", err)
 	}
 	control.SetRunId("stale")

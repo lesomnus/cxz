@@ -13,7 +13,9 @@ import (
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/multiclient"
+	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/transport"
+	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/xli"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -35,6 +37,35 @@ func unattendedLogin(c *xli.Command, account string, backend accounts.Backend, e
 		return fmt.Errorf("a new session of account %s needs a login of its own: a person opens a URL and pastes a code back; run the same command on a terminal (without --exit-on-error)", account)
 	}
 	return nil
+}
+
+// accountLoggedIn refuses a new session of an account whose one login is
+// missing, before a container is made for it. Only the Manager's plain answer
+// that it is missing counts: anything else is left to the start.
+func accountLoggedIn(ctx context.Context, c *xli.Command, resources *resourceclient.Client, a *resource.Account, backend accounts.Backend) error {
+	if backend.Info().Workflow != "account-login" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	v, err := resources.Accounts.Status(ctx, resource.AccountRef_builder{Id: a.GetId()}.Build())
+	if err != nil || v.GetState() != resource.AccountAuthStatus_STATE_LOGIN_REQUIRED {
+		return nil
+	}
+	return accountLoginMissing(ctx, c, a.GetAlias(), a.GetAgent())
+}
+
+// accountLoginMissing says how to log in to an account where the command goes.
+func accountLoginMissing(ctx context.Context, c *xli.Command, account, agent string) error {
+	command := "cxz account login " + account
+	if goesRemote(ctx, c) {
+		name, endpoint, err := remoteTarget(c)
+		if err == nil && endpoint.Scheme == "hub" {
+			return fmt.Errorf("account %s is not logged in there, and a hub does not carry logins for an access token; log in on the account's page in the hub's web page, or over a direct connection to the machine, then run this again", account)
+		}
+		command = fmt.Sprintf("cxz --endpoint %s ai login %s", cmp.Or(name, inheritedFlag(c, "endpoint")), account)
+	}
+	return fmt.Errorf("account %s is not logged in; %s, then run this again", account, accounts.LoginAdvice(agent, command))
 }
 
 // leftNotStarted says what became of the session whose login was given up.
@@ -72,6 +103,9 @@ func resumeSession(ctx context.Context, client api.SessionsClient, c *xli.Comman
 	}
 	out, err := resume()
 	_, key, required := accounts.RequiredProjectLogin(err, "", s.CreateId)
+	if account, missing := accounts.RequiredCentralLogin(err); missing {
+		return nil, accountLoginMissing(ctx, c, account, s.Agent)
+	}
 	if err == nil || !required {
 		return out, err
 	}

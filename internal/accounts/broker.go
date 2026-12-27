@@ -326,8 +326,13 @@ func ReadGrant(root, account string) (Grant, error) {
 	}
 	var g Grant
 	raw, err := os.ReadFile(grantPath(root, account))
+	if os.IsNotExist(err) {
+		// A start through the Manager connects a project to an account, unless
+		// the account has no login.
+		return g, &LoginRequired{Account: account}
+	}
 	if err != nil {
-		return g, fmt.Errorf("central account has not been connected to this project")
+		return g, fmt.Errorf("central account cannot be read in this project")
 	}
 	if json.Unmarshal(raw, &g) != nil || g.Account != account || g.Capability == "" || g.AccountID == "" || g.Socket == "" {
 		return g, fmt.Errorf("invalid token supply grant")

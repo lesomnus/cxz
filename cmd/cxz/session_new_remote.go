@@ -99,6 +99,9 @@ func newRemoteSession(ctx context.Context, client api.SessionsClient, c *xli.Com
 	if err := unattendedLogin(c, name, backend, endpoint); err != nil {
 		return err
 	}
+	if err := accountLoggedIn(ctx, c, resources, account, backend); err != nil {
+		return err
+	}
 	model := cmp.Or(flg.MustGet[string](c, "model"), cfg.Model(account.GetAgent()))
 	request := &api.ProjectRequest{
 		Workspace: workspace, Name: flg.MustGet[string](c, "name"), Alias: flg.MustGet[string](c, "alias"),
