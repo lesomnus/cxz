@@ -20,9 +20,6 @@ func (m *Manager) maintenanceRoots(ctx context.Context) ([]string, error) {
 	}
 	roots := []string{m.Root}
 	for _, p := range projects {
-		if p.Volume != "" {
-			return nil, fmt.Errorf("shared executable cleanup skipped: legacy project %s has an inaccessible state volume", p.ID)
-		}
 		state, _ := m.projectState(p.ID)
 		root := filepath.Join(state, "data")
 		st, err := os.Stat(root)
@@ -60,9 +57,7 @@ func (m *Manager) maintenanceFiles(ctx context.Context, tools string, global mai
 		if err := ctx.Err(); err != nil {
 			return out, err
 		}
-		if project.Volume != "" {
-			continue
-		}
+
 		state, _ := m.projectState(project.ID)
 		root := filepath.Join(state, "data")
 		if !maintenance.PlainPath(root) {
@@ -99,7 +94,7 @@ func (m *Manager) maintenanceFiles(ctx context.Context, tools string, global mai
 }
 
 // Only the Manager can see the installation's complete reference set and write
-// the shared tools mount. A legacy/inaccessible project prevents shared GC.
+// the shared tools mount. An inaccessible project prevents shared GC.
 func (m *Manager) MaintenanceVersions(ctx context.Context, p maintenance.Policy, now time.Time, pressure bool) ([]maintenance.Candidate, error) {
 	return m.maintenanceVersions(ctx, "/cxz/tools", p, now, pressure)
 }
@@ -134,7 +129,7 @@ func (m *Manager) maintenanceVersions(ctx context.Context, tools string, p maint
 }
 
 // Shared-state projects receive an explicitly configured Manager policy without
-// adding a transport-specific maintenance RPC. Legacy volumes keep local policy.
+// adding a transport-specific maintenance RPC.
 func (m *Manager) SyncMaintenancePolicy(ctx context.Context) error {
 	if _, err := os.Stat(filepath.Join(m.Root, "maintenance.json")); os.IsNotExist(err) {
 		return nil
@@ -148,9 +143,6 @@ func (m *Manager) SyncMaintenancePolicy(ctx context.Context) error {
 		return err
 	}
 	for _, project := range projects {
-		if project.Volume != "" {
-			continue
-		}
 		state, _ := m.projectState(project.ID)
 		root := filepath.Join(state, "data")
 		if st, err := os.Stat(root); err != nil || !st.IsDir() {

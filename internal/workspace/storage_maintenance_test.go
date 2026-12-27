@@ -63,12 +63,11 @@ func TestMaintenanceUsesEveryProjectReferenceAndPropagatesDisabledPolicy(t *test
 	if err != nil || st.Mode().Perm()&0044 != 0044 {
 		t.Fatal("remote user cannot read propagated policy", st, err)
 	}
-	p.Volume = "legacy-state"
-	if err = m.save(ctx, p); err != nil {
+	if _, err = m.DB.Exec("UPDATE projects SET data=? WHERE id=?", []byte(`{"Volume":"detached"}`), p.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = m.maintenanceVersions(ctx, tools, maintenance.Default(), time.Now(), true); err == nil {
-		t.Fatal("deleted tools with an unknown legacy project reference set")
+		t.Fatal("deleted tools with an unreadable project")
 	}
 }
 

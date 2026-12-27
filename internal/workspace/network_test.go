@@ -40,7 +40,7 @@ func TestWorkspacesShareTransportButKeepSeparateState(t *testing.T) {
 		}
 		projects = append(projects, p)
 	}
-	if projects[0].Network != projects[1].Network || projects[0].Volume == projects[1].Volume || projects[0].Token == projects[1].Token {
+	if projects[0].Network != projects[1].Network || m.stateLocation(projects[0]) == m.stateLocation(projects[1]) || projects[0].Token == projects[1].Token {
 		t.Fatal("network not shared or private state no longer isolated")
 	}
 	projects[0].Network = "legacy-project-network"

@@ -36,7 +36,7 @@ import (
 )
 
 type Project struct {
-	ID, Workspace, Name, Config, ContainerID, Network, Volume, Token, RemoteWorkspace, RemoteUser, Error string
+	ID, Workspace, Name, Config, ContainerID, Network, Token, RemoteWorkspace, RemoteUser, Error string
 	// TrustedConfig is what a person said yes to, see trust.consent, and ConfigDigest is what the last provision rendered. A boolean
 	// used to stand in for the first of these and never expired. See cxz#274.
 	TrustedConfig, ConfigDigest string
@@ -110,19 +110,7 @@ type Manager struct {
 	// StateVolume is the manager's own state volume. A project's state is a
 	// subdirectory of it rather than a volume of its own, which is what lets the
 	// manager read a session's conversation instead of keeping a copy of it.
-	// Empty on an installation that predates that, where projects still carry
-	// their own volume.
 	StateVolume string
-}
-
-// newProjectVolume is empty when this manager keeps project state in its own
-// volume, which is the arrangement that lets it read a session's conversation.
-// It is a volume name only on an installation that predates that.
-func (m *Manager) newProjectVolume(id string) string {
-	if m.StateVolume != "" {
-		return ""
-	}
-	return "cxz-" + m.Owner[:12] + "-" + id + "-state"
 }
 
 // projectState is where a project's state lives under the manager's root, and
@@ -196,7 +184,6 @@ func New(db *sql.DB, root string) (*Manager, error) {
 			return nil, fmt.Errorf("project manifest identity mismatch")
 		}
 		// Recreate only empty host-tmpfs directories after an engine-host reboot.
-		// Older installations without the host mount remain readable until upgrade.
 		if _, err := os.Stat("/cxz/host-secrets"); err == nil {
 			if _, err = m.prepareSecretRoot(&p); err != nil {
 				return nil, err
@@ -601,10 +588,7 @@ func (m *Manager) start(ctx context.Context, p *Project, r *api.ProjectRequest, 
 		// does now. See docs/plans/project-lifecycle-api.md.
 		return nil, fmt.Errorf("foreign container %s holds this workspace; remove it yourself or point this project at another workspace", v.ID[:12])
 	}
-	if stateMovable(p) {
-		if e = m.migrateProjectState(ctx, p); e != nil {
-			return nil, e
-		}
+	if p.ContainerID == "" {
 		// A container made again is made on the network the manager has now,
 		// not the one its last container was on.
 		p.Network = m.sharedNetwork()
