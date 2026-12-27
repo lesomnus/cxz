@@ -11,7 +11,6 @@ export type HubAccountStatus =
   | "conflict"
   | "kept"
   | "failed"
-  | "needs_update"
   | "detached";
 
 /** What describes an account, at the hub or on a node. */
@@ -55,7 +54,6 @@ export type AccountHost = {
   id: string;
   name: string;
   attached: boolean;
-  needs_update?: boolean;
   error?: string;
   /** What only this node has. */
   local: LocalAccount[];

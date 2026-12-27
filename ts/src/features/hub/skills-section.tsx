@@ -156,16 +156,13 @@ export function SkillsSection() {
           ))}
         </HubTable>
       )}
-      {list?.nodes
-        .filter((host) => host.needs_update)
-        .map((host) => (
-          <small key={host.id} className={styles.empty}>
-            {t(
-              "{name} runs a cxz too old for this. Update it there, and its skills follow.",
-              { name: host.name },
-            )}
+      {list?.nodes.map((host) =>
+        host.error ? (
+          <small key={host.id} className={styles.empty} role="status">
+            {host.name} · {host.error}
           </small>
-        ))}
+        ) : null,
+      )}
       {!!local.length && (
         <>
           <header className={styles.heading}>
@@ -320,7 +317,9 @@ function SkillNodes({
             ) : (
               <>
                 {text}
-                {error && <span className={styles.hint}>{error}</span>}
+                {error && error !== host.error && (
+                  <span className={styles.hint}>{error}</span>
+                )}
               </>
             )}
           </li>

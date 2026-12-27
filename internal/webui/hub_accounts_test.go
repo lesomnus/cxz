@@ -46,8 +46,6 @@ type nodeAccounts struct {
 	asking func(ctx context.Context)
 	mute   bool
 	after  func(method string) error
-	// old is a Manager from before profile keys.
-	old    bool
 	wrote  []string
 	logins map[string]string // by profile key
 }
@@ -111,16 +109,6 @@ func (s *nodeAccounts) set(change func(*nodeAccounts)) {
 	change(s)
 }
 
-func (s *nodeAccounts) told(v *resource.Account) *resource.Account {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if v != nil && s.old {
-		v = proto.CloneOf(v)
-		v.SetProfileKey("")
-	}
-	return v
-}
-
 func (s *nodeAccounts) change(ctx context.Context, method string, do func() (*resource.Account, error)) (*resource.Account, error) {
 	s.mu.Lock()
 	before, after := s.before, s.after
@@ -137,7 +125,7 @@ func (s *nodeAccounts) change(ctx context.Context, method string, do func() (*re
 			err = after(method)
 		}
 	}
-	return s.told(v), err
+	return v, err
 }
 
 func (s *nodeAccounts) List(ctx context.Context, r *resource.AccountListRequest) (*resource.AccountListResponse, error) {
@@ -149,24 +137,10 @@ func (s *nodeAccounts) List(ctx context.Context, r *resource.AccountListRequest)
 			return nil, err
 		}
 	}
-	res, err := s.AccountServiceServer.List(ctx, r)
-	if err == nil {
-		items := res.GetItems()
-		for i := range items {
-			items[i] = s.told(items[i])
-		}
-		res.SetItems(items)
-	}
-	return res, err
+	return s.AccountServiceServer.List(ctx, r)
 }
 
 func (s *nodeAccounts) Add(ctx context.Context, r *resource.AccountAddRequest) (*resource.Account, error) {
-	s.mu.Lock()
-	if s.old {
-		r = proto.CloneOf(r)
-		r.ClearProfileKey()
-	}
-	s.mu.Unlock()
 	return s.change(ctx, "add "+r.GetAlias(), func() (*resource.Account, error) { return s.AccountServiceServer.Add(ctx, r) })
 }
 
@@ -1021,46 +995,35 @@ func TestANodeThatRefusesAnAccountGetsTheOthers(t *testing.T) {
 	f.wait(t, f.alice, bad, box, "synced")
 }
 
-// What a Manager from before profile keys makes of an account could never be taken
-// back, so none is made, be the node empty or not.
-func TestANodeWithoutProfileKeysNeedsAnUpdate(t *testing.T) {
+// A disabled service is a failed read. Other services on the node still work.
+func TestTheHubReportsADisabledAccountService(t *testing.T) {
 	f := newAccountsHub(t)
-	empty, used := f.machine(t, f.alice, "empty"), f.machine(t, f.alice, "used")
-	empty.accounts.old, used.accounts.old = true, true
-	used.accounts.register(t, "claude", "mine", "Mine")
+	box := f.machine(t, f.alice, "box")
+	box.accounts.listing = func(context.Context) error { return status.Error(codes.Unimplemented, "accounts disabled") }
 	key := f.add(t, f.alice, "claude", "work", "Work")
 	(skillsHub{f.nodesFixture}).put(t, f.alice, "review", "one", true)
-	for _, m := range []*accountMachine{empty, used} {
-		f.attach(t, m)
-		f.wait(t, f.alice, key, m, "needs_update")
-		// It is no trouble to what else is brought there.
-		eventually(t, "the skill", func() bool { return len(m.skills.has(t)) == 1 })
+	f.attach(t, box)
+	if v := f.wait(t, f.alice, key, box, "failed"); v.Error != "accounts disabled" {
+		t.Fatalf("%+v", v)
 	}
-	time.Sleep(3 * mirrorInterval)
-	empty.holds(t, map[string]string{})
-	used.holds(t, map[string]string{"mine": "Mine"})
-	for _, m := range []*accountMachine{empty, used} {
-		if n := m.accounts.changes(); len(n) != 0 {
-			t.Fatal(n)
-		}
-		if v := f.accounts(t, f.alice).host(m); !v.Outdated || v.Error != "" || len(v.Local) != 0 {
-			t.Fatalf("%+v", v)
-		}
-		if w := f.ask(http.MethodPost, accountsPath+"/mine/adopt", `{"node":"`+m.id+`"}`, f.alice); m == used && w.Code != http.StatusConflict {
-			t.Fatal(w.Code, w.Body)
-		}
+	eventually(t, "the skill", func() bool { return len(box.skills.has(t)) == 1 })
+	if w := f.ask(http.MethodPost, accountsPath+"/mine/adopt", `{"node":"`+box.id+`"}`, f.alice); w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "accounts disabled") {
+		t.Fatal(w.Code, w.Body)
 	}
-	// Its Manager may be updated without the gateway attaching again.
-	for _, m := range []*accountMachine{empty, used} {
-		m.accounts.set(func(s *nodeAccounts) { s.old = false })
-		f.wait(t, f.alice, key, m, "synced")
-	}
-
-	// One without the service at all is the same.
-	node := f.create(t, f.alice, "older")
-	older := &accountMachine{id: node.ID, credential: f.join(t, node.Token).Token, rpc: testManagerRPC(t, oldManager())}
-	f.attach(t, older)
-	f.wait(t, f.alice, key, older, "needs_update")
+	// The first write to an empty node is the actual account.
+	box.accounts.set(func(s *nodeAccounts) {
+		s.before = func(_ context.Context, method string) error {
+			if method != "add work" {
+				t.Errorf("unexpected write: %s", method)
+			}
+			return nil
+		}
+		s.listing = nil
+	})
+	f.wait(t, f.alice, key, box, "synced")
+	eventually(t, "the account service recovered", func() bool {
+		return f.accounts(t, f.alice).host(box).Error == ""
+	})
 }
 
 // A gateway that goes away in the middle of a change picks up where it was.
@@ -1070,7 +1033,7 @@ func TestANodeMayLeaveWhileItIsBroughtAnAccount(t *testing.T) {
 	entered := make(chan struct{}, 1)
 	box.accounts.before = func(ctx context.Context, method string) error {
 		if method != "add work" {
-			return nil // It is asked first what it knows.
+			return nil
 		}
 		select {
 		case entered <- struct{}{}:

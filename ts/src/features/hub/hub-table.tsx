@@ -71,14 +71,7 @@ export function HubItemName({
 
 /** The statuses that mean the same for whatever is brought to a node. */
 export function nodeStatusText(
-  status:
-    | "synced"
-    | "pending"
-    | "conflict"
-    | "kept"
-    | "failed"
-    | "needs_update"
-    | "detached",
+  status: "synced" | "pending" | "conflict" | "kept" | "failed" | "detached",
 ) {
   switch (status) {
     case "synced":
@@ -91,8 +84,6 @@ export function nodeStatusText(
       return t("keeps its own");
     case "failed":
       return t("did not take it");
-    case "needs_update":
-      return t("needs an update of cxz");
     case "detached":
       return t("once it attaches");
   }

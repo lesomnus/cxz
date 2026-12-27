@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -96,7 +95,7 @@ func (w *accountWorker) settleAll(ctx context.Context, holds []heldAccount, aske
 		st := known[v.ID]
 		resend[v.ID] = asked || st.Status != hubstore.StatusFailed || st.Revision != v.Revision || time.Since(st.Updated) > mirrorRefusedFor
 	}
-	pass := &accountPass{accountWorker: w, held: map[string]heldAccount{}, hubs: map[string]hubstore.Account{}, empty: len(holds) == 0}
+	pass := &accountPass{accountWorker: w, held: map[string]heldAccount{}, hubs: map[string]hubstore.Account{}}
 	for _, v := range holds {
 		pass.held[v.GetProfileKey()] = v
 	}
@@ -161,9 +160,6 @@ type accountPass struct {
 	// held is what the node has, by profile key.
 	held map[string]heldAccount
 	hubs map[string]hubstore.Account
-	// empty is a node that listed no account, so that its Manager may be one that
-	// does not know of profile keys.
-	empty bool
 }
 
 // holds says what the node has under this key now, in the pass and in the report.
@@ -334,12 +330,6 @@ func (p *settlingAccount) add(ctx context.Context) error {
 	if !p.resend {
 		return nil
 	}
-	if p.empty {
-		if err := p.api.keyed(ctx); err != nil {
-			return err
-		}
-		p.empty = false
-	}
 	want := p.account.State()
 	if err := p.offer(ctx, want); err != nil {
 		return err
@@ -349,7 +339,7 @@ func (p *settlingAccount) add(ctx context.Context) error {
 	case err != nil:
 		return p.failed(ctx, err)
 	case now.GetProfileKey() != p.account.Key:
-		return errNoProfileKeys
+		return p.failed(ctx, connect.NewError(connect.CodeInternal, errors.New("the node returned a different profile key")))
 	case p.stateOf(heldAccount{Account: now}) != want:
 		// Somebody else gave the node this key just now. It is for the next pass to
 		// say what that is to the hub.
@@ -425,10 +415,6 @@ func newNodeAccountsClient(r *remote) nodeAccountsClient {
 // limit of its own.
 const maxNodeAccounts = 2000
 
-// errNoProfileKeys is a Manager from before profile keys. It takes one and makes
-// an account of its own all the same, so it is not to be asked to.
-var errNoProfileKeys = connect.NewError(connect.CodeUnimplemented, errors.New("the node's Manager does not know of profile keys"))
-
 // list answers every account of the node's, each with its profile key.
 func (c nodeAccountsClient) list(ctx context.Context) ([]*resource.Account, error) {
 	var out []*resource.Account
@@ -438,8 +424,8 @@ func (c nodeAccountsClient) list(ctx context.Context) ([]*resource.Account, erro
 			return nil, err
 		}
 		for _, v := range res.GetItems() {
-			if v.GetProfileKey() == "" {
-				return nil, errNoProfileKeys
+			if accounts.ValidateProfileKey(v.GetProfileKey()) != nil {
+				return nil, connect.NewError(connect.CodeDataLoss, errors.New("the node listed an account with an invalid profile key"))
 			}
 			out = append(out, v)
 		}
@@ -450,25 +436,6 @@ func (c nodeAccountsClient) list(ctx context.Context) ([]*resource.Account, erro
 			return nil, connect.NewError(connect.CodeOutOfRange, fmt.Errorf("the node has more than %d accounts", maxNodeAccounts))
 		}
 	}
-}
-
-// keyed asks a Manager whether it knows of profile keys, for a node that has no
-// account to tell by. An older one ignores the key and would make an account the
-// hub could never take away again. So it is asked for something both refuse: a key
-// that is not one, which the newer looks at first, for an account whose name is
-// not one either.
-func (c nodeAccountsClient) keyed(ctx context.Context) error {
-	_, err := call(ctx, c.adding, mirrorReadLimit, resource.AccountAddRequest_builder{Alias: "probe", Name: "\n", Agent: "claude", ProfileKey: proto.String("-")}.Build())
-	if connect.CodeOf(err) == connect.CodeInvalidArgument {
-		if strings.Contains(brief(err), "profile key") {
-			return nil
-		}
-		return errNoProfileKeys
-	}
-	if err == nil {
-		return errNoProfileKeys
-	}
-	return err
 }
 
 func (c nodeAccountsClient) add(ctx context.Context, v hubstore.Account) (*resource.Account, error) {

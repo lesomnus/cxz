@@ -507,8 +507,6 @@ export const messages = {
   "Remove account": "계정 제거",
   "No accounts yet.": "아직 계정이 없습니다.",
   "Unpin provider account": "공급자 계정 고정 해제",
-  "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.":
-    "{name} 노드의 cxz가 오래되어 허브의 계정을 받을 수 없습니다. 그 컴퓨터에서 업데이트하면 계정이 전달됩니다.",
   "Accounts on one node only": "한 노드에만 있는 계정",
   "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.":
     "허브는 이 계정을 건드리지 않습니다. 허브에 보관해도 그 노드의 계정은 그대로이며, 다른 노드에도 같은 계정이 생깁니다.",
@@ -560,8 +558,6 @@ export const messages = {
   Nodes: "노드",
   Node: "노드",
   "removed from the hub": "허브에서 제거됨",
-  "{name} runs a cxz too old for this. Update it there, and its skills follow.":
-    "{name} 노드의 cxz가 오래되어 스킬을 받을 수 없습니다. 그 컴퓨터에서 업데이트하면 스킬이 전달됩니다.",
   "Skills on one node only": "한 노드에만 있는 스킬",
   "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.":
     "허브는 이 스킬을 건드리지 않습니다. 허브에 보관하면 그 노드의 켜짐 상태 그대로 내 모든 노드에 전달됩니다.",
@@ -575,7 +571,6 @@ export const messages = {
   "changed there": "노드에서 변경됨",
   "keeps its own": "노드의 버전 유지",
   "did not take it": "받지 않음",
-  "needs an update of cxz": "cxz 업데이트 필요",
   "once it attaches": "붙으면 전달",
   "{name} on {node}": "{node} 노드의 {name}",
   "{node} keeps its own version of {name}, and the hub leaves it alone.":

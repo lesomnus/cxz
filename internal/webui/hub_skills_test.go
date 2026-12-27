@@ -41,15 +41,12 @@ import (
 // nodeSkills is a node's SkillService over a real library on disk. It keeps to
 // what server/lifecycle/skills.go does with one, without the Manager around it.
 type nodeSkills struct {
-	// older is a node that does not record who brought a skill.
-	older bool
 	// sent counts the times it was given contents.
 	sent int
 	// garble, when set, changes contents on their way to the node.
 	garble  func(*api.SkillPutInput)
 	fetcher publicfetch.Fetcher
-	// stage takes archives ahead; without one the node is too old for that.
-	stage *skillsource.Stage
+	stage   *skillsource.Stage
 	resource.UnimplementedSkillServiceServer
 	root string
 	mu   sync.Mutex
@@ -75,9 +72,6 @@ func (s *nodeSkills) sources() skillsource.Sources {
 }
 
 func (s *nodeSkills) Upload(stream grpc.ClientStreamingServer[resource.SkillUpload, resource.SkillSource]) error {
-	if s.stage == nil {
-		return s.UnimplementedSkillServiceServer.Upload(stream)
-	}
 	next, err := stream.Recv()
 	if err != nil {
 		return err
@@ -199,15 +193,12 @@ type given interface {
 }
 
 func (s *nodeSkills) put(name string, in given, enabled *bool, hub bool) (*resource.Skill, error) {
-	r := &api.SkillPutInput{Name: name, Packed: in.GetPacked()}
+	r := &api.SkillPutInput{Name: name, Packed: in.GetPacked(), Digest: in.GetContentsDigest()}
 	for _, f := range in.GetFiles() {
 		r.Files = append(r.Files, &api.SkillFile{Path: f.GetPath(), Data: f.GetData(), Executable: f.GetExecutable()})
 	}
 	if v := in.GetSource(); v != nil {
 		r.Archive = &api.SkillArchive{Data: v.GetEmbedded(), Url: v.GetRef().GetUrl(), Digest: v.GetRef().GetDigest(), Path: in.GetSourcePath()}
-	}
-	if !s.older {
-		r.Digest = in.GetContentsDigest()
 	}
 	var v skillconfig.Skill
 	var err error
@@ -229,7 +220,7 @@ func (s *nodeSkills) put(name string, in given, enabled *bool, hub bool) (*resou
 			return nil, err
 		}
 	}
-	if hub && !s.older {
+	if hub {
 		if v, err = skillconfig.SetHub(s.root, name, true); err != nil {
 			return nil, err
 		}
@@ -577,38 +568,20 @@ func TestASkillIsBroughtToEveryNodeOfItsOwner(t *testing.T) {
 	}
 }
 
-// A node can say which of its skills a hub brought. One that a hub brought
-// before it could is told once, and one that is too old to is not told again and
-// again.
+// A skill can already have the hub's contents when it first becomes the hub's.
 func TestANodeIsToldWhichSkillsAreTheHubs(t *testing.T) {
 	f := newSkillsHub(t)
-	box, old := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "old")
-	old.skills.set(func(s *nodeSkills) { s.older = true })
-	brought := func(m *machine) (out string) {
-		m.skills.set(func(s *nodeSkills) {
-			all, _, err := skillconfig.Records(s.root)
-			if err != nil {
-				t.Error(err)
-			}
-			out = fmt.Sprint(all["review"].Hub, all["mine"].Hub)
-		})
-		return out
-	}
-	for _, m := range []*machine{box, old} {
-		m.skills.edit(t, "review", "one")
-		m.skills.edit(t, "mine", "own")
-		f.attach(t, m)
-	}
+	box := f.machine(t, f.alice, "box")
+	box.skills.edit(t, "review", "one")
+	box.skills.edit(t, "mine", "own")
+	f.attach(t, box)
 	f.put(t, f.alice, "review", "one", false)
 	f.waitSkill(t, f.alice, "review", box, "synced")
-	f.waitSkill(t, f.alice, "review", old, "synced")
-	if a, b := brought(box), brought(old); a != "true false" || b != "false false" {
-		t.Fatal(a, b)
-	}
-	before := old.skills.changes()
+	box.waitMarks(t, "review")
+	before := box.skills.changes()
 	time.Sleep(5 * mirrorInterval)
-	if after := old.skills.changes(); after != before {
-		t.Fatal("keeps telling a node that cannot remember:", old.skills.wrote)
+	if after := box.skills.changes(); after != before {
+		t.Fatal("an unchanged skill was written again")
 	}
 }
 
@@ -800,43 +773,27 @@ func TestANodeThatRefusesASkillGetsTheOthers(t *testing.T) {
 	f.waitSkill(t, f.alice, "bad", box, "synced")
 }
 
-// oldManager is a Manager from before there were skills.
-func oldManager() *grpc.Server {
-	g := grpc.NewServer()
-	resource.RegisterProjectServiceServer(g, &fixtureProjects{})
-	return g
-}
-
-func TestANodeWithoutSkillsNeedsAnUpdate(t *testing.T) {
+func TestTheHubReportsASkillServiceFailure(t *testing.T) {
 	f := newSkillsHub(t)
-	node := f.create(t, f.alice, "old")
-	old := &machine{id: node.ID, credential: f.join(t, node.Token).Token}
-	old.rpc = testManagerRPC(t, oldManager())
+	box := f.machine(t, f.alice, "box")
+	box.skills.listing = func(context.Context) error { return status.Error(codes.Unimplemented, "skills disabled") }
 	f.put(t, f.alice, "review", "one", true)
-	f.attach(t, old)
-	f.waitSkill(t, f.alice, "review", old, "needs_update")
-	if v := f.skills(t, f.alice); !v.Nodes[0].Outdated || v.Nodes[0].Error != "" || v.at("review", old).Error != "" {
-		t.Fatalf("%+v", v)
+	f.attach(t, box)
+	if got := f.waitSkill(t, f.alice, "review", box, "failed"); got.Error != "skills disabled" {
+		t.Fatalf("%+v", got)
 	}
-	if w := f.ask(http.MethodPost, "/hub/skills/other/adopt", `{"node":"`+old.id+`"}`, f.alice); w.Code != http.StatusConflict {
+	if w := f.ask(http.MethodPost, "/hub/skills/other/adopt", `{"node":"`+box.id+`"}`, f.alice); w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "skills disabled") {
 		t.Fatal(w.Code, w.Body)
 	}
-
-	// Its Manager may be updated without the gateway attaching again.
-	node = f.create(t, f.alice, "updated")
-	updated := &machine{id: node.ID, credential: f.join(t, node.Token).Token, skills: newNodeSkills(t)}
-	g := grpc.NewServer()
-	resource.RegisterSkillServiceServer(g, updated.skills)
-	var now sync.Map
-	now.Store("rpc", testManagerRPC(t, oldManager()))
-	updated.rpc = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, _ := now.Load("rpc")
-		h.(http.Handler).ServeHTTP(w, r)
+	if releaseSkills(t.Context(), resource.NewSkillServiceClient(box.conn)) {
+		t.Fatal("a failed list cannot confirm that no skills need releasing")
+	}
+	box.skills.set(func(s *nodeSkills) {
+		s.listing = func(context.Context) error { return status.Error(codes.PermissionDenied, "read denied") }
 	})
-	f.attach(t, updated)
-	f.waitSkill(t, f.alice, "review", updated, "needs_update")
-	now.Store("rpc", testManagerRPC(t, g))
-	f.waitSkill(t, f.alice, "review", updated, "synced")
+	eventually(t, "permission refusal", func() bool { return f.skills(t, f.alice).Nodes[0].Error == "read denied" })
+	box.skills.set(func(s *nodeSkills) { s.listing = nil })
+	f.waitSkill(t, f.alice, "review", box, "synced")
 }
 
 // A gateway that goes away in the middle of being sent something takes its

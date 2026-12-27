@@ -494,8 +494,6 @@ export const messages = {
   "Remove account": "Remove account",
   "No accounts yet.": "No accounts yet.",
   "Unpin provider account": "Unpin provider account",
-  "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.":
-    "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.",
   "Accounts on one node only": "Accounts on one node only",
   "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.":
     "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.",
@@ -547,8 +545,6 @@ export const messages = {
   Nodes: "Nodes",
   Node: "Node",
   "removed from the hub": "removed from the hub",
-  "{name} runs a cxz too old for this. Update it there, and its skills follow.":
-    "{name} runs a cxz too old for this. Update it there, and its skills follow.",
   "Skills on one node only": "Skills on one node only",
   "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.":
     "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.",
@@ -562,7 +558,6 @@ export const messages = {
   "changed there": "changed there",
   "keeps its own": "keeps its own",
   "did not take it": "did not take it",
-  "needs an update of cxz": "needs an update of cxz",
   "once it attaches": "once it attaches",
   "{name} on {node}": "{name} on {node}",
   "{node} keeps its own version of {name}, and the hub leaves it alone.":
