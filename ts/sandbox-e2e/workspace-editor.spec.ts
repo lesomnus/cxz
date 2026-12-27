@@ -31,6 +31,11 @@ test("conversation file links preview the session container without navigating t
     .getByRole("textbox", { name: "Message", exact: true })
     .fill(message);
   await page.getByRole("button", { name: "Send", exact: true }).click();
+  // The reply scrolls the transcript while it arrives: a hint closes then, and
+  // the link moves away between the press and the release of a click.
+  const conversation = page.locator(".conversation");
+  await expect(conversation).not.toHaveAttribute("aria-description", /idle/);
+  await expect(conversation).toHaveAttribute("aria-description", /idle/);
   for (const [label, filename, text] of [
     ["Container README", "README.md", "project-1"],
     ["Source line", "main.go", "package"],
