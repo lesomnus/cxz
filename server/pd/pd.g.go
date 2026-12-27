@@ -15187,6 +15187,13 @@ func (s guardedSkill) Watch(req *resource.SkillWatchRequest, out grpc.ServerStre
 	return s.SkillServiceServer.Watch(req, out)
 }
 
+func (s guardedSkill) Upload(out grpc.ClientStreamingServer[resource.SkillUpload, resource.SkillSource]) error {
+	if err := gate.Direct(out.Context(), resource.SkillService_Upload_FullMethodName); err != nil {
+		return err
+	}
+	return s.SkillServiceServer.Upload(out)
+}
+
 func (s guardedSkill) Inspect(ctx context.Context, req *resource.SkillInspectRequest) (*resource.SkillInspection, error) {
 	if err := gate.Direct(ctx, resource.SkillService_Inspect_FullMethodName); err != nil {
 		return nil, err

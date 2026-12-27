@@ -410,7 +410,9 @@ func TestCallsOfTheCommandLineThroughAHub(t *testing.T) {
 		resource.SessionService_Erase_FullMethodName:  true,
 		resource.SessionService_Export_FullMethodName: true,
 		resource.SessionService_Import_FullMethodName: true,
-		resource.SessionService_Move_FullMethodName:   true,
+		// skill add, for what is larger than a message.
+		resource.SkillService_Upload_FullMethodName: true,
+		resource.SessionService_Move_FullMethodName: true,
 		// The logins of session new and ai login.
 		resource.ProjectService_SessionLogin_FullMethodName:   false,
 		resource.ProjectService_AuxiliaryLogin_FullMethodName: false,

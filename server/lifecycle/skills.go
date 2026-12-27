@@ -3,6 +3,8 @@ package lifecycle
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 	"sort"
 	"strings"
 	"sync"
@@ -200,7 +202,7 @@ func (s SkillServer) Add(ctx context.Context, r *resource.SkillAddRequest) (*res
 	if r.GetSource() == nil && r.GetSourcePath() != "" {
 		return nil, status.Error(codes.InvalidArgument, "source_path is a directory of the source, and there is none")
 	}
-	out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: r.GetName(), Files: skillFiles(r.GetFiles()), Archive: skillArchive(r.GetSource(), r.GetSourcePath()), Digest: r.GetContentsDigest(), Hub: r.GetHub(), Add: true})
+	out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{Name: r.GetName(), Files: skillFiles(r.GetFiles()), Archive: skillArchive(r.GetSource(), r.GetSourcePath()), Digest: r.GetContentsDigest(), Packed: r.GetPacked(), Hub: r.GetHub(), Add: true})
 	if err != nil {
 		return nil, refusedSkill(err)
 	}
@@ -249,7 +251,7 @@ func (s SkillServer) Patch(ctx context.Context, r *resource.SkillPatchRequest) (
 		if !r.GetDateUpdatedForce() {
 			asRead = rec.UpdatedMs
 		}
-		out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{UpdatedMs: asRead, Name: rec.Name, Files: skillFiles(r.GetFiles()), Archive: skillArchive(r.GetSource(), r.GetSourcePath()), Digest: r.GetContentsDigest(), Hub: r.GetHub()})
+		out, err := s.shared.runtime.PutSkill(ctx, &api.SkillPutInput{UpdatedMs: asRead, Name: rec.Name, Files: skillFiles(r.GetFiles()), Archive: skillArchive(r.GetSource(), r.GetSourcePath()), Digest: r.GetContentsDigest(), Packed: r.GetPacked(), Hub: r.GetHub()})
 		if err != nil {
 			return nil, refusedSkill(err)
 		}
@@ -367,6 +369,40 @@ func (s SkillServer) Download(ctx context.Context, ref *resource.SkillRef) (*res
 		out.Files = append(out.Files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
 	}
 	return out.Build(), nil
+}
+
+// Upload keeps an archive for the call that will name it by its digest.
+func (s SkillServer) Upload(stream grpc.ClientStreamingServer[resource.SkillUpload, resource.SkillSource]) error {
+	if err := s.effect(); err != nil {
+		return err
+	}
+	library, ok := s.shared.runtime.(interface {
+		UploadSkill(ctx context.Context, size int64, r io.Reader) (*api.SkillArchive, error)
+	})
+	if !ok {
+		return status.Error(codes.FailedPrecondition, "the skills library belongs to an installed host manager")
+	}
+	first, err := stream.Recv()
+	if err != nil {
+		if errors.Is(err, io.EOF) {
+			err = status.Error(codes.InvalidArgument, "an archive is sent with its size")
+		}
+		return err
+	}
+	next := first
+	out, err := library.UploadSkill(stream.Context(), first.GetSize(), skillsource.Pieces(func() ([]byte, error) {
+		m := next
+		if next = nil; m == nil {
+			if m, err = stream.Recv(); err != nil {
+				return nil, err
+			}
+		}
+		return m.GetData(), nil
+	}))
+	if err != nil {
+		return err
+	}
+	return stream.SendAndClose(skillsource.Ref(out))
 }
 
 // Inspect reads an archive and answers what it has. The runtime refuses where

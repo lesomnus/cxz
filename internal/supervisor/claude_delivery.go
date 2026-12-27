@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -23,8 +24,11 @@ const (
 
 // userContent is what the installation's owner has cxz give a session: the
 // files of Claude's plugin, the text of CLAUDE.md, and the names they take.
-func userContent(root string, session core.Session) (plugin []filemap.File, memory string, names repocontent.Names, err error) {
-	skills, err := skillconfig.Runtime(root, session.ID)
+//
+// A skill's files are named where they are and not read, but for those that say
+// what the skill is.
+func userContent(root string, session core.Session) (plugin skillconfig.Tree, memory string, names repocontent.Names, err error) {
+	skills, err := skillconfig.GivenTo(root, session.ID)
 	if err != nil {
 		return nil, "", nil, err
 	}
@@ -32,11 +36,27 @@ func userContent(root string, session core.Session) (plugin []filemap.File, memo
 	if err != nil {
 		return nil, "", nil, err
 	}
-	names = repocontent.Names{}
-	at := map[string]int{}
+	plugin, names = skillconfig.Tree{}, repocontent.Names{}
+	for _, skill := range skills {
+		for _, info := range skill.Files {
+			rest := "skills/" + skill.Name + "/" + info.Path
+			f := skillconfig.TreeFile{From: skill.At(info.Path), Executable: info.Executable}
+			var content []byte
+			if claudematter.Filters(rest) {
+				if content, err = os.ReadFile(f.From); err != nil {
+					return nil, "", nil, err
+				}
+				// The library's skills can be a hub's, which nobody here has read.
+				f.From = ""
+				f.Content, _ = claudematter.Filter(rest, content)
+			}
+			names.TakeFile(rest, content, byLibrary)
+			plugin[rest] = f
+		}
+	}
 	// A mapping wins over a skill's file at the same place, as it does in the
 	// configuration directory.
-	for i, f := range append(skills.Files, mapped.Files...) {
+	for _, f := range mapped.Files {
 		rest, ok := strings.CutPrefix(filepath.ToSlash(filepath.Clean(f.Dst)), agentConfig)
 		if !ok || f.Agent != "" && f.Agent != session.Kind {
 			continue
@@ -49,20 +69,10 @@ func userContent(root string, session core.Session) (plugin []filemap.File, memo
 		if !nested || top != "skills" && top != "agents" && top != "commands" {
 			continue
 		}
-		by := byLibrary
-		if i >= len(skills.Files) {
-			by = byMapping
-		}
-		names.TakeFile(rest, f.Content, by)
-		// The library's skills can be a hub's, which nobody here has read, and
-		// what Claude must ask about does not depend on how a file got here.
-		f.Content, _ = claudematter.Filter(rest, f.Content)
-		if i, ok := at[rest]; ok {
-			plugin[i] = f
-			continue
-		}
-		at[rest] = len(plugin)
-		plugin = append(plugin, f)
+		names.TakeFile(rest, f.Content, byMapping)
+		// What Claude must ask about does not depend on how a file got here.
+		content, _ := claudematter.Filter(rest, f.Content)
+		plugin[rest] = skillconfig.TreeFile{Content: content, Executable: f.Executable}
 	}
 	return plugin, memory, names, nil
 }
@@ -104,14 +114,17 @@ func repository(root string, session core.Session, names repocontent.Names) (str
 //
 // Skills, agents and commands go in a plugin, the repository's in one of its
 // own, and every CLAUDE.md with cxz's own instructions in the system prompt.
-// All of it is made again on every start, so nothing the agent wrote in its
-// configuration directory comes with it. What it wrote in the repository does,
+// All of it is compared and put right on every start, so nothing the agent wrote
+// there or in its configuration directory comes with it. What it wrote in the repository does,
 // as it would without cxz, but nothing there can allow a tool; see
 // [repocontent].
 func deliverClaude(root string, session core.Session, instructions string) ([]string, error) {
 	dir := filepath.Join(accounts.Dir(accounts.SessionRoot(root, session.CreateID), session.Account), "delivery")
-	if err := os.RemoveAll(dir); err != nil {
-		return nil, err
+	if info, err := os.Lstat(dir); err == nil && !info.IsDir() {
+		// Not one that cxz made.
+		if err := os.Remove(dir); err != nil {
+			return nil, err
+		}
 	}
 	files, memory, names, err := userContent(root, session)
 	if err != nil {
@@ -123,23 +136,24 @@ func deliverClaude(root string, session core.Session, instructions string) ([]st
 	}
 
 	var args []string
+	made := map[string]bool{}
 	for _, plugin := range []struct {
 		dir, name string
-		files     []filemap.File
-	}{{"plugin", "cxz", files}, {"repository", "repo", repo.Files}} {
+		files     skillconfig.Tree
+	}{{"plugin", "cxz", files}, {"repository", "repo", tree(repo.Files)}} {
 		if len(plugin.files) == 0 {
 			continue
 		}
-		b := filemap.Bundle{Files: []filemap.File{{Dst: agentConfig + ".claude-plugin/plugin.json", Content: []byte(`{"name":"` + plugin.name + `"}`)}}}
-		for _, f := range plugin.files {
-			f.Dst = agentConfig + strings.TrimPrefix(f.Dst, agentConfig)
-			b.Files = append(b.Files, f)
-		}
+		plugin.files[".claude-plugin/plugin.json"] = skillconfig.TreeFile{Content: []byte(`{"name":"` + plugin.name + `"}`)}
 		path := filepath.Join(dir, plugin.dir)
-		if err := filemap.ApplyBundle(b, session.Kind, path, "", ""); err != nil {
+		if _, err := plugin.files.WriteOnly(path); err != nil {
 			return nil, err
 		}
+		made[plugin.dir] = true
 		args = append(args, "--plugin-dir", path)
+	}
+	if err := keepOnly(dir, made); err != nil {
+		return nil, err
 	}
 	if memory == "" && repo.Instructions == "" {
 		if instructions != "" {
@@ -167,6 +181,30 @@ func deliverClaude(root string, session core.Session, instructions string) ([]st
 		return nil, err
 	}
 	return append(args, "--append-system-prompt-file", path), nil
+}
+
+func tree(files []filemap.File) skillconfig.Tree {
+	out := skillconfig.Tree{}
+	for _, f := range files {
+		out[path.Clean(f.Dst)] = skillconfig.TreeFile{Content: f.Content, Executable: f.Executable}
+	}
+	return out
+}
+
+// keepOnly removes everything in a directory but the names in keep.
+func keepOnly(dir string, keep map[string]bool) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, e := range entries {
+		if !keep[e.Name()] {
+			if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 const repositoryPreface = `# Instructions from the repository

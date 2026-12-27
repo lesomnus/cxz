@@ -37,6 +37,7 @@ type SkillAddRequest struct {
 	xxx_hidden_DateCreated    *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_Files          *[]*SkillFile          `protobuf:"bytes,100,rep,name=files"`
 	xxx_hidden_ContentsDigest *string                `protobuf:"bytes,101,opt,name=contents_digest,json=contentsDigest"`
+	xxx_hidden_Packed         bool                   `protobuf:"varint,102,opt,name=packed"`
 	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
 	XXX_presence              [1]uint32
 	unknownFields             protoimpl.UnknownFields
@@ -160,12 +161,19 @@ func (x *SkillAddRequest) GetContentsDigest() string {
 	return ""
 }
 
+func (x *SkillAddRequest) GetPacked() bool {
+	if x != nil {
+		return x.xxx_hidden_Packed
+	}
+	return false
+}
+
 func (x *SkillAddRequest) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 12)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 13)
 }
 
 func (x *SkillAddRequest) SetName(v string) {
@@ -186,7 +194,7 @@ func (x *SkillAddRequest) SetEnabled(v bool) {
 
 func (x *SkillAddRequest) SetHub(v bool) {
 	x.xxx_hidden_Hub = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 12)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 13)
 }
 
 func (x *SkillAddRequest) SetDropped(v []string) {
@@ -199,7 +207,7 @@ func (x *SkillAddRequest) SetSource(v *SkillSource) {
 
 func (x *SkillAddRequest) SetSourcePath(v string) {
 	x.xxx_hidden_SourcePath = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 12)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 13)
 }
 
 func (x *SkillAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
@@ -212,7 +220,12 @@ func (x *SkillAddRequest) SetFiles(v []*SkillFile) {
 
 func (x *SkillAddRequest) SetContentsDigest(v string) {
 	x.xxx_hidden_ContentsDigest = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 12)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 13)
+}
+
+func (x *SkillAddRequest) SetPacked(v bool) {
+	x.xxx_hidden_Packed = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 13)
 }
 
 func (x *SkillAddRequest) HasId() bool {
@@ -257,6 +270,13 @@ func (x *SkillAddRequest) HasContentsDigest() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 11)
 }
 
+func (x *SkillAddRequest) HasPacked() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 12)
+}
+
 func (x *SkillAddRequest) ClearId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Id = nil
@@ -285,6 +305,11 @@ func (x *SkillAddRequest) ClearContentsDigest() {
 	x.xxx_hidden_ContentsDigest = nil
 }
 
+func (x *SkillAddRequest) ClearPacked() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 12)
+	x.xxx_hidden_Packed = false
+}
+
 type SkillAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -300,6 +325,7 @@ type SkillAddRequest_builder struct {
 	DateCreated    *timestamppb.Timestamp
 	Files          []*SkillFile
 	ContentsDigest *string
+	Packed         *bool
 }
 
 func (b0 SkillAddRequest_builder) Build() *SkillAddRequest {
@@ -307,7 +333,7 @@ func (b0 SkillAddRequest_builder) Build() *SkillAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 12)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 13)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Name = b.Name
@@ -315,20 +341,24 @@ func (b0 SkillAddRequest_builder) Build() *SkillAddRequest {
 	x.xxx_hidden_Digest = b.Digest
 	x.xxx_hidden_Enabled = b.Enabled
 	if b.Hub != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 12)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 13)
 		x.xxx_hidden_Hub = *b.Hub
 	}
 	x.xxx_hidden_Dropped = b.Dropped
 	x.xxx_hidden_Source = b.Source
 	if b.SourcePath != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 12)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 13)
 		x.xxx_hidden_SourcePath = b.SourcePath
 	}
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_Files = &b.Files
 	if b.ContentsDigest != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 12)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 13)
 		x.xxx_hidden_ContentsDigest = b.ContentsDigest
+	}
+	if b.Packed != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 13)
+		x.xxx_hidden_Packed = *b.Packed
 	}
 	return m0
 }
@@ -1154,6 +1184,7 @@ type SkillPatchRequest struct {
 	xxx_hidden_DateUpdatedForce bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
 	xxx_hidden_Files            *[]*SkillFile          `protobuf:"bytes,100,rep,name=files"`
 	xxx_hidden_ContentsDigest   *string                `protobuf:"bytes,101,opt,name=contents_digest,json=contentsDigest"`
+	xxx_hidden_Packed           bool                   `protobuf:"varint,102,opt,name=packed"`
 	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
 	XXX_presence                [1]uint32
 	unknownFields               protoimpl.UnknownFields
@@ -1290,28 +1321,35 @@ func (x *SkillPatchRequest) GetContentsDigest() string {
 	return ""
 }
 
+func (x *SkillPatchRequest) GetPacked() bool {
+	if x != nil {
+		return x.xxx_hidden_Packed
+	}
+	return false
+}
+
 func (x *SkillPatchRequest) SetRef(v *SkillRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *SkillPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 14)
 }
 
 func (x *SkillPatchRequest) SetDigest(v string) {
 	x.xxx_hidden_Digest = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 14)
 }
 
 func (x *SkillPatchRequest) SetEnabled(v bool) {
 	x.xxx_hidden_Enabled = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 14)
 }
 
 func (x *SkillPatchRequest) SetHub(v bool) {
 	x.xxx_hidden_Hub = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 14)
 }
 
 func (x *SkillPatchRequest) SetDropped(v []string) {
@@ -1324,12 +1362,12 @@ func (x *SkillPatchRequest) SetSource(v *SkillSource) {
 
 func (x *SkillPatchRequest) SetSourceNull(v bool) {
 	x.xxx_hidden_SourceNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 14)
 }
 
 func (x *SkillPatchRequest) SetSourcePath(v string) {
 	x.xxx_hidden_SourcePath = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 14)
 }
 
 func (x *SkillPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -1338,7 +1376,7 @@ func (x *SkillPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *SkillPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 14)
 }
 
 func (x *SkillPatchRequest) SetFiles(v []*SkillFile) {
@@ -1347,7 +1385,12 @@ func (x *SkillPatchRequest) SetFiles(v []*SkillFile) {
 
 func (x *SkillPatchRequest) SetContentsDigest(v string) {
 	x.xxx_hidden_ContentsDigest = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 13)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 14)
+}
+
+func (x *SkillPatchRequest) SetPacked(v bool) {
+	x.xxx_hidden_Packed = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 14)
 }
 
 func (x *SkillPatchRequest) HasRef() bool {
@@ -1427,6 +1470,13 @@ func (x *SkillPatchRequest) HasContentsDigest() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 12)
 }
 
+func (x *SkillPatchRequest) HasPacked() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 13)
+}
+
 func (x *SkillPatchRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
@@ -1479,6 +1529,11 @@ func (x *SkillPatchRequest) ClearContentsDigest() {
 	x.xxx_hidden_ContentsDigest = nil
 }
 
+func (x *SkillPatchRequest) ClearPacked() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 13)
+	x.xxx_hidden_Packed = false
+}
+
 type SkillPatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1511,6 +1566,7 @@ type SkillPatchRequest_builder struct {
 	DateUpdatedForce *bool
 	Files            []*SkillFile
 	ContentsDigest   *string
+	Packed           *bool
 }
 
 func (b0 SkillPatchRequest_builder) Build() *SkillPatchRequest {
@@ -1519,40 +1575,44 @@ func (b0 SkillPatchRequest_builder) Build() *SkillPatchRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 14)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	if b.Digest != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 14)
 		x.xxx_hidden_Digest = b.Digest
 	}
 	if b.Enabled != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 14)
 		x.xxx_hidden_Enabled = *b.Enabled
 	}
 	if b.Hub != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 14)
 		x.xxx_hidden_Hub = *b.Hub
 	}
 	x.xxx_hidden_Dropped = b.Dropped
 	x.xxx_hidden_Source = b.Source
 	if b.SourceNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 14)
 		x.xxx_hidden_SourceNull = *b.SourceNull
 	}
 	if b.SourcePath != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 14)
 		x.xxx_hidden_SourcePath = b.SourcePath
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 14)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_Files = &b.Files
 	if b.ContentsDigest != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 13)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 14)
 		x.xxx_hidden_ContentsDigest = b.ContentsDigest
+	}
+	if b.Packed != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 14)
+		x.xxx_hidden_Packed = *b.Packed
 	}
 	return m0
 }
@@ -2307,6 +2367,117 @@ func (b0 SkillWatchItem_builder) Build() *SkillWatchItem {
 	return m0
 }
 
+// A piece of an archive that is sent ahead of the call that names it.
+type SkillUpload struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Size        int64                  `protobuf:"varint,1,opt,name=size"`
+	xxx_hidden_Data        []byte                 `protobuf:"bytes,2,opt,name=data"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SkillUpload) Reset() {
+	*x = SkillUpload{}
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillUpload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillUpload) ProtoMessage() {}
+
+func (x *SkillUpload) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SkillUpload) GetSize() int64 {
+	if x != nil {
+		return x.xxx_hidden_Size
+	}
+	return 0
+}
+
+func (x *SkillUpload) GetData() []byte {
+	if x != nil {
+		return x.xxx_hidden_Data
+	}
+	return nil
+}
+
+func (x *SkillUpload) SetSize(v int64) {
+	x.xxx_hidden_Size = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *SkillUpload) SetData(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Data = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *SkillUpload) HasSize() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SkillUpload) HasData() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SkillUpload) ClearSize() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Size = 0
+}
+
+func (x *SkillUpload) ClearData() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Data = nil
+}
+
+type SkillUpload_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// How long all of it is, in the first message.
+	Size *int64
+	// At most 1 MiB.
+	Data []byte
+}
+
+func (b0 SkillUpload_builder) Build() *SkillUpload {
+	m0 := &SkillUpload{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Size != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Size = *b.Size
+	}
+	if b.Data != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_Data = b.Data
+	}
+	return m0
+}
+
 // What an archive has, before any of it is stored.
 type SkillInspectRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
@@ -2320,7 +2491,7 @@ type SkillInspectRequest struct {
 
 func (x *SkillInspectRequest) Reset() {
 	*x = SkillInspectRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[14]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2332,7 +2503,7 @@ func (x *SkillInspectRequest) String() string {
 func (*SkillInspectRequest) ProtoMessage() {}
 
 func (x *SkillInspectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[14]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2423,7 +2594,7 @@ type SkillInspection struct {
 
 func (x *SkillInspection) Reset() {
 	*x = SkillInspection{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[15]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2435,7 +2606,7 @@ func (x *SkillInspection) String() string {
 func (*SkillInspection) ProtoMessage() {}
 
 func (x *SkillInspection) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[15]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2536,7 +2707,7 @@ type SkillContent struct {
 
 func (x *SkillContent) Reset() {
 	*x = SkillContent{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[16]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2548,7 +2719,7 @@ func (x *SkillContent) String() string {
 func (*SkillContent) ProtoMessage() {}
 
 func (x *SkillContent) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[16]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2630,7 +2801,7 @@ type SkillResolveRequest struct {
 
 func (x *SkillResolveRequest) Reset() {
 	*x = SkillResolveRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[17]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2642,7 +2813,7 @@ func (x *SkillResolveRequest) String() string {
 func (*SkillResolveRequest) ProtoMessage() {}
 
 func (x *SkillResolveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[17]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2722,7 +2893,7 @@ type SkillResolution struct {
 
 func (x *SkillResolution) Reset() {
 	*x = SkillResolution{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[18]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2734,7 +2905,7 @@ func (x *SkillResolution) String() string {
 func (*SkillResolution) ProtoMessage() {}
 
 func (x *SkillResolution) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[18]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2788,7 +2959,7 @@ type SkillActivationAddRequest struct {
 
 func (x *SkillActivationAddRequest) Reset() {
 	*x = SkillActivationAddRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[19]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2800,7 +2971,7 @@ func (x *SkillActivationAddRequest) String() string {
 func (*SkillActivationAddRequest) ProtoMessage() {}
 
 func (x *SkillActivationAddRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[19]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2974,7 +3145,7 @@ type SkillActivationGetRequest struct {
 
 func (x *SkillActivationGetRequest) Reset() {
 	*x = SkillActivationGetRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[20]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2986,7 +3157,7 @@ func (x *SkillActivationGetRequest) String() string {
 func (*SkillActivationGetRequest) ProtoMessage() {}
 
 func (x *SkillActivationGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[20]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3066,7 +3237,7 @@ type SkillActivationRef struct {
 
 func (x *SkillActivationRef) Reset() {
 	*x = SkillActivationRef{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[21]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3078,7 +3249,7 @@ func (x *SkillActivationRef) String() string {
 func (*SkillActivationRef) ProtoMessage() {}
 
 func (x *SkillActivationRef) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[21]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3166,7 +3337,7 @@ func (b0 SkillActivationRef_builder) Build() *SkillActivationRef {
 type case_SkillActivationRef_Key protoreflect.FieldNumber
 
 func (x case_SkillActivationRef_Key) String() string {
-	md := file_cxz_skill_svc_g_proto_msgTypes[21].Descriptor()
+	md := file_cxz_skill_svc_g_proto_msgTypes[22].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -3201,7 +3372,7 @@ type SkillActivationSelect struct {
 
 func (x *SkillActivationSelect) Reset() {
 	*x = SkillActivationSelect{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[22]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3213,7 +3384,7 @@ func (x *SkillActivationSelect) String() string {
 func (*SkillActivationSelect) ProtoMessage() {}
 
 func (x *SkillActivationSelect) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[22]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3467,7 +3638,7 @@ type SkillActivationPatchRequest struct {
 
 func (x *SkillActivationPatchRequest) Reset() {
 	*x = SkillActivationPatchRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[23]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3479,7 +3650,7 @@ func (x *SkillActivationPatchRequest) String() string {
 func (*SkillActivationPatchRequest) ProtoMessage() {}
 
 func (x *SkillActivationPatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[23]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3630,7 +3801,7 @@ type SkillActivationApplyRequest struct {
 
 func (x *SkillActivationApplyRequest) Reset() {
 	*x = SkillActivationApplyRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[24]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3642,7 +3813,7 @@ func (x *SkillActivationApplyRequest) String() string {
 func (*SkillActivationApplyRequest) ProtoMessage() {}
 
 func (x *SkillActivationApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[24]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3724,7 +3895,7 @@ type SkillActivationEraseResponse struct {
 
 func (x *SkillActivationEraseResponse) Reset() {
 	*x = SkillActivationEraseResponse{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[25]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3736,7 +3907,7 @@ func (x *SkillActivationEraseResponse) String() string {
 func (*SkillActivationEraseResponse) ProtoMessage() {}
 
 func (x *SkillActivationEraseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[25]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3806,7 +3977,7 @@ type SkillActivationListRequest struct {
 
 func (x *SkillActivationListRequest) Reset() {
 	*x = SkillActivationListRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[26]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3818,7 +3989,7 @@ func (x *SkillActivationListRequest) String() string {
 func (*SkillActivationListRequest) ProtoMessage() {}
 
 func (x *SkillActivationListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[26]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3950,7 +4121,7 @@ type SkillActivationListResponse struct {
 
 func (x *SkillActivationListResponse) Reset() {
 	*x = SkillActivationListResponse{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[27]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3962,7 +4133,7 @@ func (x *SkillActivationListResponse) String() string {
 func (*SkillActivationListResponse) ProtoMessage() {}
 
 func (x *SkillActivationListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[27]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4029,7 +4200,7 @@ type SkillActivationFilter struct {
 
 func (x *SkillActivationFilter) Reset() {
 	*x = SkillActivationFilter{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[28]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4041,7 +4212,7 @@ func (x *SkillActivationFilter) String() string {
 func (*SkillActivationFilter) ProtoMessage() {}
 
 func (x *SkillActivationFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[28]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4098,7 +4269,7 @@ type SkillActivationWatchRequest struct {
 
 func (x *SkillActivationWatchRequest) Reset() {
 	*x = SkillActivationWatchRequest{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[29]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4110,7 +4281,7 @@ func (x *SkillActivationWatchRequest) String() string {
 func (*SkillActivationWatchRequest) ProtoMessage() {}
 
 func (x *SkillActivationWatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[29]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4184,7 +4355,7 @@ type SkillActivationWatchResponse struct {
 
 func (x *SkillActivationWatchResponse) Reset() {
 	*x = SkillActivationWatchResponse{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[30]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4196,7 +4367,7 @@ func (x *SkillActivationWatchResponse) String() string {
 func (*SkillActivationWatchResponse) ProtoMessage() {}
 
 func (x *SkillActivationWatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[30]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4248,7 +4419,7 @@ type SkillActivationWatchItem struct {
 
 func (x *SkillActivationWatchItem) Reset() {
 	*x = SkillActivationWatchItem{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[31]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4260,7 +4431,7 @@ func (x *SkillActivationWatchItem) String() string {
 func (*SkillActivationWatchItem) ProtoMessage() {}
 
 func (x *SkillActivationWatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[31]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4383,7 +4554,7 @@ type SkillInspection_File struct {
 
 func (x *SkillInspection_File) Reset() {
 	*x = SkillInspection_File{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[32]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4395,7 +4566,7 @@ func (x *SkillInspection_File) String() string {
 func (*SkillInspection_File) ProtoMessage() {}
 
 func (x *SkillInspection_File) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[32]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4525,7 +4696,7 @@ type SkillInspection_Entry struct {
 
 func (x *SkillInspection_Entry) Reset() {
 	*x = SkillInspection_Entry{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[33]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4537,7 +4708,7 @@ func (x *SkillInspection_Entry) String() string {
 func (*SkillInspection_Entry) ProtoMessage() {}
 
 func (x *SkillInspection_Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[33]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4764,7 +4935,7 @@ type SkillResolution_Entry struct {
 
 func (x *SkillResolution_Entry) Reset() {
 	*x = SkillResolution_Entry{}
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[34]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4776,7 +4947,7 @@ func (x *SkillResolution_Entry) String() string {
 func (*SkillResolution_Entry) ProtoMessage() {}
 
 func (x *SkillResolution_Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_cxz_skill_svc_g_proto_msgTypes[34]
+	mi := &file_cxz_skill_svc_g_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4889,7 +5060,7 @@ var File_cxz_skill_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x15cxz/skill_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0fcxz/skill.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xa4\x03\n" +
+	"\x15cxz/skill_svc.g.proto\x12\x03cxz\x1a\x17cxz/project_svc.g.proto\x1a\x17cxz/session_svc.g.proto\x1a\x0fcxz/skill.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\"\xbc\x03\n" +
 	"\x0fSkillAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
@@ -4904,7 +5075,8 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"sourcePath\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12$\n" +
 	"\x05files\x18d \x03(\v2\x0e.cxz.SkillFileR\x05files\x12'\n" +
-	"\x0fcontents_digest\x18e \x01(\tR\x0econtentsDigest\"S\n" +
+	"\x0fcontents_digest\x18e \x01(\tR\x0econtentsDigest\x12\x16\n" +
+	"\x06packed\x18f \x01(\bR\x06packed\"S\n" +
 	"\tSkillFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1e\n" +
@@ -4933,7 +5105,7 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
-	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xce\x03\n" +
+	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xe6\x03\n" +
 	"\x11SkillPatchRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.cxz.SkillRefR\x03ref\x12\x12\n" +
 	"\x04desc\x18\f \x01(\tR\x04desc\x12\x16\n" +
@@ -4949,7 +5121,8 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x12$\n" +
 	"\x05files\x18d \x03(\v2\x0e.cxz.SkillFileR\x05files\x12'\n" +
-	"\x0fcontents_digest\x18e \x01(\tR\x0econtentsDigest\"X\n" +
+	"\x0fcontents_digest\x18e \x01(\tR\x0econtentsDigest\x12\x16\n" +
+	"\x06packed\x18f \x01(\bR\x06packed\"X\n" +
 	"\x11SkillApplyRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.cxz.SkillRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\",\n" +
@@ -4976,7 +5149,10 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12 \n" +
 	"\x05value\x18\x02 \x01(\v2\n" +
 	".cxz.SkillR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"`\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"5\n" +
+	"\vSkillUpload\x12\x12\n" +
+	"\x04size\x18\x01 \x01(\x03R\x04size\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"`\n" +
 	"\x13SkillInspectRequest\x12(\n" +
 	"\x06source\x18\x01 \x01(\v2\x10.cxz.SkillSourceR\x06source\x12\x1f\n" +
 	"\vsource_path\x18\x02 \x01(\tR\n" +
@@ -5066,7 +5242,7 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x18SkillActivationWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12*\n" +
 	"\x05value\x18\x02 \x01(\v2\x14.cxz.SkillActivationR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action2\xad\x04\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action2\xdd\x04\n" +
 	"\fSkillService\x12'\n" +
 	"\x03Add\x12\x14.cxz.SkillAddRequest\x1a\n" +
 	".cxz.Skill\x12'\n" +
@@ -5078,7 +5254,8 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	".cxz.Skill\x12/\n" +
 	"\x05Erase\x12\r.cxz.SkillRef\x1a\x17.cxz.SkillEraseResponse\x125\n" +
 	"\x04List\x12\x15.cxz.SkillListRequest\x1a\x16.cxz.SkillListResponse\x12:\n" +
-	"\x05Watch\x12\x16.cxz.SkillWatchRequest\x1a\x17.cxz.SkillWatchResponse0\x01\x129\n" +
+	"\x05Watch\x12\x16.cxz.SkillWatchRequest\x1a\x17.cxz.SkillWatchResponse0\x01\x12.\n" +
+	"\x06Upload\x12\x10.cxz.SkillUpload\x1a\x10.cxz.SkillSource(\x01\x129\n" +
 	"\aInspect\x12\x18.cxz.SkillInspectRequest\x1a\x14.cxz.SkillInspection\x12)\n" +
 	"\x06Export\x12\r.cxz.SkillRef\x1a\x10.cxz.SkillSource\x12,\n" +
 	"\bDownload\x12\r.cxz.SkillRef\x1a\x11.cxz.SkillContent\x129\n" +
@@ -5092,7 +5269,7 @@ const file_cxz_skill_svc_g_proto_rawDesc = "" +
 	"\x04List\x12\x1f.cxz.SkillActivationListRequest\x1a .cxz.SkillActivationListResponse\x12N\n" +
 	"\x05Watch\x12 .cxz.SkillActivationWatchRequest\x1a!.cxz.SkillActivationWatchResponse0\x01B\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_skill_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_cxz_skill_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_cxz_skill_svc_g_proto_goTypes = []any{
 	(*SkillAddRequest)(nil),              // 0: cxz.SkillAddRequest
 	(*SkillFile)(nil),                    // 1: cxz.SkillFile
@@ -5108,86 +5285,87 @@ var file_cxz_skill_svc_g_proto_goTypes = []any{
 	(*SkillWatchRequest)(nil),            // 11: cxz.SkillWatchRequest
 	(*SkillWatchResponse)(nil),           // 12: cxz.SkillWatchResponse
 	(*SkillWatchItem)(nil),               // 13: cxz.SkillWatchItem
-	(*SkillInspectRequest)(nil),          // 14: cxz.SkillInspectRequest
-	(*SkillInspection)(nil),              // 15: cxz.SkillInspection
-	(*SkillContent)(nil),                 // 16: cxz.SkillContent
-	(*SkillResolveRequest)(nil),          // 17: cxz.SkillResolveRequest
-	(*SkillResolution)(nil),              // 18: cxz.SkillResolution
-	(*SkillActivationAddRequest)(nil),    // 19: cxz.SkillActivationAddRequest
-	(*SkillActivationGetRequest)(nil),    // 20: cxz.SkillActivationGetRequest
-	(*SkillActivationRef)(nil),           // 21: cxz.SkillActivationRef
-	(*SkillActivationSelect)(nil),        // 22: cxz.SkillActivationSelect
-	(*SkillActivationPatchRequest)(nil),  // 23: cxz.SkillActivationPatchRequest
-	(*SkillActivationApplyRequest)(nil),  // 24: cxz.SkillActivationApplyRequest
-	(*SkillActivationEraseResponse)(nil), // 25: cxz.SkillActivationEraseResponse
-	(*SkillActivationListRequest)(nil),   // 26: cxz.SkillActivationListRequest
-	(*SkillActivationListResponse)(nil),  // 27: cxz.SkillActivationListResponse
-	(*SkillActivationFilter)(nil),        // 28: cxz.SkillActivationFilter
-	(*SkillActivationWatchRequest)(nil),  // 29: cxz.SkillActivationWatchRequest
-	(*SkillActivationWatchResponse)(nil), // 30: cxz.SkillActivationWatchResponse
-	(*SkillActivationWatchItem)(nil),     // 31: cxz.SkillActivationWatchItem
-	(*SkillInspection_File)(nil),         // 32: cxz.SkillInspection.File
-	(*SkillInspection_Entry)(nil),        // 33: cxz.SkillInspection.Entry
-	(*SkillResolution_Entry)(nil),        // 34: cxz.SkillResolution.Entry
-	(*SkillSource)(nil),                  // 35: cxz.SkillSource
-	(*timestamppb.Timestamp)(nil),        // 36: google.protobuf.Timestamp
-	(*patchpb.Patch)(nil),                // 37: patch.Patch
-	(*Skill)(nil),                        // 38: cxz.Skill
-	(*ProjectRef)(nil),                   // 39: cxz.ProjectRef
-	(*SessionRef)(nil),                   // 40: cxz.SessionRef
-	(*ProjectSelect)(nil),                // 41: cxz.ProjectSelect
-	(*SessionSelect)(nil),                // 42: cxz.SessionSelect
-	(*SkillActivation)(nil),              // 43: cxz.SkillActivation
+	(*SkillUpload)(nil),                  // 14: cxz.SkillUpload
+	(*SkillInspectRequest)(nil),          // 15: cxz.SkillInspectRequest
+	(*SkillInspection)(nil),              // 16: cxz.SkillInspection
+	(*SkillContent)(nil),                 // 17: cxz.SkillContent
+	(*SkillResolveRequest)(nil),          // 18: cxz.SkillResolveRequest
+	(*SkillResolution)(nil),              // 19: cxz.SkillResolution
+	(*SkillActivationAddRequest)(nil),    // 20: cxz.SkillActivationAddRequest
+	(*SkillActivationGetRequest)(nil),    // 21: cxz.SkillActivationGetRequest
+	(*SkillActivationRef)(nil),           // 22: cxz.SkillActivationRef
+	(*SkillActivationSelect)(nil),        // 23: cxz.SkillActivationSelect
+	(*SkillActivationPatchRequest)(nil),  // 24: cxz.SkillActivationPatchRequest
+	(*SkillActivationApplyRequest)(nil),  // 25: cxz.SkillActivationApplyRequest
+	(*SkillActivationEraseResponse)(nil), // 26: cxz.SkillActivationEraseResponse
+	(*SkillActivationListRequest)(nil),   // 27: cxz.SkillActivationListRequest
+	(*SkillActivationListResponse)(nil),  // 28: cxz.SkillActivationListResponse
+	(*SkillActivationFilter)(nil),        // 29: cxz.SkillActivationFilter
+	(*SkillActivationWatchRequest)(nil),  // 30: cxz.SkillActivationWatchRequest
+	(*SkillActivationWatchResponse)(nil), // 31: cxz.SkillActivationWatchResponse
+	(*SkillActivationWatchItem)(nil),     // 32: cxz.SkillActivationWatchItem
+	(*SkillInspection_File)(nil),         // 33: cxz.SkillInspection.File
+	(*SkillInspection_Entry)(nil),        // 34: cxz.SkillInspection.Entry
+	(*SkillResolution_Entry)(nil),        // 35: cxz.SkillResolution.Entry
+	(*SkillSource)(nil),                  // 36: cxz.SkillSource
+	(*timestamppb.Timestamp)(nil),        // 37: google.protobuf.Timestamp
+	(*patchpb.Patch)(nil),                // 38: patch.Patch
+	(*Skill)(nil),                        // 39: cxz.Skill
+	(*ProjectRef)(nil),                   // 40: cxz.ProjectRef
+	(*SessionRef)(nil),                   // 41: cxz.SessionRef
+	(*ProjectSelect)(nil),                // 42: cxz.ProjectSelect
+	(*SessionSelect)(nil),                // 43: cxz.SessionSelect
+	(*SkillActivation)(nil),              // 44: cxz.SkillActivation
 }
 var file_cxz_skill_svc_g_proto_depIdxs = []int32{
-	35, // 0: cxz.SkillAddRequest.source:type_name -> cxz.SkillSource
-	36, // 1: cxz.SkillAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	36, // 0: cxz.SkillAddRequest.source:type_name -> cxz.SkillSource
+	37, // 1: cxz.SkillAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	1,  // 2: cxz.SkillAddRequest.files:type_name -> cxz.SkillFile
 	3,  // 3: cxz.SkillGetRequest.ref:type_name -> cxz.SkillRef
 	4,  // 4: cxz.SkillGetRequest.select:type_name -> cxz.SkillSelect
 	3,  // 5: cxz.SkillPatchRequest.ref:type_name -> cxz.SkillRef
-	35, // 6: cxz.SkillPatchRequest.source:type_name -> cxz.SkillSource
-	36, // 7: cxz.SkillPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	36, // 6: cxz.SkillPatchRequest.source:type_name -> cxz.SkillSource
+	37, // 7: cxz.SkillPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	1,  // 8: cxz.SkillPatchRequest.files:type_name -> cxz.SkillFile
 	3,  // 9: cxz.SkillApplyRequest.ref:type_name -> cxz.SkillRef
-	37, // 10: cxz.SkillApplyRequest.patch:type_name -> patch.Patch
+	38, // 10: cxz.SkillApplyRequest.patch:type_name -> patch.Patch
 	10, // 11: cxz.SkillListRequest.filters:type_name -> cxz.SkillFilter
 	4,  // 12: cxz.SkillListRequest.select:type_name -> cxz.SkillSelect
-	38, // 13: cxz.SkillListResponse.items:type_name -> cxz.Skill
+	39, // 13: cxz.SkillListResponse.items:type_name -> cxz.Skill
 	3,  // 14: cxz.SkillFilter.ref:type_name -> cxz.SkillRef
 	10, // 15: cxz.SkillWatchRequest.filters:type_name -> cxz.SkillFilter
 	13, // 16: cxz.SkillWatchResponse.items:type_name -> cxz.SkillWatchItem
-	38, // 17: cxz.SkillWatchItem.value:type_name -> cxz.Skill
-	35, // 18: cxz.SkillInspectRequest.source:type_name -> cxz.SkillSource
-	35, // 19: cxz.SkillInspection.source:type_name -> cxz.SkillSource
-	33, // 20: cxz.SkillInspection.skills:type_name -> cxz.SkillInspection.Entry
-	33, // 21: cxz.SkillInspection.chosen:type_name -> cxz.SkillInspection.Entry
+	39, // 17: cxz.SkillWatchItem.value:type_name -> cxz.Skill
+	36, // 18: cxz.SkillInspectRequest.source:type_name -> cxz.SkillSource
+	36, // 19: cxz.SkillInspection.source:type_name -> cxz.SkillSource
+	34, // 20: cxz.SkillInspection.skills:type_name -> cxz.SkillInspection.Entry
+	34, // 21: cxz.SkillInspection.chosen:type_name -> cxz.SkillInspection.Entry
 	1,  // 22: cxz.SkillContent.files:type_name -> cxz.SkillFile
-	39, // 23: cxz.SkillResolveRequest.project:type_name -> cxz.ProjectRef
-	40, // 24: cxz.SkillResolveRequest.session:type_name -> cxz.SessionRef
-	34, // 25: cxz.SkillResolution.entries:type_name -> cxz.SkillResolution.Entry
+	40, // 23: cxz.SkillResolveRequest.project:type_name -> cxz.ProjectRef
+	41, // 24: cxz.SkillResolveRequest.session:type_name -> cxz.SessionRef
+	35, // 25: cxz.SkillResolution.entries:type_name -> cxz.SkillResolution.Entry
 	3,  // 26: cxz.SkillActivationAddRequest.skill:type_name -> cxz.SkillRef
-	39, // 27: cxz.SkillActivationAddRequest.project:type_name -> cxz.ProjectRef
-	40, // 28: cxz.SkillActivationAddRequest.session:type_name -> cxz.SessionRef
-	36, // 29: cxz.SkillActivationAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	21, // 30: cxz.SkillActivationGetRequest.ref:type_name -> cxz.SkillActivationRef
-	22, // 31: cxz.SkillActivationGetRequest.select:type_name -> cxz.SkillActivationSelect
+	40, // 27: cxz.SkillActivationAddRequest.project:type_name -> cxz.ProjectRef
+	41, // 28: cxz.SkillActivationAddRequest.session:type_name -> cxz.SessionRef
+	37, // 29: cxz.SkillActivationAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	22, // 30: cxz.SkillActivationGetRequest.ref:type_name -> cxz.SkillActivationRef
+	23, // 31: cxz.SkillActivationGetRequest.select:type_name -> cxz.SkillActivationSelect
 	4,  // 32: cxz.SkillActivationSelect.skill:type_name -> cxz.SkillSelect
-	41, // 33: cxz.SkillActivationSelect.project:type_name -> cxz.ProjectSelect
-	42, // 34: cxz.SkillActivationSelect.session:type_name -> cxz.SessionSelect
-	21, // 35: cxz.SkillActivationPatchRequest.ref:type_name -> cxz.SkillActivationRef
-	36, // 36: cxz.SkillActivationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	21, // 37: cxz.SkillActivationApplyRequest.ref:type_name -> cxz.SkillActivationRef
-	37, // 38: cxz.SkillActivationApplyRequest.patch:type_name -> patch.Patch
-	28, // 39: cxz.SkillActivationListRequest.filters:type_name -> cxz.SkillActivationFilter
-	22, // 40: cxz.SkillActivationListRequest.select:type_name -> cxz.SkillActivationSelect
-	43, // 41: cxz.SkillActivationListResponse.items:type_name -> cxz.SkillActivation
-	21, // 42: cxz.SkillActivationFilter.ref:type_name -> cxz.SkillActivationRef
-	28, // 43: cxz.SkillActivationWatchRequest.filters:type_name -> cxz.SkillActivationFilter
-	31, // 44: cxz.SkillActivationWatchResponse.items:type_name -> cxz.SkillActivationWatchItem
-	43, // 45: cxz.SkillActivationWatchItem.value:type_name -> cxz.SkillActivation
-	32, // 46: cxz.SkillInspection.Entry.files:type_name -> cxz.SkillInspection.File
-	38, // 47: cxz.SkillResolution.Entry.skill:type_name -> cxz.Skill
+	42, // 33: cxz.SkillActivationSelect.project:type_name -> cxz.ProjectSelect
+	43, // 34: cxz.SkillActivationSelect.session:type_name -> cxz.SessionSelect
+	22, // 35: cxz.SkillActivationPatchRequest.ref:type_name -> cxz.SkillActivationRef
+	37, // 36: cxz.SkillActivationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	22, // 37: cxz.SkillActivationApplyRequest.ref:type_name -> cxz.SkillActivationRef
+	38, // 38: cxz.SkillActivationApplyRequest.patch:type_name -> patch.Patch
+	29, // 39: cxz.SkillActivationListRequest.filters:type_name -> cxz.SkillActivationFilter
+	23, // 40: cxz.SkillActivationListRequest.select:type_name -> cxz.SkillActivationSelect
+	44, // 41: cxz.SkillActivationListResponse.items:type_name -> cxz.SkillActivation
+	22, // 42: cxz.SkillActivationFilter.ref:type_name -> cxz.SkillActivationRef
+	29, // 43: cxz.SkillActivationWatchRequest.filters:type_name -> cxz.SkillActivationFilter
+	32, // 44: cxz.SkillActivationWatchResponse.items:type_name -> cxz.SkillActivationWatchItem
+	44, // 45: cxz.SkillActivationWatchItem.value:type_name -> cxz.SkillActivation
+	33, // 46: cxz.SkillInspection.Entry.files:type_name -> cxz.SkillInspection.File
+	39, // 47: cxz.SkillResolution.Entry.skill:type_name -> cxz.Skill
 	0,  // 48: cxz.SkillService.Add:input_type -> cxz.SkillAddRequest
 	2,  // 49: cxz.SkillService.Get:input_type -> cxz.SkillGetRequest
 	5,  // 50: cxz.SkillService.Patch:input_type -> cxz.SkillPatchRequest
@@ -5195,37 +5373,39 @@ var file_cxz_skill_svc_g_proto_depIdxs = []int32{
 	3,  // 52: cxz.SkillService.Erase:input_type -> cxz.SkillRef
 	8,  // 53: cxz.SkillService.List:input_type -> cxz.SkillListRequest
 	11, // 54: cxz.SkillService.Watch:input_type -> cxz.SkillWatchRequest
-	14, // 55: cxz.SkillService.Inspect:input_type -> cxz.SkillInspectRequest
-	3,  // 56: cxz.SkillService.Export:input_type -> cxz.SkillRef
-	3,  // 57: cxz.SkillService.Download:input_type -> cxz.SkillRef
-	17, // 58: cxz.SkillService.Resolve:input_type -> cxz.SkillResolveRequest
-	19, // 59: cxz.SkillActivationService.Add:input_type -> cxz.SkillActivationAddRequest
-	20, // 60: cxz.SkillActivationService.Get:input_type -> cxz.SkillActivationGetRequest
-	23, // 61: cxz.SkillActivationService.Patch:input_type -> cxz.SkillActivationPatchRequest
-	24, // 62: cxz.SkillActivationService.Apply:input_type -> cxz.SkillActivationApplyRequest
-	21, // 63: cxz.SkillActivationService.Erase:input_type -> cxz.SkillActivationRef
-	26, // 64: cxz.SkillActivationService.List:input_type -> cxz.SkillActivationListRequest
-	29, // 65: cxz.SkillActivationService.Watch:input_type -> cxz.SkillActivationWatchRequest
-	38, // 66: cxz.SkillService.Add:output_type -> cxz.Skill
-	38, // 67: cxz.SkillService.Get:output_type -> cxz.Skill
-	38, // 68: cxz.SkillService.Patch:output_type -> cxz.Skill
-	38, // 69: cxz.SkillService.Apply:output_type -> cxz.Skill
-	7,  // 70: cxz.SkillService.Erase:output_type -> cxz.SkillEraseResponse
-	9,  // 71: cxz.SkillService.List:output_type -> cxz.SkillListResponse
-	12, // 72: cxz.SkillService.Watch:output_type -> cxz.SkillWatchResponse
-	15, // 73: cxz.SkillService.Inspect:output_type -> cxz.SkillInspection
-	35, // 74: cxz.SkillService.Export:output_type -> cxz.SkillSource
-	16, // 75: cxz.SkillService.Download:output_type -> cxz.SkillContent
-	18, // 76: cxz.SkillService.Resolve:output_type -> cxz.SkillResolution
-	43, // 77: cxz.SkillActivationService.Add:output_type -> cxz.SkillActivation
-	43, // 78: cxz.SkillActivationService.Get:output_type -> cxz.SkillActivation
-	43, // 79: cxz.SkillActivationService.Patch:output_type -> cxz.SkillActivation
-	43, // 80: cxz.SkillActivationService.Apply:output_type -> cxz.SkillActivation
-	25, // 81: cxz.SkillActivationService.Erase:output_type -> cxz.SkillActivationEraseResponse
-	27, // 82: cxz.SkillActivationService.List:output_type -> cxz.SkillActivationListResponse
-	30, // 83: cxz.SkillActivationService.Watch:output_type -> cxz.SkillActivationWatchResponse
-	66, // [66:84] is the sub-list for method output_type
-	48, // [48:66] is the sub-list for method input_type
+	14, // 55: cxz.SkillService.Upload:input_type -> cxz.SkillUpload
+	15, // 56: cxz.SkillService.Inspect:input_type -> cxz.SkillInspectRequest
+	3,  // 57: cxz.SkillService.Export:input_type -> cxz.SkillRef
+	3,  // 58: cxz.SkillService.Download:input_type -> cxz.SkillRef
+	18, // 59: cxz.SkillService.Resolve:input_type -> cxz.SkillResolveRequest
+	20, // 60: cxz.SkillActivationService.Add:input_type -> cxz.SkillActivationAddRequest
+	21, // 61: cxz.SkillActivationService.Get:input_type -> cxz.SkillActivationGetRequest
+	24, // 62: cxz.SkillActivationService.Patch:input_type -> cxz.SkillActivationPatchRequest
+	25, // 63: cxz.SkillActivationService.Apply:input_type -> cxz.SkillActivationApplyRequest
+	22, // 64: cxz.SkillActivationService.Erase:input_type -> cxz.SkillActivationRef
+	27, // 65: cxz.SkillActivationService.List:input_type -> cxz.SkillActivationListRequest
+	30, // 66: cxz.SkillActivationService.Watch:input_type -> cxz.SkillActivationWatchRequest
+	39, // 67: cxz.SkillService.Add:output_type -> cxz.Skill
+	39, // 68: cxz.SkillService.Get:output_type -> cxz.Skill
+	39, // 69: cxz.SkillService.Patch:output_type -> cxz.Skill
+	39, // 70: cxz.SkillService.Apply:output_type -> cxz.Skill
+	7,  // 71: cxz.SkillService.Erase:output_type -> cxz.SkillEraseResponse
+	9,  // 72: cxz.SkillService.List:output_type -> cxz.SkillListResponse
+	12, // 73: cxz.SkillService.Watch:output_type -> cxz.SkillWatchResponse
+	36, // 74: cxz.SkillService.Upload:output_type -> cxz.SkillSource
+	16, // 75: cxz.SkillService.Inspect:output_type -> cxz.SkillInspection
+	36, // 76: cxz.SkillService.Export:output_type -> cxz.SkillSource
+	17, // 77: cxz.SkillService.Download:output_type -> cxz.SkillContent
+	19, // 78: cxz.SkillService.Resolve:output_type -> cxz.SkillResolution
+	44, // 79: cxz.SkillActivationService.Add:output_type -> cxz.SkillActivation
+	44, // 80: cxz.SkillActivationService.Get:output_type -> cxz.SkillActivation
+	44, // 81: cxz.SkillActivationService.Patch:output_type -> cxz.SkillActivation
+	44, // 82: cxz.SkillActivationService.Apply:output_type -> cxz.SkillActivation
+	26, // 83: cxz.SkillActivationService.Erase:output_type -> cxz.SkillActivationEraseResponse
+	28, // 84: cxz.SkillActivationService.List:output_type -> cxz.SkillActivationListResponse
+	31, // 85: cxz.SkillActivationService.Watch:output_type -> cxz.SkillActivationWatchResponse
+	67, // [67:86] is the sub-list for method output_type
+	48, // [48:67] is the sub-list for method input_type
 	48, // [48:48] is the sub-list for extension type_name
 	48, // [48:48] is the sub-list for extension extendee
 	0,  // [0:48] is the sub-list for field type_name
@@ -5243,7 +5423,7 @@ func file_cxz_skill_svc_g_proto_init() {
 		(*skillRef_Id)(nil),
 		(*skillRef_Name)(nil),
 	}
-	file_cxz_skill_svc_g_proto_msgTypes[21].OneofWrappers = []any{
+	file_cxz_skill_svc_g_proto_msgTypes[22].OneofWrappers = []any{
 		(*skillActivationRef_Id)(nil),
 	}
 	type x struct{}
@@ -5252,7 +5432,7 @@ func file_cxz_skill_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_skill_svc_g_proto_rawDesc), len(file_cxz_skill_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

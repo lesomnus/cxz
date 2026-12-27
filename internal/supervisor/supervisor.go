@@ -275,7 +275,7 @@ func Run(ctx context.Context, root, id string) error {
 		return err
 	}
 	home := filepath.Join(accounts.Dir(accounts.SessionRoot(root, session.CreateID), session.Account), "home")
-	if err := skillconfig.ApplyRuntime(root, session.ID, session.Kind, auth.ConfigDir, home, session.Workspace); err != nil {
+	if _, err := skillconfig.ApplyRuntime(root, session.ID, auth.ConfigDir); err != nil {
 		return err
 	}
 	if err := filemap.Apply(root, session.Kind, auth.ConfigDir, home, session.Workspace); err != nil {

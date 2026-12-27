@@ -610,8 +610,9 @@ message SkillRecord {
   SkillArchive source = 10;
 }
 // A zip or a gzipped tar: its bytes in data, or an https URL to fetch it from.
-// digest is of the bytes, and has to be given with a URL to store. path is the
-// skill's directory in it.
+// digest is of the bytes, and has to be given with a URL to store. With neither
+// bytes nor a URL it names an archive that was sent ahead. path is the skill's
+// directory in it.
 message SkillArchive { string url = 1; bytes data = 2; string digest = 3; int64 size = 4; string path = 5; }
 message SkillFileInfo { string path = 1; int64 size = 2; bool executable = 3; }
 message SkillFound {
@@ -648,10 +649,12 @@ message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
 // Replaces the skill whole, with files or with what an archive has. With an
 // archive the name may be empty, and is then the one that its SKILL.md gives.
 // digest is what that of the skill has to be, if it is said. add refuses a name
-// that is taken, and updated_ms a skill that was changed since then.
+// that is taken, and updated_ms a skill that was changed since then. packed is an
+// archive that is only how the files were sent, and not where the skill is from.
 message SkillPutInput {
   string name = 1; repeated SkillFile files = 2; bool hub = 3;
   SkillArchive archive = 4; string digest = 5; bool add = 6; int64 updated_ms = 7;
+  bool packed = 8;
 }
 message SkillGetInput { string name = 1; }
 message SkillFiles { string name = 1; string digest = 2; repeated SkillFile files = 3; }
