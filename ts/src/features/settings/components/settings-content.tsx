@@ -8,16 +8,17 @@ import { t } from "#src/shared/i18n/i18n.ts";
 import type { SettingsNavigation } from "./use-settings-navigation";
 import styles from "./settings-content.module.css";
 
-const topics = () => [
-  { value: "general", label: t("General") },
-  { value: "editor", label: t("Editor") },
-  { value: "auxiliary", label: t("Auxiliary AI") },
-  { value: "skills", label: t("Skills") },
-  { value: "mcp", label: t("MCP servers") },
-  { value: "records", label: t("Session records") },
-  { value: "installation", label: t("Installation") },
-  { value: "connections", label: t("Connections") },
-];
+const topics = ({ available }: SettingsNavigation) =>
+  [
+    { value: "general", label: t("General") },
+    { value: "editor", label: t("Editor") },
+    { value: "auxiliary", label: t("Auxiliary AI") },
+    { value: "skills", label: t("Skills") },
+    { value: "mcp", label: t("MCP servers") },
+    { value: "records", label: t("Session records") },
+    { value: "installation", label: t("Installation") },
+    { value: "connections", label: t("Connections") },
+  ].filter(({ value }) => available(value));
 export function SettingsToolbar({
   navigation,
   children,
@@ -33,7 +34,7 @@ export function SettingsToolbar({
           <ValueMenu
             label={t("Settings topics")}
             value={navigation.active}
-            options={topics()}
+            options={topics(navigation)}
             choose={navigation.choose}
           />
         </div>
@@ -62,7 +63,7 @@ export function SettingsContent({
         aria-hidden={navigation.compact || undefined}
         inert={navigation.compact}
       >
-        {topics().map(({ value, label }) => (
+        {topics(navigation).map(({ value, label }) => (
           <button
             type="button"
             key={value}

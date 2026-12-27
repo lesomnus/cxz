@@ -166,7 +166,7 @@ test("settings topics scroll within a centered form while the JSON pane preserve
     name: "Settings topics",
     exact: true,
   });
-  await expect(topics.getByRole("button")).toHaveCount(8);
+  await expect(topics.getByRole("button")).toHaveCount(6);
   await expect(
     topics.getByRole("button", { name: "Editor", exact: true }),
   ).toHaveAttribute("aria-current", "location");
@@ -238,6 +238,17 @@ test("settings topics scroll within a centered form while the JSON pane preserve
       () => document.documentElement.scrollWidth > innerWidth,
     ),
   ).toBe(false);
+  const picker = page.getByRole("combobox", { name: "Settings topics" });
+  await picker.click();
+  await expect(page.getByRole("option")).toHaveText([
+    "General",
+    "Editor",
+    "Auxiliary AI",
+    "MCP servers",
+    "Installation",
+    "Connections",
+  ]);
+  await page.keyboard.press("Escape");
   await page.screenshot({
     path: "test-results/settings-topics-mobile.png",
     fullPage: true,

@@ -121,7 +121,7 @@ offered from Windows either (AI-01).
 | WEB-04 | N/A: browser-specific requirement | N/A: browser-specific requirement | Not implemented |
 | WEB-05 | N/A: browser-specific requirement | N/A: browser-specific requirement | Not implemented |
 | WEB-06 | N/A: browser-specific requirement | N/A: browser-specific requirement | Not implemented |
-| WEB-07 | N/A: developer npm workflow, not a cxz CLI command | N/A | Supported: separate payday WASM design sandbox with shared UI, scenario sessions, seed/pace and reset; production server not required |
+| WEB-07 | N/A: developer npm workflow, not a cxz CLI command | N/A | Supported: separate payday WASM design sandbox with shared UI, scenario sessions, seed/pace and reset. Skills and Session records require a live Manager |
 | WEB-08 | N/A: browser-specific requirement | N/A | Supported: wide-view Monaco preview, explicit same-origin OpenVSCode devcontainer connection, project state and WASM fake connection; see [contract](web-editor.md) |
 | WEB-09 | N/A: browser-specific requirement | N/A | Supported at [Logs](web-client-logs.md) and [Errors](client-errors.md) with Worker/OPFS rotation, memory fallback, structured RPC/JS diagnostics, filtering, details, export and clear |
 

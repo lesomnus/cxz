@@ -5,6 +5,9 @@ Manager, Docker, SSH tunnel, TLS certificate, provider account or paid model cal
 The simulator is a design fixture, not a replacement for integration testing the
 real Manager, authentication, providers or containers.
 
+The settings page lists the topics the simulator serves. Skills and Session
+records require a Manager and are available on a live connection.
+
 The shared [web design principles](web-design.md) explain the visual direction
 and interaction intent behind these fixtures and the production UI.
 
