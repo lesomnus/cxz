@@ -39,9 +39,11 @@ func TestManifestRejectsMixedAndUnsafeArtifacts(t *testing.T) {
 	if e := r.Validate(); e != nil {
 		t.Fatal(e)
 	}
-	r.Schema = 1
-	if r.Validate() == nil {
-		t.Fatal("pre-retention schema accepted as compatible")
+	for _, old := range []int{1, 2} {
+		r.Schema = old
+		if r.Validate() == nil {
+			t.Fatalf("accepted incompatible state schema %d", old)
+		}
 	}
 	r.Schema = StateSchema
 	r.Version = "source-" + strings.Repeat("d", 12)
