@@ -85,11 +85,15 @@ async function openConversation(page, largePayload = false) {
     if (path === "/cxz.ProjectService/List") return send({ items: [project] });
     if (path === "/cxz.ProjectService/Get") return send(project);
     if (path === "/cxz.ProjectService/Watch")
-      return sendStream([{ items: [{ id: project.id, value: project }] }]);
+      return sendStream([
+        { snapshotComplete: true, items: [{ id: project.id, value: project }] },
+      ]);
     if (path === "/cxz.SessionService/List") return send({ items: [session] });
     if (path === "/cxz.SessionService/Get") return send(session);
     if (path === "/cxz.SessionService/Watch")
-      return sendStream([{ items: [{ id: session.id, value: session }] }]);
+      return sendStream([
+        { snapshotComplete: true, items: [{ id: session.id, value: session }] },
+      ]);
     if (
       path === "/cxz.SessionService/Events" ||
       path === "/cxz.SessionService/AuxEvents"

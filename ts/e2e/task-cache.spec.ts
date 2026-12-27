@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../test-support/signed-in.ts";
 import { create, toJson } from "@bufbuild/protobuf";
 import { TaskSchema, TaskStatus } from "../gen/cxz/task_pb";
 
@@ -95,13 +96,7 @@ async function cachedRows(page: Page) {
 
 test("Tasks survive reload while List is pending, reconcile remote changes and are removed on sign-out", async ({
   page,
-  baseURL,
 }) => {
-  const origin = new URL(baseURL!).origin;
-  await page.request.post("/auth/login", {
-    headers: { Origin: origin },
-    data: { token: "a".repeat(32) },
-  });
   const value = create(TaskSchema, {
     id: Buffer.from("0000000000008000800b000000000001", "hex"),
     alias: "cached-work",
@@ -217,10 +212,7 @@ test("Tasks survive reload while List is pending, reconcile remote changes and a
   }
 });
 
-test("Tasks remain live when IndexedDB is unavailable", async ({
-  page,
-  baseURL,
-}) => {
+test("Tasks remain live when IndexedDB is unavailable", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -231,10 +223,6 @@ test("Tasks remain live when IndexedDB is unavailable", async ({
         },
       },
     });
-  });
-  await page.request.post("/auth/login", {
-    headers: { Origin: new URL(baseURL!).origin },
-    data: { token: "a".repeat(32) },
   });
   await readyWatch(page);
   await page.route("**/cxz.TaskService/List", async (route) => {
