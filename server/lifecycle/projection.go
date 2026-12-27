@@ -24,7 +24,7 @@ func event(e *api.Event) *resource.SessionEvent {
 	}
 	return v
 }
-func sessionStatus(v *api.Session) *resource.SessionStatus {
+func sessionStatus(v *api.Session, previous *resource.SessionStatus) *resource.SessionStatus {
 	pending := make([]*resource.SessionEvent, 0, len(v.Pending))
 	for _, e := range v.Pending {
 		pending = append(pending, event(e))
@@ -32,6 +32,18 @@ func sessionStatus(v *api.Session) *resource.SessionStatus {
 	// A runtime knows a session that has not run only from a start it refused,
 	// and has to be asked to forget it.
 	asked := v.State == "created" && v.RunId == ""
+	// The project may only have seen the login challenge. A registration
+	// cannot supersede the Manager's start in progress or its last failure.
+	if asked && previous.GetRunId() == "" {
+		switch previous.GetState() {
+		case "starting":
+			return proto.CloneOf(previous)
+		case "failed":
+			state := proto.CloneOf(previous)
+			state.SetLoginAsked(true)
+			return state
+		}
+	}
 	return resource.SessionStatus_builder{LoginAsked: asked, State: v.State, PermissionMode: v.PermissionMode, RunId: v.RunId, VendorId: v.VendorId, LastSeq: v.LastSeq, Queued: v.Queued, Pending: pending, ActiveAt: v.ActiveAt}.Build()
 }
 func projectStatus(v *api.Project) *resource.ProjectStatus {
@@ -190,7 +202,7 @@ func (s Layer) RefreshSession(ctx context.Context, id string) error {
 	defer s.shared.mu.Unlock()
 	old, readErr := s.Next().Session().Get(ctx, resource.SessionGetRequest_builder{Ref: sessionRef(id), Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
 	if readErr == nil {
-		state := sessionStatus(v)
+		state := sessionStatus(v, old.GetStatus())
 		state.SetLastSeq(old.GetStatus().GetLastSeq())
 		state.SetActiveAt(old.GetStatus().GetActiveAt())
 		// Token/chunk cursors travel on Events. They must not invalidate the
@@ -218,7 +230,7 @@ func (s Layer) SaveSessionStatus(ctx context.Context, v *api.Session) error {
 	if err != nil {
 		return err
 	}
-	state := sessionStatus(v)
+	state := sessionStatus(v, old.GetStatus())
 	if old.GetStatus().GetLastSeq() > state.GetLastSeq() || proto.Equal(old.GetStatus(), state) {
 		return nil
 	}
@@ -249,7 +261,7 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string,
 	srv := s.Next().Session()
 	ref := sessionRef(v.Id)
 	old, err := srv.Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
-	state := sessionStatus(v)
+	state := sessionStatus(v, old.GetStatus())
 	if status.Code(err) == codes.NotFound {
 		if clientID == "" {
 			clientID = v.CreateId

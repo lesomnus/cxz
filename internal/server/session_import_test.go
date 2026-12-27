@@ -777,8 +777,8 @@ func TestAnArrivedSessionWasLastActiveWhereItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	list, active, err := in.client.ListUpdated(t.Context())
-	if err != nil || len(list.Sessions) == 0 || active[s.Id].UnixMilli() != said {
-		t.Fatal(active, err)
+	list, err := in.client.List(t.Context(), &api.Empty{})
+	if err != nil || len(list.Sessions) != 1 || list.Sessions[0].Id != s.Id || list.Sessions[0].ActiveAt != said {
+		t.Fatal(list, err)
 	}
 }

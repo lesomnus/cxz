@@ -1,6 +1,8 @@
 package memoryview
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +10,9 @@ import (
 
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/memorywire"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func copyFixture(t *testing.T) (string, string, CopyQuery, string) {
@@ -71,5 +76,27 @@ func TestCopyRejectsActiveTargetTraversalAndSymlinks(t *testing.T) {
 	}
 	if _, err = Copy(t.Context(), source, target, q); err == nil {
 		t.Fatal("followed destination symlink")
+	}
+}
+
+func TestOversizeCopyStaysOutOfTheTarget(t *testing.T) {
+	source, target, q, config := copyFixture(t)
+	sourceConfig := accounts.Config(accounts.SessionRoot(source, q.Source.CreateID), q.Source.Account)
+	put(t, sourceConfig, q.Path+"/large", strings.Repeat("x", FileLimit+1))
+	if _, err := Copy(t.Context(), source, target, q); status.Code(err) != codes.ResourceExhausted {
+		t.Errorf("direct copy: %v", err)
+	}
+	var in, out bytes.Buffer
+	if err := json.NewEncoder(&in).Encode(q); err != nil {
+		t.Fatal(err)
+	}
+	if err := ServeCopy(t.Context(), source, target, &in, &out); err != nil {
+		t.Fatal("copy limit failed the helper", err)
+	}
+	if _, err := memorywire.ReadReply(out.Bytes()); status.Code(err) != codes.ResourceExhausted || !strings.Contains(err.Error(), "large") {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(config, q.TargetPath)); !os.IsNotExist(err) {
+		t.Fatal("published an incomplete copy", err)
 	}
 }

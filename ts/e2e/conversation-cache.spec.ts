@@ -67,7 +67,10 @@ test("switching views retains one native stream and returns cached offscreen res
       return route.fulfill({
         contentType: "application/connect+json",
         body: frames([
-          { items: sessions.map((value) => ({ id: value.id, value })) },
+          {
+            snapshotComplete: true,
+            items: sessions.map((value) => ({ id: value.id, value })),
+          },
         ]),
       });
     if (method === "Get") return route.fulfill({ json: session });

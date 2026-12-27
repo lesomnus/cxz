@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"context"
-	"encoding/json"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/memorywire"
 	"google.golang.org/grpc/codes"
@@ -33,12 +32,5 @@ func (m *Manager) MemoryInvoke(ctx context.Context, id, method string, in, out p
 	if err != nil {
 		return err
 	}
-	var reply memorywire.Reply
-	if err = json.Unmarshal(result, &reply); err != nil {
-		return err
-	}
-	if reply.Code != 0 {
-		return status.Error(codes.Code(reply.Code), reply.Error)
-	}
-	return protojson.Unmarshal(reply.Data, out)
+	return protojson.Unmarshal(result, out)
 }

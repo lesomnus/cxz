@@ -21,7 +21,6 @@ import (
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/flg"
 	"github.com/lesomnus/xli/tab"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -71,9 +70,6 @@ func sessionListCommand(connect func(clientFunc) xli.Handler) *xli.Command {
 		}
 		return nil
 	})
-	// What the filter was first called. --state is the client's directory
-	// everywhere else, and that one is read only before the command's name.
-	old := &flg.Multi[string, sessionStateParser]{Name: "state", Brief: "Deprecated: use --status", Hidden: true}
 	format := &flg.Base[string, listFormatParser]{Name: "format", Brief: "Output format: table, json or tsv (untruncated, no header)", Default: ptr("table")}
 	format.Handler = flg.OnTab[string](func(_ context.Context, t tab.Tab) error {
 		t.Value("table")
@@ -89,7 +85,7 @@ func sessionListCommand(connect func(clientFunc) xli.Handler) *xli.Command {
 			"  cxz chat \"$(cxz session ls --format tsv | fzf | cut -f1)\"",
 		Flags: flg.Flags{
 			&flg.Strings{Name: "project", Brief: "List only this project's sessions (repeatable; name, alias, path or ID)"},
-			state, old,
+			state,
 			switchFlag("all-connections", "List every configured connection's sessions, as CONNECTION::ID"),
 			format,
 		},
@@ -223,15 +219,7 @@ func listSessions(ctx context.Context, client api.SessionsClient, connection str
 			wanted[p.Id] = true
 		}
 	}
-	var list *api.SessionList
-	var updated map[string]time.Time
-	if c, ok := client.(interface {
-		ListUpdated(context.Context, ...grpc.CallOption) (*api.SessionList, map[string]time.Time, error)
-	}); ok {
-		list, updated, err = c.ListUpdated(ctx)
-	} else {
-		list, err = client.List(ctx, &api.Empty{})
-	}
+	list, err := client.List(ctx, &api.Empty{})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -243,9 +231,8 @@ func listSessions(ctx context.Context, client api.SessionsClient, connection str
 		if connection != "" {
 			row.Ref = multiclient.Scope(connection, s.Id)
 		}
-		if at, ok := updated[s.Id]; ok {
-			row.UpdatedAt = at.UnixMilli()
-		}
+		// A refused start can update the stored row without any activity.
+		row.UpdatedAt = cmp.Or(s.ActiveAt, s.CreatedAt)
 		rows = append(rows, row)
 	}
 	return rows, unknown, nil
@@ -269,8 +256,6 @@ func listProjects(ctx context.Context, client api.SessionsClient) ([]*api.Projec
 	return list.Projects, nil
 }
 
-func (r sessionRow) activity() int64 { return cmp.Or(r.UpdatedAt, r.CreatedAt) }
-
 // state is where a session that is not usable here is in being moved, and
 // otherwise what it does.
 func (r sessionRow) state() string {
@@ -284,15 +269,11 @@ func (r sessionRow) project() string { return cmp.Or(r.ProjectName, r.ProjectAli
 
 func writeSessions(c *xli.Command, rows []sessionRow) error {
 	states, _ := flg.Get[[]string](c, "status")
-	if old, _ := flg.Get[[]string](c, "state"); len(old) > 0 {
-		fmt.Fprintln(c.ErrWriter, "cxz session ls --state is deprecated; use --status")
-		states = append(slices.Clone(states), old...)
-	}
 	if len(states) > 0 {
 		rows = slices.DeleteFunc(rows, func(r sessionRow) bool { return !slices.Contains(states, r.state()) })
 	}
 	slices.SortStableFunc(rows, func(a, b sessionRow) int {
-		return cmp.Or(cmp.Compare(b.activity(), a.activity()), cmp.Compare(b.CreatedAt, a.CreatedAt), cmp.Compare(a.Ref, b.Ref))
+		return cmp.Or(cmp.Compare(b.UpdatedAt, a.UpdatedAt), cmp.Compare(b.CreatedAt, a.CreatedAt), cmp.Compare(a.Ref, b.Ref))
 	})
 	switch outputFormat(c) {
 	case "json":
@@ -302,7 +283,7 @@ func writeSessions(c *xli.Command, rows []sessionRow) error {
 	case "tsv":
 		for _, r := range rows {
 			at := ""
-			if ms := r.activity(); ms > 0 {
+			if ms := r.UpdatedAt; ms > 0 {
 				at = time.UnixMilli(ms).UTC().Format(time.RFC3339)
 			}
 			cells := []string{r.Ref, r.Alias, r.project(), r.Title, r.state(), r.Attention, r.Agent, r.Account, at, r.Connection, r.Workspace}
@@ -322,7 +303,7 @@ func writeSessions(c *xli.Command, rows []sessionRow) error {
 	now := time.Now()
 	var cells [][]string
 	for _, r := range rows {
-		row := []string{r.Alias, r.Ref, r.project(), r.Title, r.Agent, r.Account, r.state(), r.Attention, age(r.activity(), now)}
+		row := []string{r.Alias, r.Ref, r.project(), r.Title, r.Agent, r.Account, r.state(), r.Attention, age(r.UpdatedAt, now)}
 		for i, cell := range row {
 			row[i] = tableCell(cell)
 		}
