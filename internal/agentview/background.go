@@ -98,9 +98,6 @@ func (s *BackgroundState) Apply(raw []byte) {
 	if e.Subtype == "background_tasks_changed" {
 		s.Snapshot = true
 		for id, t := range s.Tasks {
-			if e.Provider == "codex" {
-				t = codexBackgroundTask(t)
-			}
 			t.Active = false
 			if e.Provider == "codex" {
 				t.Status = "inactive"
@@ -110,9 +107,6 @@ func (s *BackgroundState) Apply(raw []byte) {
 		for _, t := range e.Tasks {
 			if t.ID == "" {
 				continue
-			}
-			if e.Provider == "codex" {
-				t = codexBackgroundTask(t)
 			}
 			old := s.Tasks[t.ID]
 			mergeTask(&old, t)
@@ -142,16 +136,6 @@ func (s *BackgroundState) Apply(raw []byte) {
 		t.Active = false
 	}
 	s.Tasks[e.ID] = t
-}
-
-// Older cxz Codex snapshots stored the terminal command as its description.
-// Only that provider's snapshots carry this legacy meaning; Claude descriptions
-// must remain natural language, even when they happen to resemble shell code.
-func codexBackgroundTask(t BackgroundTask) BackgroundTask {
-	if t.Command == "" {
-		t.Command, t.Description = t.Description, ""
-	}
-	return t
 }
 
 func mergeTask(dst *BackgroundTask, src BackgroundTask) {

@@ -38,7 +38,9 @@ Two directories sit beside `settings.jsonc` rather than inside it: `share/`
 
 ## Model defaults
 
-A new session starts with the first of these that names a model:
+The account you select with `--account` determines the agent. The client keeps
+a separate model default for each agent. A new session uses the first of these
+that names a model:
 
 1. `session new --model ID`.
 2. `claude_model` or `codex_model` in `settings.jsonc`, also set with

@@ -83,7 +83,7 @@ func TestBackgroundTelemetryUpdatesStateWithoutConversationRows(t *testing.T) {
 func TestCodexBackgroundSnapshotProjection(t *testing.T) {
 	s, m, log := projectionFixture(t)
 	for _, payload := range []string{
-		`{"type":"background","provider":"codex","subtype":"background_tasks_changed","tasks":[{"task_id":"42","tool_use_id":"tool","description":"server","active":true}]}`,
+		`{"type":"background","provider":"codex","subtype":"background_tasks_changed","tasks":[{"task_id":"42","tool_use_id":"tool","command":"server","active":true}]}`,
 		`{"type":"background","provider":"codex","subtype":"background_status","status":"error"}`,
 		`{"type":"background","provider":"codex","subtype":"background_tasks_changed","tasks":[]}`,
 	} {
@@ -109,7 +109,7 @@ func TestCodexBackgroundSnapshotProjection(t *testing.T) {
 			t.Fatal("missing active terminal", state)
 		}
 		if task := state.Tasks["42"]; task.Command != "server" || task.Description != "" {
-			t.Fatal("legacy command lost through Background", task)
+			t.Fatal("Codex command lost through Background", task)
 		}
 		if reply.LastSeq == 3 && (state.Tasks["42"].Active || !state.Snapshot) {
 			t.Fatal("empty list did not clear active flag", state)

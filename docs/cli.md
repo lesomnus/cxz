@@ -137,14 +137,17 @@ one message waits at a time — a second is refused while the first is still
 waiting — and `session cancel` takes it back. `session get` shows what is
 waiting. See [sending while the agent works](tui.md#sending-while-the-agent-works).
 
+For `session reply`, `ANSWERS_JSON` maps question IDs to strings, for example
+`{"language":"Go"}`.
+
 `rename` changes the alias, the short name commands take. The title in lists is
 [`ai title`](#auxiliary-ai)'s.
 
 `logs` prints the session's recent
 diagnostics and what its supervisor and agent wrote to stderr, and with `--project`
 also the project runtime's log and its other sessions. The server makes this bounded
-report when asked, so there is no `--follow`; `session events` follows the
-conversation.
+report when asked. Use `session events` to follow the conversation. A read-only
+event subscription leaves an idle session eligible for automatic updates.
 
 Event streams reconnect by cursor. Mutations are never retried blindly; these APIs
 accept an idempotency key so retrying is your decision.

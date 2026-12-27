@@ -50,12 +50,6 @@
     },
     "claude_model": { "$ref": "#/definitions/model" },
     "codex_model": { "$ref": "#/definitions/model" },
-    "agent": {
-      "type": "string",
-      "enum": ["", "claude", "codex"],
-      "deprecated": true,
-      "description": "Legacy global preference. New sessions use the agent belonging to the selected account."
-    },
     "files": {
       "type": ["array", "null"],
       "description": "Copy host files or directories into agent sessions before startup. Edit and publish these mappings on the Linux daemon host.",
