@@ -666,9 +666,13 @@ export function SettingsPage({
               </header>
               <AuxiliarySettings c={c} sessions={sessions} />
             </section>
-            <SkillsSettings key={`skills:${c.clientId}`} c={c} />
+            {navigation.available("skills") && (
+              <SkillsSettings key={`skills:${c.clientId}`} c={c} />
+            )}
             <McpSettings key={`mcp:${c.clientId}`} c={c} />
-            <RecordsSettings key={`records:${c.clientId}`} c={c} />
+            {navigation.available("records") && (
+              <RecordsSettings key={`records:${c.clientId}`} c={c} />
+            )}
             <InstallationSettings key={`installation:${c.clientId}`} c={c} />
             <ConnectionsSettings
               key={c.clientId}

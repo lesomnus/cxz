@@ -175,6 +175,9 @@ func (c Config) Runtime() (webui.Config, error) {
 		if c.Identity.OIDC != nil {
 			paths = append(paths, c.Identity.OIDC.ClientSecretFile, c.Identity.OIDC.CAFile)
 		}
+		if r := c.Identity.Roster; r != nil {
+			paths = append(paths, r.KeyFile, r.CAFile)
+		}
 		// An installed gateway is given this directory whole and writable, so
 		// it must not be one that keeps anything else, such as this
 		// configuration's own.

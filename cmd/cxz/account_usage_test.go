@@ -225,7 +225,7 @@ func TestUsageOfAnAccountOverTheNodesOfAHub(t *testing.T) {
 	for _, name := range []string{"CXZ_ENDPOINT", "CXZ_TOKEN_FILE", "CXZ_PROJECT_ID"} {
 		t.Setenv(name, "")
 	}
-	f := newJoinFixture(t)
+	f := newRosterJoinFixture(t)
 	box, lap := newUsageDaemon(t, "one", false), newUsageDaemon(t, "two", true)
 	for _, d := range []*usageDaemon{box, lap} {
 		if _, err := d.accounts.Add(t.Context(), resource.AccountAddRequest_builder{Alias: "mine", Agent: "claude"}.Build()); err != nil {

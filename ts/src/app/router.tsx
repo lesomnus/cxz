@@ -10,11 +10,6 @@ import {
 } from "@tanstack/react-router";
 import { type ComponentType, type PropsWithChildren, useCallback } from "react";
 import {
-  resourceLocation,
-  sessionLocation,
-  projectLocation,
-  accountLocation,
-  taskLocation,
   parseRouteSearch,
   stringifyRouteSearch,
 } from "#src/shared/navigation/resource-route.ts";
@@ -73,11 +68,7 @@ const rootRoute = createRootRouteWithContext<WorkspaceRouterContext>()({
         hub: rows.find(isHub),
       };
     } catch (error) {
-      if (
-        location.pathname !== "/log" &&
-        location.pathname !== "/settings/logs"
-      )
-        throw error;
+      if (location.pathname !== "/log") throw error;
       return { connections: [localConnection("")], hub: undefined };
     }
   },
@@ -155,24 +146,14 @@ const accountRoute = createRoute({
   path: "account/$accountId",
   staticData: { resource: "accounts" },
 });
-const taskSearch = (
-  s: Record<string, unknown>,
-): { project?: string; assignee?: string; run?: string } => {
-  const value = (key: string) =>
-    typeof s[key] === "string" && (s[key] as string).length <= 256
-      ? (s[key] as string)
-      : undefined;
-  return {
-    project: value("project"),
-    assignee: value("assignee"),
-    run: value("run"),
-  };
-};
 const taskFilters = (
   search: Record<string, unknown>,
 ): { assignee?: string; run?: string } => {
-  const { assignee, run } = taskSearch(search);
-  return { assignee, run };
+  const value = (key: string) => {
+    const v = search[key];
+    return typeof v === "string" && v.length <= 256 ? v : undefined;
+  };
+  return { assignee: value("assignee"), run: value("run") };
 };
 const projectTasksRoute = createRoute({
   getParentRoute: () => resourceRoutes,
@@ -190,33 +171,13 @@ const tasksRoute = createRoute({
   getParentRoute: () => resourceRoutes,
   path: "task",
   staticData: { resource: "tasks" },
-  validateSearch: taskSearch,
-  beforeLoad: ({ search }) => {
-    if (search.project) {
-      const location = taskLocation(search);
-      throw redirect({
-        ...location,
-        search: { ...location.search, conn: search.conn },
-        replace: true,
-      });
-    }
-  },
+  validateSearch: taskFilters,
 });
 const taskRoute = createRoute({
   getParentRoute: () => resourceRoutes,
   path: "task/$taskId",
   staticData: { resource: "tasks" },
-  validateSearch: taskSearch,
-  beforeLoad: ({ search, params }) => {
-    if (search.project) {
-      const location = taskLocation({ ...search, task: params.taskId });
-      throw redirect({
-        ...location,
-        search: { ...location.search, conn: search.conn },
-        replace: true,
-      });
-    }
-  },
+  validateSearch: taskFilters,
 });
 const errorsRoute = createRoute({
   getParentRoute: () => resourceRoutes,
@@ -237,13 +198,6 @@ const memoryDocumentRoute = createRoute({
   getParentRoute: () => resourceRoutes,
   path: "project/$projectId/memory/$memoryId",
   staticData: { resource: "memory" },
-});
-const auxiliaryRoute = createRoute({
-  getParentRoute: () => resourceRoutes,
-  path: "auxiliary",
-  beforeLoad: ({ search }) => {
-    throw redirect({ to: "/setting/auxiliary", search, replace: true });
-  },
 });
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -303,122 +257,11 @@ const logsRoute = createRoute({
   component: RouteView,
   staticData: { resource: "logs" },
 });
-const legacyLogsRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: "logs",
-  beforeLoad: () => {
-    throw redirect({ to: "/log", replace: true });
-  },
-});
 const notFoundRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "$",
   component: RouteView,
   staticData: { resource: "not-found" },
-  beforeLoad: ({ location }) => {
-    const legacy = /^\/c\/([^/]+)(\/.+)?\/?$/.exec(location.pathname);
-    if (legacy) {
-      const [, handle, path = "/session"] = legacy;
-      let conn: string;
-      try {
-        conn = decodeURIComponent(handle!);
-      } catch {
-        return;
-      }
-      // Only redirect client routes. In particular, do not reinterpret RPC
-      // URLs or allow a legacy path to redirect off this origin.
-      if (path === "/auxiliary") {
-        throw redirect({
-          to: "/setting/auxiliary",
-          search: { conn },
-          replace: true,
-        });
-      }
-      if (/^\/(session|project|task|account|search|errors)(\/|$)/.test(path)) {
-        throw redirect({
-          href:
-            path +
-            stringifyRouteSearch({ ...location.search, conn }) +
-            (location.hash ? `#${location.hash}` : ""),
-          replace: true,
-        });
-      }
-    }
-    const parts = location.pathname.split("/").filter(Boolean);
-    const query = location.search as Record<string, unknown>;
-    const conn = typeof query.conn === "string" ? query.conn : undefined;
-    let handle: string | undefined;
-    try {
-      handle = parts[1] && decodeURIComponent(parts[1]);
-    } catch {
-      return;
-    }
-    if (parts.length > 2) return;
-    if (parts[0] === "sessions")
-      throw redirect({
-        ...(handle
-          ? sessionLocation(
-              handle,
-              conn,
-              typeof query.seq === "string" ? query.seq : undefined,
-            )
-          : resourceLocation("sessions", conn)),
-        replace: true,
-      });
-    if (parts[0] === "projects" && !handle)
-      throw redirect({
-        ...projectLocation(
-          typeof query.project === "string" ? query.project : undefined,
-          conn,
-        ),
-        replace: true,
-      });
-    if (parts[0] === "accounts" && !handle)
-      throw redirect({
-        ...accountLocation(
-          typeof query.account === "string" ? query.account : undefined,
-          conn,
-        ),
-        replace: true,
-      });
-    if (parts[0] === "tasks" && !handle)
-      throw redirect({
-        ...taskLocation(
-          {
-            ...taskSearch(query),
-            task: typeof query.task === "string" ? query.task : undefined,
-          },
-          conn,
-        ),
-        replace: true,
-      });
-    if (parts[0] === "auxiliary" && !handle)
-      throw redirect({ to: "/setting/auxiliary", replace: true });
-    if (parts[0] === "search" && !handle)
-      throw redirect({
-        ...resourceLocation("search", conn),
-        replace: true,
-      });
-    if (
-      parts[0] === "settings" &&
-      (!handle ||
-        ["general", "editor", "auxiliary", "connections", "logs"].includes(
-          handle,
-        ))
-    ) {
-      const to =
-        handle === "logs"
-          ? "/setting/logs"
-          : handle === "editor"
-            ? "/setting/editor"
-            : handle === "auxiliary"
-              ? "/setting/auxiliary"
-              : handle === "connections"
-                ? "/setting/connection"
-                : "/setting/general";
-      throw redirect({ to, replace: true });
-    }
-  },
 });
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -437,7 +280,6 @@ const routeTree = rootRoute.addChildren([
     errorsRoute,
     projectMemoryRoute,
     memoryDocumentRoute,
-    auxiliaryRoute,
   ]),
   logsRoute,
   settingsRoute.addChildren([
@@ -450,7 +292,6 @@ const routeTree = rootRoute.addChildren([
     recordSettingsRoute,
     installationRoute,
     connectionsRoute,
-    legacyLogsRoute,
   ]),
   notFoundRoute,
 ]);
@@ -474,7 +315,7 @@ export function useWorkspaceRoute() {
   const match = useRouterState({ select: (state) => state.matches.at(-1) });
   const scopedTask = projectTaskRoute.useParams({ shouldThrow: false });
   const scopedTasks = projectTasksRoute.useParams({ shouldThrow: false });
-  const legacyTask = taskRoute.useParams({ shouldThrow: false });
+  const unscopedTask = taskRoute.useParams({ shouldThrow: false });
   const scopedTaskSearch = projectTaskRoute.useSearch({ shouldThrow: false });
   const scopedTasksSearch = projectTasksRoute.useSearch({ shouldThrow: false });
   const detailTaskSearch = taskRoute.useSearch({ shouldThrow: false });
@@ -497,12 +338,8 @@ export function useWorkspaceRoute() {
     tasks: {
       assignee: taskFilters?.assignee,
       run: taskFilters?.run,
-      project:
-        scopedTask?.projectId ??
-        scopedTasks?.projectId ??
-        detailTaskSearch?.project ??
-        listTaskSearch?.project,
-      task: scopedTask?.taskId ?? legacyTask?.taskId,
+      project: scopedTask?.projectId ?? scopedTasks?.projectId,
+      task: scopedTask?.taskId ?? unscopedTask?.taskId,
     },
     memoryProject: memoryDocument?.projectId ?? memoryProject?.projectId,
     memory: memoryDocument?.memoryId,

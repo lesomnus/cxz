@@ -1,4 +1,4 @@
-import { askHub, HubError } from "./hub.ts";
+import { askHub } from "./hub.ts";
 
 // The accounts a hub of several people keeps for each of them and brings to
 // their nodes; see docs/plans/hub.md. No login is among it.
@@ -11,7 +11,6 @@ export type HubAccountStatus =
   | "conflict"
   | "kept"
   | "failed"
-  | "needs_update"
   | "detached";
 
 /** What describes an account, at the hub or on a node. */
@@ -55,7 +54,6 @@ export type AccountHost = {
   id: string;
   name: string;
   attached: boolean;
-  needs_update?: boolean;
   error?: string;
   /** What only this node has. */
   local: LocalAccount[];
@@ -68,14 +66,8 @@ export const accountAlias = /^[a-z][a-z0-9-]{0,62}$/;
 export class HubAccounts {
   constructor(private readonly origin = "") {}
 
-  /** Null from a hub of an earlier version, which keeps no accounts. */
-  async list(signal?: AbortSignal): Promise<HubAccountList | null> {
-    try {
-      return await (await this.request("", { signal })).json();
-    } catch (error) {
-      if (error instanceof HubError && error.status === 404) return null;
-      throw error;
-    }
+  async list(signal?: AbortSignal): Promise<HubAccountList> {
+    return (await this.request("", { signal })).json();
   }
   /** Without a backend the hub takes the default of the agent. */
   add(agent: string, text: AccountText, auth_backend?: string) {

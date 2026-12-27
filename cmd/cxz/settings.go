@@ -4,7 +4,7 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/xli"
@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 )
+
+var errUnknownPreference = errors.New("unknown preference. Use claude-model or codex-model")
 
 func settingsCommand() *xli.Command {
 	c := &xli.Command{Name: "config", Brief: "Show non-secret client preferences", Handler: onRun(func(ctx context.Context, c *xli.Command) error {
@@ -26,7 +28,7 @@ func settingsCommand() *xli.Command {
 		if op == "set" {
 			args = append(args, stringArg("VALUE", false))
 		}
-		c.Commands = append(c.Commands, &xli.Command{Name: op, Brief: "Model defaults: claude-model, codex-model (unset agent cleans up the obsolete preference)", Args: args, Handler: onRun(func(ctx context.Context, c *xli.Command) error {
+		c.Commands = append(c.Commands, &xli.Command{Name: op, Brief: "Model defaults for claude-model and codex-model", Args: args, Handler: onRun(func(ctx context.Context, c *xli.Command) error {
 			root := stateFrom(ctx)
 			if err := os.MkdirAll(root, 0700); err != nil {
 				return err
@@ -45,14 +47,12 @@ func settingsCommand() *xli.Command {
 				value = arg.MustGet[string](c, "VALUE")
 			}
 			switch arg.MustGet[string](c, "KEY") {
-			case "agent":
-				cfg.Agent = value
 			case "claude-model":
 				cfg.ClaudeModel = value
 			case "codex-model":
 				cfg.CodexModel = value
 			default:
-				return fmt.Errorf("unknown preference; use agent, claude-model or codex-model")
+				return errUnknownPreference
 			}
 			if err = settings.Save(root, cfg); err != nil {
 				return err

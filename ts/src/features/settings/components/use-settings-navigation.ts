@@ -1,16 +1,30 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { SettingsTopic } from "#src/app/router.tsx";
 import { holdSettings } from "./settings-hold";
+
+// The embedding app knows which services it provides. Both a browser
+// sandbox and the full settings stories can use an in-process transport.
+export const HiddenSettingsTopics = createContext<readonly SettingsTopic[]>([]);
 
 export function useSettingsNavigation(
   topic: SettingsTopic,
   reveal: () => void,
 ) {
+  const hidden = useContext(HiddenSettingsTopics);
+  const available = (value: string) => !hidden.some((item) => item === value);
+  const target = available(topic) ? topic : "general";
   const viewport = useRef<HTMLDivElement>(null);
   const layout = useRef<HTMLDivElement>(null);
   const revealRef = useRef(reveal);
   revealRef.current = reveal;
-  const [active, setActive] = useState<SettingsTopic>(topic);
+  const [active, setActive] = useState<SettingsTopic>(target);
   const [compact, setCompact] = useState(true);
   const holding = useRef<ReturnType<typeof holdSettings>>(null);
   // Going to a topic waits for a frame that shows the form.
@@ -85,11 +99,11 @@ export function useSettingsNavigation(
       cancelAnimationFrame(frame);
       cancelAnimationFrame(going.current);
     };
-  }, []);
+  }, [hidden]);
   useLayoutEffect(() => {
-    choose(topic, "auto");
-  }, [topic, choose]);
-  return { viewport, layout, active, compact, choose };
+    choose(target, "auto");
+  }, [target, choose]);
+  return { viewport, layout, active, compact, choose, available };
 }
 
 export type SettingsNavigation = ReturnType<typeof useSettingsNavigation>;

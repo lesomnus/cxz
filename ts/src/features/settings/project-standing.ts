@@ -7,7 +7,7 @@ import {
 /** What is known of a project's container; undefined is what is not. */
 export type Standing = { defaultTemplate?: boolean; outdated?: boolean };
 
-/** An older manager leaves both out, and so does one that cannot tell. */
+/** An unreadable configuration can leave both answers unset. */
 export function standingOf(reply: RenderDevcontainerReply): Standing {
   const { defaultTemplate, outdated } = RenderDevcontainerReplySchema.field;
   return {

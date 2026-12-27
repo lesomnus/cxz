@@ -1,12 +1,5 @@
-// Package hubstore is what a multi-user hub remembers: who has signed in to
-// it, the nodes they attached, the access tokens they made, and what of theirs
-// the hub keeps for those nodes.
-// It is the gateway's own file, apart from the Manager's databases, because
-// the Manager has one owner and knows nothing of the people a hub in front of
-// it serves.
-//
-// Tables are added as steps of [migrations], one after another and never
-// edited, so a hub that is already running moves forward by the steps it lacks.
+// Package hubstore holds the nodes, accounts and skills of each roster holder.
+// Role bindings and personal credentials are owned by roster.
 package hubstore
 
 import (
@@ -28,36 +21,23 @@ import (
 // Name is the store's file in the hub's state directory.
 const Name = "hub.db"
 
-// TokenIssuer and TokenSubject are who the shared access token signs in: one
-// administrator the hub always has. No provider can name them, since an issuer
-// is a URL a hub was configured with and this is not one.
-const (
-	TokenIssuer  = "cxz:token"
-	TokenSubject = "admin"
-)
+// LocalOwner identifies the owner of a single-user installation. Its ID
+// cannot be issued by roster, whose holder IDs are version 8 UUIDs.
+var LocalOwner = uuid.MustParse("00000000-0000-0000-0000-000000000001")
 
 // ErrNotFound is a user the store does not have.
 var ErrNotFound = errors.New("hub store: no such user")
 
-// migrations take the schema from generation i to i+1. A step that has been
-// released is never changed; what comes next is another step.
-var migrations = [][]string{
-	{
-		`CREATE TABLE users (
+var schema = []string{
+	`CREATE TABLE users (
 			id TEXT PRIMARY KEY,
-			issuer TEXT NOT NULL,
-			subject TEXT NOT NULL,
 			email TEXT NOT NULL DEFAULT '',
 			name TEXT NOT NULL DEFAULT '',
-			is_admin BOOLEAN NOT NULL DEFAULT 0,
 			date_created DATETIME NOT NULL,
-			date_last_seen DATETIME NOT NULL,
-			UNIQUE (issuer, subject)
+			date_last_seen DATETIME NOT NULL
 		)`,
-	},
-	{
-		// credential_hash is absent until the node has joined.
-		`CREATE TABLE nodes (
+	// credential_hash is absent until the node has joined.
+	`CREATE TABLE nodes (
 			id TEXT PRIMARY KEY,
 			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 			name TEXT NOT NULL,
@@ -67,19 +47,17 @@ var migrations = [][]string{
 			date_last_attached DATETIME,
 			UNIQUE (owner, name)
 		)`,
-		`CREATE TABLE join_tokens (
+	`CREATE TABLE join_tokens (
 			hash TEXT PRIMARY KEY,
 			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
 			date_expires DATETIME NOT NULL,
 			date_redeemed DATETIME
 		)`,
-		`CREATE INDEX join_tokens_node ON join_tokens(node)`,
-	},
-	{
-		// One that is erased is kept, without its files, for as long as a node
-		// may still hold it. Making it again revives the row, so a name is one
-		// row and what each node was given stays known.
-		`CREATE TABLE skills (
+	`CREATE INDEX join_tokens_node ON join_tokens(node)`,
+	// One that is erased is kept, without its files, for as long as a node
+	// may still hold it. Making it again revives the row, so a name is one
+	// row and what each node was given stays known.
+	`CREATE TABLE skills (
 			id TEXT PRIMARY KEY,
 			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 			name TEXT NOT NULL,
@@ -92,14 +70,14 @@ var migrations = [][]string{
 			date_erased DATETIME,
 			UNIQUE (owner, name)
 		)`,
-		`CREATE TABLE skill_files (
+	`CREATE TABLE skill_files (
 			skill TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
 			path TEXT NOT NULL,
 			data BLOB NOT NULL,
 			executable BOOLEAN NOT NULL,
 			PRIMARY KEY (skill, path)
 		)`,
-		`CREATE TABLE node_skills (
+	`CREATE TABLE node_skills (
 			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
 			skill TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
 			status TEXT NOT NULL,
@@ -112,28 +90,10 @@ var migrations = [][]string{
 			date_updated DATETIME NOT NULL,
 			PRIMARY KEY (node, skill)
 		)`,
-		`CREATE INDEX node_skills_skill ON node_skills(skill)`,
-	},
-	{
-		// Empty for people who last signed in before this was kept.
-		`ALTER TABLE users ADD COLUMN email_verified TEXT NOT NULL DEFAULT ''`,
-	},
-	{
-		`CREATE TABLE access_tokens (
-			id TEXT PRIMARY KEY,
-			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-			name TEXT NOT NULL,
-			hash TEXT NOT NULL UNIQUE,
-			date_created DATETIME NOT NULL,
-			date_expires DATETIME NOT NULL,
-			date_last_used DATETIME
-		)`,
-		`CREATE INDEX access_tokens_owner ON access_tokens(owner)`,
-	},
-	{
-		// What describes an account, and no login of it. A removed one is kept:
-		// nodes keep theirs, retired, and it may be restored.
-		`CREATE TABLE accounts (
+	`CREATE INDEX node_skills_skill ON node_skills(skill)`,
+	// What describes an account, and no login of it. A removed one is kept:
+	// nodes keep theirs, retired, and it may be restored.
+	`CREATE TABLE accounts (
 			id TEXT PRIMARY KEY,
 			owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 			profile_key TEXT NOT NULL,
@@ -150,8 +110,8 @@ var migrations = [][]string{
 			UNIQUE (owner, profile_key),
 			UNIQUE (owner, alias)
 		)`,
-		// A state is an AccountState in JSON, empty when there is none.
-		`CREATE TABLE node_accounts (
+	// A state is an AccountState in JSON, empty when there is none.
+	`CREATE TABLE node_accounts (
 			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
 			account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
 			excluded BOOLEAN NOT NULL DEFAULT 0,
@@ -165,18 +125,16 @@ var migrations = [][]string{
 			date_updated DATETIME NOT NULL,
 			PRIMARY KEY (node, account)
 		)`,
-		`CREATE INDEX node_accounts_account ON node_accounts(account)`,
-	},
-	{
-		// What a node last said of its version and how it updates, in JSON.
-		`CREATE TABLE node_versions (
+	`CREATE INDEX node_accounts_account ON node_accounts(account)`,
+	// What a node last said of its version and how it updates, in JSON.
+	`CREATE TABLE node_versions (
 			node TEXT PRIMARY KEY REFERENCES nodes(id) ON DELETE CASCADE,
 			status TEXT NOT NULL,
 			date_seen DATETIME NOT NULL
 		)`,
-		// Who asked and who cancelled are kept as they were, and not tied to the
-		// users there are. A node has one at most that is not finished.
-		`CREATE TABLE node_updates (
+	// Who asked and who cancelled are kept as they were, and not tied to the
+	// users there are. A node has one at most that is not finished.
+	`CREATE TABLE node_updates (
 			id TEXT PRIMARY KEY,
 			node TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
 			batch TEXT NOT NULL DEFAULT '',
@@ -197,44 +155,26 @@ var migrations = [][]string{
 			date_delivered DATETIME,
 			date_finished DATETIME
 		)`,
-		`CREATE UNIQUE INDEX node_updates_open ON node_updates(node) WHERE date_finished IS NULL`,
-		`CREATE INDEX node_updates_node ON node_updates(node, date_created)`,
-		`CREATE INDEX node_updates_batch ON node_updates(batch)`,
-	},
+	`CREATE UNIQUE INDEX node_updates_open ON node_updates(node) WHERE date_finished IS NULL`,
+	`CREATE INDEX node_updates_node ON node_updates(node, date_created)`,
+	`CREATE INDEX node_updates_batch ON node_updates(batch)`,
 }
 
-// Verification is what a provider said of whether an email address is the
-// person's. "" is that it is not known what it said, or that there was none to
-// ask.
-type Verification string
-
-const (
-	EmailVerified   Verification = "yes"
-	EmailUnverified Verification = "no"
-	// EmailUnstated is a provider that said nothing of it.
-	EmailUnstated Verification = "unstated"
-)
-
-// User is somebody who has signed in. ID is the hub's own and does not change
-// while the store lives; Issuer and Subject are how the provider names them.
-// Email, Name and EmailVerified are what the provider last said, be it at a
-// sign-in that was refused, and identify nobody.
+// User is keyed by Holder.id. Admin and Issued are properties of a validated
+// session and never read from the database.
 type User struct {
-	ID              uuid.UUID
-	Issuer, Subject string
-	Email, Name     string
-	EmailVerified   Verification
-	Admin           bool
-	Created         time.Time
-	LastSeen        time.Time
+	NodeScope         uuid.UUID // Optional restriction on this request, never persisted.
+	ID                uuid.UUID
+	Email, Name       string
+	Created, LastSeen time.Time
+	Admin             bool
+	Issued            time.Time
 }
 
-// SignIn is what a sign-in establishes about a user.
 type SignIn struct {
-	Issuer, Subject string
-	Email, Name     string
-	EmailVerified   Verification
-	Admin           bool
+	ID          uuid.UUID
+	Email, Name string
+	Issued      time.Time
 }
 
 type Store struct{ db *sql.DB }
@@ -268,7 +208,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, fmt.Errorf("hub store: %w", err)
 	}
 	s := &Store{db: db}
-	if err = s.migrate(ctx); err != nil {
+	if err = s.initialize(ctx); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("hub store: %w", err)
 	}
@@ -285,7 +225,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
-func (s *Store) migrate(ctx context.Context) error {
+func (s *Store) initialize(ctx context.Context) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -294,52 +234,42 @@ func (s *Store) migrate(ctx context.Context) error {
 	if _, err = tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`); err != nil {
 		return err
 	}
-	var generation int
-	err = tx.QueryRowContext(ctx, `SELECT CAST(value AS INTEGER) FROM meta WHERE key='schema'`).Scan(&generation)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
-	}
-	if generation > len(migrations) {
-		return fmt.Errorf("written by a newer cxz (schema %d, this build understands %d)", generation, len(migrations))
-	}
-	for _, step := range migrations[generation:] {
-		for _, q := range step {
-			if _, err = tx.ExecContext(ctx, q); err != nil {
+	const format = "roster-v1"
+	var have string
+	err = tx.QueryRowContext(ctx, `SELECT value FROM meta WHERE key='schema'`).Scan(&have)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		for _, stmt := range schema {
+			if _, err = tx.ExecContext(ctx, stmt); err != nil {
 				return err
 			}
 		}
-	}
-	if _, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES ('schema', ?)`, fmt.Sprint(len(migrations))); err != nil {
+		if _, err = tx.ExecContext(ctx, `INSERT INTO meta VALUES ('schema', ?)`, format); err != nil {
+			return err
+		}
+	case err != nil:
 		return err
+	case have != format:
+		return fmt.Errorf("incompatible hub schema %q; use a fresh state_dir", have)
 	}
 	return tx.Commit()
 }
 
-const userColumns = `id, issuer, subject, email, name, is_admin, date_created, date_last_seen, email_verified`
+const userColumns = `id, email, name, date_created, date_last_seen`
 
-// SignIn records a sign-in and answers the user it is. Somebody new is given an
-// ID; somebody known keeps theirs and takes what this sign-in said of them.
+// SignIn remembers the profile for display only. Identity and roles come from
+// the holder authenticated for this request, never from a matching email.
 func (s *Store) SignIn(ctx context.Context, v SignIn) (User, error) {
-	if v.Issuer == "" || v.Subject == "" {
-		return User{}, fmt.Errorf("hub store: a user needs an issuer and a subject")
-	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return User{}, err
+	if v.ID == uuid.Nil {
+		return User{}, errors.New("hub store: missing holder id")
 	}
 	now := time.Now().UTC()
-	return scan(s.db.QueryRowContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?,?)
-		ON CONFLICT (issuer, subject) DO UPDATE SET
-			email=excluded.email, name=excluded.name, is_admin=excluded.is_admin, date_last_seen=excluded.date_last_seen, email_verified=excluded.email_verified
-		RETURNING `+userColumns, id.String(), v.Issuer, v.Subject, v.Email, v.Name, v.Admin, now, now, v.EmailVerified))
-}
-
-// Refused keeps what a provider says of somebody by now whose sign-in was
-// refused for it. Somebody the store does not know stays unknown.
-func (s *Store) Refused(ctx context.Context, v SignIn) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE users SET email=?, name=?, email_verified=? WHERE issuer=? AND subject=?`,
-		v.Email, v.Name, v.EmailVerified, v.Issuer, v.Subject)
-	return err
+	user, err := scan(s.db.QueryRowContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?)
+		ON CONFLICT(id) DO UPDATE SET
+			email=excluded.email, name=excluded.name, date_last_seen=excluded.date_last_seen
+		RETURNING `+userColumns, v.ID.String(), v.Email, v.Name, now, now))
+	user.Issued = v.Issued
+	return user, err
 }
 
 // User answers one user, or [ErrNotFound].
@@ -371,6 +301,6 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 
 func scan(row interface{ Scan(...any) error }) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Issuer, &u.Subject, &u.Email, &u.Name, &u.Admin, &u.Created, &u.LastSeen, &u.EmailVerified)
+	err := row.Scan(&u.ID, &u.Email, &u.Name, &u.Created, &u.LastSeen)
 	return u, err
 }

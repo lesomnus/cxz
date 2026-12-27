@@ -42,9 +42,10 @@ func TestLiveRetainedMemoryWithoutProjectContainer(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Owner = core.ID()
-	m.Image = "docker:cli"
+	m.Image = "debian:stable-slim"
+	m.StateVolume = "cxz-memory-test-" + m.Owner + "-state"
 	m.ToolsVolume = "cxz-memory-test-" + m.Owner + "-tools"
-	projects := []*Project{{ID: core.ID()}, {ID: core.ID()}}
+	projects := []*Project{{ID: projectid.New()}, {ID: projectid.New()}}
 	helper := "cxz-memory-seed-" + m.Owner
 	var volumes []string
 	t.Cleanup(func() {
@@ -58,7 +59,7 @@ func TestLiveRetainedMemoryWithoutProjectContainer(t *testing.T) {
 		}
 	})
 	for i, p := range projects {
-		p.Volume = "cxz-memory-test-" + m.Owner + "-" + p.ID
+
 		account := "default"
 		if i == 1 {
 			account = "other"
@@ -67,16 +68,23 @@ func TestLiveRetainedMemoryWithoutProjectContainer(t *testing.T) {
 		if err = m.save(ctx, p); err != nil {
 			t.Fatal(err)
 		}
-		if err = dockerx.EnsureResource(ctx, "volume", p.Volume, m.Owner, p.ID); err != nil {
-			t.Fatal(err)
-		}
-		volumes = append(volumes, p.Volume)
+	}
+	if err = dockerx.EnsureResource(ctx, "volume", m.StateVolume, m.Owner, ""); err != nil {
+		t.Fatal(err)
+	}
+	volumes = append(volumes, m.StateVolume)
+	if _, err = dockerx.Run(ctx, "run", "--rm", "--network", "none", "--mount", "type=volume,source="+m.StateVolume+",target=/state", "--entrypoint", "mkdir", m.Image, "-p", "/state/projects/"+projects[0].ID+"/state", "/state/projects/"+projects[1].ID+"/state"); err != nil {
+		t.Fatal(err)
+	}
+	mountState := func(p *Project, target string) string {
+		_, sub := m.projectState(p.ID)
+		return "type=volume,source=" + m.StateVolume + ",volume-subpath=" + sub + ",target=" + target
 	}
 	if err = dockerx.EnsureResource(ctx, "volume", m.ToolsVolume, m.Owner, ""); err != nil {
 		t.Fatal(err)
 	}
 	volumes = append(volumes, m.ToolsVolume)
-	if _, err = dockerx.Run(ctx, "run", "-d", "--name", helper, "--network", "none", "--mount", "type=volume,source="+projects[0].Volume+",target=/source", "--mount", "type=volume,source="+projects[1].Volume+",target=/target", "--mount", "type=volume,source="+m.ToolsVolume+",target=/tools", "--entrypoint", "sleep", m.Image, "120"); err != nil {
+	if _, err = dockerx.Run(ctx, "run", "-d", "--name", helper, "--network", "none", "--mount", mountState(projects[0], "/source"), "--mount", mountState(projects[1], "/target"), "--mount", "type=volume,source="+m.ToolsVolume+",target=/tools", "--entrypoint", "sleep", m.Image, "120"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = dockerx.Run(ctx, "cp", binary, helper+":/tools/cxz"); err != nil {
@@ -98,9 +106,6 @@ func TestLiveRetainedMemoryWithoutProjectContainer(t *testing.T) {
 			filepath.Join("data", "sessions", s.Id, "supervisor.lock"): "",
 		}
 		if i == 0 {
-			manifest, _ := json.Marshal(map[string]any{"format": 1, "name": "Migrated collection", "session": s.Id, "created": time.Now()})
-			files["data/memories/0123456789abcdef01234567/session-abcdef0123456789abcdef01/manifest.json"] = string(manifest)
-			files["data/memories/0123456789abcdef01234567/session-abcdef0123456789abcdef01/notes.md"] = "retained legacy document"
 			files[filepath.Join(profile, "projects/old/memory/MEMORY.md")] = "saved across projects and accounts"
 		}
 		for name, content := range files {
@@ -150,13 +155,13 @@ func TestLiveRetainedMemoryWithoutProjectContainer(t *testing.T) {
 	}
 
 	listing := &resource.MemoryListResponse{}
-	if err = m.MemoryInvoke(ctx, p.ID, resource.MemoryService_List_FullMethodName, resource.MemoryListRequest_builder{Project: projectid.Ref(p.ID)}.Build(), listing); err != nil || len(listing.GetItems()) != 2 {
+	if err = m.MemoryInvoke(ctx, p.ID, resource.MemoryService_List_FullMethodName, resource.MemoryListRequest_builder{Project: projectid.Ref(p.ID)}.Build(), listing); err != nil || len(listing.GetItems()) != 1 {
 		t.Fatal(listing, err)
 	}
 	if err = m.MemoryInvoke(ctx, projects[1].ID, resource.MemoryService_Read_FullMethodName, resource.MemoryReadRequest_builder{Ref: created.Ref()}.Build(), &resource.MemoryReadReply{}); err == nil {
 		t.Fatal("cross-project read accepted")
 	}
-	if _, err = dockerx.Run(ctx, "run", "--rm", "--user", "1000:1000", "--network", "none", "--mount", "type=volume,source="+p.Volume+",target=/state,readonly", "--entrypoint", "test", m.Image, "-r", "/state/data/resources.db"); err != nil {
+	if _, err = dockerx.Run(ctx, "run", "--rm", "--user", "1000:1000", "--network", "none", "--mount", mountState(p, "/state")+",readonly", "--entrypoint", "test", m.Image, "-r", "/state/data/resources.db"); err != nil {
 		t.Fatal("resource DB ownership damaged", err)
 	}
 	copyReq := &api.CopyMemoryRequest{SessionId: source.Id, Path: "projects/old/memory", TargetId: target.Id, TargetPath: "projects/new/memory"}
@@ -175,7 +180,7 @@ func TestLiveRetainedMemoryWithoutProjectContainer(t *testing.T) {
 	}
 	targetConfig := accounts.Config(accounts.SessionRoot("/state/data", target.CreateId), target.Account)
 	// The remote user's UID can read copied data, including new parent directories.
-	if _, err = dockerx.Run(ctx, "run", "--rm", "--user", "1001:1001", "--network", "none", "--mount", "type=volume,source="+projects[1].Volume+",target=/state,readonly", "--entrypoint", "cat", m.Image, filepath.Join(targetConfig, "projects/new/memory/MEMORY.md"), filepath.Join(targetConfig, ".credentials.json")); err != nil {
+	if _, err = dockerx.Run(ctx, "run", "--rm", "--user", "1001:1001", "--network", "none", "--mount", mountState(projects[1], "/state")+",readonly", "--entrypoint", "cat", m.Image, filepath.Join(targetConfig, "projects/new/memory/MEMORY.md"), filepath.Join(targetConfig, ".credentials.json")); err != nil {
 		t.Fatal("target ownership or login damaged", err)
 	}
 	m.Owner = "foreign"

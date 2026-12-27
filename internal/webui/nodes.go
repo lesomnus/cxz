@@ -247,8 +247,8 @@ func (a *browserAuth) owners(ctx context.Context) (map[uuid.UUID]*ownerView, err
 	owners := map[uuid.UUID]*ownerView{}
 	for _, u := range users {
 		owners[u.ID] = &ownerView{ID: u.ID, Email: u.Email}
-		if u.Email == "" && u.Issuer != hubstore.TokenIssuer {
-			owners[u.ID].Name = cmp.Or(u.Name, u.Subject)
+		if u.Email == "" && u.ID != hubstore.LocalOwner {
+			owners[u.ID].Name = cmp.Or(u.Name, u.ID.String())
 		}
 	}
 	return owners, err
@@ -279,7 +279,7 @@ func (a *browserAuth) listNodes(w http.ResponseWriter, r *http.Request, user hub
 	}
 	out := []nodeView{}
 	for _, n := range nodes {
-		if !all && n.Owner != user.ID {
+		if (!all && n.Owner != user.ID) || (user.NodeScope != uuid.Nil && user.NodeScope != n.ID) {
 			continue
 		}
 		v := a.viewNode(n)

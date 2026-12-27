@@ -16,7 +16,7 @@ func FromPolicy(p historypolicy.Policy) *api.HistoryPolicy {
 	v := &api.HistoryPolicy{
 		Disabled: p.Disabled, MaxMib: int32(p.MaxMiB), RawMib: int32(p.RawMiB),
 		WindowMib: int32(p.WindowMiB), WindowTurns: int32(p.WindowTurns),
-		Records: &api.RecordCategories{}, ApplyToExisting: p.ApplyToExisting,
+		Records: &api.RecordCategories{},
 	}
 	for _, c := range historypolicy.Categories {
 		if set, ok := p.Categories[c]; ok {
@@ -48,13 +48,26 @@ func limit(n *int32) *int {
 	return &v
 }
 
-// ToPolicy is the policy a save asks for, over the one stored: what the sender
-// does not know of stays as it is.
+// Save replaces the stored settings. A request changing only the general
+// budgets preserves category overrides.
+func Save(root string, v *api.HistoryPolicy) error {
+	var current historypolicy.Policy
+	if v.GetRecords() == nil {
+		var err error
+		current, err = historypolicy.Load(root)
+		if err != nil {
+			return err
+		}
+	}
+	return historypolicy.Save(root, ToPolicy(v, current))
+}
+
+// ToPolicy applies the fields in v to a stored policy.
 func ToPolicy(v *api.HistoryPolicy, stored historypolicy.Policy) historypolicy.Policy {
 	p := historypolicy.Policy{
 		Disabled: v.GetDisabled(), MaxMiB: int(v.GetMaxMib()), RawMiB: int(v.GetRawMib()),
 		WindowMiB: int(v.GetWindowMib()), WindowTurns: int(v.GetWindowTurns()),
-		Categories: stored.Categories, ApplyToExisting: stored.ApplyToExisting || v.GetApplyToExisting(),
+		Categories: stored.Categories,
 	}
 	if v.GetRecords() == nil {
 		return p

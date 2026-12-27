@@ -21,7 +21,7 @@ func editSettings(root string, open func(string) error) (bool, *filemap.Bundle, 
 		return false, nil, fmt.Errorf("prepare settings schema: %w", err)
 	}
 	path := settings.Path(root)
-	original, source, err := settings.Read(root)
+	original, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return false, nil, err
 	}
@@ -64,7 +64,7 @@ func editSettings(root string, open func(string) error) (bool, *filemap.Bundle, 
 	if err != nil {
 		return fail(err)
 	}
-	if existed && source == path && bytes.Equal(edited, original) {
+	if existed && bytes.Equal(edited, original) {
 		return false, nil, nil
 	}
 	cfg, err := settings.Parse(edited)
@@ -80,11 +80,11 @@ func editSettings(root string, open func(string) error) (bool, *filemap.Bundle, 
 		return fail(err)
 	}
 	defer lock.Close()
-	current, currentSource, err := settings.Read(root)
+	current, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return fail(err)
 	}
-	if currentSource != source || (err == nil) != existed || !bytes.Equal(current, original) {
+	if (err == nil) != existed || !bytes.Equal(current, original) {
 		return fail(fmt.Errorf("settings changed while the editor was open; reopen cxz edit"))
 	}
 	if err = os.Chmod(draft, 0600); err != nil {

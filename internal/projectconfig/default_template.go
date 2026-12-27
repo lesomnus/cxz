@@ -22,7 +22,6 @@ const ProjectNameVariable = "${cxz:projectName}"
 // it because the template is materialized outside the workspace, so the usual
 // relative bind would point at the snapshot instead of the sources.
 const WorkspaceVariable = "${cxz:workspace}"
-const TemplateReceipt = "Default devcontainer template saved"
 const MaxTemplateBytes = 1024 * 1024
 const maxTemplateFiles = 256
 

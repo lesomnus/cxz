@@ -2,19 +2,17 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 
-	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/settings"
 )
 
 func editDockerCompose(root string, open func(string) error) (string, bool, error) {
-	settingsBefore, settingsSource, err := settings.Read(root)
+	settingsBefore, err := os.ReadFile(settings.Path(root))
 	if err != nil && !os.IsNotExist(err) {
 		return "", false, err
 	}
@@ -26,16 +24,16 @@ func editDockerCompose(root string, open func(string) error) (string, bool, erro
 			return "", false, err
 		}
 	}
-	path, err := cfg.Devcontainer.Path(root)
+	selectedPath, err := cfg.Devcontainer.Path(root)
 	if err != nil {
 		return "", false, err
 	}
-	selectedPath := path
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		path = resolved
+	if err = os.MkdirAll(filepath.Dir(selectedPath), 0700); err != nil {
+		return selectedPath, false, err
 	}
-	if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		return path, false, err
+	path, err := composeEditTarget(selectedPath)
+	if err != nil {
+		return selectedPath, false, err
 	}
 	original, err := projectconfig.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
@@ -45,20 +43,6 @@ func editDockerCompose(root string, open func(string) error) (string, bool, erro
 	initial := original
 	if !existed {
 		initial = projectconfig.Template()
-	}
-	migrate := len(cfg.Devcontainer.LegacyInline) > 0
-	if migrate {
-		if existed {
-			return path, false, fmt.Errorf("legacy inline override was preserved: %s already exists; move the inline settings into that file using cxz edit", path)
-		}
-		var value map[string]any
-		if err = json.Unmarshal(cfg.Devcontainer.LegacyInline, &value); err != nil {
-			return path, false, err
-		}
-		initial, err = yaml.Marshal(value)
-		if err != nil {
-			return path, false, err
-		}
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), ".cxz-compose-edit-*.yaml")
 	if err != nil {
@@ -105,12 +89,15 @@ func editDockerCompose(root string, open func(string) error) (string, bool, erro
 		return fail(err)
 	}
 	defer fileLock.Close()
-	currentSettings, currentSource, err := settings.Read(root)
+	currentSettings, err := os.ReadFile(settings.Path(root))
 	if err != nil && !os.IsNotExist(err) {
 		return fail(err)
 	}
-	if currentSource != settingsSource || (err == nil) != settingsExisted || !bytes.Equal(currentSettings, settingsBefore) {
+	if (err == nil) != settingsExisted || !bytes.Equal(currentSettings, settingsBefore) {
 		return fail(fmt.Errorf("settings changed while editing; reopen cxz edit docker-compose"))
+	}
+	if target, err := composeEditTarget(selectedPath); err != nil || target != path {
+		return fail(fmt.Errorf("Compose path changed while editing; reopen cxz edit docker-compose"))
 	}
 	current, err := projectconfig.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
@@ -125,11 +112,20 @@ func editDockerCompose(root string, open func(string) error) (string, bool, erro
 			return fail(err)
 		}
 	}
-	if migrate {
-		cfg.Devcontainer = projectconfig.Config{Compose: projectconfig.Filename}
-		if err = settings.Save(root, cfg); err != nil {
-			return path, true, fmt.Errorf("Compose saved to %s; update devcontainer.compose to that path with cxz edit: %w", path, err)
-		}
+	// Report the path the user selected. Resolving junctions and Windows
+	// path casing is only needed to lock and update the underlying file.
+	return selectedPath, changed, nil
+}
+
+// Follow a selected link while leaving it in place. A dangling link also
+// belongs to the user, so only a genuinely absent file can be created.
+func composeEditTarget(path string) (string, error) {
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		return filepath.EvalSymlinks(path)
 	}
-	return path, changed, nil
+	dir, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, filepath.Base(path)), nil
 }

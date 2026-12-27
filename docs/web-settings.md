@@ -101,8 +101,9 @@ no shared engine, and the page says so.
 installation's host, and whether the gateway reaches that host. Changing them is
 off by default; [turning it on](web.md#changing-the-host-from-a-browser) is done
 on the host. While it is off, what the page shows of the host is read-only and
-comes with the command to use there. An older host helper, or an older gateway,
-is named as such, with what to run. A containerized gateway reaches the host
+comes with the command to use there. If the gateway cannot reach the host, the
+page explains how to start the helper. It reports a missing settings endpoint
+or an unavailable topic separately. A containerized gateway reaches the host
 through `cxz web config-editor`, as for the [installation files](#installation-files):
 it has to be running there, and serves both.
 
@@ -289,8 +290,8 @@ devcontainer of its own, and whether its container was made with files that have
 changed since: its own, the Compose override or the template. Such a project keeps
 running with the old ones until its container is
 [recreated](web.md#a-projects-devcontainer-configuration), which ends what runs in
-it. It needs neither `host_changes` nor the host helper. An older Manager reports
-neither, and the page says that it is not known.
+it. It needs neither `host_changes` nor the host helper. The page identifies
+projects whose files could not be determined.
 
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.

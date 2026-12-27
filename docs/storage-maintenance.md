@@ -29,10 +29,14 @@ rule. Invalid settings stop cleanup and produce an operational error.
 ```
 
 The Manager propagates an explicitly configured policy to projects on its
-shared state volume, including `disabled`, without a server restart. Legacy
-projects with separate volumes use their own local file. Removing the Manager
-file stops propagation; it does not erase a project's last policy. Policy is
-non-secret and propagated files are readable by the project's remote user.
+shared state volume, including `disabled`, without a server restart. Each
+Docker project mounts its own directory inside that volume. The Manager
+rejects manifests pointing at a separate state volume and leaves its contents
+alone. Use a fresh installation for the current storage layout.
+
+Removing the Manager file stops propagation and leaves each project's last
+policy in place. The policy contains no secrets and each project's remote
+user can read the propagated file.
 
 `disabled` stops all automatic removal. Zero `audit_days`, `notification_days`
 or `trash_days` keeps that data indefinitely. Zero `temporary_hours` disables
@@ -83,12 +87,8 @@ and memory retention use their own bounded batches within that time budget.
   Existing trash gets a full upgrade grace period. Cleanup shares the memory
   library lock with restore/edit operations. Live documents and saved snapshots
   are unaffected.
-- **Legacy journals:** a stopped session's `events.jsonl` is removable only
-  after a completed conversion, the current compatibility fence, and validation
-  that the store covers its final complete batch. Missing/unknown metadata,
-  oversized or torn tails, and active writers prevent removal.
 
-Conversation retention (default 100MiB/session, vendor raw 20MiB), browser/RPC
+[Conversation retention](history.md#what-is-kept-and-for-how-long), browser/RPC
 log rotation, auxiliary output retention, secret TTL and asset reference GC
 continue to own their respective data. There is no new upload quota or aggregate
 cache byte limit. Provider-native retention remains the provider's concern.
@@ -100,20 +100,19 @@ the optional absolute minimum); recover at 10% and at least the absolute minimum
 The hysteresis avoids repeating work around one threshold. Space on another
 filesystem is not counted toward recovery.
 
-Priority is:
+Under pressure, storage maintenance removes disposable data in this order.
 
-1. Verified migration residue (existing asset GC handles unreferenced uploads).
-2. Finished/interrupted temporary work.
-3. Rotated log archives.
-4. Unreferenced executable versions, bypassing the normal seven-day grace but
+1. Finished or interrupted temporary work.
+2. Rotated log archives.
+3. Unreferenced executable versions, bypassing the normal seven-day grace but
    preserving the recent-version reserve and every known reference.
-5. Reproducible Go, pip and npm caches in stopped session profiles.
+4. Reproducible Go, pip and npm caches in stopped session profiles.
 
 The Manager also inspects accessible shared project state during pressure,
 including projects whose container/runtime is stopped. It uses the same file
 and process leases, respects each project's disabled/pressure policy and skips
 unknown activity. A project does not have to be started just to reclaim its
-disposable files. Legacy state volumes remain outside this direct scan.
+disposable files.
 
 Recheck actual available space before each pressure action and after each
 filesystem pass. Cache cleanup requires the same profile lock as an agent;

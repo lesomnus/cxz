@@ -22,9 +22,7 @@ const connectionPrefix = "/c/"
 // paths, and `/c/@me/cxz.ConnectionService/List` has to reach the same answer
 // as the unprefixed one -- asking through any connection gives the same list.
 //
-// A handle this gateway does not serve is left exactly as it arrived. The app
-// shell is what tells a person their bookmark names a connection that is not
-// here, and it cannot do that if the request is refused before reaching it.
+// Unknown handles stay on the path for the gateway to refuse.
 //
 // A handle naming a connection this gateway fronts is stripped the same way and
 // marked, so what is behind decides between serving it and forwarding it. The
@@ -33,7 +31,7 @@ const connectionPrefix = "/c/"
 func scopeConnection(catalog connectioncatalog.Catalog, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handle, rest, ok := splitConnection(r.URL.Path)
-		if !ok || opensBookmark(r, rest) {
+		if !ok {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -65,25 +63,6 @@ func stripped(r *http.Request, rest string) *http.Request {
 	return r
 }
 
-func opensBookmark(r *http.Request, rest string) bool {
-	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-		strings.Contains(r.Header.Get("Accept"), "text/html") && legacyBrowserRoute(rest)
-}
-
-// Bookmarks are interpreted by this gateway's router, even if their former
-// connection is offline. The connection prefix still selects the RPC target.
-func legacyBrowserRoute(path string) bool {
-	if path == "/" {
-		return true
-	}
-	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
-	switch first {
-	case "session", "project", "task", "account", "search", "errors", "auxiliary":
-		return true
-	}
-	return false
-}
-
 type scopedKey struct{}
 
 // remoteKey holds the connection itself where [browserAuth.scopeMember] found
@@ -97,12 +76,6 @@ type remoteKey struct{}
 func scopedConnection(r *http.Request) string {
 	name, _ := r.Context().Value(scopedKey{}).(string)
 	return name
-}
-
-// unscoped is the request as this gateway's own to answer.
-func unscoped(r *http.Request) *http.Request {
-	ctx := context.WithValue(r.Context(), scopedKey{}, "")
-	return r.WithContext(context.WithValue(ctx, remoteKey{}, (*remote)(nil)))
 }
 
 // splitConnection takes the handle out of a path. The handle is one segment:

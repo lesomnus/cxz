@@ -32,7 +32,7 @@ Task addresses nest under their project. Both path references accept aliases or
 UUIDs; generated links prefer aliases. The `assignee` (session runtime ID) and
 `run` query parameters filter the table. Clearing the filter returns to the
 project's full table. The unscoped Tasks entry chooses the first available
-project; legacy project-query bookmarks redirect to the nested address. An
+project. An
 unscoped task detail with several projects still requires a project choice.
 Selected task identity remains stable while an alias is edited.
 
@@ -49,6 +49,6 @@ to the corresponding session route.
 
 `ts/e2e/routing.spec.ts` covers direct links, reload, auth, redirects, history,
 new tabs and unknown routes. `ts/sandbox-e2e/routing.spec.ts` verifies sandbox
-history and scenario synchronization. Connection scope and old URL migration are
+history and scenario synchronization. Connection scope and deep links are
 described in [Web addresses](web-routes.md). `internal/webui/static_test.go` covers the
 fallback boundary and real-file responses.

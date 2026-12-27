@@ -207,7 +207,7 @@ func TestLocalFilesCxzWrites(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	kept := []string{"docker-compose.yaml", "frontend-notes.json", "web-token.bak", "web.json.old"}
+	kept := []string{"docker-compose.yaml", "settings.json", "settings.jsonm", "frontend-notes.json", "web-token.bak", "web.json.old"}
 	for _, name := range kept {
 		write(name)
 	}

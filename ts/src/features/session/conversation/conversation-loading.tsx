@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
@@ -7,6 +8,26 @@ export type ConversationLoad = {
   stage: "session" | "history" | "retrying";
   error?: string;
 };
+
+// The deep link can still be resolving when the browser first shows the
+// conversation. Keep the live status outside this busy region so that its
+// announcements need not wait until the history has arrived.
+export function ConversationRegion({
+  busy,
+  ...props
+}: ComponentProps<"div"> & { busy: boolean }) {
+  useLocale();
+  return (
+    <div
+      {...props}
+      className="transcript"
+      id="conversation-transcript"
+      role="region"
+      aria-label={t("Conversation")}
+      aria-busy={busy}
+    />
+  );
+}
 
 export function ConversationLoading({ stage, error }: ConversationLoad) {
   useLocale();

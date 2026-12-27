@@ -436,6 +436,9 @@ test("summary history prefetches before the loaded edge even with delayed respon
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       ),
   );
+  // A full initial page leaves plenty of room. The empty pane measured
+  // before it arrived must not trigger a second request.
+  expect(requests.filter((q) => q.beforeSeq && q.limit > 1)).toHaveLength(0);
   await pane.evaluate((el) => {
     el.scrollTop = el.clientHeight * 5;
   });

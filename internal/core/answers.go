@@ -11,13 +11,13 @@ type AnswerSelection struct {
 	Other    string   `json:"other,omitempty"`
 }
 
-// Preserve structured selections through the manager/runtime command boundary.
-// String maps remain accepted for the explicit, advanced CLI reply command.
+// DecodeAnswers reads text answers from session reply and structured
+// selections from interactive clients without losing individual choices.
 func DecodeAnswers(raw string) (map[string]string, map[string]AnswerSelection, error) {
-	legacy := map[string]string{}
+	textAnswers := map[string]string{}
 	choices := map[string]AnswerSelection{}
 	if raw == "" {
-		return legacy, choices, nil
+		return textAnswers, choices, nil
 	}
 	var entries map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(raw), &entries); err != nil || entries == nil {
@@ -29,7 +29,7 @@ func DecodeAnswers(raw string) (map[string]string, map[string]AnswerSelection, e
 		}
 		var text string
 		if len(value) > 0 && value[0] == '"' && json.Unmarshal(value, &text) == nil {
-			legacy[key] = text
+			textAnswers[key] = text
 			continue
 		}
 		var answer AnswerSelection
@@ -40,8 +40,8 @@ func DecodeAnswers(raw string) (map[string]string, map[string]AnswerSelection, e
 		}
 		choices[key] = answer
 	}
-	if len(legacy) > 0 && len(choices) > 0 {
+	if len(textAnswers) > 0 && len(choices) > 0 {
 		return nil, nil, fmt.Errorf("do not mix string and structured answers")
 	}
-	return legacy, choices, nil
+	return textAnswers, choices, nil
 }

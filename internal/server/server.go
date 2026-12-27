@@ -177,11 +177,6 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		if s.conversations != nil {
 			go s.Seed(ctx)
 		}
-		// Every session gets a store, so that the journal can stop being the
-		// record. Background, for the same reason the reclaim above is: this
-		// reads journals, and a manager that is busy when the rollout asks
-		// whether it is healthy is rolled back.
-		go s.manager.ConvertStores(ctx)
 		refresh := func(ctx context.Context, account string) error {
 			bin, err := distribution.Ensure(ctx, "/cxz/tools", "codex", "", true)
 			if err != nil {
@@ -359,7 +354,6 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 			}
 		}()
 		defer func() { cancelUpdates(); <-followDone }()
-		s.manager.RepairReleases()
 		updatesDone := make(chan struct{})
 		go func() { defer close(updatesDone); s.manager.RunUpdates(updatesCtx) }()
 		cxzDone := make(chan struct{})
@@ -1035,8 +1029,15 @@ func (s *Server) Watch(r *api.WatchRequest, stream grpc.ServerStreamingServer[ap
 	if e != nil {
 		return e
 	}
+	// Protect an interactive client until its first activity report. A
+	// read-only subscription (session events) has no client ID or input.
+	if r.ClientId != "" {
+		var snap core.Snapshot
+		if supervisor.Call(ctx, s.root, m.ID, "status", nil, &snap) == nil {
+			_, _ = s.Activity(ctx, &api.ActivityInput{SessionId: m.ID, RunId: snap.RunID, ClientId: r.ClientId, Busy: true})
+		}
+	}
 	cursor := r.AfterSeq
-	var lastWatchActivity time.Time
 	// What the conversation looked like last time round, so a tick that has
 	// nothing new to say costs a stat rather than a snapshot.
 	var lastConversation conversationFence
@@ -1066,19 +1067,6 @@ func (s *Server) Watch(r *api.WatchRequest, stream grpc.ServerStreamingServer[ap
 	closeConversation := func() {}
 	defer func() { closeConversation() }()
 	for {
-		// Legacy watchers cannot report input activity. Treat them as busy
-		// until disconnected rather than restarting underneath an old TUI.
-		if lastWatchActivity.IsZero() || (r.ClientId == "" && time.Since(lastWatchActivity) > 10*time.Second) {
-			var snap core.Snapshot
-			if supervisor.Call(ctx, s.root, m.ID, "status", nil, &snap) == nil {
-				clientID := r.ClientId
-				if clientID == "" {
-					clientID = "legacy-watch"
-				}
-				_, _ = s.Activity(ctx, &api.ActivityInput{SessionId: m.ID, RunId: snap.RunID, ClientId: clientID, Busy: true})
-			}
-			lastWatchActivity = time.Now()
-		}
 		size, mtime, statErr := sessionstore.Fence(core.Dir(s.root, m.ID))
 		if statErr == nil && lastConversation == (conversationFence{size, mtime}) && time.Since(lastJournalRefresh) < 30*time.Second {
 			if e = beat(); e != nil {

@@ -27,7 +27,10 @@ func (s *Store) readDatabase(ctx context.Context, root *os.Root, dir, session st
 	path := sessionstore.Path(dir)
 	for _, name := range []string{path, path + "-wal", path + "-shm", path + "-journal"} {
 		info, err := root.Lstat(name)
-		if name != path && errors.Is(err, os.ErrNotExist) {
+		if errors.Is(err, os.ErrNotExist) {
+			if name == path {
+				return nil, nil, errNoHistory
+			}
 			continue
 		}
 		if err != nil {

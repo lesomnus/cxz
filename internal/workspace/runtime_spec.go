@@ -34,22 +34,11 @@ func (m *Manager) runtimeSpec(p *Project, cfg map[string]any, dockerHost, secret
 		env["DOCKER_TLS_VERIFY"] = ""
 		env["DOCKER_CERT_PATH"] = ""
 	}
-	// A project's state is a subdirectory of the manager's volume, mounted in
-	// as /cxz/state. That is what lets the manager read a session's
-	// conversation out of the file the session wrote rather than keeping its
-	// own copy of every conversation -- and it is the same mechanism the web
-	// and relay containers already use for `run` and `pki/server`.
-	//
-	// A project registered before this still has a volume of its own, and
-	// keeps it until a recreate moves it. See cxz#238.
-	state := projectspec.Mount{Type: projectspec.Volume, Source: p.Volume, Target: "/cxz/state"}
-	if p.Volume == "" {
-		if m.StateVolume == "" {
-			return projectspec.Spec{}, fmt.Errorf("project %s has no state volume and this manager was installed without one", p.ID)
-		}
-		_, subpath := m.projectState(p.ID)
-		state = projectspec.Mount{Type: projectspec.Volume, Source: m.StateVolume, Subpath: subpath, Target: "/cxz/state"}
+	if m.StateVolume == "" {
+		return projectspec.Spec{}, fmt.Errorf("project %s requires the manager state volume", p.ID)
 	}
+	_, subpath := m.projectState(p.ID)
+	state := projectspec.Mount{Type: projectspec.Volume, Source: m.StateVolume, Subpath: subpath, Target: "/cxz/state"}
 	image, _ := cfg["image"].(string)
 	spec := projectspec.Spec{
 		Owner:   m.Owner,

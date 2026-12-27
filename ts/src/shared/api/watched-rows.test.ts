@@ -60,14 +60,14 @@ it("keeps its rows through a lost stream and replaces them with the next", async
   stop();
 });
 
-it("does not go on asking a Manager that does not know the service", async () => {
+it("shows a permanent service error without retrying", async () => {
   const open = vi.fn(async function* (): AsyncGenerator<Frame> {
     throw new ConnectError("unknown", Code.Unimplemented);
   });
   const rows = new WatchedRows<Row>(open);
   const stop = rows.subscribe(() => {});
   await vi.advanceTimersByTimeAsync(120_000);
-  expect(rows.snapshot()).toEqual({ unsupported: true });
+  expect(rows.snapshot().error).toMatchObject({ code: Code.Unimplemented });
   expect(open).toHaveBeenCalledTimes(1);
   stop();
 });

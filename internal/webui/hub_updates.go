@@ -321,21 +321,34 @@ func mayUpdate(user hubstore.User, r *remote) bool {
 	return r.Node && (r.owner == user.ID || user.Admin)
 }
 
-// stillMay looks at who asked again when their request is about to be done,
-// which may be a day later.
-func (u *updates) stillMay(ctx context.Context, requester uuid.UUID, r *remote) error {
+// stillMay checks again at delivery, which can be a day after the request.
+// A refusal has a reason safe to show. No answer yet (false, "") leaves the
+// request pending for the next visit, without ending the whole sequence.
+func (u *updates) stillMay(ctx context.Context, requester uuid.UUID, r *remote) (bool, string) {
+	const noLongerAdmitted = "whoever asked for it is not admitted to this hub any more"
 	user, err := u.store.User(ctx, requester)
-	if errors.Is(err, hubstore.ErrNotFound) || err == nil && u.hub.suspension(requester) != "" {
-		return errors.New("whoever asked for it is not admitted to this hub any more")
+	if errors.Is(err, hubstore.ErrNotFound) {
+		return false, noLongerAdmitted
 	}
 	if err != nil {
-		return err
+		return false, ""
 	}
-	user.Admin = user.Admin && u.auth.members.administers(user)
+	rights, err := u.auth.members.permissions(ctx, user.ID, time.Now())
+	if errors.Is(err, errSuspended) {
+		return false, noLongerAdmitted
+	}
+	if err != nil || u.hub.suspension(requester) != "" {
+		// An outage also suspends attachments until roster can be checked.
+		return false, ""
+	}
+	if !rights.Covers(updatesMethod) {
+		return false, "update permission withdrawn"
+	}
+	user.Admin = rights.Covers(adminMethod)
 	if !mayUpdate(user, r) {
-		return errors.New("whoever asked for it may not update this node any more")
+		return false, "whoever asked for it may not update this node any more"
 	}
-	return nil
+	return true, ""
 }
 
 func askedBy(requester uuid.UUID, r *remote) string {
@@ -355,9 +368,9 @@ func (u *updates) deliver(ctx context.Context, r *remote, v hubstore.NodeUpdate,
 		u.expire(ctx, v)
 		return
 	}
-	if err := u.stillMay(ctx, v.Requester, r); err != nil {
-		if ctx.Err() == nil {
-			u.finish(ctx, v.ID, updateRefused, hubupdate.Requester, err.Error())
+	if allowed, why := u.stillMay(ctx, v.Requester, r); !allowed {
+		if why != "" && ctx.Err() == nil {
+			u.finish(ctx, v.ID, updateRefused, hubupdate.Requester, why)
 		}
 		return
 	}
@@ -684,7 +697,7 @@ func (a *browserAuth) listUpdates(w http.ResponseWriter, r *http.Request, user h
 	out := []nodeUpdateView{}
 	var stale []uuid.UUID
 	for _, n := range nodes {
-		if !all && n.Owner != user.ID {
+		if (!all && n.Owner != user.ID) || (user.NodeScope != uuid.Nil && user.NodeScope != n.ID) {
 			continue
 		}
 		v := nodeUpdateView{ID: n.ID, Name: n.Name, State: a.viewNode(n).State}

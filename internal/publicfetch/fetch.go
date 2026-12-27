@@ -153,8 +153,19 @@ func (f Fetcher) Fetch(ctx context.Context, raw string, w io.Writer, limit int64
 	if err != nil {
 		return 0, refusal(ctx, u.Host, err)
 	}
-	if more, _ := io.ReadFull(res.Body, make([]byte, 1)); more > 0 {
-		return 0, tooLarge("more", limit)
+	// At the limit, the EOF from LimitReader says nothing about whether
+	// the response itself ended cleanly. Check its final chunk as well.
+	if n == limit {
+		if more, err := io.ReadFull(res.Body, make([]byte, 1)); more > 0 {
+			return 0, tooLarge("more", limit)
+		} else if err != io.EOF {
+			return 0, refusal(ctx, u.Host, err)
+		}
+	}
+	// A cancelled request can race the end of the response. Even a clean
+	// EOF must not commit a download whose deadline has already passed.
+	if err := ctx.Err(); err != nil {
+		return 0, refusal(ctx, u.Host, err)
 	}
 	return n, nil
 }

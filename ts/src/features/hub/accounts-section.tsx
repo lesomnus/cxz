@@ -23,8 +23,8 @@ import {
 } from "#src/features/settings/use-reserved-height.ts";
 import styles from "./hub.module.css";
 
-const moving = (list: HubAccountList | null) =>
-  !!list?.accounts.some((account) =>
+const moving = (list: HubAccountList) =>
+  list.accounts.some((account) =>
     account.nodes.some(({ status }) => status === "pending"),
   );
 
@@ -89,7 +89,6 @@ export function AccountsSection() {
     "hub-accounts",
     loadState(!!list, error),
   );
-  if (list === null) return null;
   return (
     <section
       ref={element}
@@ -156,16 +155,13 @@ export function AccountsSection() {
           ))}
         </HubTable>
       )}
-      {list?.nodes
-        .filter((host) => host.needs_update)
-        .map((host) => (
-          <small key={host.id} className={styles.empty}>
-            {t(
-              "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.",
-              { name: host.name },
-            )}
+      {list?.nodes.map((host) =>
+        host.error ? (
+          <small key={host.id} className={styles.empty} role="status">
+            {host.name} · {host.error}
           </small>
-        ))}
+        ) : null,
+      )}
       {!!local.length && (
         <>
           <header className={styles.heading}>
@@ -289,7 +285,9 @@ function AccountNodes({
             >
               {`${host.name}: ${accountStatusText(at)}`}
             </Button>
-            {at.error && <span className={styles.hint}>{at.error}</span>}
+            {at.error && at.error !== host.error && (
+              <span className={styles.hint}>{at.error}</span>
+            )}
           </li>
         );
       })}

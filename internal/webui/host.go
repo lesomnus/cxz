@@ -28,8 +28,7 @@ type hostRoute struct {
 // hostAccess is the answer at [hostadmin.Prefix] itself.
 type hostAccess struct {
 	Changes bool `json:"changes"`
-	// Host is whether the host answers: "ready", "unavailable", or "outdated"
-	// for one that is older than this route.
+	// Host reports whether the helper returned its list of topics.
 	Host   string   `json:"host"`
 	Topics []string `json:"topics"`
 	// Fixed are the topics that are not changed from where the browser is, though
@@ -77,12 +76,13 @@ func (h *hostRoute) access(r *http.Request) hostAccess {
 	}
 	answer := &hostAnswer{header: http.Header{}, status: http.StatusOK}
 	h.host.ServeHTTP(answer, r)
-	switch {
-	case answer.status == http.StatusNotFound:
-		out.Host = "outdated"
-	case answer.status == http.StatusOK && json.Unmarshal(answer.body.Bytes(), &out) == nil:
-		// Only the topics are the host's to say.
-		out.Changes, out.Host, out.Fixed = h.changes, "ready", nil
+	// The helper reports its topics. Only this gateway decides what the browser
+	// can change, including which topics are read-only through a hub.
+	var reply struct {
+		Topics []string `json:"topics"`
+	}
+	if answer.status == http.StatusOK && json.Unmarshal(answer.body.Bytes(), &reply) == nil && reply.Topics != nil {
+		out.Host, out.Topics = "ready", reply.Topics
 		if attachedRequest(r) {
 			out.Fixed = []string{updatesTopic}
 		}

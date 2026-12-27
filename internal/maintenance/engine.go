@@ -10,8 +10,7 @@ import (
 type Kind int
 
 const (
-	Residue Kind = iota
-	Temporary
+	Temporary Kind = iota
 	Logs
 	Binaries
 	Cache

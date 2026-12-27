@@ -48,7 +48,7 @@ function SessionPanel({
           ),
         },
         createMemoryHistory({
-          initialEntries: ["/session/session-0"],
+          initialEntries: ["/session/oak"],
         }),
       ),
     [count, loading, expanded, collapsible, unread, error, background, states],
@@ -88,10 +88,7 @@ function SessionList({
           collapsible={collapsible}
           items={items}
           loading={loading}
-          selected={
-            items.find((s) => matchesResource(s, route.session))?.runtimeId ??
-            route.session
-          }
+          selected={route.session}
           unread={
             unread
               ? new Set(

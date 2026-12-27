@@ -19,12 +19,13 @@ func TestWhatBecameOfASaveIsSaidPerProject(t *testing.T) {
 		want    string
 	}{
 		{now, true, nil, "applied"},
-		{&api.HistoryPolicy{MaxMib: 25}, true, nil, "outdated"},
+		{&api.HistoryPolicy{}, true, nil, "failed"},
+		{nil, true, nil, "failed"},
 		{nil, false, nil, "pending"},
 		{nil, true, errors.New("unreachable"), "failed"},
 	} {
 		got := historyTarget("p", tc.reply, tc.running, tc.err)
-		if got.State != tc.want || got.Project != "p" || (tc.err != nil) != (got.Message != "") {
+		if got.State != tc.want || got.Project != "p" || (tc.want == "failed") != (got.Message != "") {
 			t.Error(tc.want, got)
 		}
 	}

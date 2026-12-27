@@ -402,6 +402,7 @@ export const messages = {
     "The hub could not reach this connection's gateway.",
   "not attached": "not attached",
   unreachable: "unreachable",
+  "Could not load sign-in methods.": "Could not load sign-in methods.",
   "Sign in with SSO": "Sign in with SSO",
   "Use the administrator token": "Use the administrator token",
   "Administrator token": "Administrator token",
@@ -454,8 +455,22 @@ export const messages = {
     "No machine has used its join token yet.",
   Open: "Open",
   "Access tokens": "Access tokens",
-  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
-    "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.",
+  "Approve a roster app key to let a program use selected methods on your nodes.":
+    "Approve a roster app key to let a program use selected methods on your nodes.",
+  "All my nodes": "All my nodes",
+  "Allowed methods": "Allowed methods",
+  "Allowed methods, one per line": "Allowed methods, one per line",
+  "Enter at least one allowed method.": "Enter at least one allowed method.",
+  "Enter a positive number of days or leave it blank.":
+    "Enter a positive number of days or leave it blank.",
+  "Request approval": "Request approval",
+  "The token request was denied.": "The token request was denied.",
+  "The approval code expired. Request a new code.":
+    "The approval code expired. Request a new code.",
+  "Open your roster account and approve this code. Keep this window open to receive your token.":
+    "Open your roster account and approve this code. Keep this window open to receive your token.",
+  "Run this command, then paste the token when prompted.":
+    "Run this command, then paste the token when prompted.",
   "New token": "New token",
   "New access token": "New access token",
   "No access tokens yet.": "No access tokens yet.",
@@ -467,14 +482,10 @@ export const messages = {
   "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
     "Revoke {name}? Whatever uses it is cut off now and needs a new token.",
   "Give the token a name.": "Give the token a name.",
-  "Choose from 1 to {most} days.": "Choose from 1 to {most} days.",
   "Where it is used, such as my laptop": "Where it is used, such as my laptop",
   "Days until it expires": "Days until it expires",
   "Copy the token now. It is shown once, here.":
     "Copy the token now. It is shown once, here.",
-  "Run this where you use it, and paste the token:":
-    "Run this where you use it, and paste the token:",
-  "It works until:": "It works until:",
   "Your accounts": "Your accounts",
   "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.":
     "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.",
@@ -483,8 +494,6 @@ export const messages = {
   "Remove account": "Remove account",
   "No accounts yet.": "No accounts yet.",
   "Unpin provider account": "Unpin provider account",
-  "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.":
-    "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.",
   "Accounts on one node only": "Accounts on one node only",
   "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.":
     "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.",
@@ -536,8 +545,6 @@ export const messages = {
   Nodes: "Nodes",
   Node: "Node",
   "removed from the hub": "removed from the hub",
-  "{name} runs a cxz too old for this. Update it there, and its skills follow.":
-    "{name} runs a cxz too old for this. Update it there, and its skills follow.",
   "Skills on one node only": "Skills on one node only",
   "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.":
     "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.",
@@ -551,7 +558,6 @@ export const messages = {
   "changed there": "changed there",
   "keeps its own": "keeps its own",
   "did not take it": "did not take it",
-  "needs an update of cxz": "needs an update of cxz",
   "once it attaches": "once it attaches",
   "{name} on {node}": "{name} on {node}",
   "{node} keeps its own version of {name}, and the hub leaves it alone.":
@@ -586,8 +592,6 @@ export const messages = {
   "URL of the archive": "URL of the archive",
   "The URL has another archive now.": "The URL has another archive now.",
   "from {url}": "from {url}",
-  "This Manager is too old for skill archives. Update cxz there.":
-    "This Manager is too old for skill archives. Update cxz there.",
   Read: "Read",
   Download: "Download",
   "Choose folder": "Choose folder",
@@ -1254,8 +1258,8 @@ export const messages = {
   "No container, or none to compare": "No container, or none to compare",
   "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
     "Not applied yet. These settings take effect when the Manager is installed again, on the host:",
-  "Not known: its Manager is older, or its files cannot be read.":
-    "Not known: its Manager is older, or its files cannot be read.",
+  "Could not determine which files this project uses.":
+    "Could not determine which files this project uses.",
   "Once applied, usage older than this is permanently removed.":
     "Once applied, usage older than this is permanently removed.",
   "Project containers": "Project containers",
@@ -1362,7 +1366,6 @@ export const messages = {
   "Relay stopped.": "Relay stopped.",
   "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
     "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.",
-  "Older version": "Older version",
   "Git and GitHub": "Git and GitHub",
   "Copies the host's Git configuration to every running project.":
     "Copies the host's Git configuration to every running project.",
@@ -1394,14 +1397,15 @@ export const messages = {
     "Copying the login hands its token to projects, which is done on the host. The token is never shown here.",
   "Copies the host's gh logins to every running project; the others get them when they start.":
     "Copies the host's gh logins to every running project; the others get them when they start.",
-  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
-    "This connection's gateway is older than host settings in the web. Update cxz on its host.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
     'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.',
   "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
     "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.",
-  "The helper on the host is older than this page. Update cxz there and start it again.":
-    "The helper on the host is older than this page. Update cxz there and start it again.",
+  "This gateway does not provide host settings.":
+    "This gateway does not provide host settings.",
+  "This host does not provide this setting.":
+    "This host does not provide this setting.",
+  "Invalid host settings response.": "Invalid host settings response.",
   "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
     "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
   "Serves this host's settings to the gateway.":
@@ -1410,7 +1414,6 @@ export const messages = {
   "Pauses automatic updates; enable resumes them.":
     "Pauses automatic updates; enable resumes them.",
   "Automatic updates are on.": "Automatic updates are on.",
-  "Automatic updates are paused.": "Automatic updates are paused.",
   Paused: "Paused",
   "Last checked": "Last checked",
   Never: "Never",
@@ -1665,8 +1668,8 @@ export const messages = {
   "Add project": "Add project",
   "Project details": "Project details",
   "Unsupported project runtime": "Unsupported project runtime",
-  "Update the connected manager to report its project runtime.":
-    "Update the connected manager to report its project runtime.",
+  "The installation did not report a project runtime.":
+    "The installation did not report a project runtime.",
   "Workspace path": "Workspace path",
   "Display name": "Display name",
   "Effective configuration": "Effective configuration",
@@ -1864,8 +1867,6 @@ export const messages = {
     "Sessions see a change from their next agent start. A running agent is never restarted.",
   "Discard changes": "Discard changes",
   Library: "Library",
-  "This Manager does not offer its skills. Update cxz there.":
-    "This Manager does not offer its skills. Update cxz there.",
   "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.":
     "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.",
   "View files": "View files",
@@ -1994,8 +1995,6 @@ export const messages = {
   "Session records": "Session records",
   "What sessions of this Manager record, for all of its projects.":
     "What sessions of this Manager record, for all of its projects.",
-  "This Manager does not offer limits per kind of record. Update cxz there.":
-    "This Manager does not offer limits per kind of record. Update cxz there.",
   "Kept per session": "Kept per session",
   "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
     "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.",
@@ -2035,15 +2034,9 @@ export const messages = {
   Unlimited: "Unlimited",
   "Not recorded": "Not recorded",
   Recorded: "Recorded",
-  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
-    "{name}: its runtime is older than these limits and keeps to the ones it knows.",
   "{name}: not applied. {message}": "{name}: not applied. {message}",
   "Stopped projects that take it when they start: {count}":
     "Stopped projects that take it when they start: {count}",
-  "This limit itself removes nothing that is recorded now.":
-    "This limit itself removes nothing that is recorded now.",
-  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
-    "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
   "Kept at {version}": "Kept at {version}",
   "Updates by itself": "Updates by itself",
   "From this hub": "From this hub",

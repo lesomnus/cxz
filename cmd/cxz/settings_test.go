@@ -13,17 +13,27 @@ import (
 func TestConfigOffline(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("DOCKER_HOST", "tcp://invalid.invalid:1")
-	for _, args := range [][]string{{"config", "set", "claude-model", "claude-test"}, {"config", "set", "codex-model", "test-model"}, {"config", "show"}, {"config", "unset", "agent"}} {
+	for _, args := range [][]string{
+		{"config", "set", "claude-model", "claude-test"},
+		{"config", "set", "codex-model", "test-model"},
+		{"config", "show"},
+		{"config", "unset", "claude-model"},
+	} {
 		result := xlitest.Run(t, newRoot(root), args...)
 		if result.Err != nil {
 			t.Fatalf("%v: %v", args, result.Err)
 		}
 	}
 	got := xlitest.Run(t, newRoot(root), "config", "show", "--format", "json")
-	if !strings.Contains(got.Stdout, "test-model") || strings.Contains(got.Stdout, `"agent"`) {
+	if !strings.Contains(got.Stdout, "test-model") || strings.Contains(got.Stdout, "claude-test") {
 		t.Fatal(got)
 	}
-	for _, args := range [][]string{{"config", "set", "token", "secret"}, {"config", "set", "agent", "other"}, {"config", "set", "claude-model", "bad model"}} {
+	for _, args := range [][]string{
+		{"config", "set", "token", "secret"},
+		{"config", "set", "agent", "codex"},
+		{"config", "unset", "agent"},
+		{"config", "set", "claude-model", "bad model"},
+	} {
 		if xlitest.Run(t, newRoot(root), args...).Err == nil {
 			t.Fatal("accepted", args)
 		}

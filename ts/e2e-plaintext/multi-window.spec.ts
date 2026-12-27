@@ -17,7 +17,7 @@ test("HTTP/1.1 windows keep loading and sending while other windows subscribe", 
   const windows = [page, await context.newPage(), await context.newPage()];
   try {
     for (const window of windows) {
-      await window.goto("/sessions/session");
+      await window.goto("/session/demo-chat");
       await expect(window.locator(".transcript")).toHaveAttribute(
         "aria-busy",
         "false",

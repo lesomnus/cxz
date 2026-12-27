@@ -42,8 +42,8 @@ test("project creation uses the chosen installation and a stable modal", async (
             transport: "gateway",
           },
           {
-            name: "legacy",
-            target: "https://legacy.example",
+            name: "unknown",
+            target: "https://unknown.example",
             transport: "gateway",
           },
         ],
@@ -53,7 +53,7 @@ test("project creation uses the chosen installation and a stable modal", async (
   await page.route("**/cxz.InstallationService/Version", (route) => {
     const path = new URL(route.request().url()).pathname;
     versionReads.set(path, (versionReads.get(path) ?? 0) + 1);
-    if (path.startsWith("/c/@legacy/")) return route.fulfill({ json: {} });
+    if (path.startsWith("/c/@unknown/")) return route.fulfill({ json: {} });
     return route.fulfill({
       json: {
         projectBackend: path.startsWith(`${clusterRPC}/`)
@@ -62,7 +62,7 @@ test("project creation uses the chosen installation and a stable modal", async (
       },
     });
   });
-  await page.route(`**/c/{${clusterId},@legacy}/auth/status`, (route) =>
+  await page.route(`**/c/{${clusterId},@unknown}/auth/status`, (route) =>
     route.fulfill({ status: 204 }),
   );
   const project = {
@@ -152,14 +152,15 @@ test("project creation uses the chosen installation and a stable modal", async (
   ).toBeVisible();
   const confirm = dialog.getByRole("button", { name: "Confirm", exact: true });
   await connection.click();
-  const legacy = page.getByRole("option", { name: "legacy", exact: true });
+  const unknown = page.getByRole("option", { name: "unknown", exact: true });
   await expect(
-    legacy.locator('[data-icon="connection-gateway"]'),
+    unknown.locator('[data-icon="connection-gateway"]'),
   ).toBeVisible();
-  await legacy.click();
+  await unknown.click();
   await expect(dialog.getByRole("alert")).toHaveText(
-    "Update the connected manager to report its project runtime.",
+    "The installation did not report a project runtime.",
   );
+  await expect(dialog.getByRole("button", { name: "Retry" })).toBeEnabled();
   await expect(dialog.getByRole("combobox")).toHaveCount(1);
   await expect(confirm).toBeDisabled();
   expect(await height()).toBe(initial);
@@ -287,10 +288,10 @@ test("project creation uses the chosen installation and a stable modal", async (
     new Map([
       ["/cxz.InstallationService/Version", 1],
       [`${clusterRPC}/cxz.InstallationService/Version`, 1],
-      ["/c/@legacy/cxz.InstallationService/Version", 1],
+      ["/c/@unknown/cxz.InstallationService/Version", 1],
     ]),
   );
-  await page.goto(`${clusterRPC}/project/cluster-app`);
+  await page.goto(`/project/cluster-app?conn=${clusterId}`);
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Cluster app");
@@ -313,7 +314,7 @@ test("project creation uses the chosen installation and a stable modal", async (
   await expect(settingsLogo).toBeVisible();
   await expect(
     connections
-      .getByRole("rowheader", { name: "legacy", exact: true })
+      .getByRole("rowheader", { name: "unknown", exact: true })
       .locator('[data-icon="connection-gateway"]'),
   ).toBeVisible();
 

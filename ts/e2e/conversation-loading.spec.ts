@@ -38,7 +38,9 @@ for (const empty of [false, true]) {
       await page.route("**/cxz.SessionService/History", (route) =>
         route.fulfill({ json: {} }),
       );
-      await page.route("**/cxz.SessionService/Get", async (route) => {
+      // Hold both ways to resolve a deep link. Otherwise the inventory
+      // can supply the session before the individual lookup returns.
+      await page.route("**/cxz.SessionService/{Get,List}", async (route) => {
         await session.promise;
         await route.continue();
       });
@@ -53,8 +55,11 @@ for (const empty of [false, true]) {
           },
         });
       });
-      await page.goto("/session/session");
-      const pane = page.locator(".transcript");
+      await page.goto("/session/demo-chat");
+      const pane = page.getByRole("region", {
+        name: "Conversation",
+        exact: true,
+      });
       await expect(
         page.getByRole("status").filter({ hasText: "Loading session…" }),
       ).toBeVisible();
@@ -63,6 +68,7 @@ for (const empty of [false, true]) {
       await expect(
         page.getByRole("status").filter({ hasText: "Loading conversation…" }),
       ).toBeVisible();
+      await expect(pane).toHaveAttribute("aria-busy", "true");
       history.release();
       await expect(pane).toHaveAttribute("aria-busy", "false");
       await expect(
@@ -101,7 +107,7 @@ test("initial load failures stay local and automatic retries recover", async ({
       await retry.promise;
       await route.fulfill({ json: { snapshotSeq: "4" } });
     });
-    await page.goto("/session/session");
+    await page.goto("/session/demo-chat");
     const status = page
       .getByRole("status")
       .filter({ hasText: "Retrying conversation…" });
@@ -204,7 +210,7 @@ for (const resolved of [true, false]) {
         },
       });
     });
-    await page.goto("/session/session");
+    await page.goto("/session/demo-chat");
     await expect(page.locator(".transcript")).toHaveAttribute(
       "aria-busy",
       "false",
@@ -261,7 +267,7 @@ test("a session of a sleeping project says so and wakes it", async ({
   const session = () => ({
     id: Buffer.alloc(8, "s").toString("base64"),
     runtimeId: "session",
-    alias: "session",
+    alias: "demo-chat",
     agent: "claude",
     project: project(),
     status: { state: awake ? "idle" : "interrupted", lastSeq: "1" },
@@ -304,7 +310,7 @@ test("a session of a sleeping project says so and wakes it", async ({
     awake = true;
     return route.fulfill({ json: project() });
   });
-  await page.goto("/session/session");
+  await page.goto("/session/demo-chat");
   const notice = page
     .getByRole("status")
     .filter({ hasText: "This session's project is asleep." });

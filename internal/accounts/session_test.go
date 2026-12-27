@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,14 +29,26 @@ func TestIndependentSessionProfiles(t *testing.T) {
 			if err := Install(AuthRoot(root, s), s.Account, agent, credential); err != nil {
 				t.Fatal(err)
 			}
-			first, err := LaunchSession(root, s, []string{"CLAUDE_SECURESTORAGE_CONFIG_DIR=/wrong", "TMPDIR=/shared", "CODEX_HOME=/wrong"})
+			first, err := LaunchSession(root, s, []string{
+				"HOME=/wrong", "CLAUDE_SECURESTORAGE_CONFIG_DIR=/wrong", "TMPDIR=/shared", "CODEX_HOME=/wrong",
+				"OPENAI_API_KEY=wrong-account", "ANTHROPIC_API_KEY=wrong-account",
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, e := range first.Env {
-				if strings.Contains(e, "/wrong") || strings.Contains(e, "/shared") {
+				if strings.Contains(e, "/wrong") || strings.Contains(e, "/shared") || strings.Contains(e, "wrong-account") {
 					t.Fatal("inherited state", e)
 				}
+			}
+			configKey := "CLAUDE_CONFIG_DIR="
+			if agent == "codex" {
+				configKey = "CODEX_HOME="
+			}
+			profile := Dir(AuthRoot(root, s), s.Account)
+			if !slices.Contains(first.Env, "HOME="+filepath.Join(profile, "home")) ||
+				!slices.Contains(first.Env, configKey+filepath.Join(profile, "config")) {
+				t.Fatal("agent home and configuration must both belong to the session account")
 			}
 			s.CreateID = "two"
 			if _, err := LaunchSession(root, s, nil); err == nil {

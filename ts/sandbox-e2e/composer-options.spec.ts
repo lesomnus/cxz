@@ -22,7 +22,7 @@ test("Tab mode segments inherit settings, preserve drafts and switch native inde
       );
     }
   });
-  await page.goto("/sandbox.html#/sessions/session-1");
+  await page.goto("/sandbox.html#/session/session-1");
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeEditable({ timeout: 45000 });
   await input.fill("keep draft");
@@ -115,7 +115,7 @@ for (const wordWrap of [true, false]) {
         }),
       );
     }, wordWrap);
-    await page.goto("/sandbox.html#/sessions/session-1");
+    await page.goto("/sandbox.html#/session/session-1");
     const input = page.getByRole("textbox", { name: "Message", exact: true });
     await expect(input).toBeEditable({ timeout: 45000 });
     const prefix = "before ";
@@ -173,7 +173,7 @@ for (const wordWrap of [true, false]) {
 test("composer menu toggles stay open, preserve text and selection, and persist real display settings", async ({
   page,
 }) => {
-  await page.goto("/sandbox.html#/sessions/session-1");
+  await page.goto("/sandbox.html#/session/session-1");
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await expect(input).toBeEditable({ timeout: 45000 });
   const text = "first \t line\n" + "abcdefghij ".repeat(120);

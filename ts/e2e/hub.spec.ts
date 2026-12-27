@@ -43,14 +43,13 @@ class Hub {
   user?: User;
   nodes: Node[] = [];
   methods = { token: true, oidc: true };
-  /** Whether it is of a version that has access tokens. */
+  /** Whether the hub can issue roster app keys. */
   accessTokens = true;
   updates: object[] = [];
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
-  /** What the hub answers for accounts; one from before them does not know it. */
-  accounts: object | undefined = { accounts: [], nodes: [] };
+  accounts: object = { accounts: [], nodes: [] };
   /** What was asked of an account. */
   readonly decided: string[] = [];
   /** Subscriptions, which stay open until what they are for is taken away. */
@@ -120,7 +119,6 @@ class Hub {
     if (pathname === "/hub/skills")
       return route.fulfill({ json: { skills: [], nodes: [] } });
     if (pathname.startsWith("/hub/accounts")) {
-      if (!this.accounts) return text(404, "404 page not found");
       if (request.method() === "GET")
         return route.fulfill({ json: this.accounts });
       this.decided.push(`${pathname} ${request.postData()}`);
@@ -570,7 +568,7 @@ test("a node that is not attached is waited for, and can still be managed", asyn
   const hub = new Hub();
   hub.user = alice;
   const node = hub.node(alice, "box", "detached");
-  await open(page, hub, `/c/${node.id}/`);
+  await open(page, hub, `/session?conn=${node.id}`);
   await expect(
     page.getByRole("heading", { name: "Waiting for this connection" }),
   ).toBeVisible();
@@ -820,9 +818,13 @@ test("an account says how it stands on each node, and what can be done there", a
     "taken",
     "edited",
     "kind",
-    "old",
+    "blocked",
     "away",
-  ].map((name) => ({ ...hub.node(alice, name, "attached"), local: [] }));
+  ].map((name) => ({
+    ...hub.node(alice, name, "attached"),
+    local: [],
+    error: name === "blocked" ? "account service disabled" : undefined,
+  }));
   const held = {
     alias: "work",
     name: "Mine",
@@ -839,7 +841,7 @@ test("an account says how it stands on each node, and what can be done there", a
     { status: "conflict", reason: "alias" },
     { status: "conflict", reason: "changed", held },
     { status: "conflict", reason: "kind", held },
-    { status: "needs_update" },
+    { status: "failed", error: "account service disabled" },
     { status: "detached" },
   ].map((value, i) => ({ node: nodes[i]!.id, ...value }));
   const account = { ...held, key: "hub-1", name: "Work", nodes: at };
@@ -856,10 +858,13 @@ test("an account says how it stands on each node, and what can be done there", a
     "taken: its alias is taken there",
     "edited: changed there",
     "kind: another agent's account there",
-    "old: needs an update of cxz",
+    "blocked: did not take it",
     "away: once it attaches",
   ]);
   const dialog = page.getByRole("dialog");
+  await expect(
+    page.getByText("blocked · account service disabled"),
+  ).toBeVisible();
   const choices = async (node: string, names: string[]) => {
     await row.getByRole("button", { name: new RegExp(`^${node}:`) }).click();
     await expect(dialog.getByRole("button")).toHaveText([...names, "Cancel"]);
@@ -892,21 +897,21 @@ test("an account says how it stands on each node, and what can be done there", a
   expect(hub.installation).toEqual([]);
 });
 
-test("a hub without accounts of its own does not offer them", async ({
+test("a failed sign-in methods request offers a retry without asking for a token", async ({
   page,
 }) => {
   const hub = new Hub();
-  hub.user = alice;
-  hub.node(alice, "box", "attached");
-  const section = page.getByRole("region", { name: "Your accounts" });
-  await open(page, hub, "/setting/connection");
-  await expect(section).toContainText("No accounts yet.");
-
-  hub.accounts = undefined;
-  const asked = page.waitForResponse("**/hub/accounts");
-  await page.reload();
-  expect((await asked).status()).toBe(404);
-  await expect(mine(page)).toBeVisible();
-  await expect(section).toHaveCount(0);
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  const methods = hub.methods;
+  hub.methods = { token: false, oidc: false };
+  await open(page, hub, "/session");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Could not load sign-in methods.",
+  );
+  await expect(page.getByLabel("Administrator token")).toHaveCount(0);
+  await expect(page.getByLabel("Web access token")).toHaveCount(0);
+  hub.methods = methods;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(
+    page.getByRole("link", { name: "Sign in with SSO" }),
+  ).toBeVisible();
 });

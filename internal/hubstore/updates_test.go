@@ -10,7 +10,7 @@ import (
 
 func TestANodeHasOneOpenUpdate(t *testing.T) {
 	s := open(t, t.TempDir())
-	alice, err := s.SignIn(t.Context(), SignIn{Issuer: "https://idp.example", Subject: "1"})
+	alice, err := s.SignIn(t.Context(), SignIn{ID: uuid.New()})
 	if err != nil {
 		t.Fatal(err)
 	}

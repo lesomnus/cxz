@@ -31,9 +31,7 @@ test("one kind of record is set and nothing else changes", () => {
   expect(next).toMatchObject({
     maxMib: 50,
     windowTurns: 7,
-    applyToExisting: true,
   });
-  expect(before.applyToExisting).toBe(false);
   expect(next.effective).toEqual([]);
   expect(next.records?.items).toMatchObject([
     { category: "work_diff", mib: 0, events: 9 },
@@ -77,12 +75,10 @@ test("a project that did not take the policy is named", () => {
   expect(
     targetNotes([
       target("one", "applied"),
-      target("two", "outdated"),
       target("three", "failed", "unreachable"),
       target("four", "pending"),
     ]),
   ).toEqual([
-    "two: its runtime is older than these limits and keeps to the ones it knows.",
     "three: not applied. unreachable",
     "Stopped projects that take it when they start: 1",
   ]);

@@ -19,7 +19,7 @@ func TestPressurePriorityRecoveryAndFilesystemIsolation(t *testing.T) {
 			return nil, nil
 		}
 		var cs []Candidate
-		for _, k := range []Kind{Cache, Binaries, Logs, Temporary, Residue} {
+		for _, k := range []Kind{Cache, Binaries, Logs, Temporary} {
 			cs = append(cs, Candidate{Path: "a/file", Kind: k, Remove: func(context.Context) (bool, error) {
 				order = append(order, k)
 				s := spaces["a"]
@@ -28,14 +28,14 @@ func TestPressurePriorityRecoveryAndFilesystemIsolation(t *testing.T) {
 				return true, nil
 			}})
 		}
-		cs = append(cs, Candidate{Path: "b/file", Kind: Residue, Remove: func(context.Context) (bool, error) {
+		cs = append(cs, Candidate{Path: "b/file", Kind: Temporary, Remove: func(context.Context) (bool, error) {
 			t.Fatal("healthy filesystem was cleaned under pressure elsewhere")
 			return false, nil
 		}})
 		return cs, nil
 	}
 	r := e.Pass(t.Context(), p, time.Now())
-	if !reflect.DeepEqual(order, []Kind{Residue, Temporary, Logs}) || r.Removed != 3 || r.Volumes[0].Pressure {
+	if !reflect.DeepEqual(order, []Kind{Temporary, Logs, Binaries}) || r.Removed != 3 || r.Volumes[0].Pressure {
 		t.Fatalf("order=%v report=%+v", order, r)
 	}
 	// Once pressure begins it persists inside the hysteresis band.

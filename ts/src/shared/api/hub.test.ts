@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  approvalLink,
   connectionName,
   HubNodes,
   type HubNode,
@@ -14,7 +15,10 @@ import {
 } from "./hub";
 import type { RoutableConnection } from "./routable-connections";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 const answer = (response: Response) => {
   const fetch = vi.fn(async (_url: string, _init?: RequestInit) => response);
   vi.stubGlobal("fetch", fetch);
@@ -36,29 +40,24 @@ it.each([
     true,
     false,
   ],
-  [
-    "an older gateway",
-    new Response("sign in required", { status: 401 }),
-    true,
-    false,
-  ],
-  [
-    "an app shell",
-    new Response("<html>", { headers: { "Content-Type": "text/html" } }),
-    true,
-    false,
-  ],
-  ["neither", Response.json({}), true, false],
 ])("reads how to sign in: %s", async (_, response, token, oidc) => {
   answer(response);
   expect(await signInMethods(origin)).toEqual({ token, oidc });
 });
 
-it("falls back to the token when the question gets no answer", async () => {
+it("never offers a token when the sign-in methods are missing", async () => {
+  for (const response of [
+    new Response("sign in required", { status: 401 }),
+    new Response("<html>", { headers: { "Content-Type": "text/html" } }),
+    Response.json({}),
+  ]) {
+    answer(response);
+    await expect(signInMethods(origin)).rejects.toThrow();
+  }
   vi.stubGlobal("fetch", async () => {
     throw new TypeError("offline");
   });
-  expect(await signInMethods(origin)).toEqual({ token: true, oidc: false });
+  await expect(signInMethods(origin)).rejects.toThrow("offline");
 });
 
 it("carries the whole address through the provider", () => {
@@ -124,24 +123,39 @@ it("asks the hub's origin for nodes and passes on what it says", async () => {
   expect(fetch.mock.calls[0]![1]!.body).toBe('{"name":"box"}');
 });
 
-it("makes, lists and revokes access tokens at the hub's origin", async () => {
+const approval = {
+  handle: "only-for-the-hub",
+  user_code: "ABCD-FGHI",
+  verification_uri: "https://account.example/device",
+  verification_uri_complete: "https://account.example/device?code=ABCD-FGHI",
+  interval: 2,
+  expires_in: 90,
+};
+const request = {
+  name: "laptop",
+  allow: ["/cxz.Hub/Nodes"],
+  scope: "node:00000000-0000-4000-8000-000000000001",
+  date_expired: "2027-06-12T11:00:00Z",
+};
+
+it("lists and revokes app keys without exposing a key", async () => {
   const tokens = new HubTokens(origin);
-  let fetch = answer(Response.json({ tokens: [] }));
-  expect(await tokens.list()).toEqual([]);
+  const key = {
+    id: "1",
+    name: "laptop",
+    date_created: "2026-02-01T00:00:00Z",
+    allow: request.allow,
+    scope: request.scope,
+  };
+  let fetch = answer(Response.json({ tokens: [key] }));
+  expect(await tokens.list()).toEqual([key]);
+  expect(tokenExpired(key)).toBe(false);
   expect(fetch.mock.calls[0]![0]).toBe(`${origin}/hub/tokens`);
 
-  // An earlier hub does not know the route; any other refusal is an error.
   answer(new Response("404 page not found\n", { status: 404 }));
   expect(await tokens.list()).toBeNull();
   answer(new Response("sign in required\n", { status: 401 }));
   await expect(tokens.list()).rejects.toMatchObject({ status: 401 });
-
-  fetch = answer(Response.json({ id: "1", token: "cxzp_1" }, { status: 201 }));
-  expect((await tokens.create("laptop", 30)).token).toBe("cxzp_1");
-  expect(fetch.mock.calls[0]).toMatchObject([
-    `${origin}/hub/tokens`,
-    { method: "POST", body: '{"name":"laptop","days":30}' },
-  ]);
 
   fetch = answer(new Response(null, { status: 204 }));
   await tokens.revoke("some id");
@@ -149,16 +163,110 @@ it("makes, lists and revokes access tokens at the hub's origin", async () => {
     `${origin}/hub/tokens/some%20id`,
     { method: "DELETE" },
   ]);
+});
 
-  answer(new Response("too many access tokens\n", { status: 409 }));
-  await expect(tokens.create("more", 1)).rejects.toMatchObject({
-    status: 409,
-    message: "too many access tokens",
+it("asks roster for the chosen scope and methods and opens only its account page", async () => {
+  const api = new HubTokens(origin);
+  const { signal } = new AbortController();
+  const fetch = answer(Response.json(approval));
+  expect(await api.begin(request, signal)).toEqual(approval);
+  expect(fetch.mock.calls[0]).toMatchObject([
+    `${origin}/hub/tokens/begin`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      signal,
+    },
+  ]);
+  expect(approvalLink(approval)).toBe(approval.verification_uri_complete);
+  expect(approvalLink({ ...approval, verification_uri_complete: "" })).toBe(
+    approval.verification_uri,
+  );
+  for (const url of [
+    "javascript:alert(1)",
+    "https://other.example/device",
+    "http://account.example/device",
+  ]) {
+    answer(Response.json({ ...approval, verification_uri_complete: url }));
+    await expect(api.begin(request, signal)).rejects.toThrow();
+  }
+  answer(new Response("approval is unavailable\n", { status: 502 }));
+  await expect(api.begin(request, signal)).rejects.toMatchObject({
+    status: 502,
+    message: "approval is unavailable",
   });
 });
 
+it("waits before polling, keeps slow_down and sends only the handle", async () => {
+  vi.useFakeTimers();
+  const pending = () =>
+    Response.json({ error: "authorization_pending" }, { status: 400 });
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pending())
+    .mockResolvedValueOnce(
+      Response.json({ error: "slow_down" }, { status: 400 }),
+    )
+    .mockResolvedValueOnce(pending())
+    .mockResolvedValueOnce(Response.json({ token: "rt_test" }));
+  vi.stubGlobal("fetch", fetch);
+  const { signal } = new AbortController();
+  const result = new HubTokens(origin).wait(approval, signal);
+  for (const [i, seconds] of [2, 2, 7, 7].entries()) {
+    await vi.advanceTimersByTimeAsync(seconds * 1000 - 1);
+    expect(fetch).toHaveBeenCalledTimes(i);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetch).toHaveBeenCalledTimes(i + 1);
+    expect(fetch.mock.calls[i]).toMatchObject([
+      `${origin}/hub/tokens/poll`,
+      {
+        method: "POST",
+        body: JSON.stringify({ handle: approval.handle }),
+        signal,
+      },
+    ]);
+  }
+  expect(await result).toEqual({ token: "rt_test" });
+});
+
+it("stops polling when cancelled, refused, denied or expired", async () => {
+  vi.useFakeTimers();
+  const api = new HubTokens(origin);
+  const fetch = answer(Response.json({ token: "unexpected" }));
+  const stop = new AbortController();
+  const cancelled = api.wait(approval, stop.signal);
+  stop.abort();
+  await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
+  const { signal } = new AbortController();
+  const stale = api.wait({ ...approval, expires_in: 1 }, signal);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(await stale).toEqual({ error: "expired_token" });
+  expect(fetch).not.toHaveBeenCalled();
+  for (const error of ["access_denied", "expired_token"]) {
+    answer(Response.json({ error }, { status: 400 }));
+    const pending = api.wait(approval, signal);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await pending).toEqual({ error });
+  }
+  answer(
+    Response.json(
+      { error: "refused", error_description: "Incorrect method" },
+      { status: 400 },
+    ),
+  );
+  const rejected = expect(api.wait(approval, signal)).rejects.toMatchObject({
+    status: 400,
+    message: "Incorrect method",
+  });
+  await vi.advanceTimersByTimeAsync(2000);
+  await rejected;
+});
+
 it("does not put an access token on a command line", () => {
-  expect(loginCommand(origin)).toBe("cxz hub login https://hub.example");
+  expect(loginCommand(origin)).toBe(
+    "cxz hub login --token-file - https://hub.example",
+  );
 });
 
 it("knows an access token whose time is over", () => {

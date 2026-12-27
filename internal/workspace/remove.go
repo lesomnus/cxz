@@ -96,19 +96,6 @@ func (m *Manager) removeProject(ctx context.Context, id string, sessions []strin
 					}
 				}
 			}
-			if p.Volume != "" {
-				volumes, err := run(ctx, "volume", "ls", "-q")
-				if err != nil {
-					return err
-				}
-				for _, volume := range strings.Fields(string(volumes)) {
-					if volume == p.Volume {
-						if _, err := inspectRemoval(ctx, run, "volume", volume, m.Owner, id); err != nil {
-							return err
-						}
-					}
-				}
-			}
 			for _, s := range p.Sessions {
 				ids[s.Id] = true
 			}

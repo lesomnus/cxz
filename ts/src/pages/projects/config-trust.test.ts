@@ -53,9 +53,9 @@ describe("configuration trust", () => {
     expect(kinds("privilege,engine")).toEqual(["privilege", "engine"]);
     // One that a newer manager has is not to pass for harmless.
     expect(kinds("privilege,teleport")).toEqual(["privilege", "unknown"]);
-    // An older manager, and one whose classes are not one for each line.
+    // Unclassified or mismatched details cannot vouch for any finding.
     for (const classes of [undefined, "", "privilege", "path,path,path"])
-      expect(kinds(classes)).toEqual([undefined, undefined]);
+      expect(kinds(classes)).toEqual(["unknown", "unknown"]);
   });
   it("asks only on the structured signal", () => {
     expect(

@@ -415,6 +415,7 @@ export const messages = {
     "허브가 이 연결의 게이트웨이에 닿지 못했습니다.",
   "not attached": "붙어 있지 않음",
   unreachable: "닿을 수 없음",
+  "Could not load sign-in methods.": "로그인 방법을 불러올 수 없습니다.",
   "Sign in with SSO": "SSO로 로그인",
   "Use the administrator token": "관리자 토큰 사용",
   "Administrator token": "관리자 토큰",
@@ -467,8 +468,22 @@ export const messages = {
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",
   "Access tokens": "액세스 토큰",
-  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
-    "다른 컴퓨터의 cxz가 이 허브를 거쳐 내 노드를 쓸 수 있게 합니다. 토큰으로는 내 모든 노드에서 내가 할 수 있는 일을 할 수 있지만, 터미널과 편집기는 열 수 없습니다.",
+  "Approve a roster app key to let a program use selected methods on your nodes.":
+    "프로그램이 내 노드에서 선택한 메서드를 사용하도록 roster 앱 키를 승인하세요.",
+  "All my nodes": "내 모든 노드",
+  "Allowed methods": "허용한 메서드",
+  "Allowed methods, one per line": "허용할 메서드 (한 줄에 하나씩)",
+  "Enter at least one allowed method.": "허용할 메서드를 하나 이상 입력하세요.",
+  "Enter a positive number of days or leave it blank.":
+    "1 이상의 일수를 입력하거나 비워 두세요.",
+  "Request approval": "승인 요청",
+  "The token request was denied.": "토큰 요청이 거부됐습니다.",
+  "The approval code expired. Request a new code.":
+    "승인 코드가 만료됐습니다. 새 코드를 요청하세요.",
+  "Open your roster account and approve this code. Keep this window open to receive your token.":
+    "roster 계정에서 이 코드를 승인하세요. 토큰을 받을 때까지 이 창을 열어 두세요.",
+  "Run this command, then paste the token when prompted.":
+    "다음 명령을 실행한 뒤 토큰을 요청하면 붙여 넣으세요.",
   "New token": "새 토큰",
   "New access token": "새 액세스 토큰",
   "No access tokens yet.": "아직 액세스 토큰이 없습니다.",
@@ -480,14 +495,10 @@ export const messages = {
   "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
     "{name} 토큰을 폐기할까요? 이 토큰을 쓰는 연결은 바로 끊기며, 다시 쓰려면 새 토큰이 필요합니다.",
   "Give the token a name.": "토큰 이름을 입력하세요.",
-  "Choose from 1 to {most} days.": "1~{most}일 중에서 정하세요.",
   "Where it is used, such as my laptop": "쓰는 곳. 예: 내 노트북",
   "Days until it expires": "만료까지 남은 일수",
   "Copy the token now. It is shown once, here.":
     "지금 토큰을 복사하세요. 여기서 한 번만 표시됩니다.",
-  "Run this where you use it, and paste the token:":
-    "토큰을 쓸 곳에서 다음 명령을 실행하고 토큰을 붙여 넣으세요.",
-  "It works until:": "만료 시각:",
   "Your accounts": "내 계정",
   "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.":
     "이 허브에 보관하며 내 모든 노드에서 같은 계정입니다. 로그인은 보관하지 않으므로 노드마다 따로 로그인합니다.",
@@ -496,8 +507,6 @@ export const messages = {
   "Remove account": "계정 제거",
   "No accounts yet.": "아직 계정이 없습니다.",
   "Unpin provider account": "공급자 계정 고정 해제",
-  "{name} runs a cxz too old for accounts of the hub. Update it there, and they follow.":
-    "{name} 노드의 cxz가 오래되어 허브의 계정을 받을 수 없습니다. 그 컴퓨터에서 업데이트하면 계정이 전달됩니다.",
   "Accounts on one node only": "한 노드에만 있는 계정",
   "The hub leaves these alone. Keeping one at the hub changes nothing about it there, and gives your other nodes the same account.":
     "허브는 이 계정을 건드리지 않습니다. 허브에 보관해도 그 노드의 계정은 그대로이며, 다른 노드에도 같은 계정이 생깁니다.",
@@ -549,8 +558,6 @@ export const messages = {
   Nodes: "노드",
   Node: "노드",
   "removed from the hub": "허브에서 제거됨",
-  "{name} runs a cxz too old for this. Update it there, and its skills follow.":
-    "{name} 노드의 cxz가 오래되어 스킬을 받을 수 없습니다. 그 컴퓨터에서 업데이트하면 스킬이 전달됩니다.",
   "Skills on one node only": "한 노드에만 있는 스킬",
   "The hub leaves these alone. Keeping one at the hub brings it to every node of yours, on or off as it is there.":
     "허브는 이 스킬을 건드리지 않습니다. 허브에 보관하면 그 노드의 켜짐 상태 그대로 내 모든 노드에 전달됩니다.",
@@ -564,7 +571,6 @@ export const messages = {
   "changed there": "노드에서 변경됨",
   "keeps its own": "노드의 버전 유지",
   "did not take it": "받지 않음",
-  "needs an update of cxz": "cxz 업데이트 필요",
   "once it attaches": "붙으면 전달",
   "{name} on {node}": "{node} 노드의 {name}",
   "{node} keeps its own version of {name}, and the hub leaves it alone.":
@@ -600,8 +606,6 @@ export const messages = {
   "URL of the archive": "압축 파일 URL",
   "The URL has another archive now.": "이제 URL에 다른 압축 파일이 있습니다.",
   "from {url}": "출처: {url}",
-  "This Manager is too old for skill archives. Update cxz there.":
-    "이 Manager는 스킬 압축 파일을 지원하지 않는 버전입니다. 그곳의 cxz를 업데이트하세요.",
   Read: "읽기",
   Download: "다운로드",
   "Choose folder": "폴더 선택",
@@ -1254,8 +1258,8 @@ export const messages = {
   "No container, or none to compare": "컨테이너가 없거나 비교할 수 없음",
   "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
     "아직 적용되지 않았습니다. 이 설정은 호스트에서 Manager를 다시 설치해야 적용됩니다:",
-  "Not known: its Manager is older, or its files cannot be read.":
-    "알 수 없음: Manager가 오래되었거나 파일을 읽을 수 없습니다.",
+  "Could not determine which files this project uses.":
+    "이 프로젝트가 사용하는 파일을 확인할 수 없습니다.",
   "Once applied, usage older than this is permanently removed.":
     "적용되면 이보다 오래된 사용량 기록이 영구히 삭제됩니다.",
   "Project containers": "프로젝트 컨테이너",
@@ -1361,7 +1365,6 @@ export const messages = {
   "Relay stopped.": "릴레이를 중지했습니다.",
   "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
     "릴레이로 연결된 모든 cxz 클라이언트의 연결이 끊기고, 다시 시작할 때까지 접속할 수 없습니다. 에이전트는 계속 실행되며 인증서도 유효합니다.",
-  "Older version": "이전 버전",
   "Git and GitHub": "Git 및 GitHub",
   "Copies the host's Git configuration to every running project.":
     "호스트의 Git 설정을 실행 중인 모든 프로젝트에 복사합니다.",
@@ -1395,14 +1398,16 @@ export const messages = {
     "로그인을 복사하면 토큰이 프로젝트에 전달되므로 호스트에서만 할 수 있습니다. 토큰은 여기에 표시되지 않습니다.",
   "Copies the host's gh logins to every running project; the others get them when they start.":
     "호스트의 gh 로그인을 실행 중인 모든 프로젝트에 복사합니다. 나머지는 시작할 때 받습니다.",
-  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
-    "이 연결의 게이트웨이는 웹의 호스트 설정을 지원하지 않는 이전 버전입니다. 그 호스트에서 cxz를 업데이트하세요.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
     '여기서는 호스트 설정을 볼 수만 있습니다. 웹에서 바꾸려면 설치된 호스트의 web.json에 "host_changes": true를 추가하고 아래 명령을 실행하세요. 브라우저 세션은 호스트의 셸보다 탈취되기 쉬워서 기본값은 꺼짐입니다.',
   "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
     "web.json을 적용하고 이 페이지의 서버를 교체합니다. 모두 다시 로그인해야 하며, 에이전트는 계속 실행됩니다.",
-  "The helper on the host is older than this page. Update cxz there and start it again.":
-    "호스트의 도우미가 이 페이지보다 이전 버전입니다. 호스트에서 cxz를 업데이트하고 다시 시작하세요.",
+  "This gateway does not provide host settings.":
+    "이 게이트웨이는 호스트 설정을 제공하지 않습니다.",
+  "This host does not provide this setting.":
+    "이 호스트는 이 설정을 제공하지 않습니다.",
+  "Invalid host settings response.":
+    "호스트 설정 응답 형식이 올바르지 않습니다.",
   "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
     "게이트웨이는 호스트의 파일에 접근할 수 없습니다. 호스트 설정을 보고 바꾸려면 그 호스트에서 이 명령을 계속 실행해 두세요.",
   "Serves this host's settings to the gateway.":
@@ -1411,7 +1416,6 @@ export const messages = {
   "Pauses automatic updates; enable resumes them.":
     "자동 업데이트를 일시 중지합니다. enable로 다시 켭니다.",
   "Automatic updates are on.": "자동 업데이트를 켰습니다.",
-  "Automatic updates are paused.": "자동 업데이트를 일시 중지했습니다.",
   Paused: "일시 중지됨",
   "Last checked": "마지막 확인",
   Never: "없음",
@@ -1666,8 +1670,8 @@ export const messages = {
   "Add project": "프로젝트 추가",
   "Project details": "프로젝트 상세 정보",
   "Unsupported project runtime": "지원하지 않는 프로젝트 런타임입니다.",
-  "Update the connected manager to report its project runtime.":
-    "프로젝트 런타임 정보를 확인하려면 연결된 매니저를 업데이트하세요.",
+  "The installation did not report a project runtime.":
+    "이 설치 환경에서 프로젝트 런타임 정보를 받지 못했습니다.",
   "Workspace path": "워크스페이스 경로",
   "Display name": "표시 이름",
   "Effective configuration": "적용된 구성",
@@ -1863,8 +1867,6 @@ export const messages = {
     "세션에는 다음 에이전트 시작부터 반영됩니다. 실행 중인 에이전트를 다시 시작하지는 않습니다.",
   "Discard changes": "변경 내용 버리기",
   Library: "라이브러리",
-  "This Manager does not offer its skills. Update cxz there.":
-    "이 Manager는 스킬 관리를 제공하지 않습니다. 그곳의 cxz를 업데이트하세요.",
   "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.":
     "이 컴퓨터는 허브의 노드입니다. 허브에 보관된 스킬은 허브에서 켜고 끄고, 바꾸고, 제거합니다.",
   "View files": "파일 보기",
@@ -1991,8 +1993,6 @@ export const messages = {
   "Session records": "세션 기록",
   "What sessions of this Manager record, for all of its projects.":
     "이 Manager의 세션이 기록하는 내용입니다. 모든 프로젝트에 적용됩니다.",
-  "This Manager does not offer limits per kind of record. Update cxz there.":
-    "이 Manager는 기록 종류별 한도를 지원하지 않습니다. 그곳의 cxz를 업데이트하세요.",
   "Kept per session": "세션별 보관량",
   "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
     "한 종류가 한도를 넘어도 다른 종류의 기록은 줄지 않습니다. 재시작에 필요한 내용은 항상 보관하며, 제공자의 자체 파일에는 영향이 없습니다.",
@@ -2032,15 +2032,9 @@ export const messages = {
   Unlimited: "무제한",
   "Not recorded": "기록 안 함",
   Recorded: "기록함",
-  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
-    "{name}: 런타임이 이 한도보다 오래되어, 알고 있는 한도만 적용합니다.",
   "{name}: not applied. {message}": "{name}: 적용하지 못했습니다. {message}",
   "Stopped projects that take it when they start: {count}":
     "시작할 때 적용할 중지된 프로젝트: {count}",
-  "This limit itself removes nothing that is recorded now.":
-    "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
-  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
-    "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
   "Kept at {version}": "{version}에 고정됨",
   "Updates by itself": "스스로 업데이트",
   "From this hub": "이 허브에서 시작",

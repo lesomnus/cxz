@@ -5,8 +5,6 @@ import (
 	"log"
 	"time"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lesomnus/cxz/resource"
@@ -22,9 +20,6 @@ func releaseSkills(ctx context.Context, skills resource.SkillServiceClient) bool
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	list, err := skills.List(ctx, resource.SkillListRequest_builder{Size: 500}.Build())
-	if status.Code(err) == codes.Unimplemented {
-		return true
-	}
 	if err != nil {
 		log.Printf("cxz web: skills of the hub that does not know this gateway: %v", err)
 		return false

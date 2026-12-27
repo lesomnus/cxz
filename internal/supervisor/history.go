@@ -132,17 +132,14 @@ func (r *resume) checkpoint(last core.Event, most int) (core.Event, error) {
 // each kind of removal checks what it needs. No provider file is opened or
 // rewritten.
 func (s *Supervisor) retainHistory(root string) error {
-	old, err := historypolicy.Load(root)
+	policy, err := historypolicy.Load(root)
 	if err != nil {
 		return err
 	}
-	p := old.Records()
+	p := policy.Records()
 	if p.Disabled {
 		s.retaining = false
 		return nil
-	}
-	if s.log.Overall() {
-		return s.retainOverall(old)
 	}
 	// Every category gives up its own first. None of it moves a replay point, so
 	// it needs no turn boundary; waiting for one is what let a single long turn
@@ -197,60 +194,6 @@ func (s *Supervisor) retainHistory(root string) error {
 			ended.events--
 		}
 		return spoken.fits(8) && ended.fits(8)
-	})
-}
-
-// retainOverall keeps a session from before the limits per category as it was
-// kept then: the provider's lines are emptied over their limit, and the oldest
-// turns go when everything together is over the other. Nothing else is removed,
-// however much of one kind there is.
-func (s *Supervisor) retainOverall(p historypolicy.Policy) error {
-	ctx := context.Background()
-	s.retaining = false
-	raw := p.RawLimit()
-	if raw == 0 {
-		s.emptying = 0
-	} else {
-		target := raw * 8 / 10
-		started := s.emptying != 0
-		if !started && s.log.RawBytes() > raw {
-			s.emptying = s.log.RawThrough(settledBefore(s.log.Outline()), target)
-		} else if started && s.log.RawBytes() <= target {
-			// The limit was raised since.
-			s.emptying = 0
-		}
-		if through := s.emptying; through != 0 {
-			freed, more, err := s.log.EmptyRaw(ctx, through, retainRows)
-			s.retaining = more && err == nil
-			if !s.retaining {
-				s.emptying = 0
-			}
-			if err != nil {
-				return err
-			}
-			// Said once, for all of it, when the first of it is gone.
-			if !started && freed > 0 {
-				s.event(core.HistoryShedKind, "Vendor stream detail up to this point was removed by its own size limit; the conversation was kept.", "", core.HistoryBoundary{Through: through}, nil)
-			}
-			if more {
-				// What is left to empty is still counted, and turns must not be
-				// removed for it.
-				return nil
-			}
-		}
-	}
-	limit, _, _ := p.Limits()
-	size, err := s.log.Stored(ctx)
-	if err != nil || limit == 0 || size <= limit {
-		return err
-	}
-	for range s.log.Outline() {
-		size++
-	}
-	return s.removeTurns(0, func(e core.Event) bool {
-		b, _ := json.Marshal(e)
-		size -= int64(len(b) + 1)
-		return size <= limit*8/10
 	})
 }
 

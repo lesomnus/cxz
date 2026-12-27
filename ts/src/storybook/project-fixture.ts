@@ -223,6 +223,8 @@ export function projectFixture(
     });
     router.service(InstallationService, {
       version: () => ({ projectBackend }),
+      repositoryInstructions: () => ({}),
+      inspectRepository: () => ({ state: "off" }),
       // The list internal/workspace answers with for a Compose devcontainer.
       renderDevcontainer: (request) => {
         const project = projects.find((p) => projectId(p) === request.handle);

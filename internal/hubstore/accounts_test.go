@@ -30,27 +30,6 @@ func nodeAccount(t *testing.T, s *Store, owner uuid.UUID) NodeAccount {
 	return all[0]
 }
 
-func TestAnEarlierStoreGainsAccounts(t *testing.T) {
-	dir := t.TempDir()
-	all := migrations
-	t.Cleanup(func() { migrations = all })
-	migrations = all[:5]
-	s := open(t, dir)
-	alice := user(t, s, "alice")
-	node := makeNode(t, s, alice.ID, "box")
-	skill, _ := put(t, s, alice.ID, "review", "one", nil)
-	s.Close()
-	migrations = all
-	s = open(t, dir)
-	if skills, err := s.Skills(t.Context(), alice.ID); err != nil || len(skills) != 1 || skills[0] != skill {
-		t.Fatalf("%+v %v", skills, err)
-	}
-	v := addAccount(t, s, alice.ID, "work")
-	if _, err := s.RecordNodeAccount(t.Context(), NodeAccount{Node: node, Account: v.ID, Status: StatusSynced, Revision: v.Revision}); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestAnAccountIsKeptPerOwnerUnderOneKey(t *testing.T) {
 	s := open(t, t.TempDir())
 	alice, bob := user(t, s, "alice"), user(t, s, "bob")

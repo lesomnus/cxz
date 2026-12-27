@@ -9,17 +9,17 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"html"
-	"log"
 	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/lesomnus/cxz/internal/hubtest"
 )
 
 // fakeProvider is an identity provider: discovery, keys and a token endpoint.
@@ -73,7 +73,7 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 			reply(w, map[string]string{"error": "invalid_grant"})
 			return
 		}
-		claims := map[string]any{"iss": p.issuer(), "aud": providerClient, "sub": "alice", "email": "alice@example.com", "email_verified": true, "name": "Alice", "nonce": p.nonce,
+		claims := map[string]any{"iss": p.issuer(), "aud": providerClient, "sub": hubtest.ID("alice").String(), "email": "alice@example.com", "email_verified": true, "name": "Alice", "nonce": p.nonce,
 			"iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix()}
 		if p.claims != nil {
 			p.claims(claims)
@@ -175,7 +175,7 @@ func (f *identityFixture) callback(path string, c *http.Cookie) *httptest.Respon
 func (f *identityFixture) person(t *testing.T, p *fakeProvider, subject, email string) string {
 	t.Helper()
 	p.mu.Lock()
-	p.claims = func(c map[string]any) { c["sub"], c["email"] = subject, email }
+	p.claims = func(c map[string]any) { c["sub"], c["email"] = hubtest.ID(subject).String(), email }
 	p.mu.Unlock()
 	path, cookie := f.begin(t, p, "")
 	w := f.callback(path, cookie)
@@ -222,7 +222,6 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 		t.Fatal(err)
 	}
 	config := p.config()
-	config.AllowedEmails, config.AllowedDomains = []string{"Bob@other.example"}, []string{"example.com"}
 	f := newIdentityFixture(t, Identity{OIDC: config}, t.TempDir())
 	claim := func(name string, v any) func(map[string]any) {
 		return func(c map[string]any) { c[name] = v }
@@ -236,8 +235,8 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 		code   int
 		says   string
 	}{
-		{name: "allowed domain", code: 303},
-		{name: "allowed email, in another case", claims: claim("email", "bob@OTHER.example"), code: 303},
+		{name: "roster member", code: 303},
+		{name: "email has no bearing on a role", claims: claim("email", "bob@OTHER.example"), code: 303},
 		{name: "verified as a string", claims: claim("email_verified", "true"), code: 303},
 		{name: "several audiences and this party", claims: func(c map[string]any) { c["aud"], c["azp"] = []string{"cxz", "other"}, "cxz" }, code: 303},
 
@@ -257,12 +256,12 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 		{name: "expired", claims: claim("exp", time.Now().Add(-time.Hour).Unix()), code: 401, says: "The identity provider's answer is not valid for this hub."},
 		{name: "another key", signer: stranger, code: 401, says: "The identity provider's answer is not valid for this hub."},
 		{name: "nobody", claims: claim("sub", ""), code: 401, says: "The identity provider's answer is not valid for this hub."},
-		{name: "unverified email", claims: claim("email_verified", false), code: 403, says: "Your email address is not verified by the identity provider."},
-		{name: "unverified as a string", claims: claim("email_verified", "false"), code: 403, says: "Your email address is not verified by the identity provider."},
-		{name: "silent about verification", claims: func(c map[string]any) { delete(c, "email_verified") }, code: 403, says: "The identity provider did not state that your email address is verified."},
-		{name: "disallowed email", claims: claim("email", "eve@other.example"), code: 403, says: "This account may not sign in to this hub."},
-		{name: "domain that only ends alike", claims: claim("email", "eve@notexample.com"), code: 403, says: "This account may not sign in to this hub."},
-		{name: "no email", claims: func(c map[string]any) { delete(c, "email") }, code: 403, says: "This account may not sign in to this hub."},
+		{name: "unverified email", claims: claim("email_verified", false), code: 303},
+		{name: "unverified as a string", claims: claim("email_verified", "false"), code: 303},
+		{name: "silent about verification", claims: func(c map[string]any) { delete(c, "email_verified") }, code: 303},
+		{name: "another address", claims: claim("email", "eve@other.example"), code: 303},
+		{name: "domain that only ends alike", claims: claim("email", "eve@notexample.com"), code: 303},
+		{name: "no email", claims: func(c map[string]any) { delete(c, "email") }, code: 303},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p.mu.Lock()
@@ -297,45 +296,19 @@ func TestOIDCRefusesWhatItCannotVerify(t *testing.T) {
 	}
 }
 
-// Accepting a provider that is silent is not accepting what it denies.
-func TestOIDCAcceptsAnUnstatedEmailOnlyWhenTold(t *testing.T) {
+func TestArbitrarySubjectsAreNotRosterHolders(t *testing.T) {
 	p := newFakeProvider(t)
 	p.server.Start()
-	for _, tc := range []struct {
-		name     string
-		accept   bool
-		verified any // nil is a token without the claim
-		code     int
-		says     string
-	}{
-		{"absent", false, nil, 403, "did not state"},
-		{"absent and accepted", true, nil, 303, ""},
-		{"false though accepted", true, false, 403, "not verified"},
-		{"true though accepted", true, true, 303, ""},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var logged strings.Builder
-			log.SetOutput(&logged)
-			defer log.SetOutput(os.Stderr)
-			config := p.config()
-			config.AcceptUnverifiedEmail = tc.accept
-			f := newIdentityFixture(t, Identity{OIDC: config, Admins: []string{"alice@example.com"}}, t.TempDir())
-			p.mu.Lock()
-			p.claims = func(c map[string]any) {
-				if c["email_verified"] = tc.verified; tc.verified == nil {
-					delete(c, "email_verified")
-				}
-			}
-			p.mu.Unlock()
-			path, cookie := f.begin(t, p, "")
-			w := f.callback(path, cookie)
-			if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.says) || (setCookie(w, cookieName) != nil) != (tc.code == 303) {
-				t.Fatalf("%d %s", w.Code, w.Body)
-			}
-			if named := strings.Contains(logged.String(), "identity.oidc.accept_unverified_email"); named != (tc.name == "absent") {
-				t.Fatalf("log: %s", logged.String())
-			}
-		})
+	f := newIdentityFixture(t, Identity{OIDC: p.config()}, t.TempDir())
+	if w := f.tries(t, p, "alice", map[string]any{"sub": "alice"}); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if w := f.tries(t, p, "alice", map[string]any{"email_verified": false, "email": "root@example.com"}); w.Code != 303 {
+		t.Fatal(w.Code)
+	}
+	users, err := f.auth(t).Users(t.Context())
+	if err != nil || len(users) != 1 || users[0].Email != "" || users[0].Admin {
+		t.Fatal(users, err)
 	}
 }
 
@@ -380,7 +353,7 @@ func TestOIDCSignInTheHubCannotFinish(t *testing.T) {
 
 	path, cookie = f.begin(t, p, "")
 	f.stop()
-	refused(t, f.callback(path, cookie), http.StatusServiceUnavailable, "sign-in unavailable")
+	refused(t, f.callback(path, cookie), http.StatusServiceUnavailable, "Cannot check this account with roster.")
 }
 
 // Every call to the provider, not only discovery, has to trust its authority.
@@ -409,8 +382,10 @@ func TestOIDCProviderBehindAPrivateCA(t *testing.T) {
 
 func TestOIDCReturnsOnlyToAPageOfThisOrigin(t *testing.T) {
 	for in, want := range map[string]string{
-		"": "/", "/": "/", "/session/oak": "/session/oak", "/project/a%2Fb?x=1": "/project/a%2Fb?x=1", "/c/@far/session": "/c/@far/session",
-		"//evil.example": "/", "https://evil.example/": "/", `/\evil.example`: "/", "/\t/evil.example": "/", "session": "/",
+		"": "/", "/": "/", "/session/oak": "/session/oak", "/project/a%2Fb?x=1": "/project/a%2Fb?x=1", "/c/@far/session": "/",
+		"/session/oak?conn=%40far&seq=42": "/session/oak?conn=%40far&seq=42",
+		"/c/@far/cxz.SessionService/List": "/",
+		"//evil.example":                  "/", "https://evil.example/": "/", `/\evil.example`: "/", "/\t/evil.example": "/", "session": "/",
 		"/auth/oidc/login": "/", "/cxz.SessionService/List": "/", "/editor/p/": "/", "/session/" + strings.Repeat("a", 2000): "/",
 	} {
 		if got := returnPath(in); got != want {

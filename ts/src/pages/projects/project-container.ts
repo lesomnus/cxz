@@ -121,9 +121,6 @@ export async function checkContainer(
     } catch (error) {
       const asked = trustFindings(error);
       if (asked) return asked;
-      // An older manager cannot say. It does when it starts the project.
-      if (error instanceof ConnectError && error.code === Code.Unimplemented)
-        return;
       throw error;
     }
   };

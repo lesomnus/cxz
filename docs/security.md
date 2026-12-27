@@ -56,12 +56,11 @@ reach the provider's command line as an option. It does not judge what was said:
 conversation can hold instructions, and its permission mode comes with it. Import
 only what you would let your agent read.
 
-An access token may export, import, move and erase sessions on its owner's nodes. It
-can read every conversation there and erase it in any case, so this gives it nothing
-new. Logins and trust stay refused: a token cannot read or save the one kept for an
-account either, though it can remove it. A hub
-that a move goes through can read the conversation, as with everything it forwards,
-and stores none of it.
+A device login or roster app key can export, import, move or erase sessions
+only on permitted nodes and with the corresponding method grants. The hub
+refuses agent login and trust decisions through program credentials.
+Account logout can still remove a saved login if granted. A hub that forwards
+a move can read the conversation and stores none of it.
 
 ### What a browser or an access token cannot set
 
@@ -223,8 +222,8 @@ A URL is fetched by the Manager, which can reach more than whoever asked. So:
   says that it is the same archive, not that it is a good one.
 
 Whoever can change the library can have the Manager do this, which includes
-[access tokens](#several-people-on-one-web-gateway): they could already store a
-skill with scripts, and can now have a public URL fetched too. A Manager in a network
+[program credentials](#several-people-on-one-web-gateway) with permission to
+write skills. They can store a skill with scripts and have a public URL fetched. A Manager in a network
 whose *public* addresses are trusted by their firewall should not be reachable for
 people who are not.
 
@@ -261,16 +260,25 @@ stays there, and only a certificate request and a certificate cross the channel.
 
 ### Several people on one web gateway
 
-A web gateway has one owner unless its configuration has an
-[`identity`](web.md#several-people-on-one-gateway) block. With one, it is a hub
-that people sign in to with an OpenID Connect provider:
+A plain gateway has a single owner. A hub can also run for that owner alone.
+A [multi-user hub](roster.md) trusts one roster tenant and its Hydra issuer.
 
-- **Administrators are owners.** They reach the hub's installation and every
-  connection in its configuration. The shared access token is one of them unless
-  `token_login` is off.
-- **Everybody else reaches neither**, whatever the route. They reach the
-  [nodes](web.md#attaching-your-own-machine-to-a-hub) they attached themselves,
-  and nobody else does, administrators included.
+- **The holder ID owns the data.** The browser flow uses authorization code,
+  PKCE, state and nonce. The verified ID token's `sub` is the roster holder ID.
+  The name and verified email are display hints. Changing either leaves
+  ownership and permissions intact.
+- **roster grants access.** The holder needs good standing and the tenant-wide
+  app method `/cxz.Hub/Use`. The hub checks the [method grants](roster.md#bind-a-role)
+  for Connect calls and subscriptions, node management and updates. A grant
+  limited to a site cannot authorize all the machines on the hub.
+- **Administrators** with `/cxz.Hub/Administer` can reach the hub's installation
+  and configured connections. The relevant method grants still apply. Only a
+  node's owner can open it. An administrator can remove another person's node
+  and initiate [updates](#updates-started-from-a-hub) on consenting nodes.
+- **The local owner** gets independent administrative access when
+  `token_login` is enabled. This defaults off on a roster hub. Enabling it
+  lets the holder of the web token sign in without roster, including from the
+  hub host for update commands. Keep that file private even while disabled.
 - **The hub is the only barrier between its users.** A gateway attached to a hub
   serves what arrives from it as its own owner and cannot tell people apart.
   Whoever controls the hub's process or its host controls every gateway attached
@@ -284,50 +292,43 @@ that people sign in to with an OpenID Connect provider:
 - **An attach credential is worth the same, until it is replaced.** It is in
   `STATE/web-hub-token`, readable by its owner only. Whoever copies it can take
   the node's place, not reach the node or anything else on the hub.
-- **An access token is its owner, for programs.** Whoever holds one can do, on
-  every node of that person, all that the person can in the browser except open a
-  terminal, an editor or an agent login. Neither can set
-  [what decides over the host](#what-a-browser-or-an-access-token-cannot-set).
-  That is not a sandbox: they can read
-  every conversation and tell an agent what to do, and an agent runs commands. An
-  administrator's token reaches the hub's own installation and configured
-  connections too. It cannot sign in, make or revoke tokens, or add, rename or
-  remove nodes, so the hub lets nobody turn one into another way in. What was done
-  on a node with it stays done.
-  The hub stores only its hash. The client keeps the token itself in
-  `STATE/hub-logins.json`, readable by its owner only. It is never taken from a
-  URL, and neither side logs it.
-  A token ends after 90 days, or up to a year if its owner says so. Revoke it in
-  the browser when a machine is lost: requests and streams under way end at once.
-  `cxz hub logout` only forgets it on that machine. Suspending somebody refuses
-  their tokens, and removing them from `admins` takes that from their tokens, both
-  with the restart that reads the new configuration. An account disabled at the
-  provider leaves its tokens good, as below.
-- **The provider decides who has which email**, and `admins` and the allow lists
-  go by email. So a sign-in is refused unless the provider states that the
-  address is verified. `accept_unverified_email` drops that for a provider that
-  sends no `email_verified` claim at all: whatever address it sends then counts,
-  for administrators too. That is safe with a single-tenant provider whose
-  directory you control, where nobody can set their own address. It is not safe
-  with a provider that is shared with other organisations or open to sign-up:
-  anybody who can put an administrator's address on their account becomes one.
-- **A provider's `ca_file` adds an authority, for the provider only.** The system's
-  authorities still count, so it does not narrow whom the hub believes; and
-  whoever holds that CA's key can answer as the provider and sign in as anybody,
-  administrators included. It has no effect on nodes, remotes or `hub.ca_file`.
-- **Taking somebody off the allow lists suspends them** when the hub next starts,
-  and so does a sign-in it refuses while it runs. Their sessions and their nodes'
-  connections end, and their credentials are refused but kept, as is everything
-  else of theirs. It is no revocation: whoever is put back has all of it again.
-  To revoke a node, remove it.
-- **The hub does not see an account that is disabled at the provider.** It asks
-  the provider only while somebody signs in. A session lasts up to twelve hours,
-  an access token up to a year, and an attached node has no end, so disabling the
-  account alone leaves the person's machines attached to the hub, and their
-  session and tokens good until they expire.
-  Take them off the allow lists and start the hub again as well.
-  [What the hub can check](plans/hub.md#somebody-who-is-not-admitted-any-more) is
-  what the provider said when they last tried to sign in.
+- **A script's API key** must be issued by roster for this app. The hub checks
+  each key through `TokenService/Introspect` and intersects its methods with
+  the holder's current rights. A key with no allowed methods permits no calls.
+  A scope of `node:<UUID>` limits the caller to that node and excludes
+  administrator access. An empty scope leaves the holder's normal boundaries
+  in place. Other scopes are refused.
+- **A device login** presents a signed access token for the configured issuer,
+  API audience and public CLI client. The CLI obtains it after the person
+  approves a device code. Its refresh credentials stay on that client.
+- **Programs** may read `/hub/nodes` and `/hub/updates` and use permitted
+  Connect POSTs, including connection discovery. The hub refuses browser
+  sign-in, node changes, key management, update requests, host settings,
+  interactive agent logins, terminals and editors through these credentials.
+  Even a narrowly scoped session method may let someone instruct an agent
+  that can run commands. Limit each key to the [methods and node](web.md#a-key-for-a-script)
+  it needs. Keep the client files `STATE/hub-logins.json` and
+  `STATE/hub-devices/` private. A key can outlive the client login. Revoke it
+  in roster or in the hub's **Access tokens** section when a machine is lost.
+- **Revocation affects live access.** The hub subscribes to
+  `SyncService/Watch` and refreshes affected holders. It rechecks people
+  with nodes, browser sessions or active program calls when the stream
+  reconnects and every 30 seconds. A grant change can end a browser session.
+  The hub also revalidates active program calls. It refuses app keys created
+  before the holder's invalidation time. Revoking a key through this hub
+  cancels its in-flight calls here immediately. A lost
+  notification or an unavailable directory can delay a refresh.
+- **Withdrawal of admission** ends the person's sessions, disconnects their
+  nodes and refuses new attachments. A failed directory check during a
+  refresh also suspends access. Records are retained. Restoring admission
+  lets the nodes reconnect. Removing a node or revoking its key is separate.
+  Make offboarding changes in roster so the hub hears them. Logging out of
+  the hub ends that browser session and leaves the issuer's session alone.
+- **Trust roots have distinct roles.** `oidc.ca_file` extends the hub's
+  system trust for the issuer and account app. `roster.ca_file` supplies
+  the roots for the roster gRPC connection. Trusting a private issuer CA
+  gives its operator the ability to answer as the issuer. Neither setting
+  changes how a node verifies its hub.
 - **The hub writes to nodes on its own initiative.** It keeps its users'
   [skills](skills.md#skills-kept-at-a-hub) and adds, replaces and erases them on
   their nodes with nobody at a browser. That is no new authority, since a node
@@ -349,13 +350,13 @@ that people sign in to with an OpenID Connect provider:
   may reach another provider account unnoticed.
 - **It can start updates of nodes that agreed to that**, and of no other; see
   [below](#updates-started-from-a-hub).
-- The hub's container can write to one directory, `state_dir`. It holds names,
-  emails, whether the provider called them verified, nodes, the contents of
-  skills, and what describes accounts, with the opaque token that tells one
-  provider account from another, and of join tokens, attach credentials and
-  access tokens only the hashes. Do not put
-  a secret in a skill. It holds no provider secret or session, and no login of a
-  node ever comes to it. Sessions are in memory.
+- **Protect the hub state.** Its dedicated `state_dir` keeps holder IDs,
+  display names and verified email addresses, node records, hashes of join
+  and attach credentials, skills and staged uploads, account descriptions
+  and update history. Never put a secret in a skill. Browser sessions live in
+  memory. roster keeps the API keys' records and app role bindings. Keep the
+  hub's roster service key and OIDC client secret outside this directory.
+  An agent's login credentials stay on its node.
 
 ### Updates started from a hub
 
@@ -383,9 +384,11 @@ They **cannot**, with this:
 That limits this feature, not the hub: a hub that was taken over still
 [acts as the owner](#several-people-on-one-web-gateway) of every node attached to it.
 
-- **Who may ask** is checked at the hub when an update is asked for and again when it is
-  delivered: the node's owner or an administrator, not suspended since. A node cannot
-  tell people apart and records who the hub says it was. Access tokens cannot ask.
+- **Who may ask** is checked when the request is made and again at delivery.
+  A roster holder needs `/cxz.Hub/Updates` and must own the node or have
+  `/cxz.Hub/Administer`. A local owner can administer updates with
+  `token_login` enabled. The node records who the hub says asked.
+  App keys and device logins can only read status.
 - **A request is good once.** It has a random id, the installation it is for and an
   expiry of 24 hours. The node remembers the ids it has seen, across restarts, and
   refuses one for another installation, one that expired, and one with an expiry further
@@ -410,8 +413,8 @@ With it on, a change also needs all of this:
   administrator for the hub's own installation, and for an attached node its
   owner. An administrator of the hub cannot change somebody else's node.
 - **The gateway's exact origin** on the request, as for every other change.
-- **A browser.** Access tokens (`cxzp_…`) reach neither these settings nor
-  whether they may be changed.
+- **A browser.** The hub refuses both reading and changing these settings
+  with a roster app key or a device login.
 
 What it lets a session do is a fixed list of settings and actions. None takes a
 command or the path of a host file, and none answers with a token or a key.

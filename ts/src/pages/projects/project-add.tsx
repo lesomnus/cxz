@@ -123,7 +123,6 @@ export function ProjectAdd({
           workspace,
           name,
           alias: alias ? parseAlias(alias) : "",
-          // Older managers also accept the JSON representation of these settings.
           config: kubeSettings
             ? JSON.stringify(kubeSettings.value)
             : config.trim(),
@@ -214,13 +213,7 @@ export function ProjectAdd({
                 </div>
               )}
               {backend !== undefined && !docker && !kubernetes && (
-                <ErrorNotice
-                  error={t(
-                    backend
-                      ? "Unsupported project runtime"
-                      : "Update the connected manager to report its project runtime.",
-                  )}
-                />
+                <ErrorNotice error={t("Unsupported project runtime")} />
               )}
               {(docker || kubernetes) && (
                 <>

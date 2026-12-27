@@ -20,6 +20,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/lesomnus/cxz/internal/assets"
 	"github.com/lesomnus/cxz/internal/attachmenthttp"
 	"github.com/lesomnus/cxz/internal/configeditor"
@@ -29,6 +38,7 @@ import (
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/hubtest"
 	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/projectconfig"
@@ -37,13 +47,6 @@ import (
 	"github.com/lesomnus/cxz/internal/resourceid"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/status"
-	"google.golang.org/grpc/test/bufconn"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Opt-in fixture for Playwright: no Docker, credentials or paid agents.
@@ -174,7 +177,7 @@ func fixtureSuspended(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	user, err := s.SignIn(t.Context(), hubstore.SignIn{Issuer: "https://idp.example", Subject: "carol", Email: "carol@example.com", EmailVerified: hubstore.EmailVerified})
+	user, err := s.SignIn(t.Context(), hubstore.SignIn{ID: uuid.UUID(hubtest.ID("carol")), Email: "carol@example.com"})
 	if err != nil {
 		t.Fatal(err)
 	}

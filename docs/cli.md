@@ -137,14 +137,17 @@ one message waits at a time — a second is refused while the first is still
 waiting — and `session cancel` takes it back. `session get` shows what is
 waiting. See [sending while the agent works](tui.md#sending-while-the-agent-works).
 
+For `session reply`, `ANSWERS_JSON` maps question IDs to strings, for example
+`{"language":"Go"}`.
+
 `rename` changes the alias, the short name commands take. The title in lists is
 [`ai title`](#auxiliary-ai)'s.
 
 `logs` prints the session's recent
 diagnostics and what its supervisor and agent wrote to stderr, and with `--project`
 also the project runtime's log and its other sessions. The server makes this bounded
-report when asked, so there is no `--follow`; `session events` follows the
-conversation.
+report when asked. Use `session events` to follow the conversation. A read-only
+event subscription leaves an idle session eligible for automatic updates.
 
 Event streams reconnect by cursor. Mutations are never retried blindly; these APIs
 accept an idempotency key so retrying is your decision.
@@ -481,15 +484,14 @@ settings of the web.
 |---|---|
 | `CATEGORY=MIB` | A category's size, 1 to 10240, `unlimited`, or `default` |
 | `provider_stream=off`, `provider_reply=on` | Whether the two verbatim ones are recorded |
-| `max-mib=MIB`, `raw-mib=MIB` | The two older budgets, or `default` |
+| `max-mib=MIB`, `raw-mib=MIB` | Scale default category sizes or set the default provider stream budget. Use `default` to reset either value. |
 | `removal=on\|off` | `off` removes nothing at all |
 
-What is not named stays. A session permanently loses what it holds over a lowered
-limit, so without `--yes` the command shows the change and fails. Unlike the
-web, it does not include [sessions from before there were limits per
-category](history.md#the-files-format-and-going-back) by itself: that takes
-`--apply-to-existing`, once, and cannot be taken back. Projects that did not take the
-change are named.
+Unspecified settings stay unchanged. Lowering a limit permanently removes
+older records of that kind from sessions over the new limit. Without `--yes`
+the command previews the change and exits with an error. After saving it lists
+delivery failures and reports how many stopped projects will apply the policy
+on start.
 
 ## Updates
 
@@ -560,19 +562,43 @@ names this machine: with `CXZ_ENDPOINT` set, update this client with
 ### A hub
 
 ```sh
-cxz hub login [--token-file F] [--hub-ca-file F] ORIGIN   # keep an access token
-cxz hub nodes [--format table|json] [ORIGIN]              # your nodes, and their targets
-cxz hub logout [ORIGIN]                                   # forget the token here
+cxz hub login [--device | --token-file F] [--hub-ca-file F] ORIGIN
+cxz hub nodes [--format table|json] [ORIGIN]   # your nodes and their targets
+cxz hub logout [ORIGIN]                       # sign out on this machine
 ```
 
-Uses your nodes on a [hub](web.md#using-your-nodes-from-the-command-line) with a
-personal access token, without a route to them. Available on Windows and Linux.
+Use your nodes on a [hub](web.md#using-your-nodes-from-the-command-line) from
+Windows or Linux, even if you cannot connect to them directly.
 
-`login` asks for the token, or reads it from stdin or `--token-file`. There is no
-flag for the token itself, which other programs could read there. It is tried
-before it is kept, in `STATE/hub-logins.json`. `HTTPS_PROXY` and `NO_PROXY` are
-honoured; `--hub-ca-file` verifies the hub only, not an `https://` proxy.
-`logout` does not revoke the token; do that in the hub's settings.
+At a terminal, run `cxz hub login https://cxz.example`. Open the address it
+prints in any browser, check the app and approve the code. The command waits
+for approval without opening a browser on this machine. Use `--device` to do
+this even when stdin is redirected.
+
+A script can instead read a roster API key issued **for this app** (`rt_…`)
+from a file or from stdin. Only the first line is read. Use `--token-file -`
+to paste the key at a terminal without echo. The key itself never goes on the
+command line.
+
+```sh
+cxz hub login --token-file /run/secrets/cxz-key https://cxz.example
+cxz hub login https://cxz.example < /run/secrets/cxz-key
+```
+
+The CLI checks the node list before saving a login. The holder needs
+`/cxz.Hub/Use` and `/cxz.Hub/Nodes`. A script's key also needs
+`/cxz.Hub/Nodes`. The hub must accept the login before it replaces the previous one.
+`STATE/hub-logins.json` keeps the hubs and app keys. Device credentials are in
+private files under `STATE/hub-devices/`. The CLI renews a device access token
+when needed if the issuer granted refresh. The hub receives only the access
+token. If the issuer refuses renewal, sign in again.
+
+`logout` removes the local login. For a device it also asks the issuer to
+revoke the tokens. An app key remains valid until it expires or you revoke it
+in roster.
+
+`HTTPS_PROXY` and `NO_PROXY` are honoured. `--hub-ca-file` verifies the hub.
+The issuer and any HTTPS proxy use the system's own trust roots.
 
 A node's target is `hub://HOST[:PORT]/NODE`, with its name or id. Give it to
 `--endpoint`, or name it in `settings.jsonc`:
@@ -609,7 +635,7 @@ Has nodes that [agreed to it](updates.md#updates-started-from-a-hub) update them
 over and fails if an update did.
 
 `start` and `cancel` run on the hub's own Linux host, as its administrator, and need
-`token_login`. An access token cannot start an update, so elsewhere use the browser.
+`token_login`. Device sessions and app keys can only check update status. Use the hub in a browser to start or cancel an update remotely.
 `status` works wherever you are logged in to the hub, on Windows too. `NODE` is a name
 or an id; a name that two people use needs the id.
 

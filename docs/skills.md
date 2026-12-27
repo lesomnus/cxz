@@ -64,8 +64,10 @@ cxz skill add https://example.com/skills/review.zip
 cxz skill add --digest sha256:… https://example.com/skills/review.zip
 ```
 
-The second stores it, if the URL still has what was shown. The library keeps its
-own copy and never fetches again by itself.
+The second command stores the archive only if the download completes and
+its digest still matches. A timeout, cancellation or interrupted transfer
+leaves the library unchanged. The library keeps its own copy and never
+fetches it again by itself.
 
 **To update** one, run the same two commands again. If the URL still has what the
 library has, the first says so. A name such as `main.tar.gz` can have something new
@@ -341,8 +343,8 @@ review                   shadowed         skill       by the skill in the librar
 ```
 
 It is what the next start would give, read now. The project's runtime reads it, so
-the project has to be running. A runtime older than this gives sessions nothing of
-the repository, and is said to be one that cannot list it.
+the project has to be running. A request to a running project reports any error
+the runtime returns.
 
 ## What this is not for
 

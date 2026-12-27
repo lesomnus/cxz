@@ -152,3 +152,20 @@ func TestOversizedDraftDoesNotWriteHostFiles(t *testing.T) {
 		t.Fatalf("oversized draft wrote a file: %v", err)
 	}
 }
+
+func TestInvalidComposeSelectionCannotReplaceTheDefaultFile(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, projectconfig.Filename)
+	const original = "services: {}\n"
+	write(t, path, original)
+	write(t, filepath.Join(root, "settings.jsonc"), `{"devcontainer":{"compose":{"services":{}}}}`)
+	e := Editor{Root: root, Publish: func(context.Context, projectconfig.Spec) error {
+		t.Fatal("invalid settings were published")
+		return nil
+	}}
+	request(t, e, http.MethodGet, "compose", nil, http.StatusUnprocessableEntity, nil)
+	request(t, e, http.MethodPut, "compose", Document{Revision: "stale", Files: Files{}}, http.StatusUnprocessableEntity, nil)
+	if b, err := os.ReadFile(path); err != nil || string(b) != original {
+		t.Fatal("invalid settings changed the default override", err)
+	}
+}

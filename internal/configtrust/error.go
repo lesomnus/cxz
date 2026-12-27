@@ -58,6 +58,5 @@ func IsRequired(err error) bool {
 			return true
 		}
 	}
-	// Older managers returned this exact diagnostic as Unknown, without details.
-	return st.Code() == codes.Unknown && strings.Contains(st.Message(), Prefix) && strings.HasSuffix(st.Message(), Suffix)
+	return false
 }

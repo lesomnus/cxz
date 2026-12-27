@@ -1,3 +1,4 @@
+import { ConversationRegion } from "./conversation-loading";
 import {
   useWorkMemories,
   type WorkMemorySource,
@@ -945,14 +946,11 @@ export function Transcript({
         if (!drag.current) setNear(false);
       }}
     >
-      <div
-        className="transcript"
+      <ConversationRegion
+        busy={Boolean(loading)}
         data-code-expand-boundary
         ref={pane}
-        id="conversation-transcript"
         tabIndex={0}
-        aria-label={t("Conversation")}
-        aria-busy={Boolean(loading)}
         onScroll={scrolled}
       >
         <div className="transcript-content" ref={content}>
@@ -969,7 +967,7 @@ export function Transcript({
             changed={offsetsChanged}
           />
         </div>
-      </div>
+      </ConversationRegion>
       {loading}
       {activeWork && (
         <WorkDialog

@@ -94,11 +94,8 @@ func validateInvocation(c *xli.Command) error {
 		}
 	case parent == "config" && (c.Name == "set" || c.Name == "unset"):
 		key := arg.MustGet[string](c, "KEY")
-		if key == "agent" && c.Name == "set" {
-			return fmt.Errorf("agent is fixed by Account; use cxz account add AGENT ACCOUNT (config unset agent removes an old preference)")
-		}
-		if key != "agent" && key != "claude-model" && key != "codex-model" {
-			return fmt.Errorf("unknown preference; use claude-model or codex-model (unset also accepts legacy agent)")
+		if key != "claude-model" && key != "codex-model" {
+			return errUnknownPreference
 		}
 		if c.Name == "set" {
 			value := arg.MustGet[string](c, "VALUE")

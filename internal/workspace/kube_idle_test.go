@@ -151,6 +151,11 @@ func (r *wokenRuntime) Resume(_ context.Context, in *resource.SessionControl) (*
 	return wokenSession("r2", "starting"), nil
 }
 
+func (r *wokenRuntime) SaveMcpServers(context.Context, *resource.SaveMcpServersRequest) (*resource.InstallationReceipt, error) {
+	r.called("mcp")
+	return &resource.InstallationReceipt{}, nil
+}
+
 func (r *wokenRuntime) OfferSkills(_ context.Context, in *resource.OfferSkillsRequest) (*resource.OfferSkillsReply, error) {
 	var p skillconfig.Plan
 	if err := json.Unmarshal(in.GetPlan(), &p); err != nil {
@@ -200,7 +205,7 @@ func TestKubeWakeDeliversBeforeItResumes(t *testing.T) {
 	}
 	runtime.mu.Lock()
 	defer runtime.mu.Unlock()
-	if !slices.Equal(runtime.calls, []string{"repository false", "resume r1"}) {
+	if !slices.Equal(runtime.calls, []string{"mcp", "repository false", "resume r1"}) {
 		t.Fatal(runtime.calls)
 	}
 }

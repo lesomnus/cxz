@@ -30,7 +30,7 @@ test("a file opens from the explorer on a dev server without a stale dependency"
     headers: { Origin: new URL(baseURL!).origin },
     data: { token: "a".repeat(32) },
   });
-  await page.goto("/sessions/session");
+  await page.goto("/session/demo-chat");
   const editor = page.getByRole("complementary", { name: "Workspace editor" });
   await expect(editor).toBeVisible({ timeout: 30000 });
   await editor.getByRole("button", { name: "README.md", exact: true }).click();

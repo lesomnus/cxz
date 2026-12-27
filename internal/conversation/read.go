@@ -1,27 +1,21 @@
 package conversation
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/eventview"
 	"github.com/lesomnus/cxz/internal/historypolicy"
 	"github.com/lesomnus/cxz/internal/projectid"
-	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 var runtimeID = regexp.MustCompile(`^[a-f0-9]{24}$`)
@@ -65,17 +59,8 @@ const MaxRecordBytes = 32 << 20
 // MaxScanBytes bounds the stored event bytes a query will walk.
 const MaxScanBytes = 256 << 20
 
-// recordHeadBytes is how much of a skipped record is kept to identify it. seq
-// is the third field core.Event declares, ahead of every field that can be
-// large, so this is generous by three orders of magnitude.
-const recordHeadBytes = 4 << 10
-
-// unreadable is a committed record this reader would not hold. Seq is zero when
-// the retained head did not name one, and After is the last sequence read
-// before it, so the record is locatable either way.
 type unreadable struct {
 	Seq   uint64
-	After uint64
 	Bytes int
 }
 
@@ -94,154 +79,14 @@ func (s *Store) readEvents(ctx context.Context, v Session) ([]core.Event, []unre
 	if json.Unmarshal(b, &manifest) != nil || manifest.ID != v.RuntimeID || !projectid.Same(manifest.ProjectID, s.Project) {
 		return nil, nil, fmt.Errorf("session manifest outside project scope")
 	}
-	db := sessionstore.Path(dir)
-	if _, err := root.Lstat(db); err == nil {
-		return s.readDatabase(ctx, root, dir, v.RuntimeID)
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, nil, err
-	}
-	return s.readLegacyJournal(ctx, root, dir, v.RuntimeID)
+	return s.readDatabase(ctx, root, dir, v.RuntimeID)
 }
 
-// errNoHistory is a known session with neither a conversation store nor a
-// journal. That is ordinary for one that never started, so a query answers it
-// as empty, but says so: it is not the same as a history with no match.
+// A known session that never started has no store. Report that separately
+// from a query that found no matching events.
 var errNoHistory = errors.New("no conversation history")
 
-const noHistoryMessage = "No conversation store or journal exists for this session, so nothing was searched. This is expected if it never started."
-
-// A legacy journal may end in a partial batch. Only committed lines are read.
-func (s *Store) readLegacyJournal(ctx context.Context, root *os.Root, dir, session string) ([]core.Event, []unreadable, error) {
-	f, err := root.Open(filepath.Join(dir, "events.jsonl"))
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil, errNoHistory
-	}
-	if err != nil {
-		return nil, nil, err
-	}
-	defer f.Close()
-	r := bufio.NewReaderSize(f, 64<<10)
-	var out []core.Event
-	var skipped []unreadable
-	total := 0
-	var last uint64
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil, nil, err
-		}
-		record, oversize, complete, readErr := nextRecord(r, s.limit(), recordHeadBytes)
-		if !complete {
-			// Either the end of the file, or a record without its newline --
-			// the tail a supervisor is still writing. Neither is a committed
-			// record, so neither is read, and an unterminated one is not
-			// reported as skipped either, whatever its size.
-			if readErr == nil || readErr == io.EOF {
-				return out, skipped, nil
-			}
-			return nil, nil, readErr
-		}
-		size := oversize
-		if size == 0 {
-			size = len(record)
-		}
-		total += size
-		if total > MaxScanBytes {
-			return nil, nil, fmt.Errorf("journal exceeds %d MiB query scan limit", MaxScanBytes>>20)
-		}
-		if oversize > 0 {
-			skipped = append(skipped, unreadable{Seq: recordSeq(record), After: last, Bytes: oversize})
-		} else {
-			line := bytes.TrimRight(record, "\r\n")
-			var batch []core.Event
-			if len(line) > 0 && line[0] == '[' {
-				err = json.Unmarshal(line, &batch)
-			} else {
-				var e core.Event
-				err = json.Unmarshal(line, &e)
-				batch = []core.Event{e}
-			}
-			if err != nil {
-				return nil, nil, fmt.Errorf("invalid committed journal record")
-			}
-			for _, e := range batch {
-				if e.Seq <= last || (e.SessionID != "" && e.SessionID != session) {
-					return nil, nil, fmt.Errorf("invalid journal identity or sequence")
-				}
-				last = e.Seq
-				out = append(out, e)
-			}
-		}
-		if readErr != nil {
-			if readErr == io.EOF {
-				return out, skipped, nil
-			}
-			return nil, nil, readErr
-		}
-	}
-}
-
-// nextRecord reads through the next newline. Under limit it returns the record
-// and a zero size. Over it, it returns the record's first keep bytes and the
-// record's whole size, having consumed the rest -- so the caller can say which
-// record it was and carry on with the next one.
-//
-// complete reports that a newline terminated the record. Without one there is
-// nothing to carry on to: the bytes are a record still being written, and this
-// reader only reads committed ones.
-func nextRecord(r *bufio.Reader, limit, keep int) ([]byte, int, bool, error) {
-	var record, head []byte
-	size, over := 0, false
-	for {
-		chunk, err := r.ReadSlice('\n')
-		if n := keep - len(head); n > 0 {
-			// ReadSlice aliases the reader's buffer, so what is kept is copied.
-			head = append(head, chunk[:min(n, len(chunk))]...)
-		}
-		size += len(chunk)
-		if size > limit && !over {
-			// Release what was accumulated; only the head is needed from here.
-			over, record = true, nil
-		}
-		if !over {
-			record = append(record, chunk...)
-		}
-		if err == bufio.ErrBufferFull {
-			continue
-		}
-		complete := bytes.HasSuffix(chunk, newline)
-		if over {
-			return head, size, complete, err
-		}
-		return record, 0, complete, err
-	}
-}
-
-var newline = []byte{'\n'}
-
-// recordSeq reads the sequence out of the start of a record.
-//
-// A pattern rather than a parser, because the input is a fragment of a JSON
-// document by construction and no parser accepts one. It cannot be fooled by a
-// "seq" inside a payload: core.Event declares seq third, ahead of text, payload
-// and raw, and the two fields before it hold a 24-hex session id and a run id.
-// The first match in the head is therefore the record's own sequence, and a
-// batch's is its first element's, which still locates it.
-//
-// Zero means the head named none, which the caller reports rather than guesses
-// around.
-func recordSeq(head []byte) uint64 {
-	m := seqPattern.FindSubmatch(head)
-	if m == nil {
-		return 0
-	}
-	n, err := strconv.ParseUint(string(m[1]), 10, 64)
-	if err != nil {
-		return 0
-	}
-	return n
-}
-
-var seqPattern = regexp.MustCompile(`"seq"\s*:\s*([0-9]{1,19})`)
+const noHistoryMessage = "No conversation store exists for this session, so nothing was searched. This is expected if it never started."
 
 func details(v Session, events []core.Event, skipped []unreadable, now time.Time) Reply {
 	r := Reply{Session: v, ObservedAt: now}
@@ -399,7 +244,7 @@ func rendered(e core.Event, q Query) (Event, bool) {
 	return v, true
 }
 func unavailable(e core.Event) (out []Unavailable) {
-	for _, m := range eventview.Missing(e) {
+	for _, m := range e.Missing {
 		v := Unavailable{Seq: e.Seq, Category: m.Category, Field: m.Field, State: m.State, Bytes: m.Bytes}
 		if m.AtMS != 0 {
 			at := time.UnixMilli(m.AtMS).UTC()
@@ -418,14 +263,11 @@ func noteRecording(r *Reply, q Query, events []core.Event) {
 		return
 	}
 	var since [2]uint64
-	var expired, removed int
+	var removed int
 	var through uint64
 	for _, e := range events {
 		if e.Seq > r.SnapshotSeq {
 			break
-		}
-		if e.Kind == "raw" && len(e.Raw) == 0 {
-			expired++
 		}
 		var shed core.HistoryBoundary
 		if e.Kind == core.HistoryShedKind && json.Unmarshal(e.Payload, &shed) == nil && strings.HasPrefix(shed.Category, "provider_") {
@@ -451,9 +293,6 @@ func noteRecording(r *Reply, q Query, events []core.Event) {
 	}
 	if removed > 0 {
 		note(r, fmt.Sprintf("%d provider lines through seq %d were removed by a storage limit.", removed, through))
-	}
-	if expired > 0 {
-		note(r, fmt.Sprintf("%d provider lines were removed by a storage limit; their sequences are retained.", expired))
 	}
 }
 
@@ -717,26 +556,16 @@ func noteUnreadable(r *Reply, skipped []unreadable) {
 		return
 	}
 	largest := 0
-	unidentified := 0
 	for _, v := range skipped {
 		largest = max(largest, v.Bytes)
-		if v.Seq == 0 {
-			unidentified++
-			continue
-		}
 		r.UnreadableSeqs = append(r.UnreadableSeqs, v.Seq)
 	}
 	note := fmt.Sprintf("%d committed record(s) exceed the %d MiB record limit and were skipped; the largest is %d MiB. The remaining history was scanned.",
 		len(skipped), MaxRecordBytes>>20, largest>>20)
 	if len(skipped) == 1 {
 		where := fmt.Sprintf("seq %d", skipped[0].Seq)
-		if skipped[0].Seq == 0 {
-			where = fmt.Sprintf("the record after seq %d", skipped[0].After)
-		}
 		note = fmt.Sprintf("%s is %d MiB, over the %d MiB record limit, and was skipped. The remaining history was scanned.",
 			where, skipped[0].Bytes>>20, MaxRecordBytes>>20)
-	} else if unidentified > 0 {
-		note += fmt.Sprintf(" %d could not be identified.", unidentified)
 	}
 	if r.Message == "" {
 		r.Message = note

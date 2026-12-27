@@ -13,15 +13,12 @@ import styles from "./sign-in.module.css";
 
 export function SignIn({
   origin,
-  hub,
   ended,
   handle,
   page,
   signedIn,
 }: {
   origin: string;
-  /** Known to be a hub, which may have no access token to ask for. */
-  hub: boolean;
   /** The page was open and lost its session, rather than opened without one. */
   ended: boolean;
   handle?: string;
@@ -30,18 +27,25 @@ export function SignIn({
   signedIn: () => Promise<void>;
 }) {
   useLocale();
-  const [methods, setMethods] = useState<SignInMethods | undefined>(
-    hub ? undefined : { token: true, oidc: false },
-  );
+  const [methods, setMethods] = useState<SignInMethods | null>();
+  const [attempt, retry] = useState(0);
   const [byToken, setByToken] = useState(false);
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    signInMethods(origin, controller.signal).then(setMethods, () => {});
+    setMethods(undefined);
+    signInMethods(origin, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) setMethods(result);
+      },
+      () => {
+        if (!controller.signal.aborted) setMethods(null);
+      },
+    );
     return () => controller.abort();
-  }, [origin]);
+  }, [origin, attempt]);
 
   async function login(e: FormEvent) {
     e.preventDefault();
@@ -73,7 +77,15 @@ export function SignIn({
             )}
         </p>
       )}
-      {!methods && <p role="status">{t("Loading…")}</p>}
+      {methods === undefined && <p role="status">{t("Loading…")}</p>}
+      {methods === null && (
+        <>
+          <p role="alert">{t("Could not load sign-in methods.")}</p>
+          <Button type="button" onClick={() => retry((n) => n + 1)}>
+            {t("Retry")}
+          </Button>
+        </>
+      )}
       {methods?.oidc && (
         <ButtonAnchor
           className={styles.provider}
@@ -107,7 +119,7 @@ export function SignIn({
           <Button disabled={busy}>{t("Connect")}</Button>
         </form>
       )}
-      <p role="alert">{error}</p>
+      {error && <p role="alert">{error}</p>}
       <small>{handle}</small>
       <RouteLink to="/log">{t("Logs")}</RouteLink>
     </main>

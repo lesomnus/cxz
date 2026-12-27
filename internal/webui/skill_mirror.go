@@ -21,9 +21,6 @@ type skillReport = nodeReport[*resource.Skill]
 type skillWorker struct {
 	kindWorker[*resource.Skill]
 	api nodeSkillsClient
-	// unmarked is whether the node keeps no record of which skills a hub
-	// brought, being older than that.
-	unmarked bool
 }
 
 func newSkillWorker(w *nodeWorker) *skillWorker {
@@ -135,7 +132,7 @@ func (p *settling) settle(ctx context.Context) error {
 	}
 	same := p.held != nil && digest == p.skill.Digest
 	switch {
-	case same && p.held.GetEnabled() == p.skill.Enabled && (p.held.GetHub() || p.w.unmarked):
+	case same && p.held.GetEnabled() == p.skill.Enabled && p.held.GetHub():
 		return p.synced(ctx)
 	case p.held != nil && !same && !ours:
 		return p.conflict(ctx, digest)
@@ -173,8 +170,7 @@ func (p *settling) settle(ctx context.Context) error {
 		return p.failed(ctx, err)
 	}
 	p.holds(now)
-	p.w.unmarked = !now.GetHub()
-	if now.GetDigest() != skill.Digest || now.GetEnabled() != skill.Enabled {
+	if !now.GetHub() || now.GetDigest() != skill.Digest || now.GetEnabled() != skill.Enabled {
 		return p.failed(ctx, connect.NewError(connect.CodeInternal, errors.New("the node did not keep the skill as it was sent")))
 	}
 	return p.synced(ctx)
@@ -296,9 +292,7 @@ func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
 	return res.GetItems(), nil
 }
 
-// add stores a skill the node does not have. The node is told what the digest is
-// to be and stores nothing else. One too old for that is caught by what it
-// answers; see [settling.settle].
+// add asks the node to verify the digest before storing the skill.
 func (c nodeSkillsClient) add(ctx context.Context, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
 	in, err := c.contents(ctx, files)
 	if err != nil {

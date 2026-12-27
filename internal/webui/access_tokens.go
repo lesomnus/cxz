@@ -1,38 +1,38 @@
 package webui
 
 import (
+	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
-	"log"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"
+	"github.com/lesomnus/payday/auth"
+	"github.com/lesomnus/payday/auth/authoidc"
+	"github.com/lesomnus/payday/pdid"
+	"github.com/lesomnus/payday/pdpb"
 	pdweb "github.com/lesomnus/payday/web"
+	"github.com/lesomnus/roster/reach"
+	"github.com/lesomnus/roster/rstr"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/resource"
 )
 
-// A personal access token is how somebody's own programs use a hub: what they
-// may reach is what they may reach, and which routes is [accessTokenRoute]. It
-// is made and revoked in the browser, never by a token.
+const accessTokensPath = "/hub/tokens"
 
-const (
-	accessTokensPath = "/hub/tokens"
-	maxUserTokens    = 32
-	// A token has an end, always: nobody notices one that was forgotten.
-	defaultTokenDays = 90
-	maxTokenDays     = 365
-	maxTokenName     = 64
-)
+var errCredential = errors.New("invalid or expired roster credential")
 
 // interactive are the calls that put a person at a terminal, or an editor, on
 // somebody's machine. A browser has them and a token does not. They are refused
@@ -57,24 +57,25 @@ func tokenSession(r *http.Request) (browserSession, bool) {
 // tokenUses are the requests under way that showed an access token, so that
 // they end with it.
 type tokenUses struct {
-	// mu also orders looking a token up with revoking it: what was looked up
-	// before is here to be ended after.
-	mu   sync.Mutex
-	open map[*tokenUse]struct{}
+	// Hold a read lock only through admission. Revocations wait until all
+	// earlier admissions are visible, never until their streams finish.
+	admission sync.RWMutex
+	mu        sync.Mutex
+	open      map[*tokenUse]struct{}
 }
 
 type tokenUse struct {
 	token, user uuid.UUID
+	check       func(context.Context) bool
 	cancel      context.CancelFunc
 }
 
 func (u *tokenUses) end(which func(*tokenUse) bool) {
+	u.admission.Lock()
+	defer u.admission.Unlock()
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.endLocked(which)
-}
 
-func (u *tokenUses) endLocked(which func(*tokenUse) bool) {
 	for v := range u.open {
 		if which(v) {
 			v.cancel()
@@ -97,92 +98,299 @@ func accessTokenRoute(r *http.Request) bool {
 	return r.Method == http.MethodPost && streamRPCPath.MatchString(path) && !interactive[path] && (pdweb.Rpc(r) || path == connectionListPath)
 }
 
-// byAccessToken authenticates a request that shows a personal access token, and
-// leaves every other to next as it came. There is no cookie and need be no
-// Origin: a page of another site can make a browser send neither this header nor
-// the token in it.
-//
-// Bearer credentials that are not of this kind are not for the hub; a proxy in
-// front of it may add its own.
+// Each open call ends on expiry, revocation, or a change to the grants
+// that permitted it. Network calls never hold the registry lock.
+func (u *tokenUses) revalidate(ctx context.Context, id uuid.UUID) {
+	u.admission.Lock()
+	u.mu.Lock()
+	var active []*tokenUse
+	for use := range u.open {
+		if use.user == id {
+			active = append(active, use)
+		}
+	}
+	u.mu.Unlock()
+	u.admission.Unlock()
+	for _, use := range active {
+		if !use.check(ctx) {
+			use.cancel()
+		}
+	}
+}
+
+func programMethod(path string) string {
+	if _, rest, ok := splitConnection(path); ok {
+		path = rest
+	}
+	switch path {
+	case nodesPath:
+		return nodesMethod
+	case updatesPath:
+		return updatesMethod
+	}
+	return path
+}
+
+type credential struct {
+	holder, key, node uuid.UUID
+	issued, expires   time.Time
+	grant             reach.Reach
+}
+
+func (m *members) credential(ctx context.Context, value string) (credential, error) {
+	var none credential
+	d := m.directory
+	if d == nil {
+		return none, errCredential
+	}
+	if !strings.HasPrefix(value, attach.AccessTokenPrefix) {
+		return m.device(ctx, value)
+	}
+	owner, err := d.tenants.One(ctx)
+	if err != nil {
+		return none, err
+	}
+	as, err := d.tenants.Roster(ctx, owner.Id)
+	if err != nil {
+		return none, err
+	}
+	as, cancel := context.WithTimeout(as, 5*time.Second)
+	defer cancel()
+	v, err := pdpb.NewTokenServiceClient(d.conn).Introspect(as, pdpb.TokenIntrospectRequest_builder{Token: value}.Build())
+	if status.Code(err) == codes.NotFound {
+		return none, errCredential
+	}
+	if err != nil {
+		return none, err
+	}
+	grant := v.GetGrant()
+	tenant, err := pdid.From(v.GetTenantId())
+	if err != nil || tenant != owner.Id || !grant.GetAnyTenant() || !grant.GetAnySet() {
+		return none, errCredential
+	}
+	holder, err := pdid.From(v.GetId())
+	if err != nil {
+		return none, errCredential
+	}
+	key, err := pdid.From(v.GetCredentialId())
+	if err != nil {
+		return none, errCredential
+	}
+	// Introspection answers whether the key is active. The hub additionally
+	// enforces the holder's sign-out epoch against the key's original issue
+	// time. Looking up the key via the relay also checks its app and owner.
+	keyCtx := context.WithValue(ctx, keyOwner{}, uuid.UUID(holder))
+	record, err := d.keys.ApiKeys().Get(keyCtx, rstr.ApiKeyGetRequest_builder{
+		Ref:    rstr.ApiKeyRef_builder{Id: key.Bytes()}.Build(),
+		Select: rstr.ApiKeySelect_builder{DateCreated: proto.Bool(true), DateRevoked: proto.Bool(true)}.Build(),
+	}.Build())
+	if status.Code(err) == codes.NotFound {
+		return none, errCredential
+	}
+	if err != nil {
+		return none, err
+	}
+	if !record.GetDateCreated().IsValid() || record.HasDateRevoked() {
+		return none, errCredential
+	}
+	c := credential{holder: uuid.UUID(holder), key: uuid.UUID(key), issued: record.GetDateCreated().AsTime(), grant: reach.Reach{Everywhere: grant.GetActions()}}
+	if grant.GetAnyAction() {
+		c.grant.Everywhere = []string{"/*.*/*"}
+	}
+	if end := v.GetDateExpired(); end != nil {
+		if !end.IsValid() || !end.AsTime().After(time.Now()) {
+			return none, errCredential
+		}
+		c.expires = end.AsTime()
+	}
+	if v.GetScope() != "" {
+		raw, ok := strings.CutPrefix(v.GetScope(), "node:")
+		if !ok {
+			return none, errCredential
+		}
+		c.node, err = uuid.Parse(raw)
+		if err != nil || c.node == uuid.Nil {
+			return none, errCredential
+		}
+	}
+	return c, nil
+}
+
+// Hydra signs access and ID tokens with the same keys. The API audience,
+// OAuth client and access-token claims must all match before using sub.
+func (m *members) device(ctx context.Context, value string) (credential, error) {
+	cfg := m.config.Roster
+	if cfg.Audience == "" || strings.Count(value, ".") != 2 {
+		return credential{}, errCredential
+	}
+	p, err := m.oidc.discover(ctx)
+	if err != nil {
+		return credential{}, err
+	}
+	ctx = metadata.NewIncomingContext(oidc.ClientContext(ctx, m.oidc.client), metadata.Pairs(auth.Header, "Bearer "+value))
+	var claim authoidc.AccessClaims
+	verifier := authoidc.UntypedAccessVerifier(p.Verifier(&oidc.Config{ClientID: cfg.Audience}), cfg.Audience, func(ctx context.Context, t *oidc.IDToken) (auth.Identity, error) {
+		var e error
+		claim, e = authoidc.ReadAccess(t, cfg.Audience)
+		if e != nil {
+			return auth.Identity{}, e
+		}
+		return authoidc.Subject(ctx, t)
+	})
+	_, err = verifier.Handle(ctx)
+	if errors.Is(err, auth.ErrUnavailable) {
+		return credential{}, err
+	}
+	if err != nil || claim.ClientId != cfg.CLIClientID {
+		return credential{}, errCredential
+	}
+	holder, err := pdid.Parse(claim.Subject)
+	if err != nil {
+		return credential{}, errCredential
+	}
+	// Refreshing an access token does not move the authentication time.
+	began := claim.DateAuthenticated
+	if began.IsZero() {
+		began = claim.DateIssued
+	}
+	return credential{holder: uuid.UUID(holder), issued: began, expires: claim.DateExpired, grant: reach.Reach{Everywhere: []string{"/*.*/*"}}}, nil
+}
+
+// The browser-only routes remain closed to every program, even one whose
+// owner has the administrator role. Proxies may send unrelated credentials.
 func (a *browserAuth) byAccessToken(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := attach.Bearer(r)
-		if attachedRequest(r) || !strings.HasPrefix(token, hubstore.AccessTokenPrefix) {
+		value := attach.Bearer(r)
+		m := a.members
+		if attachedRequest(r) || (!strings.HasPrefix(value, attach.AccessTokenPrefix) && !(m.directory != nil && strings.Count(value, ".") == 2)) {
 			next.ServeHTTP(w, r)
 			return
 		}
-		refuseTo := func(w http.ResponseWriter, status int, message string) {
-			w.Header().Set("Cache-Control", "no-store")
-			w.Header().Set("X-Content-Type-Options", "nosniff")
-			http.Error(w, message, status)
-		}
-		refuse := func(status int, message string) { refuseTo(w, status, message) }
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if !a.fromOrigin(r) {
-			refuse(http.StatusForbidden, "origin refused")
+			http.Error(w, "origin refused", 403)
 			return
 		}
-		if !accessTokenRoute(r) {
-			a.refusedToken(w, r, token, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				refuseTo(w, http.StatusForbidden, "an access token is not accepted for this; use the browser")
-			}))
-			return
-		}
-		m := a.members
 		if m.tokens.blocked(r) {
 			w.Header().Set("Retry-After", "60")
-			refuse(http.StatusTooManyRequests, "too many refused access tokens; wait a minute")
+			http.Error(w, "too many refused access tokens; wait a minute", 429)
 			return
 		}
-		session, done, err := a.useToken(r, token)
-		switch {
-		case errors.Is(err, hubstore.ErrNoAccessToken):
-			// A client left running with a revoked token asks again and again
-			// and guesses nothing. Behind a proxy it would shut out everybody.
-			m.tokens.addOnce(r, token)
-			refuse(http.StatusUnauthorized, "access token refused; it is wrong or was revoked")
-			return
-		case errors.Is(err, hubstore.ErrAccessTokenExpired):
-			refuse(http.StatusUnauthorized, "access token refused; it has expired")
-			return
-		case errors.Is(err, errSuspended):
-			refuse(http.StatusForbidden, "access token refused: "+err.Error())
-			return
-		case err != nil:
-			unavailable(w, err)
+		m.uses.admission.RLock()
+		release := sync.OnceFunc(m.uses.admission.RUnlock)
+		defer release()
+		c, err := m.credential(r.Context(), value)
+		if !accessTokenRoute(r) {
+			release()
+			a.refuseProgram(w, r, c, err)
 			return
 		}
+		if errors.Is(err, errCredential) {
+			m.tokens.addOnce(r, value)
+			http.Error(w, "access token refused; it is wrong, expired or was revoked", 401)
+			return
+		}
+		if err != nil {
+			http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		method := programMethod(r.URL.Path)
+		rights, err := m.permissions(r.Context(), c.holder, c.issued)
+		if errors.Is(err, errSuspended) || err == nil && (!rights.Covers(method) || !c.grant.Covers(method)) {
+			http.Error(w, "access token refused for this method", 403)
+			return
+		}
+		if err != nil {
+			http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		// First access may be from the CLI before the holder has used the browser.
+		user, err := m.store.User(r.Context(), c.holder)
+		if errors.Is(err, hubstore.ErrNotFound) {
+			user, err = m.store.SignIn(r.Context(), hubstore.SignIn{ID: c.holder, Issued: c.issued})
+		}
+		if err != nil {
+			http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		user.Admin = c.node == uuid.Nil && rights.Covers(adminMethod) && c.grant.Covers(adminMethod)
+		user.NodeScope = c.node
+		user.Issued = c.issued
+		session, done := m.uses.track(r.Context(), user, c, rights, func(ctx context.Context) bool {
+			again, err := m.credential(ctx, value)
+			if err != nil || again.key != c.key || again.holder != c.holder || again.node != c.node || !again.grant.Covers(method) {
+				return false
+			}
+			allowed, err := m.permissions(ctx, c.holder, c.issued)
+			return err == nil && allowed.Covers(method) && (!user.Admin || allowed.Covers(adminMethod) && again.grant.Covers(adminMethod))
+		})
 		defer done()
-		// It has done its part, and nothing behind this is to see it.
+		release()
+		if a.hub.suspension(user.ID) != "" {
+			http.Error(w, "the owner of this token is suspended", 403)
+			return
+		}
 		r = r.Clone(context.WithValue(r.Context(), accessTokenKey{}, session))
 		r.Header.Del("Authorization")
 		next.ServeHTTP(w, r)
 	})
 }
 
-// refusedToken refuses a request no access token is accepted for. One that would
-// change a host is recorded as the browser's are, by the token's id. The answer
-// is the same whatever the token is, so that it does not tell a wrong one, and a
-// wrong one is nobody's and is not recorded.
-func (a *browserAuth) refusedToken(w http.ResponseWriter, r *http.Request, value string, refuse http.Handler) {
-	connection, asked := "", r
+// Record refused host changes under the same node ID as browser calls.
+func (a *browserAuth) refuseProgram(w http.ResponseWriter, r *http.Request, c credential, err error) {
+	deny := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "an access token is not accepted for this; use the browser", 403)
+	})
+	if err != nil {
+		deny.ServeHTTP(w, r)
+		return
+	}
+	connection := ""
+	asked := r
 	if handle, rest, ok := splitConnection(r.URL.Path); ok {
-		// It goes into a line of the log as it was asked.
 		connection = strings.Trim(strconv.Quote(handle), `"`)
 		asked = stripped(r.Clone(r.Context()), rest)
-	}
-	if !changesHost(asked) && (connection != "" || !startsUpdate(asked)) {
-		refuse.ServeHTTP(w, r)
-		return
-	}
-	token, user, err := a.members.store.UseAccessToken(r.Context(), value)
-	if err != nil {
-		if !errors.Is(err, hubstore.ErrNoAccessToken) && !errors.Is(err, hubstore.ErrAccessTokenExpired) {
-			log.Printf("cxz web: a refused host change is not recorded: %v", err)
+		if nodes, err := a.members.store.Nodes(r.Context()); err == nil {
+			for _, node := range nodes {
+				if node.Owner == c.holder && (handle == "@"+node.Name || handle == node.ID.String()) {
+					connection = node.ID.String()
+					break
+				}
+			}
 		}
-		refuse.ServeHTTP(w, r)
-		return
 	}
-	a.record(w, asked, connection, "access token "+token.ID.String()+" of user "+user.ID.String(), refuse)
+	if changesHost(asked) || (connection == "" && startsUpdate(asked)) {
+		who := "device of user " + c.holder.String()
+		if c.key != uuid.Nil {
+			who = "access token " + c.key.String() + " of user " + c.holder.String()
+		}
+		a.record(w, asked, connection, who, deny)
+	} else {
+		deny.ServeHTTP(w, r)
+	}
+}
+
+func (uses *tokenUses) track(ctx context.Context, user hubstore.User, c credential, rights reach.Reach, check func(context.Context) bool) (browserSession, func()) {
+	var cancel context.CancelFunc
+	if c.expires.IsZero() {
+		ctx, cancel = context.WithCancel(ctx)
+	} else {
+		ctx, cancel = context.WithDeadline(ctx, c.expires)
+	}
+	use := &tokenUse{token: c.key, user: user.ID, cancel: cancel, check: check}
+	uses.mu.Lock()
+	if uses.open == nil {
+		uses.open = map[*tokenUse]struct{}{}
+	}
+	uses.open[use] = struct{}{}
+	uses.mu.Unlock()
+	return browserSession{ctx: ctx, cancel: cancel, user: user, grants: rights}, func() {
+		cancel()
+		uses.mu.Lock()
+		delete(uses.open, use)
+		uses.mu.Unlock()
+	}
 }
 
 // fromOrigin reports a request that is addressed to this gateway, and does not
@@ -193,148 +401,83 @@ func (a *browserAuth) fromOrigin(r *http.Request) bool {
 	return r.Host == u.Host && (origin == "" || origin == a.origin)
 }
 
-// useToken answers what a token is good for. The request it is for ends with
-// the token, be that by its time, by being revoked or by its owner's suspension.
-func (a *browserAuth) useToken(r *http.Request, value string) (browserSession, func(), error) {
-	uses := &a.members.uses
-	uses.mu.Lock()
-	token, user, err := a.members.store.UseAccessToken(r.Context(), value)
-	if err != nil {
-		uses.mu.Unlock()
-		return browserSession{}, nil, err
-	}
-	ctx, cancel := context.WithDeadline(context.Background(), token.Expires)
-	use := &tokenUse{token: token.ID, user: user.ID, cancel: cancel}
-	if uses.open == nil {
-		uses.open = map[*tokenUse]struct{}{}
-	}
-	uses.open[use] = struct{}{}
-	uses.mu.Unlock()
-	done := func() {
-		cancel()
-		uses.mu.Lock()
-		delete(uses.open, use)
-		uses.mu.Unlock()
-	}
-	// Looked at only now that suspending them would end this; see
-	// [browserAuth.recheck].
-	if a.hub.suspension(user.ID) != "" {
-		done()
-		return browserSession{}, nil, errSuspended
-	}
-	// The store has what they were when they signed in, which for a session is
-	// at most hours ago and for a token may be a year.
-	user.Admin = user.Admin && a.members.administers(user)
-	return browserSession{ctx: ctx, cancel: cancel, user: user}, done, nil
-}
-
 type accessTokenView struct {
 	ID       uuid.UUID  `json:"id"`
 	Name     string     `json:"name"`
 	Created  time.Time  `json:"date_created"`
-	Expires  time.Time  `json:"date_expires"`
+	Expires  *time.Time `json:"date_expires,omitempty"`
 	LastUsed *time.Time `json:"date_last_used,omitempty"`
+	Scope    string     `json:"scope,omitempty"`
+	Allow    []string   `json:"allow,omitempty"`
 }
 
-func viewAccessToken(v hubstore.AccessToken) accessTokenView {
-	out := accessTokenView{ID: v.ID, Name: v.Name, Created: v.Created, Expires: v.Expires}
-	if !v.LastUsed.IsZero() {
-		out.LastUsed = &v.LastUsed
-	}
-	return out
-}
-
-// serveAccessTokens is how a signed-in user manages their own access tokens.
-// Administrators have no say in others': suspending somebody covers theirs.
+// The relay scopes both the request and its response to this app and the
+// signed-in holder. Only roster can issue a key, after the holder approves.
 func (a *browserAuth) serveAccessTokens(w http.ResponseWriter, r *http.Request, user hubstore.User) {
+	d := a.members.directory
+	if user.ID == hubstore.LocalOwner || d == nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx := context.WithValue(r.Context(), keyOwner{}, user.ID)
+	w.Header().Set("Cache-Control", "no-store")
 	rest := strings.TrimPrefix(r.URL.Path, accessTokensPath)
 	switch {
+	case (rest == "/begin" || rest == "/poll") && r.Method == http.MethodPost:
+		http.StripPrefix(accessTokensPath, d.keys.Minting()).ServeHTTP(w, r.WithContext(ctx))
 	case rest == "" && r.Method == http.MethodGet:
-		tokens, err := a.members.store.AccessTokens(r.Context(), user.ID)
-		if err != nil {
-			unavailable(w, err)
-			return
-		}
 		out := []accessTokenView{}
-		for _, v := range tokens {
-			out = append(out, viewAccessToken(v))
+		req := &rstr.ApiKeyListRequest{}
+		for {
+			page, err := d.keys.ApiKeys().List(ctx, req)
+			if err != nil {
+				http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			for _, key := range page.GetItems() {
+				if key.GetDateRevoked() != nil {
+					continue
+				}
+				id, err := pdid.From(key.GetId())
+				if err != nil {
+					http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				v := accessTokenView{ID: uuid.UUID(id), Name: cmp.Or(key.GetName(), key.GetAlias()), Scope: key.GetScope(), Allow: key.GetMethods(), Created: key.GetDateCreated().AsTime()}
+				if t := key.GetDateExpired(); t != nil {
+					end := t.AsTime()
+					v.Expires = &end
+				}
+				if t := key.GetDateUsed(); t != nil {
+					last := t.AsTime()
+					v.LastUsed = &last
+				}
+				out = append(out, v)
+			}
+			if page.GetNext() == "" {
+				break
+			}
+			req.SetAfter(page.GetNext())
 		}
 		writeJSON(w, map[string]any{"tokens": out})
-	case rest == "" && r.Method == http.MethodPost:
-		a.createAccessToken(w, r, user)
-	case rest != "" && r.Method == http.MethodDelete:
-		id, err := uuid.Parse(strings.TrimPrefix(rest, "/"))
-		if err == nil {
-			err = a.revokeAccessToken(r.Context(), user, id)
-		} else {
-			err = hubstore.ErrNoAccessToken
+	case r.Method == http.MethodDelete && strings.HasPrefix(rest, "/"):
+		id, err := pdid.Parse(rest[1:])
+		if err != nil {
+			http.Error(w, "no such access token", 404)
+			return
 		}
-		if errors.Is(err, hubstore.ErrNoAccessToken) {
-			http.Error(w, "no such access token", http.StatusNotFound)
+		_, err = d.keys.ApiKeys().Revoke(ctx, rstr.ApiKeyRevokeRequest_builder{Ref: rstr.ApiKeyRef_builder{Id: id.Bytes()}.Build()}.Build())
+		if status.Code(err) == codes.NotFound {
+			http.Error(w, "no such access token", 404)
 			return
 		}
 		if err != nil {
-			unavailable(w, err)
+			http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		log.Printf("cxz web: user %s revoked access token %s", user.ID, id)
+		a.members.uses.end(func(v *tokenUse) bool { return v.token == uuid.UUID(id) })
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, "method not allowed", 405)
 	}
-}
-
-func (a *browserAuth) createAccessToken(w http.ResponseWriter, r *http.Request, user hubstore.User) {
-	var req struct {
-		Name string `json:"name"`
-		Days *int   `json:"days"`
-	}
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
-	d.DisallowUnknownFields()
-	if d.Decode(&req) != nil {
-		http.Error(w, "an access token needs a name", http.StatusBadRequest)
-		return
-	}
-	name := strings.TrimSpace(req.Name)
-	if name == "" || len([]rune(name)) > maxTokenName || strings.ContainsFunc(name, unicode.IsControl) {
-		http.Error(w, "an access token's name is 1-64 characters", http.StatusBadRequest)
-		return
-	}
-	days := defaultTokenDays
-	if req.Days != nil {
-		days = *req.Days
-	}
-	if days < 1 || days > maxTokenDays {
-		http.Error(w, "an access token is good for 1-365 days", http.StatusBadRequest)
-		return
-	}
-	token, value, err := a.members.store.CreateAccessToken(r.Context(), user.ID, name, time.Duration(days)*24*time.Hour, maxUserTokens)
-	if errors.Is(err, hubstore.ErrTooManyAccessTokens) {
-		http.Error(w, "too many access tokens; revoke one first", http.StatusConflict)
-		return
-	}
-	if err != nil {
-		unavailable(w, err)
-		return
-	}
-	log.Printf("cxz web: user %s made access token %s until %s", user.ID, token.ID, token.Expires.Format(time.RFC3339))
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	writeJSON(w, struct {
-		accessTokenView
-		Token string `json:"token"`
-	}{viewAccessToken(token), value})
-}
-
-// revokeAccessToken takes a token away and ends what is under way with it.
-func (a *browserAuth) revokeAccessToken(ctx context.Context, user hubstore.User, id uuid.UUID) error {
-	uses := &a.members.uses
-	uses.mu.Lock()
-	defer uses.mu.Unlock()
-	// Not to be given up on halfway because the browser left.
-	if err := a.members.store.DeleteAccessToken(context.WithoutCancel(ctx), user.ID, id); err != nil {
-		return err
-	}
-	uses.endLocked(func(u *tokenUse) bool { return u.token == id })
-	return nil
 }

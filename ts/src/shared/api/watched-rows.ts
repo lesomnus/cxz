@@ -9,8 +9,6 @@ type Snapshot<T> = {
   /** Absent until the first answer. */
   rows?: readonly T[];
   error?: unknown;
-  /** The Manager is older than what is watched. */
-  unsupported: boolean;
 };
 
 /**
@@ -19,7 +17,7 @@ type Snapshot<T> = {
  * also how a lost one is put right.
  */
 export class WatchedRows<T extends { id: Uint8Array }> {
-  private state: Snapshot<T> = { unsupported: false };
+  private state: Snapshot<T> = {};
   private rows = new Map<string, T>();
   private listeners = new Set<() => void>();
   private stop?: AbortController;
@@ -77,18 +75,15 @@ export class WatchedRows<T extends { id: Uint8Array }> {
             retry = 0;
             if (first) this.rows.clear();
             this.put(next.value.items);
-            this.publish({ rows: [...this.rows.values()], unsupported: false });
+            this.publish({ rows: [...this.rows.values()] });
           }
         } finally {
           release(stream);
         }
       } catch (error) {
         if (signal.aborted) return;
-        if (ConnectError.from(error).code === Code.Unimplemented) {
-          this.publish({ unsupported: true });
-          return;
-        }
         this.publish({ ...this.state, error });
+        if (ConnectError.from(error).code === Code.Unimplemented) return;
       } finally {
         attempt.abort();
         signal.removeEventListener("abort", abort);

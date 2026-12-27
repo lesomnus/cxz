@@ -9,6 +9,7 @@ import {
 } from "#gen/cxz/account_svc_pb";
 import { AuxKind, InstallationService } from "#gen/cxz/installation_pb";
 import { SessionService } from "#gen/cxz/session_svc_pb";
+import { SkillActivationService, SkillService } from "#gen/cxz/skill_svc_pb";
 import { ProjectService } from "#gen/cxz/project_svc_pb";
 import { Connection } from "#src/shared/api/connection.ts";
 import { projectFixtureId } from "./project-id";
@@ -161,6 +162,20 @@ export function resourceFixture({
         await untilAborted(context.signal);
       },
     });
+    // Settings mounts every topic while editing the auxiliary configuration.
+    // This installation has an empty skill library and no project overrides.
+    router.service(SkillService, {
+      watch: async function* (_request, context) {
+        yield { items: [] };
+        await untilAborted(context.signal);
+      },
+    });
+    router.service(SkillActivationService, {
+      watch: async function* (_request, context) {
+        yield { items: [] };
+        await untilAborted(context.signal);
+      },
+    });
     router.service(AccountService, {
       list: () => {
         onRead?.("accounts");
@@ -289,6 +304,8 @@ export function resourceFixture({
       }),
     });
     router.service(InstallationService, {
+      repositoryInstructions: () => ({}),
+      inspectRepository: () => ({ state: "off" }),
       ...(installationId && { version: () => ({ installationId }) }),
       modelDefaults: savedModelDefaults,
       saveModelDefault: ({ agent, model }) => {

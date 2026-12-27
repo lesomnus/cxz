@@ -373,7 +373,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	ca := filepath.Join(root, "provider-ca.pem")
-	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Admins: []string{"alice@example.com"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret, CAFile: ca, AcceptUnverifiedEmail: true}}
+	c.Identity = &webconfig.Identity{StateDir: filepath.Join(root, "hub"), Roster: &webconfig.Roster{KeyFile: filepath.Join(root, "roster-key"), CAFile: ca, Address: "roster.example:443"}, OIDC: &webconfig.OIDC{Issuer: "https://login.example", ClientID: "cxz", ClientSecretFile: secret, CAFile: ca}}
 	generated, err := webconfig.WriteIdentity(root, c.Identity)
 	if err != nil {
 		t.Fatal(err)
@@ -398,6 +398,8 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	}
 	for _, want := range []string{
 		"source=" + secret + ",target=/web/oidc-client-secret,readonly",
+		"source=" + filepath.Join(root, "roster-key") + ",target=/web/roster-key,readonly",
+		"source=" + ca + ",target=/web/roster-ca.pem,readonly",
 		"source=" + ca + ",target=/web/oidc-ca.pem,readonly",
 		"source=" + generated + ",target=/web/identity.json,readonly",
 		"--identity-file /web/identity.json",
@@ -410,7 +412,7 @@ func TestWebContainerReceivesItsIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.CAFile != "/web/oidc-ca.pem" || read.OIDC.Issuer != "https://login.example" || !read.OIDC.AcceptUnverifiedEmail || read.Admins[0] != "alice@example.com" {
+	if read.StateDir != "/web/hub" || read.OIDC.ClientSecretFile != "/web/oidc-client-secret" || read.OIDC.CAFile != "/web/oidc-ca.pem" || read.OIDC.Issuer != "https://login.example" || read.Roster.KeyFile != "/web/roster-key" || read.Roster.CAFile != "/web/roster-ca.pem" {
 		t.Fatalf("%+v %+v", read, read.OIDC)
 	}
 	if c.Identity.StateDir != filepath.Join(root, "hub") || c.Identity.OIDC.ClientSecretFile != secret {

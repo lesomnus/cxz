@@ -200,7 +200,7 @@ func TestUpdatingNodesOnTheHubsHost(t *testing.T) {
 }
 
 func TestUpdatesAreStartedOnTheHubsHostOnly(t *testing.T) {
-	f := newJoinFixture(t)
+	f := newRosterJoinFixture(t)
 	node := f.attachUpdated(t)
 	// Somebody with an access token sees, and starts nothing.
 	client := t.TempDir()
@@ -217,7 +217,7 @@ func TestUpdatesAreStartedOnTheHubsHostOnly(t *testing.T) {
 			t.Fatal(got.Err)
 		}
 	}
-	if got := xlitest.Run(t, newRoot(f.hostOfHub(t, `{"token_login":false,"oidc":{"issuer":"https://idp.example","client_id":"x","client_secret_file":"web-token"},"admins":["a@example.com"]}`)), "hub", "update", "start", "--all"); got.Err == nil || !strings.Contains(got.Err.Error(), "token_login") {
+	if got := xlitest.Run(t, newRoot(f.hostOfHub(t, `{"token_login":false,"oidc":{"issuer":"https://idp.example","client_id":"x","client_secret_file":"web-token"}}`)), "hub", "update", "start", "--all"); got.Err == nil || !strings.Contains(got.Err.Error(), "token_login") {
 		t.Fatal(got.Err)
 	}
 	if len(node.asks) != 0 {

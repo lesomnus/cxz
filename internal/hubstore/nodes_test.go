@@ -15,43 +15,11 @@ import (
 
 func user(t *testing.T, s *Store, subject string) User {
 	t.Helper()
-	u, err := s.SignIn(t.Context(), SignIn{Issuer: "https://idp.example", Subject: subject})
+	u, err := s.SignIn(t.Context(), SignIn{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte(subject))})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return u
-}
-
-// earlierUser is somebody a build before the last migration signed in.
-func earlierUser(t *testing.T, s *Store, subject string) User {
-	t.Helper()
-	id, now := uuid.New(), time.Now().UTC()
-	if _, err := s.db.Exec(`INSERT INTO users (id, issuer, subject, email, date_created, date_last_seen) VALUES (?,?,?,?,?,?)`,
-		id.String(), "https://idp.example", subject, subject+"@example.com", now, now); err != nil {
-		t.Fatal(err)
-	}
-	return User{ID: id}
-}
-
-func TestAPhaseOneStoreGainsNodes(t *testing.T) {
-	dir := t.TempDir()
-	all := migrations
-	t.Cleanup(func() { migrations = all })
-	migrations = all[:1]
-	s := open(t, dir)
-	alice := earlierUser(t, s, "alice")
-	if _, _, _, err := s.CreateNode(t.Context(), alice.ID, "box"); err == nil {
-		t.Fatal("the released schema already has nodes")
-	}
-	s.Close()
-	migrations = all
-	s = open(t, dir)
-	if got, err := s.User(t.Context(), alice.ID); err != nil || got.Subject != "alice" {
-		t.Fatal(got, err)
-	}
-	if _, _, _, err := s.CreateNode(t.Context(), alice.ID, "box"); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestANodeJoinsWithATokenOnce(t *testing.T) {

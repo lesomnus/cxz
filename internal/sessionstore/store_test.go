@@ -11,19 +11,18 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/journal"
 	"github.com/lesomnus/cxz/internal/transcripthistory"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/protobuf/proto"
 )
 
-// conversation is a journal with the shapes that make the reduction interesting:
+// conversation records the shapes that make the reduction interesting:
 // a tool call assembled from three records, an approval resolved after the fact,
 // a turn that closes and folds its metrics onto an earlier response, kinds that
 // produce no row at all, and a second run after the first ends.
 func conversation(t *testing.T, dir string) []core.Event {
 	t.Helper()
-	l, err := journal.Open(filepath.Join(dir, "events.jsonl"))
+	l, err := OpenLog(t.Context(), dir, "s")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,8 +51,7 @@ func conversation(t *testing.T, dir string) []core.Event {
 	return l.All()
 }
 
-// today builds the same conversation the way the server does: the journal cached
-// into an events table, then the reading projection over it.
+// today reduces a complete event table independently of the live appender.
 func today(t *testing.T, dir string, events []core.Event) *api.TranscriptReply {
 	t.Helper()
 	ctx := context.Background()
@@ -85,22 +83,12 @@ func today(t *testing.T, dir string, events []core.Event) *api.TranscriptReply {
 	return page
 }
 
-// A row written by a session's own store and the same row written by the server
-// today must be the same bytes. That is what lets the read switch later be a
-// change of which file is opened rather than a change of what a person sees.
 func TestAStoreAndTheServerReduceToTheSameRows(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	events := conversation(t, dir)
 	want := today(t, dir, events)
 
-	n, err := Convert(ctx, dir, "s")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n != len(events) {
-		t.Fatal("converted", n, "of", len(events), "records")
-	}
 	s, err := Open(ctx, Path(dir), "s", false)
 	if err != nil {
 		t.Fatal(err)
@@ -134,18 +122,10 @@ func TestAStoreAndTheServerReduceToTheSameRows(t *testing.T) {
 	}
 }
 
-// Appending after a conversion costs the appended records, and the rows it
-// produces are the ones a full conversion would have produced.
-func TestAppendingAfterConversionMatchesConvertingTheWhole(t *testing.T) {
+func TestAppendingAfterRestartMatchesOneBatch(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	events := conversation(t, dir)
-	if _, err := Convert(ctx, dir, "s"); err != nil {
-		t.Fatal(err)
-	}
-	// The journal stamps a time when a record has none, and the supervisor hands
-	// the store what the journal stamped. Carry one here so that appending and
-	// converting are compared on the records, not on when the test ran.
 	later := []core.Event{
 		{SessionID: "s", RunID: "run-2", Seq: events[len(events)-1].Seq + 1, TimeMS: 1_700_000_000_000, Kind: "tool_call", RequestID: "t2", Text: "Read", Payload: json.RawMessage(`{"input":{"file_path":"/tmp/x"}}`)},
 		{SessionID: "s", RunID: "run-2", Seq: events[len(events)-1].Seq + 2, TimeMS: 1_700_000_000_001, Kind: "tool_result", RequestID: "t2", Payload: json.RawMessage(`{"is_error":true}`)},
@@ -162,82 +142,14 @@ func TestAppendingAfterConversionMatchesConvertingTheWhole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The same records, converted in one go into a second store.
-	whole := t.TempDir()
-	l, err := journal.Open(filepath.Join(whole, "events.jsonl"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	all := append(append([]core.Event{}, events...), later...)
-	for _, e := range all {
-		e.Seq = 0
-		if _, err = l.Append(e); err != nil {
-			t.Fatal(err)
-		}
-	}
-	l.Close()
-	if _, err = Convert(ctx, whole, "s"); err != nil {
-		t.Fatal(err)
-	}
-	ref, err := Open(ctx, Path(whole), "s", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ref.Close()
-	want, err := transcripthistory.Page(ctx, ref.DB(), &api.TranscriptRequest{SessionId: "s"}, Decode)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := today(t, dir, append(events, later...))
 	if len(got.Events) != len(want.Events) {
-		t.Fatalf("appended gives %d rows, converting the whole gives %d", len(got.Events), len(want.Events))
+		t.Fatalf("appended gives %d rows, a single batch gives %d", len(got.Events), len(want.Events))
 	}
 	for i := range want.Events {
 		if !proto.Equal(got.Events[i], want.Events[i]) {
 			t.Fatalf("row %d differs after appending\n appended: %v\n whole: %v", i, got.Events[i], want.Events[i])
 		}
-	}
-}
-
-// A conversion happens once and is finished rather than repeated: reading a
-// journal is reading all of it, and after cxz#278 nothing appends to one. A
-// conversion that was interrupted left no mark, so the next one finishes it.
-func TestConvertHappensOnce(t *testing.T) {
-	ctx := context.Background()
-	dir := t.TempDir()
-	events := conversation(t, dir)
-	n, err := Convert(ctx, dir, "s")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n != len(events) {
-		t.Fatal("the first conversion took", n, "of", len(events))
-	}
-	for i := 0; i < 2; i++ {
-		n, err := Convert(ctx, dir, "s")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if n != 0 {
-			t.Fatal("pass", i, "read the journal again:", n)
-		}
-	}
-	s, err := Open(ctx, Path(dir), "s", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	var rows, records int
-	if err = s.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM transcript_rows`).Scan(&rows); err != nil {
-		t.Fatal(err)
-	}
-	if err = s.DB().QueryRowContext(ctx, `SELECT COUNT(DISTINCT seq) FROM transcript_records`).Scan(&records); err != nil {
-		t.Fatal(err)
-	}
-	if records != len(events) {
-		t.Fatal("three conversions left", records, "records for", len(events), "events")
-	}
-	if rows == 0 {
-		t.Fatal("no rows")
 	}
 }
 
@@ -375,7 +287,7 @@ func TestUsageCountsTheConversationAndNotTheFile(t *testing.T) {
 // was last active when its last turn ended.
 func TestLastActiveIsTheLastTurn(t *testing.T) {
 	dir := t.TempDir()
-	l, err := journal.Open(filepath.Join(dir, "events.jsonl"))
+	l, err := OpenLog(t.Context(), dir, "s")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,9 +298,6 @@ func TestLastActiveIsTheLastTurn(t *testing.T) {
 	}
 	events := l.All()
 	l.Close()
-	if _, err := Convert(t.Context(), dir, "s"); err != nil {
-		t.Fatal(err)
-	}
 	s, err := Open(t.Context(), Path(dir), "s", false)
 	if err != nil {
 		t.Fatal(err)

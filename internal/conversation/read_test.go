@@ -11,13 +11,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/journal"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 type fixture struct {
 	store  *Store
 	target *Session
-	log    *journal.Log
+	log    *sessionstore.Log
 	now    time.Time
 }
 
@@ -34,7 +34,7 @@ func setup(t *testing.T) *fixture {
 	if err := core.WriteJSON(filepath.Join(dir, "session.json"), core.Session{ID: target.RuntimeID, ProjectID: "project"}); err != nil {
 		t.Fatal(err)
 	}
-	log, err := journal.Open(filepath.Join(dir, "events.jsonl"))
+	log, err := sessionstore.OpenLog(t.Context(), dir, target.RuntimeID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,9 +195,14 @@ func TestRetentionAndLiveTail(t *testing.T) {
 	if err != nil || len(r.Hits) != 1 || r.Hits[0].Seq != 3 || !r.HistoryTruncated {
 		t.Fatal(r, err)
 	}
-	file, _ := os.OpenFile(filepath.Join(core.Dir(f.store.Root, f.target.RuntimeID), "events.jsonl"), os.O_APPEND|os.O_WRONLY, 0600)
-	file.WriteString(`[{"seq":4`)
-	file.Close()
+	tx, err := f.log.Store().DB().BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("INSERT INTO events VALUES(?,4,?)", f.target.RuntimeID, `{"seq":4,"kind":"input","text":"pending"}`); err != nil {
+		t.Fatal(err)
+	}
 	r, err = f.store.Read(t.Context(), Query{Session: f.target.ID})
 	if err != nil || len(r.Bodies) != 1 {
 		t.Fatal("uncommitted tail read", r, err)
@@ -231,7 +236,7 @@ func TestTimeBounds(t *testing.T) {
 	}
 }
 
-func TestExportAndJournalSymlinksStayScoped(t *testing.T) {
+func TestExportSymlinksStayScoped(t *testing.T) {
 	f := setup(t)
 	f.add(t, "input", "hello", nil)
 	outside := t.TempDir()
@@ -241,17 +246,5 @@ func TestExportAndJournalSymlinksStayScoped(t *testing.T) {
 	}
 	if _, err := f.store.Read(t.Context(), Query{Session: "seal", Output: "file"}); err == nil {
 		t.Fatal("export followed symlink")
-	}
-	path := filepath.Join(core.Dir(f.store.Root, f.target.RuntimeID), "events.jsonl")
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	hidden := filepath.Join(outside, "private.jsonl")
-	os.WriteFile(hidden, []byte("private"), 0600)
-	if err := os.Symlink(hidden, path); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.store.Read(t.Context(), Query{Session: "seal"}); err == nil {
-		t.Fatal("journal escaped root")
 	}
 }

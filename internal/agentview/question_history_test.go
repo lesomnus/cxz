@@ -25,8 +25,8 @@ func TestQuestionReplyHistory(t *testing.T) {
 	if got := QuestionReply("claude", "Bash", []byte(`{"input":{"command":"pwd"}}`), "allowed", nil, nil); got != nil {
 		t.Fatal(got)
 	}
-	legacy := QuestionReply("codex", "item/tool/requestUserInput", raw, "allowed", map[string]string{"a": "legacy", "secret": "private"}, nil)
-	if legacy.Answers["a"].Other != "legacy" || legacy.Answers["secret"].Other != "[redacted]" {
-		t.Fatal(legacy)
+	cli := QuestionReply("codex", "item/tool/requestUserInput", raw, "allowed", map[string]string{"a": "typed reply", "secret": "private"}, nil)
+	if cli.Answers["a"].Other != "typed reply" || cli.Answers["secret"].Other != "[redacted]" {
+		t.Fatal(cli)
 	}
 }

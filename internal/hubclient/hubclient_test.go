@@ -31,18 +31,18 @@ import (
 	"github.com/lesomnus/cxz/resource"
 )
 
-const token = "cxzp_0123456789"
+const token = "rt_0123456789"
 
 func TestLoginsAreKeptPrivately(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "state")
 	if all, err := Logins(state); err != nil || len(all) != 0 {
 		t.Fatal(all, err)
 	}
-	if ok, err := Forget(state, "https://a.example"); ok || err != nil {
-		t.Fatal(ok, err)
+	if _, err := (Login{Origin: "https://a.example"}).Logout(t.Context(), state); !errors.Is(err, ErrNoLogin) {
+		t.Fatal(err)
 	}
 	for _, l := range []Login{{Origin: "https://b.example", Token: "1"}, {Origin: "https://a.example", Token: "2"}, {Origin: "https://b.example", Token: "3", CAFile: "/ca"}} {
-		if err := Save(state, l); err != nil {
+		if _, err := replace(t.Context(), state, l, false); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -60,8 +60,8 @@ func TestLoginsAreKeptPrivately(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, origin := range []string{"https://a.example", "https://b.example"} {
-		if ok, err := Forget(state, origin); !ok || err != nil {
-			t.Fatal(ok, err)
+		if _, err := (Login{Origin: origin}).Logout(t.Context(), state); err != nil {
+			t.Fatal(err)
 		}
 	}
 	if _, err = os.Stat(filepath.Join(state, loginsName)); !os.IsNotExist(err) {
@@ -402,7 +402,7 @@ func TestWhatTheHubRefuses(t *testing.T) {
 		code   codes.Code
 		says   string
 	}{
-		{"revoked", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "it was revoked", 401) }, codes.Unauthenticated, "it was revoked; make a token"},
+		{"revoked", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "it was revoked", 401) }, codes.Unauthenticated, "it was revoked. Run cxz hub login"},
 		{"not theirs", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "not yours", 403) }, codes.PermissionDenied, "not yours"},
 		{"detached", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "not attached", 503) }, codes.Unavailable, "not attached"},
 		{"control characters", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "a\x1b[2Jb", 403) }, codes.PermissionDenied, "a [2Jb"},

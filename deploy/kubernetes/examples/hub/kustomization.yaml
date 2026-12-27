@@ -1,5 +1,5 @@
-# A hub that an organisation signs in to with its own provider. Everything
-# marked CHANGE is the installation's own.
+# A hub for one roster tenant. Replace the examples in identity.json
+# and each value marked CHANGE below.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: cxz-hub # CHANGE, the same as in namespace.yaml
@@ -11,17 +11,9 @@ images:
   - name: ghcr.io/lesomnus/cxz
     newTag: edge # CHANGE: pin a sha- tag
 
-# Placeholders: keep the real ones in your secret management, as a Secret named
-# cxz-hub in place of this generator. The certificate is a second Secret,
-# cxz-hub-tls, by cert-manager or `kubectl create secret tls`.
-secretGenerator:
-  - name: cxz-hub
-    options: {disableNameSuffixHash: true}
-    literals:
-      - web-token=CHANGE-to-64-hex-characters
-      - oidc-client-secret=CHANGE-to-the-provider-s-client-secret
-
-# Who may sign in, and who administers the hub.
+# Provide the cxz-hub Secret (web-token, oidc-client-secret, roster-key)
+# and the cxz-hub-tls Secret separately. See docs/kubernetes.md.
+# Use the same tenant, app and clients registered in docs/roster.md.
 configMapGenerator:
   - name: cxz-hub
     behavior: replace

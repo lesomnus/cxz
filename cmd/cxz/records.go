@@ -25,8 +25,8 @@ import (
 const recordsSynop = "The limits are the installation's and hold for each session. Going over one removes the oldest records of that kind for good.\n\n" +
 	"  CATEGORY=MIB        a size limit, 1 to 10240, unlimited or default\n" +
 	"  provider_reply=on   record the provider's replies verbatim, or off; provider_stream too\n" +
-	"  max-mib=MIB         the overall budget the other limits scale with, or default\n" +
-	"  raw-mib=MIB         the older name of provider_stream's limit, or default\n" +
+	"  max-mib=MIB         scale the default category sizes, or default\n" +
+	"  raw-mib=MIB         the default limit for provider_stream, or default\n" +
 	"  removal=off         remove nothing, or on\n\n" +
 	"  cxz manager records set --yes work_detail=64 provider_reply=on"
 
@@ -47,7 +47,6 @@ func recordsCommand() *xli.Command {
 	set := &xli.Command{Name: "set", Brief: "Change limits; what is over a lower one is removed for good", Synop: recordsSynop,
 		Flags: flg.Flags{
 			switchFlag("yes", "Confirm the change; without it only what would change is shown"),
-			switchFlag("apply-to-existing", "Also hold sessions from before there were limits per kind to them; this cannot be taken back"),
 			formatFlag(),
 		},
 		Args: arg.Args{values}, Handler: withConnection(recordsSet)}
@@ -92,25 +91,14 @@ func writeRecords(c *xli.Command, v *api.HistoryPolicy) error {
 		{"raw-mib", budget("raw-mib", p.RawMiB), from(p.RawMiB > 0)},
 		{"removal", onOff(!p.Disabled), from(p.Disabled)},
 	}
-	if len(v.Effective) > 0 {
-		for _, category := range sizedRecords() {
-			_, set := p.Categories[category]
-			rows = append(rows, []string{string(category), recordLimitOf(p, category), from(set)})
-		}
+	for _, category := range sizedRecords() {
+		_, set := p.Categories[category]
+		rows = append(rows, []string{string(category), recordLimitOf(p, category), from(set)})
 	}
-	if err := writeTable(c.Writer, []string{"record", "limit", "from"}, rows); err != nil {
-		return err
-	}
-	switch {
-	case len(v.Effective) == 0:
-		fmt.Fprintln(c.ErrWriter, "This server has no limits per kind of record; update it to have them.")
-	case !p.ApplyToExisting:
-		fmt.Fprintln(c.ErrWriter, "Sessions from before there were limits per kind are kept by max-mib and raw-mib alone; cxz manager records set --apply-to-existing includes them.")
-	}
-	return nil
+	return writeTable(c.Writer, []string{"record", "limit", "from"}, rows)
 }
 
-// budget is one of the two older limits, whose zero is the default.
+// A zero budget selects the installation default.
 func budget(key string, mib int) string {
 	p := historypolicy.Policy{MaxMiB: mib, RawMiB: mib}
 	bytes := p.RawLimit()
@@ -139,7 +127,7 @@ func recordLimitOf(p historypolicy.Policy, c historypolicy.Category) string {
 }
 
 // changeRecords applies KEY=VALUE to a policy and says what each one changed.
-func changeRecords(p historypolicy.Policy, values []string, categories bool) (historypolicy.Policy, []string, error) {
+func changeRecords(p historypolicy.Policy, values []string) (historypolicy.Policy, []string, error) {
 	next := p
 	next.Categories = maps.Clone(p.Categories)
 	if next.Categories == nil {
@@ -189,9 +177,6 @@ func changeRecords(p historypolicy.Policy, values []string, categories bool) (hi
 			}
 			return p, nil, fmt.Errorf("unknown record %q; use max-mib, raw-mib, removal, %s", key, strings.Join(names, ", "))
 		}
-		if !categories {
-			return p, nil, fmt.Errorf("this server has no limits per kind of record; update it, or use max-mib and raw-mib")
-		}
 		before := recordLimitOf(next, category)
 		was := next.Categories[category]
 		set := was
@@ -239,8 +224,7 @@ func recordSize(key, value string) (int, error) {
 
 func recordsSet(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
 	values, _ := arg.Get[[]string](c, "KEY=VALUE")
-	existing := flg.MustGet[bool](c, "apply-to-existing")
-	if len(values) == 0 && !existing {
+	if len(values) == 0 {
 		return fmt.Errorf("name what to change as KEY=VALUE; see cxz manager records set --help")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
@@ -250,16 +234,9 @@ func recordsSet(ctx context.Context, client api.SessionsClient, c *xli.Command) 
 		return err
 	}
 	stored := historywire.ToPolicy(v, historypolicy.Policy{})
-	next, changes, err := changeRecords(stored, values, len(v.Effective) > 0)
+	next, changes, err := changeRecords(stored, values)
 	if err != nil {
 		return err
-	}
-	if existing && !stored.ApplyToExisting {
-		if len(v.Effective) == 0 {
-			return fmt.Errorf("this server has no limits per kind of record; update it")
-		}
-		next.ApplyToExisting = true
-		changes = append(changes, "sessions from before there were limits per kind: held to every one of them, permanently")
 	}
 	for _, line := range changes {
 		fmt.Fprintln(c.ErrWriter, line)
@@ -287,8 +264,6 @@ func writeRecordTargets(w io.Writer, v *api.HistoryPolicy) {
 		switch t.State {
 		case "pending":
 			waiting++
-		case "outdated":
-			fmt.Fprintf(w, "%s: its runtime is older than these limits and keeps to the ones it knows.\n", plainText(t.Project))
 		case "failed":
 			fmt.Fprintf(w, "%s: not applied. %s\n", plainText(t.Project), plainText(t.Message))
 		}

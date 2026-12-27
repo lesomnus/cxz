@@ -15,52 +15,32 @@ import (
 // Log is a session's conversation as its supervisor holds it: an outline of every
 // record in memory, and the store the records are in.
 //
-// It has the shape `journal.Log` had, but not its memory: a conversation is as
-// large as its policy lets it be, and a supervisor that held all of it paid for
-// that whether or not anybody read a line. What is asked for is read from the
-// file. See cxz#278 and cxz#337.
+// The supervisor uses the outline to choose which records to read from disk.
 type Log struct {
 	store   *Store
 	mu      sync.Mutex
 	path    string
 	entries []entry
-	overall bool
 	// account is what those records take up, by category. See usage.go.
 	account account
 }
 
 // OpenLog opens a session's store for writing and reads what it already holds.
 //
-// A journal beside it is converted first, once: a session recorded before the
-// store existed comes back that way, and after this nothing appends to that
-// file again. Convert is re-runnable, so a session that has already been
-// converted pays a single query for the privilege.
-//
 // Each of visit is given every record it holds, in order, as they are read: what
 // a session starts from and what the log counts take one pass between them.
 func OpenLog(ctx context.Context, dir, session string, visit ...func(core.Event)) (*Log, error) {
-	if _, err := Convert(ctx, dir, session); err != nil {
-		return nil, err
-	}
 	store, err := Open(ctx, Path(dir), session, true)
 	if err != nil {
 		return nil, err
 	}
 	l := &Log{store: store, path: Path(dir), account: newAccount()}
-	if l.overall, err = store.overall(ctx); err == nil {
-		err = store.backfillBackgroundOrder(ctx)
-	}
-	if err == nil {
-		err = store.Walk(ctx, 0, math.MaxUint64, func(e core.Event) error {
-			for _, f := range visit {
-				f(e)
-			}
-			return l.add(e)
-		})
-	}
-	if err == nil {
-		err = store.settle(ctx)
-	}
+	err = store.Walk(ctx, 0, math.MaxUint64, func(e core.Event) error {
+		for _, f := range visit {
+			f(e)
+		}
+		return l.add(e)
+	})
 	if err != nil {
 		store.Close()
 		return nil, err
@@ -80,9 +60,7 @@ func (l *Log) Store() *Store { return l.store }
 
 func (l *Log) Close() error { return l.store.Close() }
 
-// Append and AppendBatch number the events and commit them, exactly as the
-// journal did: a batch is one transaction, so a reader sees all of an input and
-// its derived events or none of them.
+// Append and AppendBatch number and commit a batch in a single transaction.
 func (l *Log) Append(v core.Event) (core.Event, error) {
 	batch, err := l.AppendBatch([]core.Event{v})
 	if err != nil {
@@ -165,8 +143,7 @@ func (l *Log) last() uint64 {
 // reading it.
 //
 // Both files, because in WAL mode a commit lands in the write-ahead log and the
-// database itself only changes when that log is checkpointed. This is what the
-// journal's size and mtime used to answer. See cxz#278.
+// database itself only changes when the log is checkpointed.
 func Fence(dir string) (size, mtimeNS int64, err error) {
 	var found bool
 	for _, path := range []string{Path(dir), Path(dir) + "-wal"} {
