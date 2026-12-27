@@ -316,7 +316,10 @@ func TestUpdatesStartedFromTheHub(t *testing.T) {
 	releases := newSource(t, root)
 	releases.publish(buildOf("b", 2, "a"))
 	hub := newLabHub(t)
-	env := []string{"HTTPS_PROXY=" + releases.url, "https_proxy=" + releases.url, "NO_PROXY=", "no_proxy=", "SSL_CERT_FILE=" + releases.caFile, "SSL_CERT_DIR=" + root,
+	// crypto/x509 reads every file in SSL_CERT_DIR on the first handshake.
+	// Scanning the three race binaries in root can take the entire handshake
+	// timeout. Use just the test CA and an empty directory.
+	env := []string{"HTTPS_PROXY=" + releases.url, "https_proxy=" + releases.url, "NO_PROXY=", "no_proxy=", "SSL_CERT_FILE=" + releases.caFile, "SSL_CERT_DIR=" + t.TempDir(),
 		// Longer than a look takes, or the helper never finds the rollout free.
 		"CXZ_UPDATE_TICK=1s", "CXZ_UPDATE_REFUSED_INTERVAL=1s", "CXZ_UPDATE_CHANNEL=edge", "CXZ_AUTO_UPDATE="}
 	var nodes []*labNode
