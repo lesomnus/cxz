@@ -10,6 +10,12 @@ container has stopped**. cxz has no screen or command that shows these files or 
 them to another session; the TUI's was [removed](tui.md#what-moved-where). To carry a
 conversation on in a new session, fork it on the web.
 
+Through the SessionService API, `ReadAgentData` reports `NotFound` for a missing
+file. The root of a missing profile still opens as an empty listing.
+`CopyAgentData` reports `ResourceExhausted` if a preview would be truncated
+(256 KiB per file or 1,000 directory entries) or the copy would exceed
+1,000 entries or 16 MiB in total. The target stays unchanged.
+
 ## Shared project memory
 
 A Memory is one Markdown document in a project, with an optional owner session and
@@ -118,8 +124,7 @@ saved snapshots migrate to ordinary, independently editable documents.
 The manager routes requests to the project's `resources.db`, including a disposable
 helper for stopped project volumes. The helper verifies volume ownership and
 project identity and opens the DB as its owner. Memory operations cannot run inside
-Batch database transactions. The separate native agent-data browser uses
-`SessionService.ReadAgentData` and `CopyAgentData`, not MemoryService.
+Batch database transactions.
 
 ### Migration
 

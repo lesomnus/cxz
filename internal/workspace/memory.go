@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/lesomnus/cxz/internal/projectspec"
 	"os/exec"
 	"strings"
 	"time"
@@ -14,6 +13,8 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/memoryview"
+	"github.com/lesomnus/cxz/internal/memorywire"
+	"github.com/lesomnus/cxz/internal/projectspec"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -70,7 +71,7 @@ func (m *Manager) memoryHelper(ctx context.Context, project, entry string, input
 		}
 		return nil, fmt.Errorf("retained agent data unavailable: %w", &dockerx.Error{Command: "run", Output: stderr.String(), Err: err})
 	}
-	return out, nil
+	return memorywire.ReadReply(out)
 }
 func memorySession(s *api.Session) core.Session {
 	return core.Session{ID: s.Id, CreateID: s.CreateId, Kind: s.Agent, Account: s.Account}
@@ -83,7 +84,7 @@ func findMemorySession(projects []*Project, id string) (*Project, *api.Session, 
 			}
 		}
 	}
-	return nil, nil, fmt.Errorf("session not found: %s", id)
+	return nil, nil, status.Errorf(codes.NotFound, "session not found: %s", id)
 }
 func (m *Manager) Memory(ctx context.Context, r *api.MemoryRequest) (*api.MemoryReply, error) {
 	projects, err := m.all(ctx)

@@ -144,10 +144,8 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 		}
 	}
 	defer func() { result = accounts.NamedLogin(result, v.GetAccount().GetAlias(), v.GetAgent()) }()
-	first := awaitingFirstRun(v)
-	refused := false
 	var out *api.Session
-	if first {
+	if awaitingFirstRun(v) {
 		state := proto.CloneOf(v.GetStatus())
 		state.SetState("starting")
 		var pending *resource.Session
@@ -159,10 +157,13 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 			if result != nil {
 				cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 				defer cancel()
-				// Nothing ran and nothing went wrong: it is still not started.
 				state.SetState("failed")
-				if refused {
-					state.SetState("created")
+				// A missing login leaves a new session unstarted and a
+				// previous failure in place. Either may now have a login to erase.
+				if accounts.IsLoginRequired(result) {
+					if v.GetStatus().GetState() != "failed" {
+						state.SetState("created")
+					}
 					state.SetLoginAsked(true)
 				}
 				_, _ = s.Next().Session().Patch(cleanup, resource.SessionPatchRequest_builder{Ref: sessionRef(v.GetRuntimeId()), Status: state, DateUpdated: pending.GetDateUpdated()}.Build())
@@ -174,7 +175,6 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 		}
 		out, err = s.shared.runtime.Create(ctx, &api.CreateRequest{Workspace: v.GetProject().GetWorkspace(), Title: v.GetName(), Agent: v.GetAgent(), Model: v.GetModel(), ClientId: v.GetClientId(), Account: account, AuthBackend: v.GetAccount().GetAuthBackend(), AuthBinding: v.GetAuthBinding().GetBindingId()})
 		if err != nil {
-			refused = accounts.IsLoginRequired(err)
 			return nil, err
 		}
 		if out.Id != v.GetRuntimeId() {

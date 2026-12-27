@@ -18,7 +18,6 @@ import (
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/cxz/server/lifecycle"
 	"github.com/lesomnus/payday/config"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -93,18 +92,14 @@ func ServeMemory(ctx context.Context, root string, in io.Reader, out io.Writer) 
 			continue
 		}
 		result, e := m.Handler(stack.Memory(), ctx, func(value any) error { return protojson.Unmarshal(request.Data, value.(proto.Message)) }, nil)
-		reply := memorywire.Reply{}
-		if e != nil {
-			st := status.Convert(e)
-			reply.Code = int32(st.Code())
-			reply.Error = st.Message()
-		} else {
-			reply.Data, e = protojson.Marshal(result.(proto.Message))
-			if e != nil {
-				return e
+		var data json.RawMessage
+		if e == nil {
+			data, err = protojson.Marshal(result.(proto.Message))
+			if err != nil {
+				return err
 			}
 		}
-		return json.NewEncoder(out).Encode(reply)
+		return memorywire.WriteReply(out, data, e)
 	}
 	return fmt.Errorf("unknown MemoryService method %s for project %s", method, projectid.Canonical(request.Project.Id))
 }
