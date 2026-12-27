@@ -176,15 +176,15 @@ or Codex, is logged in once for the installation, so its sessions can be made fr
 `session ls` puts the most recently active first: the last time
 something was said or done in a session: a message, an answer, a tool, a question
 or the end of a turn. Asking the provider for usage does not count, nor does
-restarting, nor being moved here from another installation. A project whose runtime is older than this shows when the session's
-record last changed. **ATTENTION** says what the agent waits for a
+restarting, a refused resume, or being moved here from another installation.
+A session without activity uses its creation time. **ATTENTION** says what the agent waits for a
 person to do, `approval` or `question`; a request the session's permission mode
 answers by itself is not shown.
 
 | | |
 |---|---|
 | `--project PROJECT` | Only this project's: name, alias, path or ID. Repeatable. |
-| `--status STATE` | Only `created`, `starting`, `idle`, `working`, `waiting_input`, `interrupted`, `stopped` or `failed`. Repeatable. It was called `--state`, which still works after `session ls` and says it is deprecated; before the command, `--state` is the state directory. |
+| `--status STATE` | Only `created`, `starting`, `idle`, `working`, `waiting_input`, `interrupted`, `stopped` or `failed`. Repeatable. The global `--state` before the command sets the state directory. |
 | `--all-connections` | Every configured connection's sessions, as `CONNECTION::ID`. One that does not answer is named on stderr and the rest are listed. |
 
 `--format json` keeps every field. `ref` is what the other commands take for the
