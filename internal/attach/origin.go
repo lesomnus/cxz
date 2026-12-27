@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -40,6 +41,22 @@ func ValidateOrigin(h *url.URL) error {
 		return fmt.Errorf("hub %q must use https; http is accepted only for a loopback address", h)
 	}
 	return nil
+}
+
+// ParseOrigin reads a hub's origin, and writes it one way whichever way it was
+// given, so that one hub is one login, and one that may start updates.
+func ParseOrigin(raw string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("hub must be https://host[:port]")
+	}
+	if err = ValidateOrigin(u); err != nil {
+		return "", err
+	}
+	host := strings.ToLower(u.Host)
+	// A browser leaves these out, so the hub's own origin does as well.
+	host = strings.TrimSuffix(host, map[string]string{"https": ":443", "http": ":80"}[u.Scheme])
+	return u.Scheme + "://" + host, nil
 }
 
 // VerifyWith verifies a hub by the CA in a file, or, without one, by the

@@ -16,6 +16,7 @@ import (
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/distribution"
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/networkservices"
 	"strings"
 )
@@ -129,7 +130,7 @@ func (m *Manager) RunCxzUpdates(ctx context.Context) {
 	if !cxzupdate.Current().Managed() {
 		step = m.unmanagedStep
 	}
-	tick := time.NewTicker(30 * time.Second)
+	tick := time.NewTicker(cxzupdate.Tunable("CXZ_UPDATE_TICK", 30*time.Second))
 	defer tick.Stop()
 	for {
 		step(ctx)
@@ -137,6 +138,7 @@ func (m *Manager) RunCxzUpdates(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
+		case <-m.hubWake:
 		}
 	}
 }
@@ -305,7 +307,9 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		m.noteUpdateStop("waiting", "update policy unreadable: "+err.Error())
 		return
 	}
-	if !cfg.Active() {
+	fromHub := cfg.Way() == cxzupdate.ModeHub
+	if !cfg.Active() && !fromHub {
+		m.withdrawHubUpdate(ctx)
 		m.noteRuntimes(ctx)
 		m.noteUpdateStop("waiting", m.stuck("automatic updates are paused"))
 		return
@@ -322,6 +326,21 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 	defer lock.Close()
 	work, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
+
+	// What the hub asked for is one release, for as long as it is what runs or is
+	// to run. Without any, there is nothing to apply.
+	var granted *cxzupdate.Release
+	if !fromHub {
+		m.settleHubUpdate(time.Now())
+		m.endHubUpdate(hubupdate.Cancelled, hubupdate.ConsentTaken, "this installation does not take updates from the hub any more")
+	} else {
+		m.discover(work)
+		if granted = m.settleHubUpdate(time.Now()); granted == nil {
+			m.noteRuntimes(work)
+			m.noteUpdateStop("waiting", m.stuck("updates are started from the hub"))
+			return
+		}
+	}
 
 	// Reconcile siblings against the actual running manager, including the first
 	// tick after an old helper replaced it. This also retries independently of
@@ -345,17 +364,27 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		s.Outdated = m.outdatedRuntimes()
 		_ = cxzupdate.Save(m.Root, s)
 	}
-	s, e := cxzupdate.Check(work, m.Root, false)
-	if e != nil {
-		m.noteUpdateStop("waiting", "release channel unavailable: "+e.Error())
-		return
-	}
-	if s.Release == nil {
-		m.noteUpdateStop("waiting", "no release known for the selected channel")
-		return
+	var s cxzupdate.State
+	var r cxzupdate.Release
+	if granted != nil {
+		if s, e = cxzupdate.Load(m.Root); e != nil {
+			m.noteUpdateStop("waiting", "update state unreadable: "+e.Error())
+			return
+		}
+		r = *granted
+	} else {
+		if s, e = cxzupdate.Check(work, m.Root, false); e != nil {
+			m.noteUpdateStop("waiting", "release channel unavailable: "+e.Error())
+			return
+		}
+		if s.Release == nil {
+			m.noteUpdateStop("waiting", "no release known for the selected channel")
+			return
+		}
+		r = *s.Release
 	}
 	var pausedState, pausedReason string
-	if !s.RetryAllowed() {
+	if s.FailedRevision == r.Revision && time.Since(s.FailedAt) < cxzupdate.Interval {
 		pausedState = "rolled_back"
 		pausedReason = fmt.Sprintf("%s failed at %s; retrying after %s",
 			s.FailedRevision[:min(12, len(s.FailedRevision))], s.FailedAt.UTC().Format(time.RFC3339), s.FailedAt.Add(cxzupdate.Interval).UTC().Format(time.RFC3339))
@@ -366,7 +395,6 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 	if a, refused := cxzupdate.Refused(m.Root, time.Now()); refused && pausedReason == "" {
 		pausedState, pausedReason = "waiting", a.Reason
 	}
-	r := *s.Release
 	if !r.CanReplace(cxzupdate.Current()) {
 		s.State = "waiting"
 		s.Reason = m.stuck("selected channel cannot replace the running build")
@@ -618,6 +646,9 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 			s.State, s.Reason = "applying", "manager helper scheduled"
 		}
 		_ = cxzupdate.Save(m.Root, s)
+		if granted != nil {
+			m.hubUpdateScheduled(e)
+		}
 		return
 	}
 	if s.State == "healthy" && networkErr != nil {

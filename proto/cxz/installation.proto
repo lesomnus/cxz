@@ -36,6 +36,12 @@ service InstallationService {
   // Which cxz this installation runs, and what it would move to.
   rpc Version(EngineRequest) returns (InstallationVersion);
 
+  // What a hub that this installation's gateway is attached to asks about its
+  // updates, and asks to be done. Only that gateway calls them: it says which hub
+  // it is, and passes neither on from a browser. See docs/updates.md.
+  rpc HubUpdates(HubUpdatesRequest) returns (HubUpdatesReply);
+  rpc ChangeHubUpdate(ChangeHubUpdateRequest) returns (ChangeHubUpdateReply);
+
   // The history budgets. They bound cxz's own records only; provider context is
   // not affected. See docs/history.md.
   rpc Retention(RetentionRequest) returns (HistoryPolicy);
@@ -165,6 +171,13 @@ message SkillPart {
 message SaveMcpServersRequest { bytes servers = 1; }
 
 
+
+// query, report, change and answer are what a hub and a node say to each other
+// (package hubupdate, JSON), which outlives the versions of both.
+message HubUpdatesRequest { bytes query = 1; }
+message HubUpdatesReply { bytes report = 1; }
+message ChangeHubUpdateRequest { bytes change = 1; }
+message ChangeHubUpdateReply { bytes answer = 1; }
 
 message SaveDevcontainerRequest { bytes spec = 1; }
 

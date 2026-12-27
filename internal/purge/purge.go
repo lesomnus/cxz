@@ -58,7 +58,7 @@ var localNames = map[string]bool{
 	"connections": true, "recordings": true,
 	// Updates and version switches.
 	"cxz-update.json": true, "cxz-update-policy.json": true, "rollout.lock": true, "settings.lock": true,
-	"version-pin.json": true, "update-channel.json": true,
+	"hub-updates.json": true, "version-pin.json": true, "update-channel.json": true,
 	"use-plan.json": true, "use-transaction.json": true, "use-downloads": true,
 }
 

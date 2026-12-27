@@ -20,6 +20,8 @@ service Sessions {
   // The model a new session of each agent starts with here, for clients that
   // have none of their own.
   rpc GetModelDefaults(Empty) returns (ModelDefaults);
+  rpc HubUpdates(HubUpdate) returns (HubUpdate);
+  rpc ChangeHubUpdate(HubUpdate) returns (HubUpdate);
   rpc SetModelDefault(ModelDefault) returns (ModelDefaults);
   rpc FileMappings(FileMappingsInput) returns (Receipt);
   rpc Create(CreateRequest) returns (Session);
@@ -756,4 +758,6 @@ message InstallationVersion {
   string installation_id = 7;
 }
 message ModelDefault { string agent = 1; string model = 2; }
+// message is one of package hubupdate's, in JSON.
+message HubUpdate { bytes message = 1; }
 message ModelDefaults { repeated ModelDefault items = 1; }

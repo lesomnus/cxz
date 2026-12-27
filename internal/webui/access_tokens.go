@@ -88,7 +88,7 @@ func (u *tokenUses) endLocked(which func(*tokenUse) bool) {
 // refused until it is added here.
 func accessTokenRoute(r *http.Request) bool {
 	path := r.URL.Path
-	if path == nodesPath {
+	if path == nodesPath || path == updatesPath {
 		return r.Method == http.MethodGet
 	}
 	if _, rest, ok := splitConnection(path); ok {
@@ -170,7 +170,7 @@ func (a *browserAuth) refusedToken(w http.ResponseWriter, r *http.Request, value
 		connection = strings.Trim(strconv.Quote(handle), `"`)
 		asked = stripped(r.Clone(r.Context()), rest)
 	}
-	if !changesHost(asked) {
+	if !changesHost(asked) && (connection != "" || !startsUpdate(asked)) {
 		refuse.ServeHTTP(w, r)
 		return
 	}

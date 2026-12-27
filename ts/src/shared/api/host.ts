@@ -9,6 +9,8 @@ export type HostAccess = {
   host: "ready" | "unavailable" | "outdated";
   /** What this version of the host has. */
   topics: string[];
+  /** Topics that are only read here, because this connection is a hub's. */
+  fixed?: string[];
 };
 
 export class HostError extends Error {

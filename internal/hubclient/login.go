@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,21 +35,8 @@ type Login struct {
 // ErrNoLogin is a hub this client has no token for.
 var ErrNoLogin = errors.New("not logged in to the hub")
 
-// ParseOrigin reads a hub's origin, and writes it one way whichever way it was
-// given, so that one hub is one login.
-func ParseOrigin(raw string) (string, error) {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("hub must be https://host[:port]")
-	}
-	if err = attach.ValidateOrigin(u); err != nil {
-		return "", err
-	}
-	host := strings.ToLower(u.Host)
-	// A browser leaves these out, so the hub's own origin does as well.
-	host = strings.TrimSuffix(host, map[string]string{"https": ":443", "http": ":80"}[u.Scheme])
-	return u.Scheme + "://" + host, nil
-}
+// ParseOrigin reads a hub's origin; see [attach.ParseOrigin].
+func ParseOrigin(raw string) (string, error) { return attach.ParseOrigin(raw) }
 
 // Host is what a target names the hub by.
 func (l Login) Host() string {

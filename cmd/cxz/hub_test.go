@@ -123,7 +123,7 @@ func (f *joinFixture) attachAs(t *testing.T, name, root string) (stop func()) {
 	go func() {
 		defer close(done)
 		if err := webui.Serve(ctx, webui.Config{Listen: address, Origin: "http://" + address, Token: strings.Repeat("n", 32), Attach: &attach.Target{Origin: hub, Token: joined.Token}},
-			nil, fstest.MapFS{"index.html": {}}, manager); err != nil {
+			f.manager, fstest.MapFS{"index.html": {}}, manager); err != nil {
 			t.Error(err)
 		}
 	}()

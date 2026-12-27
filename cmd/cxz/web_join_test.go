@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/cxz/internal/webconfig"
 	"github.com/lesomnus/cxz/internal/webui"
 	"github.com/lesomnus/xli/xlitest"
+	"google.golang.org/grpc"
 )
 
 // joinFixture is a real hub, and what its owner does to have a node there.
@@ -26,6 +27,8 @@ type joinFixture struct {
 	origin string
 	cookie *http.Cookie
 	names  int
+	// manager is how the gateway of a node reaches its Manager by itself.
+	manager grpc.ClientConnInterface
 }
 
 func newJoinFixture(t *testing.T) *joinFixture {

@@ -42,6 +42,7 @@ func hubCommand() *xli.Command {
 			&flg.String{Name: "format", Brief: "Output format: table or json", Default: remoteDefault("table")},
 		}, Handler: xli.OnRun(hubNodes)},
 		{Name: "logout", Brief: "Forget the access token for a hub; it stays good until it is revoked there", Args: origin(true), Handler: xli.OnRun(hubLogout)},
+		hubUpdateCommand(),
 	}
 	return group
 }

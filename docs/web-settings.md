@@ -227,6 +227,11 @@ look at it: what `cxz self-update status --server` says.
 - With changes allowed, automatic updates are paused and resumed there. Resuming
   is confirmed first, since a new version then restarts the Manager and agents
   once their sessions are idle. Running work is waited for.
+- **Let the hub start updates** agrees to
+  [updates from the hub](updates.md#updates-started-from-a-hub) that the installation is
+  attached to, and **Take no updates from the hub** takes that back.
+- None of this is changed through a hub. The page says so there; open the installation at
+  its own address, or use its host.
 - A pinned installation, or one made with `CXZ_AUTO_UPDATE` off, says so and has
   no button.
 - The channel, a pin and applying an update stay with

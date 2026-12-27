@@ -17,7 +17,7 @@ func TestABrowserPausesUpdatesAndAppliesNone(t *testing.T) {
 	root := t.TempDir()
 	var actions []string
 	pinned := false
-	topics := hostadmin.Topics{"updates": hostUpdates{root, func(ctx context.Context, at, action string) ([]byte, error) {
+	topics := hostadmin.Topics{"updates": hostUpdates{root: root, command: func(ctx context.Context, at, action string) ([]byte, error) {
 		if at != root {
 			t.Error(at)
 		}
@@ -65,5 +65,52 @@ func TestABrowserPausesUpdatesAndAppliesNone(t *testing.T) {
 	t.Setenv("CXZ_AUTO_UPDATE", "false")
 	if _, said, v := ask("GET", "", ""); !v.Held {
 		t.Fatal(said)
+	}
+}
+
+func TestTheHostSaysWhoStartsItsUpdates(t *testing.T) {
+	root, attached := t.TempDir(), ""
+	topics := hostadmin.Topics{"updates": hostUpdates{root: root, command: localUpdateCommand, attached: func(string) (string, error) { return attached, nil }}}
+	ask := func(method, body string) (int, string, updatePolicy) {
+		w := httptest.NewRecorder()
+		topics.ServeHTTP(w, httptest.NewRequest(method, hostadmin.Prefix+"updates", strings.NewReader(body)))
+		var v updatePolicy
+		_ = json.Unmarshal(w.Body.Bytes(), &v)
+		return w.Code, w.Body.String() + w.Header().Get(hostadmin.ChangeHeader), v
+	}
+	if status, said, v := ask("GET", ""); status != 200 || v.Mode != "self" || !v.Enabled || v.Hub != "" || v.Attached != "" {
+		t.Fatal(status, said)
+	}
+	if status, said, _ := ask("PUT", `{"mode":"hub"}`); status != 409 || !strings.Contains(said, "attached to no hub") {
+		t.Fatal(status, said)
+	}
+	attached = "https://hub.example"
+	if _, said, v := ask("GET", ""); v.Mode != "self" || v.Attached != attached {
+		t.Fatal("being attached changed it", said)
+	}
+	if status, said, v := ask("PUT", `{"mode":"hub"}`); status != 200 || v.Mode != "hub" || v.Hub != attached || v.Enabled || !strings.Contains(said, "started from the hub https://hub.example") {
+		t.Fatal(status, said)
+	}
+	for _, body := range []string{`{"mode":"always"}`, `{"mode":"self","enabled":true}`, `{"mode":"hub","hub":"https://evil.example"}`, `{"mode":"hub=https://evil.example"}`} {
+		if status, said, _ := ask("PUT", body); status != 400 {
+			t.Error(body, status, said)
+		}
+	}
+	if status, said, v := ask("PUT", `{"mode":"manual"}`); status != 200 || v.Mode != "manual" || v.Hub != "" || v.Enabled || !strings.Contains(said, "by hand only") {
+		t.Fatal(status, said)
+	}
+	if status, said, v := ask("PUT", `{"mode":"self"}`); status != 200 || v.Mode != "self" || !v.Enabled {
+		t.Fatal(status, said)
+	}
+	// What a Manager from before this answers.
+	old := hostUpdates{root: root, attached: func(string) (string, error) { return attached, nil }, command: func(_ context.Context, _, action string) ([]byte, error) {
+		if action != "status" {
+			t.Error(action)
+		}
+		return []byte(`{"enabled":true,"channel":"stable"}`), nil
+	}}
+	topics["updates"] = old
+	if status, said, _ := ask("PUT", `{"mode":"hub"}`); status != 409 || !strings.Contains(said, "too old") {
+		t.Fatal(status, said)
 	}
 }

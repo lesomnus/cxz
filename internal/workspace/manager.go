@@ -89,6 +89,11 @@ type Manager struct {
 	runtimesMu sync.Mutex
 	runtimesAt time.Time
 	outdated   []cxzupdate.OutdatedRuntime
+	// hubMu orders changes of what the hub asked for, and is taken after
+	// rollout.lock by whoever takes both. See hub_updates.go.
+	hubMu    sync.Mutex
+	hubAsked []time.Time
+	hubWake  chan struct{}
 	// kube is set when projects run as pods; nothing then asks Docker for a
 	// project. See kube_backend.go.
 	kube         *kube.Client
@@ -162,7 +167,7 @@ func (m *Manager) projectLock(id string) *sync.Mutex {
 }
 
 func New(db *sql.DB, root string) (*Manager, error) {
-	m := &Manager{DB: db, Root: root, Owner: os.Getenv("CXZ_OWNER"), WorkspaceRoot: os.Getenv("CXZ_WORKSPACE_ROOT"), ToolsVolume: os.Getenv("CXZ_TOOLS_VOLUME"), StateVolume: os.Getenv("CXZ_STATE_VOLUME"), Image: os.Getenv("CXZ_MANAGER_IMAGE"), Container: os.Getenv("CXZ_MANAGER_CONTAINER")}
+	m := &Manager{hubWake: make(chan struct{}, 1), DB: db, Root: root, Owner: os.Getenv("CXZ_OWNER"), WorkspaceRoot: os.Getenv("CXZ_WORKSPACE_ROOT"), ToolsVolume: os.Getenv("CXZ_TOOLS_VOLUME"), StateVolume: os.Getenv("CXZ_STATE_VOLUME"), Image: os.Getenv("CXZ_MANAGER_IMAGE"), Container: os.Getenv("CXZ_MANAGER_CONTAINER")}
 	if e := m.useKubernetes(); e != nil {
 		return nil, e
 	}

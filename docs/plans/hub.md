@@ -3,7 +3,8 @@
 Status: implemented. Phases 1 (identity) and 2 (nodes) are the server, and phase
 3 is the browser UI for both. Phase 4 has begun: skills are the first thing a
 person has at the hub rather than on each machine, and accounts the second. Phase 5
-is the CLI and the TUI using a node through the hub.
+is the CLI and the TUI using a node through the hub, and phase 6 starts updates of nodes
+from the hub.
 
 A gateway that fronts other gateways ([web connections](web-connections.md)) is
 already a hub, for one owner: whoever signs in reaches everything behind it. The
@@ -17,6 +18,7 @@ their own nodes, and sees only those. Refs cxz#387, cxz#407, cxz#408.
 | 3. Browser | Signing in with a provider, and adding a node, from the UI |
 | 4. Hub-owned state | What belongs to a person is kept once at the hub and brought to their nodes: their skills and accounts |
 | 5. Command line | Personal access tokens, and `hub://` as a connection of the CLI and the TUI |
+| 6. Updates | Nodes that agreed to it update themselves when the hub says so |
 
 The whole of it is opt-in. A gateway whose configuration has no `identity` block
 has one owner and behaves as it did before.
@@ -625,6 +627,7 @@ and no `Origin` is needed; an `Origin` that is sent still has to be the hub's.
 | Request | |
 | --- | --- |
 | `GET /hub/nodes` | the caller's nodes, with the keys of the accounts the hub keeps there |
+| `GET /hub/updates` | [the versions and updates](#phase-6-updates) of the same; starting and cancelling are 403 |
 | `POST /cxz.ConnectionService/List` | the catalogue |
 | `POST /c/HANDLE/cxz.*Service/*`, `payday.*` | a call to a connection |
 | `POST /cxz.*Service/*`, `payday.*` | a call to the hub's own installation |
@@ -703,3 +706,31 @@ hub and through the node's gateway, which reaches its Manager over HTTP/1.1.
   `/attachments/` is not on the list.
 - The hub shows when a token was last used and not from where.
 - Logging out forgets the token on that machine. Revoking it takes the browser.
+
+## Phase 6: updates
+
+[Updates](../updates.md#updates-started-from-a-hub) has what it does and
+[security](../security.md#updates-started-from-a-hub) what it hands out. Refs cxz#496.
+
+The hub keeps requests in `hub.db` and brings them to the node over its attach
+connection, at `/attach/updates` of the node's gateway, which answers there only what
+came through a hub. The gateway passes them to its Manager, which decides, keeps the
+request in its state and carries it out with the rollout that updates by itself.
+The hub asks for the state until it is final.
+
+### Decisions
+
+- **The Manager decides, not the gateway or the hub.** What the hub checks before is for
+  the page only.
+- **Consent is for one hub**, by its origin. Another hub that a machine attaches to later
+  has not been agreed to.
+- **The mode is in the existing update policy**, written so that an older Manager reads
+  `hub` as paused rather than as updating by itself.
+- **A plain route and no RPC of the node.** A hub from before this lets access tokens
+  call RPCs of a node, and would have let them call this one.
+- **24 hours.** Long enough for a laptop that is closed overnight, short enough that a
+  forgotten request does not surprise anybody.
+- **A sequence stops at the first failure or refusal**, so that a bad release stays on
+  one machine.
+- **Only nodes that joined.** Gateways that the hub's configuration dials have no owner
+  and no attach connection, and are not listed.

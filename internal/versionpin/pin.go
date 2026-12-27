@@ -77,6 +77,26 @@ type Pin struct {
 	Generation      string    `json:"generation"`
 	At              time.Time `json:"at"`
 	PreviousEnabled *bool     `json:"previous_enabled,omitempty"`
+	// PreviousHub is the hub that started this installation's updates before.
+	PreviousHub string `json:"previous_hub,omitempty"`
+}
+
+// policy is cxz-update-policy.json, which is cxzupdate.Config.
+type policy struct {
+	Enabled *bool  `json:"enabled,omitempty"`
+	Mode    string `json:"mode,omitempty"`
+	Hub     string `json:"hub,omitempty"`
+}
+
+func off() *bool { v := false; return &v }
+
+// follows is the policy of an installation whose updates a hub starts, which a
+// change of version leaves as it is. "" is none.
+func follows(hub string, otherwise *bool) policy {
+	if hub == "" {
+		return policy{Enabled: otherwise}
+	}
+	return policy{Enabled: off(), Mode: "hub", Hub: hub}
 }
 
 func Load(root string) (Pin, error) {
@@ -104,21 +124,22 @@ func Save(root string, p Pin) error {
 	if e != nil {
 		return e
 	}
-	p.PreviousEnabled = old.PreviousEnabled
+	p.PreviousEnabled, p.PreviousHub = old.PreviousEnabled, old.PreviousHub
 	if old.Version == "" || (old.Channel != "" && old.Generation != p.Generation) {
-		var policy struct {
-			Enabled *bool `json:"enabled"`
-		}
+		var was policy
 		b, e := os.ReadFile(filepath.Join(root, "cxz-update-policy.json"))
 		if e != nil && !os.IsNotExist(e) {
 			return e
 		}
 		if e == nil {
-			if e = json.Unmarshal(b, &policy); e != nil {
+			if e = json.Unmarshal(b, &was); e != nil {
 				return e
 			}
 		}
-		p.PreviousEnabled = policy.Enabled
+		p.PreviousEnabled, p.PreviousHub = was.Enabled, ""
+		if was.Mode == "hub" {
+			p.PreviousHub = was.Hub
+		}
 	}
 	if p.Ready && p.Channel != "" {
 		if e = core.WriteJSON(filepath.Join(root, "update-channel.json"), map[string]string{"channel": p.Channel}); e != nil {
@@ -129,16 +150,20 @@ func Save(root string, p Pin) error {
 		return e
 	}
 	// Also understood by the first automatic-update implementation.
-	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), map[string]bool{"enabled": p.Ready && p.Channel != ""})
+	on := p.Ready && p.Channel != ""
+	next := policy{Enabled: &on}
+	if on {
+		// Following a channel is which versions, not who starts them.
+		next = follows(p.PreviousHub, &on)
+	}
+	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), next)
 }
 func Clear(root string) error {
 	p, e := Load(root)
 	if e != nil || !p.Pinned() {
 		return e
 	}
-	if e = core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), struct {
-		Enabled *bool `json:"enabled,omitempty"`
-	}{p.PreviousEnabled}); e != nil {
+	if e = core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), follows(p.PreviousHub, p.PreviousEnabled)); e != nil {
 		return e
 	}
 	return os.Remove(filepath.Join(root, "version-pin.json"))

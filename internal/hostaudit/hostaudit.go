@@ -43,10 +43,12 @@ type Entry struct {
 	Status int    `json:"status"`
 	// What is the change in words. Without it nothing was changed.
 	What string `json:"what,omitempty"`
+	// Refused is one that was not done though What says what it was.
+	Refused bool `json:"refused,omitempty"`
 }
 
 func (e Entry) kind() string {
-	if e.What == "" && e.Status >= 400 {
+	if e.Refused || e.What == "" && e.Status >= 400 {
 		return kinds[1]
 	}
 	return kinds[0]

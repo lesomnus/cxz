@@ -413,7 +413,7 @@ type machine struct {
 	skills         *nodeSkills
 	rpc            http.Handler
 	// conn is how the node's own gateway reaches its Manager.
-	conn *grpc.ClientConn
+	conn grpc.ClientConnInterface
 }
 
 func (f skillsHub) machine(t *testing.T, session, name string) *machine {
@@ -427,11 +427,12 @@ func (f skillsHub) machine(t *testing.T, session, name string) *machine {
 	resource.RegisterSkillServiceServer(own, m.skills)
 	go own.Serve(l)
 	t.Cleanup(own.Stop)
-	var err error
-	if m.conn, err = grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials())); err != nil {
+	conn, err := grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { m.conn.Close() })
+	t.Cleanup(func() { conn.Close() })
+	m.conn = conn
 	return m
 }
 
