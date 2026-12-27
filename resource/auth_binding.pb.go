@@ -270,7 +270,7 @@ var File_cxz_auth_binding_proto protoreflect.FileDescriptor
 
 const file_cxz_auth_binding_proto_rawDesc = "" +
 	"\n" +
-	"\x16cxz/auth_binding.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x11cxz/project.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xe4\x04\n" +
+	"\x16cxz/auth_binding.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x11cxz/project.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xe6\x04\n" +
 	"\vAuthBinding\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12'\n" +
 	"\n" +
@@ -284,7 +284,7 @@ const file_cxz_auth_binding_proto_rawDesc = "" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +
-	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:]\xca\xfc\x15\x11\x12\x0f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\xa2\x01\x00\x8a\xbb\x16D\b\n" +
+	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:_\xca\xfc\x15\x11\x12\x0f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\xa2\x01\x00\x8a\xbb\x16F\b\n" +
 	"2<\n" +
 	"\x10\n" +
 	"\x0e\n" +
@@ -294,7 +294,8 @@ const file_cxz_auth_binding_proto_rawDesc = "" +
 	"\x02id\x1a\x05\n" +
 	"\x03ref\x1a\t\n" +
 	"\aaccount\x1a\t\n" +
-	"\aproject 2(\xc8\x01:\x00*\x00B'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
+	"\aproject 2(\xc8\x01:\x00*\x02\n" +
+	"\x00B'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_cxz_auth_binding_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_cxz_auth_binding_proto_goTypes = []any{

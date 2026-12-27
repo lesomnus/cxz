@@ -111,7 +111,7 @@ export type App = Message<"payday.App"> & {
    *
    * Here and not on the entity, because a meter may count payday's own
    * entities as well as the app's -- a seat is a Holder -- and an overlay may
-   * add nothing to payday's declaration of one.
+   * add no meter to payday's declaration of one.
    *
    * @generated from field: repeated payday.Meter meters = 4;
    */
@@ -146,7 +146,7 @@ export type App = Message<"payday.App"> & {
    * [Accounts].
    *
    * Here rather than on the holder, because the holder is payday's entity and
-   * an overlay may add nothing to payday's declaration of one.
+   * an overlay may add only its page and its search to payday's declaration.
    *
    * @generated from field: payday.Accounts accounts = 6;
    */
@@ -336,7 +336,7 @@ export const PastSchema: GenMessage<Past> = /*@__PURE__*/
  * `own:` marker, the archive files a row under its kind's name -- `access`,
  * whatever the number -- and everything that knows the number is generated
  * from the copy. The others keep theirs: Tenant 1, Holder 2, Audit 3, Outbox
- * 4, Owed 254 and RowSeal 255.
+ * 4, StoreMark 253, Owed 254 and RowSeal 255.
  *
  * Each is a domain like any other: 7..247, the two different, and neither one
  * another entity of the app's holds, the past's included. And like any other

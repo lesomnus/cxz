@@ -18,11 +18,12 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/networkservices"
+	"github.com/lesomnus/cxz/internal/versionpin"
 	"strings"
 )
 
 func (m *Manager) projectHealth(ctx context.Context, p *Project, action, tx string) (cxzupdate.Health, error) {
-	if _, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID()); e != nil {
+	if _, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID); e != nil {
 		return cxzupdate.Health{}, e
 	}
 	return cxzupdate.ContainerHealth(ctx, p.ContainerID, p.RemoteUser, projectspec.StateDir, action, tx)
@@ -82,7 +83,7 @@ func (m *Manager) QuietForUpdate(ctx context.Context) (map[string]string, error)
 			}
 			// One inspect, not two: projectHealth makes the same call, and it
 			// is the call that says whether the container is still ours.
-			v, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+			v, e := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 			if e != nil {
 				out[i] = answer{blocked: e}
 				return
@@ -222,7 +223,7 @@ func (m *Manager) noteRuntimes(ctx context.Context) {
 		if p.ContainerID == "" {
 			continue
 		}
-		v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+		v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 		if err != nil || !v.State.Running {
 			continue
 		}
@@ -307,7 +308,7 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		m.noteUpdateStop("waiting", "update policy unreadable: "+err.Error())
 		return
 	}
-	fromHub := cfg.Way() == cxzupdate.ModeHub
+	fromHub := cfg.Mode == versionpin.ModeHub
 	if !cfg.Active() && !fromHub {
 		m.withdrawHubUpdate(ctx)
 		m.noteRuntimes(ctx)
@@ -428,7 +429,7 @@ func (m *Manager) cxzUpdateStep(ctx context.Context) {
 		if p.ContainerID == "" {
 			continue
 		}
-		v, err := dockerx.Owned(work, p.ContainerID, m.Owner, p.storageID())
+		v, err := dockerx.Owned(work, p.ContainerID, m.Owner, p.ID)
 		if err != nil {
 			s.State = "waiting"
 			s.Reason = err.Error()

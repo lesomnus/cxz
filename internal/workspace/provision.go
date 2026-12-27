@@ -140,7 +140,7 @@ func (m *Manager) provision(ctx context.Context, p *Project, kind string, render
 		// The manager owns this filesystem, so it does the two things a helper
 		// container used to do: make the directory, and make it writable by the
 		// remote user. No container for either.
-		dir, _ := m.projectState(p.storageID())
+		dir, _ := m.projectState(p.ID)
 		if e = os.MkdirAll(dir, 0700); e != nil {
 			return e
 		}
@@ -148,10 +148,10 @@ func (m *Manager) provision(ctx context.Context, p *Project, kind string, render
 			return e
 		}
 	} else {
-		if e = dockerx.EnsureResource(ctx, "volume", p.Volume, m.Owner, p.storageID()); e != nil {
+		if e = dockerx.EnsureResource(ctx, "volume", p.Volume, m.Owner, p.ID); e != nil {
 			return e
 		}
-		if _, e = dockerx.Run(ctx, "run", "--rm", "--label", "cxz.owner="+m.Owner, "--label", "cxz.project="+p.storageID(), "--entrypoint", "chmod", "--mount", "type=volume,source="+p.Volume+",target=/cxz/state", m.Image, "1777", "/cxz/state"); e != nil {
+		if _, e = dockerx.Run(ctx, "run", "--rm", "--label", "cxz.owner="+m.Owner, "--label", "cxz.project="+p.ID, "--entrypoint", "chmod", "--mount", "type=volume,source="+p.Volume+",target=/cxz/state", m.Image, "1777", "/cxz/state"); e != nil {
 			return e
 		}
 	}
@@ -162,13 +162,13 @@ func (m *Manager) provision(ctx context.Context, p *Project, kind string, render
 	if e = m.renderProvisionConfig(p, cfg, override, base, dockerHost, secretSource, assetSource); e != nil {
 		return e
 	}
-	configPath := filepath.Join(m.Root, "projects", p.storageID(), "devcontainer.json")
+	configPath := filepath.Join(m.Root, "projects", p.ID, "devcontainer.json")
 	if e = core.WriteJSON(configPath, cfg); e != nil {
 		return e
 	}
 	// The bootstrap hook can run before the manager knows the remote workspace
 	// and selected binaries. It waits for this project-local runtime manifest.
-	runtime := Runtime{ProjectID: p.ID, LegacyProjectID: p.StorageID, Workspace: p.RemoteWorkspace, Token: p.Token}
+	runtime := Runtime{ProjectID: p.ID, Workspace: p.RemoteWorkspace, Token: p.Token}
 	prev, readErr := m.readRuntime(ctx, p)
 	if readErr != nil {
 		return readErr
@@ -204,7 +204,7 @@ func (m *Manager) provision(ctx context.Context, p *Project, kind string, render
 	if p.RemoteUser == "" {
 		p.RemoteUser = "root"
 	}
-	if _, e = dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID()); e != nil {
+	if _, e = dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID); e != nil {
 		return e
 	}
 	if e = m.installGitConfig(ctx, p); e != nil {
@@ -277,7 +277,7 @@ func (m *Manager) renderProvisionConfig(p *Project, cfg map[string]any, override
 	if p.Volume == "" {
 		// A subpath mount requires the directory to be there already, and the
 		// manager's own root is that volume.
-		dir, _ := m.projectState(p.storageID())
+		dir, _ := m.projectState(p.ID)
 		if e = os.MkdirAll(dir, 0700); e != nil {
 			return e
 		}
@@ -295,7 +295,7 @@ func (m *Manager) renderProvisionConfig(p *Project, cfg map[string]any, override
 		return e
 	}
 	if compose != nil {
-		cp := filepath.Join(m.Root, "projects", p.storageID(), "compose.json")
+		cp := filepath.Join(m.Root, "projects", p.ID, "compose.json")
 		if e = core.WriteJSON(cp, compose); e != nil {
 			return e
 		}
@@ -328,9 +328,9 @@ func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, co
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 3 * time.Second
-	cmd.Env = append(os.Environ(), provisionEnv(composeProjectName(m.Owner, p.storageID()))...)
+	cmd.Env = append(os.Environ(), provisionEnv(composeProjectName(m.Owner, p.ID))...)
 	var stdout bytes.Buffer
-	path := filepath.Join(m.Root, "projects", p.storageID(), "provision.log")
+	path := filepath.Join(m.Root, "projects", p.ID, "provision.log")
 	log, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		return out, err
@@ -365,7 +365,7 @@ func (m *Manager) devcontainerUp(ctx context.Context, p *Project, configFile, co
 // hooks, which is what keeps `StartContainer` from quietly replacing a
 // container or repeating `postCreateCommand`.
 func (m *Manager) upArgs(p *Project, configFile, configPath string, existing bool) []string {
-	args := []string{"up", "--workspace-folder", p.Workspace, "--config", configFile, "--override-config", configPath, "--id-label", "cxz.owner=" + m.Owner, "--id-label", "cxz.project=" + p.storageID(), "--id-label", "devcontainer.local_folder=" + p.Workspace, "--mount-workspace-git-root=false", "--update-remote-user-uid-default", "off", "--include-merged-configuration"}
+	args := []string{"up", "--workspace-folder", p.Workspace, "--config", configFile, "--override-config", configPath, "--id-label", "cxz.owner=" + m.Owner, "--id-label", "cxz.project=" + p.ID, "--id-label", "devcontainer.local_folder=" + p.Workspace, "--mount-workspace-git-root=false", "--update-remote-user-uid-default", "off", "--include-merged-configuration"}
 	if existing {
 		args = append(args, "--expect-existing-container")
 	}
@@ -390,14 +390,14 @@ func (m *Manager) writeRuntime(ctx context.Context, p *Project, r Runtime) error
 	}
 	if p.Volume == "" {
 		// The manager owns this filesystem. Same atomic rename, no container.
-		dir, _ := m.projectState(p.storageID())
+		dir, _ := m.projectState(p.ID)
 		next := filepath.Join(dir, "runtime.next")
 		if err := os.WriteFile(next, b, 0644); err != nil {
 			return err
 		}
 		return os.Rename(next, filepath.Join(dir, "runtime.json"))
 	}
-	return dockerx.Input(ctx, bytes.NewReader(b), "run", "--rm", "-i", "--label", "cxz.owner="+m.Owner, "--label", "cxz.project="+p.storageID(), "--entrypoint", "sh", "--mount", "type=volume,source="+p.Volume+",target=/cxz/state", m.Image, "-c", "umask 022; cat > /cxz/state/runtime.next && mv /cxz/state/runtime.next /cxz/state/runtime.json")
+	return dockerx.Input(ctx, bytes.NewReader(b), "run", "--rm", "-i", "--label", "cxz.owner="+m.Owner, "--label", "cxz.project="+p.ID, "--entrypoint", "sh", "--mount", "type=volume,source="+p.Volume+",target=/cxz/state", m.Image, "-c", "umask 022; cat > /cxz/state/runtime.next && mv /cxz/state/runtime.next /cxz/state/runtime.json")
 }
 
 // Validate all readable configuration before a confirmed recreate removes a

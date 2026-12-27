@@ -81,10 +81,7 @@ func (s ProjectServer) AuxiliaryLogin(stream grpc.BidiStreamingServer[resource.P
 		}
 	}()
 	output := &sessionLoginOutput{stream: stream, cancel: cancel}
-	key, err := s.accountProfile(ctx, a)
-	if err != nil {
-		return err
-	}
+	key := a.GetProfileKey()
 	err = runtime.AuxiliaryLogin(ctx, auxiliary.Profile{Account: key, Agent: a.GetAgent(), Backend: a.GetAuthBackend()}, in, output, output)
 	select {
 	case inputErr := <-inputErr:

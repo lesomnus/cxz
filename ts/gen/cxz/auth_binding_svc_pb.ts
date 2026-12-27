@@ -21,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/auth_binding_svc.g.proto.
  */
 export const file_cxz_auth_binding_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChxjeHovYXV0aF9iaW5kaW5nX3N2Yy5nLnByb3RvEgNjeHoijgIKFUF1dGhCaW5kaW5nQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEhkKCmJpbmRpbmdfaWQYECABKAlCBaoBAggCEiAKB2FjY291bnQYCCABKAsyDy5jeHouQWNjb3VudFJlZhIgCgdwcm9qZWN0GAkgASgLMg8uY3h6LlByb2plY3RSZWYSGwoMYXV0aF9iYWNrZW5kGAogASgJQgWqAQIIAhIUCgVzY29wZRgLIAEoCUIFqgECCAISHQoOY3JlZGVudGlhbF9yZWYYDCABKAlCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiYQoVQXV0aEJpbmRpbmdHZXRSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhImCgZzZWxlY3QYAiABKAsyFi5jeHouQXV0aEJpbmRpbmdTZWxlY3QiQwoOQXV0aEJpbmRpbmdSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEhQKCmJpbmRpbmdfaWQYECABKAlIAEIFCgNrZXki/AEKEUF1dGhCaW5kaW5nU2VsZWN0EgsKA2FsbBgBIAEoCBISCgpiaW5kaW5nX2lkGBAgASgIEiMKB2FjY291bnQYCCABKAsyEi5jeHouQWNjb3VudFNlbGVjdBIjCgdwcm9qZWN0GAkgASgLMhIuY3h6LlByb2plY3RTZWxlY3QSFAoMYXV0aF9iYWNrZW5kGAogASgIEg0KBXNjb3BlGAsgASgIEhYKDmNyZWRlbnRpYWxfcmVmGAwgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgiiQEKF0F1dGhCaW5kaW5nUGF0Y2hSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCCJYChdBdXRoQmluZGluZ0FwcGx5UmVxdWVzdBIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSGwoFcGF0Y2gYAiABKAsyDC5wYXRjaC5QYXRjaCIqChhBdXRoQmluZGluZ0VyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqwBChZBdXRoQmluZGluZ0xpc3RSZXF1ZXN0EicKB2ZpbHRlcnMYASADKAsyFi5jeHouQXV0aEJpbmRpbmdGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiYKBnNlbGVjdBgGIAEoCzIWLmN4ei5BdXRoQmluZGluZ1NlbGVjdCJPChdBdXRoQmluZGluZ0xpc3RSZXNwb25zZRIfCgVpdGVtcxgBIAMoCzIQLmN4ei5BdXRoQmluZGluZxITCgRuZXh0GAIgASgJQgWqAQIIAiJ5ChFBdXRoQmluZGluZ0ZpbHRlchIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSIAoHYWNjb3VudBgCIAEoCzIPLmN4ei5BY2NvdW50UmVmEiAKB3Byb2plY3QYAyABKAsyDy5jeHouUHJvamVjdFJlZiJgChdBdXRoQmluZGluZ1dhdGNoUmVxdWVzdBInCgdmaWx0ZXJzGAEgAygLMhYuY3h6LkF1dGhCaW5kaW5nRmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIkQKGEF1dGhCaW5kaW5nV2F0Y2hSZXNwb25zZRIoCgVpdGVtcxgBIAMoCzIZLmN4ei5BdXRoQmluZGluZ1dhdGNoSXRlbSJaChRBdXRoQmluZGluZ1dhdGNoSXRlbRIKCgJpZBgBIAEoDBIfCgV2YWx1ZRgCIAEoCzIQLmN4ei5BdXRoQmluZGluZxIVCgZhY3Rpb24YAyABKAlCBaoBAggCMrgDChJBdXRoQmluZGluZ1NlcnZpY2USMwoDQWRkEhouY3h6LkF1dGhCaW5kaW5nQWRkUmVxdWVzdBoQLmN4ei5BdXRoQmluZGluZxIzCgNHZXQSGi5jeHouQXV0aEJpbmRpbmdHZXRSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjcKBVBhdGNoEhwuY3h6LkF1dGhCaW5kaW5nUGF0Y2hSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjcKBUFwcGx5EhwuY3h6LkF1dGhCaW5kaW5nQXBwbHlSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjsKBUVyYXNlEhMuY3h6LkF1dGhCaW5kaW5nUmVmGh0uY3h6LkF1dGhCaW5kaW5nRXJhc2VSZXNwb25zZRJBCgRMaXN0EhsuY3h6LkF1dGhCaW5kaW5nTGlzdFJlcXVlc3QaHC5jeHouQXV0aEJpbmRpbmdMaXN0UmVzcG9uc2USRgoFV2F0Y2gSHC5jeHouQXV0aEJpbmRpbmdXYXRjaFJlcXVlc3QaHS5jeHouQXV0aEJpbmRpbmdXYXRjaFJlc3BvbnNlMAFCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_account_svc_g, file_cxz_auth_binding, file_cxz_project_svc_g, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
+  fileDesc("ChxjeHovYXV0aF9iaW5kaW5nX3N2Yy5nLnByb3RvEgNjeHoijgIKFUF1dGhCaW5kaW5nQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEhkKCmJpbmRpbmdfaWQYECABKAlCBaoBAggCEiAKB2FjY291bnQYCCABKAsyDy5jeHouQWNjb3VudFJlZhIgCgdwcm9qZWN0GAkgASgLMg8uY3h6LlByb2plY3RSZWYSGwoMYXV0aF9iYWNrZW5kGAogASgJQgWqAQIIAhIUCgVzY29wZRgLIAEoCUIFqgECCAISHQoOY3JlZGVudGlhbF9yZWYYDCABKAlCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiYQoVQXV0aEJpbmRpbmdHZXRSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhImCgZzZWxlY3QYAiABKAsyFi5jeHouQXV0aEJpbmRpbmdTZWxlY3QiQwoOQXV0aEJpbmRpbmdSZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEhQKCmJpbmRpbmdfaWQYECABKAlIAEIFCgNrZXki/AEKEUF1dGhCaW5kaW5nU2VsZWN0EgsKA2FsbBgBIAEoCBISCgpiaW5kaW5nX2lkGBAgASgIEiMKB2FjY291bnQYCCABKAsyEi5jeHouQWNjb3VudFNlbGVjdBIjCgdwcm9qZWN0GAkgASgLMhIuY3h6LlByb2plY3RTZWxlY3QSFAoMYXV0aF9iYWNrZW5kGAogASgIEg0KBXNjb3BlGAsgASgIEhYKDmNyZWRlbnRpYWxfcmVmGAwgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgiiQEKF0F1dGhCaW5kaW5nUGF0Y2hSZXF1ZXN0EiAKA3JlZhgBIAEoCzITLmN4ei5BdXRoQmluZGluZ1JlZhIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCCJYChdBdXRoQmluZGluZ0FwcGx5UmVxdWVzdBIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSGwoFcGF0Y2gYAiABKAsyDC5wYXRjaC5QYXRjaCIqChhBdXRoQmluZGluZ0VyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqwBChZBdXRoQmluZGluZ0xpc3RSZXF1ZXN0EicKB2ZpbHRlcnMYASADKAsyFi5jeHouQXV0aEJpbmRpbmdGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiYKBnNlbGVjdBgGIAEoCzIWLmN4ei5BdXRoQmluZGluZ1NlbGVjdCJPChdBdXRoQmluZGluZ0xpc3RSZXNwb25zZRIfCgVpdGVtcxgBIAMoCzIQLmN4ei5BdXRoQmluZGluZxITCgRuZXh0GAIgASgJQgWqAQIIAiJ5ChFBdXRoQmluZGluZ0ZpbHRlchIgCgNyZWYYASABKAsyEy5jeHouQXV0aEJpbmRpbmdSZWYSIAoHYWNjb3VudBgIIAEoCzIPLmN4ei5BY2NvdW50UmVmEiAKB3Byb2plY3QYCSABKAsyDy5jeHouUHJvamVjdFJlZiJgChdBdXRoQmluZGluZ1dhdGNoUmVxdWVzdBInCgdmaWx0ZXJzGAEgAygLMhYuY3h6LkF1dGhCaW5kaW5nRmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIkQKGEF1dGhCaW5kaW5nV2F0Y2hSZXNwb25zZRIoCgVpdGVtcxgBIAMoCzIZLmN4ei5BdXRoQmluZGluZ1dhdGNoSXRlbSJaChRBdXRoQmluZGluZ1dhdGNoSXRlbRIKCgJpZBgBIAEoDBIfCgV2YWx1ZRgCIAEoCzIQLmN4ei5BdXRoQmluZGluZxIVCgZhY3Rpb24YAyABKAlCBaoBAggCMrgDChJBdXRoQmluZGluZ1NlcnZpY2USMwoDQWRkEhouY3h6LkF1dGhCaW5kaW5nQWRkUmVxdWVzdBoQLmN4ei5BdXRoQmluZGluZxIzCgNHZXQSGi5jeHouQXV0aEJpbmRpbmdHZXRSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjcKBVBhdGNoEhwuY3h6LkF1dGhCaW5kaW5nUGF0Y2hSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjcKBUFwcGx5EhwuY3h6LkF1dGhCaW5kaW5nQXBwbHlSZXF1ZXN0GhAuY3h6LkF1dGhCaW5kaW5nEjsKBUVyYXNlEhMuY3h6LkF1dGhCaW5kaW5nUmVmGh0uY3h6LkF1dGhCaW5kaW5nRXJhc2VSZXNwb25zZRJBCgRMaXN0EhsuY3h6LkF1dGhCaW5kaW5nTGlzdFJlcXVlc3QaHC5jeHouQXV0aEJpbmRpbmdMaXN0UmVzcG9uc2USRgoFV2F0Y2gSHC5jeHouQXV0aEJpbmRpbmdXYXRjaFJlcXVlc3QaHS5jeHouQXV0aEJpbmRpbmdXYXRjaFJlc3BvbnNlMAFCIlogZ2l0aHViLmNvbS9sZXNvbW51cy9jeHovcmVzb3VyY2ViCGVkaXRpb25zcOgH", [file_cxz_account_svc_g, file_cxz_auth_binding, file_cxz_project_svc_g, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
 
 /**
  * @generated from message cxz.AuthBindingAddRequest
@@ -368,6 +368,11 @@ export const AuthBindingListResponseSchema: GenMessage<AuthBindingListResponse> 
   messageDesc(file_cxz_auth_binding_svc_g, 8);
 
 /**
+ * AuthBindingFilter is one thing a list of AuthBindings is asked for: the rows
+ * that all it says is true of. A field compared for equality has the number
+ * of the entity's own field, `ref` that of the key, and the two that bound a
+ * field numbered n are 1000 + 2n and 1001 + 2n.
+ *
  * @generated from message cxz.AuthBindingFilter
  */
 export type AuthBindingFilter = Message<"cxz.AuthBindingFilter"> & {
@@ -377,12 +382,12 @@ export type AuthBindingFilter = Message<"cxz.AuthBindingFilter"> & {
   ref?: AuthBindingRef | undefined;
 
   /**
-   * @generated from field: cxz.AccountRef account = 2;
+   * @generated from field: cxz.AccountRef account = 8;
    */
   account?: AccountRef | undefined;
 
   /**
-   * @generated from field: cxz.ProjectRef project = 3;
+   * @generated from field: cxz.ProjectRef project = 9;
    */
   project?: ProjectRef | undefined;
 };
@@ -402,8 +407,8 @@ export type AuthBindingWatchRequest = Message<"cxz.AuthBindingWatchRequest"> & {
    * Which rows to watch, each named by its filter's ref. A filter that names
    * no row is refused, though List takes it: what a stream is about is the
    * rows its filters name, resolved once when it opens, and not what a List
-   * of the same filters would answer later. The first message is that List's
-   * answer now.
+   * of the same filters would answer later. It begins with that List's answer
+   * now.
    *
    * Required, and bounded as a List's filters are. A watch with no filters
    * would be the whole table, forever, which is the one shape that has no cap
@@ -414,7 +419,8 @@ export type AuthBindingWatchRequest = Message<"cxz.AuthBindingWatchRequest"> & {
   filters: AuthBindingFilter[];
 
   /**
-   * Skip what is there now and send only what changes from here.
+   * Skip what is there now and send only what changes from here. A row erased
+   * before this stream sent it is then not said.
    *
    * Off by default, and the default is the safe one: a client that does not
    * know the current state and did not ask for it holds something wrong until
@@ -437,7 +443,7 @@ export const AuthBindingWatchRequestSchema: GenMessage<AuthBindingWatchRequest> 
  */
 export type AuthBindingWatchResponse = Message<"cxz.AuthBindingWatchResponse"> & {
   /**
-   * What changed, or -- in the first message -- everything that matches.
+   * What changed, or -- as the stream begins -- a page of what matches.
    *
    * @generated from field: repeated cxz.AuthBindingWatchItem items = 1;
    */
@@ -484,8 +490,8 @@ export type AuthBindingWatchItem = Message<"cxz.AuthBindingWatchItem"> & {
    * caller of *that* RPC asked for and not the write it became, so an RPC
    * written by hand is here under its own name.
    *
-   * Empty in the first message, which is not something anybody asked for -- it
-   * is what is already there.
+   * Empty for what a stream begins with, which is not something anybody asked
+   * for -- it is what is already there.
    *
    * @generated from field: string action = 3 [features.field_presence = IMPLICIT];
    */
@@ -574,15 +580,21 @@ export const AuthBindingService: GenService<{
    * write to it -- what they may see changed, not the row -- is not said, and a
    * client goes on holding it for as long as the stream is open.
    *
-   * A stream that cannot keep up is ended, and is not let skip: an open stream
-   * has missed nothing. One that ended has, and asking again is how it is put
-   * right, since the first message of the new one is everything that matches
-   * then; a row that stopped matching in between is in no message of either.
+   * A stream that cannot keep up is ended, and is not let skip. One that ended
+   * has missed changes, and asking again is how it is put right, since the new
+   * one begins with everything that matches then; a row that stopped matching in
+   * between is in no message of either.
    *
-   * The first message is everything that matches right now, so a client does
-   * not have to List first and race the subscription. A row may arrive twice --
-   * once in that first message and once as a change that happened while it was
-   * being read -- and that is harmless, since each is the whole row.
+   * An open stream can miss one too: a change that was never announced, as when
+   * the server that wrote it stopped first. Whether that can happen is the
+   * deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+   * promised").
+   *
+   * It begins with everything that matches right now, so a client does not have
+   * to List first and race the subscription: a message for each page of the List,
+   * and none where nothing matches. A row may arrive twice -- once there and once
+   * as a change that happened while it was being read -- and that is harmless,
+   * since each is the whole row.
    *
    * @generated from rpc cxz.AuthBindingService.Watch
    */

@@ -387,16 +387,6 @@ func (x *ProjectRef) GetWorkspace() string {
 	return ""
 }
 
-// Deprecated: Marked as deprecated in cxz/project_svc.g.proto.
-func (x *ProjectRef) GetRuntimeId() string {
-	if x != nil {
-		if x, ok := x.xxx_hidden_Key.(*projectRef_RuntimeId); ok {
-			return x.RuntimeId
-		}
-	}
-	return ""
-}
-
 func (x *ProjectRef) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -410,11 +400,6 @@ func (x *ProjectRef) SetAlias(v string) {
 
 func (x *ProjectRef) SetWorkspace(v string) {
 	x.xxx_hidden_Key = &projectRef_Workspace{v}
-}
-
-// Deprecated: Marked as deprecated in cxz/project_svc.g.proto.
-func (x *ProjectRef) SetRuntimeId(v string) {
-	x.xxx_hidden_Key = &projectRef_RuntimeId{v}
 }
 
 func (x *ProjectRef) HasKey() bool {
@@ -448,15 +433,6 @@ func (x *ProjectRef) HasWorkspace() bool {
 	return ok
 }
 
-// Deprecated: Marked as deprecated in cxz/project_svc.g.proto.
-func (x *ProjectRef) HasRuntimeId() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.xxx_hidden_Key.(*projectRef_RuntimeId)
-	return ok
-}
-
 func (x *ProjectRef) ClearKey() {
 	x.xxx_hidden_Key = nil
 }
@@ -479,18 +455,10 @@ func (x *ProjectRef) ClearWorkspace() {
 	}
 }
 
-// Deprecated: Marked as deprecated in cxz/project_svc.g.proto.
-func (x *ProjectRef) ClearRuntimeId() {
-	if _, ok := x.xxx_hidden_Key.(*projectRef_RuntimeId); ok {
-		x.xxx_hidden_Key = nil
-	}
-}
-
 const ProjectRef_Key_not_set_case case_ProjectRef_Key = 0
 const ProjectRef_Id_case case_ProjectRef_Key = 1
 const ProjectRef_Alias_case case_ProjectRef_Key = 4
 const ProjectRef_Workspace_case case_ProjectRef_Key = 8
-const ProjectRef_RuntimeId_case case_ProjectRef_Key = 10
 
 func (x *ProjectRef) WhichKey() case_ProjectRef_Key {
 	if x == nil {
@@ -503,8 +471,6 @@ func (x *ProjectRef) WhichKey() case_ProjectRef_Key {
 		return ProjectRef_Alias_case
 	case *projectRef_Workspace:
 		return ProjectRef_Workspace_case
-	case *projectRef_RuntimeId:
-		return ProjectRef_RuntimeId_case
 	default:
 		return ProjectRef_Key_not_set_case
 	}
@@ -517,10 +483,6 @@ type ProjectRef_builder struct {
 	Id        []byte
 	Alias     *string
 	Workspace *string
-	// Accepted for links and clients created before project UUIDs became canonical.
-	//
-	// Deprecated: Marked as deprecated in cxz/project_svc.g.proto.
-	RuntimeId *string
 	// -- end of xxx_hidden_Key
 }
 
@@ -536,9 +498,6 @@ func (b0 ProjectRef_builder) Build() *ProjectRef {
 	}
 	if b.Workspace != nil {
 		x.xxx_hidden_Key = &projectRef_Workspace{*b.Workspace}
-	}
-	if b.RuntimeId != nil {
-		x.xxx_hidden_Key = &projectRef_RuntimeId{*b.RuntimeId}
 	}
 	return m0
 }
@@ -569,20 +528,11 @@ type projectRef_Workspace struct {
 	Workspace string `protobuf:"bytes,8,opt,name=workspace,oneof"`
 }
 
-type projectRef_RuntimeId struct {
-	// Accepted for links and clients created before project UUIDs became canonical.
-	//
-	// Deprecated: Marked as deprecated in cxz/project_svc.g.proto.
-	RuntimeId string `protobuf:"bytes,10,opt,name=runtime_id,json=runtimeId,oneof"`
-}
-
 func (*projectRef_Id) isProjectRef_Key() {}
 
 func (*projectRef_Alias) isProjectRef_Key() {}
 
 func (*projectRef_Workspace) isProjectRef_Key() {}
-
-func (*projectRef_RuntimeId) isProjectRef_Key() {}
 
 type ProjectSelect struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
@@ -1701,6 +1651,10 @@ func (b0 ProjectListResponse_builder) Build() *ProjectListResponse {
 	return m0
 }
 
+// ProjectFilter is one thing a list of Projects is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type ProjectFilter struct {
 	state          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref *ProjectRef            `protobuf:"bytes,1,opt,name=ref"`
@@ -1832,14 +1786,15 @@ type ProjectWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*ProjectFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -1931,7 +1886,7 @@ func (x *ProjectWatchResponse) ClearSnapshotComplete() {
 type ProjectWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*ProjectWatchItem
 	// Present on initial snapshot pages; true on the final page. Live changes omit it.
 	SnapshotComplete *bool
@@ -2066,8 +2021,8 @@ type ProjectWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -4656,16 +4611,15 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"runtime_id\"b\n" +
 	"\x11ProjectGetRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\x12*\n" +
-	"\x06select\x18\x02 \x01(\v2\x12.cxz.ProjectSelectR\x06select\"\x8a\x01\n" +
+	"\x06select\x18\x02 \x01(\v2\x12.cxz.ProjectSelectR\x06select\"w\n" +
 	"\n" +
 	"ProjectRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05alias\x12\x1e\n" +
-	"\tworkspace\x18\b \x01(\tH\x00R\tworkspace\x12#\n" +
-	"\n" +
-	"runtime_id\x18\n" +
-	" \x01(\tB\x02\x18\x01H\x00R\truntimeIdB\x05\n" +
-	"\x03key\"\xbe\x02\n" +
+	"\tworkspace\x18\b \x01(\tH\x00R\tworkspaceB\x05\n" +
+	"\x03keyJ\x04\b\n" +
+	"\x10\vR\n" +
+	"runtime_id\"\xbe\x02\n" +
 	"\rProjectSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\bR\x05alias\x12\x12\n" +
@@ -4962,7 +4916,6 @@ func file_cxz_project_svc_g_proto_init() {
 		(*projectRef_Id)(nil),
 		(*projectRef_Alias)(nil),
 		(*projectRef_Workspace)(nil),
-		(*projectRef_RuntimeId)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

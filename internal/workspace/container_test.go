@@ -118,10 +118,10 @@ func TestContainerStateIsDerivedAndKnowsWhatItDoesNotKnow(t *testing.T) {
 }
 
 func TestContainerNameIsObservedFromMatchingLabels(t *testing.T) {
-	p := &Project{ID: "canonical", StorageID: "legacy", Workspace: "/work", ContainerID: "stale-id"}
+	p := &Project{ID: "canonical", Workspace: "/work", ContainerID: "stale-id"}
 	var container dockerx.Container
 	container.ID, container.Name = "actual-id", "/cxz-devcontainer"
-	container.Config.Labels = map[string]string{"cxz.project": "legacy", "devcontainer.local_folder": "/work"}
+	container.Config.Labels = map[string]string{"cxz.project": p.ID, "devcontainer.local_folder": "/work"}
 	if got := containerName(p, []dockerx.Container{container}, nil); got != "cxz-devcontainer" {
 		t.Fatal(got)
 	}

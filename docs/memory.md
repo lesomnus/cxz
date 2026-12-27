@@ -40,8 +40,9 @@ existing cards. Rename, erase, restore, purge and explicit reload invalidate
 the affected project list. Refresh failures retain cached cards and offer retry.
 The cache is bounded and cleared when the connection is disposed, with no
 browser storage persistence. All sessions includes unowned and
-retained-owner documents. Project changes reset the session filter; returning
-from a document preserves the selected filter. Selecting an editing session is
+retained-owner documents. When the owner session is gone, its card shows a
+document icon and the start of the session ID. Project changes reset the session
+filter. Returning from a document preserves the selected filter. Selecting an editing session is
 unnecessary.
 The detail page groups an Account-style information section, project-style
 Erase/Copy/Reload action panels and a Markdown preview section. Information uses
@@ -94,14 +95,11 @@ The library is on the web and in the agents' tools; there is no TUI view or CLI 
   `bytes_removed` fields count UTF-8 bytes in changed text ranges against revision
   − 1, preserving character boundaries and excluding unchanged text and diff markup.
   The revision selector displays these byte counts with CompactNumber byte units.
-  Legacy `lines_added` and `lines_removed` retain their line-count semantics.
-  An older server without byte fields displays unknown byte counts in the web UI.
-  Zero is a known count; absence means the first revision or a missing predecessor.
-  New counts commit with the body, and schema
-  migration backfills retained adjacent bodies without rewriting their contents,
-  hashes or timestamps. Changing metadata does not advance the body revision or
-  recompute its counts. Reverting A → B → A creates three versions; the two A
-  hashes match.
+  `lines_added` and `lines_removed` count changed lines. A zero is a known
+  count. The first revision and revisions missing a predecessor have no counts.
+  Counts commit with the body. Changing metadata keeps the revision and counts
+  unchanged. Reverting A → B → A creates three versions with matching hashes
+  for the two A versions.
   The current row caches the latest body. Versions and the resource commit in one
   transaction. Audit keeps management metadata, without duplicating body payloads.
 - `Read` defaults to full text. An explicit `revision` reads a retained version;
@@ -118,33 +116,19 @@ The library is on the web and in the agents' tools; there is no TUI view or CLI 
 
 There are no Snapshot/Fork/Merge resource types. Duplicating a document through the
 API creates a new Memory. Restoring an old body means reading that version and
-patching it as a new revision. Existing
-saved snapshots migrate to ordinary, independently editable documents.
+patching it as a new revision.
 
 The manager routes requests to the project's `resources.db`, including a disposable
 helper for stopped project volumes. The helper verifies volume ownership and
 project identity and opens the DB as its owner. Memory operations cannot run inside
 Batch database transactions.
 
-### Migration
+### Storage
 
-Startup and retained-volume access import legacy collections idempotently. Each
-Markdown file becomes a Memory; `legacy.collection`, `legacy.collection-name`,
-`legacy.filename`, and `legacy.agent` labels retain provenance. Saved copies carry
-`legacy.snapshot=true`. The first retained body becomes revision 1; the old
-metadata-only Changes index cannot recover historical bodies. Deleted documents and collections enter trash with a fresh
-30-day recovery window. Missing source sessions retain a stable owner identity.
-
-A migration marker and the imported document/version commit together. Unchanged
-sources are skipped. A late legacy edit can advance the imported body if the new
-API has not changed it; otherwise it creates a separate `legacy.conflict=true`
-document instead of overwriting new work. Legacy files remain untouched and are
-recovery material, not the live store. Deletions in the old tree do not delete new
-resources. Retire old writers when deploying the new API. Back up SQLite using a
-consistent backup, including committed WAL contents, before upgrading.
-
-The retired `SessionService.Library*`, `SessionService.Memory`, and
-`SessionService.CopyMemory` RPCs are removed; clients must upgrade together.
+The project database holds documents, versions and the changes feed. Startup and
+retained-volume access initialize the current schema and read it directly.
+Files outside the database stay untouched. Include committed WAL contents in a
+consistent SQLite backup.
 
 ### What belongs in it
 

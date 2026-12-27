@@ -5,9 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"path/filepath"
-
-	"github.com/lesomnus/cxz/internal/filemap"
 )
 
 // A Manager delivers skills by the digest of their contents. It offers a project
@@ -39,8 +36,7 @@ type Part struct {
 	Data []byte
 }
 
-// Deliverer is a project's runtime as a Manager reaches it. One that is older
-// answers either with codes.Unimplemented.
+// Deliverer is how the Manager reaches the project runtime.
 type Deliverer interface {
 	// OfferSkills answers the digests that are missing. When none is, the offer
 	// is what the project has from then on.
@@ -83,36 +79,22 @@ func Next(parts []Part) func() (Part, error) {
 	}
 }
 
-// fitting are the skills for a project that fit together, and those left out.
-// Room is looked for when a skill is switched on, so something is left out only
-// of what was on before there was a limit, or for a runtime that takes less.
-func (c Config) fitting(project string, files int, bytes int64) (names, left []string) {
-	t := total{}
-	for _, name := range c.carried(project) {
-		if c.Skills[name].Digest == "" {
-			continue // It is not in the library; see [MigrateLegacy].
-		}
-		if next := t.with(c.Skills[name]); next.within(files, bytes) {
-			t, names = next, append(names, name)
-		} else {
-			left = append(left, name)
-		}
-	}
-	return names, left
-}
-
-// OfferFor is what a project is offered, and the skills there is no room for.
-func OfferFor(root, project string) (offer Offer, left []string, err error) {
+// OfferFor lists the digests of every skill used in the project. A manager
+// either offers all of them or reports why it cannot.
+func OfferFor(root, project string) (offer Offer, err error) {
 	c, err := Load(root)
 	if err != nil {
-		return offer, nil, err
+		return offer, err
 	}
-	names, left := c.fitting(project, MaxProjectFiles, MaxProjectBytes)
+	names := c.carried(project)
+	if err := c.checkRoom(names); err != nil {
+		return offer, err
+	}
 	for _, name := range names {
 		offer.Skills = append(offer.Skills, Offered{Name: name, Digest: c.Skills[name].Digest})
 	}
 	offer.Plan, err = json.Marshal(c.Plan(project))
-	return offer, left, err
+	return offer, err
 }
 
 // Offering reads the contents that were offered. They are [ErrChanged] when the
@@ -132,33 +114,6 @@ func Offering(root string, v Offered) ([]File, error) {
 		return nil, err
 	}
 	return nil, fmt.Errorf("%s was %w", v.Name, ErrChanged)
-}
-
-// BundleFor is the delivery for a runtime from before digests, which takes all
-// of it in one message, and the skills that are too much for that.
-func BundleFor(root, project string) (bundle filemap.Bundle, plan []byte, left []string, err error) {
-	c, err := Load(root)
-	if err != nil {
-		return bundle, nil, nil, err
-	}
-	names, left := c.fitting(project, legacyFiles, legacyBytes)
-	library, err := filepath.Abs(Library(root))
-	if err != nil {
-		return bundle, nil, nil, err
-	}
-	var mappings []filemap.Mapping
-	for _, name := range names {
-		mappings = append(mappings, filemap.Mapping{
-			Src: filepath.Join(library, name),
-			// Slash-joined on purpose: the destination is a container path.
-			Dst: bundled + name,
-		})
-	}
-	if bundle, err = filemap.Snapshot(root, mappings); err != nil {
-		return bundle, nil, nil, err
-	}
-	plan, err = json.Marshal(c.Plan(project))
-	return bundle, plan, left, err
 }
 
 // Inline reports whether a skill is sent as its files within a call.

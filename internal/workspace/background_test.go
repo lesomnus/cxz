@@ -31,13 +31,13 @@ func backgroundFixture(t *testing.T) (*Manager, *Project, string) {
 	t.Cleanup(m.Close)
 	m.StateVolume = "manager-state"
 	p := &Project{
-		ID: strings.Repeat("a", 32), StorageID: strings.Repeat("b", 24),
+		ID:       strings.Repeat("a", 32),
 		Sessions: []*api.Session{{Id: strings.Repeat("c", 32), RunId: "run"}},
 	}
 	if err = m.save(context.Background(), p); err != nil {
 		t.Fatal(err)
 	}
-	dir, _ := m.projectState(p.storageID())
+	dir, _ := m.projectState(p.ID)
 	sessionDir := core.Dir(filepath.Join(dir, "data"), p.Sessions[0].Id)
 	if err = os.MkdirAll(sessionDir, 0700); err != nil {
 		t.Fatal(err)

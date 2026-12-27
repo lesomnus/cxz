@@ -129,16 +129,20 @@ message AuditListResponse {
   string next = 2 [features.field_presence = IMPLICIT];
 }
 
+// AuditFilter is one thing a list of Audits is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 message AuditFilter {
-  bytes object_id = 1 [(orm.field) = {type: TYPE_UUID}];
-  bytes actor_id = 2 [(orm.field) = {type: TYPE_UUID}];
-  bytes tenant_id = 3 [(orm.field) = {type: TYPE_UUID}];
-  bytes actor_tenant_id = 4 [(orm.field) = {type: TYPE_UUID}];
-  bytes counterpart_tenant_id = 5 [(orm.field) = {type: TYPE_UUID}];
-  string action = 6;
-  uint32 domain = 7;
-  bytes trace_id = 8;
-  bytes caller_id = 9 [(orm.field) = {type: TYPE_UUID}];
+  bytes object_id = 11 [(orm.field) = {type: TYPE_UUID}];
+  bytes actor_id = 8 [(orm.field) = {type: TYPE_UUID}];
+  bytes tenant_id = 2 [(orm.field) = {type: TYPE_UUID}];
+  bytes actor_tenant_id = 16 [(orm.field) = {type: TYPE_UUID}];
+  bytes counterpart_tenant_id = 18 [(orm.field) = {type: TYPE_UUID}];
+  string action = 10;
+  uint32 domain = 19;
+  bytes trace_id = 9;
+  bytes caller_id = 23 [(orm.field) = {type: TYPE_UUID}];
 
   // date_created in [from, until): from is in the interval and until is not.
   // Either alone bounds one side; a row with no date_created is in none.

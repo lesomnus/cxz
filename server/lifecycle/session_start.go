@@ -169,10 +169,7 @@ func (s SessionServer) start(ctx context.Context, r *resource.SessionControl) (_
 				_, _ = s.Next().Session().Patch(cleanup, resource.SessionPatchRequest_builder{Ref: sessionRef(v.GetRuntimeId()), Status: state, DateUpdated: pending.GetDateUpdated()}.Build())
 			}
 		}()
-		account, e := s.accountProfile(ctx, v.GetAccount())
-		if e != nil {
-			return nil, e
-		}
+		account := v.GetAccount().GetProfileKey()
 		out, err = s.shared.runtime.Create(ctx, &api.CreateRequest{Workspace: v.GetProject().GetWorkspace(), Title: v.GetName(), Agent: v.GetAgent(), Model: v.GetModel(), ClientId: v.GetClientId(), Account: account, AuthBackend: v.GetAccount().GetAuthBackend(), AuthBinding: v.GetAuthBinding().GetBindingId()})
 		if err != nil {
 			return nil, err

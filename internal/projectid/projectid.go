@@ -1,9 +1,8 @@
-// Package projectid defines the project UUID and the legacy-reference bridge.
+// Package projectid defines project UUIDs and their representation on the wire.
 package projectid
 
 import (
 	"crypto/sha256"
-	"encoding/hex"
 
 	"github.com/google/uuid"
 	"github.com/lesomnus/payday/pdid"
@@ -12,8 +11,8 @@ import (
 // New allocates an identity independently of the workspace path.
 func New() string { return pdid.New(7).Uuid().String() }
 
-// Canonical preserves UUIDs and maps pre-UUID handles to their existing resource
-// UUID. This is the same mapping previously used by lifecycle.resourceID.
+// Canonical preserves UUIDs. A standalone runtime has no Manager registry,
+// so it derives a stable UUID from the workspace identifier.
 func Canonical(id string) string {
 	if id == "" {
 		return ""
@@ -53,11 +52,3 @@ func ComposeName(owner, project string) string {
 }
 
 func Same(a, b string) bool { return a != "" && b != "" && Canonical(a) == Canonical(b) }
-
-func Legacy(id string) bool {
-	if len(id) != 24 {
-		return false
-	}
-	_, err := hex.DecodeString(id)
-	return err == nil
-}

@@ -45,7 +45,14 @@ test("UUIDs and aliases use distinct API reference keys", () => {
     "id",
   );
   expect(projectRef("cxz").key).toEqual({ case: "alias", value: "cxz" });
-  expect(projectRef("0123456789abcdef01234567").key.case).toBe("runtimeId");
+  expect(projectRef("abcdef0123456789abcdef01").key).toEqual({
+    case: "alias",
+    value: "abcdef0123456789abcdef01",
+  });
+  expect(projectRef(id.replaceAll("-", "")).key).toEqual({
+    case: "id",
+    value: resource.id,
+  });
   const project = create(ProjectSchema, { id: resource.id });
   expect(taskLookup(project, id).key).toEqual({
     case: "id",

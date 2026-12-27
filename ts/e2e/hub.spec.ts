@@ -45,8 +45,7 @@ class Hub {
   methods = { token: true, oidc: true };
   /** Whether it is of a version that has access tokens. */
   accessTokens = true;
-  /** What /hub/updates lists; undefined for a hub that is older than it. */
-  updates?: object[] = [];
+  updates: object[] = [];
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
@@ -128,9 +127,7 @@ class Hub {
       return route.fulfill({ status: 204 });
     }
     if (pathname === "/hub/updates")
-      return this.updates
-        ? route.fulfill({ json: { nodes: this.updates } })
-        : text(404, "404 page not found");
+      return route.fulfill({ json: { nodes: this.updates } });
     if (pathname === "/hub/tokens")
       return this.accessTokens
         ? route.fulfill({ json: { tokens: [] } })
@@ -490,7 +487,9 @@ test("a hub without access tokens does not offer them", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("a hub that updates no nodes does not offer it", async ({ page }) => {
+test("a deployment-managed node cannot be updated from the hub", async ({
+  page,
+}) => {
   const hub = new Hub();
   hub.user = alice;
   const box = hub.node(alice, "box", "attached");
@@ -499,23 +498,13 @@ test("a hub that updates no nodes does not offer it", async ({ page }) => {
       id: box.id,
       name: "box",
       state: "attached",
-      status: { running: {}, mode: "", refuses: "too_old" },
+      status: { running: {}, mode: "manual", refuses: "deployment" },
     },
   ];
   const section = page.getByRole("region", { name: "Updates of nodes" });
   await open(page, hub, "/setting/connection");
-  await expect(section).toContainText(
-    "This node is too old to be updated from the hub",
-  );
+  await expect(section).toContainText("Managed by its deployment");
   await expect(section.getByRole("button")).toHaveCount(0);
-
-  hub.updates = undefined;
-  const asked = page.waitForResponse("**/hub/updates");
-  await page.reload();
-  expect((await asked).status()).toBe(404);
-  await expect(mine(page)).toBeVisible();
-  await expect(section).toHaveCount(0);
-  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("a second node joins without disturbing the first, is rotated and removed", async ({

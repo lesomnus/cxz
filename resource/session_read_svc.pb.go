@@ -1238,10 +1238,14 @@ func (b0 SessionReadListResponse_builder) Build() *SessionReadListResponse {
 	return m0
 }
 
+// SessionReadFilter is one thing a list of SessionReads is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type SessionReadFilter struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Session     *SessionRef            `protobuf:"bytes,1,opt,name=session"`
-	xxx_hidden_ReaderId    []byte                 `protobuf:"bytes,2,opt,name=reader_id,json=readerId"`
+	xxx_hidden_Session     *SessionRef            `protobuf:"bytes,8,opt,name=session"`
+	xxx_hidden_ReaderId    []byte                 `protobuf:"bytes,9,opt,name=reader_id,json=readerId"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -1398,8 +1402,8 @@ const file_cxz_session_read_svc_g_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2\x10.cxz.SessionReadR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"c\n" +
 	"\x11SessionReadFilter\x12)\n" +
-	"\asession\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\asession\x12#\n" +
-	"\treader_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\breaderId2\xfa\x01\n" +
+	"\asession\x18\b \x01(\v2\x0f.cxz.SessionRefR\asession\x12#\n" +
+	"\treader_id\x18\t \x01(\fB\x06\xea\x82\x16\x02\x10@R\breaderId2\xfa\x01\n" +
 	"\x12SessionReadService\x123\n" +
 	"\x03Add\x12\x1a.cxz.SessionReadAddRequest\x1a\x10.cxz.SessionRead\x123\n" +
 	"\x03Get\x12\x1a.cxz.SessionReadGetRequest\x1a\x10.cxz.SessionRead\x127\n" +

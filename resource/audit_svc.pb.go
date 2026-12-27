@@ -1575,17 +1575,21 @@ func (b0 AuditListResponse_builder) Build() *AuditListResponse {
 	return m0
 }
 
+// AuditFilter is one thing a list of Audits is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type AuditFilter struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_ObjectId            []byte                 `protobuf:"bytes,1,opt,name=object_id,json=objectId"`
-	xxx_hidden_ActorId             []byte                 `protobuf:"bytes,2,opt,name=actor_id,json=actorId"`
-	xxx_hidden_TenantId            []byte                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId"`
-	xxx_hidden_ActorTenantId       []byte                 `protobuf:"bytes,4,opt,name=actor_tenant_id,json=actorTenantId"`
-	xxx_hidden_CounterpartTenantId []byte                 `protobuf:"bytes,5,opt,name=counterpart_tenant_id,json=counterpartTenantId"`
-	xxx_hidden_Action              *string                `protobuf:"bytes,6,opt,name=action"`
-	xxx_hidden_Domain              uint32                 `protobuf:"varint,7,opt,name=domain"`
-	xxx_hidden_TraceId             []byte                 `protobuf:"bytes,8,opt,name=trace_id,json=traceId"`
-	xxx_hidden_CallerId            []byte                 `protobuf:"bytes,9,opt,name=caller_id,json=callerId"`
+	xxx_hidden_ObjectId            []byte                 `protobuf:"bytes,11,opt,name=object_id,json=objectId"`
+	xxx_hidden_ActorId             []byte                 `protobuf:"bytes,8,opt,name=actor_id,json=actorId"`
+	xxx_hidden_TenantId            []byte                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId"`
+	xxx_hidden_ActorTenantId       []byte                 `protobuf:"bytes,16,opt,name=actor_tenant_id,json=actorTenantId"`
+	xxx_hidden_CounterpartTenantId []byte                 `protobuf:"bytes,18,opt,name=counterpart_tenant_id,json=counterpartTenantId"`
+	xxx_hidden_Action              *string                `protobuf:"bytes,10,opt,name=action"`
+	xxx_hidden_Domain              uint32                 `protobuf:"varint,19,opt,name=domain"`
+	xxx_hidden_TraceId             []byte                 `protobuf:"bytes,9,opt,name=trace_id,json=traceId"`
+	xxx_hidden_CallerId            []byte                 `protobuf:"bytes,23,opt,name=caller_id,json=callerId"`
 	xxx_hidden_DateCreatedFrom     *timestamppb.Timestamp `protobuf:"bytes,1030,opt,name=date_created_from,json=dateCreatedFrom"`
 	xxx_hidden_DateCreatedUntil    *timestamppb.Timestamp `protobuf:"bytes,1031,opt,name=date_created_until,json=dateCreatedUntil"`
 	XXX_raceDetectHookData         protoimpl.RaceDetectHookData
@@ -2030,15 +2034,16 @@ const file_cxz_payday_audit_svc_g_proto_rawDesc = "" +
 	".cxz.AuditR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\xea\x03\n" +
 	"\vAuditFilter\x12#\n" +
-	"\tobject_id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\bobjectId\x12!\n" +
-	"\bactor_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\aactorId\x12#\n" +
-	"\ttenant_id\x18\x03 \x01(\fB\x06\xea\x82\x16\x02\x10@R\btenantId\x12.\n" +
-	"\x0factor_tenant_id\x18\x04 \x01(\fB\x06\xea\x82\x16\x02\x10@R\ractorTenantId\x12:\n" +
-	"\x15counterpart_tenant_id\x18\x05 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x13counterpartTenantId\x12\x16\n" +
-	"\x06action\x18\x06 \x01(\tR\x06action\x12\x16\n" +
-	"\x06domain\x18\a \x01(\rR\x06domain\x12\x19\n" +
-	"\btrace_id\x18\b \x01(\fR\atraceId\x12#\n" +
-	"\tcaller_id\x18\t \x01(\fB\x06\xea\x82\x16\x02\x10@R\bcallerId\x12G\n" +
+	"\tobject_id\x18\v \x01(\fB\x06\xea\x82\x16\x02\x10@R\bobjectId\x12!\n" +
+	"\bactor_id\x18\b \x01(\fB\x06\xea\x82\x16\x02\x10@R\aactorId\x12#\n" +
+	"\ttenant_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\btenantId\x12.\n" +
+	"\x0factor_tenant_id\x18\x10 \x01(\fB\x06\xea\x82\x16\x02\x10@R\ractorTenantId\x12:\n" +
+	"\x15counterpart_tenant_id\x18\x12 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x13counterpartTenantId\x12\x16\n" +
+	"\x06action\x18\n" +
+	" \x01(\tR\x06action\x12\x16\n" +
+	"\x06domain\x18\x13 \x01(\rR\x06domain\x12\x19\n" +
+	"\btrace_id\x18\t \x01(\fR\atraceId\x12#\n" +
+	"\tcaller_id\x18\x17 \x01(\fB\x06\xea\x82\x16\x02\x10@R\bcallerId\x12G\n" +
 	"\x11date_created_from\x18\x86\b \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCreatedFrom\x12I\n" +
 	"\x12date_created_until\x18\x87\b \x01(\v2\x1a.google.protobuf.TimestampR\x10dateCreatedUntil2\x97\x01\n" +
 	"\fAuditService\x12'\n" +

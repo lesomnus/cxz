@@ -97,27 +97,27 @@ func (p notificationPolicy) WithDriver(driver dialect.Driver) (notify.Policy, er
 	p.store = store
 	return p, nil
 }
-func (p notificationPolicy) Publisher(ctx context.Context, tenant pdid.Id, topic notify.Topic) (string, error) {
+func (p notificationPolicy) Publisher(ctx context.Context, r notify.PublisherRequest) (string, error) {
 	if allowed, _ := ctx.Value(notificationPublisher{}).(bool); !allowed {
 		return "", status.Error(codes.PermissionDenied, "only the Manager publishes notifications")
 	}
-	if err := p.Read(ctx, tenant, p.n.owner, topic); err != nil {
+	if err := p.Read(ctx, notify.ReadRequest{Tenant: r.Tenant, Reader: p.n.owner, Topic: r.Topic, Kind: r.Kind}); err != nil {
 		return "", err
 	}
 	return "cxz.manager", nil
 }
-func (p notificationPolicy) Reader(ctx context.Context, _ pdid.Id) (pdid.Id, error) {
+func (p notificationPolicy) Reader(ctx context.Context, _ notify.ReaderRequest) (pdid.Id, error) {
 	f, ok := frame.From(ctx)
 	if !ok || f.Actor != p.n.owner {
 		return pdid.Nil, status.Error(codes.Unauthenticated, "operator authentication required")
 	}
 	return p.n.owner, nil
 }
-func (p notificationPolicy) Read(ctx context.Context, tenant, reader pdid.Id, topic notify.Topic) error {
-	if !tenant.IsZero() || reader != p.n.owner || topic.Resource.IsZero() || topic.Resource.Domain() != pd.ProjectDomain {
+func (p notificationPolicy) Read(ctx context.Context, r notify.ReadRequest) error {
+	if !r.Tenant.IsZero() || r.Reader != p.n.owner || r.Topic.Resource.IsZero() || r.Topic.Resource.Domain() != pd.ProjectDomain {
 		return status.Error(codes.PermissionDenied, "notifications require an authorized project topic")
 	}
-	_, err := p.store.Project().Get(ctx, resource.ProjectGetRequest_builder{Ref: resource.ProjectRef_builder{Id: topic.Resource.Bytes()}.Build()}.Build())
+	_, err := p.store.Project().Get(ctx, resource.ProjectGetRequest_builder{Ref: resource.ProjectRef_builder{Id: r.Topic.Resource.Bytes()}.Build()}.Build())
 	return err
 }
 

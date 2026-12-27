@@ -3,9 +3,7 @@ package workspace
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
-	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,27 +11,11 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
-	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
-	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/skillconfig/skilltest"
-	"github.com/lesomnus/cxz/resource"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
-
-type skillRuntime struct {
-	api.SessionsClient
-	got *api.SyncSkillsInput
-}
-
-func (c *skillRuntime) SyncSkills(_ context.Context, r *api.SyncSkillsInput, _ ...grpc.CallOption) (*api.Receipt, error) {
-	c.got = r
-	return &api.Receipt{}, nil
-}
 
 func skillManager(t *testing.T, root string) *Manager {
 	t.Helper()
@@ -93,25 +75,13 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 		t.Fatal("decided for a session no project has")
 	}
 
-	rt := &skillRuntime{}
-	if err := m.syncSkills(ctx, rt, p.ID); err != nil {
-		t.Fatal(err)
-	}
-	// What the runtime does with it (internal/server SyncSkills), and then
-	// what each session's agent start does (supervisor).
 	runtime := t.TempDir()
-	b, err := filemap.Decode(rt.got.Bundle)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := skillconfig.SaveRuntime(runtime, b); err != nil {
+	rt := &offeredRuntime{Runtime: skilltest.Runtime{Root: runtime}}
+	if err := m.syncSkills(ctx, rt, p.ID); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := skillconfig.Delivered(runtime); err != nil || len(got) != 2 || got[0].Name != "deploy" || got[1].Name != "review" {
 		t.Fatalf("the project's delivery carries %v; s1 turned deploy on: %v", got, err)
-	}
-	if err := skillconfig.SavePlan(runtime, rt.got.Plan); err != nil {
-		t.Fatal(err)
 	}
 	for session, want := range map[string]string{"s1": "deploy,review", "s2": "review"} {
 		config := filepath.Join(t.TempDir(), session)
@@ -157,27 +127,6 @@ func TestSkillsFromTheAPIToEachSession(t *testing.T) {
 	}
 }
 
-// A manager that starts over an installation from before the library was its
-// own brings registered skills in from the share directory.
-func TestAManagerBringsInSkillsFromTheShareDirectory(t *testing.T) {
-	root := t.TempDir()
-	legacy := filepath.Join(skillconfig.LegacyLibrary(root), "review")
-	if err := os.MkdirAll(legacy, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(legacy, "SKILL.md"), []byte("---\nname: review\ndescription: Review.\n---\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := core.WriteJSON(filepath.Join(root, "skills.json"), map[string]any{"skills": map[string]any{"review": map[string]any{"description": "Review.", "enabled": true}}}); err != nil {
-		t.Fatal(err)
-	}
-	m := skillManager(t, root)
-	files, err := m.GetSkill(context.Background(), &api.SkillGetInput{Name: "review"})
-	if err != nil || len(files.Files) != 1 {
-		t.Fatal("the registered skill was not brought into the library:", files, err)
-	}
-}
-
 // Off for a project reaches its runtime with the skills, and a project that is
 // not running has nobody to read its repository.
 func TestRepositoryInstructionsReachTheProject(t *testing.T) {
@@ -190,15 +139,15 @@ func TestRepositoryInstructionsReachTheProject(t *testing.T) {
 	}
 	off := func() bool {
 		t.Helper()
-		rt := &skillRuntime{}
+		rt := &offeredRuntime{Runtime: skilltest.Runtime{Root: t.TempDir()}}
 		if err := m.syncSkills(ctx, rt, p.ID); err != nil {
 			t.Fatal(err)
 		}
-		var plan skillconfig.Plan
-		if err := json.Unmarshal(rt.got.Plan, &plan); err != nil {
+		on, err := skillconfig.RepositoryOn(rt.Root)
+		if err != nil {
 			t.Fatal(err)
 		}
-		return plan.RepositoryOff
+		return !on
 	}
 	if off() {
 		t.Fatal("off without anyone having said so")
@@ -222,7 +171,7 @@ func TestRepositoryInstructionsReachTheProject(t *testing.T) {
 
 // offeredRuntime is a runtime that keeps skills by their digests.
 type offeredRuntime struct {
-	skillRuntime
+	api.SessionsClient
 	skilltest.Runtime
 	offers int
 	// before is asked at each offer.
@@ -269,9 +218,6 @@ func TestOnlyChangedSkillsAreSentToAProject(t *testing.T) {
 	files[1].Data = []byte("#!/bin/sh\necho\n")
 	enabledSkill(t, m, "s3", files)
 	sync(1, 2)
-	if rt.got != nil {
-		t.Fatal("sent the bundle as well")
-	}
 	if has, err := skillconfig.GivenTo(rt.Root, "any"); err != nil || len(has) != 5 {
 		t.Fatal(has, err)
 	}
@@ -295,44 +241,5 @@ func TestOnlyChangedSkillsAreSentToAProject(t *testing.T) {
 	rt.before()
 	if err := m.syncSkills(t.Context(), rt, "p"); status.Code(err) != codes.Aborted {
 		t.Fatal(err)
-	}
-}
-
-// olderRuntime takes skills in one message, and answers the rest as a server
-// that does not know it.
-type olderRuntime struct {
-	resource.UnimplementedInstallationServiceServer
-	got *resource.SaveSkillsRequest
-}
-
-func (r *olderRuntime) SaveSkills(_ context.Context, in *resource.SaveSkillsRequest) (*resource.InstallationReceipt, error) {
-	r.got = in
-	return &resource.InstallationReceipt{}, nil
-}
-
-func TestAnOlderRuntimeIsDeliveredWhatItTakes(t *testing.T) {
-	m := skillManager(t, t.TempDir())
-	enabledSkill(t, m, "small", skillFiles("small"))
-	enabledSkill(t, m, "big", append(skillFiles("big"), &api.SkillFile{Path: "x", Data: make([]byte, 3<<20)}))
-	rt := &olderRuntime{}
-	g := grpc.NewServer(grpc.MaxRecvMsgSize(8 << 20))
-	resource.RegisterInstallationServiceServer(g, rt)
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	go g.Serve(l)
-	defer g.Stop()
-	conn, err := grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
-	if err := m.syncSkills(t.Context(), resourceclient.New(conn), "p"); err != nil {
-		t.Fatal("an older runtime does not work any more:", err)
-	}
-	b, err := filemap.Decode(rt.got.GetBundle())
-	if err != nil || len(b.Files) != 2 || !strings.Contains(b.Files[0].Dst, "/skills/small/") {
-		t.Fatal(b.Files, err)
 	}
 }

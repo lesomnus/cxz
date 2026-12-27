@@ -442,17 +442,7 @@ export function projectFixture(
             "Project refresh is unavailable",
             Code.Unavailable,
           );
-        const project = projects.find((p) =>
-          request.ref?.key.case === "id"
-            ? p.id.every(
-                (b, i) => b === (request.ref!.key.value as Uint8Array)[i],
-              )
-            : matchesProject(
-                p,
-                request.ref,
-                `project-${projects.indexOf(p) + 1}`,
-              ),
-        );
+        const project = projects.find((p) => matchesProject(p, request.ref));
         if (!project)
           throw new ConnectError("Project not found", Code.NotFound);
         return clone(ProjectSchema, project);
@@ -506,9 +496,7 @@ export function projectFixture(
         return clone(ProjectSchema, updated);
       },
       async *download(request, context) {
-        const project = projects.find((p) =>
-          matchesProject(p, request.ref, `project-${projects.indexOf(p) + 1}`),
-        );
+        const project = projects.find((p) => matchesProject(p, request.ref));
         if (!project)
           throw new ConnectError("Project not found", Code.NotFound);
         calls.push({
@@ -616,11 +604,7 @@ export function projectFixture(
 
       add: (request, context) => {
         const project = projects.find((p) =>
-          matchesProject(
-            p,
-            request.project,
-            `project-${projects.indexOf(p) + 1}`,
-          ),
+          matchesProject(p, request.project),
         );
         if (!project)
           throw new ConnectError("Project not found", Code.NotFound);

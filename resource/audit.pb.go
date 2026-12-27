@@ -46,11 +46,11 @@ const (
 //
 // Its own fields are in 8..12, which is where an app's would be, and in 16..26,
 // which were added a column at a time as the trail was asked more of. That is
-// not a special rule: `CheckOverlay` derives what payday owns from what payday
-// declared, so an `audit.ext.proto` is refused at whichever numbers this file
-// actually uses -- a number an app took before payday declared it included, on
-// the day it upgrades. What is left for an app here is 27 and up -- and there
-// is less reason than usual to want any, since a column here is a column on the
+// not a special rule: `CheckOverlay` refuses an `audit.ext.proto` at whichever
+// numbers this file actually uses, and at 100..199, which are kept in every
+// entity of payday's for the columns payday adds later -- so the next one goes
+// there, and lands on none an app took. What is left for an app here is 27..99
+// and from 200 -- and there is less reason than usual to want any, since a column here is a column on the
 // one table that never stops growing, and one the recorder does not know is one
 // it cannot fill: the trail of an app with one is written a statement a row
 // rather than at the commit.

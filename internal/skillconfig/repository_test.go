@@ -40,15 +40,10 @@ func TestRepositoryInstructions(t *testing.T) {
 	set("p", &on)
 	is("the project said yes", "p", true)
 	is("the default", "q", false)
-	if err := MigrateProject(root, "p", "r"); err != nil {
+	if err := ForgetProject(root, "p"); err != nil {
 		t.Fatal(err)
 	}
-	is("under its new id", "r", true)
-	is("under its old id", "p", false)
-	if err := ForgetProject(root, "r"); err != nil {
-		t.Fatal(err)
-	}
-	is("a project that is gone", "r", false)
+	is("a project that is gone", "p", false)
 	set("q", &on)
 	set("q", nil)
 	is("a project that follows the default again", "q", false)

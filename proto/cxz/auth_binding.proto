@@ -24,7 +24,7 @@ message AuthBinding {
   option (orm.message) = {rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}};
   option (payday.entity) = {
     domain: 10
-    global: {}
+    global: {writes: {}}
     list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}, {name: "account"}, {name: "project"}], size: 50, max: 200}
     watch: {}
   };

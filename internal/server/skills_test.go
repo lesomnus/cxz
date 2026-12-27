@@ -1,15 +1,14 @@
 package server
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillconfig/skilltest"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -43,29 +42,30 @@ func TestTheLibraryNeedsAManager(t *testing.T) {
 	}
 }
 
-// A project runtime is the side being told, and SyncSkills is the one skills
-// call it does answer: what it stores is already resolved for it, so it keeps
-// the bundle as given rather than deciding anything.
-func TestSyncSkillsIsWhatAProjectRuntimeAnswers(t *testing.T) {
+func TestAProjectRuntimeAcceptsOnlyAnEntireDelivery(t *testing.T) {
 	root := t.TempDir()
 	s := &Server{root: root}
-	bundle := filemap.Bundle{Files: []filemap.File{{
-		Dst:     "${AGENT_CONFIG_DIR}/skills/review/SKILL.md",
-		Content: []byte("---\nname: review\ndescription: Review a diff.\n---\n"),
-	}}}
-	data, err := json.Marshal(bundle)
-	if err != nil {
+	files := []skillconfig.File{{Path: "SKILL.md", Data: []byte("---\nname: review\ndescription: Review a diff.\n---\n")}}
+	digest := skillconfig.Digest(files)
+	offer := skillconfig.Offer{Skills: []skillconfig.Offered{{Name: "review", Digest: digest}}, Plan: []byte(`{"default":["review"]}`)}
+	if missing, err := s.OfferSkills(t.Context(), offer); err != nil || len(missing) != 1 || missing[0] != digest {
+		t.Fatal(missing, err)
+	}
+	if err := s.ReceiveSkill(t.Context(), digest, skilltest.Pieces(files)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SyncSkills(t.Context(), &api.SyncSkillsInput{Bundle: data}); err != nil {
-		t.Fatal(err)
+	if got, err := skillconfig.GivenTo(root, "s1"); err != nil || len(got) != 0 {
+		t.Fatal("skill visible before accepting the offer", got, err)
+	}
+	if missing, err := s.OfferSkills(t.Context(), offer); err != nil || len(missing) != 0 {
+		t.Fatal(missing, err)
 	}
 	got, err := skillconfig.GivenTo(root, "s1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 || got[0].Name != "review" || len(got[0].Files) != 1 || got[0].Files[0].Path != "SKILL.md" {
-		t.Fatal("the delivered bundle was not stored as given:", got)
+		t.Fatal("the delivered skill was not stored as given:", got)
 	}
 }
 
@@ -87,7 +87,7 @@ func TestAProjectRuntimeReadsItsRepository(t *testing.T) {
 	if err != nil || r.State != "on" || len(r.Items) != 1 || !r.Items[0].Delivered || r.Items[0].Path != "CLAUDE.md" {
 		t.Fatal(r, err)
 	}
-	if _, err := s.SyncSkills(t.Context(), &api.SyncSkillsInput{Bundle: []byte(`{"files":[]}`), Plan: []byte(`{"default":[],"repository_off":true}`)}); err != nil {
+	if _, err := s.OfferSkills(t.Context(), skillconfig.Offer{Plan: []byte(`{"default":[],"repository_off":true}`)}); err != nil {
 		t.Fatal(err)
 	}
 	if r, err = s.InspectRepository(t.Context(), &api.SkillsInput{}); err != nil || r.State != "off" || len(r.Items) != 0 {

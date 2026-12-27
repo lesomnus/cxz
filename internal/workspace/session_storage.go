@@ -38,7 +38,7 @@ func (m *Manager) SessionStorage(ctx context.Context, r *api.SessionRef) (*api.S
 		defer conn.Close()
 		return c.SessionStorage(ctx, r)
 	}
-	dir, _ := m.projectState(p.storageID())
+	dir, _ := m.projectState(p.ID)
 	return sessionStorage(ctx, filepath.Join(dir, "data"), r.Id)
 }
 

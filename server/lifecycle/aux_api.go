@@ -215,8 +215,7 @@ func (s InstallationServer) auxAccount(ctx context.Context, account string, choo
 			return "", "", "", err
 		}
 	}
-	key, err := s.accountProfile(ctx, a)
-	return key, a.GetAgent(), a.GetAuthBackend(), err
+	return a.GetProfileKey(), a.GetAgent(), a.GetAuthBackend(), nil
 }
 
 // auxProfile fills in what an account authenticates as, for the same reason

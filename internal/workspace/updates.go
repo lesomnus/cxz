@@ -175,7 +175,7 @@ func (m *Manager) rolloutOne(ctx context.Context, state *updateState) {
 			if p.ContainerID == "" {
 				continue
 			}
-			v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+			v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 			if err != nil {
 				return
 			}

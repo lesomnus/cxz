@@ -305,8 +305,7 @@ func (s SessionServer) importAccount(ctx context.Context, ref *resource.AccountR
 			return nil, "", status.Error(codes.FailedPrecondition, "this connection's account "+account.GetAlias()+" is a different provider account from the one the session ran on; name the account to use here to continue under it")
 		}
 	}
-	key, err := s.accountProfile(ctx, account)
-	return account, key, err
+	return account, account.GetProfileKey(), nil
 }
 
 // adoptAccount makes an archive's account exist here, pinned as it was where it

@@ -375,27 +375,11 @@ func unpackAndCheck(data []byte) (Skill, error) {
 	return Check("s", files)
 }
 
-// A library from before archives, as it is on a disk.
-func TestALibraryFromBeforeArchives(t *testing.T) {
+func TestExportingFilesKeepsTheirSourceEmpty(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(Library(root), "notes")
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		t.Fatal(err)
-	}
 	files := []File{{Path: "SKILL.md", Data: []byte(matterFor("notes"))}}
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), files[0].Data, 0600); err != nil {
+	if _, _, err := Put(root, "notes", files); err != nil {
 		t.Fatal(err)
-	}
-	index := `{"skills":{"notes":{"id":"01a2188b-f6f9-8fb3-8007-a874daa89723","description":"Test.","digest":"` + Digest(files) + `","enabled":true,"hub":true,"created":1,"updated":2}},"activations":[{"id":"01a2188b-f6f9-8fb3-8007-a874daa89724","skill":"notes","project":"p","enabled":false,"created":1,"updated":1}]}`
-	if err := os.WriteFile(filepath.Join(root, filename), []byte(index), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if failed, err := MigrateLegacy(root); err != nil || len(failed) != 0 {
-		t.Fatal(failed, err)
-	}
-	skills, decided, err := Records(root)
-	if v := skills["notes"]; err != nil || !v.Enabled || !v.Hub || v.Source != (Source{}) || v.Updated != 2 || len(decided) != 1 {
-		t.Fatalf("%+v %+v %v", v, decided, err)
 	}
 	got, digest, err := Get(root, "notes")
 	if err != nil || digest != Digest(files) {
@@ -409,7 +393,7 @@ func TestALibraryFromBeforeArchives(t *testing.T) {
 	if got, err = unpack(data, ""); err != nil || Digest(got) != digest {
 		t.Fatal(got, err)
 	}
-	// Written by this version, it still says nothing of an archive.
+	// Changing the default must not give it an archive source.
 	if _, err = SetEnabled(root, "notes", false); err != nil {
 		t.Fatal(err)
 	}

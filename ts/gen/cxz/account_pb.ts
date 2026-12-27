@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/account.proto.
  */
 export const file_cxz_account: GenFile = /*@__PURE__*/
-  fileDesc("ChFjeHovYWNjb3VudC5wcm90bxIDY3h6ItgDCgdBY2NvdW50EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIVCgVhbGlhcxgEIAEoCUIG6oIWAjABEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIVCgVhZ2VudBgIIAEoCUIG6oIWAkABEhQKDGF1dGhfYmFja2VuZBgJIAEoCRIfCg5sb2dpbl9pZGVudGl0eRgKIAEoCUIH6oIWA4IBABIeCgtwcm9maWxlX2tleRgLIAEoCUIJ6oIWBUABggEAEhgKB3JldGlyZWQYDCABKAhCB+qCFgOCAQASOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOkfK/BUREg+CAQCKAQCSAQCaAQCiAQCKuxYuCAkyJgoQCg4KDGRhdGVfY3JlYXRlZAoGCgQKAmlkGgUKA3JlZiAyKMgBOgAqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday]);
+  fileDesc("ChFjeHovYWNjb3VudC5wcm90bxIDY3h6ItoDCgdBY2NvdW50EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIVCgVhbGlhcxgEIAEoCUIG6oIWAjABEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIVCgVhZ2VudBgIIAEoCUIG6oIWAkABEhQKDGF1dGhfYmFja2VuZBgJIAEoCRIfCg5sb2dpbl9pZGVudGl0eRgKIAEoCUIH6oIWA4IBABIeCgtwcm9maWxlX2tleRgLIAEoCUIJ6oIWBUABggEAEhgKB3JldGlyZWQYDCABKAhCB+qCFgOCAQASOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOknK/BUREg+CAQCKAQCSAQCaAQCiAQCKuxYwCAkyJgoQCg4KDGRhdGVfY3JlYXRlZAoGCgQKAmlkGgUKA3JlZiAyKMgBOgAqAgoAQidaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlkgMCCAJiCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_orm, file_payday]);
 
 /**
  * An agent authentication profile, not a cxz user or tenant. Secrets never
@@ -91,8 +91,6 @@ export type Account = Message<"cxz.Account"> & {
   /**
    * Taken out of use without erasing anything: no new session, login or AI task
    * may choose this account, while the sessions it has go on and stay readable.
-   * Said this way around so that absent, which is what an account from before
-   * the field has, means in use.
    *
    * @generated from field: bool retired = 12;
    */

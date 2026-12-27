@@ -186,13 +186,13 @@ func (m *Manager) recordFailure(ctx context.Context, p *Project, err *error) {
 // owned is every container this manager made for this project, checked for
 // ownership so no operation here can touch something it did not create.
 func (m *Manager) owned(ctx context.Context, p *Project) ([]dockerx.Container, error) {
-	containers, err := dockerx.List(ctx, "label=cxz.owner="+m.Owner, "label=cxz.project="+p.storageID())
+	containers, err := dockerx.List(ctx, "label=cxz.owner="+m.Owner, "label=cxz.project="+p.ID)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]dockerx.Container, 0, len(containers))
 	for _, v := range containers {
-		full, err := dockerx.Owned(ctx, v.ID, m.Owner, p.storageID())
+		full, err := dockerx.Owned(ctx, v.ID, m.Owner, p.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -248,7 +248,7 @@ func (c rendered) startable(p *Project, answer answer) error {
 
 // projectDir is where the manager keeps what it makes for a project.
 func (m *Manager) projectDir(p *Project) string {
-	return filepath.Join(m.Root, "projects", p.storageID())
+	return filepath.Join(m.Root, "projects", p.ID)
 }
 
 // render reads the configuration and prepares what cxz adds to it, writing the
@@ -304,7 +304,7 @@ func (m *Manager) judge(ctx context.Context, p *Project, t *trust, roots ...stri
 		return
 	}
 	r.found = nil
-	project := p.storageID()
+	project := p.ID
 	if len(m.Owner) >= 12 {
 		project = composeProjectName(m.Owner, project)
 	}
@@ -340,7 +340,7 @@ func (m *Manager) judgeOverride(ctx context.Context, p *Project, t *trust, overr
 		t.reaches(overrideLabel, r.found)
 		return
 	}
-	project := composeProjectName(m.Owner, p.storageID())
+	project := composeProjectName(m.Owner, p.ID)
 	environ := os.Environ()
 	model, err := composeModel(ctx, append(slices.Clone(t.compose), override.ComposeFile), project, environ)
 	if err != nil {
@@ -478,7 +478,7 @@ func containerState(p *Project, inventory []dockerx.Container, lookErr error) st
 	for _, v := range inventory {
 		// The labels, not the recorded id: the id is what cxz last acted on,
 		// the labels are what the container says it is.
-		if v.Config.Labels["cxz.project"] != p.storageID() || v.Config.Labels["devcontainer.local_folder"] != p.Workspace {
+		if v.Config.Labels["cxz.project"] != p.ID || v.Config.Labels["devcontainer.local_folder"] != p.Workspace {
 			continue
 		}
 		if v.State.Running {
@@ -496,7 +496,7 @@ func containerName(p *Project, inventory []dockerx.Container, lookErr error) str
 		return ""
 	}
 	for _, container := range inventory {
-		if container.Config.Labels["cxz.project"] == p.storageID() && container.Config.Labels["devcontainer.local_folder"] == p.Workspace {
+		if container.Config.Labels["cxz.project"] == p.ID && container.Config.Labels["devcontainer.local_folder"] == p.Workspace {
 			return strings.TrimPrefix(container.Name, "/")
 		}
 	}

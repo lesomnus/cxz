@@ -238,13 +238,11 @@ func (f skillsHub) keep(t *testing.T, name string, files []skillconfig.File) {
 
 func TestALargeSkillIsBroughtToANode(t *testing.T) {
 	f := newSkillsHub(t)
-	box, old := f.machine(t, f.alice, "box"), f.machine(t, f.alice, "old")
-	old.skills.set(func(s *nodeSkills) { s.stage = nil })
+	box := f.machine(t, f.alice, "box")
 	files := largeSkill(t, "big", 15<<20)
 	f.keep(t, "big", files)
 	f.put(t, f.alice, "small", "one", true)
 	f.attach(t, box)
-	f.attach(t, old)
 	f.waitSkill(t, f.alice, "big", box, "synced")
 	got, digest, err := skillconfig.Get(box.skills.root, "big")
 	if err != nil || digest != skillconfig.Digest(files) || len(got) != len(files) {
@@ -257,11 +255,7 @@ func TestALargeSkillIsBroughtToANode(t *testing.T) {
 		t.Fatal("how it was carried is taken for where it is from", all["big"].Source)
 	}
 
-	// The node that is too old for it says so for that one, and has the others.
-	if v := f.waitSkill(t, f.alice, "big", old, "failed"); !strings.Contains(v.Error, "too old for a skill this large") || !strings.Contains(v.Error, "Update it") {
-		t.Fatal(v)
-	}
-	f.waitSkill(t, f.alice, "small", old, "synced")
+	f.waitSkill(t, f.alice, "small", box, "synced")
 
 	// Changed, it is replaced the same way.
 	files[3].Data[0]++

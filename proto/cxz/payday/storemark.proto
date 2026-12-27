@@ -1,0 +1,79 @@
+edition = "2023";
+
+package cxz;
+
+import "google/protobuf/timestamp.proto";
+import "orm.proto";
+import "payday.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/lesomnus/cxz/resource";
+
+// StoreMark is what a database says of itself: whose it is, and which payday
+// last migrated it (payday#533). One row to a database.
+//
+// # Why
+//
+// A migration and the check a server starts with compare the shape of the
+// tables, and not everything payday stores is in their shape: how a digest is
+// made, what a member of a JSON column is called. A change of one of those has
+// nothing to start from unless the store says which it holds, and an older
+// build has no way to tell that a newer payday has already changed it. And a
+// server pointed at another app's database finds tables of the same names.
+//
+// So the store says it, in one row that `valid.Migrate` writes as it migrates
+// and `valid.Store` reads before anything is served.
+//
+// # Why an entity
+//
+// For what a table of an app's schema is given and one made beside it is not:
+// it is created on either database by the migration that creates the rest, it
+// arrives in an app's versioned migration files with a plan, the check before
+// serving asks after it, and the sandbox's script has it. Its row is written by
+// `valid`, in SQL and not through the app's client, since it is read before the
+// tables are known to be this build's.
+//
+// Which is why `id`, `format` and `app` are never renamed, moved to another
+// type or dropped: a build reads them from a store made by a payday later than
+// itself, to say so.
+message StoreMark {
+  // The same in every store, `valid` writes no other: one row, by its key.
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  // The number of what payday stores, `version.Store` of the payday that last
+  // migrated it.
+  uint32 format = 8;
+
+  // The app the store belongs to, by its proto package: `pd.App`.
+  string app = 9;
+
+  // The payday that last migrated it, as a version; "(devel)" for a build that
+  // cannot name one. Said to a person, and nothing is decided by it.
+  string payday = 10;
+
+  // When it was last migrated. `date_created` is when it was first marked.
+  google.protobuf.Timestamp date_migrated = 11 [(orm.field) = {default: ""}];
+
+  google.protobuf.Timestamp date_created = 15 [(orm.field) = {
+    immutable: true
+    default: ""
+  }];
+
+  // No RPCs: what the deployment says of its database is nobody's to read or
+  // write over the API.
+  option (orm.message) = {};
+  option (payday.entity) = {
+    own: OWN_STORE_MARK
+
+    // Down from 255 with what payday adds, below `Owed`.
+    domain: 253
+    erase: {hard: {}}
+
+    // The database's, and no tenant's in it.
+    global: {}
+  };
+}

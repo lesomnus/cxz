@@ -17,7 +17,7 @@ import (
 	"github.com/lesomnus/cxz/server/pd"
 	"github.com/lesomnus/payday/audit"
 	"github.com/lesomnus/payday/config"
-	"github.com/lesomnus/payday/rename"
+	"github.com/lesomnus/payday/valid"
 	"github.com/lesomnus/payday/watch"
 	"github.com/protobuf-orm/ent/dialect"
 	entsql "github.com/protobuf-orm/ent/dialect/sql"
@@ -98,28 +98,16 @@ type Options struct {
 }
 
 func Build(ctx context.Context, db *sql.DB, r Runtime, o *observe.Log, options ...Options) (resource.Server, error) {
-	if err := migrateSessionSchema(ctx, db); err != nil {
-		return nil, err
-	}
-	if err := migrateProjectSchema(ctx, db); err != nil {
-		return nil, err
-	}
-	// payday renamed a receipt's `data_read` to `date_read` and no longer
-	// moves it itself (it keeps nothing for an earlier payday until its first
-	// app launches), so a store made before that is moved here, before the
-	// migration adds the new column empty beside the old one.
-	if err := rename.Columns(ctx, db, dialect.SQLite, []rename.Column{{Table: "notificationreceiptrecord", From: "data_read", To: "date_read"}}); err != nil {
-		return nil, err
-	}
 	driver := entsql.OpenDB(dialect.SQLite, db)
 	client := ent.NewClient(ent.Driver(driver))
-	if err := migrate.NewSchema(driver).Create(ctx); err != nil {
-		return nil, err
-	}
-	if err := memoryVersionSchema(ctx, db); err != nil {
-		return nil, err
-	}
-	if err := accountIdentitySchema(ctx, db); err != nil {
+	// Every step that shapes the store goes inside, so one that a newer payday
+	// or another app wrote is refused before anything in it is changed.
+	if err := valid.Migrate(ctx, db, dialect.SQLite, pd.App, func(ctx context.Context) error {
+		if err := migrate.NewSchema(driver).Create(ctx); err != nil {
+			return err
+		}
+		return memoryVersionSchema(ctx, db)
+	}); err != nil {
 		return nil, err
 	}
 	broker, err := (config.WatchConfig{Broker: config.BrokerMemory}).Build(ctx, config.DbConfig{Driver: "sqlite3"})
@@ -137,7 +125,7 @@ func Build(ctx context.Context, db *sql.DB, r Runtime, o *observe.Log, options .
 		shared.retainedMemory = options[0].RetainedMemory
 		shared.manager = options[0].Manager
 	}
-	stack, err := resource.Build(sessionNamingSink{sink.WithWatch(w)}, pd.InterceptBuild([]grpc.UnaryServerInterceptor{projectReferencesUnary, taskWatchUnary(w)}, []grpc.StreamServerInterceptor{projectReferencesStream}), builder{shared}, pd.AuditBuild(), pd.GateBuild())
+	stack, err := resource.Build(sessionNamingSink{sink.WithWatch(w)}, pd.InterceptBuild([]grpc.UnaryServerInterceptor{taskWatchUnary(w)}, nil), builder{shared}, pd.AuditBuild(), pd.GateBuild())
 	if err != nil {
 		return nil, err
 	}

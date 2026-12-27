@@ -6,10 +6,8 @@ import "google/protobuf/timestamp.proto";
 option go_package = "github.com/lesomnus/cxz/resource";
 
 message ProjectRef {
-  oneof key {
-    // Accepted for links and clients created before project UUIDs became canonical.
-    string runtime_id = 10 [deprecated = true];
-  }
+  reserved 10;
+  reserved runtime_id;
 }
 
 message ProjectAddRequest {

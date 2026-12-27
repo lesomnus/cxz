@@ -15,8 +15,8 @@ func TestReleasePinOverridesAutomaticPolicy(t *testing.T) {
 	if e := SetPolicy(root, true); e == nil {
 		t.Fatal("enabled automatic update over pin")
 	}
-	// Even a stale client writing enabled cannot bypass the release pin.
-	if e := core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), map[string]bool{"enabled": true}); e != nil {
+	// The release pin takes precedence over the saved update policy.
+	if e := core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), versionpin.UpdatePolicy{Mode: versionpin.ModeSelf}); e != nil {
 		t.Fatal(e)
 	}
 	p, e := Policy(root)

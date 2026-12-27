@@ -7,8 +7,5 @@ func Ref(id string) *resource.ProjectRef {
 }
 
 func RefString(ref *resource.ProjectRef) string {
-	if len(ref.GetId()) > 0 {
-		return String(ref.GetId())
-	}
-	return Canonical(ref.GetRuntimeId())
+	return String(ref.GetId())
 }

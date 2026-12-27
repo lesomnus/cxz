@@ -91,7 +91,7 @@ func (m *Manager) resolveNearest(ctx context.Context, handle string) (*Project, 
 
 func (m *Manager) renderProjectDevcontainer(ctx context.Context, p *Project) (*api.RenderDevcontainerReply, error) {
 	out := &api.RenderDevcontainerReply{Project: p.ID, Name: p.Name, Workspace: p.Workspace}
-	dir := filepath.Join(m.Root, "projects", p.storageID())
+	dir := filepath.Join(m.Root, "projects", p.ID)
 	config := filepath.Join(dir, "devcontainer.json")
 	b, err := os.ReadFile(config)
 	if os.IsNotExist(err) {

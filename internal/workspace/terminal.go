@@ -83,7 +83,7 @@ func (m *Manager) OpenTerminal(ctx context.Context, project string, columns, row
 			}
 		}}, nil
 	}
-	c, err := dockerx.Owned(check, p.ContainerID, m.Owner, p.storageID())
+	c, err := dockerx.Owned(check, p.ContainerID, m.Owner, p.ID)
 	if err != nil {
 		return nil, err
 	}

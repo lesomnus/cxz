@@ -25,7 +25,7 @@ func TestABrowserPausesUpdatesAndAppliesNone(t *testing.T) {
 			actions = append(actions, action)
 		}
 		if pinned {
-			return []byte(`{"enabled":false,"channel":"stable","pinned":"v1.2.3"}`), nil
+			return []byte(`{"mode":"manual","channel":"stable","pinned":"v1.2.3"}`), nil
 		}
 		return localUpdateCommand(ctx, root, action)
 	}}}
@@ -36,16 +36,16 @@ func TestABrowserPausesUpdatesAndAppliesNone(t *testing.T) {
 		_ = json.Unmarshal(w.Body.Bytes(), &v)
 		return w.Code, w.Body.String() + w.Header().Get(hostadmin.ChangeHeader), v
 	}
-	if status, said, v := ask("GET", "", ""); status != 200 || !v.Enabled || v.Channel == "" || v.Held {
+	if status, said, v := ask("GET", "", ""); status != 200 || v.Mode != "self" || v.Channel == "" || v.Held {
 		t.Fatal(status, said)
 	}
-	if status, said, v := ask("PUT", "", `{"enabled":false}`); status != 200 || v.Enabled || !strings.Contains(said, "automatic updates off") {
+	if status, said, v := ask("PUT", "", `{"mode":"manual"}`); status != 200 || v.Mode != "manual" || !strings.Contains(said, "by hand only") {
 		t.Fatal(status, said)
 	}
-	if _, _, v := ask("GET", "", ""); v.Enabled {
+	if _, _, v := ask("GET", "", ""); v.Mode != "manual" {
 		t.Fatal("it did not stay off")
 	}
-	if status, said, v := ask("PUT", "", `{"enabled":true}`); status != 200 || !v.Enabled {
+	if status, said, v := ask("PUT", "", `{"mode":"self"}`); status != 200 || v.Mode != "self" {
 		t.Fatal(status, said)
 	}
 	was := slices.Clone(actions)
@@ -55,10 +55,10 @@ func TestABrowserPausesUpdatesAndAppliesNone(t *testing.T) {
 		}
 	}
 	pinned = true
-	if status, said, _ := ask("PUT", "", `{"enabled":true}`); status != 409 || !strings.Contains(said, "v1.2.3") {
+	if status, said, _ := ask("PUT", "", `{"mode":"self"}`); status != 409 || !strings.Contains(said, "v1.2.3") {
 		t.Fatal(status, said)
 	}
-	if !slices.Equal(actions, was) || !slices.Equal(was, []string{"disable", "enable"}) {
+	if !slices.Equal(actions, was) || !slices.Equal(was, []string{"mode-manual", "mode-self"}) {
 		t.Fatal(actions)
 	}
 	pinned = false
@@ -78,7 +78,7 @@ func TestTheHostSaysWhoStartsItsUpdates(t *testing.T) {
 		_ = json.Unmarshal(w.Body.Bytes(), &v)
 		return w.Code, w.Body.String() + w.Header().Get(hostadmin.ChangeHeader), v
 	}
-	if status, said, v := ask("GET", ""); status != 200 || v.Mode != "self" || !v.Enabled || v.Hub != "" || v.Attached != "" {
+	if status, said, v := ask("GET", ""); status != 200 || v.Mode != "self" || v.Hub != "" || v.Attached != "" {
 		t.Fatal(status, said)
 	}
 	if status, said, _ := ask("PUT", `{"mode":"hub"}`); status != 409 || !strings.Contains(said, "attached to no hub") {
@@ -88,29 +88,18 @@ func TestTheHostSaysWhoStartsItsUpdates(t *testing.T) {
 	if _, said, v := ask("GET", ""); v.Mode != "self" || v.Attached != attached {
 		t.Fatal("being attached changed it", said)
 	}
-	if status, said, v := ask("PUT", `{"mode":"hub"}`); status != 200 || v.Mode != "hub" || v.Hub != attached || v.Enabled || !strings.Contains(said, "started from the hub https://hub.example") {
+	if status, said, v := ask("PUT", `{"mode":"hub"}`); status != 200 || v.Mode != "hub" || v.Hub != attached || !strings.Contains(said, "started from the hub https://hub.example") {
 		t.Fatal(status, said)
 	}
-	for _, body := range []string{`{"mode":"always"}`, `{"mode":"self","enabled":true}`, `{"mode":"hub","hub":"https://evil.example"}`, `{"mode":"hub=https://evil.example"}`} {
+	for _, body := range []string{`{"enabled":true}`, `{"mode":"always"}`, `{"mode":"self","enabled":true}`, `{"mode":"hub","hub":"https://evil.example"}`, `{"mode":"hub=https://evil.example"}`} {
 		if status, said, _ := ask("PUT", body); status != 400 {
 			t.Error(body, status, said)
 		}
 	}
-	if status, said, v := ask("PUT", `{"mode":"manual"}`); status != 200 || v.Mode != "manual" || v.Hub != "" || v.Enabled || !strings.Contains(said, "by hand only") {
+	if status, said, v := ask("PUT", `{"mode":"manual"}`); status != 200 || v.Mode != "manual" || v.Hub != "" || !strings.Contains(said, "by hand only") {
 		t.Fatal(status, said)
 	}
-	if status, said, v := ask("PUT", `{"mode":"self"}`); status != 200 || v.Mode != "self" || !v.Enabled {
-		t.Fatal(status, said)
-	}
-	// What a Manager from before this answers.
-	old := hostUpdates{root: root, attached: func(string) (string, error) { return attached, nil }, command: func(_ context.Context, _, action string) ([]byte, error) {
-		if action != "status" {
-			t.Error(action)
-		}
-		return []byte(`{"enabled":true,"channel":"stable"}`), nil
-	}}
-	topics["updates"] = old
-	if status, said, _ := ask("PUT", `{"mode":"hub"}`); status != 409 || !strings.Contains(said, "too old") {
+	if status, said, v := ask("PUT", `{"mode":"self"}`); status != 200 || v.Mode != "self" {
 		t.Fatal(status, said)
 	}
 }

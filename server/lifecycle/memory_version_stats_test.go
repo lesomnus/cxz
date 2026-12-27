@@ -4,14 +4,11 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
-	"github.com/lesomnus/payday/config"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -197,156 +194,5 @@ func TestMemoryByteStatsFailureRollsBackBodyAuditAndChanges(t *testing.T) {
 		if err = db.QueryRowContext(ctx, query).Scan(&got); err != nil || got != want {
 			t.Fatal(query, got, want, err)
 		}
-	}
-}
-
-func memoryStatsDB(t *testing.T) *sql.DB {
-	t.Helper()
-	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "stats.db"), MaxOpenConns: 1}).Open(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
-	if _, err = db.Exec(`CREATE TABLE memory_version(memory_id TEXT NOT NULL,revision INTEGER NOT NULL,content TEXT NOT NULL,content_hash TEXT NOT NULL,date_created DATETIME NOT NULL,PRIMARY KEY(memory_id,revision))`); err != nil {
-		t.Fatal(err)
-	}
-	return db
-}
-
-func TestMemoryLineStatsMigrationBackfillsAndPreservesVersions(t *testing.T) {
-	db := memoryStatsDB(t)
-	ctx := t.Context()
-	created := time.Date(2026, 11, 5, 0, 0, 0, 0, time.UTC)
-	insert := func(id string, revision int, content string) {
-		t.Helper()
-		if _, err := db.ExecContext(ctx, `INSERT INTO memory_version(memory_id,revision,content,content_hash,date_created) VALUES(?,?,?,?,?)`, id, revision, content, fmt.Sprintf("hash-%d", revision), created); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for revision := 1; revision <= 40; revision++ {
-		insert("one", revision, fmt.Sprintf("keep\n%d\n", revision))
-	}
-	insert("empty", 1, "")
-	insert("empty", 2, "\n")
-	insert("gap", 3, "not revision 2\n")
-	for run := 0; run < 3; run++ {
-		if run == 1 {
-			insert("one", 41, "keep\n41\n")
-		} // Older binaries leave newly added columns NULL.
-		if err := migrateMemoryVersionStats(ctx, db); err != nil {
-			t.Fatal(err)
-		}
-		rows, err := db.QueryContext(ctx, `SELECT memory_id,revision,content,content_hash,date_created,lines_added,lines_removed,bytes_added,bytes_removed FROM memory_version ORDER BY memory_id,revision`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		count := 0
-		for rows.Next() {
-			var id, content, hash string
-			var revision int
-			var date time.Time
-			var added, removed, bytesAdded, bytesRemoved sql.NullInt64
-			if err = rows.Scan(&id, &revision, &content, &hash, &date, &added, &removed, &bytesAdded, &bytesRemoved); err != nil {
-				t.Fatal(err)
-			}
-			count++
-			if hash != fmt.Sprintf("hash-%d", revision) || !date.Equal(created) {
-				t.Fatal(id, revision, hash, date)
-			}
-			if revision == 1 || id == "gap" {
-				if added.Valid || removed.Valid || bytesAdded.Valid || bytesRemoved.Valid {
-					t.Fatal(id, revision, added, removed)
-				}
-				continue
-			}
-			wantAdded, wantRemoved := int64(1), int64(1)
-			if id == "empty" {
-				wantRemoved = 0
-				if content != "\n" {
-					t.Fatal(content)
-				}
-			} else if content != fmt.Sprintf("keep\n%d\n", revision) {
-				t.Fatal(content)
-			}
-			if !added.Valid || !removed.Valid || added.Int64 != wantAdded || removed.Int64 != wantRemoved {
-				t.Fatal(id, revision, added, removed)
-			}
-			wantBytesAdded, wantBytesRemoved := uint64(1), uint64(0)
-			if id != "empty" {
-				wantBytesAdded, wantBytesRemoved = memoryByteChanges(fmt.Sprintf("keep\n%d\n", revision-1), content)
-			}
-			if !bytesAdded.Valid || !bytesRemoved.Valid || uint64(bytesAdded.Int64) != wantBytesAdded || uint64(bytesRemoved.Int64) != wantBytesRemoved {
-				t.Fatal(id, revision, bytesAdded, bytesRemoved)
-			}
-		}
-		if err = rows.Err(); err != nil {
-			t.Fatal(err)
-		}
-		rows.Close()
-		want := 43
-		if run > 0 {
-			want = 44
-		}
-		if count != want {
-			t.Fatal(count, want)
-		}
-	}
-}
-
-func TestMemoryLineStatsMigrationRepairsPartialSchemaAndRollsBackOnFailure(t *testing.T) {
-	db := memoryStatsDB(t)
-	ctx := t.Context()
-	for _, q := range []string{
-		`ALTER TABLE memory_version ADD COLUMN lines_added INTEGER`,
-		`INSERT INTO memory_version(memory_id,revision,content,content_hash,date_created,lines_added) VALUES('one',1,'a','a',CURRENT_TIMESTAMP,NULL),('one',2,'b','b',CURRENT_TIMESTAMP,99)`,
-		`CREATE TRIGGER reject_stats_backfill BEFORE UPDATE ON memory_version BEGIN SELECT RAISE(ABORT,'backfill rejected'); END`,
-	} {
-		if _, err := db.ExecContext(ctx, q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := migrateMemoryVersionStats(ctx, db); err == nil {
-		t.Fatal("migration failure was ignored")
-	}
-	// Adding the second column and any partial backfill must roll back together.
-	for _, column := range []string{"lines_removed", "bytes_added", "bytes_removed"} {
-		if _, err := db.ExecContext(ctx, `SELECT `+column+` FROM memory_version`); err == nil {
-			t.Fatalf("partial schema migration committed: %s", column)
-		}
-	}
-	var added int
-	if err := db.QueryRowContext(ctx, `SELECT lines_added FROM memory_version WHERE revision=2`).Scan(&added); err != nil || added != 99 {
-		t.Fatal(added, err)
-	}
-	if _, err := db.ExecContext(ctx, `DROP TRIGGER reject_stats_backfill`); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateMemoryVersionStats(ctx, db); err != nil {
-		t.Fatal(err)
-	}
-	var removed int
-	if err := db.QueryRowContext(ctx, `SELECT lines_added,lines_removed FROM memory_version WHERE revision=2`).Scan(&added, &removed); err != nil || added != 1 || removed != 1 {
-		t.Fatal(added, removed, err)
-	}
-}
-
-func TestMemoryByteStatsMigrationPreservesExistingLineStatistics(t *testing.T) {
-	db := memoryStatsDB(t)
-	ctx := t.Context()
-	for _, q := range []string{
-		`ALTER TABLE memory_version ADD COLUMN lines_added INTEGER`,
-		`ALTER TABLE memory_version ADD COLUMN lines_removed INTEGER`,
-		`INSERT INTO memory_version(memory_id,revision,content,content_hash,date_created,lines_added,lines_removed) VALUES('one',1,'앞 가 뒤','first',CURRENT_TIMESTAMP,NULL,NULL),('one',2,'앞 각 뒤','second',CURRENT_TIMESTAMP,7,8)`,
-	} {
-		if _, err := db.ExecContext(ctx, q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := migrateMemoryVersionStats(ctx, db); err != nil {
-		t.Fatal(err)
-	}
-	var la, lr, ba, br int
-	if err := db.QueryRowContext(ctx, `SELECT lines_added,lines_removed,bytes_added,bytes_removed FROM memory_version WHERE revision=2`).Scan(&la, &lr, &ba, &br); err != nil || la != 7 || lr != 8 || ba != 3 || br != 3 {
-		t.Fatal(la, lr, ba, br, err)
 	}
 }

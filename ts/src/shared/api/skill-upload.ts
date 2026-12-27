@@ -19,7 +19,6 @@ import {
   type SkillFile,
 } from "#src/shared/content/skill-files.ts";
 import { storedZip } from "#src/shared/content/zip.ts";
-import { t } from "#src/shared/i18n/i18n.ts";
 import type { Connection } from "./connection.ts";
 import { gatewayFetch } from "./refusals.ts";
 
@@ -38,29 +37,12 @@ export const isInline = (files: readonly SkillFile[]) =>
  * browser reads it from the disk as it goes.
  */
 export async function uploadSkill(c: Uploads, archive: Blob): Promise<string> {
-  try {
-    const source = c.inProcess
-      ? await c.skills.upload(messages(archive))
-      : await post(c.baseUrl, body(archive));
-    if (source.body.case !== "ref")
-      throw new ConnectError("The upload was not acknowledged.", Code.Internal);
-    return source.body.value.digest;
-  } catch (error) {
-    // One that does not know the call may hang up before it was all sent, and
-    // then the page is not told why. It is, when there is nothing to send.
-    const known =
-      error instanceof ConnectError || c.inProcess
-        ? error
-        : await post(c.baseUrl, new Blob()).catch((reason) => reason);
-    if (ConnectError.from(known).code === Code.Unimplemented)
-      throw new ConnectError(
-        t(
-          "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.",
-        ),
-        Code.FailedPrecondition,
-      );
-    throw error;
-  }
+  const source = c.inProcess
+    ? await c.skills.upload(messages(archive))
+    : await post(c.baseUrl, body(archive));
+  if (source.body.case !== "ref")
+    throw new ConnectError("The upload was not acknowledged.", Code.Internal);
+  return source.body.value.digest;
 }
 
 async function* messages(archive: Blob) {

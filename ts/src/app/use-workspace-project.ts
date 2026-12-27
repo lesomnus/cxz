@@ -29,7 +29,6 @@ export function useWorkspaceProject(
             ? route.memoryProject
             : undefined;
   const resolved = useProject(
-    c,
     projects,
     selected || (retained && projectId(retained)),
   );

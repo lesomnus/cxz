@@ -71,11 +71,9 @@ service InstallationService {
   // Skills are named by the digest of their contents, and only what the project
   // does not have yet is sent: OfferSkills answers what is missing and changes
   // nothing, or, with nothing missing, makes the offer what the project has.
-  // SendSkill is one that was missing. SaveSkills is what a manager from before
-  // these two sends, all of it in one message.
+  // SendSkill transfers one missing skill.
   rpc OfferSkills(OfferSkillsRequest) returns (OfferSkillsReply);
   rpc SendSkill(stream SkillPart) returns (InstallationReceipt);
-  rpc SaveSkills(SaveSkillsRequest) returns (InstallationReceipt);
   rpc SaveMcpServers(SaveMcpServersRequest) returns (InstallationReceipt);
   // Whether Claude sessions are given the CLAUDE.md, skills, commands and
   // agents the project's repository has: the default, and what each project
@@ -142,11 +140,7 @@ message ForeignContainersReply { repeated ForeignContainer items = 1; }
 message ForeignContainer { string container_id = 1; string workspace = 2; string name = 3; }
 
 message SaveSharedFilesRequest { bytes bundle = 1; }
-// bundle and plan are the runtime's own encodings (filemap.Bundle and
-// skillconfig.Plan, JSON); nothing between the manager and the project reads
-// them.
-message SaveSkillsRequest { bytes bundle = 1; bytes plan = 2; }
-// plan is the one of SaveSkillsRequest.
+// plan is the project's skillconfig.Plan encoded as JSON.
 message OfferSkillsRequest {
   message Offered { string name = 1; string digest = 2; }
   repeated Offered skills = 1;

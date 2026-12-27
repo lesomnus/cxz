@@ -81,7 +81,7 @@ func (m *Manager) projectHistoryPolicy(ctx context.Context, p *Project) (reply *
 	if p.ContainerID == "" {
 		return nil, false, nil
 	}
-	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 	if err != nil {
 		return nil, true, err
 	}
@@ -123,23 +123,19 @@ func unsupportedByRuntime(err error) bool {
 	return false
 }
 
-// Every preference here lands at the next agent start rather than in the
-// running container, so a runtime that cannot take one must not decide whether
-// the project can be used. Refusing took the whole project down -- no resume,
-// no new session -- and project runtimes only update once their sessions fall
-// quiet, which a stopped session waiting to be resumed cannot bring about.
+// Deliver the skill plan before starting an agent. A failed delivery must not
+// start a session with stale decisions.
 func (m *Manager) syncRuntimePreferences(ctx context.Context, client api.SessionsClient, project string) error {
 	for _, push := range []func() error{
 		func() error { return m.syncFileMappings(ctx, client) },
 		func() error { return m.syncHistoryPolicy(ctx, client) },
 		func() error { return m.syncMCP(ctx, client, project) },
-		func() error { return m.syncSkills(ctx, client, project) },
 	} {
 		if err := push(); err != nil && !unsupportedByRuntime(err) {
 			return err
 		}
 	}
-	return nil
+	return m.syncSkills(ctx, client, project)
 }
 
 // GetHistoryFloor is answered by the project runtime that holds the session, so

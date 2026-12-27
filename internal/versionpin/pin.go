@@ -1,5 +1,4 @@
-// Package versionpin is the stable on-disk contract shared by release switching
-// and automatic updates. Keep this format readable by the rollback release.
+// Package versionpin coordinates release switching and automatic updates.
 package versionpin
 
 import (
@@ -69,34 +68,14 @@ func (p Pin) Selection() string {
 }
 
 type Pin struct {
-	Channel         string    `json:"channel,omitempty"`
-	Ready           bool      `json:"ready"`
-	Version         string    `json:"version"`
-	Revision        string    `json:"revision"`
-	Image           string    `json:"image,omitempty"`
-	Generation      string    `json:"generation"`
-	At              time.Time `json:"at"`
-	PreviousEnabled *bool     `json:"previous_enabled,omitempty"`
-	// PreviousHub is the hub that started this installation's updates before.
-	PreviousHub string `json:"previous_hub,omitempty"`
-}
-
-// policy is cxz-update-policy.json, which is cxzupdate.Config.
-type policy struct {
-	Enabled *bool  `json:"enabled,omitempty"`
-	Mode    string `json:"mode,omitempty"`
-	Hub     string `json:"hub,omitempty"`
-}
-
-func off() *bool { v := false; return &v }
-
-// follows is the policy of an installation whose updates a hub starts, which a
-// change of version leaves as it is. "" is none.
-func follows(hub string, otherwise *bool) policy {
-	if hub == "" {
-		return policy{Enabled: otherwise}
-	}
-	return policy{Enabled: off(), Mode: "hub", Hub: hub}
+	Channel        string       `json:"channel,omitempty"`
+	Ready          bool         `json:"ready"`
+	Version        string       `json:"version"`
+	Revision       string       `json:"revision"`
+	Image          string       `json:"image,omitempty"`
+	Generation     string       `json:"generation"`
+	At             time.Time    `json:"at"`
+	PreviousPolicy UpdatePolicy `json:"previous_policy"`
 }
 
 func Load(root string) (Pin, error) {
@@ -124,21 +103,10 @@ func Save(root string, p Pin) error {
 	if e != nil {
 		return e
 	}
-	p.PreviousEnabled, p.PreviousHub = old.PreviousEnabled, old.PreviousHub
+	p.PreviousPolicy = old.PreviousPolicy
 	if old.Version == "" || (old.Channel != "" && old.Generation != p.Generation) {
-		var was policy
-		b, e := os.ReadFile(filepath.Join(root, "cxz-update-policy.json"))
-		if e != nil && !os.IsNotExist(e) {
+		if p.PreviousPolicy, e = ReadUpdatePolicy(root); e != nil {
 			return e
-		}
-		if e == nil {
-			if e = json.Unmarshal(b, &was); e != nil {
-				return e
-			}
-		}
-		p.PreviousEnabled, p.PreviousHub = was.Enabled, ""
-		if was.Mode == "hub" {
-			p.PreviousHub = was.Hub
 		}
 	}
 	if p.Ready && p.Channel != "" {
@@ -149,21 +117,23 @@ func Save(root string, p Pin) error {
 	if e = core.WriteJSON(filepath.Join(root, "version-pin.json"), p); e != nil {
 		return e
 	}
-	// Also understood by the first automatic-update implementation.
-	on := p.Ready && p.Channel != ""
-	next := policy{Enabled: &on}
-	if on {
-		// Following a channel is which versions, not who starts them.
-		next = follows(p.PreviousHub, &on)
+	next := UpdatePolicy{Mode: ModeManual}
+	if p.Ready && p.Channel != "" {
+		// Selecting a channel enables updates while preserving hub consent.
+		next.Mode = ModeSelf
+		if p.PreviousPolicy.Mode == ModeHub {
+			next = p.PreviousPolicy
+		}
 	}
-	return core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), next)
+	return WriteUpdatePolicy(root, next)
 }
+
 func Clear(root string) error {
 	p, e := Load(root)
 	if e != nil || !p.Pinned() {
 		return e
 	}
-	if e = core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), follows(p.PreviousHub, p.PreviousEnabled)); e != nil {
+	if e = WriteUpdatePolicy(root, p.PreviousPolicy); e != nil {
 		return e
 	}
 	return os.Remove(filepath.Join(root, "version-pin.json"))

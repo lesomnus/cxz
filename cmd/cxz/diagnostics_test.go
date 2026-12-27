@@ -23,29 +23,17 @@ func TestProvisionLogOfAProject(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exports := filepath.Join(root, "assets", "exports")
-	fresh, exported := projectid.New(), projectid.New()
-	legacy := "0123456789abcdef01234567"
+	fresh := projectid.New()
 	write(fresh, "old\nfresh\n")
-	write(exported, "old\nexported\n")
-	write(legacy, "old\nlegacy\n")
-	if err := os.MkdirAll(filepath.Join(exports, exported), 0755); err != nil {
+	command, err := provisionLogCommand(root, fresh, 1)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(legacy, filepath.Join(exports, projectid.Canonical(legacy))); err != nil {
-		t.Fatal(err)
+	out, err := exec.Command(command[0], command[1:]...).CombinedOutput()
+	if err != nil || string(out) != "fresh\n" {
+		t.Errorf("%s: %q %v", fresh, out, err)
 	}
-	for id, want := range map[string]string{fresh: "fresh\n", exported: "exported\n", projectid.Canonical(legacy): "legacy\n"} {
-		command, err := provisionLogCommand(root, id, 1)
-		if err != nil {
-			t.Fatal(id, err)
-		}
-		out, err := exec.Command(command[0], command[1:]...).CombinedOutput()
-		if err != nil || string(out) != want {
-			t.Errorf("%s: %q %v", id, out, err)
-		}
-	}
-	for _, id := range []string{"", "..", "../accounts", "$(id)", fresh + "/..", legacy} {
+	for _, id := range []string{"", "..", "../accounts", "$(id)", fresh + "/..", "0123456789abcdef01234567"} {
 		if command, err := provisionLogCommand(root, id, 1); err == nil {
 			t.Errorf("%q was put in a path: %q", id, command)
 		}

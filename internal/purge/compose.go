@@ -38,11 +38,8 @@ func ownCompose(name, owner string) bool {
 	if !ok {
 		return false
 	}
-	if projectid.Legacy(id) {
-		return id == strings.ToLower(id)
-	}
-	_, err := uuid.Parse(id)
-	return err == nil && projectid.Canonical(id) == id
+	parsed, err := uuid.Parse(id)
+	return err == nil && parsed.String() == id
 }
 
 // composeGroup answers the cleanup group of what Compose made for a project of

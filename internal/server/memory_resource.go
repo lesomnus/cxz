@@ -15,7 +15,6 @@ import (
 	"sort"
 )
 
-func (s *Server) MemoryRoot() (string, bool) { return s.root, s.manager == nil }
 func (s *Server) MemoryRoute(ctx context.Context, project, method string, in, out proto.Message) (bool, error) {
 	if s.manager == nil {
 		return false, nil

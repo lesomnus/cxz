@@ -2,7 +2,6 @@ package server
 
 import (
 	"bytes"
-	"context"
 	"crypto/rand"
 	"fmt"
 	"net"
@@ -43,9 +42,8 @@ func largeSkill(t *testing.T, name string, size int) []*api.SkillFile {
 	}
 }
 
-// managerOf is an installation's library over gRPC, as a client reaches it. In
-// an older one the services answer only what without lists as missing.
-func managerOf(t *testing.T, without ...string) (*resourceclient.Client, string) {
+// managerOf serves a real Manager's skill library over gRPC.
+func managerOf(t *testing.T) (*resourceclient.Client, string) {
 	t.Helper()
 	root, err := os.MkdirTemp("", "cxz-lib-")
 	if err != nil {
@@ -65,28 +63,7 @@ func managerOf(t *testing.T, without ...string) (*resourceclient.Client, string)
 	if err != nil {
 		t.Fatal(err)
 	}
-	missing := func(method string) error {
-		for _, name := range without {
-			if method == name {
-				return status.Error(codes.Unimplemented, "unknown method")
-			}
-		}
-		return nil
-	}
-	// The size a Manager takes; see internal/transport.
-	g := grpc.NewServer(grpc.MaxRecvMsgSize(8<<20), grpc.MaxSendMsgSize(20<<20),
-		grpc.UnaryInterceptor(func(ctx context.Context, r any, info *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
-			if err := missing(info.FullMethod); err != nil {
-				return nil, err
-			}
-			return next(ctx, r)
-		}),
-		grpc.StreamInterceptor(func(srv any, s grpc.ServerStream, info *grpc.StreamServerInfo, next grpc.StreamHandler) error {
-			if err := missing(info.FullMethod); err != nil {
-				return err
-			}
-			return next(srv, s)
-		}))
+	g := grpc.NewServer(grpc.MaxRecvMsgSize(8<<20), grpc.MaxSendMsgSize(20<<20))
 	resource.RegisterServer(g, stack)
 	socket := filepath.Join(root, "m.sock")
 	listener, err := net.Listen("unix", socket)
@@ -167,23 +144,6 @@ func TestALargeArchiveIsStored(t *testing.T) {
 	}
 	if _, err = c.InspectSkill(t.Context(), &api.SkillArchive{Data: make([]byte, skillconfig.MaxUpload+1)}); err == nil || !strings.Contains(err.Error(), "33554433 bytes") {
 		t.Fatal(err)
-	}
-}
-
-// A Manager from before Upload is told to be updated, once a skill is more than
-// it took anyway.
-func TestAnOlderManagerTakesWhatItTook(t *testing.T) {
-	c, _ := managerOf(t, resource.SkillService_Upload_FullMethodName)
-	if _, err := c.PutSkill(t.Context(), &api.SkillPutInput{Name: "big", Files: largeSkill(t, "big", skillconfig.InlineBytes)}); err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range []*api.SkillPutInput{
-		{Name: "more", Files: largeSkill(t, "more", skillconfig.InlineBytes+1)},
-		{Name: "more", Archive: &api.SkillArchive{Data: make([]byte, skillconfig.MaxInline+1)}},
-	} {
-		if _, err := c.PutSkill(t.Context(), r); status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "too old for a skill this large") || !strings.Contains(err.Error(), "update it") {
-			t.Fatal(err)
-		}
 	}
 }
 

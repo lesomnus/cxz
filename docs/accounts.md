@@ -359,11 +359,9 @@ remain closed.
 
 An alias is a public handle, not the authentication directory's identity. Renaming
 it preserves the account UUID, existing sessions, login, grants, bindings and
-auxiliary AI assignments. The Manager keeps the original profile key in
-`account_runtime_identity`, which is created and backfilled automatically on
-startup. Reusing an old alias for a new account gives it a separate profile and
-UUID. This editing support requires the updated Manager; no database reset,
-session restart or project recreation is needed.
+auxiliary AI assignments. The Manager stores the immutable profile key on the
+account itself. Reusing an old alias for a new account gives it a separate profile
+and UUID.
 
 Usage is the account's share of [managed telemetry](managed-telemetry.md): what
 its sessions reported while they used it. It does not represent provider billing

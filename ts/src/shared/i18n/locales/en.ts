@@ -569,8 +569,6 @@ export const messages = {
   "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
     "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
   "Choose archive": "Choose archive",
-  "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.":
-    "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.",
   "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.":
     "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.",
   "Or the URL of an archive": "Or the URL of an archive",
@@ -2050,8 +2048,6 @@ export const messages = {
   "Updates by itself": "Updates by itself",
   "From this hub": "From this hub",
   "By hand on its host": "By hand on its host",
-  "This node is too old to be updated from the hub":
-    "This node is too old to be updated from the hub",
   "Managed by its deployment": "Managed by its deployment",
   "It does not take updates from the hub":
     "It does not take updates from the hub",

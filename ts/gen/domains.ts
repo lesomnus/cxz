@@ -69,6 +69,9 @@ export const SkillDomain = 19
 /** The domain identifiers of cxz.SkillActivation carry. */
 export const SkillActivationDomain = 20
 
+/** The domain identifiers of cxz.StoreMark carry. */
+export const StoreMarkDomain = 253
+
 /** The domain identifiers of cxz.Task carry. */
 export const TaskDomain = 11
 
@@ -99,6 +102,7 @@ pdid.register("cxz.Session", SessionDomain, "session")
 pdid.register("cxz.SessionRead", SessionReadDomain, "session-read")
 pdid.register("cxz.Skill", SkillDomain, "skill")
 pdid.register("cxz.SkillActivation", SkillActivationDomain, "skill-activation")
+pdid.register("cxz.StoreMark", StoreMarkDomain, "store-mark")
 pdid.register("cxz.Task", TaskDomain, "task")
 pdid.register("cxz.TaskLink", TaskLinkDomain, "task-link")
 pdid.register("cxz.Tenant", TenantDomain, "tenant")

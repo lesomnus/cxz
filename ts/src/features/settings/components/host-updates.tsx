@@ -10,9 +10,7 @@ import styles from "./installation-settings.module.css";
 
 type Mode = "self" | "hub" | "manual";
 type UpdatePolicy = {
-  enabled: boolean;
-  /** Who starts updates; absent from an installation older than the choice. */
-  mode?: Mode;
+  mode: Mode;
   /** The hub that was agreed to, and the one that could be. */
   hub?: string;
   attached_hub?: string;
@@ -50,13 +48,6 @@ export function HostUpdates({
       ]}
     >
       {(policy, { changes, busy, error, act }) => {
-        const set = (enabled: boolean) =>
-          act(async () => {
-            await changeHost(c, "updates", { enabled });
-            return enabled
-              ? t("Automatic updates are on.")
-              : t("Automatic updates are paused.");
-          });
         const choose = (mode: Mode) =>
           act(async () => {
             await changeHost(c, "updates", { mode });
@@ -69,13 +60,12 @@ export function HostUpdates({
                 return t("Updates are started on the host only now.");
             }
           });
-        const resume = () => (policy.mode ? choose("self") : set(true));
+        const resume = () => choose("self");
         const follows = policy.mode === "hub";
         // Another hub than the one agreed to is agreed to anew.
-        const hub =
-          policy.mode && !(follows && policy.hub === policy.attached_hub)
-            ? policy.attached_hub
-            : undefined;
+        const hub = !(follows && policy.hub === policy.attached_hub)
+          ? policy.attached_hub
+          : undefined;
         const checked = policy.update.checked_at;
         return (
           <>
@@ -83,22 +73,18 @@ export function HostUpdates({
               rows={[
                 [
                   t("Automatic updates"),
-                  policy.enabled && !policy.held_by_environment
+                  policy.mode === "self" && !policy.held_by_environment
                     ? t("On")
                     : t("Paused"),
                 ],
-                ...(policy.mode
-                  ? [
-                      [
-                        t("Updates are started"),
-                        follows
-                          ? t("from the hub {hub}", { hub: policy.hub ?? "" })
-                          : policy.mode === "self"
-                            ? t("by itself")
-                            : t("by hand on the host"),
-                      ] as const,
-                    ]
-                  : []),
+                [
+                  t("Updates are started"),
+                  follows
+                    ? t("from the hub {hub}", { hub: policy.hub ?? "" })
+                    : policy.mode === "self"
+                      ? t("by itself")
+                      : t("by hand on the host"),
+                ],
                 [t("Channel"), policy.channel],
                 [
                   t("Last checked"),
@@ -137,13 +123,8 @@ export function HostUpdates({
             </p>
             {changes && !policy.pinned && !policy.held_by_environment && (
               <div className={styles.actions}>
-                {policy.enabled ? (
-                  <Button
-                    disabled={busy}
-                    onClick={() =>
-                      void (policy.mode ? choose("manual") : set(false))
-                    }
-                  >
+                {policy.mode === "self" ? (
+                  <Button disabled={busy} onClick={() => void choose("manual")}>
                     {t("Pause automatic updates")}
                   </Button>
                 ) : (

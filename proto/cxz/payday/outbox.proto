@@ -90,12 +90,18 @@ message Outbox {
     default: ""
   }];
 
-  // Packed WatchEvent, absent on legacy key-only entries. Contains public data.
+  // A row is one of two kinds, by which recorder the app installed. The
+  // resource recorder (`pd.ResourceRecorder`) writes the change here as a
+  // packed `payday.WatchEvent`, whose data is public: what a caller may be sent
+  // is in the row. The outbox recorder (`pd.OutboxRecorder`) leaves it NULL:
+  // the row says which row changed, and a subscriber reads it to see how.
   bytes event = 16 [(orm.field) = {nullable: true}];
 
-  // Internal routing metadata captured with the write. Absent routes on old
-  // rows mean unknown scope and must use broad delivery. Signal carries only
-  // invalidation metadata, never request credentials or mutation patches.
+  // Internal routing metadata captured with the write, on both kinds. No
+  // routes -- NULL, or JSON's `null` -- is a write whose scope is not known,
+  // and is delivered to every subscription; an empty list is one that has none.
+  // Signal carries only invalidation metadata, never request credentials or
+  // mutation patches.
   bytes routes = 17 [(orm.field) = {nullable: true}];
   bytes signal = 18 [(orm.field) = {nullable: true}];
 
@@ -106,28 +112,15 @@ message Outbox {
   //
   // The ent schema and the store are still generated, which is what the
   // recorder and the drainer use.
-  option (orm.message) = {
-    indexes: [
-      // The order it is drained in, which is the order it was written in: an
-      // identifier carries the time it was minted. Without this the loop scans
-      // the table on every pass -- cheap while the queue is empty and exactly
-      // wrong when it is not, which is when something is already going badly.
-      {
-        name: "queue"
-        refs: [
-          {
-            name: "id"
-            number: 1
-          }
-        ]
-      }
-    ]
-  };
+  //
+  // And no index. The queue is drained in the order it was written in, which is
+  // the key's -- an identifier carries the time it was minted -- so the primary
+  // key's own index is the one the loop walks.
+  option (orm.message) = {};
   option (payday.entity) = {
     // payday's own, so that generation finds it whatever an app called the
     // proto package. An app never writes this; see `Own` in entity.proto.
     own: OWN_OUTBOX
-
 
     // A queue is emptied. A row that stayed after it was drained would be a
     // queue that is also a log, and this is not the table for that.
