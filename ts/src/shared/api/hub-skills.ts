@@ -18,7 +18,6 @@ export type HubSkillStatus =
   | "conflict"
   | "kept"
   | "failed"
-  | "needs_update"
   | "detached";
 
 export type HubSkill = {
@@ -40,7 +39,6 @@ export type SkillHost = {
   id: string;
   name: string;
   attached: boolean;
-  needs_update?: boolean;
   error?: string;
   /** What only this node has. */
   local: LocalSkill[];

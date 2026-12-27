@@ -9,7 +9,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -40,8 +39,8 @@ type accountView struct {
 }
 
 // accountNodeView is one account at one node. Status is synced, retired, excluded,
-// pending, conflict, kept, failed, needs_update or detached; the last is one the
-// node is to be brought or told of once it attaches.
+// pending, conflict, kept, failed or detached. A detached node receives
+// changes when it attaches.
 type accountNodeView struct {
 	Node   uuid.UUID `json:"node"`
 	Status string    `json:"status"`
@@ -79,7 +78,6 @@ type accountHostView struct {
 	ID       uuid.UUID          `json:"id"`
 	Name     string             `json:"name"`
 	Attached bool               `json:"attached"`
-	Outdated bool               `json:"needs_update,omitempty"`
 	Error    string             `json:"error,omitempty"`
 	Local    []localAccountView `json:"local"`
 }
@@ -320,9 +318,6 @@ func (a *browserAuth) adoptAccount(w http.ResponseWriter, r *http.Request, user 
 	case errors.Is(err, attach.ErrNotAttached):
 		node.unreachable(w, attach.ErrNotAttached)
 		return
-	case connect.CodeOf(err) == connect.CodeUnimplemented:
-		http.Error(w, "the node needs an update of cxz before the hub can keep its accounts", http.StatusConflict)
-		return
 	case err != nil:
 		http.Error(w, "the node did not tell its accounts: "+brief(err), http.StatusBadGateway)
 		return
@@ -389,7 +384,7 @@ func (a *browserAuth) listAccounts(w http.ResponseWriter, r *http.Request, user 
 			continue
 		}
 		report, attached := a.hub.mirror.accounts(node.ID)
-		hosts = append(hosts, accountHostView{ID: node.ID, Name: node.Name(), Attached: attached, Outdated: report.outdated, Error: report.err, Local: []localAccountView{}})
+		hosts = append(hosts, accountHostView{ID: node.ID, Name: node.Name(), Attached: attached, Error: report.err, Local: []localAccountView{}})
 		reports[node.ID] = report
 	}
 	all, known, err := a.accountsOf(r, user)
@@ -462,8 +457,6 @@ func viewNodeAccount(v hubstore.Account, st hubstore.NodeAccount, host accountHo
 		out.Status = st.Status
 	case st.Excluded && !st.Given():
 		out.Status = "excluded"
-	case host.Attached && report.outdated:
-		out.Status = "needs_update"
 	case settled && !v.Erased.IsZero():
 		out.Status = "retired"
 	case settled && st.Excluded:

@@ -721,7 +721,7 @@ name. Logins are not kept: log in on each node, in its own **Accounts**.
   **Edit** changes the alias, display name and description everywhere.
 - **Nodes** says how each node stands with it: `logged in`, `needs a login there`,
   `each session logs in` for a Claude account set to that, `not used there`, `once it attaches`, or
-  `needs an update of cxz`. It is read from the node about once a minute.
+  `did not take it` with the reason. The hub checks again about once a minute.
 - Click a node to say **Do not use it on this node**. The account is retired
   there: its sessions stay, and nothing new can use it. The hub remembers that for
   a node that is away.
@@ -754,8 +754,7 @@ attaches. [What a skill is](skills.md) does not change.
 - **Download** in a row's menu gives the skill as a zip.
 - **On by default** is the skill's default on every node. A new one is off.
 - **Nodes** says where it is: `synced`, `on its way`, `once it attaches`,
-  `did not take it` with the reason, or `needs an update of cxz` for a node whose
-  Manager has no skills yet.
+  or `did not take it` with the reason the node gave.
 - **changed there** is a node whose version did not come from the hub. It is not
   replaced. Click it to keep the node's version, after which the hub leaves that
   skill there alone, or to use the hub's.

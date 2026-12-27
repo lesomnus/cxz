@@ -202,12 +202,7 @@ func (w *nodeWorker) over(ctx context.Context) bool {
 // nodeReport is what is known of a node as a whole, as far as one kind of thing
 // goes.
 type nodeReport[T any] struct {
-	// checked is whether the node has answered since it attached.
-	checked bool
-	// outdated is a node whose Manager does not have this kind, or not all of
-	// what is needed to bring it.
-	outdated bool
-	err      string
+	err string
 	// holds is what the node has of it.
 	holds []T
 }
@@ -242,40 +237,28 @@ func (k *kindWorker[T]) found(change func(*nodeReport[T])) {
 func (k *kindWorker[T]) compare(ctx context.Context, asked bool) bool {
 	holds, err := k.list(ctx)
 	if err == nil {
-		k.found(func(r *nodeReport[T]) { r.checked, r.holds = true, holds })
+		k.found(func(r *nodeReport[T]) { r.holds = holds })
 		var again bool
 		if again, err = k.settleAll(ctx, holds, asked); err == nil {
-			k.ended("", false)
+			k.ended("")
 			return !again
 		}
 	}
 	if k.over(ctx) || errors.Is(err, attach.ErrNotAttached) {
 		return false
 	}
-	if connect.CodeOf(err) == connect.CodeUnimplemented {
-		// Nothing to try again soon: it takes an update of the node, which is
-		// noticed at the next turn or when it attaches again.
-		k.ended("", true)
-		return true
-	}
-	k.ended(brief(err), false)
+	k.ended(brief(err))
 	return false
 }
 
-// ended records how a pass ended, and logs it if that is news.
-func (k *kindWorker[T]) ended(message string, outdated bool) {
+// ended records the error a node reported. A missing RPC can also mean the
+// service is disabled, so keep its reason and retry as for other failures.
+func (k *kindWorker[T]) ended(message string) {
 	k.mu.Lock()
-	news := message != k.report.err || outdated != k.report.outdated
-	k.report.err, k.report.outdated = message, outdated
-	if outdated {
-		k.report.checked, k.report.holds = true, nil
-	}
+	changed := message != k.report.err
+	k.report.err = message
 	k.mu.Unlock()
-	switch {
-	case !news:
-	case outdated:
-		log.Printf("cxz web: node %s: its Manager is too old to be brought %s", k.node.ID, k.what)
-	case message != "":
+	if changed && message != "" {
 		log.Printf("cxz web: node %s: %s: %s", k.node.ID, k.what, message)
 	}
 }
@@ -299,7 +282,7 @@ func (w *nodeWorker) refused(ctx context.Context, err error) error {
 	switch connect.CodeOf(err) {
 	case connect.CodeAlreadyExists, connect.CodeAborted, connect.CodeNotFound:
 		return errHeldChanged
-	case connect.CodeInvalidArgument, connect.CodeFailedPrecondition, connect.CodeResourceExhausted, connect.CodeInternal, connect.CodeUnknown, connect.CodeDeadlineExceeded:
+	case connect.CodeUnimplemented, connect.CodeInvalidArgument, connect.CodeFailedPrecondition, connect.CodeResourceExhausted, connect.CodeInternal, connect.CodeUnknown, connect.CodeDeadlineExceeded:
 		return nil
 	}
 	return err

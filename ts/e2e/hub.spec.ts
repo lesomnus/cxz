@@ -820,9 +820,13 @@ test("an account says how it stands on each node, and what can be done there", a
     "taken",
     "edited",
     "kind",
-    "old",
+    "blocked",
     "away",
-  ].map((name) => ({ ...hub.node(alice, name, "attached"), local: [] }));
+  ].map((name) => ({
+    ...hub.node(alice, name, "attached"),
+    local: [],
+    error: name === "blocked" ? "account service disabled" : undefined,
+  }));
   const held = {
     alias: "work",
     name: "Mine",
@@ -839,7 +843,7 @@ test("an account says how it stands on each node, and what can be done there", a
     { status: "conflict", reason: "alias" },
     { status: "conflict", reason: "changed", held },
     { status: "conflict", reason: "kind", held },
-    { status: "needs_update" },
+    { status: "failed", error: "account service disabled" },
     { status: "detached" },
   ].map((value, i) => ({ node: nodes[i]!.id, ...value }));
   const account = { ...held, key: "hub-1", name: "Work", nodes: at };
@@ -856,10 +860,13 @@ test("an account says how it stands on each node, and what can be done there", a
     "taken: its alias is taken there",
     "edited: changed there",
     "kind: another agent's account there",
-    "old: needs an update of cxz",
+    "blocked: did not take it",
     "away: once it attaches",
   ]);
   const dialog = page.getByRole("dialog");
+  await expect(
+    page.getByText("blocked · account service disabled"),
+  ).toBeVisible();
   const choices = async (node: string, names: string[]) => {
     await row.getByRole("button", { name: new RegExp(`^${node}:`) }).click();
     await expect(dialog.getByRole("button")).toHaveText([...names, "Cancel"]);

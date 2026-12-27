@@ -46,8 +46,7 @@ type skillView struct {
 }
 
 // skillNodeView is one skill at one node. Status is synced, pending, conflict,
-// kept, failed, needs_update or detached; the last is one that is to be brought
-// to the node once it attaches.
+// kept, failed or detached. A detached node receives changes when it attaches.
 type skillNodeView struct {
 	Node   uuid.UUID `json:"node"`
 	Status string    `json:"status"`
@@ -60,7 +59,6 @@ type skillHostView struct {
 	ID       uuid.UUID        `json:"id"`
 	Name     string           `json:"name"`
 	Attached bool             `json:"attached"`
-	Outdated bool             `json:"needs_update,omitempty"`
 	Error    string           `json:"error,omitempty"`
 	Local    []localSkillView `json:"local"`
 }
@@ -382,8 +380,6 @@ func (a *browserAuth) adoptSkill(w http.ResponseWriter, r *http.Request, user hu
 			node.unreachable(w, attach.ErrNotAttached)
 		case connect.CodeOf(err) == connect.CodeNotFound:
 			http.Error(w, "the node has no such skill", http.StatusNotFound)
-		case connect.CodeOf(err) == connect.CodeUnimplemented:
-			http.Error(w, "the node needs an update of cxz before it can give its skills", http.StatusConflict)
 		default:
 			http.Error(w, "the node did not give the skill: "+brief(err), http.StatusBadGateway)
 		}
@@ -452,7 +448,7 @@ func (a *browserAuth) listSkills(w http.ResponseWriter, r *http.Request, user hu
 			continue
 		}
 		report, attached := a.hub.mirror.skills(node.ID)
-		host := skillHostView{ID: node.ID, Name: node.Name(), Attached: attached, Outdated: report.outdated, Error: report.err, Local: []localSkillView{}}
+		host := skillHostView{ID: node.ID, Name: node.Name(), Attached: attached, Error: report.err, Local: []localSkillView{}}
 		for _, v := range report.holds {
 			if !names[v.GetName()] && held[node.ID][v.GetName()] {
 				host.Local = append(host.Local, localSkillView{v.GetName(), v.GetDesc(), v.GetEnabled()})
@@ -487,8 +483,6 @@ func viewNodeSkill(v hubstore.Skill, st hubstore.NodeSkill, host skillHostView, 
 		out.Status = st.Status
 	case !host.Attached:
 		out.Status = "detached"
-	case report.outdated:
-		out.Status = "needs_update"
 	case st.Status == hubstore.SkillFailed && current:
 		out.Status, out.Error = st.Status, st.Error
 	case report.err != "":
