@@ -17,10 +17,6 @@
   font-size: 12px;
   line-height: 1.5;
 }
-/* About what the shortest topic of the host takes, so that less moves below. */
-.section .loading {
-  min-height: 8rem;
-}
 .section .status:empty {
   display: none;
 }

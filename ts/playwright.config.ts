@@ -1,4 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
+// Chromium unless asked for another, to run a spec on `firefox` or `webkit`.
+const engine = process.env.CXZ_BROWSER as "firefox" | "webkit" | undefined;
 export default defineConfig({
   testDir: "e2e",
   workers: 1,
@@ -9,6 +11,7 @@ export default defineConfig({
   use: {
     ...devices["iPhone 13"],
     defaultBrowserType: "chromium",
+    ...(engine && { browserName: engine, isMobile: false, hasTouch: false }),
     baseURL: "https://127.0.0.1:18081",
     ignoreHTTPSErrors: true,
   },

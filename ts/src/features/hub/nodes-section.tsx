@@ -31,6 +31,10 @@ import { RouteLink } from "#src/shared/navigation/route-link.tsx";
 import { NodeJoinDialog } from "./node-join-dialog";
 import { NodeRenameDialog } from "./node-rename-dialog";
 import { useHubNodes } from "./use-hub-nodes";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import styles from "./hub.module.css";
 
 /** The machines a person attached to the hub, and for its administrators everybody's. */
@@ -98,8 +102,16 @@ export function NodesSection({
     return () => hold?.(false);
   }, [held, hold]);
 
+  const element = useReservedHeight<HTMLElement>(
+    "hub-nodes",
+    loadState(!!own, error),
+  );
   return (
-    <section className={styles.section} aria-labelledby="hub-nodes-title">
+    <section
+      ref={element}
+      className={styles.section}
+      aria-labelledby="hub-nodes-title"
+    >
       <header className={styles.heading}>
         <div>
           <h2 id="hub-nodes-title">{t("Your nodes")}</h2>

@@ -350,8 +350,8 @@ export const messages = {
   "Claude account login": "Claude account login",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude account authentication expired. Log in again to resume this session.",
-  "Account {account} is not logged in. Log in on its account page, then start the session again.":
-    "Account {account} is not logged in. Log in on its account page, then start the session again.",
+  "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.":
+    "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.",
   Login: "Login",
   Token: "Token",
   "Save token": "Save token",
@@ -581,6 +581,10 @@ export const messages = {
   "Its scripts run with the rights of a session. Add only what you trust.":
     "Its scripts run with the rights of a session. Add only what you trust.",
   "Look for an update": "Look for an update",
+  "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.":
+    "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.",
+  "URL of the archive": "URL of the archive",
+  "The URL has another archive now.": "The URL has another archive now.",
   "from {url}": "from {url}",
   "This Manager is too old for skill archives. Update cxz there.":
     "This Manager is too old for skill archives. Update cxz there.",

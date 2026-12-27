@@ -29,6 +29,7 @@ import {
 } from "#src/shared/settings/session-settings.ts";
 import { useSettings } from "#src/shared/settings/settings.ts";
 import { modelDefault, readModelDefaults, type Answer } from "../installation";
+import { loadState, useReservedHeight } from "../use-reserved-height";
 import styles from "./installation-settings.module.css";
 
 /** No model ID has a space. */
@@ -65,8 +66,16 @@ export function ModelDefaults({ c, ready }: { c: Connection; ready: boolean }) {
       throw error;
     }
   }
+  const element = useReservedHeight<HTMLElement>(
+    `model-defaults ${c.baseUrl}`,
+    loadState(
+      !!answer && !(known && accounts.loading && !accounts.data),
+      defaults.error,
+    ),
+  );
   return (
     <Section
+      ref={element}
       className={styles.section}
       aria-label={t("New sessions")}
       aria-busy={defaults.loading}

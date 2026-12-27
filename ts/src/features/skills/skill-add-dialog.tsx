@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   Dialog,
@@ -47,7 +47,7 @@ export function SkillAddDialog({
   ) => Promise<SkillInspection>;
   /** Whether the library's machine fetches archives from a URL. */
   fetches?: boolean;
-  /** Where a skill came from that is looked at again. */
+  /** Where a skill came from. That is read at once, to look for an update. */
   from?: { name: string; url: string; path: string; digest: string };
   replaceNote: (name: string) => string;
   /** What being on by default means in this library. */
@@ -63,6 +63,8 @@ export function SkillAddDialog({
   const [picked, setPicked] = useState<PickedSkill>();
   const [url, setUrl] = useState(from?.url ?? "");
   const [reading, setReading] = useState(false);
+  // The read whose answer is waited for; one of a URL edited since is not.
+  const read = useRef(0);
   const [seen, setSeen] = useState<{
     archive: SkillArchive;
     found: SkillInspection;
@@ -94,19 +96,27 @@ export function SkillAddDialog({
     path?: string,
     digest?: string,
   ): Promise<void> {
-    if (reading) return;
+    const current = ++read.current;
     setReading(true);
     setPicked(undefined);
     if (!digest) setSeen(undefined);
     setError("");
     try {
-      setSeen({ archive, found: await inspect(archive, path, digest) });
+      const found = await inspect(archive, path, digest);
+      if (read.current === current) setSeen({ archive, found });
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      if (read.current === current)
+        setError(error instanceof Error ? error.message : String(error));
     } finally {
-      setReading(false);
+      if (read.current === current) setReading(false);
     }
   }
+  const lookAtUrl = useRef(() => {});
+  lookAtUrl.current = () => void look({ url: url.trim() }, from?.path);
+  const again = !!from;
+  useEffect(() => {
+    if (again) lookAtUrl.current();
+  }, [again]);
   async function pickArchive(input: HTMLInputElement) {
     const [file] = Array.from(input.files ?? []);
     input.value = "";
@@ -148,67 +158,85 @@ export function SkillAddDialog({
     >
       <form onSubmit={submit}>
         <DialogHeader>
-          <DialogTitle>{t("Add skill")}</DialogTitle>
+          <DialogTitle>
+            {from ? t("Look for an update") : t("Add skill")}
+          </DialogTitle>
         </DialogHeader>
         <DialogBody className={styles.dialog}>
-          <p>
-            {t(
-              "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
-            )}
-          </p>
-          <div className={styles.pick}>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => folder.current?.click()}
-            >
-              {t("Choose folder")}
-            </Button>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => files.current?.click()}
-            >
-              {t("Choose files")}
-            </Button>
-            <Button
-              type="button"
-              disabled={busy || reading}
-              onClick={() => archives.current?.click()}
-            >
-              {t("Choose archive")}
-            </Button>
-          </div>
-          <input
-            type="file"
-            hidden
-            multiple
-            aria-label={t("Choose folder")}
-            ref={(node) => {
-              folder.current = node;
-              node?.setAttribute("webkitdirectory", "");
-            }}
-            onChange={(event) => void pick(event.currentTarget)}
-          />
-          <input
-            type="file"
-            hidden
-            multiple
-            aria-label={t("Choose files")}
-            ref={files}
-            onChange={(event) => void pick(event.currentTarget)}
-          />
-          <input
-            type="file"
-            hidden
-            accept=".zip,.tgz,.gz,.skill"
-            aria-label={t("Choose archive")}
-            ref={archives}
-            onChange={(event) => void pickArchive(event.currentTarget)}
-          />
+          {from ? (
+            <p>
+              {t(
+                "This reads the URL that {name} came from. Nothing is replaced before you confirm it. If the URL needed something after ?, type that again.",
+                { name: from.name },
+              )}
+            </p>
+          ) : (
+            <>
+              <p>
+                {t(
+                  "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
+                )}
+              </p>
+              <div className={styles.pick}>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => folder.current?.click()}
+                >
+                  {t("Choose folder")}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => files.current?.click()}
+                >
+                  {t("Choose files")}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={busy || reading}
+                  onClick={() => archives.current?.click()}
+                >
+                  {t("Choose archive")}
+                </Button>
+              </div>
+              <input
+                type="file"
+                hidden
+                multiple
+                aria-label={t("Choose folder")}
+                ref={(node) => {
+                  folder.current = node;
+                  node?.setAttribute("webkitdirectory", "");
+                }}
+                onChange={(event) => void pick(event.currentTarget)}
+              />
+              <input
+                type="file"
+                hidden
+                multiple
+                aria-label={t("Choose files")}
+                ref={files}
+                onChange={(event) => void pick(event.currentTarget)}
+              />
+              <input
+                type="file"
+                hidden
+                accept=".zip,.tgz,.gz,.skill"
+                aria-label={t("Choose archive")}
+                ref={archives}
+                onChange={(event) => void pickArchive(event.currentTarget)}
+              />
+            </>
+          )}
           {fetches && (
             <Form as="fieldset" columns={1} aria-label={t("Archive")}>
-              <FormField label={t("Or the URL of an archive")} htmlFor={urlId}>
+              <FormField
+                label={
+                  from ? t("URL of the archive") : t("Or the URL of an archive")
+                }
+                htmlFor={urlId}
+              >
                 <span className={styles.address}>
                   <input
                     id={urlId}
@@ -221,20 +249,21 @@ export function SkillAddDialog({
                     onChange={(event) => {
                       setUrl(event.target.value);
                       if (seen && "url" in seen.archive) setSeen(undefined);
+                      read.current++;
+                      setReading(false);
                     }}
                     onKeyDown={(event) => {
                       // Enter reads it; it stores nothing that was not seen.
                       if (event.key !== "Enter") return;
                       event.preventDefault();
-                      if (url.trim())
-                        void look({ url: url.trim() }, from?.path);
+                      if (url.trim() && !reading) lookAtUrl.current();
                     }}
                   />
                   <Button
                     type="button"
                     loading={reading}
                     disabled={busy || reading || !url.trim()}
-                    onClick={() => void look({ url: url.trim() }, from?.path)}
+                    onClick={() => lookAtUrl.current()}
                   >
                     {t("Read")}
                   </Button>
@@ -267,7 +296,12 @@ export function SkillAddDialog({
               {same ? (
                 <p>{t("The URL still has what is in the library.")}</p>
               ) : replaces ? (
-                <p>{replaceNote(skill.name)}</p>
+                <p>
+                  {from?.name === skill.name && (
+                    <>{t("The URL has another archive now.")} </>
+                  )}
+                  {replaceNote(skill.name)}
+                </p>
               ) : (
                 <div className={styles.option}>
                   <Checkbox
