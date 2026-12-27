@@ -321,7 +321,10 @@ function NodeRow({
             {updateOpen(update) && update.state !== "applying" && (
               <span className={styles.detail}>
                 {t("Until")}{" "}
-                <DateTime value={Date.parse(update.date_expires)} />
+                <DateTime
+                  value={Date.parse(update.date_expires)}
+                  showOffset={false}
+                />
               </span>
             )}
           </span>
