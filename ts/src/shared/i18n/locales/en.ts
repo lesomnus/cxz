@@ -350,8 +350,8 @@ export const messages = {
   "Claude account login": "Claude account login",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude account authentication expired. Log in again to resume this session.",
-  "Account {account} is not logged in. Log in on its account page, then start the session again.":
-    "Account {account} is not logged in. Log in on its account page, then start the session again.",
+  "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.":
+    "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.",
   Login: "Login",
   Token: "Token",
   "Save token": "Save token",

@@ -348,8 +348,8 @@ export const messages = {
   "Claude account login": "Claude 계정 로그인",
   "Claude account authentication expired. Log in again to resume this session.":
     "Claude 계정 인증이 만료되었습니다. 재로그인하면 세션이 재개됩니다.",
-  "Account {account} is not logged in. Log in on its account page, then start the session again.":
-    "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음 세션을 다시 시작하세요.",
+  "Account {account} is not logged in. Log in on its account page (for Claude, with a token that claude setup-token makes), then start the session again.":
+    "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음(Claude는 claude setup-token으로 만든 토큰을 저장) 세션을 다시 시작하세요.",
   Login: "로그인",
   Token: "토큰",
   "Save token": "토큰 저장",
