@@ -168,8 +168,8 @@ A session of a Claude account that logs in per session has
 terminal the command shows the provider's URL; open it in any browser, paste the code
 it gives, and press Enter. The code is not shown. `Ctrl+C` gives up, and the session
 [stays, not started](accounts.md#the-two-login-shapes). Without a terminal, or with `--exit-on-error`, it is refused
-before anything is made: run the same command on a terminal. A Codex account is
-logged in once for the installation, so its sessions can be made from a script.
+before anything is made: run the same command on a terminal. Any other account, Claude
+or Codex, is logged in once for the installation, so its sessions can be made from a script.
 
 ### Listing sessions
 
