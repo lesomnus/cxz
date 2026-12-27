@@ -68,17 +68,17 @@ the command for retry; switching sessions cancels it. Web path access remains sc
 to the owned project container and its remote user. File previews retain their
 frontend size limit; downloads use the full file stream.
 
-The browser shares project and session inventories across navigation. Each entity
-type has a bounded initial List and a single Watch spanning all unerased projects;
-project groups use this shared state instead of opening their own requests. The
-Watch snapshot streams the full inventory, followed by row additions, updates and
-removals. Disconnected streams reconnect with backoff, and signing out cancels
-both subscriptions. On the Manager API, empty List or Watch filters default to
-all unerased resources; explicit filters can narrow by project or account.
-Stopped-session visibility is filtered by the client.
-Older Managers that require individual IDs for Watch retain a paginated static
-list and show an update message instead of repeatedly retrying the unsupported
-subscription. The Manager must be updated to use shared live subscriptions.
+The browser shares project and session inventories across navigation. Each
+connection starts one Watch per resource type. A one-row List first checks
+access and can immediately show an empty or single-row catalog. The Manager
+marks the final snapshot page with `snapshotComplete`, even for an empty
+catalog. A refresh keeps the previous rows until the full replacement arrives.
+A missing snapshot page times out after ten seconds. A rejected subscription
+shows its error and a disconnected stream reconnects with backoff. Signing out
+cancels both subscriptions.
+
+Empty List or Watch filters cover all unerased resources. Explicit filters can
+narrow the list by project or account. The browser filters stopped sessions.
 
 On plaintext HTTP origins, Connect streams travel over authenticated
 `/rpc-stream/` WebSockets to keep the browser's HTTP/1.1 connection pool
