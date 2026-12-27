@@ -161,7 +161,7 @@ test("while changes are off, or the files are the host's, there is nothing to pr
   ).toHaveCount(0);
 });
 
-test("a project of an older Manager is said to be unknown", async ({
+test("a project without configuration details is marked as unknown", async ({
   baseURL,
   page,
 }) => {
@@ -173,6 +173,6 @@ test("a project of an older Manager is said to be unknown", async ({
   const projects = page.getByRole("region", { name: "Project containers" });
   await projects.getByRole("button", { name: "Check projects" }).click();
   await expect(projects.getByRole("listitem").first()).toContainText(
-    "Not known",
+    "Could not determine which files this project uses.",
   );
 });

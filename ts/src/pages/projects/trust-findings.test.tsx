@@ -29,15 +29,22 @@ describe("trust findings", () => {
     expect(korean).toContain("at path");
   });
 
-  it("marks nothing for a manager that does not say", () => {
+  it("marks unclassified findings as unknown", () => {
     const html = renderToStaticMarkup(
       <TrustFindings
         groups={[
-          { id: "a", label: "One", findings: [{ text: "x" }, { text: "x" }] },
+          {
+            id: "a",
+            label: "One",
+            findings: [
+              { text: "x", kind: "unknown" },
+              { text: "x", kind: "unknown" },
+            ],
+          },
         ]}
       />,
     );
-    expect(html).not.toContain("data-class");
+    expect(html.match(/data-class="unknown"/g)).toHaveLength(2);
     expect(text(html).match(/One/g)).toHaveLength(2);
   });
 });

@@ -39,11 +39,9 @@ export function TrustFindings({ groups }: { groups: Groups }) {
       {groups.flatMap((group) =>
         group.findings.map((finding, i) => (
           <li key={`${group.id}/${i}`} data-class={finding.kind}>
-            {finding.kind && (
-              <span className={styles.findingKind}>
-                {t(labels[finding.kind])}
-              </span>
-            )}
+            <span className={styles.findingKind}>
+              {t(labels[finding.kind])}
+            </span>
             {group.label && <strong>{group.label}: </strong>}
             <code>{finding.text}</code>
           </li>

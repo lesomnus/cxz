@@ -289,8 +289,8 @@ devcontainer of its own, and whether its container was made with files that have
 changed since: its own, the Compose override or the template. Such a project keeps
 running with the old ones until its container is
 [recreated](web.md#a-projects-devcontainer-configuration), which ends what runs in
-it. It needs neither `host_changes` nor the host helper. An older Manager reports
-neither, and the page says that it is not known.
+it. It needs neither `host_changes` nor the host helper. The page identifies
+projects whose files could not be determined.
 
 Behind a hub, only its administrators may use the hub's own installation. Anyone
 else sees that instead of the controls. Each person's own nodes are not affected.

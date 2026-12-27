@@ -252,7 +252,7 @@ func TestARefusedRecreateRemovesNothing(t *testing.T) {
 	}{
 		{"refused", status.Error(codes.InvalidArgument, "outside the project's workspace"), 0},
 		{"asked", (&configtrust.Required{Findings: []string{"privileged"}}).GRPCStatus().Err(), 0},
-		{"an older manager", status.Error(codes.Unimplemented, "unknown method Check"), 2},
+		{"no preflight", status.Error(codes.Unimplemented, "unknown method Check"), 0},
 		{"fine", nil, 2},
 	} {
 		p := resource.Project_builder{Id: projectid.Bytes("project"), Workspace: "/project"}.Build()

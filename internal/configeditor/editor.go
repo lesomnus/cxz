@@ -153,9 +153,6 @@ func (e Editor) read(kind string, cfg settings.Config) (source, error) {
 		}
 		return source{document: Document{Revision: digest(template.Files), Files: template.Files}}, nil
 	}
-	if len(cfg.Devcontainer.LegacyInline) != 0 {
-		return source{}, fmt.Errorf("move the legacy override to its own file with cxz edit docker-compose")
-	}
 	path, err := cfg.Devcontainer.Path(e.Root)
 	if err != nil {
 		return source{}, err

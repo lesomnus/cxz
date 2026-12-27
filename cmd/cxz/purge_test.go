@@ -15,7 +15,7 @@ func TestPurgeDryRunAndConfirmationRequirement(t *testing.T) {
 	t.Setenv("CXZ_PROJECT_ID", "")
 	t.Setenv("DOCKER_HOST", "tcp://invalid.invalid:1")
 	root := t.TempDir()
-	filename := filepath.Join(root, "settings.json")
+	filename := filepath.Join(root, "settings.jsonc")
 	os.WriteFile(filename, []byte("{}"), 0600)
 	got := xlitest.Run(t, newRoot(root), "purge", "--dry-run")
 	if got.Err != nil || !strings.Contains(got.Stdout, filename) {

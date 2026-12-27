@@ -21,8 +21,7 @@ export const findingClasses = [
 ] as const;
 export type FindingClass = (typeof findingClasses)[number];
 
-// kind is absent when the manager is too old to say.
-export type TrustFinding = { text: string; kind?: FindingClass };
+export type TrustFinding = { text: string; kind: FindingClass };
 
 // The findings a person is being asked to accept, or undefined when the error
 // is anything else. Only the structured detail asks; prose that happens to
@@ -41,7 +40,8 @@ export function trustFindings(error: unknown): TrustFinding[] | undefined {
     .filter(Boolean);
   // One for each line, in their order. Anything else says nothing about them.
   const classes = info.metadata["classes"]?.split(",") ?? [];
-  if (classes.length !== found.length) return found.map((text) => ({ text }));
+  if (classes.length !== found.length)
+    return found.map((text) => ({ text, kind: "unknown" }));
   return found.map((text, i) => ({
     text,
     kind: findingClasses.find((v) => v === classes[i]) ?? "unknown",

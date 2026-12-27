@@ -34,25 +34,9 @@ type Config struct {
 	CodexModel   string                 `json:"codex_model,omitempty"`
 }
 
-const (
-	Filename       = "settings.jsonc"
-	LegacyFilename = "settings.json"
-)
+const Filename = "settings.jsonc"
 
 func Path(root string) string { return filepath.Join(root, Filename) }
-
-// Read prefers jsonc, then the briefly used jsonm name, then the original json
-// file, without modifying any of them. If none exists, return the current path.
-func Read(root string) ([]byte, string, error) {
-	for _, name := range []string{Filename, "settings.jsonm", LegacyFilename} {
-		path := filepath.Join(root, name)
-		b, err := os.ReadFile(path)
-		if !os.IsNotExist(err) {
-			return b, path, err
-		}
-	}
-	return nil, Path(root), os.ErrNotExist
-}
 
 type key struct{}
 
@@ -106,7 +90,8 @@ func (c Config) Validate() error {
 }
 func Load(root string) (Config, error) {
 	var c Config
-	b, path, err := Read(root)
+	path := Path(root)
+	b, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return c, nil
 	}
@@ -147,7 +132,7 @@ func Save(root string, c Config) error {
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return err
 	}
-	original, _, err := Read(root)
+	original, err := os.ReadFile(Path(root))
 	if os.IsNotExist(err) {
 		original = Template()
 	} else if err != nil {

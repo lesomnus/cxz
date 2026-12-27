@@ -102,18 +102,3 @@ func TestIncludeSnapshotsRelativePathsAndMerging(t *testing.T) {
 		t.Fatal("include cycle ignored")
 	}
 }
-
-func TestLegacyInlineIsPreservedForMigration(t *testing.T) {
-	var cfg Config
-	old := []byte(`{"compose":{"services":{"dev":{"volumes":["${HOME}/workspaces:/workspaces"]}}}}`)
-	if err := json.Unmarshal(old, &cfg); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := cfg.Snapshot(t.TempDir()); err == nil || !strings.Contains(err.Error(), "cxz edit docker-compose") {
-		t.Fatal("legacy inline still active or lacks migration guidance", err)
-	}
-	got, err := json.Marshal(cfg)
-	if err != nil || string(got) != string(old) {
-		t.Fatal("legacy data lost", string(got), err)
-	}
-}

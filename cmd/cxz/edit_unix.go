@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -62,7 +61,7 @@ func editCommand() *xli.Command {
 				return err
 			}
 		}
-		if !reflect.DeepEqual(current.Devcontainer, previous.Devcontainer) {
+		if current.Devcontainer != previous.Devcontainer {
 			if selectedComposeFileMissing(root, current) {
 				fmt.Fprintln(c.Writer, "Run cxz edit docker-compose to create the selected Compose file.")
 			} else {
@@ -113,7 +112,7 @@ func openSettingsEditor(ctx context.Context, c *xli.Command, path string) error 
 
 func prepareSettingsEdit(root string, original []byte, cfg settings.Config) (*filemap.Bundle, error) {
 	previous, oldErr := settings.Parse(original)
-	if !reflect.DeepEqual(cfg.Devcontainer, previous.Devcontainer) && !selectedComposeFileMissing(root, cfg) {
+	if cfg.Devcontainer != previous.Devcontainer && !selectedComposeFileMissing(root, cfg) {
 		if _, err := cfg.Devcontainer.Snapshot(root); err != nil {
 			return nil, err
 		}
@@ -137,7 +136,7 @@ func prepareSettingsEdit(root string, original []byte, cfg settings.Config) (*fi
 // Allow selecting a new path before the Compose editor creates it. Missing
 // includes inside an existing file still fail validation.
 func selectedComposeFileMissing(root string, cfg settings.Config) bool {
-	if cfg.Devcontainer.Compose == "" || len(cfg.Devcontainer.LegacyInline) > 0 {
+	if cfg.Devcontainer.Compose == "" {
 		return false
 	}
 	path, err := cfg.Devcontainer.Path(root)

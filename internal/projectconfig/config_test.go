@@ -77,7 +77,7 @@ func TestFileSnapshots(t *testing.T) {
 }
 
 func TestInvalidOverridesAndServiceCollision(t *testing.T) {
-	for _, raw := range []string{`"   "`, `42`, `[]`, `{"services":[]}`, `{"services":{"dev":null}}`, `{"services":{"dev":"wrong"}}`} {
+	for _, raw := range []string{`"   "`, `42`, `null`, `{"services":{"dev":{}}}`, `[]`, `{"services":[]}`, `{"services":{"dev":null}}`, `{"services":{"dev":"wrong"}}`} {
 		var cfg Config
 		if err := json.Unmarshal([]byte(`{"compose":`+raw+`}`), &cfg); err == nil {
 			t.Fatal("accepted invalid override", raw)

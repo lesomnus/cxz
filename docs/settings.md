@@ -13,10 +13,8 @@ cxz edit share CLAUDE.md    # a file in the shared source directory
 preference updates preserve your comments. `cxz edit` writes the schema beside the
 file and links it with `$schema`, so editors complete and validate as you type.
 
-A new settings file arrives full of commented-out examples.
-
-Legacy `settings.jsonm` and `settings.json` are still read; the next save migrates
-them.
+Only `settings.jsonc` supplies client settings. A new file starts with
+commented-out examples. Other files stay untouched.
 
 ## What lives there
 

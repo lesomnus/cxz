@@ -1258,8 +1258,8 @@ export const messages = {
   "No container, or none to compare": "컨테이너가 없거나 비교할 수 없음",
   "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
     "아직 적용되지 않았습니다. 이 설정은 호스트에서 Manager를 다시 설치해야 적용됩니다:",
-  "Not known: its Manager is older, or its files cannot be read.":
-    "알 수 없음: Manager가 오래되었거나 파일을 읽을 수 없습니다.",
+  "Could not determine which files this project uses.":
+    "이 프로젝트가 사용하는 파일을 확인할 수 없습니다.",
   "Once applied, usage older than this is permanently removed.":
     "적용되면 이보다 오래된 사용량 기록이 영구히 삭제됩니다.",
   "Project containers": "프로젝트 컨테이너",

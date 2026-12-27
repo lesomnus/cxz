@@ -75,35 +75,34 @@ func TestComposeEditorRetainsInvalidAndConflictingDrafts(t *testing.T) {
 	}
 }
 
-func TestComposeEditorMigratesInlineWithoutLosingSettings(t *testing.T) {
+func TestComposeEditorRejectsAnEmbeddedOverride(t *testing.T) {
 	root := t.TempDir()
-	if err := os.WriteFile(settings.Path(root), []byte(`{
-// Keep the model preference.
-"claude_model":"keep",
-"devcontainer":{"compose":{"services":{"${DEVCONTAINER_SERVICE}":{"environment":{"PRESERVED":"yes"}}}}}
-}`), 0600); err != nil {
+	const cfg = `{"devcontainer":{"compose":{"services":{"dev":{"image":"alpine"}}}}}`
+	if err := os.WriteFile(settings.Path(root), []byte(cfg), 0600); err != nil {
 		t.Fatal(err)
 	}
-	path, changed, err := editDockerCompose(root, func(draft string) error {
-		b, err := os.ReadFile(draft)
-		if err != nil || !strings.Contains(string(b), "PRESERVED") {
-			t.Fatal("inline content missing in editor", err)
+	path := filepath.Join(root, projectconfig.Filename)
+	const original = "services: {}\n"
+	for _, exists := range []bool{false, true} {
+		if exists {
+			if err := os.WriteFile(path, []byte(original), 0600); err != nil {
+				t.Fatal(err)
+			}
 		}
-		return nil
-	})
-	if err != nil || !changed || path != filepath.Join(root, projectconfig.Filename) {
-		t.Fatal(path, changed, err)
-	}
-	cfg, err := settings.Load(root)
-	if err != nil || cfg.ClaudeModel != "keep" || cfg.Devcontainer.Compose != projectconfig.Filename || len(cfg.Devcontainer.LegacyInline) != 0 {
-		t.Fatal(cfg, err)
-	}
-	b, _ := os.ReadFile(settings.Path(root))
-	if !strings.Contains(string(b), "Keep the model") {
-		t.Fatal("unrelated comment lost")
-	}
-	if spec, err := cfg.Devcontainer.Snapshot(root); err != nil || !strings.Contains(string(spec.Compose), "PRESERVED") {
-		t.Fatal("migrated settings do not work", spec, err)
+		_, changed, err := editDockerCompose(root, func(string) error {
+			t.Fatal("opened a draft for invalid settings")
+			return nil
+		})
+		if err == nil || changed || !strings.Contains(err.Error(), "devcontainer.compose must be a file path") {
+			t.Fatal(changed, err)
+		}
+		if b, err := os.ReadFile(settings.Path(root)); err != nil || string(b) != cfg {
+			t.Fatal("rewrote settings", err)
+		}
+		b, err := os.ReadFile(path)
+		if exists && (err != nil || string(b) != original) || !exists && !os.IsNotExist(err) {
+			t.Fatal("changed the default file", err)
+		}
 	}
 }
 
@@ -117,5 +116,53 @@ func TestComposeEditorRejectsSettingsChange(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, projectconfig.Filename)); !os.IsNotExist(err) {
 		t.Fatal("saved to stale selection", err)
+	}
+}
+
+func TestComposeEditorLeavesADanglingLinkAlone(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, projectconfig.Filename)
+	if err := os.Symlink("elsewhere.yaml", file); err != nil {
+		t.Skip("symlinks unavailable", err)
+	}
+	if _, changed, err := editDockerCompose(root, func(string) error {
+		t.Fatal("opened a draft through a dangling link")
+		return nil
+	}); err == nil || changed {
+		t.Fatal("unexpected save", err)
+	}
+	if dst, err := os.Readlink(file); err != nil || dst != "elsewhere.yaml" {
+		t.Fatal("replaced the symbolic link", dst, err)
+	}
+}
+
+func TestComposeEditorChecksTheSelectedLinkAgainBeforeSaving(t *testing.T) {
+	root := t.TempDir()
+	link := filepath.Join(root, projectconfig.Filename)
+	const before = "services: {}\n"
+	for _, file := range []string{"one.yaml", "two.yaml"} {
+		if err := os.WriteFile(filepath.Join(root, file), []byte(before), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("one.yaml", link); err != nil {
+		t.Skip("symlinks unavailable", err)
+	}
+	_, changed, err := editDockerCompose(root, func(draft string) error {
+		if err := os.Remove(link); err != nil {
+			return err
+		}
+		if err := os.Symlink("two.yaml", link); err != nil {
+			return err
+		}
+		return os.WriteFile(draft, []byte("# edit\n"+before), 0600)
+	})
+	if err == nil || changed || !strings.Contains(err.Error(), "path changed") {
+		t.Fatal(changed, err)
+	}
+	for _, file := range []string{"one.yaml", "two.yaml"} {
+		if got, err := os.ReadFile(filepath.Join(root, file)); err != nil || string(got) != before {
+			t.Fatal("overwrote a file after the target changed", file, err)
+		}
 	}
 }

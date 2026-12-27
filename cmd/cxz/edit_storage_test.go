@@ -144,52 +144,22 @@ func TestFirstEditCreatesExamplesAndKeepsComments(t *testing.T) {
 	}
 }
 
-func TestEditMigratesLegacySettingsAndDetectsBothWriters(t *testing.T) {
-	for _, concurrent := range []string{"none", "legacy", "primary"} {
-		t.Run(concurrent, func(t *testing.T) {
-			root := t.TempDir()
-			legacy := filepath.Join(root, settings.LegacyFilename)
-			original := []byte("{\n // keep\n \"claude_model\":\"legacy\",\n}\n")
-			if err := os.WriteFile(legacy, original, 0600); err != nil {
-				t.Fatal(err)
-			}
-			var draft string
-			changed, bundle, err := editSettings(root, func(p string) error {
-				draft = p
-				switch concurrent {
-				case "legacy":
-					return os.WriteFile(legacy, []byte(`{"codex_model":"concurrent"}`), 0600)
-				case "primary":
-					// Even equal bytes in a newly created primary represent a new writer.
-					return os.WriteFile(settings.Path(root), original, 0600)
-				}
-				return nil
-			})
-			if concurrent != "none" {
-				if err == nil || changed || !strings.Contains(err.Error(), "settings changed") {
-					t.Fatal("migration overwrote a concurrent writer", changed, err)
-				}
-				if _, err := os.Stat(draft); err != nil {
-					t.Fatal("conflicting draft removed", err)
-				}
-				return
-			}
-			if err != nil || !changed || bundle != nil {
-				t.Fatal(changed, bundle, err)
-			}
-			cfg, err := settings.Load(root)
-			if err != nil || cfg.ClaudeModel != "legacy" || cfg.Schema != settings.SchemaReference {
-				t.Fatal(cfg, err)
-			}
-			old, err := os.ReadFile(legacy)
-			if err != nil || !bytes.Equal(old, original) {
-				t.Fatal("legacy backup modified", err)
-			}
-			current, err := os.ReadFile(settings.Path(root))
-			if err != nil || !bytes.Contains(current, []byte("// keep")) {
-				t.Fatal("migration lost comments", err)
-			}
-		})
+func TestFirstEditRefusesAFileMadeWhileEditing(t *testing.T) {
+	root := t.TempDir()
+	const other = `{"claude_model":"concurrent"}`
+	var draft string
+	changed, _, err := editSettings(root, func(p string) error {
+		draft = p
+		return os.WriteFile(settings.Path(root), []byte(other), 0600)
+	})
+	if err == nil || changed || !strings.Contains(err.Error(), "settings changed") {
+		t.Fatal(changed, err)
+	}
+	if _, err := os.Stat(draft); err != nil {
+		t.Fatal("conflicting draft removed", err)
+	}
+	if b, err := os.ReadFile(settings.Path(root)); err != nil || string(b) != other {
+		t.Fatal("concurrent edit lost", err)
 	}
 }
 

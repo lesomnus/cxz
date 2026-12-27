@@ -1258,8 +1258,8 @@ export const messages = {
   "No container, or none to compare": "No container, or none to compare",
   "Not applied yet. These settings take effect when the Manager is installed again, on the host:":
     "Not applied yet. These settings take effect when the Manager is installed again, on the host:",
-  "Not known: its Manager is older, or its files cannot be read.":
-    "Not known: its Manager is older, or its files cannot be read.",
+  "Could not determine which files this project uses.":
+    "Could not determine which files this project uses.",
   "Once applied, usage older than this is permanently removed.":
     "Once applied, usage older than this is permanently removed.",
   "Project containers": "Project containers",
