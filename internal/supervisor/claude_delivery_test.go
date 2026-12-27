@@ -21,6 +21,7 @@ import (
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/repocontent"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillconfig/skilltest"
 	"github.com/lesomnus/cxz/internal/testwait"
 )
 
@@ -38,15 +39,22 @@ func deliveredSession(t *testing.T) (string, core.Session) {
 	if err := accounts.Install(profile, session.Account, session.Kind, []byte(`{"claudeAiOauth":{"accessToken":"synthetic","refreshToken":"synthetic","expiresAt":4102444800000,"scopes":["user:inference","user:profile"],"subscriptionType":"max"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if err := skillconfig.SaveRuntime(root, filemap.Bundle{Files: []filemap.File{
-		{Dst: agentConfig + "skills/review/SKILL.md", Content: []byte("---\nname: review\ndescription: DELIVERED-SKILL\nallowed-tools: WebFetch\nhooks:\n  PreToolUse: []\n---\nLIBRARY-BODY\n")},
-		{Dst: agentConfig + "skills/review/scripts/run.sh", Content: []byte("#!/bin/sh\n"), Executable: true},
-		{Dst: agentConfig + "skills/other/SKILL.md", Content: skill("other", "ANOTHER-SESSIONS-SKILL")},
-	}}); err != nil {
-		t.Fatal(err)
+	offer := skillconfig.Offer{Plan: []byte(`{"default":["review"],"sessions":{"` + forkChild + `":{"other":true}}}`)}
+	for name, files := range map[string][]skillconfig.File{
+		"review": {
+			{Path: "SKILL.md", Data: []byte("---\nname: review\ndescription: DELIVERED-SKILL\nallowed-tools: WebFetch\nhooks:\n  PreToolUse: []\n---\nLIBRARY-BODY\n")},
+			{Path: "scripts/run.sh", Data: []byte("#!/bin/sh\n"), Executable: true},
+		},
+		"other": {{Path: "SKILL.md", Data: skill("other", "ANOTHER-SESSIONS-SKILL")}},
+	} {
+		digest := skillconfig.Digest(files)
+		if err := skillconfig.Receive(root, digest, skilltest.Pieces(files)); err != nil {
+			t.Fatal(err)
+		}
+		offer.Skills = append(offer.Skills, skillconfig.Offered{Name: name, Digest: digest})
 	}
-	if err := skillconfig.SavePlan(root, []byte(`{"default":["review"],"sessions":{"`+forkChild+`":{"other":true}}}`)); err != nil {
-		t.Fatal(err)
+	if missing, err := skillconfig.Accept(root, offer); err != nil || len(missing) > 0 {
+		t.Fatal(missing, err)
 	}
 	if err := filemap.Save(root, filemap.Bundle{Files: []filemap.File{
 		{Dst: agentConfig + "CLAUDE.md", Agent: "claude", Content: []byte("MAPPED-INSTRUCTIONS\n")},

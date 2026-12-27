@@ -53,7 +53,6 @@ func TestComposeResourcesOfThisInstallationOnly(t *testing.T) {
 		f.items["volume:"+name] = compose("volume", name, project, declared)
 	}
 	network(mine+"_default", mine)
-	network(legacy+"_default", legacy)
 	volume(mine+"_command.history", mine, "command.history")
 	volume("cxz-go-cache-mod", mine, "go.cache.mod")
 	volume("cxz-go-cache-build", mine, "go.cache.bin")
@@ -72,6 +71,7 @@ func TestComposeResourcesOfThisInstallationOnly(t *testing.T) {
 	keep("network", other+"_default", other, "")
 	keep("network", "web_default", "web", "")
 	// Names that only begin like this installation's.
+	keep("network", legacy+"_default", legacy, "")
 	keep("network", "tools", projectid.ComposeName(testOwner, "tools"), "")
 	keep("network", "longer", mine+"-extra", "")
 	keep("network", "upper", projectid.ComposeName(testOwner, strings.ToUpper(testProject)), "")
@@ -88,7 +88,7 @@ func TestComposeResourcesOfThisInstallationOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for group, want := range map[string][]string{
-		"networks": {legacy + "_default", mine + "_default", "project-network"},
+		"networks": {mine + "_default", "project-network"},
 		"projects": {mine + "_command.history", "project"},
 		"tools":    {"cxz-go-cache-build", "cxz-go-cache-mod"},
 	} {

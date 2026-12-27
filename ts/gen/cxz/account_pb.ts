@@ -91,8 +91,6 @@ export type Account = Message<"cxz.Account"> & {
   /**
    * Taken out of use without erasing anything: no new session, login or AI task
    * may choose this account, while the sessions it has go on and stay readable.
-   * Said this way around so that absent, which is what an account from before
-   * the field has, means in use.
    *
    * @generated from field: bool retired = 12;
    */

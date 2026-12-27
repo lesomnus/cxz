@@ -22,7 +22,7 @@ func agentProject(t *testing.T) (*Manager, *Project, Runtime) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	r := Runtime{ProjectID: p.ID, LegacyProjectID: "legacy", Workspace: p.RemoteWorkspace, Token: p.Token, Claude: "/cxz/tools/claude/2.1.267/linux-x64/claude"}
+	r := Runtime{ProjectID: p.ID, Workspace: p.RemoteWorkspace, Token: p.Token, Claude: "/cxz/tools/claude/2.1.267/linux-x64/claude"}
 	if err := m.writeRuntime(t.Context(), p, r); err != nil {
 		t.Fatal(err)
 	}

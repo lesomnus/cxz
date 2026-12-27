@@ -47,10 +47,7 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 		if account.GetAgent() != source.GetAgent() {
 			return nil, status.Error(codes.InvalidArgument, "the account is for another agent")
 		}
-		key, err := s.accountProfile(ctx, account)
-		if err != nil {
-			return nil, err
-		}
+		key := account.GetProfileKey()
 		target = projectid.String(project.GetId())
 		binding, err := s.ensureBinding(ctx, target, key, account.GetAgent(), account.GetAuthBackend())
 		if err != nil {

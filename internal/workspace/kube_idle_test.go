@@ -151,13 +151,13 @@ func (r *wokenRuntime) Resume(_ context.Context, in *resource.SessionControl) (*
 	return wokenSession("r2", "starting"), nil
 }
 
-func (r *wokenRuntime) SaveSkills(_ context.Context, in *resource.SaveSkillsRequest) (*resource.InstallationReceipt, error) {
+func (r *wokenRuntime) OfferSkills(_ context.Context, in *resource.OfferSkillsRequest) (*resource.OfferSkillsReply, error) {
 	var p skillconfig.Plan
 	if err := json.Unmarshal(in.GetPlan(), &p); err != nil {
 		return nil, err
 	}
 	r.called(fmt.Sprint("repository ", !p.RepositoryOff))
-	return &resource.InstallationReceipt{}, nil
+	return &resource.OfferSkillsReply{}, nil
 }
 
 func wokenSession(run, state string) *resource.Session {

@@ -270,8 +270,6 @@ type Account_builder struct {
 	ProfileKey string
 	// Taken out of use without erasing anything: no new session, login or AI task
 	// may choose this account, while the sessions it has go on and stay readable.
-	// Said this way around so that absent, which is what an account from before
-	// the field has, means in use.
 	Retired     bool
 	DateUpdated *timestamppb.Timestamp
 	DateErased  *timestamppb.Timestamp

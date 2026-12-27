@@ -1,4 +1,4 @@
-package memorymigration
+package server
 
 import (
 	"fmt"
@@ -7,8 +7,8 @@ import (
 	"syscall"
 )
 
-// AsOwner is called only by the disposable retained-volume helper process.
-func AsOwner(root string) error {
+// assumeMemoryOwner is called only by the disposable retained-volume helper process.
+func assumeMemoryOwner(root string) error {
 	if os.Geteuid() != 0 {
 		return nil
 	}

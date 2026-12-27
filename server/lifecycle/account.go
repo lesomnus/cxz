@@ -4,11 +4,7 @@ import (
 	"context"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
-	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
-	"github.com/protobuf-orm/ent/dialect"
-	entsql "github.com/protobuf-orm/ent/dialect/sql"
-	"github.com/protobuf-orm/protoc-gen-orm-ent/runtime/enttx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -52,10 +48,7 @@ func (s AccountServer) Status(ctx context.Context, ref *resource.AccountRef) (*r
 	if !ok {
 		return nil, status.Error(codes.Unimplemented, "account authentication status unavailable; update the Manager")
 	}
-	key, err := s.accountProfile(ctx, account)
-	if err != nil {
-		return nil, err
-	}
+	key := account.GetProfileKey()
 	out, err := runtime.AccountStatus(ctx, key, account.GetAgent(), account.GetAuthBackend())
 	if err != nil {
 		return nil, err
@@ -81,10 +74,7 @@ func (s AccountServer) Logout(ctx context.Context, ref *resource.AccountRef) (*r
 	if !ok {
 		return nil, status.Error(codes.Unimplemented, "account logout unavailable; update the Manager")
 	}
-	key, err := s.accountProfile(ctx, account)
-	if err != nil {
-		return nil, err
-	}
+	key := account.GetProfileKey()
 	if err := runtime.LogoutAccount(ctx, key, account.GetAgent(), account.GetAuthBackend()); err != nil {
 		return nil, err
 	}
@@ -117,10 +107,7 @@ func (s AccountServer) Models(ctx context.Context, ref *resource.AccountRef) (*r
 	if err != nil {
 		return nil, err
 	}
-	key, err := s.accountProfile(ctx, account)
-	if err != nil {
-		return nil, err
-	}
+	key := account.GetProfileKey()
 	out, err := s.shared.runtime.AuxModels(ctx, &api.AuxModelsInput{
 		Account: key, Agent: account.GetAgent(), Backend: account.GetAuthBackend(),
 	})
@@ -152,10 +139,7 @@ func (s AccountServer) LoginInfo(ctx context.Context, ref *resource.AccountRef) 
 	if err := inUse(account); err != nil {
 		return nil, err
 	}
-	key, err := s.accountProfile(ctx, account)
-	if err != nil {
-		return nil, err
-	}
+	key := account.GetProfileKey()
 	out, err := s.shared.runtime.AuxLoginInfo(ctx, &api.AuxLoginInfoInput{
 		Account: key, Agent: account.GetAgent(), Backend: account.GetAuthBackend(),
 	})
@@ -217,15 +201,6 @@ func (s AccountServer) Add(ctx context.Context, r *resource.AccountAddRequest) (
 	} else if key, err = s.newAccountProfile(ctx, r.GetAlias()); err != nil {
 		return nil, err
 	}
-	driver, tx, err := dialect.BeginTx(ctx, entsql.OpenDB(dialect.SQLite, s.shared.db))
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	store, err := enttx.Rebind(s.Next(), driver)
-	if err != nil {
-		return nil, err
-	}
 	// A pin may arrive with the account. That is how the same account is made
 	// to exist on another connection: the alias and what provider account it
 	// means travel together, so a login there is measured against the same one
@@ -235,15 +210,9 @@ func (s AccountServer) Add(ctx context.Context, r *resource.AccountAddRequest) (
 	// Carried at creation rather than patched after it, so there is no moment
 	// where the account exists unpinned and a login could claim it.
 	identity := r.GetLoginIdentity()
-	a, err := store.Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, key), Alias: r.GetAlias(), Name: name, Desc: r.GetDesc(), Agent: r.GetAgent(), AuthBackend: backend.Info().ID, LoginIdentity: &identity, ProfileKey: &key, Retired: ptr(r.GetRetired())}.Build())
-	if err != nil {
-		return nil, err
-	}
-	if err = driver.Exec(ctx, `INSERT INTO account_runtime_identity(account_id,profile_key) VALUES(?,?)`, []any{projectid.String(a.GetId()), key}, nil); err != nil {
-		return nil, err
-	}
-	return a, tx.Commit()
+	return s.Next().Account().Add(ctx, resource.AccountAddRequest_builder{Id: resourceID(9, key), Alias: r.GetAlias(), Name: name, Desc: r.GetDesc(), Agent: r.GetAgent(), AuthBackend: backend.Info().ID, LoginIdentity: &identity, ProfileKey: &key, Retired: ptr(r.GetRetired())}.Build())
 }
+
 func (s AccountServer) Patch(ctx context.Context, r *resource.AccountPatchRequest) (*resource.Account, error) {
 	if r.GetDateUpdatedForce() || !r.HasDateUpdated() {
 		return nil, closed()
@@ -269,12 +238,8 @@ func (s AccountServer) Patch(ctx context.Context, r *resource.AccountPatchReques
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 	}
-	key, err := s.accountProfile(ctx, a)
-	if err != nil {
-		return nil, err
-	}
 	if r.HasAuthBackend() && r.GetAuthBackend() != a.GetAuthBackend() {
-		if err := s.changesLogin(ctx, a, key, r); err != nil {
+		if err := s.changesLogin(ctx, a, r); err != nil {
 			return nil, err
 		}
 	}
@@ -287,7 +252,7 @@ func (s AccountServer) Patch(ctx context.Context, r *resource.AccountPatchReques
 //
 // The token of an account that is to log in per session is removed first: it is
 // good for a year, and whoever asks for this wants no such thing supplied.
-func (s AccountServer) changesLogin(ctx context.Context, a *resource.Account, key string, r *resource.AccountPatchRequest) error {
+func (s AccountServer) changesLogin(ctx context.Context, a *resource.Account, r *resource.AccountPatchRequest) error {
 	if !accounts.ChoosesLogin(a.GetAgent()) {
 		return status.Errorf(codes.InvalidArgument, "how a %s account logs in is fixed", a.GetAgent())
 	}
@@ -306,7 +271,7 @@ func (s AccountServer) changesLogin(ctx context.Context, a *resource.Account, ke
 	if !ok {
 		return status.Error(codes.Unimplemented, "account logout unavailable; update the Manager")
 	}
-	return runtime.LogoutAccount(ctx, key, a.GetAgent(), a.GetAuthBackend())
+	return runtime.LogoutAccount(ctx, a.GetProfileKey(), a.GetAgent(), a.GetAuthBackend())
 }
 
 func (s AccountServer) Apply(context.Context, *resource.AccountApplyRequest) (*resource.Account, error) {

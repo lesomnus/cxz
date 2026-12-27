@@ -50,7 +50,7 @@ func (s *allStub) Get(_ context.Context, r *resource.ProjectGetRequest) (*resour
 			return p, nil
 		}
 	}
-	return nil, fmt.Errorf("no project %s", r.GetRef().GetRuntimeId())
+	return nil, fmt.Errorf("no project %s", projectid.RefString(r.GetRef()))
 }
 
 // Devcontainer settings and foreign containers are the installation's, so this

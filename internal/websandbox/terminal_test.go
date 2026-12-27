@@ -33,7 +33,7 @@ func TestSimulatedTerminalProjectFilesInputExitAndNoJournal(t *testing.T) {
 	before := len(server.sessions[0].events)
 	for _, id := range []string{"project-1", "project-2"} {
 		stream := &sandboxTerminalStream{fixtureStream: fixtureStream[resource.ProjectTerminalReply]{ctx: t.Context()}, requests: []*resource.ProjectTerminalRequest{
-			resource.ProjectTerminalRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: &id}.Build(), Columns: proto.Uint32(80), Rows: proto.Uint32(24)}.Build(),
+			resource.ProjectTerminalRequest_builder{Ref: resource.ProjectRef_builder{Alias: &id}.Build(), Columns: proto.Uint32(80), Rows: proto.Uint32(24)}.Build(),
 			resource.ProjectTerminalRequest_builder{Input: []byte("echo cancelled\x03echo unicode-\xe2")}.Build(),
 			resource.ProjectTerminalRequest_builder{Input: []byte("\x98\x83\x7fok\rcat README.md\r")}.Build(),
 			resource.ProjectTerminalRequest_builder{Columns: proto.Uint32(100), Rows: proto.Uint32(20)}.Build(),
@@ -54,7 +54,7 @@ func TestSimulatedTerminalProjectFilesInputExitAndNoJournal(t *testing.T) {
 		t.Fatal("terminal activity entered the agent journal")
 	}
 	stream := &sandboxTerminalStream{fixtureStream: fixtureStream[resource.ProjectTerminalReply]{ctx: t.Context()}, requests: []*resource.ProjectTerminalRequest{
-		resource.ProjectTerminalRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: proto.String("missing")}.Build(), Columns: proto.Uint32(80), Rows: proto.Uint32(24)}.Build(),
+		resource.ProjectTerminalRequest_builder{Ref: resource.ProjectRef_builder{Alias: proto.String("missing")}.Build(), Columns: proto.Uint32(80), Rows: proto.Uint32(24)}.Build(),
 	}}
 	if err := p.Terminal(stream); status.Code(err) != codes.NotFound {
 		t.Fatal("unknown project shell", err)
@@ -66,7 +66,7 @@ func TestSimulatedTerminalWordErase(t *testing.T) {
 	defer server.Close()
 	p := &Projects{S: server}
 	stream := &sandboxTerminalStream{fixtureStream: fixtureStream[resource.ProjectTerminalReply]{ctx: t.Context()}, requests: []*resource.ProjectTerminalRequest{
-		resource.ProjectTerminalRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: proto.String("project-1")}.Build(), Columns: proto.Uint32(80), Rows: proto.Uint32(24)}.Build(),
+		resource.ProjectTerminalRequest_builder{Ref: resource.ProjectRef_builder{Alias: proto.String("project-1")}.Build(), Columns: proto.Uint32(80), Rows: proto.Uint32(24)}.Build(),
 		resource.ProjectTerminalRequest_builder{Input: []byte("\x17echo keep 한글   \x17done\recho word\x17\x17\x17echo empty\r")}.Build(),
 	}}
 	if err := p.Terminal(stream); err != nil {

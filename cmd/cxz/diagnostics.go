@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/dockerx"
-	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/projectref"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -18,6 +17,7 @@ import (
 	"github.com/lesomnus/xli/flg"
 	"os"
 	"os/exec"
+	"path"
 	"time"
 )
 
@@ -83,16 +83,11 @@ func doctorCommand() *xli.Command {
 	})}
 }
 
-// A project registered before IDs were UUIDs keeps its log under its old ID,
-// which a UUID cannot be turned back into. The Manager leaves a link from one to
-// the other among the exports; any other project has a directory there, or nothing.
-const provisionLogScript = `d=$(readlink "$1/assets/exports/$2") || d=$2; exec tail -n "$3" -- "$1/projects/$d/provision.log"`
-
 func provisionLogCommand(state, id string, lines uint64) ([]string, error) {
-	if _, err := uuid.Parse(id); err != nil || projectid.Canonical(id) != id {
+	if parsed, err := uuid.Parse(id); err != nil || parsed.String() != id {
 		return nil, fmt.Errorf("the Manager reported an invalid project ID %q", id)
 	}
-	return []string{"sh", "-c", provisionLogScript, "cxz-provision-log", state, id, fmt.Sprint(lines)}, nil
+	return []string{"tail", "-n", fmt.Sprint(lines), "--", path.Join(state, "projects", id, "provision.log")}, nil
 }
 
 func logsCommand() *xli.Command {

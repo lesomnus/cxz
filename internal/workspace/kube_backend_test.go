@@ -257,7 +257,7 @@ func TestKubeProjectsAndOwnership(t *testing.T) {
 		w.Write([]byte(`{"reason":"NotFound","message":"not found"}`))
 	}))
 	ctx := context.Background()
-	all := []*Project{{ID: "1", StorageID: "run"}, {ID: "2", StorageID: "boot"}, {ID: "3", StorageID: "none"}}
+	all := []*Project{{ID: "run"}, {ID: "boot"}, {ID: "none"}}
 	list, err := m.kubeProjects(ctx, all)
 	if err != nil {
 		t.Fatal(err)
@@ -279,7 +279,7 @@ func TestKubeProjectsAndOwnership(t *testing.T) {
 	if _, err = m.kubeAddress(ctx, all[2]); !errors.As(err, &absent) || status.Code(err) != codes.FailedPrecondition {
 		t.Fatal("a missing pod was not reported as absent", err)
 	}
-	if _, err = m.kubeAddress(ctx, &Project{ID: "4", StorageID: "theirs"}); err == nil || !strings.Contains(err.Error(), "not owned") {
+	if _, err = m.kubeAddress(ctx, &Project{ID: "theirs"}); err == nil || !strings.Contains(err.Error(), "not owned") {
 		t.Fatal("a pod with another owner's labels was used", err)
 	}
 	failList = true
@@ -306,7 +306,7 @@ func TestKubeBuildSettings(t *testing.T) {
 	if _, err := m.BuildProject(ctx, &api.BuildProjectInput{Workspace: "x"}); err == nil || !strings.Contains(err.Error(), "build.buildkit") {
 		t.Fatal("building without a builder was not explained", err)
 	}
-	p := &Project{ID: "id", StorageID: "sid", RemoteWorkspace: "/workspaces/web", Kube: &KubeProject{Image: "node:24", Built: "registry/x/web@sha256:abc"}}
+	p := &Project{ID: "id", RemoteWorkspace: "/workspaces/web", Kube: &KubeProject{Image: "node:24", Built: "registry/x/web@sha256:abc"}}
 	if image, _, _, _, _ := m.kubeProject(p); image != "registry/x/web@sha256:abc" {
 		t.Fatal("a built image did not take precedence", image)
 	}

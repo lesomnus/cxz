@@ -24,7 +24,7 @@ func (m *Manager) maintenanceRoots(ctx context.Context) ([]string, error) {
 		if p.Volume != "" {
 			return nil, fmt.Errorf("shared executable cleanup skipped: legacy project %s has an inaccessible state volume", p.ID)
 		}
-		state, _ := m.projectState(p.storageID())
+		state, _ := m.projectState(p.ID)
 		root := filepath.Join(state, "data")
 		st, err := os.Stat(root)
 		if os.IsNotExist(err) && len(p.Sessions) == 0 && m.kube == nil {
@@ -64,7 +64,7 @@ func (m *Manager) maintenanceFiles(ctx context.Context, tools string, global mai
 		if project.Volume != "" {
 			continue
 		}
-		state, _ := m.projectState(project.storageID())
+		state, _ := m.projectState(project.ID)
 		root := filepath.Join(state, "data")
 		if !maintenance.PlainPath(root) {
 			continue
@@ -152,7 +152,7 @@ func (m *Manager) SyncMaintenancePolicy(ctx context.Context) error {
 		if project.Volume != "" {
 			continue
 		}
-		state, _ := m.projectState(project.storageID())
+		state, _ := m.projectState(project.ID)
 		root := filepath.Join(state, "data")
 		if st, err := os.Stat(root); err != nil || !st.IsDir() {
 			continue

@@ -63,7 +63,7 @@ export function TasksView({
     options?: { replace?: boolean; connection?: string },
   ) => void;
 }) {
-  const resolved = useProject(c, projects, selection.project);
+  const resolved = useProject(projects, selection.project);
   const needsProject =
     !!selection.task && !selection.project && projects.length > 1;
   const project = needsProject ? undefined : resolved;

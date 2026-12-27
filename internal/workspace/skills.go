@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,42 +23,16 @@ import (
 // shares from arriving everywhere: an unactivated skill costs the project
 // nothing, not even the bytes. Neither does one that the project has already.
 func (m *Manager) syncSkills(ctx context.Context, client api.SessionsClient, project string) error {
-	if to, ok := client.(skillconfig.Deliverer); ok {
-		if err := m.deliverSkills(ctx, to, project); status.Code(err) != codes.Unimplemented {
-			return err
-		}
+	to, ok := client.(skillconfig.Deliverer)
+	if !ok {
+		return status.Error(codes.Internal, "project client cannot deliver skills")
 	}
-	m.skillsMu.Lock()
-	bundle, plan, left, err := skillconfig.BundleFor(m.Root, project)
-	m.skillsMu.Unlock()
-	if err != nil {
-		return err
-	}
-	b, err := json.Marshal(bundle)
-	if err != nil {
-		return err
-	}
-	if _, err = client.SyncSkills(ctx, &api.SyncSkillsInput{Bundle: b, Plan: plan}); err == nil && len(left) > 0 {
-		// Its sessions go on with the others: a runtime updates only once they are
-		// quiet, and this must not be what keeps them from being used.
-		fmt.Fprintf(os.Stderr, "skills: project %s: its runtime is of an older cxz that takes 512 files and 2 MiB of skills together, and does not have %s; it gets them once the project's runtime is updated\n", project, strings.Join(left, ", "))
-	}
-	return err
-}
-
-// deliverSkills brings a project the contents it does not have. The library is
-// read a skill at a time, and may change meanwhile, so what was offered is
-// offered again until nothing is missing.
-func (m *Manager) deliverSkills(ctx context.Context, to skillconfig.Deliverer, project string) error {
 	for range 4 {
 		m.skillsMu.Lock()
-		offer, left, err := skillconfig.OfferFor(m.Root, project)
+		offer, err := skillconfig.OfferFor(m.Root, project)
 		m.skillsMu.Unlock()
 		if err != nil {
 			return err
-		}
-		if len(left) > 0 {
-			fmt.Fprintf(os.Stderr, "skills: project %s has more on than the %d files and %s that a project may have, and does not get %s; turn some off\n", project, skillconfig.MaxProjectFiles, skillconfig.SizeText(skillconfig.MaxProjectBytes), strings.Join(left, ", "))
 		}
 		missing, err := to.OfferSkills(ctx, offer)
 		if err != nil || len(missing) == 0 {
@@ -284,12 +257,6 @@ func (m *Manager) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.S
 	return out, nil
 }
 
-// SyncSkills is answered by a project container, not by a manager: the manager
-// is the side that calls it.
-func (m *Manager) SyncSkills(context.Context, *api.SyncSkillsInput) (*api.Receipt, error) {
-	return nil, fmt.Errorf("skills are delivered to a project, not to a manager")
-}
-
 // changeSkill saves a change and then pushes it to the projects it reaches --
 // project, or every one when the change is the installation's -- because a
 // change decides what a project may see; leaving it until something else
@@ -350,11 +317,7 @@ func (m *Manager) pushSkills(ctx context.Context, project string) []string {
 		}
 		conn, client, err := m.client(ctx, p)
 		if err == nil {
-			// A runtime older than the push is not a failure: it gets its
-			// skills when it updates. Reaching it at all is another matter.
-			if err = m.syncSkills(ctx, client, p.ID); unsupportedByRuntime(err) {
-				err = nil
-			}
+			err = m.syncSkills(ctx, client, p.ID)
 			conn.Close()
 		}
 		if err != nil {
@@ -371,6 +334,6 @@ func (m *Manager) projectRunning(ctx context.Context, p *Project) bool {
 		pod, err := m.kubePod(ctx, p)
 		return err == nil && pod != nil && pod.ready()
 	}
-	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.storageID())
+	v, err := dockerx.Owned(ctx, p.ContainerID, m.Owner, p.ID)
 	return err == nil && v.State.Running
 }

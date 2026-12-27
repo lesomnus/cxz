@@ -210,7 +210,7 @@ func TestRuntimeClientTellsAbsenceFromFailure(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Setenv("PATH", bin)
-			_, _, err := (&Manager{Owner: owner}).client(context.Background(), &Project{ID: "p", StorageID: "p", ContainerID: "c"})
+			_, _, err := (&Manager{Owner: owner}).client(context.Background(), &Project{ID: "p", ContainerID: "c"})
 			var absent *runtimeAbsentError
 			if err == nil || errors.As(err, &absent) != c.absent {
 				t.Fatalf("absent = %v: %v", !c.absent, err)

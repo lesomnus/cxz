@@ -2,12 +2,12 @@ package workspace
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillconfig/skilltest"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,61 +15,32 @@ import (
 
 type runtimeClient struct {
 	api.SessionsClient
-	err     error
-	actions []string
+	skilltest.Runtime
+	err error
 }
 
 func (c *runtimeClient) FileMappings(_ context.Context, _ *api.FileMappingsInput, _ ...grpc.CallOption) (*api.Receipt, error) {
 	return &api.Receipt{}, nil
 }
 
-// Each push is its own call now, so a runtime that does not know one answers
-// Unimplemented rather than routing an action it never had -- which is the
-// other shape this test has to survive.
-func (c *runtimeClient) SyncSkills(_ context.Context, _ *api.SyncSkillsInput, _ ...grpc.CallOption) (*api.Receipt, error) {
-	c.actions = append(c.actions, "SyncSkills")
-	return &api.Receipt{}, c.err
+func (c *runtimeClient) OfferSkills(_ context.Context, _ skillconfig.Offer) ([]string, error) {
+	return nil, c.err
 }
+
 func (c *runtimeClient) SyncMcpServers(_ context.Context, _ *api.SyncMcpServersInput, _ ...grpc.CallOption) (*api.Receipt, error) {
-	c.actions = append(c.actions, "SyncMcpServers")
-	return &api.Receipt{}, c.err
+	return &api.Receipt{}, nil
 }
 
-// Preferences are pushed to a project before a session is resumed or created,
-// and they take effect at the next agent start. A runtime older than the
-// manager cannot take a push it does not know: it routes the action to the
-// manager path it never has and answers with a failed precondition. Letting
-// that decide the outcome took the project down entirely, and a stopped
-// session cannot bring about the quiet the runtime needs to update.
-func TestPreferencePushDoesNotDecideWhetherAProjectWorks(t *testing.T) {
-	root := t.TempDir()
-	db, err := sql.Open("sqlite3", filepath.Join(root, "registry.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	m, err := New(db, root)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	client := &runtimeClient{err: status.Error(codes.FailedPrecondition, "managed Docker requires an installed host manager")}
-	if err := m.syncRuntimePreferences(t.Context(), client, "project"); err != nil {
-		t.Fatal("an older project runtime blocked the session:", err)
-	}
-	if len(client.actions) == 0 {
-		t.Fatal("nothing was pushed")
-	}
-
-	// One older still does not serve the call.
-	client = &runtimeClient{err: status.Error(codes.Unimplemented, "unknown method")}
-	if err := m.syncRuntimePreferences(t.Context(), client, "project"); err != nil {
-		t.Fatal("a runtime without the call blocked the session:", err)
-	}
-
-	// Anything else is a real failure and still stops the caller.
-	client = &runtimeClient{err: errors.New("connection reset")}
-	if err := m.syncRuntimePreferences(t.Context(), client, "project"); err == nil {
-		t.Fatal("a failed push was ignored")
+func TestARefusedSkillPlanBlocksTheAgentStart(t *testing.T) {
+	m := skillManager(t, t.TempDir())
+	for _, refusal := range []error{
+		status.Error(codes.FailedPrecondition, "skill quota exceeded"),
+		status.Error(codes.Unimplemented, "unavailable delivery method"),
+		errors.New("connection reset"),
+	} {
+		client := &runtimeClient{err: refusal}
+		if err := m.syncRuntimePreferences(t.Context(), client, "project"); !errors.Is(err, refusal) {
+			t.Fatalf("skill offer returned %v, want %v", err, refusal)
+		}
 	}
 }

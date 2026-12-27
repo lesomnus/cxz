@@ -21,7 +21,11 @@ function CreatedMemoriesPreview({
   scrollable?: boolean;
 }) {
   const [fixture] = useState(() => {
-    const fixture = memoryFixture({ delay, migrated: true, revisionCount: 3 });
+    const fixture = memoryFixture({
+      delay,
+      repeatedTitles: true,
+      revisionCount: 3,
+    });
     const start = Date.now() - 60_000;
     const owner = fixture.sessions[0];
     const ownerId = new Id(owner.id).toString();

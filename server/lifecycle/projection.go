@@ -139,7 +139,7 @@ func (s Layer) observeProjects(ctx context.Context) error {
 // else. It cannot register a project: a container that exists is not a reason
 // for a resource to exist, and a project that was erased must not come back
 // because its container was still around when the look happened. Registration
-// belongs to Add and to the one-time migration of runtime manifests.
+// belongs to Add and the initial runtime inventory.
 func (s Layer) observeStatus(ctx context.Context, v *api.Project) error {
 	srv := s.Next().Project()
 	ref := projectRef(v.Id)
@@ -295,16 +295,6 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string,
 	// Existing sessions are updated here only from runtime state. Explicit
 	// metadata edits write through their own handler.
 	ctx = projectionContext(ctx)
-	if old.GetAlias() == "" {
-		alias, e := s.newSessionAlias(ctx)
-		if e != nil {
-			return nil, e
-		}
-		old, e = srv.Patch(ctx, resource.SessionPatchRequest_builder{Ref: ref, Alias: &alias, DateUpdatedForce: ptr(true)}.Build())
-		if e != nil {
-			return nil, e
-		}
-	}
 	if old.GetStatus().GetLastSeq() > state.GetLastSeq() || (proto.Equal(old.GetStatus(), state) && old.GetName() == v.Title) {
 		return old, nil
 	}

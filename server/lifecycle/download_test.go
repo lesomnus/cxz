@@ -75,23 +75,23 @@ func TestDownloadRPCStreamsBinaryAndCancels(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	legacyStream, err := resource.NewProjectServiceClient(conn).Download(ctx, resource.ProjectDownloadRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: ptr("project")}.Build(), Path: ptr("/file")}.Build())
+	aliasStream, err := resource.NewProjectServiceClient(conn).Download(ctx, resource.ProjectDownloadRequest_builder{Ref: resource.ProjectRef_builder{Alias: ptr("worksp")}.Build(), Path: ptr("/file")}.Build())
 	if err != nil {
 		t.Fatal(err)
 	}
-	var legacyData []byte
+	var aliasData []byte
 	for {
-		frame, err := legacyStream.Recv()
+		frame, err := aliasStream.Recv()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
 			t.Fatal(err)
 		}
-		legacyData = append(legacyData, frame.GetData()...)
+		aliasData = append(aliasData, frame.GetData()...)
 	}
-	if !bytes.Equal(legacyData, f.data) {
-		t.Fatal("legacy streaming reference lost binary content")
+	if !bytes.Equal(aliasData, f.data) {
+		t.Fatal("streaming by alias lost binary content")
 	}
 	client := resourceclient.New(conn)
 	out := sizeBuffer{size: -1}

@@ -6,8 +6,6 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type skillDaemon struct {
@@ -70,16 +68,5 @@ func TestSkillDefaultFollowsTheSelectedConnection(t *testing.T) {
 	}
 	if len(a.calls) != 0 || b.name != "review" || !b.enabled {
 		t.Fatal("a default did not follow the selected connection", a.calls, b.name)
-	}
-}
-
-// Delivery runs from a manager to a project container. A frontend connection is
-// on the far side of that, so it says so rather than reaching for a manager
-// that would deliver to itself.
-func TestSyncSkillsIsNotAFrontendCall(t *testing.T) {
-	c := New(t.Context(), []Source{{Name: "a", Client: &skillDaemon{}}}, "a")
-	defer c.Close()
-	if _, err := c.SyncSkills(t.Context(), &api.SyncSkillsInput{}); status.Code(err) != codes.Unimplemented {
-		t.Fatal(err)
 	}
 }

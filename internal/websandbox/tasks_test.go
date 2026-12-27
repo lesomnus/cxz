@@ -25,7 +25,7 @@ func TestTaskContract(t *testing.T) {
 		actors = append(actors, resource.TaskActor_builder{Session: resource.SessionRef_builder{RuntimeId: proto.String(st.value.GetRuntimeId())}.Build(), RunId: proto.String(st.value.GetStatus().GetRunId())}.Build())
 	}
 	taskapitest.Run(t, conn, taskapitest.Fixture{
-		Project: resource.ProjectRef_builder{RuntimeId: proto.String("project-1")}.Build(), OtherProject: resource.ProjectRef_builder{RuntimeId: proto.String("project-2")}.Build(), Actors: actors,
+		Project: resource.ProjectRef_builder{Alias: proto.String("project-1")}.Build(), OtherProject: resource.ProjectRef_builder{Alias: proto.String("project-2")}.Build(), Actors: actors,
 		Restart: func(id string) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
@@ -41,7 +41,7 @@ func TestTaskHistoryContract(t *testing.T) {
 	s := New(42, time.Millisecond)
 	defer s.Close()
 	actor := resource.TaskActor_builder{Session: resource.SessionRef_builder{RuntimeId: proto.String(s.sessions[0].value.GetRuntimeId())}.Build(), RunId: proto.String(s.sessions[0].value.GetStatus().GetRunId())}.Build()
-	taskapitest.RunHistory(t, taskConnection(t, s), taskapitest.Fixture{Project: resource.ProjectRef_builder{RuntimeId: proto.String("project-1")}.Build(), OtherProject: resource.ProjectRef_builder{RuntimeId: proto.String("project-2")}.Build(), Actors: []*resource.TaskActor{actor}})
+	taskapitest.RunHistory(t, taskConnection(t, s), taskapitest.Fixture{Project: resource.ProjectRef_builder{Alias: proto.String("project-1")}.Build(), OtherProject: resource.ProjectRef_builder{Alias: proto.String("project-2")}.Build(), Actors: []*resource.TaskActor{actor}})
 }
 
 func taskConnection(t *testing.T, s *Server) *grpc.ClientConn {
@@ -68,7 +68,7 @@ func TestTaskMCPContract(t *testing.T) {
 		actors = append(actors, taskmcp.Binding{Project: "project-1", Session: st.value.GetRuntimeId(), Run: st.value.GetStatus().GetRunId()})
 	}
 	taskmcptest.Run(t, taskConnection(t, s), taskmcptest.Fixture{
-		Actors: actors, OtherProject: resource.ProjectRef_builder{RuntimeId: proto.String("project-2")}.Build(),
+		Actors: actors, OtherProject: resource.ProjectRef_builder{Alias: proto.String("project-2")}.Build(),
 		Restart: func() taskmcp.Binding {
 			s.mu.Lock()
 			defer s.mu.Unlock()

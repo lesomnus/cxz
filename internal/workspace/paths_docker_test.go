@@ -33,8 +33,7 @@ func TestDockerManagerPaths(t *testing.T) {
 	if b, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v %s", err, b)
 	}
-	owner, project := core.ID(), core.ID()
-	projectID := projectid.Canonical(project)
+	owner, project := core.ID(), projectid.New()
 	image := os.Getenv("CXZ_TERMINAL_TEST_IMAGE")
 	if image == "" {
 		image = "alpine:latest"
@@ -69,12 +68,12 @@ func TestDockerManagerPaths(t *testing.T) {
 	}
 	defer m.Close()
 	m.Owner = owner
-	if err := m.save(ctx, &Project{ID: projectID, StorageID: project, ContainerID: id, RemoteUser: "browse", RemoteWorkspace: "/browse"}); err != nil {
+	if err := m.save(ctx, &Project{ID: project, ContainerID: id, RemoteUser: "browse", RemoteWorkspace: "/browse"}); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
 		partial := false
-		out, err := m.Paths(ctx, projectID, "/browse/", func(containerterm.PathListing) { partial = true })
+		out, err := m.Paths(ctx, project, "/browse/", func(containerterm.PathListing) { partial = true })
 		if err != nil || len(out.Entries) != 3 || !partial {
 			t.Fatal(out, err)
 		}
@@ -86,17 +85,17 @@ func TestDockerManagerPaths(t *testing.T) {
 			t.Fatal(entries)
 		}
 	}
-	if _, err := m.Paths(ctx, projectID, "~/", nil); err != nil {
+	if _, err := m.Paths(ctx, project, "~/", nil); err != nil {
 		t.Fatal("remote user's home unavailable", err)
 	}
-	if _, err := m.Paths(ctx, projectID, "/root/", nil); err == nil {
+	if _, err := m.Paths(ctx, project, "/root/", nil); err == nil {
 		t.Fatal("lookup ran as root instead of remote user")
 	}
 	var download bytes.Buffer
-	if err := m.Download(ctx, projectID, "/browse/run.sh", &download); err != nil || download.String() != "download-fixture" {
-		t.Fatal("migrated project download", download.String(), err)
+	if err := m.Download(ctx, project, "/browse/run.sh", &download); err != nil || download.String() != "download-fixture" {
+		t.Fatal("project download", download.String(), err)
 	}
-	terminal, err := m.OpenTerminal(ctx, projectID, 80, 24)
+	terminal, err := m.OpenTerminal(ctx, project, 80, 24)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,10 +113,10 @@ func TestDockerManagerPaths(t *testing.T) {
 		}
 	}
 	m.Owner = "foreign"
-	if _, err := m.Paths(ctx, projectID, "/", nil); err == nil {
+	if _, err := m.Paths(ctx, project, "/", nil); err == nil {
 		t.Fatal("cached helper bypassed manager ownership")
 	}
-	if terminal, err := m.OpenTerminal(ctx, projectID, 80, 24); err == nil {
+	if terminal, err := m.OpenTerminal(ctx, project, 80, 24); err == nil {
 		terminal.Close()
 		terminal.Wait()
 		t.Fatal("terminal bypassed manager ownership")
@@ -126,10 +125,10 @@ func TestDockerManagerPaths(t *testing.T) {
 	if _, err := dockerx.Run(ctx, "stop", id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Paths(ctx, projectID, "/", nil); status.Code(err) != codes.FailedPrecondition {
+	if _, err := m.Paths(ctx, project, "/", nil); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal("stopped project lookup", err)
 	}
-	if _, err := m.OpenTerminal(ctx, projectID, 80, 24); status.Code(err) != codes.FailedPrecondition {
+	if _, err := m.OpenTerminal(ctx, project, 80, 24); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal("stopped project terminal", err)
 	}
 }

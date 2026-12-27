@@ -79,10 +79,6 @@ func Open(ctx context.Context, root string) (*Index, error) {
 		db.Close()
 		return nil, err
 	}
-	if err = i.migrateProjectIDs(ctx); err != nil {
-		db.Close()
-		return nil, err
-	}
 	return i, nil
 }
 
@@ -166,7 +162,6 @@ func Text(e core.Event) (string, bool) {
 // reading history and the live stream both pass through here, and catching up
 // deliberately re-reads.
 func (i *Index) Ingest(ctx context.Context, s Session, events []core.Event, from, through uint64) error {
-	s.Project = canonicalProject(s.Project)
 	if s.ID == "" {
 		return fmt.Errorf("a session id is required")
 	}
@@ -333,7 +328,6 @@ func (i *Index) Forget(ctx context.Context, session string) error {
 
 // ForgetProject removes a project's sessions, for a project that was removed.
 func (i *Index) ForgetProject(ctx context.Context, project string) error {
-	project = canonicalProject(project)
 	if project == "" {
 		return fmt.Errorf("a project id is required")
 	}

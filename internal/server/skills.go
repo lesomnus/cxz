@@ -6,7 +6,6 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/supervisor"
 	"github.com/lesomnus/cxz/internal/workspace"
@@ -14,9 +13,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// The library and who sees what are the installation's, so they are answered
-// by the manager. A project runtime answers SyncSkills, being the side that is
-// told, already resolved, and InspectRepository, having the workspace.
+// The Manager owns the skill library. Project runtimes take offers and read
+// their workspace for InspectRepository.
 
 func (s *Server) requireManagerSkills() error {
 	if s.manager == nil {
@@ -102,31 +100,7 @@ func (s *Server) ResolveSkills(ctx context.Context, r *api.SkillsInput) (*api.Sk
 	return s.manager.ResolveSkills(ctx, r)
 }
 
-// SyncSkills stores what the manager decided this project may see, for the
-// next agent launch to lay out: the skills, and which session gets which.
-// A manager has nothing to store: it is the caller, and answering here would
-// mean an installation delivering to itself.
-func (s *Server) SyncSkills(ctx context.Context, r *api.SyncSkillsInput) (*api.Receipt, error) {
-	if s.manager != nil {
-		return s.manager.SyncSkills(ctx, r)
-	}
-	s.skillsMu.Lock()
-	defer s.skillsMu.Unlock()
-	b, err := filemap.Decode(r.Bundle)
-	if err != nil {
-		return nil, err
-	}
-	if err = skillconfig.SaveRuntime(s.root, b); err != nil {
-		return nil, err
-	}
-	// A manager that sends no plan clears the old one: every session then
-	// gets everything delivered, as before plans existed.
-	err = skillconfig.SavePlan(s.root, r.Plan)
-	return &api.Receipt{Status: "Skills saved for new agent launches"}, err
-}
-
-// OfferSkills and ReceiveSkill are the same from a manager that sends only what
-// is not here yet; see [skillconfig.Receiver].
+// OfferSkills and ReceiveSkill implement [skillconfig.Receiver].
 func (s *Server) OfferSkills(_ context.Context, offer skillconfig.Offer) ([]string, error) {
 	if s.manager != nil {
 		return nil, errDeliversSkills
