@@ -187,6 +187,10 @@ func (s projectStub) Add(context.Context, *resource.ProjectAddRequest) (*resourc
 	return testProject(), nil
 }
 
+func (projectStub) Check(context.Context, *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	return &resource.ProjectCheckReply{}, nil
+}
+
 // Recorded apart from the shared request channel: nearly every command starts
 // a project on the way to what it was actually asked to do, and the assertions
 // that read that channel are about the other calls.
