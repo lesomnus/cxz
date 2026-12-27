@@ -24,7 +24,7 @@ export function memoryFixture({
   fail = false,
   delay = 0,
   conflict = false,
-  migrated = false,
+  repeatedTitles = false,
   cards = false,
   readDelay = 0,
   readLoading = false,
@@ -168,7 +168,7 @@ export function memoryFixture({
     if (missingPreviousRevision && primary.revision > 1n)
       versions.get(key(primary.id))!.delete(primary.revision - 1n);
   }
-  if (migrated && !empty) {
+  if (repeatedTitles && !empty) {
     for (let i = 0; i < 24; i++) {
       const filename = [
         "decisions.md",
@@ -178,17 +178,11 @@ export function memoryFixture({
       ][i % 4]!;
       const m = add(
         filename,
-        `# Project notes ${i + 1}\n\nA migrated document is still one editable Memory.\n\n## Design decisions\n\n- Keep project knowledge available after its session stops.\n- Organize documents with labels.\n\n\`\`\`typescript\nconst memory = { project: 'web', revision: 1 };\n\`\`\``,
+        `# Project notes ${i + 1}\n\nSeparate documents can have the same title.\n\n## Design decisions\n\n- Keep project knowledge available after its session stops.\n- Organize documents with labels.\n\n\`\`\`typescript\nconst memory = { project: 'web', revision: 1 };\n\`\`\``,
         0,
         sessions[i % 2],
       );
-      m.labels = {
-        "legacy.collection": `session-${String(i).padStart(24, "0")}`,
-        "legacy.collection-name": `Session ${String(i).repeat(24)}`,
-        "legacy.filename": filename,
-        "legacy.agent": i % 2 ? "claude" : "codex",
-        ...(i % 3 === 0 ? { topic: "design" } : {}),
-      };
+      if (i % 3 !== 0) m.labels = {};
       if (i % 4 === 0) m.ownerSession = key(projectFixtureId(500 + i));
     }
   }
@@ -204,10 +198,7 @@ export function memoryFixture({
     for (const [i, name] of names.entries()) {
       const m = add(name, `# ${name}`, 0, sessions[i % 2]);
       if (i === 3) m.ownerSession = "";
-      if (i === 4) {
-        m.ownerSession = key(projectFixtureId(700));
-        m.labels["legacy.agent"] = "claude";
-      }
+      if (i === 4) m.ownerSession = key(projectFixtureId(700));
       m.revision = BigInt(i + 2);
       versions.get(key(m.id))!.set(m.revision, m.content);
       m.dateUpdated = timestampFromDate(

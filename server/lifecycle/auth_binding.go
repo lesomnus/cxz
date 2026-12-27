@@ -43,10 +43,7 @@ func (s AuthBindingServer) Add(ctx context.Context, r *resource.AuthBindingAddRe
 	if r.GetAuthBackend() != "" && r.GetAuthBackend() != a.GetAuthBackend() {
 		return nil, status.Error(codes.InvalidArgument, "binding backend must match account")
 	}
-	key, err := s.accountProfile(ctx, a)
-	if err != nil {
-		return nil, err
-	}
+	key := a.GetProfileKey()
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
 	return s.ensureBinding(ctx, projectid.String(p.GetId()), key, a.GetAgent(), a.GetAuthBackend())

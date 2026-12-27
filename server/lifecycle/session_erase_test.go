@@ -129,32 +129,6 @@ func TestEraseFailureLeavesRecordAndAliasForRetry(t *testing.T) {
 		t.Fatal("retry failed", err)
 	}
 }
-func TestSessionListingMigrationRetainsPreviouslyHiddenRecords(t *testing.T) {
-	f, stack, db, done := eraseStack(t)
-	defer done()
-	ctx := t.Context()
-	before, err := stack.Session().List(ctx, &resource.SessionListRequest{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = db.ExecContext(ctx, "ALTER TABLE session ADD COLUMN listed BOOL NOT NULL DEFAULT true"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = db.ExecContext(ctx, "UPDATE session SET listed=false,alias=NULL"); err != nil {
-		t.Fatal(err)
-	}
-	rebuilt, err := Build(ctx, db, f, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	after, err := rebuilt.Session().List(ctx, &resource.SessionListRequest{})
-	if err != nil || len(after.GetItems()) != 1 || string(after.GetItems()[0].GetId()) != string(before.GetItems()[0].GetId()) || after.GetItems()[0].GetName() != before.GetItems()[0].GetName() || after.GetItems()[0].GetAlias() == "" {
-		t.Fatal("migration lost hidden session or its identity", after, err)
-	}
-	if _, err = db.ExecContext(ctx, "SELECT listed FROM session"); err == nil {
-		t.Fatal("legacy listing column retained")
-	}
-}
 func TestSessionContractHasNoPurgeRestoreOrListed(t *testing.T) {
 	service := resource.File_cxz_session_svc_g_proto.Services().ByName("SessionService")
 	if service.Methods().ByName("Erase") == nil || service.Methods().ByName("Purge") != nil || service.Methods().ByName("Restore") != nil {

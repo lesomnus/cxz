@@ -64,8 +64,8 @@ linked guides explain existing behavior; correct these documents when code chang
 | ID | Capability | Behavioral contract |
 |---|---|---|
 | TASK-01 | Project shared work | Maintain project-local TODO records with versioned edits, atomic session/run claims, explicit release, live state subscriptions and project-scoped retained change-history metadata. Preserve work and conversation references after session removal; distinguish these records from provider background jobs and auxiliary tasks. See [Task API](tasks.md). |
-| MEM-01 | Shared memory browsing | Browse/search project Markdown and snapshots; distinguish own/other session memory and frozen copies. |
-| MEM-02 | Memory lifecycle | Snapshot, copy, combine, rename, import Markdown, trash, restore and permanently remove with ownership and revision checks. |
+| MEM-01 | Shared memory browsing | Browse and search project Markdown documents in the [project database](memory.md#storage). Distinguish project documents from those owned by a live or removed session. |
+| MEM-02 | Memory lifecycle | Create and edit documents, inspect revisions and diffs, rename, trash, restore and permanently remove with ownership and revision checks. |
 | MEM-03 | Native agent data | Withdrawn: browsing original provider memory/history files, apart from shared cxz Markdown, and copying them into another session. The files stay in the project's state. A session is continued elsewhere by forking (SES-01) or moving (SES-05) it. |
 | MEM-04 | Memory maintenance | Maintain topic documents, review temporary information against recorded conditions and preserve valid decisions. This is agent guidance, not automatic deletion or a separate compact UI. |
 | MEM-05 | Cross-session conversation reference | Resolve project session aliases to UUIDs; search retained events by text/RE2 and time using metadata-only results, then read selected events or export bounded JSONL snapshots. Preserve retention boundaries and secret-file references. |

@@ -34,10 +34,6 @@ const ownerID = (id: Uint8Array) =>
   publicUUID({ key: { case: "id", value: id } }) ?? "";
 const key = (id: Uint8Array) =>
   Array.from(id, (b) => b.toString(16).padStart(2, "0")).join("");
-const visibleLabels = (labels: Record<string, string>) =>
-  Object.fromEntries(
-    Object.entries(labels).filter(([k]) => !k.startsWith("legacy.")),
-  );
 function DocumentIcon() {
   return <Icon name="document" width="14" height="14" aria-hidden="true" />;
 }
@@ -302,7 +298,7 @@ export function MemoryLibrary({
         (memory.ownerSession
           ? `Session ${memory.ownerSession.slice(0, 8)}`
           : "Project memory"),
-      agent: session?.agent || memory.labels["legacy.agent"] || "",
+      agent: session?.agent ?? "",
     };
   }
   async function renameMemory(value: string) {
@@ -529,7 +525,7 @@ export function MemoryLibrary({
                 )}
                 {memories.map((m) => {
                   const owning = ownerFor(m),
-                    tags = Object.entries(visibleLabels(m.labels));
+                    tags = Object.entries(m.labels);
                   const selectedItem = selectedKey === key(m.id);
                   const contents = (
                     <>

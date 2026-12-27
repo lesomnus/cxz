@@ -66,22 +66,16 @@ func TestLegacyProjectReferencesResolveToSameUUIDOverRPC(t *testing.T) {
 	}
 }
 
-func TestProjectSchemaUpgradePreservesResourceEdges(t *testing.T) {
+func TestReopeningProjectStorePreservesResourceEdges(t *testing.T) {
 	f, stack, db := taskStack(t)
 	ctx := context.Background()
 	p, err := stack.Project().Get(ctx, resource.ProjectGetRequest_builder{Ref: projectRef(f.p.Id), Select: resource.ProjectSelect_builder{All: proto.Bool(true)}.Build()}.Build())
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := stack.Task().Add(ctx, resource.TaskAddRequest_builder{Project: projectRef(f.p.Id), ClientId: "before-upgrade", Name: "Existing work"}.Build())
+	v, err := stack.Task().Add(ctx, resource.TaskAddRequest_builder{Project: projectRef(f.p.Id), ClientId: "before-restart", Name: "Existing work"}.Build())
 	if err != nil {
 		t.Fatal(err)
-	}
-	// Recreate the removed column and index as they existed on old installs.
-	for _, q := range []string{"ALTER TABLE project ADD COLUMN runtime_id TEXT NOT NULL DEFAULT ''", "UPDATE project SET runtime_id=id", "CREATE UNIQUE INDEX project_runtime_id ON project(runtime_id) WHERE date_erased IS NULL"} {
-		if _, err = db.ExecContext(ctx, q); err != nil {
-			t.Fatal(err)
-		}
 	}
 	for range 2 {
 		stack, err = Build(ctx, db, f, nil)

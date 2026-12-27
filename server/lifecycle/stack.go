@@ -17,7 +17,6 @@ import (
 	"github.com/lesomnus/cxz/server/pd"
 	"github.com/lesomnus/payday/audit"
 	"github.com/lesomnus/payday/config"
-	"github.com/lesomnus/payday/rename"
 	"github.com/lesomnus/payday/valid"
 	"github.com/lesomnus/payday/watch"
 	"github.com/protobuf-orm/ent/dialect"
@@ -98,36 +97,16 @@ type Options struct {
 	Manager bool
 }
 
-func migrateSchema(ctx context.Context, db *sql.DB, driver dialect.Driver) error {
-	if err := migrateSessionSchema(ctx, db); err != nil {
-		return err
-	}
-	if err := migrateProjectSchema(ctx, db); err != nil {
-		return err
-	}
-	// payday renamed a receipt's `data_read` to `date_read` and no longer
-	// moves it itself (it keeps nothing for an earlier payday until its first
-	// app launches), so a store made before that is moved here, before the
-	// migration adds the new column empty beside the old one.
-	if err := rename.Columns(ctx, db, dialect.SQLite, []rename.Column{{Table: "notificationreceiptrecord", From: "data_read", To: "date_read"}}); err != nil {
-		return err
-	}
-	if err := migrate.NewSchema(driver).Create(ctx); err != nil {
-		return err
-	}
-	if err := memoryVersionSchema(ctx, db); err != nil {
-		return err
-	}
-	return accountIdentitySchema(ctx, db)
-}
-
 func Build(ctx context.Context, db *sql.DB, r Runtime, o *observe.Log, options ...Options) (resource.Server, error) {
 	driver := entsql.OpenDB(dialect.SQLite, db)
 	client := ent.NewClient(ent.Driver(driver))
 	// Every step that shapes the store goes inside, so one that a newer payday
 	// or another app wrote is refused before anything in it is changed.
 	if err := valid.Migrate(ctx, db, dialect.SQLite, pd.App, func(ctx context.Context) error {
-		return migrateSchema(ctx, db, driver)
+		if err := migrate.NewSchema(driver).Create(ctx); err != nil {
+			return err
+		}
+		return memoryVersionSchema(ctx, db)
 	}); err != nil {
 		return nil, err
 	}

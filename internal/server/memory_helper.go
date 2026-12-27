@@ -10,10 +10,8 @@ import (
 	"strings"
 
 	"github.com/lesomnus/cxz/api"
-	"github.com/lesomnus/cxz/internal/memorymigration"
 	"github.com/lesomnus/cxz/internal/memorywire"
 	"github.com/lesomnus/cxz/internal/projectid"
-	"github.com/lesomnus/cxz/internal/sqlitetime"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/cxz/server/lifecycle"
@@ -56,7 +54,7 @@ func ServeMemory(ctx context.Context, root string, in io.Reader, out io.Writer) 
 	if runtime.ProjectID == "" || projectid.Canonical(runtime.ProjectID) != projectid.Canonical(request.Project.Id) {
 		return fmt.Errorf("retained project identity does not match request")
 	}
-	if err := memorymigration.AsOwner(root); err != nil {
+	if err := assumeMemoryOwner(root); err != nil {
 		return err
 	}
 	open := func(name string) config.DbConfig {
@@ -76,15 +74,8 @@ func ServeMemory(ctx context.Context, root string, in io.Reader, out io.Writer) 
 	}
 	defer db.Close()
 	r := memoryHelperRuntime{Server: &Server{root: root, db: runtimeDB}, project: request.Project}
-	if err = sqlitetime.Migrate(ctx, db); err != nil {
-		return err
-	}
 	stack, err := lifecycle.Build(ctx, db, r, nil, lifecycle.Options{RetainedMemory: true})
 	if err != nil {
-		return err
-	}
-	layer, _ := resource.Find[lifecycle.Layer](stack)
-	if err = layer.MigrateMemories(ctx); err != nil {
 		return err
 	}
 	method := strings.TrimPrefix(request.Method, "/cxz.MemoryService/")
