@@ -19,7 +19,7 @@ func Run(ctx context.Context, args ...string) ([]byte, error) {
 	c.Stderr = &errout
 	b, e := c.Output()
 	if e != nil {
-		return nil, fmt.Errorf("docker %s: %w: %.4000s", args[0], e, errout.String())
+		return nil, &Error{Command: args[0], Output: errout.String(), Err: e}
 	}
 	return b, nil
 }
@@ -33,7 +33,7 @@ func Output(ctx context.Context, in io.Reader, args ...string) ([]byte, error) {
 	c.Stderr = &errout
 	b, e := c.Output()
 	if e != nil {
-		return nil, fmt.Errorf("docker %s: %w: %.4000s", args[0], e, errout.String())
+		return nil, &Error{Command: args[0], Output: errout.String(), Err: e}
 	}
 	return b, nil
 }
@@ -45,7 +45,7 @@ func Input(ctx context.Context, in io.Reader, args ...string) error {
 	c.Stdout = &b
 	c.Stderr = &b
 	if e := c.Run(); e != nil {
-		return fmt.Errorf("docker %s: %w: %.4000s", args[0], e, b.String())
+		return &Error{Command: args[0], Output: b.String(), Err: e}
 	}
 	return nil
 }
