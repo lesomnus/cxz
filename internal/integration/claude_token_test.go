@@ -20,6 +20,7 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/resource"
+	"google.golang.org/grpc/status"
 )
 
 // An account's token reaches the agent of its sessions and nothing else: no
@@ -184,10 +185,23 @@ func TestClaudeTokenOfAnAccount(t *testing.T) {
 	settled()
 	stop()
 	resume := func() error {
-		out, err := d.client.Resume(ctx, &api.Control{SessionId: s.Id, RunId: s.RunId, ClientId: core.ID()})
-		if err == nil {
-			s = out
-		}
+		t.Helper()
+		var err error
+		testwait.Until(t, func() bool {
+			var out *api.Session
+			if out, err = d.client.Resume(ctx, &api.Control{SessionId: s.Id, RunId: s.RunId, ClientId: core.ID()}); err == nil {
+				s = out
+				return true
+			}
+			// A start that was refused was a run too, and is on record a moment later.
+			if status.Convert(err).Message() != "stale run_id" {
+				return true
+			}
+			if v, e := d.client.Get(ctx, &api.SessionRef{Id: s.Id}); e == nil {
+				s = v
+			}
+			return false
+		})
 		return err
 	}
 	if err := resume(); err == nil {
@@ -203,16 +217,11 @@ func TestClaudeTokenOfAnAccount(t *testing.T) {
 	if _, err := d.client.Accounts.Patch(ctx, resource.AccountPatchRequest_builder{Ref: resource.AccountRef_builder{Id: a.GetId()}.Build(), AuthBackend: &backend, DateUpdated: a.GetDateUpdated()}.Build()); err != nil {
 		t.Fatal(err)
 	}
-	if s, err = d.client.Get(ctx, &api.SessionRef{Id: s.Id}); err != nil {
-		t.Fatal(err)
-	}
-	if _, key, required := accounts.RequiredProjectLogin(resume(), "kept", "token-create"); !required || key != "token-create" {
-		t.Fatal("not asked for a login of its own")
+	err = resume()
+	if _, key, required := accounts.RequiredProjectLogin(err, "kept", "token-create"); !required || key != "token-create" {
+		t.Fatal("not asked for a login of its own", err, s)
 	}
 	if err := accounts.Install(accounts.SessionRoot(d.state, "token-create"), "kept", "claude", []byte(`{"claudeAiOauth":{"accessToken":"its own"}}`)); err != nil {
-		t.Fatal(err)
-	}
-	if s, err = d.client.Get(ctx, &api.SessionRef{Id: s.Id}); err != nil {
 		t.Fatal(err)
 	}
 	if err := resume(); err != nil {
