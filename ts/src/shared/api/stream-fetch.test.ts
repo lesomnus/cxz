@@ -74,7 +74,51 @@ it.each(["@cluster", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"])(
     await (await response).arrayBuffer();
   },
 );
-it("keeps unary calls and HTTPS streams on authenticated fetch", async () => {
+it("keeps WebKit hub subscriptions off the HTTPS request queue", async () => {
+  vi.stubGlobal("navigator", { vendor: "Apple Computer, Inc." });
+  vi.stubGlobal("WebSocket", Socket);
+  const fetch = vi.fn(async () => new Response("ok"));
+  vi.stubGlobal("fetch", fetch);
+
+  const paths = ["@first", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"].flatMap(
+    (node) =>
+      [
+        "cxz.ProjectService/Watch",
+        "cxz.SessionService/Watch",
+        "cxz.NotificationService/Listen",
+      ].map((method) => ({ node, method })),
+  );
+  const streams = paths.map(({ node, method }) =>
+    rpcFetch(`https://hub.test/c/${node}/${method}`, init()),
+  );
+  await vi.waitFor(() => expect(Socket.instances).toHaveLength(6));
+  expect(Socket.instances.map((socket) => socket.url.href)).toEqual(
+    paths.map(
+      ({ node, method }) => `wss://hub.test/c/${node}/rpc-stream/${method}`,
+    ),
+  );
+
+  const list = "https://hub.test/c/@first/cxz.ProjectService/List";
+  await rpcFetch(list, { headers: { "Content-Type": "application/json" } });
+  const download = "https://hub.test/c/@first/cxz.ProjectService/Download";
+  await rpcFetch(download, init());
+  expect(fetch).toHaveBeenCalledTimes(2);
+  for (const path of [list, download])
+    expect(fetch).toHaveBeenCalledWith(
+      path,
+      expect.objectContaining({ credentials: "same-origin" }),
+    );
+
+  for (const socket of Socket.instances) {
+    socket.head();
+    socket.done();
+  }
+  await Promise.all(
+    streams.map(async (stream) => (await stream).arrayBuffer()),
+  );
+});
+it("keeps unary calls and multiplexed HTTPS streams on authenticated fetch", async () => {
+  vi.stubGlobal("navigator", { vendor: "Google Inc." });
   const fetch = vi.fn(
     async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response("ok"),
@@ -86,7 +130,8 @@ it("keeps unary calls and HTTPS streams on authenticated fetch", async () => {
     body: "{}",
   });
   await rpcFetch("https://cxz.test/cxz.SessionService/Events", init());
-  expect(fetch).toHaveBeenCalledTimes(2);
+  await rpcFetch("https://cxz.test/c/@node/cxz.SessionService/Watch", init());
+  expect(fetch).toHaveBeenCalledTimes(3);
   expect(fetch.mock.calls[0][1]).toMatchObject({ credentials: "same-origin" });
 });
 it("preserves request bytes, response frames and end trailers without HTTP subscriptions", async () => {

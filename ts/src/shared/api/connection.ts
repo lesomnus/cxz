@@ -109,13 +109,6 @@ export class Connection {
       this.inProcess ? undefined : cacheIdentity,
     );
     this.errors = errors ?? (transport ? new ClientErrors() : clientErrors());
-    try {
-      sessionStorage.removeItem(
-        `cxz.attention.v1:${encodeURIComponent(baseUrl)}`,
-      );
-    } catch {
-      /* Legacy tab-local read state is no longer authoritative. */
-    }
     this.drafts = new SessionDrafts(baseUrl, this.pastes);
     this.questionDrafts = new QuestionDrafts(this.drafts);
     this.transport = this.observe(transport ?? this.httpTransport(rpcFetch));
