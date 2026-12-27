@@ -10,7 +10,7 @@ import (
 )
 
 func TestEraseAccountClearsAuxiliaryProfilesAndOnlyItsOwnedVolume(t *testing.T) {
-	for _, scenario := range []string{"owned", "unowned", "missing"} {
+	for _, scenario := range []string{"owned", "unowned", "missing", "unreachable"} {
 		t.Run(scenario, func(t *testing.T) {
 			unowned := scenario == "unowned"
 			root := t.TempDir()
@@ -27,6 +27,7 @@ func TestEraseAccountClearsAuxiliaryProfilesAndOnlyItsOwnedVolume(t *testing.T) 
 printf '%s\n' "$*" >> "$CXZ_ACCOUNT_ERASE_LOG"
 case "$1 $2" in
  "volume ls")
+  if [ "$CXZ_ACCOUNT_ERASE_MISSING" = unreachable ]; then echo 'failed to connect to the docker API' >&2; exit 1; fi
   if [ "$CXZ_ACCOUNT_ERASE_MISSING" = missing ]; then printf '%s\n' 'cxz-owner-aux-other'; else printf '%s\n' 'cxz-owner-aux-work'; fi ;;
  "volume inspect")
   if [ "$CXZ_ACCOUNT_ERASE_UNOWNED" = 1 ]; then owner=foreign; else owner=owner; fi
@@ -60,10 +61,22 @@ esac
 				t.Fatal(err)
 			}
 			err = m.EraseAccount(t.Context(), "work", "claude", accounts.ProjectLocalOAuth)
-			if unowned && err == nil {
-				t.Fatal("unowned auth volume erased")
+			if unowned || scenario == "unreachable" {
+				if err == nil {
+					t.Fatal("erased without its auth volume")
+				}
+				if _, err := os.Stat(subject); err != nil {
+					t.Fatal("the login is gone and the account is not", err)
+				}
+				if unowned {
+					return
+				}
+				// Docker answers again.
+				t.Setenv("CXZ_ACCOUNT_ERASE_MISSING", "owned")
+				scenario = "owned"
+				err = m.EraseAccount(t.Context(), "work", "claude", accounts.ProjectLocalOAuth)
 			}
-			if !unowned && err != nil {
+			if err != nil {
 				t.Fatal(err)
 			}
 			if c.Config().Account != "other" || c.Config().Summary.Enabled || c.Config().Summary.Model != "" || c.Config().Suggestion.Account != "other" {
@@ -77,5 +90,34 @@ esac
 				t.Fatal("private profile retained", err)
 			}
 		})
+	}
+}
+
+// Projects that are pods have no Docker to ask. Erasing asked it all the same,
+// and after the login was gone. See cxz#493.
+func TestEraseAccountOnKubernetes(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte("#!/bin/sh\necho 'failed to connect to the docker API' >&2\nexit 1\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	m := kubeManager(t, nil)
+	central := filepath.Join(m.Root, "central")
+	if err := accounts.Prepare(central, "work", "claude"); err != nil {
+		t.Fatal(err)
+	}
+	login := filepath.Join(accounts.Dir(central, "work"), "subject.json")
+	if err := os.WriteFile(login, []byte("private identity"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.EraseAccount(t.Context(), "work", "claude", accounts.BrokeredAccessToken); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(login); !os.IsNotExist(err) {
+		t.Fatal("the login was kept", err)
+	}
+	// An account whose login the last attempt erased is one to erase again.
+	if err := m.EraseAccount(t.Context(), "work", "claude", accounts.BrokeredAccessToken); err != nil {
+		t.Fatal("half erased, and not to be erased again:", err)
 	}
 }
