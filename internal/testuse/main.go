@@ -51,7 +51,7 @@ func run() error {
 	}
 	path := filepath.Join(root, "fixture.json")
 	if os.Args[1] == "init" {
-		if e = client.EnsureAccount(ctx, "test", "claude"); e != nil {
+		if e = client.EnsureAccount(ctx, "test", "claude", accounts.ProjectLocalOAuth); e != nil {
 			return e
 		}
 		var sessions []*api.Session

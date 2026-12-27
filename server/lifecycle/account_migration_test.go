@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 )
 
@@ -48,6 +50,13 @@ func TestAccountMigrationAddsColumnsToAnExistingTable(t *testing.T) {
 	// Its key is the alias it was registered under, and it is in use.
 	if a := wholeAccount(t, stack, "work1"); a.GetProfileKey() != "work1" || a.GetRetired() {
 		t.Fatal("an account of before the columns", a)
+	}
+	// How it logs in is what it was, whatever a new account does.
+	if a := wholeAccount(t, stack, "work1"); a.GetAuthBackend() != accounts.ProjectLocalOAuth {
+		t.Fatal("an existing account logs in another way", a)
+	}
+	if a, err := stack.Account().Add(ctx, resource.AccountAddRequest_builder{Alias: "new", Agent: "claude"}.Build()); err != nil || a.GetAuthBackend() != accounts.BrokeredAccessToken {
+		t.Fatal("default of a new account", a, err)
 	}
 	setRetired(t, stack, "work1", true)
 	setRetired(t, stack, "work1", false)

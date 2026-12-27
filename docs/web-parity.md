@@ -45,7 +45,7 @@ authentication store, search index, or memory library.
   and changes the file a project uses, recreating its container after
   confirmation and the trust question.
 - **Accounts**: register isolated Codex or Claude authentication profiles and log
-  in to a central Codex account. Claude credentials belong to each session.
+  in to them once, or for each session where a Claude account is set to that.
   The panel shows agent logo, display name and alias. Its add button opens a
   form beside the panel; selecting a profile shows its metadata, listed sessions
   and recorded usage in the main area. `AccountService.Status` reports saved

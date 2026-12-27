@@ -25,8 +25,7 @@ func (Account) Fields() []ent.Field {
 		field.String("desc"),
 		field.String("agent").
 			Immutable(),
-		field.String("auth_backend").
-			Immutable(),
+		field.String("auth_backend"),
 		field.String("login_identity").
 			Optional().
 			Default(""),

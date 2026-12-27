@@ -163,7 +163,8 @@ current directory is of this machine. `--config` is also an absolute path there.
 Nothing of this machine is sent, neither its Git and GitHub settings nor its
 devcontainer settings. `--model` defaults to this client's setting.
 
-Each Claude session has [a login of its own](accounts.md#the-two-login-shapes). On a
+A session of a Claude account that logs in per session has
+[a login of its own](accounts.md#the-two-login-shapes). On a
 terminal the command shows the provider's URL; open it in any browser, paste the code
 it gives, and press Enter. The code is not shown. `Ctrl+C` gives up, and the session
 [stays, not started](accounts.md#the-two-login-shapes). Without a terminal, or with `--exit-on-error`, it is refused
@@ -322,8 +323,10 @@ everything. Spans accept `36h`, `14d`, `2w` or `3mo`; times accept RFC3339,
 
 ```sh
 cxz account add [--name "Display Name"] AGENT ALIAS
-cxz account login ALIAS
-cxz account login --session SESSION ALIAS     # Claude, per session
+cxz account login ALIAS                        # Claude: paste a token from claude setup-token
+cxz account logout ALIAS                       # remove the login kept for the account
+cxz account set --auth-backend BACKEND ALIAS   # Claude: one token, or a login for each session
+cxz account login --session SESSION ALIAS     # an account that logs in per session
 cxz account ls
 cxz account get ALIAS
 cxz account status ALIAS
@@ -337,9 +340,10 @@ cxz gitconfig sync                             # refresh host Git settings in al
 ```
 
 Registering and logging in are separate. See [accounts](accounts.md). All but `login`
-also work [on another machine](#which-commands-reach-another-machine). There, a Codex
-account is logged in with `cxz --endpoint NAME ai login ALIAS`, and a Claude account
-with each session: `session new`, or `session resume` for one that is there.
+also work [on another machine](#which-commands-reach-another-machine). There, an
+account with one login is logged in with `cxz --endpoint NAME ai login ALIAS`, and one
+that logs in per session with each: `session new`, or `session resume` for one that is
+there. [Which is which](accounts.md#the-two-login-shapes).
 
 ### Usage by account
 
@@ -580,7 +584,7 @@ hub, with these exceptions. The command says so when it meets one:
 
 | Not through a hub | Instead |
 |---|---|
-| `session new` of a Claude account | The browser or a direct connection: it needs a login, and an access token cannot carry one |
+| `session new` of an account that logs in per session | The browser or a direct connection: it needs a login, and an access token cannot carry one |
 | `ai login`, and `session resume` of a session that needs a login | A direct connection, or on the machine |
 | `session new --trust-config` | Trust the configuration in the browser or on the machine, then repeat without it |
 | In a conversation: `/terminal`, attaching a file from your machine, and `/@redact`, since the hub reads what it forwards | A direct connection or the browser |

@@ -51,8 +51,9 @@ cxz chat SESSION                  # open one
 
 What each step does:
 
-1. **An account is an authentication profile**, not a cxz user. Codex logs in once
-   and its token is supplied to projects; Claude logs in per session.
+1. **An account is an authentication profile**, not a cxz user. It logs in
+   once, and its token is supplied to projects: for Claude, the one that
+   `claude setup-token` makes. A Claude account can log in per session instead.
 2. **`cxz up` prepares, it does not start an agent.** It uses the directory's
    `devcontainer.json`, or a plain Debian devcontainer if there is none.
 3. **`cxz chat` is the TUI**, the conversation of one session. For several at once,

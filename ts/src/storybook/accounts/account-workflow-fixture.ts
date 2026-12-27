@@ -27,6 +27,7 @@ export type AccountScenario =
   | "add"
   | "login"
   | "signed-in"
+  | "token"
   | "create-session"
   | "send"
   | "expired";
@@ -116,9 +117,10 @@ export function accountWorkflowFixture(
     id: projectFixtureId(10),
     alias: isSession ? "work1" : "work",
     name: isSession ? "Claude work account" : "Work account",
-    agent: isSession ? "claude" : "codex",
+    agent: isSession || scenario === "token" ? "claude" : "codex",
     authBackend: isSession ? "project-local-oauth" : "brokered-access-token",
     dateCreated: timestampFromDate(new Date("2026-10-20T09:00:00Z")),
+    dateUpdated: timestampFromDate(new Date("2026-10-20T09:00:00Z")),
   });
   const accounts = scenario === "add" ? [] : [account];
   if (scenario === "create-session")
@@ -130,7 +132,9 @@ export function accountWorkflowFixture(
         agent: "codex",
       }),
     );
-  const signedIn = new Set(scenario === "signed-in" ? [account.alias] : []);
+  const signedIn = new Set(
+    scenario === "signed-in" || scenario === "token" ? [account.alias] : [],
+  );
   const authenticatedSessions = new Set<string>();
   const project = create(ProjectSchema, {
     id: projectFixtureId(1),
@@ -212,7 +216,7 @@ export function accountWorkflowFixture(
   const status = (alias: string) => {
     const item = accounts.find((a) => a.alias === alias);
     if (!item) throw new ConnectError("Account not found", Code.NotFound);
-    const scoped = item.agent === "claude",
+    const scoped = item.authBackend === "project-local-oauth",
       ready = signedIn.has(alias);
     return {
       state: scoped
@@ -221,7 +225,11 @@ export function accountWorkflowFixture(
           ? AuthState.READY
           : AuthState.LOGIN_REQUIRED,
       scope: scoped ? "session" : "account",
-      canLogin: !scoped && !ready,
+      dateAdded:
+        ready && item.agent === "claude"
+          ? timestampFromDate(new Date("2026-10-21T09:00:00Z"))
+          : undefined,
+      canLogin: !scoped && (!ready || item.agent === "claude"),
       canLogout: !scoped && ready,
       credentialPresent: ready,
       vendorVerified: false,
@@ -275,15 +283,28 @@ export function accountWorkflowFixture(
             alias: request.alias,
             name: request.name || request.alias,
             agent: request.agent,
-            authBackend:
-              request.agent === "claude"
-                ? "project-local-oauth"
-                : "brokered-access-token",
+            authBackend: request.authBackend || "brokered-access-token",
             dateCreated: timestampFromDate(new Date()),
           });
           accounts.push(item);
           notify();
           return item;
+        },
+        patch: (request) => {
+          const item = accounts.find(
+            (a) =>
+              request.ref?.key.case === "id" &&
+              a.id.toString() === request.ref.key.value.toString(),
+          );
+          if (!item) throw new ConnectError("Account not found", Code.NotFound);
+          if (request.name !== undefined) item.name = request.name;
+          if (request.authBackend !== undefined) {
+            item.authBackend = request.authBackend;
+            signedIn.delete(item.alias);
+          }
+          item.dateUpdated = timestampFromDate(new Date());
+          notify();
+          return clone(AccountSchema, item);
         },
         status: (request) =>
           status(request.key.case === "alias" ? request.key.value : ""),

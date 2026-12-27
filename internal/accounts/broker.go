@@ -59,18 +59,32 @@ type Token struct {
 type Grant struct {
 	Socket, Capability, Project, Account, Binding, AccountID string
 	Scope                                                    string `json:"scope,omitempty"`
+	// Agent is empty for Codex, which is all there was before.
+	Agent string `json:"agent,omitempty"`
 }
+
+// Kind is the agent the grant supplies a token of.
+func (g Grant) Kind() AgentKind {
+	if g.Agent == "" {
+		return Codex
+	}
+	return AgentKind(g.Agent)
+}
+
 type tokenRequest struct {
 	PreviousAccountID string `json:"previousAccountId"`
 	Refresh           bool   `json:"refresh"`
 }
-type brokered struct{}
+type brokered struct{ agent AgentKind }
 
-func (brokered) Info() BackendInfo {
+func (b brokered) Info() BackendInfo {
+	if b.agent == Claude {
+		return BackendInfo{BrokeredAccessToken, "project", "account-login", "none"}
+	}
 	return BackendInfo{BrokeredAccessToken, "project", "account-login", "central-codex"}
 }
-func (brokered) Binding(project, account string) (BindingSpec, error) {
-	if err := Validate(account, "codex"); err != nil {
+func (b brokered) Binding(project, account string) (BindingSpec, error) {
+	if err := Validate(account, string(b.agent)); err != nil {
 		return BindingSpec{}, err
 	}
 	if project == "" {
@@ -78,14 +92,25 @@ func (brokered) Binding(project, account string) (BindingSpec, error) {
 	}
 	return BindingSpec{BindingID(project, account, BrokeredAccessToken), "project", "central/accounts/" + account}, nil
 }
-func (brokered) Login(ctx context.Context, r LoginRequest) error { return CentralLogin(ctx, r) }
-func (brokered) Check(root, account string) error {
-	_, err := ReadGrant(root, account)
+func (b brokered) Login(ctx context.Context, r LoginRequest) error {
+	return CentralLogin(ctx, string(b.agent), r)
+}
+func (b brokered) Check(root, account string) error {
+	g, err := ReadGrant(root, account)
+	if err == nil && g.Kind() != b.agent {
+		return fmt.Errorf("invalid token supply grant")
+	}
 	return err
 }
 func (b brokered) Launch(root, account string, env []string) (LaunchAuth, error) {
 	if err := b.Check(root, account); err != nil {
 		return LaunchAuth{}, err
+	}
+	if b.agent == Claude {
+		// The token is not here: whoever starts the process fetches it, and
+		// gives it to that process alone. A login the session made for itself
+		// before stays where it is, and Claude prefers the variable to it.
+		return LaunchAuth{Env: Environment(env, root, account, string(Claude)), ConfigDir: Config(root, account)}, nil
 	}
 	// External mode must never pick up a persisted managed grant or API key.
 	if _, err := os.Lstat(filepath.Join(Config(root, account), "auth.json")); !os.IsNotExist(err) {
@@ -201,7 +226,21 @@ func credentialSubject(raw []byte) (string, error) {
 	}
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(token.AccountID+"\x00"+claims.Sub))), nil
 }
-func CentralToken(root, account string) (Token, error) {
+
+// CentralToken is what the projects of an account are supplied with.
+func CentralToken(root, agent, account string) (Token, error) {
+	if AgentKind(agent) == Claude {
+		v, err := readClaudeToken(root, account)
+		if err != nil {
+			return Token{}, err
+		}
+		// The token does not say whose it is. The account's own name stands in,
+		// so that a grant outlives the token being replaced by another.
+		return Token{AccessToken: v.Token, AccountID: "claude:" + account}, nil
+	}
+	return codexToken(root, account)
+}
+func codexToken(root, account string) (Token, error) {
 	raw, err := Credential(centralRoot(root), account, "codex")
 	if err != nil {
 		return Token{}, err
@@ -217,7 +256,15 @@ func CentralToken(root, account string) (Token, error) {
 	}
 	return decodeToken(raw)
 }
-func CentralLogin(ctx context.Context, r LoginRequest) error {
+
+// CentralLogin makes the one login an account has.
+func CentralLogin(ctx context.Context, agent string, r LoginRequest) error {
+	if AgentKind(agent) == Claude {
+		return claudeLogin(ctx, r)
+	}
+	return codexLogin(ctx, r)
+}
+func codexLogin(ctx context.Context, r LoginRequest) error {
 	lock, err := centralLoginLock(ctx, r.Root, r.Account)
 	if err != nil {
 		return err
@@ -279,8 +326,13 @@ func ReadGrant(root, account string) (Grant, error) {
 	}
 	var g Grant
 	raw, err := os.ReadFile(grantPath(root, account))
+	if os.IsNotExist(err) {
+		// A start through the Manager connects a project to an account, unless
+		// the account has no login.
+		return g, &LoginRequired{Account: account}
+	}
 	if err != nil {
-		return g, fmt.Errorf("central account has not been connected to this project")
+		return g, fmt.Errorf("central account cannot be read in this project")
 	}
 	if json.Unmarshal(raw, &g) != nil || g.Account != account || g.Capability == "" || g.AccountID == "" || g.Socket == "" {
 		return g, fmt.Errorf("invalid token supply grant")
@@ -295,7 +347,7 @@ func InstallGrant(root string, g Grant) error {
 	if !validBrokerEndpoint(g.Socket) || len(g.Capability) != 64 || g.AccountID == "" {
 		return fmt.Errorf("invalid token supply grant")
 	}
-	if err := Prepare(root, g.Account, "codex"); err != nil {
+	if err := Prepare(root, g.Account, string(g.Kind())); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(filepath.Join(Config(root, g.Account), "auth.json")); !os.IsNotExist(err) {
@@ -306,21 +358,25 @@ func InstallGrant(root string, g Grant) error {
 func capabilityPath(root, capability string) string {
 	return filepath.Join(root, "central", "grants", fmt.Sprintf("%x.json", sha256.Sum256([]byte(capability))))
 }
-func IssueGrant(root, project, account string) (Grant, error) {
-	return issueGrant(root, project, account, "")
+func IssueGrant(root, agent, project, account string) (Grant, error) {
+	return issueGrant(root, agent, project, account, "")
 }
-func IssueAuxiliaryGrant(root, account string) (Grant, error) {
-	return issueGrant(root, "", account, "auxiliary")
+func IssueAuxiliaryGrant(root, agent, account string) (Grant, error) {
+	return issueGrant(root, agent, "", account, "auxiliary")
 }
-func issueGrant(root, project, account, scope string) (Grant, error) {
-	token, err := CentralToken(root, account)
+func issueGrant(root, agent, project, account, scope string) (Grant, error) {
+	if AgentKind(agent) == Codex {
+		agent = ""
+	}
+	kind := Grant{Agent: agent}.Kind()
+	token, err := CentralToken(root, string(kind), account)
 	if err != nil {
 		return Grant{}, err
 	}
-	spec, err := (brokered{}).Binding(project, account)
+	spec, err := (brokered{kind}).Binding(project, account)
 	if scope == "auxiliary" {
 		spec = BindingSpec{ID: AuxiliaryBindingID(account)}
-		err = Validate(account, "codex")
+		err = Validate(account, string(kind))
 	}
 	if err != nil {
 		return Grant{}, err
@@ -329,7 +385,7 @@ func issueGrant(root, project, account, scope string) (Grant, error) {
 	path := filepath.Join(root, "central", "bindings", spec.ID+".json")
 	var g Grant
 	if raw, e := os.ReadFile(path); e == nil {
-		if json.Unmarshal(raw, &g) != nil || g.Scope != scope || g.AccountID != token.AccountID || g.Project != project || g.Account != account || g.Binding != spec.ID || len(g.Capability) != 64 {
+		if json.Unmarshal(raw, &g) != nil || g.Scope != scope || g.Agent != agent || g.AccountID != token.AccountID || g.Project != project || g.Account != account || g.Binding != spec.ID || len(g.Capability) != 64 {
 			return g, fmt.Errorf("central binding identity mismatch")
 		}
 	} else if !os.IsNotExist(e) {
@@ -339,7 +395,7 @@ func issueGrant(root, project, account, scope string) (Grant, error) {
 		if _, err = rand.Read(secret[:]); err != nil {
 			return g, err
 		}
-		g = Grant{brokerEndpoint(), fmt.Sprintf("%x", secret), project, account, spec.ID, token.AccountID, scope}
+		g = Grant{brokerEndpoint(), fmt.Sprintf("%x", secret), project, account, spec.ID, token.AccountID, scope, agent}
 	}
 	// A capability outlives where the broker is: the manager may have moved
 	// from a Docker host to a cluster. The secret stays, the address follows.
@@ -431,13 +487,13 @@ func serveBroker(ln net.Listener, root string, refresh func(context.Context, str
 			}
 		}
 		defer lock.Close()
-		if req.Refresh {
+		if req.Refresh && g.Kind() == Codex {
 			if err = refresh(ctx, g.Account); err != nil {
 				fail()
 				return
 			}
 		}
-		token, err := CentralToken(root, g.Account)
+		token, err := CentralToken(root, string(g.Kind()), g.Account)
 		if err != nil || token.AccountID != g.AccountID {
 			fail()
 			return
@@ -491,7 +547,7 @@ func AuxiliaryBindingID(account string) string {
 }
 func validateGrantBinding(g Grant) error {
 	if g.Scope == "auxiliary" {
-		if e := Validate(g.Account, "codex"); e != nil {
+		if e := Validate(g.Account, string(g.Kind())); e != nil {
 			return e
 		}
 		if g.Project != "" || g.Binding != AuxiliaryBindingID(g.Account) {
@@ -502,7 +558,7 @@ func validateGrantBinding(g Grant) error {
 	if g.Scope != "" {
 		return fmt.Errorf("unknown token grant scope")
 	}
-	_, err := ResolveBinding("codex", BrokeredAccessToken, g.Project, g.Account, g.Binding)
+	_, err := ResolveBinding(string(g.Kind()), BrokeredAccessToken, g.Project, g.Account, g.Binding)
 	return err
 }
 func FetchAuxiliaryToken(ctx context.Context, root, account, previous string, refresh bool) (Token, error) {

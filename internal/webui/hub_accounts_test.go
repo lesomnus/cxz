@@ -304,9 +304,9 @@ func (f accountsHub) attach(t *testing.T, m *accountMachine) (stop func()) {
 	return attachGateway(t, f.url, m.id, m.credential, nil, m.rpc)
 }
 
-func (f accountsHub) add(t *testing.T, session, agent, alias, name string) (key string) {
+func (f accountsHub) add(t *testing.T, session, agent, alias, name string, backend ...string) (key string) {
 	t.Helper()
-	w := f.ask(http.MethodPost, accountsPath, fmt.Sprintf(`{"agent":%q,"alias":%q,"name":%q}`, agent, alias, name), session)
+	w := f.ask(http.MethodPost, accountsPath, fmt.Sprintf(`{"agent":%q,"alias":%q,"name":%q,"auth_backend":%q}`, agent, alias, name, strings.Join(backend, "")), session)
 	var v struct{ Key string }
 	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || w.Code != http.StatusCreated || accounts.ValidateProfileKey(v.Key) != nil {
 		t.Fatalf("add %s: %d %s", alias, w.Code, w.Body)
@@ -453,7 +453,7 @@ func TestHowANodeStandsWithALoginIsTold(t *testing.T) {
 	f := newAccountsHub(t)
 	box := f.machine(t, f.alice, "box")
 	f.attach(t, box)
-	codex, claude := f.add(t, f.alice, "codex", "codex", ""), f.add(t, f.alice, "claude", "claude", "")
+	codex, claude := f.add(t, f.alice, "codex", "codex", ""), f.add(t, f.alice, "claude", "claude", "", accounts.ProjectLocalOAuth)
 	login := func(key, want string) {
 		t.Helper()
 		eventually(t, key+" "+want, func() bool { return f.accounts(t, f.alice).at(key, box).Login == want })
@@ -494,7 +494,7 @@ func TestAnAccountIsNotSettledBeforeItsLoginIsKnown(t *testing.T) {
 			t.Fatalf("%s: %+v", when, got)
 		}
 		answer <- struct{}{}
-		if got := f.wait(t, f.alice, key, box, "synced"); got.Login != "session_scoped" {
+		if got := f.wait(t, f.alice, key, box, "synced"); got.Login != "login_required" {
 			t.Fatalf("%s: %+v", when, got)
 		}
 	}
@@ -815,6 +815,29 @@ func TestAnAccountIsKeptOffANode(t *testing.T) {
 	}
 	f.exclude(t, key, box, true)
 	f.wait(t, f.alice, key, box, "excluded")
+}
+
+// How a Claude account logs in is each node's own choice, and no conflict.
+func TestANodeChoosesHowAnAccountLogsIn(t *testing.T) {
+	f := newAccountsHub(t)
+	box := f.machine(t, f.alice, "box")
+	f.attach(t, box)
+	unasked := f.add(t, f.alice, "claude", "default", "")
+	f.wait(t, f.alice, unasked, box, "synced")
+	if v := box.accounts.get(t, "default"); v.GetAuthBackend() != accounts.BrokeredAccessToken {
+		t.Fatal("not the default", v)
+	}
+	key := f.add(t, f.alice, "claude", "work", "Work", accounts.ProjectLocalOAuth)
+	f.wait(t, f.alice, key, box, "synced")
+	box.accounts.edit(t, "work", resource.AccountPatchRequest_builder{AuthBackend: proto.String(accounts.BrokeredAccessToken)})
+	time.Sleep(3 * mirrorInterval)
+	f.wait(t, f.alice, key, box, "synced")
+	f.do(t, f.alice, http.MethodPatch, key, `{"name":"Work 2"}`)
+	eventually(t, "renamed", func() bool { return box.accounts.has(t)["work"] == "Work 2" })
+	f.wait(t, f.alice, key, box, "synced")
+	if v := box.accounts.get(t, "work"); v.GetAuthBackend() != accounts.BrokeredAccessToken {
+		t.Fatal("the hub changed it", v)
+	}
 }
 
 func TestAnAccountOfOneNodeIsAdopted(t *testing.T) {
@@ -1254,7 +1277,7 @@ func TestManagingAccounts(t *testing.T) {
 		{"far too long", "PATCH", at, `{"description":"` + strings.Repeat("x", 20<<10) + `"}`, f.alice, 413},
 		{"add: bad alias", "POST", "", `{"agent":"claude","alias":"X"}`, f.alice, 400},
 		{"add: no agent", "POST", "", `{"alias":"x"}`, f.alice, 400},
-		{"add: unknown backend", "POST", "", `{"agent":"claude","alias":"x","auth_backend":"brokered-access-token"}`, f.alice, 400},
+		{"add: unknown backend", "POST", "", `{"agent":"claude","alias":"x","auth_backend":"api-key"}`, f.alice, 400},
 		{"add: a key of one's own", "POST", "", `{"agent":"claude","alias":"x","key":"x"}`, f.alice, 400},
 		{"add: taken", "POST", "", `{"agent":"claude","alias":"work"}`, f.alice, 409},
 		{"add: not JSON", "POST", "", `alias=x`, f.alice, 400},

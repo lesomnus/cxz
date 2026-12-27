@@ -317,7 +317,7 @@ func (m *sessionMover) account(ctx context.Context, source *resource.Session) (*
 		return nil, err
 	}
 	here, there := was.GetLoginIdentity(), a.GetLoginIdentity()
-	if a.GetAgent() != was.GetAgent() || a.GetAuthBackend() != was.GetAuthBackend() || (here != "" && there != "" && here != there) {
+	if !accounts.SameAccount(a.GetAgent(), a.GetAuthBackend(), was.GetAgent(), was.GetAuthBackend()) || (here != "" && there != "" && here != there) {
 		return nil, fmt.Errorf("the account %s of %s is a different provider account from the one the session runs on; %s", a.GetAlias(), m.connection, choose)
 	}
 	return a, nil

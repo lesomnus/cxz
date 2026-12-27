@@ -31,6 +31,9 @@ containers and data volumes are not recreated. It does not change the provider C
 versions.
 
 Explicit switching allows downgrades. Automatic updating does not.
+A release from before a Claude account could keep one token cannot use such an account:
+before you go back to one, set it to
+[a login for each session](accounts.md#changing-how-a-claude-account-logs-in).
 
 ## Automatic updates
 

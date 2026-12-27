@@ -715,9 +715,10 @@ hub, and each is the same account on all of your nodes, with the same alias and
 name. Logins are not kept: log in on each node, in its own **Accounts**.
 
 - **Add account** makes one for Claude or Codex. The agent is fixed from then on.
+  For Claude, choose whether it logs in once on each node or for each session.
   **Edit** changes the alias, display name and description everywhere.
 - **Nodes** says how each node stands with it: `logged in`, `needs a login there`,
-  `each session logs in` for Claude, `not used there`, `once it attaches`, or
+  `each session logs in` for a Claude account set to that, `not used there`, `once it attaches`, or
   `needs an update of cxz`. It is read from the node about once a minute.
 - Click a node to say **Do not use it on this node**. The account is retired
   there: its sessions stay, and nothing new can use it. The hub remembers that for

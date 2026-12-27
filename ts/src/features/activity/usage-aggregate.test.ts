@@ -185,7 +185,12 @@ describe("mergeAccountUsage", () => {
   const usage = (
     alias: string,
     inputTokens: bigint | Error,
-    more: { profileKey?: string; agent?: string; loginIdentity?: string } = {},
+    more: {
+      profileKey?: string;
+      agent?: string;
+      authBackend?: string;
+      loginIdentity?: string;
+    } = {},
   ) => ({
     account: create(AccountSchema, {
       alias,
@@ -225,6 +230,18 @@ describe("mergeAccountUsage", () => {
       told(
         node("dev", [usage("work", 3n, { profileKey: made })]),
         node("box", [usage("office", 4n, { profileKey: made })]),
+      ),
+    ).toEqual(["work@dev+box=7 2/2"]);
+  });
+
+  it("adds a Claude account that logs in differently on two nodes", () => {
+    const at = (tokens: bigint, authBackend: string) => [
+      usage("work", tokens, { profileKey: made, authBackend }),
+    ];
+    expect(
+      told(
+        node("dev", at(3n, "brokered-access-token")),
+        node("box", at(4n, "project-local-oauth")),
       ),
     ).toEqual(["work@dev+box=7 2/2"]);
   });

@@ -573,7 +573,12 @@ func (s *Server) snapshot(ctx context.Context, m core.Session) (*api.Session, er
 	}
 	return v, nil
 }
-func authCheckError(err error, backend string, creationKeys ...string) error {
+func authCheckError(err error, agent, backend string, creationKeys ...string) error {
+	if backend == accounts.BrokeredAccessToken {
+		if missing := accounts.CentralLoginError(err, agent); accounts.IsLoginRequired(missing) {
+			return missing
+		}
+	}
 	st := status.New(codes.FailedPrecondition, err.Error())
 	var missing *accounts.LoginRequired
 	if backend == accounts.ProjectLocalOAuth && errors.As(err, &missing) {
@@ -596,7 +601,7 @@ func (s *Server) launch(ctx context.Context, m core.Session) (*api.Session, erro
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
 		if err := backend.Check(accounts.AuthRoot(s.root, m), m.Account); err != nil {
-			return nil, authCheckError(err, m.AuthBackend, m.CreateID)
+			return nil, authCheckError(err, m.Kind, m.AuthBackend, m.CreateID)
 		}
 	}
 	release, err := maintenance.VersionLease(ctx, s.root)
@@ -777,7 +782,7 @@ func (s *Server) Create(ctx context.Context, r *api.CreateRequest) (*api.Session
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
 		if err := backend.Check(accounts.AuthRoot(s.root, core.Session{CreateID: r.ClientId, AuthBackend: r.AuthBackend}), r.Account); err != nil {
-			return nil, authCheckError(err, r.AuthBackend, r.ClientId)
+			return nil, authCheckError(err, r.Agent, r.AuthBackend, r.ClientId)
 		}
 	}
 	project, err := s.RegisterProject(ctx, path, "")

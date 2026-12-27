@@ -34,6 +34,14 @@ history before repeating a task.
 - A capability is a secret proving access to a specific project or account. Public
   IDs and aliases are not capabilities.
 
+- The token of a Claude account that logs in once is given to the Claude process of
+  its sessions, and is **good for a year**. The agent can read it, as can anything that
+  runs as its user in the project's container, and it is not limited to the session,
+  the project or cxz. Whoever has it can use the subscription until it expires.
+  Give an account that you use with repositories you do not trust
+  [a login for each session](accounts.md#claude-a-login-for-each-session). See
+  [where the token is and what does not get it](accounts.md#claude-one-token-for-the-account).
+
 ### Moving a session
 
 A [move or an export](projects.md#moving-a-session-to-another-installation) carries
@@ -50,7 +58,8 @@ only what you would let your agent read.
 
 An access token may export, import, move and erase sessions on its owner's nodes. It
 can read every conversation there and erase it in any case, so this gives it nothing
-new. Logins and trust stay refused. A hub
+new. Logins and trust stay refused: a token cannot read or save the one kept for an
+account either, though it can remove it. A hub
 that a move goes through can read the conversation, as with everything it forwards,
 and stores none of it.
 

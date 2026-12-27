@@ -350,6 +350,30 @@ export const messages = {
     "Claude 계정 인증이 만료되었습니다. 재로그인하면 세션이 재개됩니다.",
   "Account {account} is not logged in. Log in on its account page, then start the session again.":
     "{account} 계정이 로그인되어 있지 않습니다. 계정 페이지에서 로그인한 다음 세션을 다시 시작하세요.",
+  Login: "로그인",
+  Token: "토큰",
+  "Save token": "토큰 저장",
+  "Once for the account": "계정에 한 번",
+  "For each session": "세션마다",
+  "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.":
+    "claude setup-token으로 만든 토큰을 한 번 저장하면 이 계정의 모든 세션이 사용합니다. 세션 안의 에이전트는 이 토큰을 읽을 수 있고, 토큰은 1년 동안 유효합니다.",
+  "You log in for each session. Prefer this for repositories you do not trust.":
+    "세션마다 로그인합니다. 신뢰하지 않는 저장소에는 이 방식을 권장합니다.",
+  "Log in for each session": "세션마다 로그인으로 변경",
+  "Log in once for the account": "계정에 한 번 로그인으로 변경",
+  "Change login": "로그인 방식 변경",
+  "Replace token": "토큰 교체",
+  "Token set, added on": "토큰 저장됨, 추가한 날짜:",
+  "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.":
+    "이 계정에 저장된 토큰을 여기서 삭제하고, 각 세션은 다음에 시작할 때 따로 로그인을 요구합니다. 실행 중인 세션은 재시작할 때까지 토큰을 계속 가지며, Anthropic은 그 토큰을 여전히 받아들입니다.",
+  "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.":
+    "claude setup-token으로 만든 토큰을 한 번 저장하면 이 계정의 세션이 다음 시작부터 사용합니다. 세션 안의 에이전트는 이 토큰을 읽을 수 있고, 토큰은 1년 동안 유효합니다. 신뢰하지 않는 저장소에는 세션마다 로그인하는 방식을 권장합니다.",
+  "Running sessions keep this token until they are restarted, and Anthropic still accepts it.":
+    "실행 중인 세션은 재시작할 때까지 이 토큰을 계속 가지며, Anthropic은 이 토큰을 여전히 받아들입니다.",
+  "The Manager did not change the account. Update it.":
+    "Manager가 계정을 변경하지 않았습니다. Manager를 업데이트하세요.",
+  "Claude refused the login of account {account}. Log in again on its account page, then restart this session.":
+    "Claude가 {account} 계정의 로그인을 거부했습니다. 계정 페이지에서 다시 로그인한 다음 이 세션을 재시작하세요.",
   "Open account": "계정 열기",
   "Log in again": "재로그인",
   "Session run changed. Open the menu again.":

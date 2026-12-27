@@ -77,8 +77,9 @@ export class HubAccounts {
       throw error;
     }
   }
-  add(agent: string, text: AccountText) {
-    return this.send("POST", "", { agent, ...text });
+  /** Without a backend the hub takes the default of the agent. */
+  add(agent: string, text: AccountText, auth_backend?: string) {
+    return this.send("POST", "", { agent, ...text, auth_backend });
   }
   /** `unpin` lets the next login say which provider account it is. */
   edit(key: string, change: Partial<AccountText> & { unpin?: true }) {

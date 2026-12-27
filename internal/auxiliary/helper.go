@@ -38,7 +38,7 @@ func Serve(ctx context.Context, root string, r io.Reader, w io.Writer) error {
 	}
 	defer lock.Close()
 	if q.Grant != nil {
-		if p.Agent != "codex" || p.Backend != accounts.BrokeredAccessToken || q.Grant.Scope != "auxiliary" || q.Grant.Account != p.Account {
+		if p.Backend != accounts.BrokeredAccessToken || q.Grant.Scope != "auxiliary" || q.Grant.Account != p.Account || q.Grant.Kind() != accounts.AgentKind(p.Agent) {
 			return fmt.Errorf("wrong auxiliary grant")
 		}
 		if e = accounts.InstallGrant(root, *q.Grant); e != nil {
@@ -70,6 +70,13 @@ func Serve(ctx context.Context, root string, r io.Reader, w io.Writer) error {
 	if p.Backend == accounts.BrokeredAccessToken {
 		token = func(previous string, refresh bool) (accounts.Token, error) {
 			return accounts.FetchAuxiliaryToken(ctx, root, p.Account, previous, refresh)
+		}
+		if p.Agent == string(accounts.Claude) {
+			t, e := token("", false)
+			if e != nil {
+				return e
+			}
+			auth.Env = accounts.ClaudeEnvironment(auth.Env, t)
 		}
 	}
 	out, e := Provider(ctx, q.Binary, dir, auth, q.Input, token)
@@ -107,7 +114,7 @@ func Login(ctx context.Context, root, bin string, p Profile, r io.Reader, w, err
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
 	if p.Backend != accounts.ProjectLocalOAuth {
-		return fmt.Errorf("use cxz account login %s for central Codex authentication", p.Account)
+		return fmt.Errorf("use cxz account login %s; that account has one login", p.Account)
 	}
 	b, e := accounts.Resolve(p.Agent, p.Backend)
 	if e != nil {

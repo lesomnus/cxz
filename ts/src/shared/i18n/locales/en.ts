@@ -352,6 +352,30 @@ export const messages = {
     "Claude account authentication expired. Log in again to resume this session.",
   "Account {account} is not logged in. Log in on its account page, then start the session again.":
     "Account {account} is not logged in. Log in on its account page, then start the session again.",
+  Login: "Login",
+  Token: "Token",
+  "Save token": "Save token",
+  "Once for the account": "Once for the account",
+  "For each session": "For each session",
+  "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.":
+    "You save one token made with claude setup-token, and every session of this account uses it. The agent in a session can read it, and it stays valid for a year.",
+  "You log in for each session. Prefer this for repositories you do not trust.":
+    "You log in for each session. Prefer this for repositories you do not trust.",
+  "Log in for each session": "Log in for each session",
+  "Log in once for the account": "Log in once for the account",
+  "Change login": "Change login",
+  "Replace token": "Replace token",
+  "Token set, added on": "Token set, added on",
+  "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.":
+    "The token kept for this account is removed here, and each session asks for a login of its own when it next starts. Running sessions keep the token until they are restarted, and Anthropic still accepts it.",
+  "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.":
+    "You save one token made with claude setup-token, and the sessions of this account use it from their next start. The agent in a session can read it, and it stays valid for a year. Prefer a login for each session for repositories you do not trust.",
+  "Running sessions keep this token until they are restarted, and Anthropic still accepts it.":
+    "Running sessions keep this token until they are restarted, and Anthropic still accepts it.",
+  "The Manager did not change the account. Update it.":
+    "The Manager did not change the account. Update it.",
+  "Claude refused the login of account {account}. Log in again on its account page, then restart this session.":
+    "Claude refused the login of account {account}. Log in again on its account page, then restart this session.",
   "Open account": "Open account",
   "Log in again": "Log in again",
   "Session run changed. Open the menu again.":

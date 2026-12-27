@@ -41,7 +41,9 @@ func (s *Server) LoginSession(ctx context.Context, r accounts.SessionLogin) (acc
 		if err := json.Unmarshal(raw, &session); err != nil {
 			return out, err
 		}
-		if !projectid.Same(session.ProjectID, r.Project) || session.Account != r.Account || session.Kind != "claude" || session.AuthBackend != accounts.ProjectLocalOAuth {
+		// The account may have changed to this login since the session was bound to
+		// it: the session follows when it starts, which is after this.
+		if !projectid.Same(session.ProjectID, r.Project) || session.Account != r.Account || session.Kind != "claude" {
 			return out, status.Error(codes.PermissionDenied, "login account does not match session")
 		}
 		v, err := s.snapshot(ctx, session)

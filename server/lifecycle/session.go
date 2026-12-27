@@ -78,7 +78,7 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 	key := resource.SessionRef_builder{ClientId: ptr(r.GetClientId())}.Build()
 	old, err := srv.Get(ctx, resource.SessionGetRequest_builder{Ref: key, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
 	if err == nil {
-		if !bytes.Equal(old.GetProject().GetId(), p.GetId()) || !bytes.Equal(old.GetAccount().GetId(), accountID) || !bytes.Equal(old.GetAuthBinding().GetId(), binding.GetId()) || old.GetAgent() != r.GetAgent() || old.GetModel() != r.GetModel() || old.GetName() != r.GetName() || old.GetDesc() != r.GetDesc() {
+		if !bytes.Equal(old.GetProject().GetId(), p.GetId()) || !bytes.Equal(old.GetAccount().GetId(), accountID) || !sameBinding(old, binding, account) || old.GetAgent() != r.GetAgent() || old.GetModel() != r.GetModel() || old.GetName() != r.GetName() || old.GetDesc() != r.GetDesc() {
 			return nil, status.Error(codes.AlreadyExists, "client_id reused")
 		}
 		return old, nil
@@ -97,6 +97,16 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 	}
 	id := core.SessionID(r.GetClientId())
 	return srv.Add(ctx, resource.SessionAddRequest_builder{Id: resourceID(8, id), Alias: &alias, Name: r.GetName(), Desc: r.GetDesc(), Project: resource.ProjectRef_builder{Id: p.GetId()}.Build(), Agent: r.GetAgent(), Model: r.GetModel(), Account: resource.AccountRef_builder{Id: accountID}.Build(), AuthBinding: resource.AuthBindingRef_builder{Id: binding.GetId()}.Build(), RuntimeId: id, ClientId: r.GetClientId(), DateCreated: timestamppb.Now(), Status: resource.SessionStatus_builder{State: "created"}.Build()}.Build())
+}
+
+// sameBinding is whether asking again for a session means the one there is. One
+// that never ran may have been asked for before its account changed how it logs
+// in; its start follows the account.
+func sameBinding(old *resource.Session, binding *resource.AuthBinding, account *resource.Account) bool {
+	if bytes.Equal(old.GetAuthBinding().GetId(), binding.GetId()) {
+		return true
+	}
+	return account != nil && accounts.ChoosesLogin(account.GetAgent()) && awaitingFirstRun(old)
 }
 func (s SessionServer) Get(ctx context.Context, r *resource.SessionGetRequest) (*resource.Session, error) {
 	if err := s.ensureSnapshot(ctx); err != nil {

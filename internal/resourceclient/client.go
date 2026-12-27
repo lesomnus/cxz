@@ -113,6 +113,11 @@ func (c *Client) view(ctx context.Context, s *resource.Session, opts ...grpc.Cal
 			}
 		}
 		v.AuthBinding = b.GetBindingId()
+		if b.GetAuthBackend() != "" {
+			// The account may log in another way by now; the session does as it was
+			// bound until it starts again.
+			v.AuthBackend = b.GetAuthBackend()
+		}
 	}
 	if s.GetDateCreated() != nil {
 		v.CreatedAt = s.GetDateCreated().AsTime().UnixMilli()

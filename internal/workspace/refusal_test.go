@@ -72,7 +72,7 @@ func TestBadWorkspacePathNamesTheRoot(t *testing.T) {
 // client opens that dialog for must not be given.
 func TestMissingCentralLoginIsAPrecondition(t *testing.T) {
 	m := &Manager{Root: t.TempDir()}
-	err := m.connectAccount(t.Context(), &Project{ID: "0123456789abcdef01234567"}, "work", accounts.BrokeredAccessToken)
+	err := m.connectAccount(t.Context(), &Project{ID: "0123456789abcdef01234567"}, "work", "codex", accounts.BrokeredAccessToken)
 	st := status.Convert(err)
 	if st.Code() != codes.FailedPrecondition || len(st.Details()) != 1 {
 		t.Fatal(err)
@@ -80,6 +80,10 @@ func TestMissingCentralLoginIsAPrecondition(t *testing.T) {
 	info, ok := st.Details()[0].(*errdetails.ErrorInfo)
 	if !ok || info.Domain != "cxz.auth" || info.Reason != "CENTRAL_LOGIN_REQUIRED" || info.Metadata["account"] != "work" {
 		t.Fatal(st.Details())
+	}
+	err = m.connectAccount(t.Context(), &Project{ID: "0123456789abcdef01234567"}, "work", "claude", accounts.BrokeredAccessToken)
+	if account, ok := accounts.RequiredCentralLogin(err); !ok || account != "work" || !strings.Contains(err.Error(), "claude setup-token") {
+		t.Fatal("a new Claude account without a token:", err)
 	}
 	if _, _, ok := accounts.RequiredProjectLogin(err, "work", ""); ok {
 		t.Fatal("a central login was offered as a session login")

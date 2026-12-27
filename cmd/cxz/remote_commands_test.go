@@ -42,6 +42,7 @@ type farManager struct {
 	code      string
 	policy    historypolicy.Policy
 	engineOff bool
+	noToken   bool
 }
 
 type farSessions struct {
@@ -100,6 +101,10 @@ func (f farSessions) Resume(_ context.Context, r *resource.SessionControl) (*res
 	f.called("resume")
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.noToken {
+		s, _ := status.New(codes.FailedPrecondition, "missing login").WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "CENTRAL_LOGIN_REQUIRED", Metadata: map[string]string{"account": "kept"}})
+		return nil, s.Err()
+	}
 	if !f.loggedIn {
 		s, _ := status.New(codes.FailedPrecondition, "missing login").WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED", Metadata: map[string]string{"account": "profile", "session_key": "made-with"}})
 		return nil, s.Err()
@@ -181,6 +186,7 @@ func (f farAccounts) all() []*resource.Account {
 		resource.Account_builder{Id: []byte("a"), Alias: "main", Agent: "claude", AuthBackend: accounts.ProjectLocalOAuth}.Build(),
 		resource.Account_builder{Id: []byte("b"), Alias: "shared", Agent: "codex", AuthBackend: accounts.BrokeredAccessToken}.Build(),
 		resource.Account_builder{Id: []byte("c"), Alias: "own", Agent: "codex", AuthBackend: accounts.ProjectLocalOAuth}.Build(),
+		resource.Account_builder{Id: []byte("d"), Alias: "kept", Agent: "claude", AuthBackend: accounts.BrokeredAccessToken}.Build(),
 	}
 }
 func (f farAccounts) List(context.Context, *resource.AccountListRequest) (*resource.AccountListResponse, error) {
@@ -205,10 +211,18 @@ func (f farAccounts) LoginInfo(context.Context, *resource.AccountRef) (*resource
 }
 func (f farAccounts) Patch(_ context.Context, r *resource.AccountPatchRequest) (*resource.Account, error) {
 	f.called("patch account", string(r.GetRef().GetId()))
-	return resource.Account_builder{Alias: "main", Agent: "claude", Retired: r.GetRetired()}.Build(), nil
+	return resource.Account_builder{Alias: "main", Agent: "claude", Retired: r.GetRetired(), AuthBackend: r.GetAuthBackend()}.Build(), nil
+}
+func (f farAccounts) Logout(_ context.Context, r *resource.AccountRef) (*resource.AccountAuthStatus, error) {
+	f.called("log out", string(r.GetId()))
+	return resource.AccountAuthStatus_builder{Message: ptr("gone there")}.Build(), nil
 }
 func (f farAccounts) Status(_ context.Context, r *resource.AccountRef) (*resource.AccountAuthStatus, error) {
 	f.called("account status", string(r.GetId()))
+	if f.noToken {
+		state := resource.AccountAuthStatus_STATE_LOGIN_REQUIRED
+		return resource.AccountAuthStatus_builder{State: &state}.Build(), nil
+	}
 	return resource.AccountAuthStatus_builder{Message: ptr("saved there")}.Build(), nil
 }
 func (f farBindings) List(context.Context, *resource.AuthBindingListRequest) (*resource.AuthBindingListResponse, error) {
@@ -307,6 +321,26 @@ func TestSessionRenameAndLogsOnAConnection(t *testing.T) {
 	}
 }
 
+// A new Claude account keeps one token, and has none until a person saves it.
+func TestASessionOfAnAccountWithoutItsTokenSaysHowToLogIn(t *testing.T) {
+	f := &farManager{noToken: true}
+	state := f.serve(t)
+	for _, args := range [][]string{
+		{"--endpoint", "far", "session", "new", "--account", "kept", "web"},
+		{"--endpoint", "far", "session", "resume", "lamp"},
+	} {
+		got := xlitest.Run(t, newRoot(state), args...)
+		if got.Err == nil || !strings.Contains(got.Err.Error(), "claude setup-token") || !strings.Contains(got.Err.Error(), "cxz --endpoint far ai login kept") {
+			t.Fatal(args, got.Err)
+		}
+		for _, call := range f.take() {
+			if call != "account status d" && call != "resume" {
+				t.Fatal("something was made first", call)
+			}
+		}
+	}
+}
+
 func TestDockerPruneShowsTheSizeAndAsks(t *testing.T) {
 	f := &farManager{}
 	state := f.serve(t)
@@ -337,6 +371,15 @@ func TestAccountsAndProjectNamesOnAConnection(t *testing.T) {
 		t.Fatal(got)
 	}
 	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "add", "codex", "work"); got.Err != nil || !slices.Equal(f.take(), []string{"add account codex work"}) {
+		t.Fatal(got)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "logout", "shared"); got.Err != nil || !slices.Equal(f.take(), []string{"log out b"}) || !strings.Contains(got.Stderr, "until they are restarted") {
+		t.Fatal(got)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "set", "--auth-backend", accounts.BrokeredAccessToken, "main"); got.Err != nil || !slices.Equal(f.take(), []string{"patch account a"}) || !strings.Contains(got.Stderr, "cxz account login main") {
+		t.Fatal(got)
+	}
+	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "account", "set", "main"); got.Err == nil || len(f.take()) != 0 {
 		t.Fatal(got)
 	}
 	// A directory of this machine is not what a project of another is called.
@@ -382,7 +425,7 @@ func TestRemoteSessionNewWithoutATerminal(t *testing.T) {
 	if got.Err != nil || json.Unmarshal([]byte(got.Stdout), &s) != nil || s.ID != lampID || !strings.Contains(got.Stderr, "cxz chat far::lamp") {
 		t.Fatal(got)
 	}
-	if calls := f.take(); !slices.Equal(calls, []string{"start project", "add session shared m1"}) {
+	if calls := f.take(); !slices.Equal(calls, []string{"account status b", "start project", "add session shared m1"}) {
 		t.Fatal(calls)
 	}
 	if got := xlitest.Run(t, newRoot(state), "--endpoint", "far", "ai", "login", "shared"); got.Err == nil || !strings.Contains(got.Err.Error(), "run cxz ai login shared on a terminal") {

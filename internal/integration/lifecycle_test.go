@@ -161,7 +161,7 @@ func TestLifecycle(t *testing.T) {
 		}
 	}
 	repository("REPOSITORY-FIRST\n")
-	if e = client.EnsureAccount(ctx, "test-claude", "claude"); e != nil {
+	if e = client.EnsureAccount(ctx, "test-claude", "claude", accounts.ProjectLocalOAuth); e != nil {
 		t.Fatal(e)
 	}
 	create := &api.CreateRequest{Workspace: work, ClientId: "create-1", Model: "fixture-model", Account: "test-claude"}
@@ -498,7 +498,7 @@ func TestLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer client.EraseSession(context.Background(), &api.SessionEraseInput{SessionId: child.Id})
-		if err = client.EnsureAccount(ctx, "test-claude-2", "claude"); err != nil {
+		if err = client.EnsureAccount(ctx, "test-claude-2", "claude", accounts.ProjectLocalOAuth); err != nil {
 			t.Fatal(err)
 		}
 		// The answer, and the cursor after it. A session's own LastSeq moves with

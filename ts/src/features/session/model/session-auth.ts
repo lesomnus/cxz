@@ -12,10 +12,14 @@ const authMessages = new Set([
   "central authentication refresh failed",
   "failed to authenticate: oauth session expired and could not be refreshed",
 ]);
+// How Claude Code says that a login or a token was refused, as in
+// internal/authview.
+const refused =
+  /^(api error:\s*401\b|failed to authenticate: oauth token revoked\b|failed to authenticate\. api error:\s*401\b|oauth token revoked\b|please run \/login\b|your account does not have access to claude\b)/i;
 function authText(value: unknown): boolean {
   if (typeof value !== "string") return false;
   const text = value.trim().toLowerCase();
-  return authMessages.has(text) || /^api error:\s*401\b/i.test(text);
+  return authMessages.has(text) || refused.test(text);
 }
 function authError(value: unknown, depth = 0): boolean {
   if (depth > 4) return false;
