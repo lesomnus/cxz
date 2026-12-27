@@ -11,6 +11,7 @@ import { start, type Sandbox } from "@lesomnus/payday/sandbox";
 import { Provider } from "@lesomnus/payday/react";
 import { Button } from "@lesomnus/nox";
 import { Workspace } from "#src/app/workspace-shell.tsx";
+import { HiddenSettingsTopics } from "#src/features/settings/components/use-settings-navigation.ts";
 import { WorkspaceView } from "#src/app/workspace-view.tsx";
 import { Connection } from "#src/shared/api/connection.ts";
 import "#src/app/styles/style.css";
@@ -253,6 +254,8 @@ function SandboxApp({ children }: PropsWithChildren) {
     </div>
   );
 }
+// The WASM service set has no skills or retention API.
+const hiddenTopics = ["skills", "records"] as const;
 const history = createHashHistory();
 if (!location.hash) history.replace("/session/session-1");
 const router = createWorkspaceRouter(
@@ -262,7 +265,9 @@ const router = createWorkspaceRouter(
 createRoot(document.getElementById("root")!).render(
   <ThemeProvider>
     <LocaleProvider>
-      <RouterProvider router={router} />
+      <HiddenSettingsTopics.Provider value={hiddenTopics}>
+        <RouterProvider router={router} />
+      </HiddenSettingsTopics.Provider>
     </LocaleProvider>
   </ThemeProvider>,
 );

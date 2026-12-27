@@ -110,11 +110,7 @@ export function SettingsPage({
   topic: SettingsTopic;
   connections?: SettingsConnections;
 }) {
-  const navigation = useSettingsNavigation(
-    topic,
-    () => setFileOpen(false),
-    c.inProcess,
-  );
+  const navigation = useSettingsNavigation(topic, () => setFileOpen(false));
   const locale = useLocale();
   const theme = useTheme();
   const { store, snapshot } = useSettings();

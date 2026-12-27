@@ -1,16 +1,24 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { SettingsTopic } from "#src/app/router.tsx";
 import { holdSettings } from "./settings-hold";
+
+// The embedding app knows which services it provides. Both a browser
+// sandbox and the full settings stories can use an in-process transport.
+export const HiddenSettingsTopics = createContext<readonly SettingsTopic[]>([]);
 
 export function useSettingsNavigation(
   topic: SettingsTopic,
   reveal: () => void,
-  inProcess: boolean,
 ) {
-  // The WASM sandbox has no skill library or session retention service.
-  // Use the same topics for the forms, both menus and direct links.
-  const available = (value: string) =>
-    !inProcess || (value !== "skills" && value !== "records");
+  const hidden = useContext(HiddenSettingsTopics);
+  const available = (value: string) => !hidden.some((item) => item === value);
   const target = available(topic) ? topic : "general";
   const viewport = useRef<HTMLDivElement>(null);
   const layout = useRef<HTMLDivElement>(null);
@@ -91,7 +99,7 @@ export function useSettingsNavigation(
       cancelAnimationFrame(frame);
       cancelAnimationFrame(going.current);
     };
-  }, [inProcess]);
+  }, [hidden]);
   useLayoutEffect(() => {
     choose(target, "auto");
   }, [target, choose]);
