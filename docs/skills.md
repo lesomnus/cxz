@@ -17,7 +17,10 @@ and from any client, on the manager's host or not:
 
 ```sh
 cxz skill add ./code-review        # store a local directory, replacing any skill of that name
+cxz skill add code-review.zip      # or a zip or tar.gz of one
+cxz skill add https://example.com/skills.tar.gz   # or see what a URL has, then store it
 cxz skill get --to ./x code-review # download it
+cxz skill get --zip code-review.zip code-review   # the same as a zip
 cxz skill list                     # the installation's defaults
 cxz skill remove code-review       # delete it and every decision about it
 ```
@@ -26,14 +29,67 @@ In a browser the same library is under [Settings → Skills](web.md#managing-ski
 which also edits a skill's files in place.
 
 A skill is stored whole: `add` replaces what was under the name, and a file
-the new version does not have is gone. The name is the directory's, which the
-`name` in its frontmatter has to match: lowercase letters, digits and single
+the new version does not have is gone. The name is the directory's, or for an
+archive the one in its frontmatter, and the two have to match: lowercase letters, digits and single
 hyphens. `.system` is refused because Codex installs its own skills under that
 name. A skill holds at most 512 files and 2 MiB, which is also what one delivery
 may carry.
 
 Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
 tell whether it holds the same skill as an installation without reading it.
+
+### From an archive
+
+A zip, or a gzipped tar, may hold a skill at its root, in a directory, or several
+skills, as a repository of them does. With several, say which:
+
+```sh
+cxz skill add --path skills/review ./skills.tar.gz
+```
+
+A file is executable in the library if it is in the archive. A zip made where there
+are no file modes, as on Windows, has none to tell; there a file that begins with
+`#!` is. Every file ends up as 0644 or 0755 and nothing else.
+
+`skill get --zip`, and **Download** in a browser, pack the skill again. The same
+contents always give the same bytes, but not the bytes of an archive made by
+something else.
+
+**From a URL**, the Manager fetches the archive, not the machine you type on. The
+first `add` stores nothing. It shows the archive's digest and files, and what it
+would replace:
+
+```sh
+cxz skill add https://example.com/skills/review.zip
+cxz skill add --digest sha256:… https://example.com/skills/review.zip
+```
+
+The second stores it, if the URL still has what was shown. The library keeps its
+own copy and never fetches again by itself.
+
+**To update** one, run the same two commands again. If the URL still has what the
+library has, the first says so. A name such as `main.tar.gz` can have something new
+at any time, and it does not reach a session until somebody gave its digest.
+
+`cxz skill list` shows the URL and the archive's digest. What follows `?` in the URL
+is not kept, since it may be a credential. Editing the skill ends the connection:
+it is no longer what the archive had.
+
+What is refused, whole:
+
+| | |
+|---|---|
+| Names | Absolute ones, `..`, `\`, control characters, anything not UTF-8, one name twice, and names in a skill that differ only in case |
+| Kinds, within the skill | Symbolic and hard links, devices, pipes, setuid, setgid and sticky files, encrypted entries |
+| Size | 5 MiB for an archive you send and 32 MiB for one that is fetched, 128 MiB or a hundredfold when expanded, 8192 entries, and the skill's own 512 files and 2 MiB |
+| URLs | Anything but `https`, a user name or password in it, more than 5 redirects, any address that is [not public](security.md#skills-from-an-archive), more than 45 seconds |
+
+Links and the like elsewhere in the archive, outside the skill, are passed over:
+nothing there is stored. So is what desktops and Git leave in directories.
+
+A private repository cannot be fetched, because no credential is ever sent.
+Download the archive yourself and add the file. A Manager that only reaches the
+internet through an HTTP proxy cannot fetch either.
 
 ### What Claude is given of one
 
@@ -73,8 +129,14 @@ Both are payday entities, served from the manager's files rather than a table
 
 | | |
 |---|---|
-| `SkillService` | `Add` (name and files), `Get`, `List`, `Patch` (`enabled` is the installation's default; `files` replace the contents whole), `Erase`, `Watch`, and `Download` (the contents) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
+| `SkillService` | `Add` (files, or a `source` to read them from), `Get`, `List`, `Patch` (`enabled` is the installation's default; `files` or a `source` replace the contents whole), `Erase`, `Watch`, and `Inspect` (what a `source` has, storing nothing), `Download` (the contents), `Export` (a zip of them) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
 | `SkillActivationService` | `Add` (a skill, and a project **or** a session), `Get`, `List`, `Patch` (`enabled`), `Erase` (inherit again), `Watch` |
+
+A `source` is an archive, `embedded` or as a `ref` with a `url`; `source_path` is
+the skill's directory in it. With a `url`, `Add` and `Patch` need the `digest` that
+`Inspect` answered. A skill answers with the `ref` of the archive it came in, without
+its bytes. `contents_digest` is what the contents have to be; the hub sends it, and
+a node stores nothing else.
 
 A skill is named by `id` or `name`. `desc` and `digest` are read from the
 contents and cannot be written. A patch carries the `date_updated` it was read
@@ -108,7 +170,9 @@ only those still inheriting it.
 
 On a [hub of several people](web.md#several-people-on-one-gateway) a person can
 keep a skill once, and the hub brings it to the library of each node they
-attached, one that attaches later included. The hub then owns its contents and
+attached, one that attaches later included. An archive is unpacked at the hub, and
+each node checks that it was given the contents the hub has. A hub does not fetch
+from a URL. The hub then owns its contents and
 its default (`enabled`): switching it with `cxz skill enable` on a node lasts
 until the hub compares the two, within a minute. What a project or a session
 decided stays the node's.

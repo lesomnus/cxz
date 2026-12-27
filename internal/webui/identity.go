@@ -258,7 +258,7 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveAccessTokens(w, r, session.user)
 			return
-		case path == skillsPath || strings.HasPrefix(path, skillsPath+"/"):
+		case path == skillsPath || path == skillArchivesPath || strings.HasPrefix(path, skillsPath+"/"):
 			if !signedIn {
 				http.Error(w, "sign in required", http.StatusUnauthorized)
 				return

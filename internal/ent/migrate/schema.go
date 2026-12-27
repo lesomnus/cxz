@@ -637,6 +637,8 @@ var (
 		{Name: "enabled", Type: field.TypeBool},
 		{Name: "hub", Type: field.TypeBool, Nullable: true, Default: false},
 		{Name: "dropped", Type: field.TypeJson, Nullable: true},
+		{Name: "source", Type: field.TypeJson, Nullable: true},
+		{Name: "source_path", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},

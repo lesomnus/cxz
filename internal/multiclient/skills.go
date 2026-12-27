@@ -53,6 +53,16 @@ func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grp
 	return out, err
 }
 
+// InspectSkill is asked of the installation that would store it: what a URL has
+// is what that one is given.
+func (c *Client) InspectSkill(ctx context.Context, r *api.SkillArchive, opts ...grpc.CallOption) (*api.SkillInspection, error) {
+	_, _, client, err := c.route(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	return client.InspectSkill(ctx, r, opts...)
+}
+
 func (c *Client) SetSkillEnabled(ctx context.Context, r *api.SkillEnabledInput, opts ...grpc.CallOption) (*api.SkillRecord, error) {
 	_, _, client, err := c.route(ctx, "")
 	if err != nil {

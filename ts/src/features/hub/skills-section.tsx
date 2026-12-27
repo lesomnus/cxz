@@ -15,6 +15,7 @@ import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { Icon } from "#src/shared/icons/icon.tsx";
 import { SkillAddDialog } from "#src/features/skills/skill-add-dialog.tsx";
+import { saveSkill } from "#src/features/skills/skill-data.ts";
 import { SkillConflictDialog } from "./skill-conflict-dialog";
 import { HubItemName, HubTable, nodeStatusText } from "./hub-table";
 import { errorText, useHubList } from "./use-hub-list";
@@ -116,6 +117,17 @@ export function SkillsSection() {
                     motion={{ from: "top-right", effect: "reveal" }}
                     items={[
                       {
+                        label: t("Download"),
+                        icon: <Icon name="download" aria-hidden="true" />,
+                        run: () =>
+                          void act(`download:${skill.name}`, async () =>
+                            saveSkill(
+                              skill.name,
+                              await api.archive(skill.name),
+                            ),
+                          ),
+                      },
+                      {
                         label: t("Remove"),
                         icon: <Icon name="remove" aria-hidden="true" />,
                         danger: true,
@@ -190,9 +202,24 @@ export function SkillsSection() {
           has={(name) =>
             !!list?.skills.some((skill) => !skill.erased && skill.name === name)
           }
-          store={async ({ name, files }, enabled) => {
+          inspect={(archive, path) =>
+            // It has no URL to be given: the hub fetches nothing.
+            api.inspect(
+              "data" in archive ? archive.data : new Uint8Array(),
+              path,
+            )
+          }
+          store={async (skill, enabled) => {
             try {
-              await api.put(name, files, enabled);
+              if ("files" in skill)
+                await api.put(skill.name, skill.files, enabled);
+              else if ("data" in skill.archive)
+                await api.putArchive(
+                  skill.name,
+                  skill.archive.data,
+                  skill.path,
+                  enabled,
+                );
             } catch (error) {
               failed(error);
               throw error;

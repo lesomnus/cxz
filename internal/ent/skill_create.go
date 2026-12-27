@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -64,6 +65,26 @@ func (_c *SkillCreate) SetNillableHub(v *bool) *SkillCreate {
 // SetDropped sets the "dropped" field.
 func (_c *SkillCreate) SetDropped(v []string) *SkillCreate {
 	_c.mutation.SetDropped(v)
+	return _c
+}
+
+// SetSource sets the "source" field.
+func (_c *SkillCreate) SetSource(v *resource.SkillSource) *SkillCreate {
+	_c.mutation.SetSource(v)
+	return _c
+}
+
+// SetSourcePath sets the "source_path" field.
+func (_c *SkillCreate) SetSourcePath(v string) *SkillCreate {
+	_c.mutation.SetSourcePath(v)
+	return _c
+}
+
+// SetNillableSourcePath sets the "source_path" field if the given value is not nil.
+func (_c *SkillCreate) SetNillableSourcePath(v *string) *SkillCreate {
+	if v != nil {
+		_c.SetSourcePath(*v)
+	}
 	return _c
 }
 
@@ -148,6 +169,12 @@ func (_c *SkillCreate) defaults() {
 			_c.mutation.SetHub(v)
 		}
 	}
+	if _, ok := _c.mutation.SourcePath(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entskill.FieldSourcePath); !ok {
+			v := entskill.DefaultSourcePath
+			_c.mutation.SetSourcePath(v)
+		}
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -177,7 +204,10 @@ func (_c *SkillCreate) sqlSave(ctx context.Context) (*Skill, error) {
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
-	_node, _spec := _c.createSpec()
+	_node, _spec, err := _c.createSpec()
+	if err != nil {
+		return nil, err
+	}
 	if err := sqlgraph.CreateNode(ctx, _c.driver, _spec); err != nil {
 		if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
@@ -200,7 +230,7 @@ func (_c *SkillCreate) sqlSave(ctx context.Context) (*Skill, error) {
 	return _node, nil
 }
 
-func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
+func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Skill{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(entskill.Table, sqlgraph.NewFieldSpec(entskill.FieldId, field.TypeUuid))
@@ -245,6 +275,21 @@ func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
 		_spec.SetField(entskill.FieldDropped, field.TypeJson, value)
 		_node.Dropped = value
 	}
+	if value, ok := _c.mutation.Source(); ok {
+		vv, err := entskill.ValueScanner.Source.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entskill.FieldSource, field.TypeJson, vv)
+		_node.Source = value
+	}
+	if value, ok := _c.mutation.SourcePath(); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, value)
+		_node.SourcePath = value
+	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
@@ -257,7 +302,7 @@ func (_c *SkillCreate) createSpec() (*Skill, *sqlgraph.CreateSpec) {
 		_spec.SetField(entskill.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
-	return _node, _spec
+	return _node, _spec, nil
 }
 
 // Stored has Save read the Skill back, into `v`, as the database stored
@@ -315,7 +360,10 @@ func (_c *SkillCreateBulk) Save(ctx context.Context) ([]*Skill, error) {
 				}
 				builder.mutation = mutation
 				var err error
-				nodes[i], specs[i] = builder.createSpec()
+				nodes[i], specs[i], err = builder.createSpec()
+				if err != nil {
+					return nil, err
+				}
 				if i < len(mutators)-1 {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {

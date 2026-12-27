@@ -19,7 +19,7 @@ import (
 
 func skillRecordOf(v *resource.Skill) *api.SkillRecord {
 	return &api.SkillRecord{
-		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(), Hub: v.GetHub(), Dropped: v.GetDropped(),
+		Id: uuidString(v.GetId()), Name: v.GetName(), Description: v.GetDesc(), Digest: v.GetDigest(), Enabled: v.GetEnabled(), Hub: v.GetHub(), Source: archiveOf(v.GetSource(), v.GetSourcePath()), Dropped: v.GetDropped(),
 		CreatedMs: v.GetDateCreated().AsTime().UnixMilli(), UpdatedMs: v.GetDateUpdated().AsTime().UnixMilli(),
 	}
 }
@@ -87,15 +87,61 @@ func (c *Client) listActivations(ctx context.Context, opts ...grpc.CallOption) (
 	}
 }
 
-// PutSkill adds a skill, or replaces the contents of the one of that name.
+// skillSource is an archive as a request has it, nil for none.
+func skillSource(r *api.SkillArchive) *resource.SkillSource {
+	switch {
+	case r == nil:
+		return nil
+	case r.Url != "":
+		return resource.SkillSource_builder{Ref: resource.SkillSource_Ref_builder{Url: r.Url, Digest: r.Digest}.Build()}.Build()
+	}
+	return resource.SkillSource_builder{Embedded: append([]byte{}, r.Data...)}.Build()
+}
+
+func archiveOf(v *resource.SkillSource, path string) *api.SkillArchive {
+	if v.GetRef() == nil {
+		return nil
+	}
+	return &api.SkillArchive{Url: v.GetRef().GetUrl(), Digest: v.GetRef().GetDigest(), Size: v.GetRef().GetSize(), Path: path}
+}
+
+func (c *Client) InspectSkill(ctx context.Context, r *api.SkillArchive, opts ...grpc.CallOption) (*api.SkillInspection, error) {
+	v, err := c.skills.Inspect(ctx, resource.SkillInspectRequest_builder{Source: skillSource(r), SourcePath: &r.Path}.Build(), opts...)
+	if err != nil {
+		return nil, err
+	}
+	out := &api.SkillInspection{Source: archiveOf(v.GetSource(), v.GetChosen().GetPath())}
+	for _, e := range v.GetSkills() {
+		out.Skills = append(out.Skills, foundOf(e))
+	}
+	if v.HasChosen() {
+		out.Chosen = foundOf(v.GetChosen())
+	}
+	return out, nil
+}
+
+func foundOf(v *resource.SkillInspection_Entry) *api.SkillFound {
+	out := &api.SkillFound{Path: v.GetPath(), Name: v.GetName(), Description: v.GetDesc(), Problem: v.GetProblem(), Digest: v.GetDigest(), Dropped: v.GetDropped()}
+	for _, f := range v.GetFiles() {
+		out.Files = append(out.Files, &api.SkillFileInfo{Path: f.GetPath(), Size: f.GetSize(), Executable: f.GetExecutable()})
+	}
+	return out
+}
+
+// PutSkill adds a skill, or replaces the contents of the one of that name. One
+// without a name is added, or refused when its name is taken: the Manager alone
+// knows it.
 func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillPutReply, error) {
 	files := make([]*resource.SkillFile, 0, len(r.Files))
 	for _, f := range r.Files {
 		files = append(files, resource.SkillFile_builder{Path: &f.Path, Data: f.Data, Executable: &f.Executable}.Build())
 	}
-	_, err := c.skills.Get(ctx, resource.SkillGetRequest_builder{Ref: skillName(r.Name)}.Build(), opts...)
-	if status.Code(err) == codes.NotFound {
-		v, err := c.skills.Add(ctx, resource.SkillAddRequest_builder{Name: r.Name, Files: files}.Build(), opts...)
+	var err error
+	if r.Name != "" && !r.Add {
+		_, err = c.skills.Get(ctx, resource.SkillGetRequest_builder{Ref: skillName(r.Name)}.Build(), opts...)
+	}
+	if r.Name == "" || r.Add || status.Code(err) == codes.NotFound {
+		v, err := c.skills.Add(ctx, resource.SkillAddRequest_builder{Name: r.Name, Files: files, Source: skillSource(r.Archive), SourcePath: ptr(r.Archive.GetPath()), ContentsDigest: &r.Digest}.Build(), opts...)
 		if err != nil {
 			return nil, err
 		}
@@ -104,7 +150,11 @@ func (c *Client) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grp
 	if err != nil {
 		return nil, err
 	}
-	v, err := c.skills.Patch(ctx, resource.SkillPatchRequest_builder{Ref: skillName(r.Name), Files: files, DateUpdatedForce: ptr(true)}.Build(), opts...)
+	req := resource.SkillPatchRequest_builder{Ref: skillName(r.Name), Files: files, ContentsDigest: &r.Digest, DateUpdatedForce: ptr(true)}
+	if r.Archive != nil {
+		req.Source, req.SourcePath = skillSource(r.Archive), &r.Archive.Path
+	}
+	v, err := c.skills.Patch(ctx, req.Build(), opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +324,7 @@ func (c *Client) ResolveSkills(ctx context.Context, r *api.SkillsInput, opts ...
 	}
 	out := &api.SkillsReply{}
 	for _, e := range v.GetEntries() {
-		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Hub: e.GetSkill().GetHub(), Dropped: e.GetSkill().GetDropped(), Effective: e.GetEffective()}
+		entry := &api.SkillEntry{Name: e.GetSkill().GetName(), Description: e.GetSkill().GetDesc(), Digest: e.GetSkill().GetDigest(), Hub: e.GetSkill().GetHub(), Source: archiveOf(e.GetSkill().GetSource(), e.GetSkill().GetSourcePath()), Dropped: e.GetSkill().GetDropped(), Effective: e.GetEffective()}
 		on := e.GetEffective()
 		switch e.GetSource() {
 		case "session":

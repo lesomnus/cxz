@@ -15187,6 +15187,22 @@ func (s guardedSkill) Watch(req *resource.SkillWatchRequest, out grpc.ServerStre
 	return s.SkillServiceServer.Watch(req, out)
 }
 
+func (s guardedSkill) Inspect(ctx context.Context, req *resource.SkillInspectRequest) (*resource.SkillInspection, error) {
+	if err := gate.Direct(ctx, resource.SkillService_Inspect_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.SkillServiceServer.Inspect(ctx, req)
+}
+
+func (s guardedSkill) Export(ctx context.Context, req *resource.SkillRef) (*resource.SkillSource, error) {
+	if err := gate.Direct(ctx, resource.SkillService_Export_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.SkillServiceServer.Export(ctx, req)
+}
+
 func (s guardedSkill) Download(ctx context.Context, req *resource.SkillRef) (*resource.SkillContent, error) {
 	if err := gate.Direct(ctx, resource.SkillService_Download_FullMethodName); err != nil {
 		return nil, err
@@ -19012,6 +19028,16 @@ func (s interceptSkill) Watch(req *resource.SkillWatchRequest, out grpc.ServerSt
 		resource.SkillService_Watch_FullMethodName, req, out, s.SkillServiceServer.Watch)
 }
 
+func (s interceptSkill) Inspect(ctx context.Context, req *resource.SkillInspectRequest) (*resource.SkillInspection, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Inspect_FullMethodName, req, s.SkillServiceServer.Inspect)
+}
+
+func (s interceptSkill) Export(ctx context.Context, req *resource.SkillRef) (*resource.SkillSource, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
+		resource.SkillService_Export_FullMethodName, req, s.SkillServiceServer.Export)
+}
+
 func (s interceptSkill) Download(ctx context.Context, req *resource.SkillRef) (*resource.SkillContent, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.SkillServiceServer,
 		resource.SkillService_Download_FullMethodName, req, s.SkillServiceServer.Download)
@@ -22003,6 +22029,7 @@ func resourceProjector(db *ent.Client, scope bare.Scope, guard resource1.Guard, 
 				{Number: 8, Name: entSkill.FieldDigest, Type: 9, Nullable: false, Key: 0},
 				{Number: 9, Name: entSkill.FieldEnabled, Type: 8, Nullable: false, Key: 0},
 				{Number: 10, Name: entSkill.FieldHub, Type: 8, Nullable: false, Key: 0},
+				{Number: 16, Name: entSkill.FieldSourcePath, Type: 9, Nullable: false, Key: 0},
 				{Number: 13, Name: entSkill.FieldDateUpdated, Type: 65, Nullable: false, Key: 0},
 				{Number: 14, Name: entSkill.FieldDateErased, Type: 65, Nullable: true, Key: 0},
 				{Number: 15, Name: entSkill.FieldDateCreated, Type: 65, Nullable: false, Key: 0},
