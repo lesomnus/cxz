@@ -358,6 +358,15 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		secretsDone := make(chan struct{})
 		go func() { defer close(secretsDone); s.manager.RunSecretSweep(updatesCtx) }()
 		defer func() { cancelUpdates(); <-secretsDone }()
+		followDone := make(chan struct{})
+		go func() {
+			defer close(followDone)
+			layer, _ := resource.Find[lifecycle.Layer](resources)
+			if err := s.manager.FollowSessions(updatesCtx, layer.SaveSessionStatus); err != nil && updatesCtx.Err() == nil {
+				fmt.Fprintln(os.Stderr, "session follower:", err)
+			}
+		}()
+		defer func() { cancelUpdates(); <-followDone }()
 		s.manager.RepairReleases()
 		updatesDone := make(chan struct{})
 		go func() { defer close(updatesDone); s.manager.RunUpdates(updatesCtx) }()
@@ -586,6 +595,7 @@ func authCheckError(err error, agent, backend string, creationKeys ...string) er
 		if len(creationKeys) > 0 {
 			metadata["session_key"] = creationKeys[0]
 		}
+		st = status.New(codes.FailedPrecondition, accounts.SessionLoginRequired(missing.Account, agent))
 		withDetails, e := st.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED", Metadata: metadata})
 		if e == nil {
 			st = withDetails

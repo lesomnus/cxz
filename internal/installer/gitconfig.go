@@ -81,9 +81,27 @@ mv -f "$tmp" /var/lib/cxz/host-git.json`
 	return results, nil
 }
 
+// SyncHostConfig takes this host's gh credentials and Git settings to the
+// Manager and to the given projects. Credentials are a convenience, and gh may
+// have none to give, wait for a keychain nobody unlocks, or be too slow: what
+// was being done goes on without them, and says so.
 func SyncHostConfig(ctx context.Context, root string, out io.Writer, projects ...*api.Project) error {
 	if _, err := SyncGitHub(ctx, root, out, projects...); err != nil {
-		return err
+		if err := later(ctx, out, "GitHub credentials were", err, "cxz github sync"); err != nil {
+			return err
+		}
 	}
 	return SyncGitConfig(ctx, root, out, projects...)
+}
+
+// later says that a step nothing depends on was not done, and how to do it. It
+// fails only when the whole operation is being given up.
+func later(ctx context.Context, out io.Writer, what string, err error, command string) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if out != nil {
+		fmt.Fprintf(out, "cxz: warning: this host's %s not copied, and projects keep what they had: %v. Everything else goes on; copy them later with %s.\n", what, err, command)
+	}
+	return nil
 }

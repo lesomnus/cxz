@@ -288,6 +288,11 @@ project. Useful when you have added a scope — for instance `workflow` — and 
 want to re-authenticate in each session, since GitHub caps how many tokens an
 account may hold.
 
+`cxz install` and starting a project copy them too, and go on without them when `gh`
+fails or does not answer in five seconds, for instance because the keychain is
+locked: they print a warning, projects keep what they had, and `cxz github sync`
+copies the credentials later.
+
 ## The same account on several installations
 
 An account's UUID is made from its **profile key**, which also names where its

@@ -99,8 +99,8 @@ func TestEmptyAndResourceOutput(t *testing.T) {
 
 func TestTableCellsAndWriteErrors(t *testing.T) {
 	cell := tableCell("hello\n\t\x1b[31m" + strings.Repeat("한", 100))
-	if strings.ContainsAny(cell, "\n\t\x1b") || ansi.StringWidth(cell) > 72 {
-		t.Fatal("unsafe or unbounded cell")
+	if strings.ContainsAny(cell, "\n\t\x1b") || ansi.StringWidth(cell) < 200 {
+		t.Fatal("unsafe or cut cell")
 	}
 	var out strings.Builder
 	if err := writeTable(&out, []string{"name", "state"}, [][]string{{"한글", "idle"}, {"abcd", "idle"}}); err != nil {

@@ -298,6 +298,10 @@ func sessionImport(ctx context.Context, c *xli.Command) error {
 	} else if _, err = fmt.Fprintf(c.Writer, "Imported session %s (%s)\n", handle, session.Id); err != nil {
 		return err
 	}
+	if session.AuthBackend == accounts.ProjectLocalOAuth && session.Agent == "claude" {
+		fmt.Fprintf(c.ErrWriter, "No login came with it, and account %s logs in with each session. Log in from the browser, or start it on a terminal, which asks for the login:\n  cxz session resume %s\n", session.Account, handle)
+		return nil
+	}
 	login := "cxz account login " + session.Account
 	if session.AuthBackend == accounts.ProjectLocalOAuth {
 		login = "cxz account login --session " + handle + " " + session.Account

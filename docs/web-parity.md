@@ -55,7 +55,8 @@ authentication store, search index, or memory library.
   profiles direct login management to their sessions.
   Missing session login opens the provider workflow before creation is retried
   with the same creation key. Other authentication errors are not retried.
-  An existing Claude session can log in again from its menu after stopping it.
+  An existing session with a login of its own can log in again from its menu after
+  stopping it.
   Credentials and login output are not persisted in browser storage or journals.
 - **New sessions**: the [model each agent starts with](web.md#choosing-a-model)
   is set for the installation in Settings, with the model list each account

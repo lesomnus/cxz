@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
 )
@@ -65,6 +68,63 @@ func TestRecreateSucceedsWhileTheManagerHoldsTheNetworkLock(t *testing.T) {
 			warned := strings.Contains(out.String(), "warning") && strings.Contains(out.String(), "cxz web status") && strings.Contains(out.String(), "cxz web up")
 			if warned != tc.warned || strings.Contains(out.String(), "expose") {
 				t.Fatal(out.String())
+			}
+		})
+	}
+}
+
+// The Manager is installed by the time gh is asked, which need not have a
+// credential to give. That ended the install as failed, before the gateway was
+// moved to the new build. See cxz#493.
+func TestInstallGoesOnWithoutTheHostsGitHubCredential(t *testing.T) {
+	for name, gh := range map[string]string{
+		"refused": "echo super-secret-token >&2; exit 1",
+		"slow":    `sleep 60 & echo $! > "$GH_CONFIG_DIR/helper"; wait`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			patience := githubTokenPatience
+			githubTokenPatience = 200 * time.Millisecond
+			t.Cleanup(func() { githubTokenPatience = patience })
+			v, c, root := webFixture(t)
+			v.Owner, v.ToolsVolume = core.ID(), "fixture-tools"
+			t.Setenv("WEB_TEST_OWNER", v.Owner)
+			busyInstallDocker(t, root)
+			t.Setenv("WEB_TEST_IMAGE", "fixture:old")
+			for name, value := range map[string]any{"installation.json": v, "web-installation.json": c} {
+				if err := core.WriteJSON(filepath.Join(root, name), value); err != nil {
+					t.Fatal(err)
+				}
+			}
+			bin := t.TempDir()
+			for file, text := range map[string]string{"hosts.yml": "github.com:\n  user: work\n", "gh": "#!/bin/sh\n" + gh + "\n"} {
+				if err := os.WriteFile(filepath.Join(bin, file), []byte(text), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			t.Setenv("GH_CONFIG_DIR", bin)
+			t.Cleanup(func() {
+				if b, err := os.ReadFile(filepath.Join(bin, "helper")); err == nil {
+					if pid, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil {
+						_ = syscall.Kill(pid, syscall.SIGKILL)
+					}
+				}
+			})
+			t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+			var out bytes.Buffer
+			began := time.Now()
+			if err := Install(t.Context(), root, root, "fixture:new", true, &out); err != nil {
+				t.Fatalf("%v\n%s", err, out.String())
+			}
+			if took := time.Since(began); took > 30*time.Second {
+				t.Fatal("waited for gh for", took)
+			}
+			for _, want := range []string{"cannot export host gh credential", "cxz github sync", "host Git configuration synced", "cxz web up"} {
+				if !strings.Contains(out.String(), want) {
+					t.Errorf("does not say %q:\n%s", want, out.String())
+				}
+			}
+			if strings.Contains(out.String(), "super-secret") {
+				t.Fatal("shows what gh wrote")
 			}
 		})
 	}

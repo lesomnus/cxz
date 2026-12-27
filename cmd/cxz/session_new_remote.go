@@ -23,7 +23,8 @@ import (
 )
 
 const newSessionSynop = "On another machine, with --endpoint or as CONNECTION::PROJECT, WORKSPACE is a project's name, alias or ID there, or an absolute path on that machine.\n\n" +
-	"A new Claude session has a login of its own, which is done here on the terminal: open the URL it shows and paste the code back."
+	"A session uses the login of its account, which is made once with cxz account login ACCOUNT, or with cxz ai login ACCOUNT for a machine you are not on. " +
+	"Only a session of a Claude account set to log in with each session asks for a login here on the terminal: open the URL it shows and paste the code back."
 
 // remoteTarget is the connection a command goes to: its configured name, if it
 // has one, and where it leads.

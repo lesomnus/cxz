@@ -55,6 +55,9 @@ func remoteAILogin(ctx context.Context, c *xli.Command, client api.SessionsClien
 		return fmt.Errorf("a hub does not carry logins for an access token; run cxz ai login %s over a direct connection to the machine, or on it", account)
 	}
 	if !canLogIn(c) {
+		if r.Agent == string(accounts.Claude) && r.Backend == accounts.BrokeredAccessToken {
+			return fmt.Errorf("a login needs a person to paste a token made with claude setup-token; run cxz ai login %s on a terminal", account)
+		}
 		return fmt.Errorf("a login needs a person to open a URL and paste a code back; run cxz ai login %s on a terminal", account)
 	}
 	remote, ok := client.(accounts.AuxiliaryLoginClient)

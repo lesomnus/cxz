@@ -367,7 +367,7 @@ func TestAdministeringANodeThroughAHub(t *testing.T) {
 	far.mu.Lock()
 	far.noToken = true
 	far.mu.Unlock()
-	if r := run("session", "new", "--account", "kept", "web"); r.Err == nil || !strings.Contains(r.Err.Error(), "account kept is not logged in there") || !strings.Contains(r.Err.Error(), "hub's web page") {
+	if r := run("session", "new", "--account", "kept", "web"); r.Err == nil || !strings.Contains(r.Err.Error(), "account kept is not logged in there") || !strings.Contains(r.Err.Error(), "hub's web page") || !strings.Contains(r.Err.Error(), "claude setup-token") {
 		t.Error("an account without its token:", r.Err)
 	}
 	for _, call := range far.take() {

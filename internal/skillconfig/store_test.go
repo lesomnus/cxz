@@ -3,6 +3,7 @@ package skillconfig
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -35,6 +36,17 @@ func TestPutStoresAndGetReadsBack(t *testing.T) {
 		if f.Path == "scripts/run.sh" && !f.Executable {
 			t.Fatal("the executable bit was lost")
 		}
+	}
+
+	// Its owner's alone, and a script its owner can run, as docs/security.md says.
+	for name, want := range map[string]os.FileMode{"SKILL.md": 0600, "scripts/run.sh": 0700} {
+		info, err := os.Stat(filepath.Join(Library(root), "review", name))
+		if err != nil || info.Mode().Perm() != want {
+			t.Fatal(name, info, err)
+		}
+	}
+	if out, err := exec.Command(filepath.Join(Library(root), "review", "scripts", "run.sh")).Output(); err != nil || string(out) != "hi\n" {
+		t.Fatal("a script does not run for its owner", string(out), err)
 	}
 
 	// Replacing is whole: a file the new version does not have is gone, and

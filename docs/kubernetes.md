@@ -614,7 +614,7 @@ before these annotations existed is taken to speak the current protocol.
   of a Docker engine.
 - GitHub credential sync and host git configuration are Docker's: mount your
   own with a [pod template](#git-credentials).
-- The browser editor, file attachments, workspace downloads and copying memory
-  between projects still use Docker and are not available.
+- The browser editor, file attachments, workspace downloads, and browsing
+  an agent's own data or copying it between projects still use Docker and are not available.
 - **Moving a session** to or from a Kubernetes project: `cxz session move`,
   `export` and `import` refuse it.

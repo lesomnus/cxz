@@ -122,6 +122,15 @@ two-second local liveness check on known PIDs catches deaths that wrote no final
 journal record — it is not a Docker or API call. Other platforms rely on the
 30-second reconcile.
 
+The manager sees none of those journals. It keeps one `SessionService/Watch` stream
+open to each running project runtime, Docker or Kubernetes, and records the states
+and pending approvals the runtime sends, so `List`, `Get` and `Watch` on the manager
+follow within a second. A stream starts with all of the runtime's sessions, which is
+how a restart of either side is caught up with. A runtime that went away, or whose
+project was just started or changed, is looked for up to once a second for a minute;
+any other every 30 seconds, and a project without a container never. The 30-second
+reconcile stays as a safety net.
+
 The manager keeps the project event stream open and caches events before forwarding
 them, so a page of 128 contiguous cached events is served from SQLite without
 touching the runtime.

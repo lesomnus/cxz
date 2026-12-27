@@ -91,7 +91,7 @@ func (m *Manager) runAuxiliary(ctx context.Context, in auxiliary.Input) (auxilia
 		return auxiliary.Output{NeedsLogin: true}, nil
 	}
 	if e != nil {
-		return auxiliary.Output{}, fmt.Errorf("auxiliary execution failed: %w: %s", e, diagnostic.String())
+		return auxiliary.Output{}, fmt.Errorf("auxiliary execution failed: %w", &dockerx.Error{Command: "run", Output: diagnostic.String(), Err: e})
 	}
 	var out auxiliary.Output
 	e = json.Unmarshal(output.Bytes(), &out)

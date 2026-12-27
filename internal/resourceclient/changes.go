@@ -2,6 +2,8 @@ package resourceclient
 
 import (
 	"context"
+
+	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -66,5 +68,30 @@ func (c *Client) WatchChanges(ctx context.Context, projects, sessions []string, 
 		return ctx.Err()
 	case err := <-errors:
 		return err
+	}
+}
+
+// FollowSessions tells changed what every session is doing, and then again each
+// that does something else, until the stream ends or changed fails. A session
+// told of has its ID, title and state, and not what never changes.
+func (c *Client) FollowSessions(ctx context.Context, changed func(*api.Session) error) error {
+	stream, err := c.sessions.Watch(ctx, &resource.SessionWatchRequest{})
+	if err != nil {
+		return err
+	}
+	for {
+		page, err := stream.Recv()
+		if err != nil {
+			return err
+		}
+		for _, item := range page.GetItems() {
+			s := item.GetValue()
+			if s.GetRuntimeId() == "" {
+				continue // erased
+			}
+			if err := changed(state(s)); err != nil {
+				return err
+			}
+		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/memoryview"
 	"github.com/lesomnus/cxz/internal/sessionalias"
 	"github.com/lesomnus/cxz/internal/sessiontitle"
 	"github.com/lesomnus/cxz/internal/settings"
@@ -514,9 +515,17 @@ func (s SessionServer) Logs(ctx context.Context, r *resource.SessionLogsRequest)
 }
 
 func (s SessionServer) ReadAgentData(ctx context.Context, r *resource.SessionReadAgentDataRequest) (*resource.SessionReadAgentDataReply, error) {
+	if !r.HasRef() {
+		return nil, status.Error(codes.InvalidArgument, "ref is required: the session whose agent data is read")
+	}
 	v, err := s.resolve(ctx, r.GetRef())
 	if err != nil {
 		return nil, err
+	}
+	if path := r.GetPath(); path != "." {
+		if err := memoryview.ValidatePath(v.GetAgent(), path); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "path: "+err.Error())
+		}
 	}
 	out, err := s.shared.runtime.Memory(ctx, &api.MemoryRequest{SessionId: v.GetRuntimeId(), Path: r.GetPath()})
 	if err != nil {
@@ -526,6 +535,14 @@ func (s SessionServer) ReadAgentData(ctx context.Context, r *resource.SessionRea
 }
 
 func (s SessionServer) CopyAgentData(ctx context.Context, r *resource.SessionCopyAgentDataRequest) (*resource.SessionReceipt, error) {
+	switch {
+	case !r.HasRef():
+		return nil, status.Error(codes.InvalidArgument, "ref is required: the session to copy from")
+	case !r.HasTarget():
+		return nil, status.Error(codes.InvalidArgument, "target is required: the session to copy to")
+	case r.GetPath() == "" || r.GetTargetPath() == "":
+		return nil, status.Error(codes.InvalidArgument, "path and target_path are required: a file or folder, not the whole profile")
+	}
 	s.shared.transition.RLock()
 	defer s.shared.transition.RUnlock()
 	source, err := s.resolve(ctx, r.GetRef())
@@ -535,6 +552,11 @@ func (s SessionServer) CopyAgentData(ctx context.Context, r *resource.SessionCop
 	target, err := s.resolve(ctx, r.GetTarget())
 	if err != nil {
 		return nil, err
+	}
+	for _, v := range []struct{ field, agent, path string }{{"path", source.GetAgent(), r.GetPath()}, {"target_path", target.GetAgent(), r.GetTargetPath()}} {
+		if err := memoryview.ValidatePath(v.agent, v.path); err != nil {
+			return nil, status.Error(codes.InvalidArgument, v.field+": "+err.Error())
+		}
 	}
 	return receipt(s.shared.runtime.CopyMemory(ctx, &api.CopyMemoryRequest{SessionId: source.GetRuntimeId(), Path: r.GetPath(), TargetId: target.GetRuntimeId(), TargetPath: r.GetTargetPath()}))
 }
