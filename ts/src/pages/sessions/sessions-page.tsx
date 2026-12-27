@@ -22,7 +22,10 @@ import { SessionLibrary } from "#src/features/session/components/session-library
 import { MarkdownFileLinks } from "#src/shared/content/markdown.tsx";
 import { useSession } from "#src/shared/api/use-session.ts";
 import { useResourceInventory } from "#src/shared/api/resource-inventory.ts";
-import { ConversationLoading } from "#src/features/session/conversation/conversation-loading.tsx";
+import {
+  ConversationLoading,
+  ConversationRegion,
+} from "#src/features/session/conversation/conversation-loading.tsx";
 import { Button } from "@lesomnus/nox";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -80,7 +83,10 @@ export function SessionsPage({
                   <Button onClick={resolved.reload}>Retry</Button>
                 </div>
               ) : (
-                <ConversationLoading stage="session" />
+                <>
+                  <ConversationRegion busy />
+                  <ConversationLoading stage="session" />
+                </>
               )}
             </div>
           )
