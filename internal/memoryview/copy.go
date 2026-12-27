@@ -16,7 +16,10 @@ import (
 
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/memorywire"
 	"golang.org/x/sys/unix"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type copyEntry struct {
@@ -53,18 +56,18 @@ func Copy(ctx context.Context, sourceRoot, targetRoot string, q CopyQuery) (stri
 			return err
 		}
 		if len(entries) >= EntryLimit {
-			return fmt.Errorf("copy exceeds 1000 entries")
+			return status.Errorf(codes.ResourceExhausted, "copy exceeds %d entries", EntryLimit)
 		}
 		p, err := Read(ctx, sourceRoot, Query{Session: q.Source, Path: name})
 		if err != nil {
 			return err
 		}
 		if p.Truncated {
-			return fmt.Errorf("copy source exceeds preview limit: %s", name)
+			return status.Errorf(codes.ResourceExhausted, "copy source %q exceeds the preview limit: %s", name, p.Note)
 		}
 		size += len(p.Content)
 		if size > CopyLimit {
-			return fmt.Errorf("copy exceeds 16 MiB")
+			return status.Errorf(codes.ResourceExhausted, "copy exceeds %d MiB", CopyLimit>>20)
 		}
 		entries = append(entries, copyEntry{relative, p.Content, p.Directory})
 		for _, child := range p.Entries {
@@ -169,8 +172,5 @@ func ServeCopy(ctx context.Context, sourceRoot, targetRoot string, in io.Reader,
 		return err
 	}
 	message, err := Copy(ctx, sourceRoot, targetRoot, q)
-	if err != nil {
-		return err
-	}
-	return json.NewEncoder(out).Encode(message)
+	return memorywire.WriteReply(out, message, err)
 }

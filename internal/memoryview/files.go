@@ -16,6 +16,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/memorywire"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // openBelow opens each component without following symlinks, including during
@@ -66,7 +69,10 @@ func Read(ctx context.Context, root string, q Query) (Page, error) {
 	// cannot redirect the reader to credentials or another session.
 	profile, _ := filepath.Rel(root, out.Location)
 	f, err := openBelow(root, profile)
-	if os.IsNotExist(err) && rel == "" {
+	if os.IsNotExist(err) {
+		if rel != "" {
+			return out, status.Errorf(codes.NotFound, "agent data %q not found", rel)
+		}
 		out.Directory = true
 		out.Note = "No retained agent profile found."
 		return out, nil
@@ -156,8 +162,5 @@ func Serve(ctx context.Context, root string, in io.Reader, out io.Writer) error 
 		return err
 	}
 	p, err := Read(ctx, root, q)
-	if err != nil {
-		return err
-	}
-	return json.NewEncoder(out).Encode(p)
+	return memorywire.WriteReply(out, p, err)
 }
