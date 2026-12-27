@@ -1,14 +1,5 @@
-// Package sessionstore is one session's conversation, in one file the session
-// owns. The events in it are the record; every other table is derived from them
-// in the same file. The JSONL journal it replaced is converted once and not
-// written again. See docs/plans/session-conversation-store.md.
-//
-// The tables are the ones `internal/transcripthistory` already builds, with the
-// same names and the same columns, `session_id` included even though a file
-// holds one session. That is deliberate: `Page`, `Tail` and `Details` then read
-// this file unchanged, so the reading projection has one implementation rather
-// than two during a migration. A store is, in shape, cxz.db with one session in
-// it.
+// Package sessionstore keeps a session's conversation, restart state and
+// reading projection in the same SQLite database.
 package sessionstore
 
 import (
@@ -16,7 +7,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/lesomnus/cxz/internal/eventview"
 	"net/url"
 	"path/filepath"
 	"sync"
@@ -24,44 +14,21 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/agentview"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/eventview"
 	"github.com/lesomnus/cxz/internal/transcripthistory"
 	"github.com/lesomnus/payday/config"
 	_ "github.com/lesomnus/payday/config/dbsqlite3"
 )
 
-// Name is the file a session's conversation lives in, beside its journal.
+// Name is the database in each session directory.
 const Name = "conversation.db"
 
-// Schema is the shape of the file. Monotone, and a writer that does not know a
-// higher one refuses rather than guesses.
-//
-// Generation 2 is the same shape with a different meaning: the journal is no
-// longer written, so this file is the record rather than a copy of one. Nothing
-// in it had to change, which is why this moves with no DDL behind it.
-//
-// Generation 3 keeps what a restart needs by key, beside the events rather than
-// inside the checkpoint. See upgrade.go.
+// Schema is the current generation. Compat is the oldest writer that may
+// update a file of this generation. Both require split checkpoints.
 const Schema = 3
-
-// Compat is the lowest schema generation that may still write this file. It
-// moves only when a change means something different rather than adding to it,
-// because moving it is what stops an older build -- the one a rollback or
-// `cxz use` puts back -- from recording a conversation at all.
-//
-// It moves to 2 with the journal. A generation 1 build would read the journal
-// it finds beside this file, see the file ahead of it, and rebuild the file
-// from the journal -- which erases every conversation recorded since the
-// journal stopped. Refusing to record is the lesser loss, and it says so.
-// See cxz#278.
-//
-// It moves to 3 with the control table, for the same reason: an older build would
-// go on from a checkpoint without its receipts and settings.
 const Compat = 3
 
-// Durability says whether this file is the truth. It is, now that the journal
-// is no longer written: there is nothing left to rebuild it from, so every
-// commit syncs. It was NORMAL while the journal carried the one fsync and this
-// file was derived.
+// Durability syncs every committed batch of live conversation records.
 const Durability = "FULL"
 
 func Path(dir string) string { return filepath.Join(dir, Name) }
@@ -71,16 +38,12 @@ func Path(dir string) string { return filepath.Join(dir, Name) }
 type Store struct {
 	db      *sql.DB
 	session string
-	// mu serializes appends, because the reduction cache behind them is owned by
-	// whoever serializes the session -- the same contract journal.Log keeps for
-	// AppendBatch, for the same reason.
+	// mu serializes appends and protects the reduction cache.
 	mu    sync.Mutex
 	cache transcripthistory.Cache
 	// background is each run's background tasks, folded as they are appended
 	// and kept in the meta table beside the records.
 	background map[string]*agentview.BackgroundState
-	// upgraded is whether opening the file is what brought it to this shape.
-	upgraded bool
 }
 
 func (s *Store) DB() *sql.DB { return s.db }
@@ -98,8 +61,6 @@ var meta = append([]string{
 	// What a restart needs of the turns that were removed, by what it says: each
 	// setting, each command's receipt, each run's background work.
 	`CREATE TABLE IF NOT EXISTS control(session_id TEXT NOT NULL, key TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session_id,key))`,
-	// The records an upgrade rewrote, as they were.
-	`CREATE TABLE IF NOT EXISTS replaced(session_id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session_id,seq))`,
 	// And the projection's own tables, so that a store is the whole shape as
 	// soon as it exists: a reader of a conversation with no events yet would
 	// otherwise find no tables to read.
@@ -125,40 +86,19 @@ func Open(ctx context.Context, path, session string, write bool) (*Store, error)
 	if !write {
 		return s, nil
 	}
-	for _, q := range meta {
-		if _, err = db.ExecContext(ctx, q); err != nil {
-			db.Close()
-			return nil, err
-		}
-	}
-	var schema, compat int
-	if schema, err = s.number(ctx, "schema"); err != nil {
+	initialized, err := s.initialized(ctx)
+	if err != nil {
 		db.Close()
 		return nil, err
 	}
-	if compat, err = s.number(ctx, "compat"); err != nil {
+	if initialized {
+		err = s.checkWriter(ctx)
+	} else {
+		err = s.create(ctx)
+	}
+	if err != nil {
 		db.Close()
 		return nil, err
-	}
-	if compat > Schema {
-		writer := s.writer(ctx)
-		db.Close()
-		return nil, newer(session, writer, compat)
-	}
-	if schema == 0 {
-		if err = s.stamp(ctx); err != nil {
-			db.Close()
-			return nil, err
-		}
-	} else if schema < Schema {
-		// The owner migrates, once, when it opens the file to write. Rewriting
-		// `rows_format` here would claim a reduction this build has not actually
-		// performed.
-		if err = s.upgrade(ctx); err != nil {
-			db.Close()
-			return nil, err
-		}
-		s.upgraded = true
 	}
 	if s.writer(ctx) != Version {
 		if _, err = db.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES('writer',?)`, Version); err != nil {
@@ -167,6 +107,12 @@ func Open(ctx context.Context, path, session string, write bool) (*Store, error)
 		}
 	}
 	return s, nil
+}
+
+func (s *Store) initialized(ctx context.Context) (bool, error) {
+	var initialized bool
+	err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table')").Scan(&initialized)
+	return initialized, err
 }
 
 func (s *Store) number(ctx context.Context, key string) (int, error) {
@@ -178,24 +124,25 @@ func (s *Store) number(ctx context.Context, key string) (int, error) {
 	return v, err
 }
 
-// generation records that this file is now read and written by a newer cxz,
-// and that an older one must not write it.
-func generation(ctx context.Context, tx *sql.Tx) error {
-	for key, value := range map[string]int{"schema": Schema, "compat": Compat} {
-		if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES(?,?)`, key, fmt.Sprint(value)); err != nil {
+// Create the tables and format markers atomically. A failed first open leaves
+// an empty file that can be initialized again.
+func (s *Store) create(ctx context.Context) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, q := range meta {
+		if _, err := tx.ExecContext(ctx, q); err != nil {
 			return err
 		}
 	}
-	return nil
-}
-
-func (s *Store) stamp(ctx context.Context) error {
 	for key, value := range map[string]int{"schema": Schema, "compat": Compat, "rows_format": transcripthistory.Format()} {
-		if _, err := s.db.ExecContext(ctx, `INSERT OR REPLACE INTO meta VALUES(?,?)`, key, fmt.Sprint(value)); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO meta VALUES(?,?)", key, fmt.Sprint(value)); err != nil {
 			return err
 		}
 	}
-	return nil
+	return tx.Commit()
 }
 
 // Schema reports the shape this file is in, and Compat the lowest generation
@@ -203,20 +150,8 @@ func (s *Store) stamp(ctx context.Context) error {
 func (s *Store) Schema(ctx context.Context) (int, error) { return s.number(ctx, "schema") }
 func (s *Store) Compat(ctx context.Context) (int, error) { return s.number(ctx, "compat") }
 
-// Append records events and the rows they reduce to, in one transaction. The
-// reduction is the same code the server runs today, so a row written here and a
-// row written there are the same bytes -- which is the property the parity test
-// pins and the later read switch depends on.
-//
-// The records are stored as the journal stores them, not as a reader sees them:
-// `eventview.FromCore` rewrites two kinds, and a store that kept the rewritten
-// form could not answer what the provider actually said. The rewrite happens on
-// the way out, here as everywhere.
-//
-// A reduction that cannot be computed must not cost the recording: the events
-// commit regardless, and the rows are rebuilt on the next append or by the
-// converter. Nothing a provider sends should be able to stop a conversation
-// from being written down.
+// Append commits the unmodified events first, then updates the reading
+// projection. A failure to reduce a record leaves it available for replay.
 func (s *Store) Append(ctx context.Context, events []core.Event) error {
 	if len(events) == 0 {
 		return nil
@@ -324,16 +259,13 @@ func Decode(b []byte) (*api.Event, error) {
 }
 
 // Through is the highest sequence this store holds, or zero when it holds
-// nothing. It is what tells a conversion whether it has anything left to do.
+// nothing.
 func (s *Store) Through(ctx context.Context) (uint64, error) {
 	var v uint64
 	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq),0) FROM events WHERE session_id=?`, s.session).Scan(&v)
 	return v, err
 }
 
-// Fill records the part of a journal the store does not have yet, in batches so
-// that it never holds the write lock for the whole of a long conversation. It
-// answers how many records it wrote.
 // BulkFill fills a store that is not a record yet, which is what a fork's child
 // is until its session.json names it: nothing reads this file, and a failure
 // deletes it rather than recovering it.
@@ -389,10 +321,6 @@ func (s *Store) Fill(ctx context.Context, events []core.Event, through uint64) (
 	return len(pending), nil
 }
 
-// Fence is what makes a recorded position trustworthy after a restart: the
-// journal the position belongs to, as it looked when the position was written.
-// Anything else and a reader goes back to reading the journal, which is what it
-// did before this existed.
 type state struct {
 	Snapshot core.Snapshot `json:"snapshot"`
 }
@@ -400,10 +328,6 @@ type state struct {
 // SetState records the reduced session state beside the records it was reduced
 // from. A reader has the state without replaying anything, which is the whole
 // reason this store exists.
-//
-// It used to carry a fence -- the size and mtime of the journal it was reduced
-// from -- because the journal was the record and this file could be behind it.
-// There is no journal to be behind any more. See cxz#278.
 func (s *Store) SetState(ctx context.Context, snap core.Snapshot) error {
 	b, err := json.Marshal(state{Snapshot: snap})
 	if err != nil {
@@ -517,10 +441,6 @@ func (s *Store) Trim(ctx context.Context, checkpoint core.Event) error {
 		return err
 	}
 	defer tx.Rollback()
-	// What an upgrade kept of the record this one stands in for goes with it.
-	if _, err = tx.ExecContext(ctx, `DELETE FROM replaced`); err != nil {
-		return err
-	}
 	if _, err = tx.ExecContext(ctx, `DELETE FROM events WHERE session_id=? AND seq<?`, s.session, checkpoint.Seq); err != nil {
 		return err
 	}

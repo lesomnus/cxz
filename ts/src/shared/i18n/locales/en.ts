@@ -1994,8 +1994,6 @@ export const messages = {
   "Session records": "Session records",
   "What sessions of this Manager record, for all of its projects.":
     "What sessions of this Manager record, for all of its projects.",
-  "This Manager does not offer limits per kind of record. Update cxz there.":
-    "This Manager does not offer limits per kind of record. Update cxz there.",
   "Kept per session": "Kept per session",
   "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
     "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.",
@@ -2035,15 +2033,9 @@ export const messages = {
   Unlimited: "Unlimited",
   "Not recorded": "Not recorded",
   Recorded: "Recorded",
-  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
-    "{name}: its runtime is older than these limits and keeps to the ones it knows.",
   "{name}: not applied. {message}": "{name}: not applied. {message}",
   "Stopped projects that take it when they start: {count}":
     "Stopped projects that take it when they start: {count}",
-  "This limit itself removes nothing that is recorded now.":
-    "This limit itself removes nothing that is recorded now.",
-  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
-    "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
   "Kept at {version}": "Kept at {version}",
   "Updates by itself": "Updates by itself",
   "From this hub": "From this hub",

@@ -481,15 +481,14 @@ settings of the web.
 |---|---|
 | `CATEGORY=MIB` | A category's size, 1 to 10240, `unlimited`, or `default` |
 | `provider_stream=off`, `provider_reply=on` | Whether the two verbatim ones are recorded |
-| `max-mib=MIB`, `raw-mib=MIB` | The two older budgets, or `default` |
+| `max-mib=MIB`, `raw-mib=MIB` | Scale default category sizes or set the default provider stream budget. Use `default` to reset either value. |
 | `removal=on\|off` | `off` removes nothing at all |
 
-What is not named stays. A session permanently loses what it holds over a lowered
-limit, so without `--yes` the command shows the change and fails. Unlike the
-web, it does not include [sessions from before there were limits per
-category](history.md#the-files-format-and-going-back) by itself: that takes
-`--apply-to-existing`, once, and cannot be taken back. Projects that did not take the
-change are named.
+Unspecified settings stay unchanged. Lowering a limit permanently removes
+older records of that kind from sessions over the new limit. Without `--yes`
+the command previews the change and exits with an error. After saving it lists
+delivery failures and reports how many stopped projects will apply the policy
+on start.
 
 ## Updates
 

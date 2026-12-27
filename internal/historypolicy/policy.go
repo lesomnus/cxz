@@ -18,41 +18,40 @@ type Policy struct {
 	// of a journal's bytes and none of its conversation. Without it the disk
 	// budget is spent on telemetry, and the trim that follows takes the
 	// conversation with it -- which is the one thing a journal is for.
-	RawMiB      int `json:"raw_mib,omitempty"`
-	WindowMiB   int `json:"window_mib,omitempty"`
-	WindowTurns int `json:"window_turns,omitempty"`
-	// Categories is what the installation set for one category or another. What
-	// it did not set is converted from the budgets above; see Records.
-	Categories map[Category]CategoryPolicy `json:"categories,omitempty"`
-	// ApplyToExisting is a person's word that the limits per category are for the
-	// sessions recorded before there were any, too. Until then those are kept by
-	// MaxMiB and RawMiB as they always were: an update must not remove what a
-	// session holds. It is not taken back, because what it removed is gone.
-	ApplyToExisting bool `json:"apply_to_existing,omitempty"`
+	RawMiB      int                         `json:"raw_mib,omitempty"`
+	WindowMiB   int                         `json:"window_mib,omitempty"`
+	WindowTurns int                         `json:"window_turns,omitempty"`
+	Categories  map[Category]CategoryPolicy `json:"categories,omitempty"`
 }
 
-// Records is the policy in force per category: what was set for it, over what
-// the older budgets say about it, over the defaults.
+// Records applies per-category overrides to the session's size budgets.
+// max_mib scales the default history sizes, with a floor for conversation
+// text. raw_mib sets the provider stream budget independently.
 func (p Policy) Records() RecordPolicy {
-	out := FromLegacy(p)
-	for c, v := range p.Categories {
-		old := out.Categories[c]
-		if v.Storage != "" {
-			old.Storage = v.Storage
+	out := RecordPolicy{Disabled: p.Disabled, Categories: make(map[Category]CategoryPolicy)}
+	// Keep the configured sizes even while removal is disabled.
+	p.Disabled = false
+	disk, _, _ := p.Limits()
+	for _, c := range Categories {
+		v, set := p.Categories[c]
+		d := Default(c)
+		if v.MiB == nil && d.Keep == KeepHistory && d.MiB != nil {
+			switch c {
+			case CategoryProviderStream:
+				v.MiB = ptr(int(p.RawLimit() / MiB))
+			case CategoryProviderReply:
+				// Replies have a fixed default when recording is enabled.
+			default:
+				size := max(1, int(int64(*d.MiB)*disk/(100*MiB)))
+				if c == CategoryConversation {
+					size = max(*d.MiB, size)
+				}
+				v.MiB = ptr(size)
+			}
 		}
-		if v.Keep != "" {
-			old.Keep = v.Keep
+		if set || v.MiB != nil {
+			out.Categories[c] = v
 		}
-		if v.MiB != nil {
-			old.MiB = v.MiB
-		}
-		if v.Events != nil {
-			old.Events = v.Events
-		}
-		if v.Keys != nil {
-			old.Keys = v.Keys
-		}
-		out.Categories[c] = old
 	}
 	return out
 }

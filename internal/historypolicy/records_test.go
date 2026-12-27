@@ -120,23 +120,22 @@ func TestTheConversationIsNotWhatAShortageTakes(t *testing.T) {
 	}
 }
 
-// Converting the old policy must not quietly change what a person set, and must
-// not scale down the one category the new model exists to protect.
-func TestLegacyConversion(t *testing.T) {
-	p := FromLegacy(Policy{})
+// Scaling the default sizes protects the conversation budget.
+func TestCategoryBudgetScaling(t *testing.T) {
+	p := Policy{}.Records()
 	if v := p.For(CategoryConversation); v.MiB == nil || *v.MiB != 64 {
-		t.Fatal("the default conversion moved the conversation's budget", v.MiB)
+		t.Fatal("defaults changed the conversation's budget", v.MiB)
 	}
 	if v := p.For(CategoryProviderStream); v.MiB == nil || *v.MiB != 20 {
 		t.Fatal("raw_mib did not become the stream's budget", v.MiB)
 	}
 	if p.Storage(CategoryProviderReply) != StorageOff {
-		t.Fatal("the conversion started recording provider replies")
+		t.Fatal("defaults started recording provider replies")
 	}
 
 	// Half the disk budget halves what shares the disk, and leaves the
 	// conversation where it was.
-	half := FromLegacy(Policy{MaxMiB: 50, RawMiB: 4})
+	half := Policy{MaxMiB: 50, RawMiB: 4}.Records()
 	if v := half.For(CategoryWorkDetail); v.MiB == nil || *v.MiB != 16 {
 		t.Fatal("work detail was not scaled", v.MiB)
 	}
@@ -151,7 +150,7 @@ func TestLegacyConversion(t *testing.T) {
 	}
 
 	// Removal being off when a budget was written does not lose the budget.
-	off := FromLegacy(Policy{Disabled: true, RawMiB: 7})
+	off := Policy{Disabled: true, RawMiB: 7}.Records()
 	if !off.Disabled {
 		t.Fatal("disabled was dropped")
 	}
@@ -159,7 +158,7 @@ func TestLegacyConversion(t *testing.T) {
 		t.Fatal("a budget set while removal was off was lost", v.MiB)
 	}
 	// A tiny budget stays a budget rather than becoming unlimited.
-	tiny := FromLegacy(Policy{MaxMiB: 1})
+	tiny := Policy{MaxMiB: 1}.Records()
 	if v := tiny.For(CategoryWorkDiff); v.MiB == nil || *v.MiB != 1 {
 		t.Fatal("a scaled budget rounded to unlimited", v.MiB)
 	}

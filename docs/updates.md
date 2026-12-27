@@ -227,8 +227,8 @@ container, and probes the replacement before removing the backup. Failure restor
 the old service and the next pass retries; a gateway replacement requires browser
 users to sign in again. A sibling failure does not roll back a healthy manager.
 
-Going back to an older version can leave sessions it may read and not continue. See
-[the file's format, and going back](history.md#the-files-format-and-going-back).
+Check [the conversation format](history.md#conversation-format) before rolling
+back. A build that cannot safely continue a session refuses to write to it.
 
 The manager writes recovery intent only to its state volume, under
 `network-services/`. It never writes the host installation directory. Interrupted

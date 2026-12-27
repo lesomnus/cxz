@@ -7,24 +7,18 @@ import { projectFixture } from "#src/storybook/project-fixture.ts";
 import { recordsFixture } from "#src/storybook/records-fixture.ts";
 import { RecordsSettings } from "./records-settings";
 
-type Scenario = "ready" | "loading" | "unavailable" | "refused" | "older";
+type Scenario = "ready" | "loading" | "unavailable" | "refused";
 
 function Preview({ scenario = "ready" }: { scenario?: Scenario }) {
   const [c] = useState(() => {
     const { c } = projectFixture(false, false, 0);
     recordsFixture(c);
-    const { retention } = c.installation;
     if (scenario === "loading")
       c.installation.retention = () => new Promise(() => {});
     if (scenario === "unavailable")
       c.installation.retention = async () => {
         throw new ConnectError("The Manager is not reachable.", Code.Internal);
       };
-    if (scenario === "older")
-      c.installation.retention = async (...request) => ({
-        ...(await retention(...request)),
-        effective: [],
-      });
     if (scenario === "refused")
       c.installation.saveRetention = async () => {
         throw new ConnectError("The disk is full.", Code.Internal);
@@ -66,7 +60,7 @@ const change: Story["play"] = async ({ canvasElement }) => {
 
 export const Default: Story = {};
 export const Loading: Story = { args: { scenario: "loading" } };
-/** One project's runtime is too old for the limits. */
+/** One running project failed to save the limits. */
 export const PartlyApplied: Story = { play: change };
 export const ReadFailed: Story = { args: { scenario: "unavailable" } };
 /** The dialog stays with what went wrong, for another try. */
@@ -74,4 +68,3 @@ export const SaveFailed: Story = {
   args: { scenario: "refused" },
   play: change,
 };
-export const OlderManager: Story = { args: { scenario: "older" } };

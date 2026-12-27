@@ -11,20 +11,9 @@ import (
 	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
-func (f *fixture) openDatabase(t *testing.T) *sessionstore.Store {
-	t.Helper()
-	db, err := sessionstore.Open(t.Context(), sessionstore.Path(core.Dir(f.store.Root, f.target.RuntimeID)), f.target.RuntimeID, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
-	return db
-}
-
 func TestSQLiteTailKeepsTheOriginalSnapshotAcrossPages(t *testing.T) {
 	f := setup(t)
-	f.add(t, "input", "journal-only event", nil)
-	db := f.openDatabase(t)
+	db := f.log.Store()
 	if err := db.Append(t.Context(), []core.Event{
 		{Seq: 1, Kind: "input", Text: "archived request"},
 		{Seq: 2, Kind: "input", Text: "match oldest"},
@@ -37,10 +26,6 @@ func TestSQLiteTailKeepsTheOriginalSnapshotAcrossPages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stale, err := f.store.Search(t.Context(), Query{Session: "seal", Query: "journal-only"})
-	if err != nil || len(stale.Hits) != 0 {
-		t.Fatal("read a stale journal beside SQLite", stale, err)
-	}
 	page, err := f.store.Read(t.Context(), Query{
 		Session: "seal", Query: "match", IgnoreCase: true, Tail: 2, Limit: 1,
 	})
@@ -66,7 +51,7 @@ func TestSQLiteTailKeepsTheOriginalSnapshotAcrossPages(t *testing.T) {
 
 func TestSQLiteReadReportsSkippedRecordsAndRetainedBounds(t *testing.T) {
 	f := setup(t)
-	db := f.openDatabase(t)
+	db := f.log.Store()
 	f.store.recordLimit = 4 << 10
 	if err := db.Append(t.Context(), []core.Event{
 		{Seq: 1, Kind: "input", Text: "trimmed"},
@@ -93,7 +78,7 @@ func TestConversationStoreRejectsSymlinks(t *testing.T) {
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		t.Run(sessionstore.Name+suffix, func(t *testing.T) {
 			f := setup(t)
-			db := f.openDatabase(t)
+			db := f.log.Store()
 			if err := db.Close(); err != nil {
 				t.Fatal(err)
 			}

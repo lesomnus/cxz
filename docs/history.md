@@ -7,9 +7,7 @@ rendering of it, and holds less.
 It lives in the session's own SQLite database, `conversation.db`, which that
 session's supervisor appends to. The recorded events are the source of truth. The
 rows the transcript is read from sit in the same file and are derived: they can be
-rebuilt from the events, never the other way round. A session that predates the
-database has an `events.jsonl` instead; it is converted once and not written again,
-and [storage maintenance](storage-maintenance.md) removes it later.
+rebuilt from the events.
 
 Recovery after a crash or a container replacement is driven by the journal and the
 manifests beside it, both fsynced. Being on disk does not make either a backup.
@@ -139,12 +137,11 @@ Where lines or whole records were removed, a `history_shed` record says which
 category, through which sequence, and how many records and bytes in total. The search
 index drops what a session no longer holds the next time it is caught up.
 
-The limits are set for the installation, not per project or session (for sessions
-from before an upgrade see [below](#the-files-format-and-going-back)): on the web under
-Settings → Session records, and with
-[`cxz manager records`](cli.md#what-sessions-record). Both confirm a change first. A save goes to every running project at once and names each
-that did not take it: a stopped one takes it when it starts, and one whose runtime is
-from before these limits keeps to the two it knows until it is recreated. They
+Set the installation's limits in Settings → Session records or with
+[`cxz manager records`](cli.md#what-sessions-record). Both ask for confirmation
+before saving. Running sessions apply changes at their next check. The response
+names any project that failed to confirm delivery and counts stopped projects
+that will get the new limits on start. The settings
 are kept under `categories` in the installation's
 `history-policy.json`, which also takes what the settings do not show — the number of
 records (`events`) and of present values (`keys`):
@@ -158,58 +155,21 @@ and `provider_reply` can be `"storage": "off"`; the present values can be
 `"keep": "history"`. Any other request is refused. An edit to the file reaches running
 projects at their next start or the next save.
 
-The older settings still work. `max_mib` (default 100) scales the limits above and
-never takes the conversation below 64 MiB; `raw_mib` (default 20) is the limit of
-`provider_stream`; turning removal off turns off every line of the table.
+`max_mib` (default 100) scales the default category sizes. This calculation
+keeps the conversation budget at or above 64 MiB. `raw_mib` (default 20) sets
+the default for `provider_stream`. An explicit category limit takes precedence.
+Turning removal off suspends every limit.
 
-**An upgrade removes nothing.** A session recorded before there were limits per
-category goes on being kept by the rule it had: `raw_mib` for the provider's lines,
-which are emptied oldest first, and `max_mib` for everything together, over which the
-oldest completed turns go. However much of one category it holds, none of the limits
-in the table is applied to it. New sessions have them from the start, and so does a
-fork or an import, which is a new session; the one it was made from stays whole.
+### Conversation format
 
-That ends when a person saves the limits in the settings. The confirmation says that
-sessions from before are included and that what they hold over a limit is permanently
-removed, the oldest first; it does not say how much, because finding out means
-reading every one of them. The save is recorded in `history-policy.json` as
-`"apply_to_existing": true` and goes for every session, also one that is upgraded
-later. It is asked once and cannot be taken back. Limits written into the file by
-hand, or saved by an older client, do not include sessions from before.
+Format 3 stores control records by key beside the events in `conversation.db`.
+The supervisor reads them with the checkpoint when it resumes, so it retains
+settings, command receipts and background tasks after trimming older turns.
 
-### The file's format, and going back
-
-This version writes conversations in format 3. A session is brought to it when it is
-next started, in one transaction: what a restart needs — settings, command receipts,
-background work — moves out of the one record that every removal of turns used to
-write again whole, into a table with a row for each. Interrupted, the upgrade did not
-happen and the next start does it. Sessions that are not started stay as they are,
-and reading, exporting and forking them works in either format. Archives have not
-changed: either version imports the other's.
-
-**An older cxz can read an upgraded session and cannot continue it.** It would not
-find the receipts and settings, and so could run an answered command twice. It
-refuses to start the session: versions before this one say `recorded by a newer cxz
-(compat 3, this build understands 2)` in the session's `supervisor.log`, and this one
-and later say which version to use. A fork made by the older version, of a session
-that was upgraded, starts without the settings that were made before its oldest turn.
-
-Until an upgraded session has been started once more, the record the upgrade rewrote
-is still in the file, and with the session stopped it can be put back for an older
-version:
-
-```sql
-UPDATE events SET data = (SELECT data FROM replaced r WHERE r.seq = events.seq)
-  WHERE seq IN (SELECT seq FROM replaced);
-UPDATE meta SET value = '2' WHERE key IN ('schema', 'compat')
-  AND (EXISTS (SELECT 1 FROM replaced) OR NOT EXISTS (SELECT 1 FROM control));
-DELETE FROM control WHERE EXISTS (SELECT 1 FROM replaced);
-DELETE FROM replaced;
-```
-
-It changes nothing where there is nothing to put back: after the second start, or once
-turns were removed. The way back is then an export made by this version, which the
-older one imports as a new session.
+cxz refuses to write an unsupported format. If a database requires a newer
+writer, the error identifies which build recorded it. Use a compatible build
+to continue that conversation. Back up the complete database with its committed
+WAL contents before changing installations.
 
 ### The client window's own limit
 
@@ -243,8 +203,7 @@ recorded names it, with the category the content belonged to, its size and when 
 went, and one of three states: `expired` (recorded, then removed by a limit),
 `not_recorded` (the policy had it off) or `volatile_lost` (held in memory only). The
 web's and the TUI's tool details, `conversation_read` and the event APIs all carry
-it. A provider line an older version emptied is read as `expired`, of unknown size:
-that version did not write down how large it had been.
+it.
 
 ### Removing turns
 

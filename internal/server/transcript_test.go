@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/lesomnus/cxz/api"
@@ -60,18 +59,16 @@ func TestTranscriptRecordedJournal(t *testing.T) {
 	if err = json.Unmarshal(data, &records); err != nil {
 		t.Fatal(err)
 	}
-	s, m, _ := projectionFixture(t)
+	s, m, log := projectionFixture(t)
 	for i := range records {
 		records[i].SessionID = m.ID
 	}
-	journalData, _ := json.Marshal(records)
 	if len(records) > 0 && records[0].Seq > 1 {
 		seq := records[0].Seq - 1
 		payload, _ := json.Marshal(core.HistoryCheckpoint{Version: 1, Snapshot: core.Snapshot{LastSeq: seq}})
-		checkpoint, _ := json.Marshal(core.Event{SessionID: m.ID, Seq: seq, Kind: core.HistoryCheckpointKind, Payload: payload})
-		journalData = append(append(checkpoint, '\n'), journalData...)
+		records = append([]core.Event{{SessionID: m.ID, Seq: seq, Kind: core.HistoryCheckpointKind, Payload: payload}}, records...)
 	}
-	if err = os.WriteFile(filepath.Join(core.Dir(s.root, m.ID), "events.jsonl"), append(journalData, '\n'), 0600); err != nil {
+	if err := log.Store().Append(t.Context(), records); err != nil {
 		t.Fatal(err)
 	}
 	page, err := s.Transcript(context.Background(), &api.TranscriptRequest{SessionId: m.ID})

@@ -38,80 +38,34 @@ func Writable(ctx context.Context, dir, session string) error {
 		return err
 	}
 	defer s.Close()
-	compat, err := s.number(ctx, "compat")
-	if err != nil || compat <= Schema {
-		// Whatever else is wrong with it is said by whoever opens it to write.
-		return nil
+	if initialized, err := s.initialized(ctx); err != nil || !initialized {
+		return err
 	}
-	return newer(session, s.writer(ctx), compat)
+	return s.checkWriter(ctx)
+}
+
+func (s *Store) checkWriter(ctx context.Context) error {
+	schema, err := s.Schema(ctx)
+	if err != nil {
+		return err
+	}
+	if schema < Schema {
+		return fmt.Errorf("conversation %s uses unsupported format %d (minimum %d)", s.session, schema, Schema)
+	}
+	compat, err := s.Compat(ctx)
+	if err != nil {
+		return err
+	}
+	if compat > Schema {
+		return newer(s.session, s.writer(ctx), compat)
+	}
+	return nil
 }
 
 func (s *Store) writer(ctx context.Context) string {
 	var v string
 	_ = s.db.QueryRowContext(ctx, `SELECT value FROM meta WHERE key='writer'`).Scan(&v)
 	return v
-}
-
-// beforeUpgrade is called where an upgrade has written everything and committed
-// nothing, for a test to stop there.
-var beforeUpgrade = func() {}
-
-// upgrade brings a file an older cxz wrote to this shape, in one transaction with
-// the generation that says so: an upgrade that is interrupted did not happen, and
-// the next one starts from what the older cxz left.
-//
-// Generation 3 takes what a restart needs out of the checkpoint, where every
-// removal of turns wrote all of it again as one record, and keeps it by key. An
-// older cxz would find a checkpoint with none of it: it would run an answered
-// command a second time and forget the session's settings. So it may not write.
-//
-// The checkpoint as it was stays in `replaced` until the file has been opened
-// again and read through. See docs/history.md for putting it back.
-func (s *Store) upgrade(ctx context.Context) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	var b []byte
-	err = tx.QueryRowContext(ctx, `SELECT data FROM events WHERE session_id=? ORDER BY seq LIMIT 1`, s.session).Scan(&b)
-	if err != nil && err != sql.ErrNoRows {
-		return err
-	}
-	var first core.Event
-	if err == nil {
-		if err = json.Unmarshal(b, &first); err != nil {
-			return fmt.Errorf("upgrade %s: %w", s.session, err)
-		}
-	}
-	if first.Kind == core.HistoryCheckpointKind {
-		if _, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO replaced VALUES(?,?,?)`, s.session, first.Seq, b); err != nil {
-			return err
-		}
-		if err = s.put(ctx, tx, first); err != nil {
-			return err
-		}
-	}
-	// What this session holds was recorded under one limit for all of it, and an
-	// upgrade is no reason to remove any.
-	if _, err = tx.ExecContext(ctx, markOverall); err != nil {
-		return err
-	}
-	if err = generation(ctx, tx); err != nil {
-		return err
-	}
-	beforeUpgrade()
-	return tx.Commit()
-}
-
-// settle lets go of what an upgrade replaced, once the file it made has been
-// opened and read.
-func (s *Store) settle(ctx context.Context) error {
-	if s.upgraded {
-		return nil
-	}
-	_, err := s.db.ExecContext(ctx, `DELETE FROM replaced`)
-	return err
 }
 
 // put writes one record. The checkpoint a conversation begins with is written

@@ -2,8 +2,6 @@ package workspace
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -42,15 +40,9 @@ func (m *Manager) GetHistoryPolicy(ctx context.Context, _ *api.Empty) (*api.Hist
 }
 
 // SetHistoryPolicy saves the policy and pushes it to the projects that are
-// running. What became of it in each is answered with it. A client that does not
-// read that is given an error instead, so that a project left on the old limits
-// is not taken for one that has the new ones.
+// running. The reply includes each project's delivery status.
 func (m *Manager) SetHistoryPolicy(ctx context.Context, in *api.HistoryPolicy) (*api.HistoryPolicy, error) {
-	stored, err := historypolicy.Load(m.Root)
-	if err != nil && in.Records == nil {
-		return nil, err
-	}
-	if err = historypolicy.Save(m.Root, historywire.ToPolicy(in, stored)); err != nil {
+	if err := historywire.Save(m.Root, in); err != nil {
 		return nil, err
 	}
 	projects, err := m.all(ctx)
@@ -58,17 +50,9 @@ func (m *Manager) SetHistoryPolicy(ctx context.Context, in *api.HistoryPolicy) (
 		return nil, err
 	}
 	var targets []*api.RetentionTarget
-	var failures []error
 	for _, p := range projects {
 		reply, running, err := m.projectHistoryPolicy(ctx, p)
-		t := historyTarget(p.Name, reply, running, err)
-		targets = append(targets, t)
-		if t.State == "failed" {
-			failures = append(failures, fmt.Errorf("%s: %w", p.Name, err))
-		}
-	}
-	if err := errors.Join(failures...); err != nil && in.Records == nil {
-		return nil, fmt.Errorf("history policy saved; some projects require a retry: %w", err)
+		targets = append(targets, historyTarget(p.Name, reply, running, err))
 	}
 	out, err := m.GetHistoryPolicy(ctx, &api.Empty{})
 	if err == nil {
@@ -97,8 +81,6 @@ func (m *Manager) projectHistoryPolicy(ctx context.Context, p *Project) (reply *
 	return reply, true, err
 }
 
-// historyTarget is what a push came to. A runtime from before categories takes
-// the budgets it knows and answers with only those.
 func historyTarget(name string, reply *api.HistoryPolicy, running bool, err error) *api.RetentionTarget {
 	t := &api.RetentionTarget{Project: name, State: "applied"}
 	switch {
@@ -107,7 +89,7 @@ func historyTarget(name string, reply *api.HistoryPolicy, running bool, err erro
 	case !running:
 		t.State = "pending"
 	case len(reply.GetEffective()) == 0:
-		t.State = "outdated"
+		t.State, t.Message = "failed", "runtime did not confirm the effective limits"
 	}
 	return t
 }

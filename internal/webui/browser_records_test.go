@@ -34,7 +34,7 @@ func (f fixtureInstallation) SaveRetention(_ context.Context, r *resource.SaveRe
 	v := historywire.FromPolicy(p)
 	v.Targets = []*api.RetentionTarget{
 		{Project: "demo", State: "applied"},
-		{Project: "website", State: "outdated"},
+		{Project: "website", State: "pending"},
 		{Project: "tools", State: "failed", Message: "connection refused"},
 	}
 	return historywire.ToResource(v), nil

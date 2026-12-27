@@ -100,12 +100,6 @@ func (s *Server) lockProjection(ctx context.Context, m core.Session) (*sessionPr
 	// session left off instead of replaying anything -- which on a real
 	// installation was 0.26 to 0.95s per session, every time this process was
 	// new.
-	//
-	// Until stage 5 this server also read the journal, kept a copy of the
-	// events in its own database, and used a fence -- the journal's size and
-	// mtime -- to decide which of the two to trust. There is no journal to
-	// read, so there is nothing to reconcile and nothing to copy.
-	// See cxz#278.
 	if p.store == nil {
 		// A session with no store has recorded nothing: it was created and has
 		// not started, or it is being asked about while its directory is still
@@ -140,13 +134,8 @@ func (s *Server) lockProjection(ctx context.Context, m core.Session) (*sessionPr
 			ok = true
 			return p, nil
 		}
-		// Records and no state: a session that last ran before it wrote its
-		// state beside its records, and has not run since. Its state is what
-		// its records reduce to -- the same replay its supervisor does when it
-		// launches, and the one that writes the state down. Reading it as
-		// empty answered with no run, so resuming it was refused as stale
-		// before the supervisor that would have fixed it could start.
-		// Nothing is recording, so the replay is done once per process.
+		// A crash may leave committed events without a saved snapshot. Recover
+		// by replaying them once and reuse that reduction until the store moves.
 		if p.derived && p.snapshot.LastSeq == through {
 			snap = p.snapshot
 		} else {
@@ -172,8 +161,7 @@ func (s *Server) lockProjection(ctx context.Context, m core.Session) (*sessionPr
 	return p, nil
 }
 
-// deriveFromStore fills what a journal replay used to leave behind, with
-// indexed reads instead of a walk.
+// deriveFromStore reads indexed state alongside the journal.
 func (s *Server) deriveFromStore(ctx context.Context, p *sessionProjection, m core.Session) error {
 	catalogs, err := p.store.LatestPerRun(ctx, "models")
 	if err != nil {
@@ -214,10 +202,7 @@ func (s *Server) deriveFromStore(ctx context.Context, p *sessionProjection, m co
 	return nil
 }
 
-// conversation is the database a session's conversation is read from, which is
-// the session's own store. It used to be this or the server's copy of the
-// events, decided by a fence against the journal; there is neither a journal
-// nor a copy. See cxz#278.
+// conversation returns the database that holds this session's journal.
 func (s *Server) conversation(p *sessionProjection) *sql.DB {
 	if p.store == nil {
 		return nil // a session that has recorded nothing

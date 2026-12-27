@@ -10,8 +10,7 @@ test("each state of the record limits says what it is", async ({ page }) => {
     ["default", "Tool input and output"],
     ["loading", "Loading…"],
     ["read-failed", "The Manager is not reachable."],
-    ["older-manager", "Update cxz there."],
-    ["partly-applied", "website: its runtime is older"],
+    ["partly-applied", "website: not applied. connection refused"],
   ] as const) {
     await open(page, story);
     await expect(
