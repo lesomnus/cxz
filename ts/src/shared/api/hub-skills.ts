@@ -1,4 +1,9 @@
+import { fromJson } from "@bufbuild/protobuf";
 import { base64Encode } from "@bufbuild/protobuf/wire";
+import {
+  type SkillInspection,
+  SkillInspectionSchema,
+} from "#gen/cxz/skill_svc_pb";
 import type { SkillFile } from "#src/shared/content/skill-files.ts";
 import { askHub } from "./hub.ts";
 
@@ -52,6 +57,29 @@ export class HubSkills {
       files: files.map((file) => ({ ...file, data: base64Encode(file.data) })),
       enabled,
     });
+  }
+  /** Stores what an archive has, as [put] does with files. */
+  putArchive(name: string, data: Uint8Array, path: string, enabled?: boolean) {
+    return this.send("PUT", name, {
+      archive: base64Encode(data),
+      path,
+      enabled,
+    });
+  }
+  /** What an archive has. A hub does not fetch one from a URL. */
+  async inspect(data: Uint8Array, path?: string): Promise<SkillInspection> {
+    const response = await askHub(`${this.origin}/hub/skill-archives`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ archive: base64Encode(data), path }),
+    });
+    return fromJson(SkillInspectionSchema, await response.json(), {
+      ignoreUnknownFields: true,
+    });
+  }
+  /** The skill as a zip. */
+  async archive(name: string): Promise<Blob> {
+    return (await this.request(`${at(name)}/archive`, {})).blob();
   }
   enable(name: string, enabled: boolean) {
     return this.send("PATCH", name, { enabled });

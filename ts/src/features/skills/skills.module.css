@@ -22,6 +22,35 @@
 .option span {
   display: grid;
 }
+.digest code {
+  overflow-wrap: anywhere;
+}
+.address {
+  display: flex;
+  /* As wide as a control of a form field is by itself. */
+  width: calc(100% + 2 * var(--ui-form-control-radius));
+  margin: 0 calc(-1 * var(--ui-form-control-radius));
+  gap: var(--ui-space);
+}
+.address input {
+  flex: 1;
+  min-width: 0;
+}
+.files {
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.files li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ui-space);
+}
+.files code {
+  overflow-wrap: anywhere;
+}
 .defaultColumn {
   width: 20%;
 }

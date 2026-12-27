@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { devices, expect, test, type Page } from "@playwright/test";
+import { tarGz } from "../test-support/tar-gz";
 
 // A real library behind the fixture's Manager; see internal/webui/browser_test.go.
 test.use({
@@ -19,7 +21,7 @@ async function add(page: Page, files: ReturnType<typeof file>[]) {
   await page.getByRole("button", { name: "Add skill" }).click();
   const dialog = page.getByRole("dialog", { name: "Add skill" });
   await dialog
-    .locator('input[type="file"]:not([webkitdirectory])')
+    .locator("input[multiple]:not([webkitdirectory])")
     .setInputFiles(files);
   await expect(dialog.getByRole("status")).toContainText(
     `files: ${files.length}`,
@@ -168,4 +170,110 @@ test("what a repository brings is listed, and switched off for a project", async
   await expect(project).toHaveText("Default (off)");
   await byDefault.click();
   await expect(shadowed).toHaveCount(1);
+});
+
+test("a skill is added from an archive and from a URL, and downloaded", async ({
+  page,
+  baseURL,
+}) => {
+  const auth = await page.request.post("/auth/login", {
+    headers: { Origin: baseURL! },
+    data: { token: "a".repeat(32) },
+  });
+  expect(auth.ok()).toBe(true);
+  await page.goto("/setting/skill");
+  const topic = page.getByRole("region", { name: "Skills", exact: true });
+  const table = topic.getByRole("table", { name: "Skills", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Add skill" });
+  const submit = dialog.getByRole("button", { name: "Add skill" });
+  const matter = (name: string) =>
+    `---\nname: ${name}\ndescription: The ${name} one\n---\n`;
+  const upload = async (buffer: Buffer) => {
+    await dialog.locator('input[type="file"][accept]').setInputFiles({
+      name: "a.tar.gz",
+      mimeType: "application/gzip",
+      buffer,
+    });
+  };
+
+  // Which of several is asked, and one that leaves its directory is refused.
+  await topic.getByRole("button", { name: "Add skill" }).click();
+  await upload(tarGz([{ path: "../SKILL.md", text: matter("outside") }]));
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await upload(
+    tarGz([
+      { path: "repo/skills/one/SKILL.md", text: matter("one") },
+      { path: "repo/skills/two/SKILL.md", text: matter("two") },
+      {
+        path: "repo/skills/two/scripts/run.sh",
+        text: "#!/bin/sh\necho two\n",
+        executable: true,
+      },
+    ]),
+  );
+  await expect(dialog).toContainText("sha256:");
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole("combobox", { name: "Skill in the archive" }).click();
+  await page.getByRole("option", { name: "two" }).click();
+  await expect(dialog.getByRole("status")).toContainText("two · files: 2");
+  await expect(
+    dialog.getByRole("listitem").filter({ hasText: "scripts/run.sh" }),
+  ).toContainText("Executable");
+  await submit.click();
+  await expect(dialog).toHaveCount(0);
+  const two = table.getByRole("row", { name: /two/ });
+  await expect(two).toContainText("The two one");
+
+  await two.getByRole("button", { name: "Controls for two" }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Look for an update" }),
+  ).toHaveCount(0);
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Download" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("two.zip");
+  const zip = await readFile(await download.path());
+  expect(zip.subarray(0, 2).toString()).toBe("PK");
+  expect(zip.includes("scripts/run.sh")).toBe(true);
+
+  // The Manager fetches a URL, and nothing is stored before it was shown.
+  await topic.getByRole("button", { name: "Add skill" }).click();
+  const url = dialog.getByRole("textbox", { name: "Or the URL of an archive" });
+  await url.fill("https://localhost/notes.zip");
+  await dialog.getByRole("button", { name: "Read" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await url.fill("https://example.com/notes.zip");
+  await url.press("Enter");
+  await expect(dialog.getByRole("status")).toContainText("notes · files: 2");
+  await expect(dialog).toContainText("Takes notes");
+  await submit.click();
+  await expect(dialog).toHaveCount(0);
+  const notes = table.getByRole("row", { name: /notes/ });
+  await expect(notes).toContainText("from https://example.com/notes.zip");
+
+  await notes.getByRole("button", { name: "Controls for notes" }).click();
+  await page.getByRole("menuitem", { name: "Look for an update" }).click();
+  await expect(url).toHaveValue("https://example.com/notes.zip");
+  await dialog.getByRole("button", { name: "Read" }).click();
+  await expect(dialog).toContainText(
+    "The URL still has what is in the library.",
+  );
+  await url.fill("https://example.com/notes.zip?new");
+  await dialog.getByRole("button", { name: "Read" }).click();
+  await expect(dialog).toContainText("Takes better notes");
+  await dialog.getByRole("button", { name: "Replace" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(notes).toContainText("Takes better notes");
+
+  for (const name of ["two", "notes"]) {
+    await table.getByRole("button", { name: `Controls for ${name}` }).click();
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await page
+      .getByRole("dialog", { name: "Remove skill" })
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
+    await expect(table.getByRole("row", { name })).toHaveCount(0);
+  }
+  await page.request.post("/auth/logout", { headers: { Origin: baseURL! } });
 });

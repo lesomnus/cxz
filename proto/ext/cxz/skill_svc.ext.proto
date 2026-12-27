@@ -12,13 +12,52 @@ message SkillFile {
   bool executable = 3;
 }
 
-// A skill is added with its contents, and replaced whole by a patch that
-// carries files: a file the new version does not have is gone.
+// A skill is added with its contents, and replaced whole by a patch that has
+// some: a file the new version does not have is gone. They are files, or
+// `source` with `source_path`, and not both. One from a source may leave out the
+// name, and has the one its SKILL.md gives.
+//
+// contents_digest is what the digest of the skill has to be. When it is another,
+// nothing is stored. A hub says it of everything it brings.
 message SkillAddRequest {
   repeated SkillFile files = 100;
+  string contents_digest = 101;
 }
 message SkillPatchRequest {
   repeated SkillFile files = 100;
+  string contents_digest = 101;
+}
+
+// What an archive has, before any of it is stored.
+message SkillInspectRequest {
+  // A URL needs no digest here: this is how one is learned.
+  SkillSource source = 1;
+  string source_path = 2;
+}
+message SkillInspection {
+  message File {
+    string path = 1;
+    int64 size = 2;
+    bool executable = 3;
+  }
+  message Entry {
+    // Its directory in the archive, for source_path.
+    string path = 1;
+    string name = 2;
+    string desc = 3;
+    repeated File files = 4;
+    // Why it cannot be stored.
+    string problem = 5;
+    // Set for the one that is chosen, as [Skill] has them.
+    string digest = 6;
+    repeated string dropped = 7;
+  }
+  // The archive: digest, size and, when it was fetched, its URL.
+  SkillSource source = 1;
+  repeated Entry skills = 2;
+  // Which of them source_path names, or is the only one or the root's; absent
+  // when that has to be said.
+  Entry chosen = 3;
 }
 
 message SkillContent {
@@ -43,6 +82,10 @@ message SkillResolution {
 }
 
 service SkillService {
+  // Reads an archive, fetching it when it is a URL, and stores nothing.
+  rpc Inspect(SkillInspectRequest) returns (SkillInspection);
+  // The contents as a zip, embedded. The same skill is the same bytes.
+  rpc Export(SkillRef) returns (SkillSource);
   // The contents, read back whole.
   rpc Download(SkillRef) returns (SkillContent);
   // Every skill, and whether the scope sees it, with whose decision that is.

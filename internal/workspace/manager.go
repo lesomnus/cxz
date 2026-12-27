@@ -15,6 +15,7 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/installationid"
 	"github.com/lesomnus/cxz/internal/kube"
+	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/skillconfig"
@@ -66,6 +67,7 @@ type Manager struct {
 	dockerMu        sync.Mutex
 	filesMu         sync.Mutex
 	skillsMu        sync.Mutex
+	skillFetcher    publicfetch.Fetcher
 	modelsMu        sync.Mutex
 	opsMu           sync.Mutex
 	writeMu         sync.Mutex

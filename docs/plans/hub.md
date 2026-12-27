@@ -397,6 +397,9 @@ own only, for administrators too.
 | --- | --- |
 | `GET /hub/skills` | 200 `{"skills": [...], "nodes": [...]}` |
 | `PUT /hub/skills/NAME` `{"files": [{"path", "data", "executable"}], "enabled"}` | 204; replaces the skill whole. `data` is base64. Without `enabled` a new one is off and one that is there stays as it is |
+| `PUT /hub/skills/NAME` `{"archive", "path", "enabled"}` | 204; the same out of a zip or tar.gz of at most 5 MiB, in base64. `path` is the skill's directory in it |
+| `POST /hub/skill-archives` `{"archive", "path"}` | 200 with a `cxz.SkillInspection`: what an archive has, keeping none of it |
+| `GET /hub/skills/NAME/archive` | 200 with a zip |
 | `PATCH /hub/skills/NAME` `{"enabled": bool}` | 204 |
 | `DELETE /hub/skills/NAME` | 204 |
 | `POST /hub/skills/NAME/resolve` `{"node": ID, "use": "hub" \| "node"}` | 204; 409 when there is no conflict there |
@@ -428,6 +431,12 @@ it holds, while it is attached. A gateway without `identity` has none of this.
 - **Removing a node touches nothing on the machine.** Its skills stay, and are
   its own from then on. The node itself drops the mark that a hub brought them,
   when the hub answers that it does not know the node's credential.
+- **The hub fetches no URL.** It is reachable for more people than a Manager is, and
+  often stands where its public address is trusted. Adding a skill from a URL to one
+  node and keeping that at the hub does the same.
+- **A node checks what it is given.** The hub sends the contents' digest along, and
+  a node that gets others stores nothing. One too old for that is caught by the
+  digest it answers with.
 - **64 skills and 32 MiB for each person.** 64 is what one node's library takes,
   so more could not be anywhere. One skill has the node's limits, 512 files and
   2 MiB. The total is there because people share the hub's disk.
@@ -440,8 +449,8 @@ it holds, while it is attached. A gateway without `identity` has none of this.
   refuses is `failed` with what the node said.
 - There is no way yet to send a node's edit to the hub in one step when the hub
   has that skill already. Upload it, or remove it at the hub and adopt it.
-- The browser uploads, but does not show or download what the hub keeps, and
-  there is no `cxz` command for it.
+- The browser uploads and downloads, but does not show the files of what the hub
+  keeps, and there is no `cxz` command for it.
 
 ### Usage stays on the nodes
 

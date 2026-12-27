@@ -19,7 +19,78 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/skill.proto.
  */
 export const file_cxz_skill: GenFile = /*@__PURE__*/
-  fileDesc("Cg9jeHovc2tpbGwucHJvdG8SA2N4eiKbAwoFU2tpbGwSFwoCaWQYASABKAxCC+qCFgcQQCgBggEAEhYKBG5hbWUYBSABKAlCCOqCFgQwAUABEgwKBGRlc2MYBiABKAkSDgoGZGlnZXN0GAggASgJEg8KB2VuYWJsZWQYCSABKAgSFAoDaHViGAogASgIQgfqghYDggEAEg8KB2Ryb3BwZWQYCyADKAkSOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOlnK/BUrEg+CAQCKAQCSAQCaAQCiAQAaGBIEcGFnZRoICgRuYW1lEAUaBgoCaWQQAYq7FiYIEzIeCggKBgoEbmFtZQoGCgQKAmlkGgUKA3JlZiBkKPQDOgAqACLOAwoPU2tpbGxBY3RpdmF0aW9uEhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIhCgVza2lsbBgIIAEoCzIKLmN4ei5Ta2lsbEIG8oIWAkABEicKB3Byb2plY3QYCSABKAsyDC5jeHouUHJvamVjdEII8oIWBDgBQAESJwoHc2Vzc2lvbhgKIAEoCzIMLmN4ei5TZXNzaW9uQgjyghYEOAFAARIPCgdlbmFibGVkGAsgASgIEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADpqyvwVMxIPggEAigEAkgEAmgEAogEAGiASBHBhZ2UaEAoMZGF0ZV9jcmVhdGVkEA8aBgoCaWQQAYq7Fi8IFDInChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmIMgBKOgHOgAqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday, file_cxz_project, file_cxz_session]);
+  fileDesc("Cg9jeHovc2tpbGwucHJvdG8SA2N4eiKAAQoLU2tpbGxTb3VyY2USIwoDcmVmGAEgASgLMhQuY3h6LlNraWxsU291cmNlLlJlZkgAEhIKCGVtYmVkZGVkGAIgASgMSAAaMAoDUmVmEg4KBmRpZ2VzdBgBIAEoCRIMCgRzaXplGAIgASgDEgsKA3VybBgDIAEoCUIGCgRib2R5ItsDCgVTa2lsbBIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASFgoEbmFtZRgFIAEoCUII6oIWBDABQAESDAoEZGVzYxgGIAEoCRIOCgZkaWdlc3QYCCABKAkSDwoHZW5hYmxlZBgJIAEoCBIUCgNodWIYCiABKAhCB+qCFgOCAQASDwoHZHJvcHBlZBgLIAMoCRIgCgZzb3VyY2UYDCABKAsyEC5jeHouU2tpbGxTb3VyY2USHAoLc291cmNlX3BhdGgYECABKAlCB+qCFgOCAQASOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOlnK/BUrEg+CAQCKAQCSAQCaAQCiAQAaGBIEcGFnZRoICgRuYW1lEAUaBgoCaWQQAYq7FiYIEzIeCggKBgoEbmFtZQoGCgQKAmlkGgUKA3JlZiBkKPQDOgAqACLOAwoPU2tpbGxBY3RpdmF0aW9uEhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIhCgVza2lsbBgIIAEoCzIKLmN4ei5Ta2lsbEIG8oIWAkABEicKB3Byb2plY3QYCSABKAsyDC5jeHouUHJvamVjdEII8oIWBDgBQAESJwoHc2Vzc2lvbhgKIAEoCzIMLmN4ei5TZXNzaW9uQgjyghYEOAFAARIPCgdlbmFibGVkGAsgASgIEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADpqyvwVMxIPggEAigEAkgEAmgEAogEAGiASBHBhZ2UaEAoMZGF0ZV9jcmVhdGVkEA8aBgoCaWQQAYq7Fi8IFDInChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmIMgBKOgHOgAqAEInWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday, file_cxz_project, file_cxz_session]);
+
+/**
+ * The archive that a skill comes in: a zip or a gzipped tar.
+ *
+ * It has the shape and the field numbers of `payday.Asset`, and would be one if
+ * it could: payday keeps the files of an entity in the store of its tenant and a
+ * skill has no tenant, and it reads no URL out of a request. Here a request may
+ * name one, and the Manager fetches it.
+ *
+ * @generated from message cxz.SkillSource
+ */
+export type SkillSource = Message<"cxz.SkillSource"> & {
+  /**
+   * @generated from oneof cxz.SkillSource.body
+   */
+  body: {
+    /**
+     * @generated from field: cxz.SkillSource.Ref ref = 1;
+     */
+    value: SkillSource_Ref;
+    case: "ref";
+  } | {
+    /**
+     * The archive itself, at most 5 MiB. Never in what a skill answers with.
+     *
+     * @generated from field: bytes embedded = 2;
+     */
+    value: Uint8Array;
+    case: "embedded";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message cxz.SkillSource.
+ * Use `create(SkillSourceSchema)` to create a new message.
+ */
+export const SkillSourceSchema: GenMessage<SkillSource> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 0);
+
+/**
+ * @generated from message cxz.SkillSource.Ref
+ */
+export type SkillSource_Ref = Message<"cxz.SkillSource.Ref"> & {
+  /**
+   * "sha256:..." of the archive's bytes. Whoever gives a URL gives this too,
+   * so that what is stored is what they were shown.
+   *
+   * @generated from field: string digest = 1;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: int64 size = 2;
+   */
+  size: bigint;
+
+  /**
+   * An https URL at a public address. In an answer it has no query, which may
+   * hold a secret, and it is empty for an archive that was sent.
+   *
+   * @generated from field: string url = 3;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message cxz.SkillSource.Ref.
+ * Use `create(SkillSource_RefSchema)` to create a new message.
+ */
+export const SkillSource_RefSchema: GenMessage<SkillSource_Ref> = /*@__PURE__*/
+  messageDesc(file_cxz_skill, 0, 0);
 
 /**
  * An Agent Skill in the installation's library: a directory with a SKILL.md,
@@ -88,6 +159,21 @@ export type Skill = Message<"cxz.Skill"> & {
   dropped: string[];
 
   /**
+   * The archive its contents came in, unless they came as files or were edited
+   * since. In a request it is where to read them.
+   *
+   * @generated from field: cxz.SkillSource source = 12;
+   */
+  source?: SkillSource | undefined;
+
+  /**
+   * The skill's directory in that archive, empty for its root.
+   *
+   * @generated from field: string source_path = 16;
+   */
+  sourcePath: string;
+
+  /**
    * @generated from field: google.protobuf.Timestamp date_updated = 13;
    */
   dateUpdated?: Timestamp | undefined;
@@ -108,7 +194,7 @@ export type Skill = Message<"cxz.Skill"> & {
  * Use `create(SkillSchema)` to create a new message.
  */
 export const SkillSchema: GenMessage<Skill> = /*@__PURE__*/
-  messageDesc(file_cxz_skill, 0);
+  messageDesc(file_cxz_skill, 1);
 
 /**
  * One project's or one session's own decision about one skill, against the
@@ -165,5 +251,5 @@ export type SkillActivation = Message<"cxz.SkillActivation"> & {
  * Use `create(SkillActivationSchema)` to create a new message.
  */
 export const SkillActivationSchema: GenMessage<SkillActivation> = /*@__PURE__*/
-  messageDesc(file_cxz_skill, 1);
+  messageDesc(file_cxz_skill, 2);
 

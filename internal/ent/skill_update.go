@@ -10,6 +10,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/ent/predicate"
 	entskill "github.com/lesomnus/cxz/internal/ent/skill"
+	"github.com/lesomnus/cxz/resource"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
@@ -107,6 +108,38 @@ func (_u *SkillUpdate) AppendDropped(v []string) *SkillUpdate {
 // ClearDropped clears the value of the "dropped" field.
 func (_u *SkillUpdate) ClearDropped() *SkillUpdate {
 	_u.mutation.ClearDropped()
+	return _u
+}
+
+// SetSource sets the "source" field.
+func (_u *SkillUpdate) SetSource(v *resource.SkillSource) *SkillUpdate {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// ClearSource clears the value of the "source" field.
+func (_u *SkillUpdate) ClearSource() *SkillUpdate {
+	_u.mutation.ClearSource()
+	return _u
+}
+
+// SetSourcePath sets the "source_path" field.
+func (_u *SkillUpdate) SetSourcePath(v string) *SkillUpdate {
+	_u.mutation.SetSourcePath(v)
+	return _u
+}
+
+// SetNillableSourcePath sets the "source_path" field if the given value is not nil.
+func (_u *SkillUpdate) SetNillableSourcePath(v *string) *SkillUpdate {
+	if v != nil {
+		_u.SetSourcePath(*v)
+	}
+	return _u
+}
+
+// ClearSourcePath clears the value of the "source_path" field.
+func (_u *SkillUpdate) ClearSourcePath() *SkillUpdate {
+	_u.mutation.ClearSourcePath()
 	return _u
 }
 
@@ -232,6 +265,31 @@ func (_u *SkillUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DroppedCleared() {
 		_spec.ClearField(entskill.FieldDropped, field.TypeJson)
 	}
+	if value, ok := _u.mutation.Source(); ok {
+		vv, err := entskill.ValueScanner.Source.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entskill.FieldSource, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSource); ok {
+		_spec.SetField(entskill.FieldSource, field.TypeJson, e)
+	}
+	if _u.mutation.SourceCleared() {
+		_spec.ClearField(entskill.FieldSource, field.TypeJson)
+	}
+	if value, ok := _u.mutation.SourcePath(); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSourcePath); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, e)
+	}
+	if _u.mutation.SourcePathCleared() {
+		_spec.ClearField(entskill.FieldSourcePath, field.TypeString)
+	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)
 	}
@@ -349,6 +407,38 @@ func (_u *SkillUpdateOne) AppendDropped(v []string) *SkillUpdateOne {
 // ClearDropped clears the value of the "dropped" field.
 func (_u *SkillUpdateOne) ClearDropped() *SkillUpdateOne {
 	_u.mutation.ClearDropped()
+	return _u
+}
+
+// SetSource sets the "source" field.
+func (_u *SkillUpdateOne) SetSource(v *resource.SkillSource) *SkillUpdateOne {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// ClearSource clears the value of the "source" field.
+func (_u *SkillUpdateOne) ClearSource() *SkillUpdateOne {
+	_u.mutation.ClearSource()
+	return _u
+}
+
+// SetSourcePath sets the "source_path" field.
+func (_u *SkillUpdateOne) SetSourcePath(v string) *SkillUpdateOne {
+	_u.mutation.SetSourcePath(v)
+	return _u
+}
+
+// SetNillableSourcePath sets the "source_path" field if the given value is not nil.
+func (_u *SkillUpdateOne) SetNillableSourcePath(v *string) *SkillUpdateOne {
+	if v != nil {
+		_u.SetSourcePath(*v)
+	}
+	return _u
+}
+
+// ClearSourcePath clears the value of the "source_path" field.
+func (_u *SkillUpdateOne) ClearSourcePath() *SkillUpdateOne {
+	_u.mutation.ClearSourcePath()
 	return _u
 }
 
@@ -503,6 +593,31 @@ func (_u *SkillUpdateOne) sqlSave(ctx context.Context) (_node *Skill, err error)
 	}
 	if _u.mutation.DroppedCleared() {
 		_spec.ClearField(entskill.FieldDropped, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		vv, err := entskill.ValueScanner.Source.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entskill.FieldSource, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSource); ok {
+		_spec.SetField(entskill.FieldSource, field.TypeJson, e)
+	}
+	if _u.mutation.SourceCleared() {
+		_spec.ClearField(entskill.FieldSource, field.TypeJson)
+	}
+	if value, ok := _u.mutation.SourcePath(); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entskill.FieldSourcePath); ok {
+		_spec.SetField(entskill.FieldSourcePath, field.TypeString, e)
+	}
+	if _u.mutation.SourcePathCleared() {
+		_spec.ClearField(entskill.FieldSourcePath, field.TypeString)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entskill.FieldDateUpdated, field.TypeTime, value)

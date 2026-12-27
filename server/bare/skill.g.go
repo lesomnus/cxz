@@ -159,6 +159,14 @@ func (st SkillServiceServer) create(ctx context.Context, req *resource.SkillAddR
 	if u := req.GetDropped(); len(u) > 0 {
 		q.SetDropped(u)
 	}
+	if req.HasSource() {
+		q.SetSource(req.GetSource())
+	}
+	if req.HasSourcePath() {
+		q.SetSourcePath(req.GetSourcePath())
+	} else {
+		q.SetSourcePath("")
+	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
 		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
@@ -312,6 +320,12 @@ func SkillSelectedFields(m *resource.SkillSelect) []string {
 	if m.GetDropped() {
 		vs = append(vs, entSkill.FieldDropped)
 	}
+	if m.GetSource() {
+		vs = append(vs, entSkill.FieldSource)
+	}
+	if m.GetSourcePath() {
+		vs = append(vs, entSkill.FieldSourcePath)
+	}
 	if m.GetDateUpdated() {
 		vs = append(vs, entSkill.FieldDateUpdated)
 	}
@@ -396,7 +410,7 @@ func SkillGetKey(ctx context.Context, db *ent.Client, ref *resource.SkillRef) (u
 var skillOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_skill_proto, "Skill")
 
 var skillPatchColumns = entpatch.Columns{
-	1: entSkill.FieldId, 5: entSkill.FieldName, 6: entSkill.FieldDesc, 8: entSkill.FieldDigest, 9: entSkill.FieldEnabled, 10: entSkill.FieldHub, 11: entSkill.FieldDropped, 13: entSkill.FieldDateUpdated, 14: entSkill.FieldDateErased, 15: entSkill.FieldDateCreated}
+	1: entSkill.FieldId, 5: entSkill.FieldName, 6: entSkill.FieldDesc, 8: entSkill.FieldDigest, 9: entSkill.FieldEnabled, 10: entSkill.FieldHub, 11: entSkill.FieldDropped, 12: entSkill.FieldSource, 16: entSkill.FieldSourcePath, 13: entSkill.FieldDateUpdated, 14: entSkill.FieldDateErased, 15: entSkill.FieldDateCreated}
 
 func (s SkillServiceServer) Apply(ctx context.Context, req *resource.SkillApplyRequest) (*resource.Skill, error) {
 	if s.admission != nil {

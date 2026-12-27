@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import {
   Button,
   Dialog,
@@ -6,29 +6,49 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Form,
+  FormField,
 } from "@lesomnus/nox";
+import type { SkillInspection } from "#gen/cxz/skill_svc_pb";
 import { Checkbox } from "#src/shared/components/checkbox.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import {
+  maxArchiveBytes,
   type PickedSkill,
   readSkill,
+  type SkillArchive,
+  type SkillToStore,
 } from "#src/shared/content/skill-files.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
+import { SkillArchiveView } from "./skill-archive-view";
 import styles from "./skills.module.css";
 
-/** Takes a skill's directory, or its files, and stores it whole in a library. */
+/** Takes a skill's directory, its files or an archive, and stores it whole in a library. */
 export function SkillAddDialog({
   has,
   store,
+  inspect,
+  fetches,
+  from,
   replaceNote,
   enabledHint,
   close,
 }: {
   has: (name: string) => boolean;
   /** Without `enabled` it replaces one that is there, which stays as it is. */
-  store: (skill: PickedSkill, enabled?: boolean) => Promise<void>;
+  store: (skill: SkillToStore, enabled?: boolean) => Promise<void>;
+  /** What an archive has. With a digest it is that archive or an error. */
+  inspect: (
+    archive: SkillArchive,
+    path?: string,
+    digest?: string,
+  ) => Promise<SkillInspection>;
+  /** Whether the library's machine fetches archives from a URL. */
+  fetches?: boolean;
+  /** Where a skill came from that is looked at again. */
+  from?: { name: string; url: string; path: string; digest: string };
   replaceNote: (name: string) => string;
   /** What being on by default means in this library. */
   enabledHint: string;
@@ -38,27 +58,74 @@ export function SkillAddDialog({
   const dialog = useDialogClose(close);
   const folder = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const [skill, setSkill] = useState<PickedSkill>();
+  const archives = useRef<HTMLInputElement>(null);
+  const urlId = useId();
+  const [picked, setPicked] = useState<PickedSkill>();
+  const [url, setUrl] = useState(from?.url ?? "");
+  const [reading, setReading] = useState(false);
+  const [seen, setSeen] = useState<{
+    archive: SkillArchive;
+    found: SkillInspection;
+  }>();
   const [enabled, setEnabled] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const skill: SkillToStore | undefined = picked ?? archived(seen);
   const replaces = !!skill && has(skill.name);
+  const problem = seen?.found.chosen?.problem;
+  const same =
+    !!from && !!skill && "digest" in skill && skill.digest === from.digest;
 
   async function pick(input: HTMLInputElement) {
     const picked = Array.from(input.files ?? []);
     input.value = "";
     if (!picked.length) return;
-    setSkill(undefined);
+    setPicked(undefined);
+    setSeen(undefined);
     setError("");
     try {
-      setSkill(await readSkill(picked));
+      setPicked(await readSkill(picked));
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     }
   }
+  async function look(
+    archive: SkillArchive,
+    path?: string,
+    digest?: string,
+  ): Promise<void> {
+    if (reading) return;
+    setReading(true);
+    setPicked(undefined);
+    if (!digest) setSeen(undefined);
+    setError("");
+    try {
+      setSeen({ archive, found: await inspect(archive, path, digest) });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setReading(false);
+    }
+  }
+  async function pickArchive(input: HTMLInputElement) {
+    const [file] = Array.from(input.files ?? []);
+    input.value = "";
+    if (!file) return;
+    if (file.size > maxArchiveBytes) {
+      setPicked(undefined);
+      setSeen(undefined);
+      setError(
+        t(
+          "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.",
+        ),
+      );
+      return;
+    }
+    await look({ data: new Uint8Array(await file.arrayBuffer()) });
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !skill) return;
+    if (busy || reading || !skill || problem || same) return;
     setBusy(true);
     setError("");
     try {
@@ -86,7 +153,7 @@ export function SkillAddDialog({
         <DialogBody className={styles.dialog}>
           <p>
             {t(
-              "Choose the skill's folder, the one with its SKILL.md. A skill of the same name is replaced whole.",
+              "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
             )}
           </p>
           <div className={styles.pick}>
@@ -103,6 +170,13 @@ export function SkillAddDialog({
               onClick={() => files.current?.click()}
             >
               {t("Choose files")}
+            </Button>
+            <Button
+              type="button"
+              disabled={busy || reading}
+              onClick={() => archives.current?.click()}
+            >
+              {t("Choose archive")}
             </Button>
           </div>
           <input
@@ -124,16 +198,75 @@ export function SkillAddDialog({
             ref={files}
             onChange={(event) => void pick(event.currentTarget)}
           />
-          {skill && (
+          <input
+            type="file"
+            hidden
+            accept=".zip,.tgz,.gz,.skill"
+            aria-label={t("Choose archive")}
+            ref={archives}
+            onChange={(event) => void pickArchive(event.currentTarget)}
+          />
+          {fetches && (
+            <Form as="fieldset" columns={1} aria-label={t("Archive")}>
+              <FormField label={t("Or the URL of an archive")} htmlFor={urlId}>
+                <span className={styles.address}>
+                  <input
+                    id={urlId}
+                    type="url"
+                    value={url}
+                    disabled={busy}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="https://"
+                    onChange={(event) => {
+                      setUrl(event.target.value);
+                      if (seen && "url" in seen.archive) setSeen(undefined);
+                    }}
+                    onKeyDown={(event) => {
+                      // Enter reads it; it stores nothing that was not seen.
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      if (url.trim())
+                        void look({ url: url.trim() }, from?.path);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    loading={reading}
+                    disabled={busy || reading || !url.trim()}
+                    onClick={() => void look({ url: url.trim() }, from?.path)}
+                  >
+                    {t("Read")}
+                  </Button>
+                </span>
+              </FormField>
+            </Form>
+          )}
+          {reading && <p role="status">{t("Reading the archive…")}</p>}
+          {seen && (
+            <SkillArchiveView
+              found={seen.found}
+              busy={busy || reading}
+              choose={(path) =>
+                void look(seen.archive, path, digestOf(seen.found))
+              }
+            />
+          )}
+          {problem && <ErrorNotice error={problem} local />}
+          {picked && (
+            <p role="status">
+              {t("{name} · files: {count} · {size} KiB", {
+                name: picked.name,
+                count: picked.files.length,
+                size: Math.ceil(picked.bytes / 1024),
+              })}
+            </p>
+          )}
+          {skill && !problem && (
             <>
-              <p role="status">
-                {t("{name} · files: {count} · {size} KiB", {
-                  name: skill.name,
-                  count: skill.files.length,
-                  size: Math.ceil(skill.bytes / 1024),
-                })}
-              </p>
-              {replaces ? (
+              {same ? (
+                <p>{t("The URL still has what is in the library.")}</p>
+              ) : replaces ? (
                 <p>{replaceNote(skill.name)}</p>
               ) : (
                 <div className={styles.option}>
@@ -153,7 +286,11 @@ export function SkillAddDialog({
           {error && <ErrorNotice error={error} local />}
         </DialogBody>
         <DialogFooter>
-          <Button type="submit" loading={busy} disabled={busy || !skill}>
+          <Button
+            type="submit"
+            loading={busy}
+            disabled={busy || reading || !skill || !!problem || same}
+          >
             {replaces ? t("Replace") : t("Add skill")}
           </Button>
           <Button type="button" onClick={dialog.dismiss} disabled={busy}>
@@ -163,4 +300,18 @@ export function SkillAddDialog({
       </form>
     </Dialog>
   );
+}
+
+const digestOf = (found: SkillInspection) =>
+  found.source?.body.case === "ref" ? found.source.body.value.digest : "";
+
+function archived(seen?: { archive: SkillArchive; found: SkillInspection }) {
+  const chosen = seen?.found.chosen;
+  if (!seen || !chosen) return undefined;
+  return {
+    name: chosen.name,
+    archive: seen.archive,
+    digest: digestOf(seen.found),
+    path: chosen.path,
+  };
 }

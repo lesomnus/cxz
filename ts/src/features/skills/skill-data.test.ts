@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { SkillActivationSchema, SkillSchema } from "#gen/cxz/skill_pb";
 import type { HubSkillList } from "#src/shared/api/hub-skills.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
-import { isHeld, projectSkills } from "./skill-data";
+import { isHeld, projectSkills, sourceOf } from "./skill-data";
 import { heldAt } from "./use-hub-hold";
 
 const id = (n: number) => new Uint8Array(16).fill(n);
@@ -46,4 +46,20 @@ it("knows what the hub brings to one node, and what it leaves alone there", () =
     false,
     false,
   ]);
+});
+
+it("asks for an archive by its bytes, or by a URL with what was seen there", () => {
+  const data = new Uint8Array([1]);
+  expect(sourceOf({ data }, "sha256:x").body).toEqual({
+    case: "embedded",
+    value: data,
+  });
+  const url = "https://example.com/x.zip";
+  expect(sourceOf({ url }).body).toEqual({
+    case: "ref",
+    value: { url, digest: "" },
+  });
+  expect(sourceOf({ url }, "sha256:x").body).toMatchObject({
+    value: { digest: "sha256:x" },
+  });
 });

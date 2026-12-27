@@ -9,9 +9,23 @@ export type SkillFile = {
 };
 export type PickedSkill = { name: string; bytes: number; files: SkillFile[] };
 
+/** An archive as a library is given it: its bytes, or where they are fetched. */
+export type SkillArchive = { data: Uint8Array } | { url: string };
+/** A skill in an archive that was looked at, to be stored as it was seen. */
+export type ArchivedSkill = {
+  name: string;
+  archive: SkillArchive;
+  /** Of the archive. What a URL has is stored only while it still has this. */
+  digest: string;
+  path: string;
+};
+export type SkillToStore = PickedSkill | ArchivedSkill;
+
 /** What a library takes (internal/skillconfig). */
 export const maxSkillBytes = 2 * 1024 * 1024;
 export const maxSkillFiles = 512;
+/** The largest archive that is sent. One at a URL may be larger. */
+export const maxArchiveBytes = 5 * 1024 * 1024;
 
 /** What desktops and version control leave in a directory. */
 const clutter = /(^|\/)(\.git|\.DS_Store|Thumbs\.db)(\/|$)/;
