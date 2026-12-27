@@ -616,8 +616,9 @@ machine credential. Keep both separate from any roster key.
    one of your connections from then on, also at
    `https://cxz.example:7350/session?conn=%40box` for a node named `box`.
 
-For a gateway on Kubernetes, `cxz web join --print` on any machine writes only
-the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
+For a [Kubernetes worker](kubernetes.md#worker-connected-to-a-hub), run
+`cxz web join --print` on any machine that can reach the hub. Store the
+returned credential and hub origin in the worker's `cxz-hub` Secret.
 
 **Settings → Connections** lists your nodes, whether each is attached, and when
 it last was. The menu of a node has:

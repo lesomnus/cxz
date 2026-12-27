@@ -4,16 +4,9 @@
 # inbound port, no DNS name and no certificate of its own. It appears on the
 # hub as a connection; the hub's own sign-in is the one people use.
 #
-# The Secret cxz-hub holds the attach credential the hub issued for this
-# installation (key token). A hub people sign in to issues it in exchange for the
-# join token of a node, on any machine with cxz:
-#
-#   cxz web join --print https://cxz.example |
-#     kubectl -n NAMESPACE create secret generic cxz-hub --from-file=token=/dev/stdin
-#
-# which reads the join token from the terminal. For a hub with a private certificate, add its CA
-# as key ca.crt and append --hub-ca-file /hub/ca.crt. Set the hub's origin
-# below.
+# The worker's cxz-hub Secret holds origin and token (the credential
+# from cxz web join --print). See docs/kubernetes.md for provisioning
+# and examples/private-ca for a hub with a private certificate.
 #
 # Where the cluster reaches the outside only through a forward proxy, set
 # HTTPS_PROXY on the web container in the overlay (and NO_PROXY, when the hub
@@ -51,7 +44,27 @@ patches:
           spec:
             containers:
               - name: web
-                args: [--state, /var/lib/cxz, -x, _web-serve, --listen, "0.0.0.0:7350", --origin, "http://127.0.0.1:7350", --access-token-file, /web/token, --hub, "https://cxz.example", --hub-token-file, /hub/token]
+                args:
+                  - --state
+                  - /var/lib/cxz
+                  - -x
+                  - _web-serve
+                  - --listen
+                  - 0.0.0.0:7350
+                  - --origin
+                  - http://127.0.0.1:7350
+                  - --access-token-file
+                  - /web/token
+                  - --hub
+                  - $(CXZ_HUB_ORIGIN)
+                  - --hub-token-file
+                  - /hub/token
+                  - --hub-ca-file
+                  - $(CXZ_HUB_CA_FILE)
+                env:
+                  - name: CXZ_HUB_ORIGIN
+                    valueFrom: {secretKeyRef: {name: cxz-hub, key: origin}}
+                  - {name: CXZ_HUB_CA_FILE, value: ""}
                 volumeMounts:
                   - {name: hub, mountPath: /hub, readOnly: true}
             volumes:

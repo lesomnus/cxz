@@ -1,0 +1,8 @@
+# An installation that calls out to a hub. Pre-create cxz-manager and
+# cxz-hub in the worker's namespace. See docs/kubernetes.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../standalone
+components:
+  - ../components/attach

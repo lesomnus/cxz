@@ -1,5 +1,9 @@
 # Installation
 
+For a cluster, follow the [Kubernetes installation guide](kubernetes.md#install).
+It covers standalone and hub-connected installations, including how to reuse
+an existing ClickHouse server. The steps below use a Docker host.
+
 ## What gets installed
 
 ```sh

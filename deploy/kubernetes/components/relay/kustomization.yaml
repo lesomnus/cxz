@@ -1,0 +1,29 @@
+# Optional plaintext TUI relay. Use only on a trusted network. Set a different
+# nodePort in each installation that uses this component.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - service.yaml
+patches:
+  - target: {kind: Deployment, name: cxz-manager}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: cxz-manager}
+      spec:
+        template:
+          spec:
+            containers:
+              # Clients reach the manager through its token relay: cxz --endpoint
+              # tcp://NODE:30749 --token-file FILE. It is the manager's own socket,
+              # on the same volume.
+              - name: relay
+                image: ghcr.io/lesomnus/cxz:edge
+                args: [--state, /var/lib/cxz, expose, --listen, "tcp://0.0.0.0:7349", --token-file, /run/cxz/token]
+                ports: [{name: relay, containerPort: 7349}]
+                volumeMounts:
+                  - {name: state, mountPath: /var/lib/cxz}
+                  - {name: token, mountPath: /run/cxz, readOnly: true}
+            volumes:
+              - name: token
+                secret: {secretName: cxz-manager, items: [{key: token, path: token}]}
