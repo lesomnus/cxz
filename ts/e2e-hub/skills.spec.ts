@@ -43,7 +43,7 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   const add = async (text: string) => {
     await section.getByRole("button", { name: "Add skill" }).click();
     await dialog
-      .locator('input[multiple]:not([webkitdirectory])')
+      .locator("input[multiple]:not([webkitdirectory])")
       .setInputFiles([skill("review", text)]);
     await expect(dialog.getByRole("status")).toContainText("review · files: 1");
   };

@@ -21,7 +21,7 @@ async function add(page: Page, files: ReturnType<typeof file>[]) {
   await page.getByRole("button", { name: "Add skill" }).click();
   const dialog = page.getByRole("dialog", { name: "Add skill" });
   await dialog
-    .locator('input[multiple]:not([webkitdirectory])')
+    .locator("input[multiple]:not([webkitdirectory])")
     .setInputFiles(files);
   await expect(dialog.getByRole("status")).toContainText(
     `files: ${files.length}`,
@@ -189,13 +189,11 @@ test("a skill is added from an archive and from a URL, and downloaded", async ({
   const matter = (name: string) =>
     `---\nname: ${name}\ndescription: The ${name} one\n---\n`;
   const upload = async (buffer: Buffer) => {
-    await dialog
-      .locator('input[type="file"][accept]')
-      .setInputFiles({
-        name: "a.tar.gz",
-        mimeType: "application/gzip",
-        buffer,
-      });
+    await dialog.locator('input[type="file"][accept]').setInputFiles({
+      name: "a.tar.gz",
+      mimeType: "application/gzip",
+      buffer,
+    });
   };
 
   // Which of several is asked, and one that leaves its directory is refused.

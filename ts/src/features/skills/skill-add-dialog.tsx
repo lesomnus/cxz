@@ -207,11 +207,7 @@ export function SkillAddDialog({
             onChange={(event) => void pickArchive(event.currentTarget)}
           />
           {fetches && (
-            <Form
-              as="fieldset"
-              columns={1}
-              aria-label={t("Archive")}
-            >
+            <Form as="fieldset" columns={1} aria-label={t("Archive")}>
               <FormField label={t("Or the URL of an archive")} htmlFor={urlId}>
                 <span className={styles.address}>
                   <input
