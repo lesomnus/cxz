@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file payday/entity.proto.
  */
 export const file_payday_entity: GenFile = /*@__PURE__*/
-  fileDesc("ChNwYXlkYXkvZW50aXR5LnByb3RvEgZwYXlkYXkirwkKBkVudGl0eRIOCgZkb21haW4YASABKA0SDAoEbmFtZRgCIAEoCRInCgZ0ZW5hbnQYAyABKAsyFS5wYXlkYXkuRW50aXR5LlRlbmFudEgAEisKCHRlbmFudGVkGAQgASgLMhcucGF5ZGF5LkVudGl0eS5UZW5hbnRlZEgAEicKBmdsb2JhbBgFIAEoCzIVLnBheWRheS5FbnRpdHkuR2xvYmFsSAASIQoEbGlzdBgGIAEoCzITLnBheWRheS5FbnRpdHkuTGlzdBIjCgV3YXRjaBgHIAEoCzIULnBheWRheS5FbnRpdHkuV2F0Y2gSIwoFZXJhc2UYCCABKAsyFC5wYXlkYXkuRW50aXR5LkVyYXNlEhgKA293bhgJIAEoDjILLnBheWRheS5Pd24SIwoFdHJhaWwYCiABKAsyFC5wYXlkYXkuRW50aXR5LlRyYWlsEicKCGZvcm1lcmx5GAsgAygLMhUucGF5ZGF5LkVudGl0eS5Gb3JtZXISJgoHY29sdW1ucxgMIAMoCzIVLnBheWRheS5FbnRpdHkuQ29sdW1uEiUKBnNlYXJjaBgNIAEoCzIVLnBheWRheS5FbnRpdHkuU2VhcmNoGggKBlRlbmFudBpFCghUZW5hbnRlZBILCgN2aWEYASABKAkSDQoFZmllbGQYAiADKAkSDQoFc3RhbXAYAyABKAkSDgoGYWdyZWVzGAQgAygJGooBCgVUcmFpbBIxCghyZWNvcmRlZBgBIAEoCzIdLnBheWRheS5FbnRpdHkuVHJhaWwuUmVjb3JkZWRIABInCgNvZmYYAiABKAsyGC5wYXlkYXkuRW50aXR5LlRyYWlsLk9mZkgAGgoKCFJlY29yZGVkGhIKA09mZhILCgN3aHkYASABKAlCBQoDaG93GhgKBlNlYXJjaBIOCgZmaWVsZHMYASADKAkaNAoGQ29sdW1uEg0KBWZpZWxkGAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBHdpZGUYAyABKAgaJwoGRm9ybWVyEg8KB21lc3NhZ2UYASABKAkSDAoEbmFtZRgCIAEoCRoICgZHbG9iYWwaKgoFRXJhc2USIQoEaGFyZBgBIAEoCzITLnBheWRheS5FbnRpdHkuSGFyZBoGCgRIYXJkGskBCgRMaXN0EiMKBW9yZGVyGAEgAygLMhQucGF5ZGF5LkVudGl0eS5PcmRlchIWCgR3aXRoGAIgAygLMggub3JtLlJlZhIUCgJieRgDIAMoCzIILm9ybS5SZWYSDAoEc2l6ZRgEIAEoDRILCgNtYXgYBSABKA0SDwoHZmlsdGVycxgGIAEoDRIpCgZvcmRlcnMYByADKAsyGS5wYXlkYXkuRW50aXR5Lk5hbWVkT3JkZXISFwoFcmFuZ2UYCCADKAsyCC5vcm0uUmVmGj8KCk5hbWVkT3JkZXISDAoEbmFtZRgBIAEoCRIjCgVvcmRlchgCIAMoCzIULnBheWRheS5FbnRpdHkuT3JkZXIaBwoFV2F0Y2gaLgoFT3JkZXISFwoFZmllbGQYASABKAsyCC5vcm0uUmVmEgwKBGRlc2MYAiABKAhCCQoHdGVuYW5jeSJiCgVGaWVsZBIOCgZzZWNyZXQYASABKAgSDwoHc3RhbXBlZBgCIAEoCBIXCghwZXJzb25hbBgDIAEoCEIFqgECCAESDQoFZXZlbnQYBSABKAhKBAgEEAVSCmltcGVyc29uYWwqlwIKA093bhITCg9PV05fVU5TUEVDSUZJRUQQABIOCgpPV05fVEVOQU5UEAESDgoKT1dOX0hPTERFUhACEg0KCU9XTl9BVURJVBADEg4KCk9XTl9PVVRCT1gQBBIQCgxPV05fQVJDSElWRUQQBRIOCgpPV05fQUNDRVNTEAYSEAoMT1dOX1JPV19TRUFMEAcSDAoIT1dOX09XRUQQCBINCglPV05fRVZFTlQQCRIMCghPV05fRkFDVBAKEhQKEE9XTl9OT1RJRklDQVRJT04QCxIcChhPV05fTk9USUZJQ0FUSU9OX1JFQ0VJUFQQDBITCg9PV05fRU5USVRMRU1FTlQQDRIUChBPV05fU0VBUkNIX1NUQUxFEA5CJlofZ2l0aHViLmNvbS9sZXNvbW51cy9wYXlkYXkvcGRwYpIDAggCYghlZGl0aW9uc3DoBw", [file_orm_ref]);
+  fileDesc("ChNwYXlkYXkvZW50aXR5LnByb3RvEgZwYXlkYXki2AsKBkVudGl0eRIOCgZkb21haW4YASABKA0SDAoEbmFtZRgCIAEoCRInCgZ0ZW5hbnQYAyABKAsyFS5wYXlkYXkuRW50aXR5LlRlbmFudEgAEisKCHRlbmFudGVkGAQgASgLMhcucGF5ZGF5LkVudGl0eS5UZW5hbnRlZEgAEicKBmdsb2JhbBgFIAEoCzIVLnBheWRheS5FbnRpdHkuR2xvYmFsSAASIQoEbGlzdBgGIAEoCzITLnBheWRheS5FbnRpdHkuTGlzdBIjCgV3YXRjaBgHIAEoCzIULnBheWRheS5FbnRpdHkuV2F0Y2gSIwoFZXJhc2UYCCABKAsyFC5wYXlkYXkuRW50aXR5LkVyYXNlEhgKA293bhgJIAEoDjILLnBheWRheS5Pd24SIwoFdHJhaWwYCiABKAsyFC5wYXlkYXkuRW50aXR5LlRyYWlsEicKCGZvcm1lcmx5GAsgAygLMhUucGF5ZGF5LkVudGl0eS5Gb3JtZXISJgoHY29sdW1ucxgMIAMoCzIVLnBheWRheS5FbnRpdHkuQ29sdW1uEiUKBnNlYXJjaBgNIAEoCzIVLnBheWRheS5FbnRpdHkuU2VhcmNoEiUKBmNsb3NlZBgOIAEoCzIVLnBheWRheS5FbnRpdHkuQ2xvc2VkGggKBlRlbmFudBpFCghUZW5hbnRlZBILCgN2aWEYASABKAkSDQoFZmllbGQYAiADKAkSDQoFc3RhbXAYAyABKAkSDgoGYWdyZWVzGAQgAygJGooBCgVUcmFpbBIxCghyZWNvcmRlZBgBIAEoCzIdLnBheWRheS5FbnRpdHkuVHJhaWwuUmVjb3JkZWRIABInCgNvZmYYAiABKAsyGC5wYXlkYXkuRW50aXR5LlRyYWlsLk9mZkgAGgoKCFJlY29yZGVkGhIKA09mZhILCgN3aHkYASABKAlCBQoDaG93GscBCgZDbG9zZWQSJwoDYWRkGAEgASgLMhoucGF5ZGF5LkVudGl0eS5DbG9zZWQuVmVyYhIpCgVwYXRjaBgCIAEoCzIaLnBheWRheS5FbnRpdHkuQ2xvc2VkLlZlcmISKQoFYXBwbHkYAyABKAsyGi5wYXlkYXkuRW50aXR5LkNsb3NlZC5WZXJiEikKBWVyYXNlGAQgASgLMhoucGF5ZGF5LkVudGl0eS5DbG9zZWQuVmVyYhoTCgRWZXJiEgsKA3doeRgBIAEoCRoYCgZTZWFyY2gSDgoGZmllbGRzGAEgAygJGjQKBkNvbHVtbhINCgVmaWVsZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgR3aWRlGAMgASgIGicKBkZvcm1lchIPCgdtZXNzYWdlGAEgASgJEgwKBG5hbWUYAiABKAkaQAoGR2xvYmFsEiwKBndyaXRlcxgBIAEoCzIcLnBheWRheS5FbnRpdHkuR2xvYmFsLldyaXRlcxoICgZXcml0ZXMaKgoFRXJhc2USIQoEaGFyZBgBIAEoCzITLnBheWRheS5FbnRpdHkuSGFyZBoGCgRIYXJkGskBCgRMaXN0EiMKBW9yZGVyGAEgAygLMhQucGF5ZGF5LkVudGl0eS5PcmRlchIWCgR3aXRoGAIgAygLMggub3JtLlJlZhIUCgJieRgDIAMoCzIILm9ybS5SZWYSDAoEc2l6ZRgEIAEoDRILCgNtYXgYBSABKA0SDwoHZmlsdGVycxgGIAEoDRIpCgZvcmRlcnMYByADKAsyGS5wYXlkYXkuRW50aXR5Lk5hbWVkT3JkZXISFwoFcmFuZ2UYCCADKAsyCC5vcm0uUmVmGj8KCk5hbWVkT3JkZXISDAoEbmFtZRgBIAEoCRIjCgVvcmRlchgCIAMoCzIULnBheWRheS5FbnRpdHkuT3JkZXIaBwoFV2F0Y2gaLgoFT3JkZXISFwoFZmllbGQYASABKAsyCC5vcm0uUmVmEgwKBGRlc2MYAiABKAhCCQoHdGVuYW5jeSJiCgVGaWVsZBIOCgZzZWNyZXQYASABKAgSDwoHc3RhbXBlZBgCIAEoCBIXCghwZXJzb25hbBgDIAEoCEIFqgECCAESDQoFZXZlbnQYBSABKAhKBAgEEAVSCmltcGVyc29uYWwqqwIKA093bhITCg9PV05fVU5TUEVDSUZJRUQQABIOCgpPV05fVEVOQU5UEAESDgoKT1dOX0hPTERFUhACEg0KCU9XTl9BVURJVBADEg4KCk9XTl9PVVRCT1gQBBIQCgxPV05fQVJDSElWRUQQBRIOCgpPV05fQUNDRVNTEAYSEAoMT1dOX1JPV19TRUFMEAcSDAoIT1dOX09XRUQQCBINCglPV05fRVZFTlQQCRIMCghPV05fRkFDVBAKEhQKEE9XTl9OT1RJRklDQVRJT04QCxIcChhPV05fTk9USUZJQ0FUSU9OX1JFQ0VJUFQQDBITCg9PV05fRU5USVRMRU1FTlQQDRIUChBPV05fU0VBUkNIX1NUQUxFEA4SEgoOT1dOX1NUT1JFX01BUksQD0ImWh9naXRodWIuY29tL2xlc29tbnVzL3BheWRheS9wZHBikgMCCAJiCGVkaXRpb25zcOgH", [file_orm_ref]);
 
 /**
  * Entity is what payday has to be told about a message that `orm` already
@@ -39,8 +39,11 @@ export type Entity = Message<"payday.Entity"> & {
    * carrying the domain at all -- so reusing a number makes an old identifier
    * start lying about what it was.
    *
-   * 1..255. Zero is what an identifier nothing registered reads as, so nothing
-   * may hold it.
+   * An app's own entities are 7..247. 1..6 and 248..255 are payday's, for the
+   * tables every app has and the ones it has yet to add, and `pd gen` refuses
+   * one of the app's there -- but for 5 or 6 where the app gives the entity
+   * payday has at it another number (`payday.Domains`). Zero is what an
+   * identifier nothing registered reads as, so nothing may hold it.
    *
    * @generated from field: uint32 domain = 1;
    */
@@ -265,6 +268,30 @@ export type Entity = Message<"payday.Entity"> & {
    * @generated from field: payday.Entity.Search search = 13;
    */
   search?: Entity_Search | undefined;
+
+  /**
+   * Closed says which generated writes of this entity are not for callers:
+   * what writes the row is an operation of the app's own.
+   *
+   * 	closed: {
+   * 	  add: {why: "a release makes one"}
+   * 	  erase: {why: "a revision is superseded, and never erased"}
+   * 	}
+   *
+   * A verb named here is refused with Unimplemented, whoever asks, by the layer
+   * `pd.ClosedBuild` stacks, and the app's command line has no command for it.
+   * One not named is as it was.
+   *
+   * It is not the same as leaving the verb out of the entity's `rpc`: the
+   * generated method is there, and the app's operation writes through it, on
+   * the servers beneath that layer.
+   *
+   * `global: {}` closes every write of an entity in no tenant already, at the
+   * gate; `global: {writes: {}}` opens them all, and this closes one of them.
+   *
+   * @generated from field: payday.Entity.Closed closed = 14;
+   */
+  closed?: Entity_Closed | undefined;
 };
 
 /**
@@ -494,6 +521,66 @@ export const Entity_Trail_OffSchema: GenMessage<Entity_Trail_Off> = /*@__PURE__*
   messageDesc(file_payday_entity, 0, 2, 1);
 
 /**
+ * Closed has a field for each generated write, named as the entity's `rpc`
+ * names it. See [Entity.closed].
+ *
+ * @generated from message payday.Entity.Closed
+ */
+export type Entity_Closed = Message<"payday.Entity.Closed"> & {
+  /**
+   * Add is `AddMany` as well, where the entity has one, as it is in `rpc`:
+   * an entity whose rows no caller adds is not one whose rows a caller adds
+   * several at a time.
+   *
+   * @generated from field: payday.Entity.Closed.Verb add = 1;
+   */
+  add?: Entity_Closed_Verb | undefined;
+
+  /**
+   * @generated from field: payday.Entity.Closed.Verb patch = 2;
+   */
+  patch?: Entity_Closed_Verb | undefined;
+
+  /**
+   * @generated from field: payday.Entity.Closed.Verb apply = 3;
+   */
+  apply?: Entity_Closed_Verb | undefined;
+
+  /**
+   * @generated from field: payday.Entity.Closed.Verb erase = 4;
+   */
+  erase?: Entity_Closed_Verb | undefined;
+};
+
+/**
+ * Describes the message payday.Entity.Closed.
+ * Use `create(Entity_ClosedSchema)` to create a new message.
+ */
+export const Entity_ClosedSchema: GenMessage<Entity_Closed> = /*@__PURE__*/
+  messageDesc(file_payday_entity, 0, 3);
+
+/**
+ * @generated from message payday.Entity.Closed.Verb
+ */
+export type Entity_Closed_Verb = Message<"payday.Entity.Closed.Verb"> & {
+  /**
+   * Why says what writes the row instead, or that nothing does. The
+   * refusal ends with it, so it is for whoever made the call. It may be
+   * left out.
+   *
+   * @generated from field: string why = 1;
+   */
+  why: string;
+};
+
+/**
+ * Describes the message payday.Entity.Closed.Verb.
+ * Use `create(Entity_Closed_VerbSchema)` to create a new message.
+ */
+export const Entity_Closed_VerbSchema: GenMessage<Entity_Closed_Verb> = /*@__PURE__*/
+  messageDesc(file_payday_entity, 0, 3, 0);
+
+/**
  * Search is the fields a search matches. See [Entity.search].
  *
  * @generated from message payday.Entity.Search
@@ -543,7 +630,7 @@ export type Entity_Search = Message<"payday.Entity.Search"> & {
  * Use `create(Entity_SearchSchema)` to create a new message.
  */
 export const Entity_SearchSchema: GenMessage<Entity_Search> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 3);
+  messageDesc(file_payday_entity, 0, 4);
 
 /**
  * @generated from message payday.Entity.Column
@@ -572,7 +659,7 @@ export type Entity_Column = Message<"payday.Entity.Column"> & {
  * Use `create(Entity_ColumnSchema)` to create a new message.
  */
 export const Entity_ColumnSchema: GenMessage<Entity_Column> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 4);
+  messageDesc(file_payday_entity, 0, 5);
 
 /**
  * Former is a name an entity had. See [Entity.formerly].
@@ -604,7 +691,7 @@ export type Entity_Former = Message<"payday.Entity.Former"> & {
  * Use `create(Entity_FormerSchema)` to create a new message.
  */
 export const Entity_FormerSchema: GenMessage<Entity_Former> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 5);
+  messageDesc(file_payday_entity, 0, 6);
 
 /**
  * Global is an entity that is not behind the wall -- a table the whole
@@ -614,9 +701,32 @@ export const Entity_FormerSchema: GenMessage<Entity_Former> = /*@__PURE__*/
  * made, and so that a reader of the schema can tell "this is shared" from
  * "somebody forgot".
  *
+ * Its rows are read by callers of every tenant and written by none: the gate
+ * refuses each generated write of it with PermissionDenied, whoever asks and
+ * whatever the app's policy says, until [Global.writes] opens them. What the
+ * app writes itself -- through a server the gate is not in front of, or
+ * beneath the gate in a layer -- is not a caller's write and is not refused.
+ *
  * @generated from message payday.Entity.Global
  */
 export type Entity_Global = Message<"payday.Entity.Global"> & {
+  /**
+   * Writes says the generated writes of this entity are for callers: every
+   * one its `rpc` has, for a caller of any tenant.
+   *
+   * 	global: {writes: {}}
+   *
+   * The wall narrows what a caller changes to the rows it may see, and a row
+   * in no tenant is one everybody may see. So nothing payday knows says whose
+   * it is to write, and this is the schema saying it is anybody's whom the
+   * app's policy does not refuse.
+   *
+   * A message and not a bool, as `erase: {hard: {}}` is, so that a narrower
+   * answer has somewhere to be written.
+   *
+   * @generated from field: payday.Entity.Global.Writes writes = 1;
+   */
+  writes?: Entity_Global_Writes | undefined;
 };
 
 /**
@@ -624,7 +734,20 @@ export type Entity_Global = Message<"payday.Entity.Global"> & {
  * Use `create(Entity_GlobalSchema)` to create a new message.
  */
 export const Entity_GlobalSchema: GenMessage<Entity_Global> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 6);
+  messageDesc(file_payday_entity, 0, 7);
+
+/**
+ * @generated from message payday.Entity.Global.Writes
+ */
+export type Entity_Global_Writes = Message<"payday.Entity.Global.Writes"> & {
+};
+
+/**
+ * Describes the message payday.Entity.Global.Writes.
+ * Use `create(Entity_Global_WritesSchema)` to create a new message.
+ */
+export const Entity_Global_WritesSchema: GenMessage<Entity_Global_Writes> = /*@__PURE__*/
+  messageDesc(file_payday_entity, 0, 7, 0);
 
 /**
  * Erase says the row goes. See [Entity.erase].
@@ -667,7 +790,7 @@ export type Entity_Erase = Message<"payday.Entity.Erase"> & {
  * Use `create(Entity_EraseSchema)` to create a new message.
  */
 export const Entity_EraseSchema: GenMessage<Entity_Erase> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 7);
+  messageDesc(file_payday_entity, 0, 8);
 
 /**
  * @generated from message payday.Entity.Hard
@@ -680,7 +803,7 @@ export type Entity_Hard = Message<"payday.Entity.Hard"> & {
  * Use `create(Entity_HardSchema)` to create a new message.
  */
 export const Entity_HardSchema: GenMessage<Entity_Hard> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 8);
+  messageDesc(file_payday_entity, 0, 9);
 
 /**
  * List is how this entity is read a page at a time.
@@ -735,6 +858,11 @@ export type Entity_List = Message<"payday.Entity.List"> & {
    * ask has a reason, and a reason belongs beside the code that acts on it
    * rather than in a declaration that can only carry the number.
    *
+   * The filter field has the number of the entity's own field or edge, and
+   * `ref` has the key's, so an entry added, removed or moved moves no other's
+   * number. The key itself is refused, since `ref` names a row by it, and so
+   * is a field numbered 1000 or above, where `range` begins.
+   *
    * @generated from field: repeated orm.Ref by = 3;
    */
   by: Ref[];
@@ -745,6 +873,9 @@ export type Entity_List = Message<"payday.Entity.List"> & {
    *
    * Max is required. A page with no cap is an answer with no cap, and the
    * request that finds that out is the one that reads the whole table.
+   *
+   * Size is 50 when nothing is said, and one above Max is refused -- so a
+   * Max under 50 needs a Size said beside it.
    *
    * @generated from field: uint32 size = 4;
    */
@@ -758,7 +889,7 @@ export type Entity_List = Message<"payday.Entity.List"> & {
   /**
    * Filters is how many filters one request may carry. Each is a predicate
    * in the same query, so this is what says how much of the database a
-   * request may ask to read.
+   * request may ask to read. 32 when nothing is said.
    *
    * Unlike the size it is **refused** rather than clamped: asking for more
    * rows than there are is a caller being generous with themselves, and
@@ -784,6 +915,11 @@ export type Entity_List = Message<"payday.Entity.List"> & {
    * at once (the request's `reverse`), which the same index walks from the
    * other end; that one needs declaring nowhere.
    *
+   * An order's value in the request's enum is made of its name, so an order
+   * added, removed or moved moves no other's. One renamed is another order:
+   * a client generated before is refused it, and never answered in one it
+   * did not ask for.
+   *
    * @generated from field: repeated payday.Entity.NamedOrder orders = 7;
    */
   orders: Entity_NamedOrder[];
@@ -801,9 +937,9 @@ export type Entity_List = Message<"payday.Entity.List"> & {
    * is not one a declaration can promise.
    *
    * The two filter fields are numbered from the entity field's own number
-   * `n`, `1000 + 2n` and `1001 + 2n`, and not from where the entry is
-   * written: `by` numbers its fields `1, 2, ...` in its order, so neither list
-   * moves a number of the other's when an entry is added, removed or moved.
+   * `n`, `1000 + 2n` and `1001 + 2n`, and a field of `by` is `n` itself, below
+   * 1000: an entry added to, removed from or moved within either list moves
+   * no other's number.
    *
    * @generated from field: repeated orm.Ref range = 8;
    */
@@ -815,7 +951,7 @@ export type Entity_List = Message<"payday.Entity.List"> & {
  * Use `create(Entity_ListSchema)` to create a new message.
  */
 export const Entity_ListSchema: GenMessage<Entity_List> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 9);
+  messageDesc(file_payday_entity, 0, 10);
 
 /**
  * NamedOrder is an order of a list a request names.
@@ -824,7 +960,8 @@ export const Entity_ListSchema: GenMessage<Entity_List> = /*@__PURE__*/
  */
 export type Entity_NamedOrder = Message<"payday.Entity.NamedOrder"> & {
   /**
-   * Name is what a request names it by: lower case, words joined by `_`.
+   * Name is what a request names it by: lower case, words joined by `_`. It
+   * is what the order is numbered by as well; see [List.orders].
    *
    * @generated from field: string name = 1;
    */
@@ -841,7 +978,7 @@ export type Entity_NamedOrder = Message<"payday.Entity.NamedOrder"> & {
  * Use `create(Entity_NamedOrderSchema)` to create a new message.
  */
 export const Entity_NamedOrderSchema: GenMessage<Entity_NamedOrder> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 10);
+  messageDesc(file_payday_entity, 0, 11);
 
 /**
  * Watch is how this entity is read as it changes.
@@ -865,7 +1002,7 @@ export type Entity_Watch = Message<"payday.Entity.Watch"> & {
  * Use `create(Entity_WatchSchema)` to create a new message.
  */
 export const Entity_WatchSchema: GenMessage<Entity_Watch> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 11);
+  messageDesc(file_payday_entity, 0, 12);
 
 /**
  * Order is one column of a list's order.
@@ -903,7 +1040,7 @@ export type Entity_Order = Message<"payday.Entity.Order"> & {
  * Use `create(Entity_OrderSchema)` to create a new message.
  */
 export const Entity_OrderSchema: GenMessage<Entity_Order> = /*@__PURE__*/
-  messageDesc(file_payday_entity, 0, 12);
+  messageDesc(file_payday_entity, 0, 13);
 
 /**
  * Field is what payday adds to one field of an entity.
@@ -1270,6 +1407,14 @@ export enum Own {
    * @generated from enum value: OWN_SEARCH_STALE = 14;
    */
   SEARCH_STALE = 14,
+
+  /**
+   * What the database says of itself: whose it is, and which payday last
+   * migrated it (payday#533). One row, written and read by the `valid` package.
+   *
+   * @generated from enum value: OWN_STORE_MARK = 15;
+   */
+  STORE_MARK = 15,
 }
 
 /**

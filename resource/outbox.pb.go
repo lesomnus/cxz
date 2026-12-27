@@ -292,11 +292,17 @@ type Outbox_builder struct {
 	ObjectId    []byte
 	Patch       []byte
 	DateCreated *timestamppb.Timestamp
-	// Packed WatchEvent, absent on legacy key-only entries. Contains public data.
+	// A row is one of two kinds, by which recorder the app installed. The
+	// resource recorder (`pd.ResourceRecorder`) writes the change here as a
+	// packed `payday.WatchEvent`, whose data is public: what a caller may be sent
+	// is in the row. The outbox recorder (`pd.OutboxRecorder`) leaves it NULL:
+	// the row says which row changed, and a subscriber reads it to see how.
 	Event []byte
-	// Internal routing metadata captured with the write. Absent routes on old
-	// rows mean unknown scope and must use broad delivery. Signal carries only
-	// invalidation metadata, never request credentials or mutation patches.
+	// Internal routing metadata captured with the write, on both kinds. No
+	// routes -- NULL, or JSON's `null` -- is a write whose scope is not known,
+	// and is delivered to every subscription; an empty list is one that has none.
+	// Signal carries only invalidation metadata, never request credentials or
+	// mutation patches.
 	Routes []byte
 	Signal []byte
 }
@@ -323,7 +329,7 @@ var File_cxz_payday_outbox_proto protoreflect.FileDescriptor
 
 const file_cxz_payday_outbox_proto_rawDesc = "" +
 	"\n" +
-	"\x17cxz/payday/outbox.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\x9d\x03\n" +
+	"\x17cxz/payday/outbox.proto\x12\x03cxz\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\x8c\x03\n" +
 	"\x06Outbox\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12#\n" +
 	"\ttenant_id\x18\x02 \x01(\fB\x06\xea\x82\x16\x02\x10@R\btenantId\x12!\n" +
@@ -336,8 +342,7 @@ const file_cxz_payday_outbox_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated\x12\x1c\n" +
 	"\x05event\x18\x10 \x01(\fB\x06\xea\x82\x16\x028\x01R\x05event\x12\x1e\n" +
 	"\x06routes\x18\x11 \x01(\fB\x06\xea\x82\x16\x028\x01R\x06routes\x12\x1e\n" +
-	"\x06signal\x18\x12 \x01(\fB\x06\xea\x82\x16\x028\x01R\x06signal:#\xca\xfc\x15\x11\x1a\x0f\x12\x05queue\x1a\x06\n" +
-	"\x02id\x10\x01\x8a\xbb\x16\n" +
+	"\x06signal\x18\x12 \x01(\fB\x06\xea\x82\x16\x028\x01R\x06signal:\x12\xca\xfc\x15\x00\x8a\xbb\x16\n" +
 	"\b\x04B\x02\n" +
 	"\x00H\x04*\x00B'Z github.com/lesomnus/cxz/resource\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 

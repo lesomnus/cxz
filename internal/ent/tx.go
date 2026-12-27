@@ -50,6 +50,8 @@ type Tx struct {
 	Skill *SkillClient
 	// SkillActivation is the client for interacting with the SkillActivation builders.
 	SkillActivation *SkillActivationClient
+	// StoreMark is the client for interacting with the StoreMark builders.
+	StoreMark *StoreMarkClient
 	// Task is the client for interacting with the Task builders.
 	Task *TaskClient
 	// TaskLink is the client for interacting with the TaskLink builders.
@@ -206,6 +208,7 @@ func (tx *Tx) init() {
 	tx.SessionRead = NewSessionReadClient(tx.config)
 	tx.Skill = NewSkillClient(tx.config)
 	tx.SkillActivation = NewSkillActivationClient(tx.config)
+	tx.StoreMark = NewStoreMarkClient(tx.config)
 	tx.Task = NewTaskClient(tx.config)
 	tx.TaskLink = NewTaskLinkClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)

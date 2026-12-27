@@ -1363,11 +1363,15 @@ func (b0 AuthBindingListResponse_builder) Build() *AuthBindingListResponse {
 	return m0
 }
 
+// AuthBindingFilter is one thing a list of AuthBindings is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type AuthBindingFilter struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref     *AuthBindingRef        `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Account *AccountRef            `protobuf:"bytes,2,opt,name=account"`
-	xxx_hidden_Project *ProjectRef            `protobuf:"bytes,3,opt,name=project"`
+	xxx_hidden_Account *AccountRef            `protobuf:"bytes,8,opt,name=account"`
+	xxx_hidden_Project *ProjectRef            `protobuf:"bytes,9,opt,name=project"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1544,14 +1548,15 @@ type AuthBindingWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*AuthBindingFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -1616,7 +1621,7 @@ func (x *AuthBindingWatchResponse) SetItems(v []*AuthBindingWatchItem) {
 type AuthBindingWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*AuthBindingWatchItem
 }
 
@@ -1745,8 +1750,8 @@ type AuthBindingWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -1821,8 +1826,8 @@ const file_cxz_auth_binding_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\x90\x01\n" +
 	"\x11AuthBindingFilter\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.cxz.AuthBindingRefR\x03ref\x12)\n" +
-	"\aaccount\x18\x02 \x01(\v2\x0f.cxz.AccountRefR\aaccount\x12)\n" +
-	"\aproject\x18\x03 \x01(\v2\x0f.cxz.ProjectRefR\aproject\"w\n" +
+	"\aaccount\x18\b \x01(\v2\x0f.cxz.AccountRefR\aaccount\x12)\n" +
+	"\aproject\x18\t \x01(\v2\x0f.cxz.ProjectRefR\aproject\"w\n" +
 	"\x17AuthBindingWatchRequest\x120\n" +
 	"\afilters\x18\x01 \x03(\v2\x16.cxz.AuthBindingFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"K\n" +

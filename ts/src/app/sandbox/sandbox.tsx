@@ -15,8 +15,8 @@ import { WorkspaceView } from "#src/app/workspace-view.tsx";
 import { Connection } from "#src/shared/api/connection.ts";
 import "#src/app/styles/style.css";
 import "./sandbox.css";
-import workerURL from "./sandbox-worker.ts?worker&url";
 import { boot, bootDeadline, BootTimeout } from "./sandbox-boot";
+import { server } from "./sandbox-server";
 import { sandboxTransport } from "./sandbox-transport";
 import { sandboxTransfer } from "./sandbox-upload";
 import { createClient } from "@connectrpc/connect";
@@ -78,7 +78,7 @@ function SandboxApp({ children }: PropsWithChildren) {
     setError("");
     setStalled(false);
     setLoading(t("Starting sandbox…"));
-    const worker = new URL(workerURL, location.href);
+    const worker = new URL(String(server.worker), location.href);
     worker.searchParams.set("seed", applied.seed);
     worker.searchParams.set("delay", applied.delay);
     // Bounded, and retried once without the module cache. Starting is the one
@@ -93,9 +93,7 @@ function SandboxApp({ children }: PropsWithChildren) {
     boot(
       async (cached, signal) => {
         const started = await start({
-          url: "/app.wasm",
-          worker,
-          wasmExec: "/wasm_exec.js",
+          server: { ...server, worker },
           ...(cached && cacheable ? {} : { cache: false }),
           onProgress: (v) => {
             if (!canceled && !signal.aborted)

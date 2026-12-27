@@ -27,7 +27,7 @@ message Memory {
   string client_id = 17 [(orm.field) = {unique: true, immutable: true}];
   option (orm.message) = {rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}} indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]};
   option (payday.entity) = {
-    domain: 18 global: {} erase: {hard: {}}
+    domain: 18 global: {writes: {}} erase: {hard: {}}
     list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}, {name: "project"}, {name: "owner_session"}, {name: "labels"}], size: 100, max: 500}
     watch: {}
   };

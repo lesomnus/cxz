@@ -237,6 +237,18 @@ func (f SkillActivationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SkillActivationMutation", m)
 }
 
+// The StoreMarkFunc type is an adapter to allow the use of ordinary
+// function as StoreMark mutator.
+type StoreMarkFunc func(context.Context, *ent.StoreMarkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f StoreMarkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.StoreMarkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.StoreMarkMutation", m)
+}
+
 // The TaskFunc type is an adapter to allow the use of ordinary
 // function as Task mutator.
 type TaskFunc func(context.Context, *ent.TaskMutation) (ent.Value, error)

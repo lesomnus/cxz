@@ -2155,11 +2155,15 @@ func (b0 TaskListResponse_builder) Build() *TaskListResponse {
 	return m0
 }
 
+// TaskFilter is one thing a list of Tasks is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type TaskFilter struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref         *TaskRef               `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Project     *ProjectRef            `protobuf:"bytes,2,opt,name=project"`
-	xxx_hidden_Assignee    *string                `protobuf:"bytes,3,opt,name=assignee"`
+	xxx_hidden_Project     *ProjectRef            `protobuf:"bytes,8,opt,name=project"`
+	xxx_hidden_Assignee    *string                `protobuf:"bytes,11,opt,name=assignee"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -2369,14 +2373,15 @@ type TaskWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*TaskFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -2443,7 +2448,7 @@ func (x *TaskWatchResponse) SetItems(v []*TaskWatchItem) {
 type TaskWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*TaskWatchItem
 }
 
@@ -2572,8 +2577,8 @@ type TaskWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -2939,8 +2944,8 @@ const file_cxz_task_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"TaskFilter\x12\x1e\n" +
 	"\x03ref\x18\x01 \x01(\v2\f.cxz.TaskRefR\x03ref\x12)\n" +
-	"\aproject\x18\x02 \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12\x1a\n" +
-	"\bassignee\x18\x03 \x01(\tR\bassignee\"\x95\x01\n" +
+	"\aproject\x18\b \x01(\v2\x0f.cxz.ProjectRefR\aproject\x12\x1a\n" +
+	"\bassignee\x18\v \x01(\tR\bassignee\"\x95\x01\n" +
 	"\x10TaskWatchRequest\x12)\n" +
 	"\afilters\x18\x01 \x03(\v2\x0f.cxz.TaskFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\x12*\n" +

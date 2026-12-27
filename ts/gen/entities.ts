@@ -31,6 +31,7 @@ import { RowSealSchema } from './cxz/payday/rowseal_pb.js'
 import { SessionSchema } from './cxz/session_pb.js'
 import { SessionReadSchema } from './cxz/session_read_pb.js'
 import { SkillSchema, SkillActivationSchema } from './cxz/skill_pb.js'
+import { StoreMarkSchema } from './cxz/payday/storemark_pb.js'
 import { TaskSchema } from './cxz/task_pb.js'
 import { TaskLinkSchema } from './cxz/task_link_pb.js'
 import { TenantSchema } from './cxz/payday/tenant_pb.js'
@@ -52,6 +53,7 @@ import { RowSealService } from './cxz/payday/rowseal_svc_pb.js'
 import { SessionService } from './cxz/session_svc_pb.js'
 import { SessionReadService } from './cxz/session_read_svc_pb.js'
 import { SkillService, SkillActivationService } from './cxz/skill_svc_pb.js'
+import { StoreMarkService } from './cxz/payday/storemark_svc_pb.js'
 import { TaskService } from './cxz/task_svc_pb.js'
 import { TaskLinkService } from './cxz/task_link_svc_pb.js'
 import { TenantService } from './cxz/payday/tenant_svc_pb.js'
@@ -273,6 +275,16 @@ export const SkillActivation = {
 	service: SkillActivationService,
 } as const satisfies EntityDesc
 
+/** cxz.StoreMark, as the store holds it. */
+export const StoreMark = {
+	typeName: "cxz.StoreMark",
+	schema: StoreMarkSchema,
+	domain: 253,
+	key: "id",
+	ids: ["id"],
+	service: StoreMarkService,
+} as const satisfies EntityDesc
+
 /** cxz.Task, as the store holds it. */
 export const Task = {
 	typeName: "cxz.Task",
@@ -311,5 +323,5 @@ export const Tenant = {
 } as const satisfies EntityDesc
 
 /** Every entity of this app, which is what a store is opened over. */
-export const entities = [Access, Account, Archived, Audit, AuthBinding, Connection, Holder, Memory, NotificationReceiptRecord, NotificationRecord, Operator, Outbox, Owed, Project, RowSeal, Session, SessionRead, Skill, SkillActivation, Task, TaskLink, Tenant] as const
+export const entities = [Access, Account, Archived, Audit, AuthBinding, Connection, Holder, Memory, NotificationReceiptRecord, NotificationRecord, Operator, Outbox, Owed, Project, RowSeal, Session, SessionRead, Skill, SkillActivation, StoreMark, Task, TaskLink, Tenant] as const
 

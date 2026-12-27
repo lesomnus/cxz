@@ -75,7 +75,7 @@ message Skill {
   };
   option (payday.entity) = {
     domain: 19
-    global: {}
+    global: {writes: {}}
     list: {order: [{field: {name: "name"}}, {field: {name: "id"}}], by: [{name: "ref"}], size: 100, max: 500}
     watch: {}
   };
@@ -100,7 +100,7 @@ message SkillActivation {
   };
   option (payday.entity) = {
     domain: 20
-    global: {}
+    global: {writes: {}}
     list: {order: [{field: {name: "date_created"}}, {field: {name: "id"}}], by: [{name: "ref"}], size: 200, max: 1000}
     watch: {}
   };
