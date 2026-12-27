@@ -694,6 +694,15 @@ func TestAProjectThatIsNotIdleIsWaitedForToo(t *testing.T) {
 	if got := l.state(ask.ID); got.State != hubupdate.Waiting || got.Code != hubupdate.NotIdle || got.Reason != "" {
 		t.Fatalf("%+v", got)
 	}
+	// It is still waiting while it is tried again, until that gets further.
+	l.cxzUpdateStep(t.Context())
+	if got := l.state(ask.ID); got.State != hubupdate.Waiting || got.Code != hubupdate.NotIdle {
+		t.Fatalf("%+v", got)
+	}
+	l.transaction(func(tx *cxzupdate.ManagerTransaction) { tx.State = "prepared" })
+	if got := l.state(ask.ID); got.State != hubupdate.Applying || got.Code != "" {
+		t.Fatalf("%+v", got)
+	}
 }
 
 func TestAnInstallationOfTheHubLooksButDoesNotUpdateItself(t *testing.T) {

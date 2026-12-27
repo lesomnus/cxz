@@ -262,14 +262,19 @@ func (m *Manager) progress(ctx context.Context, q hubRequest) hubupdate.Progress
 	}
 	// The Manager refuses its replacement by itself, or grants it and a project
 	// then does. The helper leaves the transaction staged for both, and says that
-	// it waits, so nothing is being replaced.
+	// it waits. Nothing is being replaced then, also while it is tried again.
 	attempt, tried := cxzupdate.LastAttempt(m.Root)
-	if q.State == hubupdate.Applying {
-		if tx, err := cxzupdate.ReadManagerTransaction(m.Root); err == nil && tx.State == "staged" && tx.Release.Revision == q.Release.Revision && tried && attempt.At.After(q.Scheduled) {
-			s, err := cxzupdate.Load(m.Root)
-			if attempt.Outcome == "refused" || err == nil && s.State == "waiting" {
-				q.State = hubupdate.Waiting
+	if tx, err := cxzupdate.ReadManagerTransaction(m.Root); err == nil && tx.Release.Revision == q.Release.Revision && !q.Scheduled.IsZero() {
+		switch tx.State {
+		case "staged":
+			if q.State == hubupdate.Applying && tried && attempt.At.After(q.Scheduled) {
+				s, err := cxzupdate.Load(m.Root)
+				if attempt.Outcome == "refused" || err == nil && s.State == "waiting" {
+					q.State = hubupdate.Waiting
+				}
 			}
+		case "prepared", "starting", "rolling_back":
+			q.State, q.Code, q.Reason = hubupdate.Applying, "", ""
 		}
 	}
 	if q.State == hubupdate.Waiting {
@@ -660,7 +665,12 @@ func (m *Manager) hubUpdateScheduled(failed error) {
 		now := time.Now().UTC()
 		q.Updated = now
 		if failed == nil {
-			q.State, q.Tries, q.Scheduled, q.Code, q.Reason = hubupdate.Applying, 0, now, "", ""
+			// One that is begun again was refused before, and most likely is again.
+			q.State = hubupdate.Applying
+			if !q.Scheduled.IsZero() {
+				q.State = hubupdate.Waiting
+			}
+			q.Tries, q.Scheduled, q.Code, q.Reason = 0, now, "", ""
 			return true
 		}
 		q.State, q.Code, q.Reason = hubupdate.Waiting, hubupdate.NotScheduled, hubupdate.Plain(hostadmin.Plain(failed))
