@@ -32,8 +32,7 @@ A skill is stored whole: `add` replaces what was under the name, and a file
 the new version does not have is gone. The name is the directory's, or for an
 archive the one in its frontmatter, and the two have to match: lowercase letters, digits and single
 hyphens. `.system` is refused because Codex installs its own skills under that
-name. A skill holds at most 512 files and 2 MiB, which is also what one delivery
-may carry.
+name. How much a skill may hold is under [Limits](#limits).
 
 Every entry reports a `digest` (`sha256:…`) of its contents, so a client can
 tell whether it holds the same skill as an installation without reading it.
@@ -82,8 +81,8 @@ What is refused, whole:
 |---|---|
 | Names | Absolute ones, `..`, `\`, control characters, anything not UTF-8, one name twice, and names in a skill that differ only in case |
 | Kinds, within the skill | Symbolic and hard links, devices, pipes, setuid, setgid and sticky files, encrypted entries |
-| Size | 5 MiB for an archive you send and 32 MiB for one that is fetched, 128 MiB or a hundredfold when expanded, 8192 entries, and the skill's own 512 files and 2 MiB |
-| URLs | Anything but `https`, a user name or password in it, more than 5 redirects, any address that is [not public](security.md#skills-from-an-archive), more than 45 seconds |
+| Size | What is over a [limit](#limits), of the archive or of the skill in it |
+| URLs | Anything but `https`, a user name or password in it, more than 5 redirects, any address that is [not public](security.md#skills-from-an-archive), more than 90 seconds |
 
 Links and the like elsewhere in the archive, outside the skill, are passed over:
 nothing there is stored. So is what desktops and Git leave in directories.
@@ -91,6 +90,36 @@ nothing there is stored. So is what desktops and Git leave in directories.
 A private repository cannot be fetched, because no credential is ever sent.
 Download the archive yourself and add the file. A Manager that only reaches the
 internet through an HTTP proxy cannot fetch either.
+
+### Limits
+
+| | At most | Why |
+|---|---|---|
+| A skill | 2,000 files and 16 MiB, `SKILL.md` 256 KiB | It is in memory while it is stored, sent or downloaded, and a download is one message of at most 20 MiB |
+| The library, and a person's skills at a hub | 256 skills | They are read as one list |
+| All skills that are on for a project, for any of its sessions | 20,000 files and 256 MiB | Each session has a copy of its own, a Claude session two |
+| All skills of a person at a hub | 20,000 files and 256 MiB | It is what a project takes, and everybody there shares the hub's disk |
+| An archive you send | 32 MiB | It waits on the Manager's or the hub's disk |
+| An archive that is fetched | 64 MiB, in 90 seconds | The same |
+| What an archive expands to | 256 MiB, 20,000 entries, and a hundred times its size once that is more than 2 MiB | It is read through before anything of it is taken |
+
+An error says which of these it is, how much there was, and what to do. Turning a
+skill on is refused when a project would then have too much, and so is replacing one
+that is on; nothing is changed then. A skill that is off takes no room in a project.
+
+They are constants, in `internal/skillconfig/limits.go`, and not settings: the hub,
+the Manager and the project's runtime each check them, and one with a lower limit
+would refuse what the one before it took.
+
+**With an older cxz on one side** everything works that worked before:
+
+- A Manager or a node from before these limits takes skills of up to 512 files and
+  2 MiB, and archives of up to 5 MiB. For a larger one the CLI, the browser and the hub
+  say to update it. A hub goes on with the other skills.
+- A project's runtime from before them takes 512 files and 2 MiB of all skills
+  together. Skills there is no room for are left out, which the Manager's log says,
+  until the runtime is updated.
+- An older CLI cannot send or download more than it knew of.
 
 ### What Claude is given of one
 
@@ -130,7 +159,7 @@ Both are payday entities, served from the manager's files rather than a table
 
 | | |
 |---|---|
-| `SkillService` | `Add` (files, or a `source` to read them from), `Get`, `List`, `Patch` (`enabled` is the installation's default; `files` or a `source` replace the contents whole), `Erase`, `Watch`, and `Inspect` (what a `source` has, storing nothing), `Download` (the contents), `Export` (a zip of them) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
+| `SkillService` | `Add` (files, or a `source` to read them from), `Get`, `List`, `Patch` (`enabled` is the installation's default; `files` or a `source` replace the contents whole), `Erase`, `Watch`, and `Upload` (an archive ahead of the call that names it), `Inspect` (what a `source` has, storing nothing), `Download` (the contents), `Export` (a zip of them) and `Resolve` (what a project or a session sees, and whose decision each answer is: `default`, `project` or `session`) |
 | `SkillActivationService` | `Add` (a skill, and a project **or** a session), `Get`, `List`, `Patch` (`enabled`), `Erase` (inherit again), `Watch` |
 
 A `source` is an archive, `embedded` or as a `ref` with a `url`; `source_path` is
@@ -138,6 +167,14 @@ the skill's directory in it. With a `url`, `Add` and `Patch` need the `digest` t
 `Inspect` answered. A skill answers with the `ref` of the archive it came in, without
 its bytes. `contents_digest` is what the contents have to be; the hub sends it, and
 a node stores nothing else.
+
+A message has no room for a large archive. `Upload` takes one of more than 5 MiB as a
+stream of pieces of at most 1 MiB, the first of which says how long all of it is, and
+answers its digest. `Inspect`, `Add` and `Patch` then take a `ref` with that `digest`
+and no `url`. It goes to the Manager's disk as it comes, and is gone after an hour
+without use, or when the Manager starts. A skill of more than 512 files or 2 MiB is
+sent the same way, as a zip of its files, with `packed`: then the skill is those files
+exactly, and came in no archive.
 
 A skill is named by `id` or `name`. `desc` and `digest` are read from the
 contents and cannot be written. A patch carries the `date_updated` it was read
@@ -201,6 +238,18 @@ project's sessions may see, and a plan saying which session gets which. An
 unactivated skill costs the project nothing, not even the bytes. A change is
 also pushed to running projects at once.
 
+The project's runtime keeps each skill once, under the digest of its contents. The
+Manager offers it the digests, the runtime answers which it does not have, and only
+those are sent, one skill at a time and in pieces. So a session start sends nothing
+that did not change, however much there is, and neither side ever holds more than one
+skill in memory. The runtime checks the limits and the digest of what arrives, and
+again the digest of what it has before a session gets it. What no skill has any more
+is deleted.
+
+At a start the files that are there are compared with what they should be, by their
+bytes and modes, and only those that differ are written. A file or link that an agent
+put in their place is replaced.
+
 Each session's skills land in its agent configuration directory at
 `skills/<name>/`, with the executable bit preserved so `scripts/` runs. They
 apply at the session's **next agent start**; saving never restarts an agent.
@@ -211,7 +260,7 @@ Codex reads that directory itself. Claude is started without any of its settings
 sources, because the agent can write its configuration directory and a
 `settings.json` there could allow tools without asking; that leaves out the skills
 beside it too. So cxz also lays the session's skills out as a Claude plugin named
-`cxz`, made again on every start, and hands Claude that. Claude lists such a skill
+`cxz`, put right on every start, with nothing else in it, and hands Claude that. Claude lists such a skill
 as `cxz:<name>`; `/<name>` works as well.
 
 cxz owns that directory. A name it does not deliver to the session is one it

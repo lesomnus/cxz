@@ -13,7 +13,6 @@ import (
 	"unicode"
 
 	"github.com/lesomnus/cxz/api"
-	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/xli"
@@ -208,13 +207,16 @@ func readSkill(ctx context.Context, client api.SessionsClient, name string, from
 		}
 		return readSkillDir(name)
 	}
-	if !info.Mode().IsRegular() || info.Size() > skillconfig.MaxUpload {
-		return nil, fmt.Errorf("%s is not an archive of at most %d MiB; unpack it and add the skill's directory, or add it from a URL", name, skillconfig.MaxUpload>>20)
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a directory with a SKILL.md, an archive or an https URL", name)
+	}
+	if info.Size() > skillconfig.MaxUpload {
+		return nil, fmt.Errorf("%s: %w", name, skillconfig.TooLongToSend(info.Size()))
 	}
 	if from.Data, err = os.ReadFile(name); err != nil {
 		return nil, err
 	}
-	found, err := skillsource.Inspect(ctx, publicfetch.Fetcher{}, from)
+	found, err := skillsource.InspectData(from)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %s", name, status.Convert(err).Message())
 	}

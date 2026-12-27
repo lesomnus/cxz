@@ -3,7 +3,9 @@ package skillconfig
 import (
 	"archive/tar"
 	"archive/zip"
+	"bufio"
 	"bytes"
+	"compress/flate"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
@@ -26,28 +28,9 @@ import (
 // the manager keeps is the directory again.
 //
 // Nobody vouches for an archive, and what is in it runs in sessions. Nothing
-// here writes to a disk: entries become [File]s in memory, held to the limits
-// below, and only those that [Check] takes are stored.
-const (
-	// MaxArchive bounds the bytes of an archive that is fetched, before
-	// anything in it is read. One archive may hold many skills, so it is larger
-	// than one skill may be.
-	MaxArchive = 32 << 20
-	// MaxUpload bounds one that is sent in a call. A browser sends it in
-	// base64, which is a third longer, and a gateway takes bodies of 8 MiB.
-	MaxUpload = 5 << 20
-	// maxExpanded bounds what an archive may expand to, with what is outside
-	// the skill that is asked for.
-	maxExpanded = 128 << 20
-	// maxRatio is how many times its own size an archive may expand to, once
-	// that is more than a skill may hold. Text and code compress to a tenth.
-	maxRatio   = 100
-	maxEntries = 8192
-	// maxFound is how many skills are told of one archive.
-	maxFound = 256
-	// maxMatter bounds the SKILL.md files of an archive that are held at once.
-	maxMatter = 16 << 20
-)
+// here writes to a disk: the entries of the one skill that is asked for become
+// [File]s in memory, held to the limits, and only those that [Check] takes are
+// stored.
 
 // zipEpoch is the time every entry of a packed skill carries, the earliest a
 // zip can say: a time that changed with each pack would change its digest.
@@ -57,17 +40,18 @@ var zipEpoch = time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
 // fixed time, with only the executable bit kept. Equal skills pack to equal
 // bytes, so the archive's digest is as stable as the skill's.
 func Pack(files []File) ([]byte, error) {
-	sorted := append([]File(nil), files...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
-	for _, f := range sorted {
+	for _, f := range inOrder(files) {
 		h := &zip.FileHeader{Name: f.Path, Method: zip.Deflate, Modified: zipEpoch}
 		mode := fs.FileMode(0o644)
 		if f.Executable {
 			mode = 0o755
 		}
 		h.SetMode(mode)
+		if tooRegular(f.Data) {
+			h.Method = zip.Store
+		}
 		fw, err := w.CreateHeader(h)
 		if err != nil {
 			return nil, err
@@ -81,6 +65,24 @@ func Pack(files []File) ([]byte, error) {
 	}
 	return buf.Bytes(), nil
 }
+
+// tooRegular reports data that deflates so well that an archive of it would be
+// refused as one that is made to expand; see [maxRatio]. A small file does not:
+// its headers are a hundredth of it.
+func tooRegular(b []byte) bool {
+	if len(b) < 8<<10 {
+		return false
+	}
+	var n counter
+	w, _ := flate.NewWriter(&n, flate.DefaultCompression)
+	_, _ = w.Write(b)
+	_ = w.Close()
+	return len(b) > maxRatio/2*int(n)
+}
+
+type counter int
+
+func (c *counter) Write(b []byte) (int, error) { *c += counter(len(b)); return len(b), nil }
 
 // ArchiveDigest is the digest of an archive's bytes, as sha256sum has it. It is
 // not the skill's identity -- that is [Digest], over the files.
@@ -101,7 +103,8 @@ func ValidDigest(s string) bool {
 type Archive struct {
 	Digest  string
 	Size    int64
-	data    []byte
+	data    io.ReaderAt
+	packed  bool
 	entries []entry
 	// prefix is the directory that everything is in, with its slash.
 	prefix string
@@ -120,9 +123,9 @@ type Found struct {
 }
 
 type FileInfo struct {
-	Path       string
-	Size       int64
-	Executable bool
+	Path       string `json:"path"`
+	Size       int64  `json:"size"`
+	Executable bool   `json:"executable,omitempty"`
 }
 
 type entry struct {
@@ -144,12 +147,33 @@ type entry struct {
 // tarball's "<repo>-<sha>/", would otherwise need a path that names a wrapper
 // nobody chose.
 func OpenArchive(data []byte) (*Archive, error) {
-	if len(data) > MaxArchive {
-		return nil, fmt.Errorf("the archive exceeds %d MiB", MaxArchive>>20)
+	return ReadArchive(bytes.NewReader(data), int64(len(data)))
+}
+
+// ReadArchive is [OpenArchive] for one that is not in memory. data is read again
+// by [Archive.Files].
+func ReadArchive(data io.ReaderAt, size int64) (*Archive, error) {
+	return readArchive(data, size, false)
+}
+
+// ReadPacked is [ReadArchive] for one that [Pack] made to send a skill in. All
+// that is in it is the skill's, also what an archive from elsewhere has only by
+// accident.
+func ReadPacked(data io.ReaderAt, size int64) (*Archive, error) {
+	return readArchive(data, size, true)
+}
+
+func readArchive(data io.ReaderAt, size int64, packed bool) (*Archive, error) {
+	if size > MaxArchive {
+		return nil, over("the archive has %s, and an archive may have at most %s", SizeText(size), SizeText(MaxArchive))
 	}
-	a := &Archive{Digest: ArchiveDigest(data), Size: int64(len(data)), data: data, matter: map[string][]byte{}}
+	digest := sha256.New()
+	if _, err := io.Copy(digest, io.NewSectionReader(data, 0, size)); err != nil {
+		return nil, err
+	}
+	a := &Archive{Digest: "sha256:" + hex.EncodeToString(digest.Sum(nil)), Size: size, data: data, packed: packed, matter: map[string][]byte{}}
 	seen, held := map[string]bool{}, int64(0)
-	err := walk(data, func(e entry, r io.Reader) error {
+	err := a.walk(func(e entry, r io.Reader) error {
 		if seen[strings.TrimSuffix(e.name, "/")] && !e.dir {
 			return fmt.Errorf("the archive has %q twice", e.name)
 		}
@@ -159,7 +183,7 @@ func OpenArchive(data []byte) (*Archive, error) {
 			return nil
 		}
 		if held += e.size; held > maxMatter {
-			return fmt.Errorf("the archive has more than %d MiB of SKILL.md files", maxMatter>>20)
+			return over("the archive has more than %d MiB of SKILL.md files; make several archives of it", maxMatter>>20)
 		}
 		b, err := read(r, e, maxSkillFile)
 		a.matter[e.name] = b
@@ -168,7 +192,9 @@ func OpenArchive(data []byte) (*Archive, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.prefix = wrapper(a.entries)
+	if !packed {
+		a.prefix = wrapper(a.entries)
+	}
 	return a, nil
 }
 
@@ -234,9 +260,11 @@ func (a *Archive) found(dir string) Found {
 		total += e.size
 	}
 	sort.Slice(v.Files, func(i, j int) bool { return v.Files[i].Path < v.Files[j].Path })
-	if len(v.Files) > MaxFiles || total > MaxBytes {
-		problem(fmt.Errorf("a skill holds at most %d files and %d MiB", MaxFiles, MaxBytes>>20))
+	what := v.Name
+	if what == "" {
+		what = "it"
 	}
+	problem(withinSkill(what, len(v.Files), total))
 	return v
 }
 
@@ -290,7 +318,16 @@ func (a *Archive) Files(dir string) ([]File, error) {
 	var out []File
 	total := int64(0)
 	folded := map[string]string{}
-	err := walk(a.data, func(e entry, r io.Reader) error {
+	count, size := 0, int64(0)
+	for _, e := range a.entries {
+		if strings.HasPrefix(e.name, prefix) && !e.dir {
+			count, size = count+1, size+e.size
+		}
+	}
+	if err := withinSkill("the skill", count, size); err != nil {
+		return nil, err
+	}
+	err := a.walk(func(e entry, r io.Reader) error {
 		rel, ok := strings.CutPrefix(e.name, prefix)
 		if !ok || e.dir {
 			return nil
@@ -302,12 +339,12 @@ func (a *Archive) Files(dir string) ([]File, error) {
 			return err
 		}
 		// On Windows and macOS a download would have one of them only.
-		if other, ok := folded[strings.ToLower(rel)]; ok {
+		if other, ok := folded[strings.ToLower(rel)]; ok && !a.packed {
 			return fmt.Errorf("%s and %s differ in case only", other, rel)
 		}
 		folded[strings.ToLower(rel)] = rel
 		if len(out) == MaxFiles || total+e.size > MaxBytes {
-			return fmt.Errorf("a skill holds at most %d files and %d MiB", MaxFiles, MaxBytes>>20)
+			return withinSkill("the skill", len(out)+1, total+e.size)
 		}
 		b, err := read(r, e, MaxBytes)
 		if err != nil {
@@ -355,12 +392,17 @@ func read(r io.Reader, e entry, limit int64) ([]byte, error) {
 
 // walk visits the entries of an archive in their order, and refuses what would
 // lead out of it or is over a limit. A directory's name ends with a slash.
-func walk(data []byte, visit func(entry, io.Reader) error) error {
-	switch {
-	case bytes.HasPrefix(data, []byte("PK\x03\x04")), bytes.HasPrefix(data, []byte("PK\x05\x06")):
-		return walkZip(data, visit)
-	case bytes.HasPrefix(data, []byte{0x1f, 0x8b}):
-		return walkTarGz(data, visit)
+func (a *Archive) walk(visit func(entry, io.Reader) error) error {
+	begin := make([]byte, 4)
+	n, err := a.data.ReadAt(begin, 0)
+	if err != nil && err != io.EOF {
+		return err
+	}
+	switch begin = begin[:n]; {
+	case bytes.HasPrefix(begin, []byte("PK\x03\x04")), bytes.HasPrefix(begin, []byte("PK\x05\x06")):
+		return a.walkZip(visit)
+	case bytes.HasPrefix(begin, []byte{0x1f, 0x8b}):
+		return a.walkTarGz(visit)
 	}
 	return errors.New("neither a zip nor a gzipped tar")
 }
@@ -368,9 +410,9 @@ func walk(data []byte, visit func(entry, io.Reader) error) error {
 // expands refuses n bytes out of an archive of size.
 func expands(n, size int64) error {
 	if n > maxExpanded {
-		return fmt.Errorf("the archive expands past %d MiB", maxExpanded>>20)
+		return over("the archive expands past %d MiB, the most that one may; make several archives of it", maxExpanded>>20)
 	}
-	if n > MaxBytes && n > maxRatio*size {
+	if n > ratioFrom && n > maxRatio*size {
 		return fmt.Errorf("the archive expands to more than %d times its size", maxRatio)
 	}
 	return nil
@@ -423,22 +465,22 @@ func entryOf(name string, size int64, mode fs.FileMode) entry {
 	return e
 }
 
-func walkZip(data []byte, visit func(entry, io.Reader) error) error {
-	r, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+func (a *Archive) walkZip(visit func(entry, io.Reader) error) error {
+	r, err := zip.NewReader(a.data, a.Size)
 	if err != nil {
 		return err
 	}
 	if len(r.File) > maxEntries {
-		return fmt.Errorf("the archive holds more than %d entries", maxEntries)
+		return over("the archive has %d entries, and may have at most %d; make several archives of it", len(r.File), maxEntries)
 	}
 	// What is said here is held to when an entry is read.
 	total := int64(0)
 	for _, f := range r.File {
 		if f.UncompressedSize64 > maxExpanded {
-			return expands(maxExpanded+1, int64(len(data)))
+			return expands(maxExpanded+1, a.Size)
 		}
 		total += int64(f.UncompressedSize64)
-		if err := expands(total, int64(len(data))); err != nil {
+		if err := expands(total, a.Size); err != nil {
 			return err
 		}
 	}
@@ -447,7 +489,7 @@ func walkZip(data []byte, visit func(entry, io.Reader) error) error {
 		if err != nil {
 			return err
 		}
-		if name == "" || clutter(name) {
+		if name == "" || clutter(name) && !a.packed {
 			continue
 		}
 		mode := f.Mode()
@@ -487,13 +529,13 @@ func (l *lazy) Read(p []byte) (int, error) {
 	return l.r.Read(p)
 }
 
-func walkTarGz(data []byte, visit func(entry, io.Reader) error) error {
-	gz, err := gzip.NewReader(bytes.NewReader(data))
+func (a *Archive) walkTarGz(visit func(entry, io.Reader) error) error {
+	gz, err := gzip.NewReader(bufio.NewReaderSize(io.NewSectionReader(a.data, 0, a.Size), 64<<10))
 	if err != nil {
 		return err
 	}
 	defer gz.Close()
-	r := tar.NewReader(&bounded{r: gz, size: int64(len(data))})
+	r := tar.NewReader(&bounded{r: gz, size: a.Size})
 	for n := 0; ; {
 		h, err := r.Next()
 		if errors.Is(err, io.EOF) {
@@ -506,13 +548,13 @@ func walkTarGz(data []byte, visit func(entry, io.Reader) error) error {
 			continue // about the entries, and not one
 		}
 		if n++; n > maxEntries {
-			return fmt.Errorf("the archive holds more than %d entries", maxEntries)
+			return over("the archive has more than %d entries, the most that one may; make several archives of it", maxEntries)
 		}
 		name, err := entryName(h.Name)
 		if err != nil {
 			return err
 		}
-		if name == "" || clutter(name) {
+		if name == "" || clutter(name) && !a.packed {
 			continue
 		}
 		e := entryOf(name, h.Size, h.FileInfo().Mode())

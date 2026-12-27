@@ -3,6 +3,7 @@ package hubstore
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -103,7 +104,7 @@ func TestSkillsAreLimitedPerOwner(t *testing.T) {
 			t.Fatal(i, err)
 		}
 	}
-	if _, _, err := s.PutSkill(t.Context(), alice.ID, "more", "d", content("x"), nil); !errors.Is(err, ErrSkillLimit) {
+	if _, _, err := s.PutSkill(t.Context(), alice.ID, "more", "d", content("x"), nil); !errors.Is(err, ErrSkillLimit) || !strings.Contains(err.Error(), "19 files and 268435466 bytes") || !strings.Contains(err.Error(), "at most 20000 files and 256 MiB") {
 		t.Fatal(err)
 	}
 	// Replacing one makes room of its own.
@@ -112,7 +113,7 @@ func TestSkillsAreLimitedPerOwner(t *testing.T) {
 	for i := range MaxSkills {
 		put(t, s, bob.ID, fmt.Sprintf("s%d", i), "x", nil)
 	}
-	if _, _, err := s.PutSkill(t.Context(), bob.ID, "more", "d", content("x"), nil); !errors.Is(err, ErrSkillLimit) {
+	if _, _, err := s.PutSkill(t.Context(), bob.ID, "more", "d", content("x"), nil); !errors.Is(err, ErrSkillLimit) || !strings.Contains(err.Error(), "256 skills") {
 		t.Fatal(err)
 	}
 	put(t, s, bob.ID, "s0", "y", nil)

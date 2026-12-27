@@ -150,6 +150,9 @@ func keysOf(name string) []string {
 	return nil
 }
 
+// Filters reports whether [Filter] does anything to a file of that name.
+func Filters(name string) bool { return keysOf(name) != nil }
+
 // Filter is a file of a Claude plugin as Claude may be given it, and the keys of
 // its front matter that are not in it any more. The file is written again even
 // when there are none: Claude might read a key where this does not see one, and

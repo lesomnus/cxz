@@ -1,4 +1,5 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import type {
   Skill,
   SkillActivation,
@@ -6,6 +7,8 @@ import type {
 } from "#gen/cxz/skill_pb";
 import type { HubSkillStatus } from "#src/shared/api/hub-skills.ts";
 import type { ProjectActivation } from "#src/features/settings/components/project-activations.tsx";
+import type { Connection } from "#src/shared/api/connection.ts";
+import { uploadSkill, withArchive } from "#src/shared/api/skill-upload.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
 import type { SkillArchive } from "#src/shared/content/skill-files.ts";
 
@@ -47,16 +50,33 @@ export const projectSkills = (
 export const isHeld = (status?: HubSkillStatus) =>
   !!status && status !== "conflict" && status !== "kept";
 
-/** An archive as a Manager is asked about it. */
-export const sourceOf = (
+type Source = MessageInitShape<typeof SkillSourceSchema>;
+
+/** Asks a Manager about an archive, or has it stored. */
+export function withSource<T>(
+  c: Connection,
   archive: SkillArchive,
-  digest = "",
-): MessageInitShape<typeof SkillSourceSchema> => ({
-  body:
-    "url" in archive
-      ? { case: "ref", value: { url: archive.url, digest } }
-      : { case: "embedded", value: archive.data },
-});
+  digest: string | undefined,
+  ask: (source: Source) => Promise<T>,
+): Promise<T> {
+  if ("url" in archive)
+    return ask({
+      body: { case: "ref", value: { url: archive.url, digest: digest ?? "" } },
+    });
+  return withArchive(
+    c,
+    archive.data,
+    (archive) => uploadSkill(c, archive),
+    (sent) =>
+      ask({
+        body:
+          "data" in sent
+            ? { case: "embedded", value: sent.data }
+            : { case: "ref", value: sent },
+      }),
+    (error) => ConnectError.from(error).code === Code.FailedPrecondition,
+  );
+}
 
 /** The archive a skill came in, unless it was edited since. */
 export const originOf = (skill: Skill) =>

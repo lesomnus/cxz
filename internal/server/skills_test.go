@@ -60,12 +60,12 @@ func TestSyncSkillsIsWhatAProjectRuntimeAnswers(t *testing.T) {
 	if _, err := s.SyncSkills(t.Context(), &api.SyncSkillsInput{Bundle: data}); err != nil {
 		t.Fatal(err)
 	}
-	got, err := skillconfig.LoadRuntime(root)
+	got, err := skillconfig.GivenTo(root, "s1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Files) != 1 || got.Files[0].Dst != bundle.Files[0].Dst {
-		t.Fatal("the delivered bundle was not stored as given:", got.Files)
+	if len(got) != 1 || got[0].Name != "review" || len(got[0].Files) != 1 || got[0].Files[0].Path != "SKILL.md" {
+		t.Fatal("the delivered bundle was not stored as given:", got)
 	}
 }
 

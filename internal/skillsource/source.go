@@ -3,8 +3,12 @@
 package skillsource
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"io"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -20,40 +24,110 @@ func invalid(format string, args ...any) error {
 	return status.Errorf(codes.InvalidArgument, format, args...)
 }
 
-// Open reads an archive, fetching one that is a URL. With a digest it is that
-// archive or none.
-func Open(ctx context.Context, f publicfetch.Fetcher, r *api.SkillArchive) (*skillconfig.Archive, error) {
-	data := r.GetData()
+// Sources is where archives are read from: a request itself, a URL, and what was
+// sent ahead. The zero value has no stage, and then nothing was.
+type Sources struct {
+	Fetcher publicfetch.Fetcher
+	Stage   *Stage
+	// Owner is whose archives of the stage these are, where there are several.
+	Owner string
+}
+
+// open reads an archive, fetching one that is a URL. With a digest it is that
+// archive or none. close is to be called once it is not read any more.
+func (s Sources) open(ctx context.Context, r *api.SkillArchive, packed bool) (a *skillconfig.Archive, close func(), err error) {
+	var (
+		data io.ReaderAt
+		size int64
+		want = r.GetDigest()
+	)
+	close = func() {}
+	defer func() {
+		if err != nil {
+			close()
+		}
+	}()
 	switch {
-	case (r.GetUrl() == "") == (len(data) == 0):
-		return nil, invalid("a source is an archive or the URL of one")
-	case r.GetDigest() != "" && !skillconfig.ValidDigest(r.GetDigest()):
-		return nil, invalid(`a digest is "sha256:" and 64 lower-case hex digits`)
-	case len(data) > skillconfig.MaxUpload:
-		return nil, invalid("an archive that is sent holds at most %d MiB; add it from a URL, or unpack it and add the skill's directory", skillconfig.MaxUpload>>20)
+	case want != "" && !skillconfig.ValidDigest(want):
+		return nil, close, invalid(`a digest is "sha256:" and 64 lower-case hex digits`)
+	case r.GetUrl() != "" && len(r.GetData()) > 0, r.GetUrl() == "" && len(r.GetData()) == 0 && want == "":
+		return nil, close, invalid("a source is an archive or the URL of one")
+	case len(r.GetData()) > skillconfig.MaxInline:
+		return nil, close, invalid("the archive has %s, and one within a call holds at most %s; update what sent it, which then sends up to %s ahead of the call", skillconfig.SizeText(int64(len(r.GetData()))), skillconfig.SizeText(skillconfig.MaxInline), skillconfig.SizeText(skillconfig.MaxUpload))
+	case len(r.GetData()) > 0:
+		data, size = bytes.NewReader(r.GetData()), int64(len(r.GetData()))
 	case r.GetUrl() != "":
-		var err error
-		if data, err = f.Get(ctx, r.GetUrl(), skillconfig.MaxArchive); err != nil {
-			return nil, err
+		f, done, err := s.Stage.temp()
+		if err != nil {
+			return nil, close, err
+		}
+		close, data = done, f
+		if size, err = s.Fetcher.Fetch(ctx, r.GetUrl(), f, skillconfig.MaxArchive); err != nil {
+			return nil, close, err
+		}
+	default:
+		f, err := s.Stage.open(s.Owner, want)
+		if err != nil {
+			return nil, close, err
+		}
+		close, data = func() { f.Close() }, f
+		info, err := f.Stat()
+		if err != nil {
+			return nil, close, err
+		}
+		size = info.Size()
+	}
+	if want != "" {
+		// Before anything in it is read.
+		sum := sha256.New()
+		if _, err := io.Copy(sum, io.NewSectionReader(data, 0, size)); err != nil {
+			return nil, close, err
+		}
+		if got := "sha256:" + hex.EncodeToString(sum.Sum(nil)); got != want {
+			return nil, close, notAsked(got, want)
 		}
 	}
-	// Before anything in it is read.
-	if got := skillconfig.ArchiveDigest(data); r.GetDigest() != "" && got != r.GetDigest() {
-		return nil, status.Errorf(codes.FailedPrecondition, "the archive is not the one that was asked for: it is %s and was to be %s", got, r.GetDigest())
+	read := skillconfig.ReadArchive
+	if packed {
+		read = skillconfig.ReadPacked
 	}
-	a, err := skillconfig.OpenArchive(data)
-	if err != nil {
-		return nil, invalid("%s", err)
+	if a, err = read(data, size); err != nil {
+		return nil, close, invalid("%s", err)
 	}
-	return a, nil
+	return a, close, nil
 }
 
 // Inspect says what an archive has.
-func Inspect(ctx context.Context, f publicfetch.Fetcher, r *api.SkillArchive) (*api.SkillInspection, error) {
-	a, err := Open(ctx, f, r)
+func (s Sources) Inspect(ctx context.Context, r *api.SkillArchive) (*api.SkillInspection, error) {
+	a, close, err := s.open(ctx, r, false)
 	if err != nil {
 		return nil, err
 	}
+	defer close()
+	return inspect(a, r)
+}
+
+// InspectData is Inspect for an archive that whoever asks has whole: r.Data, of
+// as much as may be sent at all.
+func InspectData(r *api.SkillArchive) (*api.SkillInspection, error) {
+	if n := int64(len(r.GetData())); n > skillconfig.MaxUpload {
+		return nil, invalid("%s", skillconfig.TooLongToSend(n))
+	}
+	a, err := skillconfig.OpenArchive(r.GetData())
+	if err != nil {
+		return nil, invalid("%s", err)
+	}
+	if want := r.GetDigest(); want != "" && want != a.Digest {
+		return nil, notAsked(a.Digest, want)
+	}
+	return inspect(a, r)
+}
+
+func notAsked(got, want string) error {
+	return status.Errorf(codes.FailedPrecondition, "the archive is not the one that was asked for: it is %s and was to be %s", got, want)
+}
+
+func inspect(a *skillconfig.Archive, r *api.SkillArchive) (*api.SkillInspection, error) {
 	out := &api.SkillInspection{Source: &api.SkillArchive{Url: publicfetch.Shown(r.GetUrl()), Digest: a.Digest, Size: a.Size, Path: r.GetPath()}}
 	for _, v := range a.Skills() {
 		out.Skills = append(out.Skills, found(v))
@@ -107,7 +181,7 @@ func found(v skillconfig.Found) *api.SkillFound {
 
 // Contents reads what a skill is to hold, and checks all that can be checked
 // before it is stored.
-func Contents(ctx context.Context, f publicfetch.Fetcher, r *api.SkillPutInput) (name string, files []skillconfig.File, from skillconfig.Source, err error) {
+func (s Sources) Contents(ctx context.Context, r *api.SkillPutInput) (name string, files []skillconfig.File, from skillconfig.Source, err error) {
 	name = r.GetName()
 	for _, v := range r.GetFiles() {
 		files = append(files, skillconfig.File{Path: v.Path, Data: v.Data, Executable: v.Executable})
@@ -119,10 +193,11 @@ func Contents(ctx context.Context, f publicfetch.Fetcher, r *api.SkillPutInput) 
 		if in.GetUrl() != "" && in.GetDigest() == "" {
 			return "", nil, from, invalid("a URL needs the digest of the archive that was looked at; inspect it first")
 		}
-		a, err := Open(ctx, f, in)
+		a, close, err := s.open(ctx, in, r.GetPacked())
 		if err != nil {
 			return "", nil, from, err
 		}
+		defer close()
 		dir, err := a.Choose(in.GetPath())
 		if err == nil {
 			files, err = a.Files(dir)
@@ -133,7 +208,9 @@ func Contents(ctx context.Context, f publicfetch.Fetcher, r *api.SkillPutInput) 
 		if err != nil {
 			return "", nil, from, invalid("%s", err)
 		}
-		from = skillconfig.Source{URL: publicfetch.Shown(in.GetUrl()), Digest: a.Digest, Size: a.Size, Path: dir}
+		if !r.GetPacked() {
+			from = skillconfig.Source{URL: publicfetch.Shown(in.GetUrl()), Digest: a.Digest, Size: a.Size, Path: dir}
+		}
 	}
 	if _, err = skillconfig.Check(name, files); err != nil {
 		return "", nil, from, invalid("%s", err)

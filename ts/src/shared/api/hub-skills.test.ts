@@ -50,3 +50,48 @@ it("puts what needs a decision first", () => {
     unsettled({ nodes } as unknown as HubSkill).map(({ status }) => status),
   ).toEqual(["conflict", "detached"]);
 });
+
+it("sends what is large ahead, once", async () => {
+  const calls: [string, unknown][] = [];
+  let gone = false;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const { body } = init;
+    calls.push([
+      `${init.method} ${url.slice(origin.length)}`,
+      body instanceof Blob ? body.size : JSON.parse(body as string),
+    ]);
+    if (body instanceof Blob)
+      return Response.json({ digest: `sha256:${calls.length}` });
+    if (gone) {
+      gone = false;
+      return new Response("not here any more", { status: 409 });
+    }
+    return Response.json({});
+  });
+  const api = new HubSkills(origin);
+  const size = 5 * 1024 * 1024;
+  await api.inspect(new Blob(["abc"]), "x");
+  const large = new Blob([new Uint8Array(size + 1)]);
+  await api.inspect(large);
+  await new HubSkills(origin).putArchive("a", large, "a", true);
+  gone = true;
+  await api.putArchive("a", large, "a");
+  const at = "/hub/skill-archives";
+  expect(calls).toEqual([
+    [`POST ${at}`, { archive: "YWJj", path: "x" }],
+    [`POST ${at}`, size + 1],
+    [`POST ${at}`, { digest: "sha256:2" }],
+    ["PUT /hub/skills/a", { digest: "sha256:2", path: "a", enabled: true }],
+    ["PUT /hub/skills/a", { digest: "sha256:2", path: "a" }],
+    [`POST ${at}`, size + 1],
+    ["PUT /hub/skills/a", { digest: "sha256:6", path: "a" }],
+  ]);
+
+  calls.length = 0;
+  const file = { path: "a", data: new Uint8Array(size), executable: true };
+  await api.put("b", [file]);
+  expect(calls).toEqual([
+    [`POST ${at}`, expect.any(Number)],
+    ["PUT /hub/skills/b", { digest: "sha256:1", packed: true }],
+  ]);
+});

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { maxSkillBytes, readSkill } from "./skill-files";
+import { inMiB, maxSkillBytes, maxSkillFiles, readSkill } from "./skill-files";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 function file(path: string, content: BlobPart, directory = "review") {
@@ -46,8 +46,29 @@ it.each([
   [
     "too large",
     [file("SKILL.md", skill), file("big", new Uint8Array(maxSkillBytes))],
-    "at most",
+    "2 files and 16.1 MiB. A skill holds at most 2,000 files and 16 MiB",
+  ],
+  [
+    "too many files",
+    [
+      file("SKILL.md", skill),
+      ...Array.from({ length: maxSkillFiles }, (_, i) => file(`f${i}`, "")),
+    ],
+    "2001 files",
   ],
 ])("refuses a skill with %s", async (_, files, message) => {
   await expect(readSkill(files)).rejects.toThrow(message);
+});
+
+it("reads as much as a skill may have", async () => {
+  const read = await readSkill([
+    file("SKILL.md", skill),
+    file("big", new Uint8Array(maxSkillBytes - skill.length)),
+    ...Array.from({ length: maxSkillFiles - 2 }, (_, i) => file(`f${i}`, "")),
+  ]);
+  expect([read.bytes, read.files.length]).toEqual([
+    maxSkillBytes,
+    maxSkillFiles,
+  ]);
+  expect([inMiB(maxSkillBytes), inMiB(maxSkillBytes + 1)]).toEqual([16, 16.1]);
 });

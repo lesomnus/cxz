@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { tarGz } from "../test-support/tar-gz";
 import { reset, signIn } from "./hub.ts";
@@ -98,7 +99,8 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
   await expect(review).toHaveCount(0);
   await expect.poll(held).toEqual({ notes: "from-the-box false" });
 
-  // An archive goes the same way, with its scripts, and comes back as a zip.
+  // An archive goes the same way, with its scripts, and comes back as a zip. This
+  // one is more than a request or a call to the node has room for.
   await section.getByRole("button", { name: "Add skill" }).click();
   await expect(dialog.getByLabel("Or the URL of an archive")).toHaveCount(0);
   await dialog.locator('input[type="file"][accept]').setInputFiles({
@@ -110,9 +112,10 @@ test("a skill kept at the hub is on the node, and an edit there is not replaced"
         text: "---\nname: packed\ndescription: from-an-archive\n---\n",
       },
       { path: "packed/run.sh", text: "#!/bin/sh\n", executable: true },
+      { path: "packed/x", text: randomBytes(9 << 20).toString("base64") },
     ]),
   });
-  await expect(dialog.getByRole("status")).toContainText("packed · files: 2");
+  await expect(dialog.getByRole("status")).toContainText("packed · files: 3");
   await dialog.getByRole("button", { name: "Add skill" }).click();
   const packed = mine.getByRole("row", { name: /packed/ });
   await expect(packed).toContainText("synced", { timeout: 15_000 });
