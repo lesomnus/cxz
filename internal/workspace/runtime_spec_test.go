@@ -18,24 +18,21 @@ func specManager(t *testing.T) *Manager {
 
 func TestRuntimeSpecStateMount(t *testing.T) {
 	m := specManager(t)
-	own := &Project{ID: "pid", Workspace: "/host/proj", Network: "net", Volume: "projvol"}
-	spec, err := m.runtimeSpec(own, map[string]any{"image": "img", "workspaceFolder": "/w/${localWorkspaceFolderBasename}"}, "", "/s", "/a")
+	shared := &Project{ID: "pid", Workspace: "/host/proj", Network: "net"}
+	spec, err := m.runtimeSpec(shared, map[string]any{"image": "img", "workspaceFolder": "/w/${localWorkspaceFolderBasename}"}, "", "/s", "/a")
 	if err != nil {
 		t.Fatal(err)
-	}
-	if spec.Mounts[0] != (projectspec.Mount{Type: projectspec.Volume, Source: "projvol", Target: "/cxz/state"}) {
-		t.Fatal("a project with its own volume mounts it", spec.Mounts[0])
 	}
 	if spec.Image != "img" || spec.Workspace != "/w/proj" || spec.HostWorkspace != "/host/proj" || spec.Network != "net" {
 		t.Fatalf("%+v", spec)
 	}
-	shared := &Project{ID: "pid", Workspace: "/host/proj", Network: "net"}
+
 	spec, err = m.runtimeSpec(shared, map[string]any{}, "tcp://d:2375", "/s", "/a")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if spec.Mounts[0] != (projectspec.Mount{Type: projectspec.Volume, Source: "statevol", Subpath: "projects/pid/state", Target: "/cxz/state"}) {
-		t.Fatal("a project without a volume mounts its subdirectory of the manager's", spec.Mounts[0])
+		t.Fatal("a project mounts its subdirectory of the manager volume", spec.Mounts[0])
 	}
 	if spec.Workspace != "/workspaces/proj" || spec.Env["DOCKER_HOST"] != "tcp://d:2375" {
 		t.Fatalf("%+v", spec)

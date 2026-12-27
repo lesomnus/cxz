@@ -64,28 +64,6 @@ func publishReleases(path string, versions map[string]string) error {
 	return os.Chmod(path, 0644)
 }
 
-// RepairReleases makes a selection published by an older manager readable. It
-// is otherwise rewritten only once a day, and never with updates turned off.
-func (m *Manager) RepairReleases() {
-	if err := repairReleases(releasesPath); err != nil {
-		fmt.Fprintln(os.Stderr, "tool versions:", err)
-	}
-}
-
-func repairReleases(path string) error {
-	st, err := os.Lstat(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if !st.Mode().IsRegular() || st.Mode().Perm() == 0644 {
-		return nil
-	}
-	return os.Chmod(path, 0644)
-}
-
 // One manager owns the queue. No worker pool: at most one agent restart is in
 // progress across all projects. Downloads do not stop running processes.
 func (m *Manager) RunUpdates(ctx context.Context) {

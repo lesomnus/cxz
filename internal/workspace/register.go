@@ -95,7 +95,7 @@ func (m *Manager) register(ctx context.Context, path, config string) (*Project, 
 		return nil, fmt.Errorf("invalid manager owner")
 	}
 	id := projectid.New()
-	p := &Project{ID: id, Workspace: path, Name: filepath.Base(path), Config: config, Network: m.sharedNetwork(), Volume: m.newProjectVolume(id), Token: core.ID() + core.ID()}
+	p := &Project{ID: id, Workspace: path, Name: filepath.Base(path), Config: config, Network: m.sharedNetwork(), Token: core.ID() + core.ID()}
 	if err = m.save(ctx, p); err != nil {
 		return nil, err
 	}

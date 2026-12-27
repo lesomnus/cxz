@@ -354,7 +354,6 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 			}
 		}()
 		defer func() { cancelUpdates(); <-followDone }()
-		s.manager.RepairReleases()
 		updatesDone := make(chan struct{})
 		go func() { defer close(updatesDone); s.manager.RunUpdates(updatesCtx) }()
 		cxzDone := make(chan struct{})

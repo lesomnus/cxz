@@ -29,10 +29,14 @@ rule. Invalid settings stop cleanup and produce an operational error.
 ```
 
 The Manager propagates an explicitly configured policy to projects on its
-shared state volume, including `disabled`, without a server restart. Legacy
-projects with separate volumes use their own local file. Removing the Manager
-file stops propagation; it does not erase a project's last policy. Policy is
-non-secret and propagated files are readable by the project's remote user.
+shared state volume, including `disabled`, without a server restart. Each
+Docker project mounts its own directory inside that volume. The Manager
+rejects manifests pointing at a separate state volume and leaves its contents
+alone. Use a fresh installation for the current storage layout.
+
+Removing the Manager file stops propagation and leaves each project's last
+policy in place. The policy contains no secrets and each project's remote
+user can read the propagated file.
 
 `disabled` stops all automatic removal. Zero `audit_days`, `notification_days`
 or `trash_days` keeps that data indefinitely. Zero `temporary_hours` disables
@@ -108,7 +112,7 @@ The Manager also inspects accessible shared project state during pressure,
 including projects whose container/runtime is stopped. It uses the same file
 and process leases, respects each project's disabled/pressure policy and skips
 unknown activity. A project does not have to be started just to reclaim its
-disposable files. Legacy state volumes remain outside this direct scan.
+disposable files.
 
 Recheck actual available space before each pressure action and after each
 filesystem pass. Cache cleanup requires the same profile lock as an agent;

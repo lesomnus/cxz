@@ -20,8 +20,8 @@ import (
 )
 
 type memoryMount struct {
-	volume, project, target, subpath string
-	write                            bool
+	volume, target, subpath string
+	write                   bool
 }
 
 func (m *Manager) memoryHelper(ctx context.Context, project, entry string, input any, mounts []memoryMount) ([]byte, error) {
@@ -41,7 +41,7 @@ func (m *Manager) memoryHelper(ctx context.Context, project, entry string, input
 			return nil, fmt.Errorf("retained storage unavailable: %w", err)
 		}
 		var volumes []struct{ Labels map[string]string }
-		if json.Unmarshal(b, &volumes) != nil || len(volumes) != 1 || volumes[0].Labels["cxz.owner"] != m.Owner || volumes[0].Labels["cxz.project"] != v.project {
+		if json.Unmarshal(b, &volumes) != nil || len(volumes) != 1 || volumes[0].Labels["cxz.owner"] != m.Owner || volumes[0].Labels["cxz.project"] != "" {
 			return nil, fmt.Errorf("refusing unowned retained storage")
 		}
 		mount := "type=volume,source=" + v.volume + ",target=" + v.target
