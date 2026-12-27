@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../test-support/signed-in.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pickSearchDate } from "../test-support/search-dates.ts";
@@ -178,7 +179,10 @@ async function fixture(
     if (path === "/cxz.ProjectService/List") return send({ items: projects });
     if (path === "/cxz.ProjectService/Watch")
       return sendStream([
-        { items: projects.map((value) => ({ id: value.id, value })) },
+        {
+          snapshotComplete: true,
+          items: projects.map((value) => ({ id: value.id, value })),
+        },
       ]);
     if (path === "/cxz.ProjectService/Get") return send(project);
     if (path === "/cxz.AccountService/List") return send({ items: [account] });
@@ -196,6 +200,7 @@ async function fixture(
     if (path === "/cxz.SessionService/Watch")
       return sendStream([
         {
+          snapshotComplete: true,
           items: erased
             ? []
             : [
@@ -379,10 +384,6 @@ async function fixture(
     if (path === "/cxz.ProjectService/DeleteSecretFile")
       return send({ path: q.path });
     return send({});
-  });
-  await page.request.post("/auth/login", {
-    headers: { Origin: "https://127.0.0.1:18081" },
-    data: { token: "a".repeat(32) },
   });
   await page.goto(initialPath);
   return requests;

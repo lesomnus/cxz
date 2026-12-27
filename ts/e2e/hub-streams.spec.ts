@@ -1,15 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../test-support/signed-in.ts";
 
 test("a hub can still answer calls with two live inventories", async ({
   page,
   baseURL,
 }) => {
-  const login = await page.request.post("/auth/login", {
-    headers: { Origin: baseURL! },
-    data: { token: "a".repeat(32) },
-  });
-  expect(login.ok()).toBeTruthy();
-
   // Only the catalogue is synthetic. The TLS fixture serves the same Manager
   // through its origin and through /c/@local. Both have a project, a session
   // and a notification subscription, all of which stay open.
