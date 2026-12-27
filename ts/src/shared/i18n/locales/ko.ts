@@ -1670,8 +1670,8 @@ export const messages = {
   "Add project": "프로젝트 추가",
   "Project details": "프로젝트 상세 정보",
   "Unsupported project runtime": "지원하지 않는 프로젝트 런타임입니다.",
-  "Update the connected manager to report its project runtime.":
-    "프로젝트 런타임 정보를 확인하려면 연결된 매니저를 업데이트하세요.",
+  "The installation did not report a project runtime.":
+    "이 설치 환경에서 프로젝트 런타임 정보를 받지 못했습니다.",
   "Workspace path": "워크스페이스 경로",
   "Display name": "표시 이름",
   "Effective configuration": "적용된 구성",
