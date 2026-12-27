@@ -240,7 +240,11 @@ test("settings topics scroll within a centered form while the JSON pane preserve
   ).toBe(false);
   const picker = page.getByRole("combobox", { name: "Settings topics" });
   await picker.click();
-  await expect(page.getByRole("option")).toHaveText([
+  const choices = page.getByRole("listbox", {
+    name: "Settings topics choices",
+    exact: true,
+  });
+  await expect(choices.getByRole("option")).toHaveText([
     "General",
     "Editor",
     "Auxiliary AI",
