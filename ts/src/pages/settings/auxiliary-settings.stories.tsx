@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { create } from "@bufbuild/protobuf";
 import { SessionSchema } from "#gen/cxz/session_pb";
+import { recordsFixture } from "#src/storybook/records-fixture.ts";
 import { resourceFixture } from "#src/storybook/resource-fixture.ts";
 import { projectFixtureId } from "#src/storybook/project-id.ts";
 import { SettingsPage } from "./settings-page";
@@ -46,6 +47,7 @@ function Preview({
       auxiliaryNeedsLogin: () => loginRequired,
       auxiliaryMixedProfiles: mixedProfiles,
     });
+    recordsFixture(c);
     return {
       c,
       connect: () =>
