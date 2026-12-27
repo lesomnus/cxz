@@ -526,7 +526,9 @@ only where the gateway's configuration says so:
 - Every change, refused ones too, is recorded: when, by whom, from which address,
   what and with which answer. `cxz web audit` shows the record on the host, and
   the settings page its last 50. At a hub the hub records it as well, with the
-  person's id.
+  person's id. A personal access token never gets here; its refused attempts are
+  recorded at the hub with the token's id and its owner's. One that is wrong or
+  expired is nobody's, as a request without a sign-in is, and is not recorded.
 
   The record is in `STATE/web-audit`, private to the host's user, and stays when
   the gateway is replaced or removed. `changes.jsonl` and `refusals.jsonl` hold a
