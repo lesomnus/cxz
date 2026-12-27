@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/lesomnus/cxz/internal/core"
 )
 
 func skill(name, description string) string {
@@ -216,37 +214,6 @@ func TestNamesFollowTheSpecification(t *testing.T) {
 		if err := ValidateName(bad); err == nil {
 			t.Fatalf("accepted %q", bad)
 		}
-	}
-}
-
-// Decisions kept as maps before they were records are read as records, and
-// the old maps are not written back.
-func TestDecisionsKeptAsMapsBecomeRecords(t *testing.T) {
-	root := t.TempDir()
-	if err := core.WriteJSON(filepath.Join(root, filename), map[string]any{
-		"skills":   map[string]any{"review": map[string]any{"description": "Review.", "enabled": true}},
-		"projects": map[string]any{"alpha": map[string]bool{"review": false}},
-		"sessions": map[string]any{"s1": map[string]any{"project": "beta", "skills": map[string]bool{"review": false}}},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	c, err := Load(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.Skills["review"].ID == "" || len(c.Activations) != 2 {
-		t.Fatalf("not converted: %+v", c)
-	}
-	if got := strings.Join(c.Resolve(Scope{Project: "alpha"}), ","); got != "" {
-		t.Fatalf("alpha's decision was lost: %q", got)
-	}
-	if got := strings.Join(c.Resolve(Scope{Project: "beta", Session: "s1"}), ","); got != "" {
-		t.Fatalf("s1's decision was lost: %q", got)
-	}
-	must[Skill](t)(SetEnabled(root, "review", true))
-	b, _ := os.ReadFile(filepath.Join(root, filename))
-	if strings.Contains(string(b), `"projects"`) || strings.Contains(string(b), `"sessions"`) {
-		t.Fatal("the old maps were written back")
 	}
 }
 

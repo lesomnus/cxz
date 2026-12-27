@@ -133,9 +133,6 @@ func (c *Client) UploadSkill(ctx context.Context, data []byte, opts ...grpc.Call
 	if err == nil || errors.Is(err, io.EOF) {
 		v, err = stream.CloseAndRecv()
 	}
-	if status.Code(err) == codes.Unimplemented {
-		return nil, status.Errorf(codes.FailedPrecondition, "the cxz there is too old for a skill this large: it takes archives of %s, and skills of %d files and %s; update it", skillconfig.SizeText(skillconfig.MaxInline), skillconfig.InlineFiles, skillconfig.SizeText(skillconfig.InlineBytes))
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -425,18 +422,7 @@ func (c *Client) sessionHandle(ctx context.Context, handle string, opts ...grpc.
 	return s.Id, nil
 }
 
-// SyncSkills is a manager delivering to a project, whose runtime it reaches
-// through this client: the project's installation service takes it.
-func (c *Client) SyncSkills(ctx context.Context, r *api.SyncSkillsInput, opts ...grpc.CallOption) (*api.Receipt, error) {
-	out, err := c.installation.SaveSkills(ctx, resource.SaveSkillsRequest_builder{Bundle: r.Bundle, Plan: r.Plan}.Build(), opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &api.Receipt{Status: out.GetStatus()}, nil
-}
-
-// OfferSkills and SendSkill are the same for a runtime that keeps skills by
-// their digests; see [skillconfig.Deliverer].
+// OfferSkills and SendSkill implement [skillconfig.Deliverer].
 func (c *Client) OfferSkills(ctx context.Context, offer skillconfig.Offer) ([]string, error) {
 	r := resource.OfferSkillsRequest_builder{Plan: offer.Plan}
 	for _, v := range offer.Skills {

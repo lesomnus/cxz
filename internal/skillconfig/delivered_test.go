@@ -1,7 +1,6 @@
 package skillconfig
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -12,7 +11,6 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
 )
 
 func manyFiles(name string, n, size int) []File {
@@ -125,30 +123,23 @@ func TestTheLimitsOfAProject(t *testing.T) {
 			refused(err)
 			must[Activation](t)(EraseActivation(root, on.ID, "", Scope{}))
 			must[Activation](t)(EraseActivation(root, off.ID, "", Scope{}))
-			if offer, left, err := OfferFor(root, "p"); err != nil || len(left) > 0 || len(offer.Skills) != 2 {
-				t.Fatal(offer, left, err)
+			if offer, err := OfferFor(root, "p"); err != nil || len(offer.Skills) != 2 {
+				t.Fatal(offer, err)
 			}
 		})
 	}
 }
 
-// What was switched on before there was such a limit does not stop a project, and
-// can be made less.
-func TestAProjectWithTooMuchFromBefore(t *testing.T) {
+func TestAProjectIsNotOfferedAPartialLibrary(t *testing.T) {
 	root := t.TempDir()
 	index(t, root, map[string]Skill{
-		"a": {Enabled: true, Files: 1, Size: MaxProjectBytes}, "b": {Enabled: true, Files: 1, Size: 5}, "c": {Enabled: true, Files: 1, Size: 5}, "d": {Files: 1, Size: 1},
+		"a": {Enabled: true, Files: 1, Size: MaxProjectBytes},
+		"b": {Enabled: true, Files: 1, Size: 5},
 	})
-	offer, left, err := OfferFor(root, "p")
-	if err != nil || len(offer.Skills) != 1 || offer.Skills[0].Name != "a" || !slices.Equal(left, []string{"b", "c"}) {
-		t.Fatal(offer, left, err)
+	if offer, err := OfferFor(root, "p"); !errors.Is(err, ErrLimit) || len(offer.Skills) != 0 {
+		t.Fatal(offer, err)
 	}
 	must[Skill](t)(SetEnabled(root, "b", false))
-	if _, err := SetEnabled(root, "d", true); !errors.Is(err, ErrLimit) {
-		t.Fatal(err)
-	}
-	must[Skill](t)(SetEnabled(root, "a", false))
-	must[Skill](t)(SetEnabled(root, "d", true))
 }
 
 // Replacing contents is held to the same, before a file is touched.
@@ -182,26 +173,6 @@ func TestTheLibraryIsFull(t *testing.T) {
 		t.Fatal(err)
 	}
 	put(t, root, "last")
-}
-
-// An index from before sizes were kept has them after a start.
-func TestSizesOfALibraryFromBefore(t *testing.T) {
-	root := t.TempDir()
-	put(t, root, "x")
-	c, _ := Load(root)
-	want := c.Skills["x"]
-	was := want
-	was.Files, was.Size = 0, 0
-	c.Skills["x"] = was
-	if err := save(root, c); err != nil {
-		t.Fatal(err)
-	}
-	if failed, err := MigrateLegacy(root); err != nil || len(failed) > 0 {
-		t.Fatal(failed, err)
-	}
-	if c, _ = Load(root); c.Skills["x"] != want || want.Size == 0 {
-		t.Fatal(c.Skills["x"], want)
-	}
 }
 
 type stamp struct {
@@ -405,7 +376,7 @@ func TestARuntimeHoldsAnOfferToTheLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	offer := func(sizes ...int64) Offer {
-		var out Offer
+		out := Offer{Plan: []byte("{}")}
 		for i, size := range sizes {
 			v := Offered{fmt.Sprint("s", i), Digest([]File{{Path: fmt.Sprint(i, size)}})}
 			if err := core.WriteJSON(contentsPath(root, v.Digest)+".json", contents{Files: []FileInfo{{Path: "SKILL.md", Size: size}}}); err != nil {
@@ -447,7 +418,7 @@ func TestContentsNobodyHasAreDiscardedAfterAWhile(t *testing.T) {
 	}
 	accept := func(skills ...Offered) {
 		t.Helper()
-		if missing, err := Accept(root, Offer{Skills: skills}); err != nil || len(missing) > 0 {
+		if missing, err := Accept(root, Offer{Skills: skills, Plan: []byte("{}")}); err != nil || len(missing) > 0 {
 			t.Fatal(missing, err)
 		}
 	}
@@ -477,69 +448,18 @@ func TestContentsNobodyHasAreDiscardedAfterAWhile(t *testing.T) {
 	}
 }
 
-// What a runtime from before digests has on its disk is what its sessions get,
-// until a manager says otherwise.
-func TestADeliveryFromBeforeIsTakenOver(t *testing.T) {
-	root := t.TempDir()
-	b, _ := json.Marshal(filemap.Bundle{Files: []filemap.File{
-		{Dst: bundled + "x/SKILL.md", Content: files("x", "d")[0].Data},
-		{Dst: bundled + "x/run.sh", Content: []byte("#!/bin/sh\n"), Executable: true},
-	}})
-	if err := os.WriteFile(filepath.Join(root, runtimeFile), b, 0600); err != nil {
-		t.Fatal(err)
-	}
-	config := filepath.Join(t.TempDir(), "c")
-	if n, err := ApplyRuntime(root, "s", config); err != nil || n != 2 {
-		t.Fatal(n, err)
-	}
-	if _, err := os.Stat(filepath.Join(root, runtimeFile)); !os.IsNotExist(err) {
-		t.Fatal(err)
-	}
-	if n, err := ApplyRuntime(root, "s", config); err != nil || n != 0 {
-		t.Fatal(n, err)
-	}
-	for _, dst := range []string{"${WORKSPACE}/x", bundled + "x", bundled + "../y/z", "${SESSION_HOME}/.bashrc"} {
-		if err := SaveRuntime(root, filemap.Bundle{Files: []filemap.File{{Dst: dst, Content: []byte("x")}}}); err == nil {
-			t.Error("took", dst)
-		}
-	}
-}
-
-// A runtime that takes 2 MiB in all gets the skills that fit, and what does not
-// is named.
-func TestTheBundleForAnOlderRuntime(t *testing.T) {
-	root := t.TempDir()
-	for name, in := range map[string][]File{"a": files("a", "d"), "big": manyFiles("big", 3, 1<<20), "many": manyFiles("many", 505, 0), "z": files("z", "d")} {
-		if _, _, err := Put(root, name, in); err != nil {
-			t.Fatal(err)
-		}
-		must[Skill](t)(SetEnabled(root, name, true))
-	}
-	b, plan, left, err := BundleFor(root, "p")
-	if err != nil || !slices.Equal(left, []string{"big"}) || len(plan) == 0 {
-		t.Fatal(left, err)
-	}
-	if err := b.Validate(); err != nil {
-		t.Fatal(err)
-	}
-	c, _ := Load(root)
-	if n := c.Skills["a"].Files + c.Skills["many"].Files + c.Skills["z"].Files; len(b.Files) != n {
-		t.Fatal(len(b.Files), n)
-	}
-}
-
 func TestAnOfferOfWhatWasChangedByHand(t *testing.T) {
 	root := t.TempDir()
 	put(t, root, "x")
 	must[Skill](t)(SetEnabled(root, "x", true))
-	offer, _, _ := OfferFor(root, "p")
+	offer, _ := OfferFor(root, "p")
 	if err := os.WriteFile(filepath.Join(Library(root), "x", "more"), []byte("x"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Offering(root, offer.Skills[0]); !errors.Is(err, ErrChanged) {
 		t.Fatal(err)
 	}
-	again, _, _ := OfferFor(root, "p")
+	again, _ := OfferFor(root, "p")
 	if v, err := Offering(root, again.Skills[0]); err != nil || Digest(v) != again.Skills[0].Digest {
 		t.Fatal(err)
 	}

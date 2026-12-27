@@ -5,8 +5,6 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -131,13 +129,6 @@ func (c *Client) EraseSkillActivation(ctx context.Context, r *api.SkillActivatio
 		c.refreshSource(ctx, r.Session+r.Project)
 	}
 	return out, err
-}
-
-// SyncSkills is the manager's call to a project container. A frontend
-// connection is on the other side of that, so there is nothing here to deliver
-// to.
-func (c *Client) SyncSkills(context.Context, *api.SyncSkillsInput, ...grpc.CallOption) (*api.Receipt, error) {
-	return nil, status.Error(codes.Unimplemented, "skills are delivered by a manager to a project, not through a frontend connection")
 }
 
 func (c *Client) RenderDevcontainer(ctx context.Context, r *api.RenderDevcontainerInput, opts ...grpc.CallOption) (*api.RenderDevcontainerReply, error) {

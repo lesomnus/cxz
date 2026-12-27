@@ -56,19 +56,6 @@ func (s InstallationServer) SaveSharedFiles(ctx context.Context, r *resource.Sav
 	return resource.InstallationReceipt_builder{Status: &out.Status}.Build(), nil
 }
 
-// SaveSkills and SaveMcpServers are a manager telling a project: this layer
-// on the project's runtime hands them to it as they came.
-func (s InstallationServer) SaveSkills(ctx context.Context, r *resource.SaveSkillsRequest) (*resource.InstallationReceipt, error) {
-	if err := s.effect(); err != nil {
-		return nil, err
-	}
-	out, err := s.shared.runtime.SyncSkills(ctx, &api.SyncSkillsInput{Bundle: r.GetBundle(), Plan: r.GetPlan()})
-	if err != nil {
-		return nil, err
-	}
-	return resource.InstallationReceipt_builder{Status: &out.Status}.Build(), nil
-}
-
 // receiver is this project's runtime taking skills by their digests. A Manager
 // has none: it is the side that sends.
 func (s InstallationServer) receiver() (skillconfig.Receiver, error) {

@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -118,59 +117,37 @@ func TestEachSessionGetsItsOwnShare(t *testing.T) {
 	if has(s1, "deploy") {
 		t.Fatal("a session kept a skill it turned off")
 	}
-	// A manager that sends no plan leaves every delivered skill to everyone.
-	if err := SavePlan(runtime, nil); err != nil {
+	if err := SavePlan(runtime, nil); err == nil {
+		t.Fatal("accepted an empty skill plan")
+	}
+	if err := os.Remove(filepath.Join(runtime, planFile)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ApplyRuntime(runtime, "s2", s2); err != nil {
-		t.Fatal(err)
-	}
-	if !has(s2, "review") {
-		t.Fatal("without a plan, the delivery was not laid out")
+	if got, err := GivenTo(runtime, "s2"); err != nil || len(got) != 0 {
+		t.Fatal("a missing plan must not grant a session any skills", got, err)
 	}
 }
 
-// Skills registered when the library was the share directory are brought into
-// the manager's own library once, and delivery reads only that.
-func TestRegisteredLegacySkillsAreBroughtIn(t *testing.T) {
-	root := t.TempDir()
-	dir := filepath.Join(LegacyLibrary(root), "review")
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		t.Fatal(err)
+func store(root string, files []File) (digest string, err error) {
+	digest = Digest(files)
+	if _, err := os.Stat(contentsPath(root, digest) + ".json"); err == nil {
+		return digest, nil
 	}
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(skill("review", "Review a diff.")), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := save(root, Config{Skills: map[string]Skill{"review": {Description: "Review a diff.", Enabled: true}}}); err != nil {
-		t.Fatal(err)
-	}
-	failed, err := MigrateLegacy(root)
-	if err != nil || len(failed) != 0 {
-		t.Fatal(failed, err)
-	}
-	out, digest, err := Get(root, "review")
-	if err != nil || len(out) != 1 {
-		t.Fatal(out, err)
-	}
-	c, _ := Load(root)
-	if c.Skills["review"].Digest != digest || !c.Skills["review"].Enabled || c.Skills["review"].ID == "" {
-		t.Fatalf("migration lost the activation, the digest or the id: %+v", c.Skills["review"])
-	}
-	if failed, err := MigrateLegacy(root); err != nil || len(failed) != 0 {
-		t.Fatal(failed, err)
-	}
-	if strings.Contains(digest, " ") {
-		t.Fatal(digest)
-	}
+	var parts []Part
+	_ = Parts(files, func(p Part) error {
+		parts = append(parts, p)
+		return nil
+	})
+	return digest, Receive(root, digest, Next(parts))
 }
 
 // deliverTo brings a runtime what a library has for a project, as a Manager
 // does, and answers how many skills it sent.
 func deliverTo(t *testing.T, library, runtime, project string) (sent int) {
 	t.Helper()
-	offer, left, err := OfferFor(library, project)
-	if err != nil || len(left) > 0 {
-		t.Fatal(left, err)
+	offer, err := OfferFor(library, project)
+	if err != nil {
+		t.Fatal(err)
 	}
 	missing, err := Accept(runtime, offer)
 	if err != nil {

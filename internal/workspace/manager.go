@@ -18,7 +18,6 @@ import (
 	"github.com/lesomnus/cxz/internal/publicfetch"
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
-	"github.com/lesomnus/cxz/internal/skillconfig"
 	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/internal/telemetryauth"
 	"github.com/lesomnus/cxz/internal/telemetrystore"
@@ -181,11 +180,6 @@ func New(db *sql.DB, root string) (*Manager, error) {
 	}
 	if e = m.migrateProjectIdentities(context.Background()); e != nil {
 		return nil, e
-	}
-	// Skills registered when the library was the share directory are brought
-	// into the manager's own, once; delivery reads only that.
-	if failed, err := skillconfig.MigrateLegacy(root); err != nil || len(failed) > 0 {
-		fmt.Fprintf(os.Stderr, "skills: could not bring into the library %v: %v\n", failed, err)
 	}
 	if m.skillStage, e = skillsource.NewStage(filepath.Join(root, "skill-uploads")); e != nil {
 		return nil, e

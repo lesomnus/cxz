@@ -10,7 +10,6 @@ import (
 	"hash"
 	"io"
 	"io/fs"
-	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -20,7 +19,6 @@ import (
 	"time"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
 )
 
 // What a project's runtime has of what it was delivered: the contents once, each
@@ -28,9 +26,6 @@ import (
 const (
 	deliveredDir  = "skills-delivered"
 	deliveredFile = "skills-delivered.json"
-	// runtimeFile is where all of it was, in one file, before that.
-	runtimeFile = "skills-runtime.json"
-	bundled     = "${AGENT_CONFIG_DIR}/skills/"
 
 	// unusedFor is how long contents that no skill has any more are kept. A
 	// session that is starting may still read them.
@@ -117,9 +112,6 @@ func accepted(root string, skills []Offered) error {
 		if err := core.WriteJSON(filepath.Join(root, deliveredFile), delivered{Skills: append([]Offered{}, skills...)}); err != nil {
 			return err
 		}
-	}
-	if err := os.Remove(filepath.Join(root, runtimeFile)); err != nil && !os.IsNotExist(err) {
-		return err
 	}
 	return discard(root, before.Skills, skills)
 }
@@ -295,48 +287,6 @@ func modeOf(executable bool) fs.FileMode {
 	return 0600
 }
 
-func store(root string, files []File) (digest string, err error) {
-	digest = Digest(files)
-	if _, err := os.Stat(contentsPath(root, digest) + ".json"); err == nil {
-		return digest, nil
-	}
-	var parts []Part
-	_ = Parts(files, func(p Part) error {
-		parts = append(parts, p)
-		return nil
-	})
-	return digest, Receive(root, digest, Next(parts))
-}
-
-// SaveRuntime takes a delivery that came as one bundle, from a manager that is
-// older than offers.
-func SaveRuntime(root string, b filemap.Bundle) error {
-	if err := b.Validate(); err != nil {
-		return err
-	}
-	skills := map[string][]File{}
-	for _, f := range b.Files {
-		rest, ok := strings.CutPrefix(filepath.ToSlash(f.Dst), bundled)
-		name, file, nested := strings.Cut(rest, "/")
-		if !ok || !nested {
-			return fmt.Errorf("%s is not a file of a skill", f.Dst)
-		}
-		if err := ValidateName(name); err != nil {
-			return err
-		}
-		skills[name] = append(skills[name], File{Path: file, Data: f.Content, Executable: f.Executable})
-	}
-	var offered []Offered
-	for _, name := range slices.Sorted(maps.Keys(skills)) {
-		digest, err := store(root, skills[name])
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		offered = append(offered, Offered{Name: name, Digest: digest})
-	}
-	return accepted(root, offered)
-}
-
 // deliveredTo reads what a project has. A project that was never told anything
 // has no skills, which is no error.
 func deliveredTo(root string) (delivered, error) {
@@ -348,19 +298,8 @@ func deliveredTo(root string) (delivered, error) {
 	return d, err
 }
 
-// Delivered is what a project has. What a runtime from before digests left is
-// taken over first.
+// Delivered lists the skills accepted by a project runtime.
 func Delivered(root string) ([]Offered, error) {
-	b, err := os.ReadFile(filepath.Join(root, runtimeFile))
-	if err == nil {
-		var bundle filemap.Bundle
-		if bundle, err = filemap.Decode(b); err == nil {
-			err = SaveRuntime(root, bundle)
-		}
-	}
-	if err != nil && !os.IsNotExist(err) {
-		return nil, err
-	}
 	d, err := deliveredTo(root)
 	return d.Skills, err
 }
@@ -418,13 +357,13 @@ func GivenTo(root, session string) ([]Given, error) {
 	if err != nil {
 		return nil, err
 	}
-	var mine []string
-	if plan != nil {
-		mine = plan.For(session)
+	if plan == nil {
+		return nil, nil
 	}
+	mine := plan.For(session)
 	var out []Given
 	for _, v := range skills {
-		if plan != nil && !slices.Contains(mine, v.Name) {
+		if !slices.Contains(mine, v.Name) {
 			continue
 		}
 		g := Given{Name: v.Name, Digest: v.Digest, dir: contentsPath(root, v.Digest)}

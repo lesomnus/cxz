@@ -37,7 +37,7 @@ func Pieces(files []skillconfig.File) func() (skillconfig.Part, error) {
 func Deliver(t testing.TB, library, runtime, project string) *Runtime {
 	t.Helper()
 	r := &Runtime{Root: runtime}
-	offer, _, err := skillconfig.OfferFor(library, project)
+	offer, err := skillconfig.OfferFor(library, project)
 	if err != nil {
 		t.Fatal(err)
 	}
