@@ -12,7 +12,6 @@ import (
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/editor"
 	"github.com/lesomnus/cxz/internal/maintenance"
-	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/cxz/server/lifecycle"
 )
@@ -41,11 +40,10 @@ func (s *Server) versionCollector(tools string) maintenance.Collect {
 }
 
 func (s *Server) maintenanceCollector(tools string) maintenance.Collect {
-	residue := maintenance.LegacyJournals(s.root, sessionstore.RemoveConvertedJournal)
 	staging := func(_ context.Context, p maintenance.Policy, now time.Time, pressure bool) ([]maintenance.Candidate, error) {
 		return maintenance.StagingCandidates([]string{filepath.Join(s.root, "runtime-binaries", "*", "*", ".pin-*")}, maintenance.VersionLock(s.root), p, now, pressure)
 	}
-	collectors := []maintenance.Collect{maintenance.LocalFiles(s.root), residue, staging, s.versionCollector(tools)}
+	collectors := []maintenance.Collect{maintenance.LocalFiles(s.root), staging, s.versionCollector(tools)}
 	if os.Getenv("CXZ_PROJECT_ID") != "" {
 		if path, err := editor.LogPath(); err == nil {
 			collectors = append(collectors, func(_ context.Context, p maintenance.Policy, _ time.Time, pressure bool) ([]maintenance.Candidate, error) {

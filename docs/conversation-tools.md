@@ -115,15 +115,14 @@ its state and, when known, its size and when it went. A `view: raw` reply says i
 `message` when the provider's lines were not recorded at all, and from which sequence
 on. Thus callers can distinguish an
 empty match from an incomplete retained history. A session with no conversation
-store or journal, such as one that never started, answers empty and says so in
+store, such as one that never started, answers empty and says so in
 `message`. No provider transcript fallback
 bypasses cxz's retention policy.
 
 A single committed record over 32 MiB is skipped and named in `unreadable_seqs`,
 with its size in `message`. The other records are still readable. The page
 budget, reported in `oversized_seqs`, can be handled with a file export, a larger
-budget or a line range. An unterminated final record in a legacy JSONL journal is
-still being written and is ignored.
+budget or a line range. Reads include only committed SQLite records.
 
 ## File output
 

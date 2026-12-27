@@ -83,12 +83,8 @@ and memory retention use their own bounded batches within that time budget.
   Existing trash gets a full upgrade grace period. Cleanup shares the memory
   library lock with restore/edit operations. Live documents and saved snapshots
   are unaffected.
-- **Legacy journals:** a stopped session's `events.jsonl` is removable only
-  after a completed conversion, the current compatibility fence, and validation
-  that the store covers its final complete batch. Missing/unknown metadata,
-  oversized or torn tails, and active writers prevent removal.
 
-Conversation retention (default 100MiB/session, vendor raw 20MiB), browser/RPC
+[Conversation retention](history.md#what-is-kept-and-for-how-long), browser/RPC
 log rotation, auxiliary output retention, secret TTL and asset reference GC
 continue to own their respective data. There is no new upload quota or aggregate
 cache byte limit. Provider-native retention remains the provider's concern.
@@ -100,14 +96,13 @@ the optional absolute minimum); recover at 10% and at least the absolute minimum
 The hysteresis avoids repeating work around one threshold. Space on another
 filesystem is not counted toward recovery.
 
-Priority is:
+Under pressure, storage maintenance removes disposable data in this order.
 
-1. Verified migration residue (existing asset GC handles unreferenced uploads).
-2. Finished/interrupted temporary work.
-3. Rotated log archives.
-4. Unreferenced executable versions, bypassing the normal seven-day grace but
+1. Finished or interrupted temporary work.
+2. Rotated log archives.
+3. Unreferenced executable versions, bypassing the normal seven-day grace but
    preserving the recent-version reserve and every known reference.
-5. Reproducible Go, pip and npm caches in stopped session profiles.
+4. Reproducible Go, pip and npm caches in stopped session profiles.
 
 The Manager also inspects accessible shared project state during pressure,
 including projects whose container/runtime is stopped. It uses the same file

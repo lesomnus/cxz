@@ -585,7 +585,7 @@ func TestPlainWriter(t *testing.T) {
 func TestChangeRecords(t *testing.T) {
 	five := 5
 	stored := historypolicy.Policy{MaxMiB: 200, Categories: map[historypolicy.Category]historypolicy.CategoryPolicy{historypolicy.CategoryWorkDiff: {MiB: &five, Events: &five}}}
-	next, changes, err := changeRecords(stored, []string{"work_detail=64", "provider_reply=on", "max-mib=default", "removal=off", "work_diff=default", "diagnostic=unlimited"}, true)
+	next, changes, err := changeRecords(stored, []string{"work_detail=64", "provider_reply=on", "max-mib=default", "removal=off", "work_diff=default", "diagnostic=unlimited"})
 	if err != nil || len(changes) != 6 {
 		t.Fatal(changes, err)
 	}
@@ -596,16 +596,13 @@ func TestChangeRecords(t *testing.T) {
 	if *stored.Categories[historypolicy.CategoryWorkDiff].MiB != 5 || len(stored.Categories) != 1 {
 		t.Fatal("the stored policy was changed")
 	}
-	if _, changes, _ := changeRecords(stored, []string{"max-mib=200", "work_diff=5"}, true); len(changes) != 0 {
+	if _, changes, _ := changeRecords(stored, []string{"max-mib=200", "work_diff=5"}); len(changes) != 0 {
 		t.Fatal(changes)
 	}
 	for _, bad := range []string{"work_detail", "work_detail=", "work_detail=0", "work_detail=off", "work_detail=99999", "max-mib=unlimited", "removal=yes", "control=5", "nope=1"} {
-		if _, _, err := changeRecords(stored, []string{bad}, true); err == nil {
+		if _, _, err := changeRecords(stored, []string{bad}); err == nil {
 			t.Error(bad, "was taken")
 		}
-	}
-	if _, _, err := changeRecords(stored, []string{"work_detail=5"}, false); err == nil || !strings.Contains(err.Error(), "update") {
-		t.Fatal(err)
 	}
 }
 
@@ -616,7 +613,7 @@ func TestRecordsOnAConnection(t *testing.T) {
 	run := func(args ...string) xlitest.Result {
 		return xlitest.Run(t, newRoot(state), append([]string{"--endpoint", "far", "manager", "records"}, args...)...)
 	}
-	if got := run("ls"); got.Err != nil || !strings.Contains(got.Stdout, "work_detail") || !strings.Contains(got.Stdout, "32 MiB") || !strings.Contains(got.Stdout, "not recorded") || !strings.Contains(got.Stderr, "--apply-to-existing") {
+	if got := run("ls"); got.Err != nil || !strings.Contains(got.Stdout, "work_detail") || !strings.Contains(got.Stdout, "32 MiB") || !strings.Contains(got.Stdout, "not recorded") {
 		t.Fatal(got)
 	}
 	if got := run("set", "work_detail=16"); got.Err == nil || !strings.Contains(got.Err.Error(), "permanently removed") || !strings.Contains(got.Stderr, "work_detail: 32 MiB → 16 MiB") || len(f.take()) != 0 {
@@ -626,15 +623,12 @@ func TestRecordsOnAConnection(t *testing.T) {
 	if got.Err != nil || !strings.Contains(got.Stderr, "shelf: not applied. no answer") || !strings.Contains(got.Stderr, "1 stopped project(s)") || !strings.Contains(got.Stdout, "16 MiB") {
 		t.Fatal(got)
 	}
-	// What was not named stays, and older sessions are not included unasked.
-	if p := f.policy; p.RawMiB != 30 || p.WindowMiB != 7 || *p.Categories[historypolicy.CategoryWorkDiff].Events != 5 || p.ApplyToExisting {
+	// Changing one limit preserves all other settings.
+	if p := f.policy; p.RawMiB != 30 || p.WindowMiB != 7 || *p.Categories[historypolicy.CategoryWorkDiff].Events != 5 {
 		t.Fatalf("%+v", p)
 	}
 	f.take()
 	if got := run("set", "--yes", "work_detail=16"); got.Err != nil || !strings.Contains(got.Stderr, "Nothing changes") || len(f.take()) != 0 {
-		t.Fatal(got)
-	}
-	if got := run("set", "--yes", "--apply-to-existing"); got.Err != nil || !f.policy.ApplyToExisting {
 		t.Fatal(got)
 	}
 	if got := run("set"); got.Err == nil {

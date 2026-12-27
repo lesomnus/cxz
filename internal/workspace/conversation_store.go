@@ -76,31 +76,16 @@ func (m *Manager) conversationStore(ctx context.Context, session string) (*sessi
 	dir, _ := m.projectState(p.ID)
 	sessionDir := core.Dir(filepath.Join(dir, "data"), session)
 	path := sessionstore.Path(sessionDir)
-	if _, err = os.Stat(path); err != nil {
-		if !os.IsNotExist(err) {
-			return nil, err
-		}
-		// A session that has not run since stores existed has only its journal:
-		// conversion happens when a supervisor starts, and a stopped session's
-		// supervisor never will. Convert it here, once -- the manager is the
-		// only thing that will ever look at that conversation again, and a
-		// store for every session is also what lets the journal stop being
-		// written at all. Re-runnable, so a conversion that is interrupted is
-		// finished by the next read. See cxz#268.
-		if _, err = os.Stat(filepath.Join(sessionDir, "events.jsonl")); err != nil {
-			// No journal either: nothing was ever recorded for this session.
-			return nil, errNoConversation
-		}
-		if _, err = sessionstore.Convert(ctx, sessionDir, session); err != nil {
-			return nil, fmt.Errorf("convert session %s: %w", session, err)
-		}
+	if _, err = os.Stat(path); os.IsNotExist(err) {
+		return nil, errNoConversation
+	} else if err != nil {
+		return nil, err
 	}
 	store, err := sessionstore.Open(ctx, path, session, false)
 	if err != nil {
 		return nil, err
 	}
-	// Opening is enough to create the `-wal` and `-shm` beside the file, and
-	// the conversion created the file itself.
+	// A read-only connection can create SQLite sidecars in the session directory.
 	if err = ownLikeDir(sessionDir, storeFiles(path)...); err != nil {
 		store.Close()
 		return nil, fmt.Errorf("hand session %s store back to its runtime: %w", session, err)
@@ -119,10 +104,7 @@ var (
 //
 // The manager runs as root and the project runtime does not, and SQLite opens
 // `-shm` for writing even for a read-only connection -- so a store left owned
-// by root is one the runtime cannot open at all. Every resume of a session the
-// manager had converted failed with `invalid _pragma: unable to open database
-// file`, 838 times in one runtime log, and the conversation was unreachable
-// until the files were handed back by hand. See cxz#280.
+// by root is one the runtime cannot open at all.
 func ownLikeDir(dir string, paths ...string) error {
 	if effectiveUID() != 0 {
 		return nil

@@ -3,7 +3,6 @@ package supervisor
 import (
 	"context"
 	"encoding/json"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,7 +15,7 @@ import (
 func shedFixture(t *testing.T) (*Supervisor, *sessionstore.Log, string) {
 	t.Helper()
 	root := t.TempDir()
-	log, err := sessionstore.OpenLog(context.Background(), filepath.Dir(filepath.Join(root, "events.jsonl")), "session")
+	log, err := sessionstore.OpenLog(context.Background(), root, "session")
 	if err != nil {
 		t.Fatal(err)
 	}

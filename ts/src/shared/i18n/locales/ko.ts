@@ -1992,8 +1992,6 @@ export const messages = {
   "Session records": "세션 기록",
   "What sessions of this Manager record, for all of its projects.":
     "이 Manager의 세션이 기록하는 내용입니다. 모든 프로젝트에 적용됩니다.",
-  "This Manager does not offer limits per kind of record. Update cxz there.":
-    "이 Manager는 기록 종류별 한도를 지원하지 않습니다. 그곳의 cxz를 업데이트하세요.",
   "Kept per session": "세션별 보관량",
   "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.":
     "한 종류가 한도를 넘어도 다른 종류의 기록은 줄지 않습니다. 재시작에 필요한 내용은 항상 보관하며, 제공자의 자체 파일에는 영향이 없습니다.",
@@ -2033,15 +2031,9 @@ export const messages = {
   Unlimited: "무제한",
   "Not recorded": "기록 안 함",
   Recorded: "기록함",
-  "{name}: its runtime is older than these limits and keeps to the ones it knows.":
-    "{name}: 런타임이 이 한도보다 오래되어, 알고 있는 한도만 적용합니다.",
   "{name}: not applied. {message}": "{name}: 적용하지 못했습니다. {message}",
   "Stopped projects that take it when they start: {count}":
     "시작할 때 적용할 중지된 프로젝트: {count}",
-  "This limit itself removes nothing that is recorded now.":
-    "이 한도 자체로 지금 있는 기록이 제거되지는 않습니다.",
-  "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.":
-    "이 한도가 생기기 전의 세션은 지금까지 한도 없이 보관했습니다. 저장하면 이 화면의 모든 한도가 그 세션에도 적용되어, 한도를 넘는 내용이 오래된 것부터 영구히 제거됩니다. 전부 보관하려면 먼저 세션을 내보내세요.",
   "Kept at {version}": "{version}에 고정됨",
   "Updates by itself": "스스로 업데이트",
   "From this hub": "이 허브에서 시작",

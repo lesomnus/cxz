@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { ConnectError } from "@connectrpc/connect";
 import {
   Table,
   TableBody,
@@ -62,11 +62,6 @@ export function RecordsSettings({ c }: { c: Connection }) {
     return () => controller.abort();
   }, [c]);
 
-  // One from before categories would drop them without a word.
-  const unsupported =
-    (policy && !policy.effective.length) ||
-    (!!error && ConnectError.from(error).code === Code.Unimplemented);
-
   async function save({ category, value }: Change) {
     setFailure("");
     try {
@@ -90,7 +85,7 @@ export function RecordsSettings({ c }: { c: Connection }) {
 
   const element = useReservedHeight<HTMLElement>(
     `records ${c.baseUrl}`,
-    loadState(unsupported || !!policy, error),
+    loadState(!!policy, error),
     510,
   );
 
@@ -103,84 +98,76 @@ export function RecordsSettings({ c }: { c: Connection }) {
         "What sessions of this Manager record, for all of its projects.",
       )}
     >
-      {unsupported ? (
-        <SettingsListNote>
-          {t(
-            "This Manager does not offer limits per kind of record. Update cxz there.",
-          )}
-        </SettingsListNote>
-      ) : (
-        <SettingsList
-          id="record-limits"
-          title={t("Kept per session")}
-          summary={t(
-            "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.",
-          )}
-        >
-          {!!error && <ErrorNotice error={message(error)} local />}
-          {policy?.disabled && (
-            <SettingsListNote>
-              {t(
-                "Removal is off on this Manager, so no limit applies until it is on.",
-              )}
-            </SettingsListNote>
-          )}
-          {notes.map((note) => (
-            <SettingsListNote key={note}>{note}</SettingsListNote>
-          ))}
-          {!policy ? (
-            !error && <SettingsListNote>{t("Loading…")}</SettingsListNote>
-          ) : (
-            <TableSection>
-              <Table
-                className={`${resourceTableStyles.panelTable} ${resourceTableStyles.layout}`}
-                aria-labelledby="record-limits"
-                stickyHeader={false}
-              >
-                <colgroup>
-                  <col />
-                  <col className={tableStyles.decisionColumn} />
-                </colgroup>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("Record")}</TableHead>
-                    <TableHead>{t("Limit")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recordKinds().map(({ category, name, detail }) => {
-                    const { value, options } = recordChoice(policy, category);
-                    return (
-                      <TableRow key={category}>
-                        <SettingsRowName name={name} detail={detail} />
-                        <TableCell>
-                          <ValueMenu
-                            label={t("Limit of {name}", { name })}
-                            value={value}
-                            options={options}
-                            choose={(next) => {
-                              if (next === value) return;
-                              setFailure("");
-                              setChange({
-                                category,
-                                name,
-                                value: next,
-                                label:
-                                  options.find((item) => item.value === next)
-                                    ?.label ?? next,
-                              });
-                            }}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableSection>
-          )}
-        </SettingsList>
-      )}
+      <SettingsList
+        id="record-limits"
+        title={t("Kept per session")}
+        summary={t(
+          "One kind over its limit takes nothing from another. What a restart needs is always kept, and the provider's own files are not affected.",
+        )}
+      >
+        {!!error && <ErrorNotice error={message(error)} local />}
+        {policy?.disabled && (
+          <SettingsListNote>
+            {t(
+              "Removal is off on this Manager, so no limit applies until it is on.",
+            )}
+          </SettingsListNote>
+        )}
+        {notes.map((note) => (
+          <SettingsListNote key={note}>{note}</SettingsListNote>
+        ))}
+        {!policy ? (
+          !error && <SettingsListNote>{t("Loading…")}</SettingsListNote>
+        ) : (
+          <TableSection>
+            <Table
+              className={`${resourceTableStyles.panelTable} ${resourceTableStyles.layout}`}
+              aria-labelledby="record-limits"
+              stickyHeader={false}
+            >
+              <colgroup>
+                <col />
+                <col className={tableStyles.decisionColumn} />
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Record")}</TableHead>
+                  <TableHead>{t("Limit")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recordKinds().map(({ category, name, detail }) => {
+                  const { value, options } = recordChoice(policy, category);
+                  return (
+                    <TableRow key={category}>
+                      <SettingsRowName name={name} detail={detail} />
+                      <TableCell>
+                        <ValueMenu
+                          label={t("Limit of {name}", { name })}
+                          value={value}
+                          options={options}
+                          choose={(next) => {
+                            if (next === value) return;
+                            setFailure("");
+                            setChange({
+                              category,
+                              name,
+                              value: next,
+                              label:
+                                options.find((item) => item.value === next)
+                                  ?.label ?? next,
+                            });
+                          }}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableSection>
+        )}
+      </SettingsList>
       {change && policy && (
         <ConfirmationDialog
           title={t("Change what is recorded?")}
@@ -197,17 +184,8 @@ export function RecordsSettings({ c }: { c: Connection }) {
               ? t(
                   "Records over this limit are permanently removed from every session, the oldest first.",
                 )
-              : policy.applyToExisting || policy.disabled
-                ? t("Nothing that is recorded now is removed by this.")
-                : t("This limit itself removes nothing that is recorded now.")}
+              : t("Nothing that is recorded now is removed by this.")}
           </p>
-          {!policy.applyToExisting && (
-            <p>
-              {t(
-                "Sessions from before cxz had these limits have been kept without them. This applies every limit on this page to them as well: what they hold over one, the oldest first, is permanently removed. Export a session first to keep all of it.",
-              )}
-            </p>
-          )}
         </ConfirmationDialog>
       )}
     </SettingsTopicSection>

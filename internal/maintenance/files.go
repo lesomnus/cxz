@@ -374,43 +374,6 @@ func LocalFiles(root string) Collect {
 	})
 }
 
-// LegacyJournals shares the same writer lock in a runtime and in its Manager's
-// view of a stopped project's state. Verification belongs to the session store.
-func LegacyJournals(root string, remove func(context.Context, string, string) (bool, error)) Collect {
-	return func(ctx context.Context, _ Policy, _ time.Time, _ bool) ([]Candidate, error) {
-		paths, err := filepath.Glob(filepath.Join(root, "sessions", "*", "events.jsonl"))
-		if err != nil {
-			return nil, err
-		}
-		var out []Candidate
-		for _, path := range paths {
-			if err := ctx.Err(); err != nil {
-				return out, err
-			}
-			st, err := os.Lstat(path)
-			if err != nil || !st.Mode().IsRegular() || !PlainPath(path) {
-				continue
-			}
-			dir := filepath.Dir(path)
-			if !PlainPath(filepath.Join(dir, "supervisor.lock")) {
-				continue
-			}
-			if held, err := lockHeld(filepath.Join(dir, "supervisor.lock")); err != nil || held {
-				continue
-			}
-			out = append(out, Candidate{Path: path, Kind: Residue, Age: st.ModTime(), Remove: func(ctx context.Context) (bool, error) {
-				return lockedExisting(filepath.Join(dir, "supervisor.lock"), func() (bool, error) {
-					if !PlainPath(path) {
-						return false, nil
-					}
-					return remove(ctx, dir, filepath.Base(dir))
-				})
-			}})
-		}
-		return out, nil
-	}
-}
-
 // StagingCandidates knows the installer's temporary naming scheme. Taking its
 // exclusive publication lease proves no new installer is still using the data.
 func StagingCandidates(patterns []string, lock string, p Policy, now time.Time, pressure bool) ([]Candidate, error) {

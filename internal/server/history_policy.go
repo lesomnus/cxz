@@ -27,12 +27,7 @@ func (s *Server) SetHistoryPolicy(ctx context.Context, in *api.HistoryPolicy) (*
 	if s.manager != nil {
 		return s.manager.SetHistoryPolicy(ctx, in)
 	}
-	stored, err := historypolicy.Load(s.root)
-	if err != nil && in.Records == nil {
-		return nil, err
-	}
-	p := historywire.ToPolicy(in, stored)
-	if err := historypolicy.Save(s.root, p); err != nil {
+	if err := historywire.Save(s.root, in); err != nil {
 		return nil, err
 	}
 	return s.GetHistoryPolicy(ctx, &api.Empty{})

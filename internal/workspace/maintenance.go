@@ -11,7 +11,6 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/distribution"
 	"github.com/lesomnus/cxz/internal/maintenance"
-	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 func (m *Manager) maintenanceRoots(ctx context.Context) ([]string, error) {
@@ -90,7 +89,7 @@ func (m *Manager) maintenanceFiles(ctx context.Context, tools string, global mai
 		staging := func(_ context.Context, p maintenance.Policy, now time.Time, force bool) ([]maintenance.Candidate, error) {
 			return maintenance.StagingCandidates([]string{filepath.Join(root, "runtime-binaries", "*", "*", ".pin-*")}, maintenance.VersionLock(root), p, now, force)
 		}
-		cs, err := maintenance.Combine(maintenance.LocalFiles(root), maintenance.LegacyJournals(root, sessionstore.RemoveConvertedJournal), staging, versions)(ctx, p, now, true)
+		cs, err := maintenance.Combine(maintenance.LocalFiles(root), staging, versions)(ctx, p, now, true)
 		if err != nil {
 			errs = append(errs, err)
 		}

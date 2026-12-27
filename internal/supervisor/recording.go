@@ -2,7 +2,6 @@ package supervisor
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -49,14 +48,9 @@ func (s *Supervisor) applyRecording(root string) {
 		}
 		p = historypolicy.Policy{}
 	}
-	if err == nil && p.ApplyToExisting && !p.Disabled && s.log.Overall() {
-		if err := s.log.LimitCategories(context.Background()); err != nil {
-			fmt.Fprintln(os.Stderr, "history policy:", err)
-		}
-	}
 	next := p.Records().InForce()
 	s.recording.policy = &next
-	applied := historypolicy.Applied{RecordPolicy: next, Overall: s.log.Overall()}
+	applied := historypolicy.Applied{RecordPolicy: next}
 	b, err := json.Marshal(applied)
 	if err != nil || bytes.Equal(b, s.recording.noted) {
 		return

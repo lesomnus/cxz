@@ -6,14 +6,8 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 )
 
-// A provider line emptied before removal was recorded is read as removed, of a
-// size nobody knows any more. Anything else that is empty was empty.
-func TestAnEmptyLineIsOneThatWasRemoved(t *testing.T) {
-	got := FromCore(core.Event{Kind: "raw", Seq: 1}).Unavailable
-	if len(got) != 1 || got[0].State != "expired" || got[0].Field != "raw" || got[0].Bytes != 0 {
-		t.Fatal(got)
-	}
-	for _, e := range []core.Event{{Kind: "raw", Raw: []byte("{}")}, {Kind: "tool_result"}, {Kind: "assistant"}} {
+func TestOnlyExplicitMissingContentIsReported(t *testing.T) {
+	for _, e := range []core.Event{{Kind: "raw"}, {Kind: "raw", Raw: []byte("{}")}, {Kind: "tool_result"}, {Kind: "assistant"}} {
 		if got := FromCore(e).Unavailable; len(got) != 0 {
 			t.Fatal(e.Kind, got)
 		}

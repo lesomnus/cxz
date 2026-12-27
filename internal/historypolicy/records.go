@@ -22,9 +22,7 @@ type CategoryPolicy struct {
 
 // RecordPolicy is the installation's policy for session records.
 //
-// Disabled turns every removal off, which is what the one switch in the policy
-// it replaces did. It is not a per-category setting: a person who wants nothing
-// removed does not want to say so fourteen times.
+// Disabled turns off removal for every category.
 type RecordPolicy struct {
 	Disabled   bool                        `json:"disabled,omitempty"`
 	Categories map[Category]CategoryPolicy `json:"categories,omitempty"`
@@ -213,39 +211,3 @@ func (p RecordPolicy) Validate() error {
 	}
 	return nil
 }
-
-// FromLegacy converts the policy this replaces.
-//
-// `max_mib` was one budget for everything, so there is no honest way to read a
-// per-category intent out of it: it is treated as a scale on the categories
-// that share a disk, and `conversation` is only ever scaled up, never down -- the whole point of the new model is that the conversation
-// stops being what a shortage takes. `raw_mib` becomes the stream's budget,
-// because in the default conversion the replies are not recorded at all.
-func FromLegacy(old Policy) RecordPolicy {
-	p := RecordPolicy{Disabled: old.Disabled, Categories: map[Category]CategoryPolicy{}}
-	diskLimit, _, _ := Policy{MaxMiB: old.MaxMiB}.Limits()
-	scale := float64(diskLimit) / float64(100*MiB)
-	for _, c := range Categories {
-		d := Default(c)
-		if d.Keep != KeepHistory || d.MiB == nil {
-			continue
-		}
-		if c == CategoryProviderStream || c == CategoryProviderReply {
-			continue
-		}
-		scaled := max(1, int(float64(*d.MiB)*scale))
-		if c == CategoryConversation {
-			scaled = max(*d.MiB, scaled)
-		}
-		p.Categories[c] = CategoryPolicy{MiB: ptr(scaled)}
-	}
-	// Disabled rides on the RecordPolicy, so the budget itself is read without
-	// it: converting a policy must not lose the number a person set because
-	// removal happened to be off when they set it.
-	raw := int(Policy{RawMiB: old.RawMiB}.RawLimit() / MiB)
-	p.Categories[CategoryProviderStream] = CategoryPolicy{MiB: ptr(max(1, raw))}
-	return p
-}
-
-// Window is unchanged by any of this: it is what a client chooses to hold, not
-// what an installation keeps, and the two were already different axes.

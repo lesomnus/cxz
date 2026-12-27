@@ -44,8 +44,7 @@ func TestHistoryPolicyRoundTripKeepsUnsetBudgets(t *testing.T) {
 	}
 }
 
-// Categories are kept through a save by a client that has not heard of them, are
-// answered with every limit in force, and are refused when they cannot be done.
+// A budget-only save keeps category settings. Invalid settings are rejected.
 func TestHistoryPolicyCategories(t *testing.T) {
 	s := &Server{root: t.TempDir()}
 	ctx := t.Context()

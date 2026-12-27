@@ -41,7 +41,11 @@ export function recordsFixture(c: Connection) {
     policy = clone(HistoryPolicySchema, next);
     next.targets = [
       create(RetentionTargetSchema, { project: "cxz", state: "applied" }),
-      create(RetentionTargetSchema, { project: "website", state: "outdated" }),
+      create(RetentionTargetSchema, {
+        project: "website",
+        state: "failed",
+        message: "connection refused",
+      }),
     ];
     return next;
   };

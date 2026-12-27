@@ -197,7 +197,7 @@ func TestInstalledConversationMCP(t *testing.T) {
 		"conversation_search": {"session": "fresh", "query": "said by"},
 		"conversation_read":   {"session": "fresh"},
 	} {
-		if r := call(name, args); r.Alias != "fresh" || r.SnapshotSeq != 0 || !strings.Contains(r.Message, "No conversation store or journal") {
+		if r := call(name, args); r.Alias != "fresh" || r.SnapshotSeq != 0 || !strings.Contains(r.Message, "No conversation store") {
 			t.Fatal(name, "did not say there is no history", r)
 		}
 	}

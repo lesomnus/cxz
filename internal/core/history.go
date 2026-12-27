@@ -20,8 +20,7 @@ type HistoryCheckpoint struct {
 }
 type HistoryBoundary struct {
 	Through uint64 `json:"through"`
-	// What a HistoryShedKind took, since the conversation began. A record without
-	// a category was made when the provider's lines were all that could be.
+	// What a HistoryShedKind took, since the conversation began.
 	Category string `json:"category,omitempty"`
 	Records  int    `json:"records,omitempty"`
 	Bytes    int64  `json:"bytes,omitempty"`

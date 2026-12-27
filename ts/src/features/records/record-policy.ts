@@ -99,8 +99,6 @@ export function withRecordChoice(
   // Answers, not settings.
   next.effective = [];
   next.targets = [];
-  // The dialog said so.
-  next.applyToExisting = true;
   next.records ??= create(RecordCategoriesSchema);
   let item = find(next.records.items, category);
   if (!item) {
@@ -129,14 +127,9 @@ export function removesRecords(
 /** What to say of the projects a save did not reach. */
 export function targetNotes(targets: readonly RetentionTarget[]) {
   const notes = targets.flatMap(({ project, state, message }) =>
-    state === "outdated"
-      ? t(
-          "{name}: its runtime is older than these limits and keeps to the ones it knows.",
-          { name: project },
-        )
-      : state === "failed"
-        ? t("{name}: not applied. {message}", { name: project, message })
-        : [],
+    state === "failed"
+      ? t("{name}: not applied. {message}", { name: project, message })
+      : [],
   );
   const waiting = targets.filter(({ state }) => state === "pending").length;
   if (waiting)

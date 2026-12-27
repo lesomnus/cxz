@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/journal"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
@@ -73,13 +72,10 @@ func TestEveryRecordedEventIsInTheStore(t *testing.T) {
 	}
 }
 
-// A session that was recorded before stores existed converts its journal when
-// it opens, once, and picks up where a previous conversion left off rather than
-// starting over.
-func TestOpeningConvertsAJournalOnce(t *testing.T) {
+func TestRecordingContinuesAfterRestart(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	l, err := journal.Open(filepath.Join(dir, "events.jsonl"))
+	l, err := sessionstore.OpenLog(ctx, dir, "session")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,8 +102,6 @@ func TestOpeningConvertsAJournalOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Opening again converts nothing and loses nothing: the journal is never
-	// written after this, and the record it was is already here.
 	again, err := sessionstore.OpenLog(ctx, dir, "session")
 	if err != nil {
 		t.Fatal(err)

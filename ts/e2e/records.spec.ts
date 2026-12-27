@@ -30,7 +30,7 @@ test("what sessions record is read, limited after a confirmation, and reported p
     "Not recorded",
   );
 
-  // Nothing is saved until it is confirmed, with what it does to older sessions.
+  // Nothing is saved until removal is confirmed.
   const choose = async (value: string) => {
     await work.click();
     await page.getByRole("option", { name: value, exact: true }).click();
@@ -39,9 +39,6 @@ test("what sessions record is read, limited after a confirmation, and reported p
   await choose("8 MiB");
   await expect(dialog).toContainText("Tool input and output: 8 MiB");
   await expect(dialog).toContainText("permanently removed from every session");
-  await expect(dialog).toContainText(
-    "Sessions from before cxz had these limits",
-  );
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(work).toContainText("32 MiB");
@@ -51,15 +48,16 @@ test("what sessions record is read, limited after a confirmation, and reported p
   await expect(dialog).toHaveCount(0);
   await expect(work).toContainText("8 MiB");
   await expect(topic).toContainText("Saved.");
-  await expect(topic).toContainText("website: its runtime is older");
+  await expect(topic).toContainText(
+    "Stopped projects that take it when they start: 1",
+  );
   await expect(topic).toContainText("tools: not applied. connection refused");
   await expect(topic).not.toContainText("demo:");
 
-  // It is the server's, and older sessions are asked about once.
+  // A higher limit keeps everything already recorded.
   await page.reload();
   await expect(work).toContainText("8 MiB");
   await choose("16 MiB");
   await expect(dialog).toContainText("Nothing that is recorded now is removed");
-  await expect(dialog).not.toContainText("Sessions from before");
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
