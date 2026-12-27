@@ -101,34 +101,25 @@ describe("shared resource inventory", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(f.sessions.watch).toHaveBeenCalledTimes(2);
   });
-  it("reads all fallback pages once when an older manager rejects global watches", async () => {
+  it("reports a rejected Watch without paging or retrying a permanent refusal", async () => {
     vi.useFakeTimers();
     const f = fixture();
-    f.projects.list.mockResolvedValueOnce(
+    f.projects.list.mockResolvedValue(
       create(ProjectListResponseSchema, {
         items: [project(0)],
         next: "cursor",
       }),
     );
-    f.projects.list.mockResolvedValue(
-      create(ProjectListResponseSchema, { items: [project(1), project(2)] }),
-    );
+    const error = new ConnectError("refused", Code.InvalidArgument);
     f.projects.watch.mockImplementation(() => {
-      throw new ConnectError("individual refs required", Code.InvalidArgument);
+      throw error;
     });
     const off = f.inventory.subscribe(() => {});
     try {
-      await vi.advanceTimersByTimeAsync(30000);
-      expect(f.inventory.snapshot().projects.map((p) => projectId(p))).toEqual([
-        projectId(project(0)),
-        projectId(project(1)),
-        projectId(project(2)),
-      ]);
-      expect(String(f.inventory.snapshot().errors.projects)).toContain(
-        "Update the cxz Manager",
-      );
-      expect(f.projects.list).toHaveBeenCalledTimes(2);
-      expect(f.projects.watch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(f.inventory.snapshot().errors.projects).toBe(error);
+      expect(f.projects.list).toHaveBeenCalledOnce();
+      expect(f.projects.watch).toHaveBeenCalledOnce();
     } finally {
       off();
     }
@@ -214,9 +205,11 @@ describe("shared resource inventory", () => {
     expect(f.sessions.watch.mock.calls[0][1]?.signal.aborted).toBe(true);
   });
 
-  it("settles empty catalogs even when Watch sends no snapshot frame and still receives future additions", async () => {
+  it("applies additions after an empty Watch snapshot", async () => {
     const f = fixture(true);
     const off = f.inventory.subscribe(() => {});
+    f.p.push(create(ProjectWatchResponseSchema, { snapshotComplete: true }));
+    f.s.push(create(SessionWatchResponseSchema, { snapshotComplete: true }));
     try {
       await vi.waitFor(() =>
         expect(f.inventory.snapshot().loading).toEqual({
@@ -276,6 +269,7 @@ describe("shared resource inventory", () => {
       expect(f.sessions.watch).toHaveBeenCalledTimes(2);
       f.s.push(
         create(SessionWatchResponseSchema, {
+          snapshotComplete: true,
           items: [session(0), session(1)].map((value) => ({
             id: value.id,
             value,
@@ -290,23 +284,16 @@ describe("shared resource inventory", () => {
       off();
     }
   });
-  // The other half of the same probe: a catalog the List already answered in
-  // full owes nothing, and an old server sends no snapshot frame for one. That
-  // silence is the expected answer, so waiting on it would report a stall on
-  // every empty account.
-  it("never reports a stall on a catalog the list already settled", async () => {
+  it("requires a Watch snapshot even if List returned an empty catalog", async () => {
     vi.useFakeTimers();
     const f = fixture(true);
     const off = f.inventory.subscribe(() => {});
     try {
-      await vi.advanceTimersByTimeAsync(SNAPSHOT_DEADLINE_MS * 2);
-      expect(f.inventory.snapshot().loading).toEqual({
-        projects: false,
-        sessions: false,
-      });
-      expect(f.inventory.snapshot().errors).toEqual({});
-      expect(f.sessions.watch).toHaveBeenCalledTimes(1);
-      expect(f.projects.watch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(SNAPSHOT_DEADLINE_MS);
+      expect(String(f.inventory.snapshot().errors.sessions)).toContain(
+        "stopped loading",
+      );
+      expect(f.sessions.watch.mock.calls[0][1].signal.aborted).toBe(true);
     } finally {
       off();
     }
@@ -335,6 +322,7 @@ describe("shared resource inventory", () => {
     expect(f.inventory.snapshot().sessions).toEqual([]);
     next.push(
       create(SessionWatchResponseSchema, {
+        snapshotComplete: true,
         items: [{ id: session(2).id, value: session(2) }],
       }),
     );
@@ -477,6 +465,28 @@ describe("shared resource inventory", () => {
         projects: false,
         sessions: false,
       });
+    } finally {
+      off();
+    }
+  });
+
+  it("does not commit an unmarked first frame as the whole catalog", async () => {
+    vi.useFakeTimers();
+    const f = fixture();
+    f.sessions.list.mockResolvedValue(
+      create(SessionListResponseSchema, { items: [session(0)], next: "more" }),
+    );
+    const off = f.inventory.subscribe(() => {});
+    try {
+      f.s.push(
+        create(SessionWatchResponseSchema, {
+          items: [{ id: session(0).id, value: session(0) }],
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(f.inventory.snapshot().loading.sessions).toBe(true);
+      await vi.advanceTimersByTimeAsync(SNAPSHOT_DEADLINE_MS);
+      expect(f.sessions.watch.mock.calls[0][1].signal.aborted).toBe(true);
     } finally {
       off();
     }

@@ -12,7 +12,6 @@ import (
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc"
 	"sync"
-	"time"
 )
 
 type Client struct {
@@ -185,37 +184,23 @@ func (c *Client) Get(ctx context.Context, r *api.SessionRef, opts ...grpc.CallOp
 	return c.view(ctx, s, opts...)
 }
 func (c *Client) List(ctx context.Context, _ *api.Empty, opts ...grpc.CallOption) (*api.SessionList, error) {
-	out, _, err := c.ListUpdated(ctx, opts...)
-	return out, err
-}
-
-// ListUpdated is List with when something was last said or done in each session,
-// by ID. For one whose runtime does not say it is when the session last changed,
-// which cxz's own polling moves too.
-func (c *Client) ListUpdated(ctx context.Context, opts ...grpc.CallOption) (*api.SessionList, map[string]time.Time, error) {
 	out := &api.SessionList{}
-	updated := map[string]time.Time{}
 	after := ""
 	for {
 		page, err := c.sessions.List(ctx, resource.SessionListRequest_builder{Size: 200, After: after}.Build(), opts...)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		for _, s := range page.GetItems() {
 			v, err := c.view(ctx, s, opts...)
 			if err != nil {
-				return nil, nil, err
+				return nil, err
 			}
 			out.Sessions = append(out.Sessions, v)
-			if v.ActiveAt > 0 {
-				updated[v.Id] = time.UnixMilli(v.ActiveAt)
-			} else if s.GetDateUpdated() != nil {
-				updated[v.Id] = s.GetDateUpdated().AsTime()
-			}
 		}
 		after = page.GetNext()
 		if after == "" {
-			return out, updated, nil
+			return out, nil
 		}
 	}
 }

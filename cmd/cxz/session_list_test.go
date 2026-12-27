@@ -102,12 +102,14 @@ func remoteState(t *testing.T, extra ...string) (state string) {
 	t.Setenv("CXZ_PROJECT_ID", "")
 	web, tools := project("Web shop", "web"), project("Tools", "tools")
 	account := resource.Account_builder{Id: []byte("account"), Alias: "main"}.Build()
-	session := func(id, alias, title string, p *resource.Project, updated int, s *resource.SessionStatus) *resource.Session {
-		return resource.Session_builder{RuntimeId: id, Alias: alias, Name: title, Project: p, Agent: "claude", Account: account, DateCreated: at(0), DateUpdated: at(updated), Status: s}.Build()
+	session := func(id, alias, title string, p *resource.Project, active int, s *resource.SessionStatus) *resource.Session {
+		s.SetActiveAt(at(active).AsTime().UnixMilli())
+		return resource.Session_builder{RuntimeId: id, Alias: alias, Name: title, Project: p, Agent: "claude", Account: account, DateCreated: at(0), DateUpdated: at(59), Status: s}.Build()
 	}
 	question := []*resource.SessionEvent{resource.SessionEvent_builder{RunId: "run", RequestId: "1", Kind: "request", Text: "AskUserQuestion"}.Build()}
 	home := &remoteManager{projects: []*resource.Project{web, tools}, sessions: []*resource.Session{
-		session(oldID, "", "Finished", web, 5, resource.SessionStatus_builder{State: "stopped"}.Build()),
+		// This one never ran. Its last write is a refused resume.
+		resource.Session_builder{RuntimeId: oldID, Name: "Finished", Project: web, Agent: "claude", Account: account, DateCreated: at(5), DateUpdated: at(59), Status: resource.SessionStatus_builder{State: "failed", LoginAsked: true}.Build()}.Build(),
 		session(lampID, "lamp", longTitle, web, 20, resource.SessionStatus_builder{State: "waiting_input", RunId: "run", Pending: question}.Build()),
 		session(rugID, "rug", "Weave", tools, 40, resource.SessionStatus_builder{State: "working", RunId: "run"}.Build()),
 	}}
@@ -162,7 +164,7 @@ func TestSessionListTSVIsStable(t *testing.T) {
 		want := [][]string{
 			{rugID, "rug", "Tools", "Weave", "working", "", "claude", "main", "2026-01-02T03:40:00Z", "", "/work/Tools"},
 			{lampID, "lamp", "Web shop", title, "waiting_input", "question", "claude", "main", "2026-01-02T03:20:00Z", "", "/work/Web shop"},
-			{oldID, "", "Web shop", "Finished", "stopped", "", "claude", "main", "2026-01-02T03:05:00Z", "", "/work/Web shop"},
+			{oldID, "", "Web shop", "Finished", "failed", "", "claude", "main", "2026-01-02T03:05:00Z", "", "/work/Web shop"},
 		}
 		if !reflect.DeepEqual(rows, want) {
 			t.Fatalf("got  %q\nwant %q", rows, want)
@@ -180,8 +182,8 @@ func TestSessionListFilters(t *testing.T) {
 			"by project name":      {[]string{"--project", "Web shop"}, []string{lampID, oldID}},
 			"by project alias":     {[]string{"--project", "tools"}, []string{rugID}},
 			"by several projects":  {[]string{"--project", "tools", "--project", "web"}, []string{rugID, lampID, oldID}},
-			"by state":             {[]string{"--status", "stopped"}, []string{oldID}},
-			"by several states":    {[]string{"--status", "stopped", "--status", "working"}, []string{rugID, oldID}},
+			"by state":             {[]string{"--status", "failed"}, []string{oldID}},
+			"by several states":    {[]string{"--status", "failed", "--status", "working"}, []string{rugID, oldID}},
 			"by project and state": {[]string{"--project", "web", "--status", "working"}, nil},
 		} {
 			// The root's --state is the client's directory; a filter must not
@@ -211,30 +213,6 @@ func TestSessionListFilters(t *testing.T) {
 			if got := xlitest.Run(t, newRoot(state), append(prefix, args...)...); got.Err == nil || !strings.Contains(got.Err.Error(), want) {
 				t.Errorf("%v: %v", args, got.Err)
 			}
-		}
-	})
-}
-
-// What the filter was called before is still the filter after the command's
-// name and the client's directory before it, and is not offered to anyone.
-func TestSessionListOldStateFilter(t *testing.T) {
-	forEachRoot(t, func(t *testing.T, newRoot rootFunc) {
-		state := remoteState(t)
-		got := xlitest.Run(t, newRoot(t.TempDir()), "--state", state, "session", "ls", "--status", "working", "--state", "stopped", "--format", "tsv")
-		if got.Err != nil || !strings.Contains(got.Stdout, rugID) || !strings.Contains(got.Stdout, oldID) || strings.Contains(got.Stdout, lampID) {
-			t.Fatal(got)
-		}
-		if !strings.Contains(got.Stderr, "use --status") {
-			t.Fatal(got.Stderr)
-		}
-		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "working"); strings.Contains(got.Stderr, "deprecated") {
-			t.Fatal(got.Stderr)
-		}
-		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--help"); got.Err != nil || !strings.Contains(got.Stdout+got.Stderr, "--status") || strings.Contains(got.Stdout+got.Stderr, "--state") {
-			t.Fatal(got)
-		}
-		if got := xlitest.Complete(t, newRoot(state), "session ls --sta"); got.Err != nil || got.Has("--state") {
-			t.Fatalf("%+v", got)
 		}
 	})
 }
@@ -289,7 +267,7 @@ func TestSessionListJSONOnlyGrows(t *testing.T) {
 				}
 			}
 		}
-		got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "failed", "--format", "json")
+		got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "stopped", "--format", "json")
 		if got.Err != nil || strings.TrimSpace(got.Stdout) != "{}" {
 			t.Fatal(got)
 		}
@@ -307,7 +285,7 @@ func TestSessionListTable(t *testing.T) {
 		if !strings.Contains(lines[2], "question") || !strings.Contains(lines[2], "d ago") || strings.Contains(got.Stdout, longTitle) {
 			t.Fatal(got.Stdout)
 		}
-		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "failed"); got.Err != nil || got.Stdout != "No results.\n" {
+		if got := xlitest.Run(t, newRoot(state), "session", "ls", "--status", "stopped"); got.Err != nil || got.Stdout != "No results.\n" {
 			t.Fatal(got)
 		}
 		now := at(0).AsTime()

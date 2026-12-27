@@ -1,17 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { equals, isFieldSet, type Message } from "@bufbuild/protobuf";
+import { equals } from "@bufbuild/protobuf";
 import { Code, ConnectError, type Client } from "@connectrpc/connect";
 import { key, type Store } from "@lesomnus/payday/store";
 import { ProjectSchema, type Project } from "#gen/cxz/project_pb";
 import { SessionSchema, type Session } from "#gen/cxz/session_pb";
-import {
-  ProjectWatchResponseSchema,
-  type ProjectService,
-} from "#gen/cxz/project_svc_pb";
-import {
-  SessionWatchResponseSchema,
-  type SessionService,
-} from "#gen/cxz/session_svc_pb";
+import type { ProjectService } from "#gen/cxz/project_svc_pb";
+import type { SessionService } from "#gen/cxz/session_svc_pb";
 import { readBy, release } from "./stream-deadline";
 
 /**
@@ -25,7 +19,7 @@ type Kind = "projects" | "sessions";
 // What this reads from a Watch frame, which is all two entities have in common
 // at the type level: a row named by id that either carries its value or says it
 // is gone. `action` is the RPC behind the change and nothing here shows it.
-type WatchFrame = Message & {
+type WatchFrame = {
   items: readonly { id: Uint8Array; value?: Project | Session }[];
   snapshotComplete?: boolean;
 };
@@ -140,60 +134,42 @@ export class ResourceInventory {
     const stalled = `The ${
       kind === "sessions" ? "session" : "project"
     } list stopped loading.`;
-    const request = {};
-    const completion =
-      kind === "projects"
-        ? ProjectWatchResponseSchema.field.snapshotComplete
-        : SessionWatchResponseSchema.field.snapshotComplete;
     while (!signal.aborted) {
       let rows = new Map<string, Project | Session>(
         this.state[kind].map((row) => [key(row.id), row]),
       );
       const hasSnapshot = this.settled[kind];
-      const listed = new Map<string, Project | Session>();
       const attempt = new AbortController();
       const abort = () => attempt.abort();
       signal.addEventListener("abort", abort, { once: true });
       if (signal.aborted) abort();
-      let after = "";
       try {
-        // A bounded List also settles an empty catalog: older Watch servers do
-        // not emit an initial frame when no rows match. The Watch's snapshot
-        // streams ALL pages, so large catalogs need no per-project paging.
+        // A one-row probe can show a small catalog immediately. It also
+        // exposes the status of a refused connection before opening a socket.
         const page = await client.list(
-          { ...request, size: 1 },
+          { size: 1 },
           { signal: attempt.signal, timeoutMs: SNAPSHOT_DEADLINE_MS },
         );
         if (signal.aborted) return;
-        after = page.next;
-        for (const row of page.items) listed.set(key(row.id), row);
-        // What this one row settles is only whether the catalog is empty, or
-        // holds exactly one. Beyond that it is a probe, not an inventory, and
-        // publishing it as a settled catalog is what made cxz#189 look
-        // plausible instead of broken: one session listed, no spinner, no
-        // error, forever. The snapshot owes the rest, so say it is still coming.
-        const partial = after !== "";
-        if (!partial) {
-          rows = new Map(listed);
+        // A partial list must never replace a previously complete catalog.
+        if (!page.next) {
+          rows = new Map(page.items.map((row) => [key(row.id), row]));
           this.publish(kind, rows, false);
           this.settled[kind] = true;
         } else if (!hasSnapshot) {
-          for (const [id, row] of listed) rows.set(id, row);
+          for (const row of page.items) rows.set(key(row.id), row);
           this.publish(kind, rows, true);
         }
         const stream: AsyncIterator<WatchFrame> = client
-          .watch(request, {
-            signal: attempt.signal,
-          })
+          .watch({}, { signal: attempt.signal })
           [Symbol.asyncIterator]();
         try {
           let first = true;
-          let pending = partial;
           const snapshot = new Map<string, Project | Session>();
           for (;;) {
             // Snapshot pages have a deadline; a settled subscription may stay
             // silent indefinitely when nothing changes.
-            const step = await (first && pending
+            const step = await (first
               ? readBy(stream.next(), SNAPSHOT_DEADLINE_MS, stalled)
               : stream.next());
             if (step.done) break;
@@ -207,17 +183,14 @@ export class ResourceInventory {
               else target.delete(id);
             }
             if (first) {
-              if (isFieldSet(batch, completion) && !batch.snapshotComplete) {
-                pending = true;
+              if (!batch.snapshotComplete) {
                 if (!hasSnapshot) {
                   for (const [id, row] of snapshot) rows.set(id, row);
                   this.publish(kind, rows, true);
                 }
                 continue;
               }
-              // Old managers send their snapshot without a completion field.
-              // New managers mark its final page so a refresh never briefly
-              // removes rows that are still in flight.
+              // Commit removals only once every snapshot page has arrived.
               rows = snapshot;
               first = false;
               this.settled[kind] = true;
@@ -233,34 +206,10 @@ export class ResourceInventory {
       } catch (error) {
         if (signal.aborted) return;
         this.health?.(kind, error);
-        const code = ConnectError.from(error).code;
-        if (code === Code.InvalidArgument || code === Code.Unimplemented) {
-          // Older managers only allow watches naming individual resource IDs.
-          // Keep their full paginated inventory usable, without repeatedly
-          // reopening a subscription this server cannot support.
-          try {
-            while (after) {
-              const page = await client.list(
-                { ...request, size: 200, after },
-                { signal: attempt.signal, timeoutMs: SNAPSHOT_DEADLINE_MS },
-              );
-              if (signal.aborted) return;
-              after = page.next;
-              for (const row of page.items) listed.set(key(row.id), row);
-            }
-            rows = listed;
-            this.settled[kind] = true;
-            error = new ConnectError(
-              "Update the cxz Manager to enable shared resource subscriptions.",
-              code,
-            );
-          } catch (failure) {
-            error = failure;
-          }
-          if (!signal.aborted) this.publish(kind, rows, false, error);
-          return;
-        }
         this.publish(kind, rows, false, error);
+        const code = ConnectError.from(error).code;
+        if (code === Code.InvalidArgument || code === Code.Unimplemented)
+          return;
       } finally {
         attempt.abort();
         signal.removeEventListener("abort", abort);

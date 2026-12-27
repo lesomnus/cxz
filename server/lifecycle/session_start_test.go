@@ -120,16 +120,25 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	if size, err := stack.Session().Storage(ctx, ref); err != nil || size.GetTotalBytes() != 0 {
 		t.Fatal("the size of a session that never ran", size, err)
 	}
-	// Leaving the login that a start asks for is not a failure.
+	// A refused resume is not a new run and cannot clear a previous failure.
 	missing := status.New(codes.FailedPrecondition, "needs login")
 	missing, _ = missing.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED"})
 	f.createErr = missing.Err()
-	if _, err = stack.Session().Start(ctx, control); !accounts.IsLoginRequired(err) {
+	if _, err = stack.Session().Resume(ctx, control); !accounts.IsLoginRequired(err) {
 		t.Fatal("the login was not asked for", err)
 	}
 	retained, err = stack.Session().Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
-	if err != nil || retained.GetStatus().GetState() != "created" || untouched(retained) {
-		t.Fatal("a start without a login", retained, err)
+	if err != nil || retained.GetStatus().GetState() != "failed" || !retained.GetStatus().GetLoginAsked() {
+		t.Fatal("refusing a resume cleared a failure", retained, err)
+	}
+	// A runtime that only saw the login request lists the session as created.
+	f.s = &api.Session{Id: added.GetRuntimeId(), CreateId: added.GetClientId(), Title: retained.GetName(), ProjectId: "project", Agent: "codex", Account: "work", AuthBackend: accounts.BrokeredAccessToken, AuthBinding: b.GetBindingId(), State: "created"}
+	if err = layer.Reconcile(ctx); err != nil {
+		t.Fatal(err)
+	}
+	retained, err = stack.Session().Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if err != nil || retained.GetStatus().GetState() != "failed" || !retained.GetStatus().GetLoginAsked() {
+		t.Fatal("a refresh cleared the failure", retained, err)
 	}
 	// The runtime knows the account by its profile, a person by its alias.
 	f.createErr = accounts.CentralLoginError(&accounts.LoginRequired{Account: "hub-0123"}, "codex")
@@ -167,6 +176,10 @@ func TestSessionAddPersistsWithoutRuntimeAndStartRetriesTheSameRecord(t *testing
 	f.createErr = missing.Err()
 	if _, err = stack.Session().Start(ctx, resource.SessionControl_builder{Ref: ref, ClientId: ptr("start")}.Build()); err == nil {
 		t.Fatal("expected a login challenge")
+	}
+	retained, err = stack.Session().Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if err != nil || retained.GetStatus().GetState() != "created" || untouched(retained) {
+		t.Fatal("a first start without a login", retained, err)
 	}
 	// By now the runtime lists it, which says nothing of a login.
 	f.s = &api.Session{Id: left.GetRuntimeId(), CreateId: "left-at-login", Title: left.GetName(), ProjectId: "project", Agent: "codex", Account: "work", AuthBackend: accounts.BrokeredAccessToken, AuthBinding: b.GetBindingId(), State: "created"}

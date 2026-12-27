@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../test-support/signed-in.ts";
 import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -191,7 +192,10 @@ async function fixture(
       if (path === `/cxz.${service}Service/List`) return send({ items });
       if (path === `/cxz.${service}Service/Watch`)
         return frames([
-          { items: items.map((value) => ({ id: value.id, value })) },
+          {
+            ...(service !== "Account" && { snapshotComplete: true }),
+            items: items.map((value) => ({ id: value.id, value })),
+          },
         ]);
     }
     if (path === "/cxz.SessionService/Transcript")
@@ -255,10 +259,6 @@ async function fixture(
       }),
     );
     socket.onMessage((message) => entry.messages.push(message));
-  });
-  await page.request.post("/auth/login", {
-    headers: { Origin: "https://127.0.0.1:18081" },
-    data: { token: "a".repeat(32) },
   });
   await page.goto("/");
   await page
@@ -640,7 +640,4 @@ test("a refused token of the account leads to the account, not to a session logi
   await expect(page).toHaveURL(/\/account\/work1/);
   expect(f.sockets).toHaveLength(0);
   expect(f.requests.some((r) => r.path.endsWith("/Stop"))).toBe(false);
-  await page.request.post("/auth/logout", {
-    headers: { Origin: "https://127.0.0.1:18081" },
-  });
 });

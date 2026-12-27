@@ -138,7 +138,10 @@ test("unread response uses the left indicator and Sessions icon count clears whe
   );
   await page.route("**/cxz.SessionService/Watch", async (route) => {
     const body = Buffer.from(
-      JSON.stringify({ items: [{ id: session.id, value: session }] }),
+      JSON.stringify({
+        snapshotComplete: true,
+        items: [{ id: session.id, value: session }],
+      }),
     );
     const header = Buffer.alloc(5);
     header.writeUInt32BE(body.length, 1);

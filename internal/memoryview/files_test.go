@@ -1,6 +1,8 @@
 package memoryview
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +10,9 @@ import (
 
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/memorywire"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func fixture(t *testing.T, agent string) (string, Query, string) {
@@ -93,5 +98,23 @@ func TestMemoryPathIsolationAndLimits(t *testing.T) {
 	q.Path = "projects/binary"
 	if _, err := Read(t.Context(), root, q); err == nil {
 		t.Fatal("binary accepted")
+	}
+}
+
+func TestMissingAgentFile(t *testing.T) {
+	root, q, _ := fixture(t, "claude")
+	q.Path = "projects/missing"
+	if _, err := Read(t.Context(), root, q); status.Code(err) != codes.NotFound {
+		t.Errorf("direct read: %v", err)
+	}
+	var in, out bytes.Buffer
+	if err := json.NewEncoder(&in).Encode(q); err != nil {
+		t.Fatal(err)
+	}
+	if err := Serve(t.Context(), root, &in, &out); err != nil {
+		t.Fatal("missing file failed the helper", err)
+	}
+	if _, err := memorywire.ReadReply(out.Bytes()); status.Code(err) != codes.NotFound || !strings.Contains(err.Error(), q.Path) || strings.Contains(err.Error(), root) {
+		t.Fatal(err)
 	}
 }

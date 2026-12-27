@@ -1,15 +1,24 @@
 import { RPCStreamError } from "#src/shared/logs/rpc-diagnostics.ts";
 import { gatewayFetch, noteRefusal } from "./refusals.ts";
 
-// HTTP/1.1 has a small origin-wide connection pool, shared by every tab.
-// Connect's long-lived subscriptions use WebSockets on plaintext origins so
-// ordinary reads and writes never wait behind those subscriptions. HTTPS keeps
-// the normal Connect fetch transport (HTTP/2 multiplexes its requests).
+// WebKit can queue POSTs behind six subscriptions even when navigation
+// reports h2. Two nodes each keep two Watches and one Listen open. Use the
+// existing socket transport for those subscriptions, keeping finite transfers
+// on fetch. The user agent also says AppleWebKit in Chromium.
+function usesSocket(url: URL) {
+  return (
+    url.protocol === "http:" ||
+    (url.protocol === "https:" &&
+      globalThis.navigator?.vendor === "Apple Computer, Inc." &&
+      /\/(Watch|Listen)$/.test(url.pathname))
+  );
+}
+
 export const rpcFetch: typeof fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   const headers = new Headers(init?.headers);
   if (
-    url.protocol !== "http:" ||
+    !usesSocket(url) ||
     !/^application\/connect\+(json|proto)$/.test(
       headers.get("Content-Type") ?? "",
     )
@@ -25,7 +34,7 @@ export const rpcFetch: typeof fetch = (input, init) => {
 async function streamFetch(url: URL, init: RequestInit, headers: Headers) {
   const body = await new Response(init.body).arrayBuffer();
   init.signal?.throwIfAborted();
-  url.protocol = "ws:";
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   url.pathname = url.pathname.replace(/^(\/c\/[^/]+)?\//, "$1/rpc-stream/");
   const socket = new WebSocket(url);
   socket.binaryType = "arraybuffer";

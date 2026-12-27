@@ -16,7 +16,7 @@ import (
 
 var streamRPCPath = regexp.MustCompile(`^/(cxz|payday)\.[A-Za-z0-9_.]+/[A-Za-z][A-Za-z0-9_]*$`)
 
-// Carry the existing Connect HTTP response over a socket on HTTP/1.1 origins.
+// Carry a Connect response over a WebSocket outside the browser's fetch pool.
 // Registration, dispatch, protobuf conversion and authorization stay in rpc.
 type rpcStreamProxy struct{ rpc http.Handler }
 

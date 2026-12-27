@@ -567,7 +567,7 @@ func (p *fixtureProjects) Get(context.Context, *resource.ProjectGetRequest) (*re
 }
 func (p *fixtureProjects) Watch(_ *resource.ProjectWatchRequest, s grpc.ServerStreamingServer[resource.ProjectWatchResponse]) error {
 	project := p.current()
-	if err := s.Send(resource.ProjectWatchResponse_builder{Items: []*resource.ProjectWatchItem{resource.ProjectWatchItem_builder{Id: project.GetId(), Value: project}.Build()}}.Build()); err != nil {
+	if err := s.Send(resource.ProjectWatchResponse_builder{SnapshotComplete: proto.Bool(true), Items: []*resource.ProjectWatchItem{resource.ProjectWatchItem_builder{Id: project.GetId(), Value: project}.Build()}}.Build()); err != nil {
 		return err
 	}
 	<-s.Context().Done()
@@ -647,7 +647,7 @@ func (f *browserFixture) Watch(_ *resource.SessionWatchRequest, s grpc.ServerStr
 	f.mu.Lock()
 	value := f.snapshot()
 	f.mu.Unlock()
-	if err := s.Send(resource.SessionWatchResponse_builder{Items: []*resource.SessionWatchItem{resource.SessionWatchItem_builder{Id: value.GetId(), Value: value}.Build()}}.Build()); err != nil {
+	if err := s.Send(resource.SessionWatchResponse_builder{SnapshotComplete: proto.Bool(true), Items: []*resource.SessionWatchItem{resource.SessionWatchItem_builder{Id: value.GetId(), Value: value}.Build()}}.Build()); err != nil {
 		return err
 	}
 	<-s.Context().Done()
