@@ -4,8 +4,12 @@ package main
 
 import (
 	"context"
+	"fmt"
+
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/transport"
+	"github.com/lesomnus/cxz/internal/webconfig"
 )
 
 func serverUpdateCommand(ctx context.Context, root, action string) ([]byte, error) {
@@ -26,6 +30,29 @@ func serverUpdateCommand(ctx context.Context, root, action string) ([]byte, erro
 		return dockerx.Run(ctx, "exec", v.Container, "/usr/local/bin/cxz", "_rollout-apply", "/var/lib/cxz", v.Container, v.Owner, forced)
 	}
 	return dockerx.Run(ctx, "exec", v.Container, "/usr/local/bin/cxz", "_update-policy", "/var/lib/cxz", action)
+}
+
+// attachedHub is the hub that this installation's gateway is configured to
+// attach to, "" for none.
+func attachedHub(root string) (string, error) {
+	c, e := webconfig.Load(webconfig.DefaultPath(root), true)
+	if e != nil || c.Hub == nil {
+		return "", e
+	}
+	return attach.ParseOrigin(c.Hub.Origin)
+}
+
+// consentedHub is the hub that somebody agrees to: the one they name, or the one
+// this installation is attached to.
+func consentedHub(root, named string) (string, error) {
+	if named != "" {
+		return attach.ParseOrigin(named)
+	}
+	hub, e := attachedHub(root)
+	if e == nil && hub == "" {
+		e = fmt.Errorf("this installation is attached to no hub; run cxz web join first, or name the hub with --hub")
+	}
+	return hub, e
 }
 
 func serverRetryRuntime(ctx context.Context, root, project string) ([]byte, error) {

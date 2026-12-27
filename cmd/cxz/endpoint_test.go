@@ -64,7 +64,8 @@ var (
 		"edit share": "x", "edit docker-compose": "",
 		"github sync": "", "gitconfig sync": "", "docker sync": "",
 		"install": "", "uninstall": "", "purge": "", "use": "",
-		"self-update": "", "self-update status": "", "self-update check": "", "self-update enable": "", "self-update disable": "", "self-update apply": "", "self-update retry": "",
+		"self-update": "", "self-update status": "", "self-update check": "", "self-update enable": "", "self-update disable": "", "self-update apply": "", "self-update retry": "", "self-update mode": "",
+		"hub update start": "box", "hub update cancel": "box",
 		"manager serve": "", "manager doctor": "", "manager logs": "", "manager update": "image:tag", "manager rollback": "",
 		"diag stats": "", "diag calls": "", "diag capture": "",
 	}
@@ -79,6 +80,7 @@ var (
 		"hub login":         "its hub is the argument",
 		"hub nodes":         "its hub is the argument",
 		"hub logout":        "its hub is the argument",
+		"hub update status": "its hub is the argument",
 		"config show":       "this client's preferences",
 		"config set":        "this client's preferences",
 		"config unset":      "this client's preferences",

@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/networkservices"
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"github.com/lesomnus/xli"
+	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
 	"os"
 	"path/filepath"
@@ -97,7 +99,68 @@ func automaticUpdateCommands() xli.Commands {
 			return e
 		})})
 	}
-	return commands
+	return append(commands, updateModeCommand())
+}
+
+// modeAction is what `_update-policy` is asked for a mode, with the hub that is
+// agreed to in it.
+func modeAction(mode, hub string) string {
+	if mode == cxzupdate.ModeHub {
+		return "mode-hub=" + hub
+	}
+	return "mode-" + mode
+}
+
+// updateModeCommand is who starts the updates of the installed manager. It is
+// the host's to say: no hub can.
+func updateModeCommand() *xli.Command {
+	server, hub := false, ""
+	return &xli.Command{Name: "mode", Brief: "Show or set who starts updates of the installed manager: self, hub, or manual",
+		Synop: "self is by itself, which is the default. hub is when the hub this installation is attached to\nasks for it, and not by itself. manual is with cxz use or cxz self-update apply on this host only.",
+		Args:  arg.Args{&arg.String{Name: "MODE", Brief: "self, hub or manual; shown without one", Optional: true, Default: remoteDefault("")}},
+		Flags: flg.Flags{
+			&flg.Switch{Name: "server", Brief: "Operate on the locally installed manager; required, as this frontend has no hub", Default: &server},
+			&flg.String{Name: "hub", Brief: "The hub that may start updates, when it is not the one in the web configuration", Default: &hub},
+		}, Handler: xli.OnRun(func(ctx context.Context, c *xli.Command, _ xli.Next) error {
+			mode, hub := arg.MustGet[string](c, "MODE"), flg.MustGet[string](c, "hub")
+			switch mode {
+			case "", cxzupdate.ModeSelf, cxzupdate.ModeHub, cxzupdate.ModeManual:
+			default:
+				return fmt.Errorf("mode must be self, hub or manual")
+			}
+			if hub != "" && mode != cxzupdate.ModeHub {
+				return fmt.Errorf("--hub goes with mode hub")
+			}
+			if !flg.MustGet[bool](c, "server") {
+				return fmt.Errorf("the mode is the installed manager's; add --server")
+			}
+			root, e := stateDirectory(c)
+			if e != nil {
+				return e
+			}
+			action := "status"
+			if mode != "" {
+				if mode == cxzupdate.ModeHub {
+					if hub, e = consentedHub(root, hub); e != nil {
+						return e
+					}
+				}
+				action = modeAction(mode, hub)
+			}
+			b, e := serverUpdateCommand(ctx, root, action)
+			if e != nil {
+				return e
+			}
+			var v struct{ Mode, Hub string }
+			if e = json.Unmarshal(b, &v); e != nil {
+				return e
+			}
+			if v.Mode == "" {
+				return fmt.Errorf("the installed manager is too old for this; update it first")
+			}
+			fmt.Fprintln(c.Writer, strings.TrimSpace(v.Mode+" "+v.Hub))
+			return nil
+		})}
 }
 func localUpdateCommand(ctx context.Context, root, action string) ([]byte, error) {
 	if e := os.MkdirAll(root, 0700); e != nil {
@@ -108,7 +171,22 @@ func localUpdateCommand(ctx context.Context, root, action string) ([]byte, error
 		return nil, e
 	}
 	defer lock.Close()
+	hub, follow := strings.CutPrefix(action, "mode-hub=")
+	if follow {
+		if hub, e = attach.ParseOrigin(hub); e != nil {
+			return nil, e
+		}
+		action = "mode-hub"
+	}
 	switch action {
+	case "mode-hub":
+		if e = cxzupdate.FollowHub(root, hub); e != nil {
+			return nil, e
+		}
+	case "mode-self", "mode-manual":
+		if e = cxzupdate.SetPolicy(root, action == "mode-self"); e != nil {
+			return nil, e
+		}
 	case "enable", "disable":
 		if e = cxzupdate.SetPolicy(root, action == "enable"); e != nil {
 			return nil, e
@@ -157,7 +235,10 @@ func localUpdateCommand(ctx context.Context, root, action string) ([]byte, error
 	if len(attempts) > 5 {
 		attempts = attempts[len(attempts)-5:]
 	}
-	out := map[string]any{"channel": channel, "enabled": policy.Active(), "running": cxzupdate.Current(), "update": state, "attempts": attempts}
+	out := map[string]any{"channel": channel, "enabled": policy.Active(), "mode": policy.Way(), "running": cxzupdate.Current(), "update": state, "attempts": attempts}
+	if policy.Way() == cxzupdate.ModeHub {
+		out["hub"] = policy.Hub
+	}
 	if pin, e := versionpin.Load(root); e != nil {
 		return nil, e
 	} else if pin.Pinned() {

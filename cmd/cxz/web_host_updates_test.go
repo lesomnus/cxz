@@ -17,7 +17,7 @@ func TestABrowserPausesUpdatesAndAppliesNone(t *testing.T) {
 	root := t.TempDir()
 	var actions []string
 	pinned := false
-	topics := hostadmin.Topics{"updates": hostUpdates{root, func(ctx context.Context, at, action string) ([]byte, error) {
+	topics := hostadmin.Topics{"updates": hostUpdates{root: root, command: func(ctx context.Context, at, action string) ([]byte, error) {
 		if at != root {
 			t.Error(at)
 		}
