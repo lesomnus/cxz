@@ -35,7 +35,7 @@ test("a gateway that allows host changes says so, and asks for a session and an 
   expect(evil.status()).toBe(403);
 });
 
-test("without a helper or on an older gateway, the page says what to run", async ({
+test("a stopped helper and a missing host route have distinct recovery actions", async ({
   baseURL,
   page,
 }) => {
@@ -60,12 +60,18 @@ test("without a helper or on an older gateway, the page says what to run", async
     "cxz web up",
     "cxz web config-editor",
   ]);
-  answer = { changes: true, host: "outdated", topics: [] };
-  await section.getByRole("button", { name: "Check again" }).click();
-  await expect(section).toContainText("older than this page");
-  await expect(section.locator("code")).toHaveText(["cxz web config-editor"]);
   answer = undefined;
   await section.getByRole("button", { name: "Check again" }).click();
-  await expect(section).toContainText("older than host settings");
-  await expect(section.getByRole("button")).toHaveCount(0);
+  await expect(section).toContainText(
+    "This gateway does not provide host settings.",
+  );
+  answer = { changes: true, host: "ready", topics: [] };
+  await section.getByRole("button", { name: "Check again" }).click();
+  await expect(section).toContainText("Running");
+  await expect(section).not.toContainText(
+    "This gateway does not provide host settings.",
+  );
+  await expect(
+    page.getByText("This host does not provide this setting.").first(),
+  ).toBeVisible();
 });

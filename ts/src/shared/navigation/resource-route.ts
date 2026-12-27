@@ -16,16 +16,7 @@ declare module "@tanstack/react-router" {
 
 // Sequence numbers can exceed JavaScript's safe integer range.
 export function parseRouteSearch(search: string) {
-  const values = Object.fromEntries(new URLSearchParams(search));
-  // Older links JSON-quoted numeric strings to preserve their type.
-  if (/^"[1-9]\d*"$/.test(values.seq ?? ""))
-    values.seq = values.seq.slice(1, -1);
-  // Read links made before the connection query was shortened.
-  if (values.connection !== undefined) {
-    values.conn ??= values.connection;
-    delete values.connection;
-  }
-  return values;
+  return Object.fromEntries(new URLSearchParams(search));
 }
 export function stringifyRouteSearch(search: Record<string, unknown>) {
   const params = new URLSearchParams();
@@ -53,21 +44,15 @@ export function resourceRef(value: string) {
   };
 }
 
-export function resourceHandle(resource: {
-  id: Uint8Array;
-  alias?: string;
-  runtimeId?: string;
-}) {
+export function resourceHandle(resource: { id: Uint8Array; alias?: string }) {
   return (
     resource.alias ||
-    (resource.id.length === 16
-      ? new Id(resource.id).toString()
-      : resource.runtimeId || "")
+    (resource.id.length === 16 ? new Id(resource.id).toString() : "")
   );
 }
 
 export function matchesResource(
-  resource: { id: Uint8Array; alias?: string; runtimeId?: string },
+  resource: { id: Uint8Array; alias?: string },
   handle: string,
 ) {
   if (!handle) return false;
@@ -77,7 +62,7 @@ export function matchesResource(
       resource.id.length === id.length &&
       resource.id.every((v, i) => v === id[i])
     );
-  return resource.alias === handle || resource.runtimeId === handle;
+  return resource.alias === handle;
 }
 
 export type RouteResource = "projects" | "sessions" | "accounts";

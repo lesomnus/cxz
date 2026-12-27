@@ -46,7 +46,7 @@ test("a change of the host is on record, with who asked for it", async ({
   await expect(items.last()).toContainText("its owner · 192.0.2.1:1234");
   await expect(section).toContainText("cxz web audit");
 
-  // An older helper has none, which the other sections say.
+  // The audit topic is optional.
   topics[0] = "share";
   await page.reload();
   await expect(

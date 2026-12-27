@@ -617,7 +617,7 @@ machine credential. Keep both separate from any roster key.
 
 3. The hub's page says when the node is attached, and **Open** goes to it. It is
    one of your connections from then on, also at
-   `https://cxz.example:7350/c/@box/` for a node named `box`.
+   `https://cxz.example:7350/session?conn=%40box` for a node named `box`.
 
 For a gateway on Kubernetes, `cxz web join --print` on any machine writes only
 the credential, for the Secret that `deploy/kubernetes/components/attach` reads.

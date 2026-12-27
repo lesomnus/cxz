@@ -1,3 +1,4 @@
+import { t } from "#src/shared/i18n/i18n.ts";
 import type { Connection } from "./connection";
 import { gatewayFetch } from "./refusals";
 
@@ -5,9 +6,7 @@ import { gatewayFetch } from "./refusals";
 export type HostAccess = {
   /** `host_changes` of the gateway's configuration. */
   changes: boolean;
-  /** Outdated is a host helper from before these settings. */
-  host: "ready" | "unavailable" | "outdated";
-  /** What this version of the host has. */
+  host: "ready" | "unavailable";
   topics: string[];
   /** Topics that are only read here, because this connection is a hub's. */
   fixed?: string[];
@@ -33,20 +32,28 @@ async function send(c: Connection, path: string, init?: RequestInit) {
   return { response, json };
 }
 
-/**
- * Undefined is a connection whose gateway has no such settings: an older one,
- * or the sandbox, which has no gateway.
- */
+/** In-process connections have no host gateway. */
 export async function hostAccess(
   c: Connection,
   signal?: AbortSignal,
 ): Promise<HostAccess | undefined> {
   if (c.inProcess) return undefined;
   const { response, json } = await send(c, "", { signal });
-  if (response.ok && json) return response.json();
-  // An older gateway answers with a page or that there is none.
-  if (response.ok || response.status === 404) return undefined;
-  throw new HostError((await response.text()).trim(), response.status);
+  if (!json && (response.status === 404 || response.ok))
+    throw new HostError(
+      t("This gateway does not provide host settings."),
+      response.status,
+    );
+  const access = await answer<HostAccess>({ response, json });
+  if (
+    !access ||
+    typeof access.changes !== "boolean" ||
+    !["ready", "unavailable"].includes(access.host) ||
+    !Array.isArray(access.topics)
+  ) {
+    throw new HostError(t("Invalid host settings response."), response.status);
+  }
+  return access;
 }
 
 export async function readHost<T>(

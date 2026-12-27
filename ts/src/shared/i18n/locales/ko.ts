@@ -1365,7 +1365,6 @@ export const messages = {
   "Relay stopped.": "릴레이를 중지했습니다.",
   "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
     "릴레이로 연결된 모든 cxz 클라이언트의 연결이 끊기고, 다시 시작할 때까지 접속할 수 없습니다. 에이전트는 계속 실행되며 인증서도 유효합니다.",
-  "Older version": "이전 버전",
   "Git and GitHub": "Git 및 GitHub",
   "Copies the host's Git configuration to every running project.":
     "호스트의 Git 설정을 실행 중인 모든 프로젝트에 복사합니다.",
@@ -1399,14 +1398,16 @@ export const messages = {
     "로그인을 복사하면 토큰이 프로젝트에 전달되므로 호스트에서만 할 수 있습니다. 토큰은 여기에 표시되지 않습니다.",
   "Copies the host's gh logins to every running project; the others get them when they start.":
     "호스트의 gh 로그인을 실행 중인 모든 프로젝트에 복사합니다. 나머지는 시작할 때 받습니다.",
-  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
-    "이 연결의 게이트웨이는 웹의 호스트 설정을 지원하지 않는 이전 버전입니다. 그 호스트에서 cxz를 업데이트하세요.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
     '여기서는 호스트 설정을 볼 수만 있습니다. 웹에서 바꾸려면 설치된 호스트의 web.json에 "host_changes": true를 추가하고 아래 명령을 실행하세요. 브라우저 세션은 호스트의 셸보다 탈취되기 쉬워서 기본값은 꺼짐입니다.',
   "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
     "web.json을 적용하고 이 페이지의 서버를 교체합니다. 모두 다시 로그인해야 하며, 에이전트는 계속 실행됩니다.",
-  "The helper on the host is older than this page. Update cxz there and start it again.":
-    "호스트의 도우미가 이 페이지보다 이전 버전입니다. 호스트에서 cxz를 업데이트하고 다시 시작하세요.",
+  "This gateway does not provide host settings.":
+    "이 게이트웨이는 호스트 설정을 제공하지 않습니다.",
+  "This host does not provide this setting.":
+    "이 호스트는 이 설정을 제공하지 않습니다.",
+  "Invalid host settings response.":
+    "호스트 설정 응답 형식이 올바르지 않습니다.",
   "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
     "게이트웨이는 호스트의 파일에 접근할 수 없습니다. 호스트 설정을 보고 바꾸려면 그 호스트에서 이 명령을 계속 실행해 두세요.",
   "Serves this host's settings to the gateway.":

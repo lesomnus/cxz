@@ -40,7 +40,7 @@ for (const decorated of [false, true]) {
   test(`consecutive spaces keep their width across soft wraps (decorated=${decorated})`, async ({
     page,
   }) => {
-    await page.goto("/sandbox.html#/sessions/session-1");
+    await page.goto("/sandbox.html#/session/session-1");
     const input = page.getByRole("textbox", { name: "Message", exact: true });
     await expect(input).toBeEditable({ timeout: 45000 });
     const editor = input.locator("..").locator("..");

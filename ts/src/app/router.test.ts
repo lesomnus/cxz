@@ -26,74 +26,28 @@ test("the entry route opens the combined session list", async () => {
   }
 });
 
-test.each(["/log", "/setting/logs"])(
-  "Logs are a standalone page: %s",
-  async (path) => {
-    const history = createMemoryHistory({ initialEntries: [path] });
-    const router = createWorkspaceRouter(
-      { shell: () => null, view: () => null },
-      history,
-    );
-    try {
-      await router.load();
-      if (path === "/setting/logs") {
-        // Server loads return a redirect response instead of navigating history.
-        const result = router._serverResult;
-        expect(result?.type).toBe("redirect");
-        if (result?.type === "redirect")
-          expect(result.redirect.headers.get("Location")).toBe("/log");
-      } else {
-        expect(router.state.location.pathname).toBe("/log");
-        expect(router.state.matches.at(-1)?.staticData.resource).toBe("logs");
-      }
-    } finally {
-      history.destroy();
-    }
-  },
-);
-
-test.each(["/c/@local/activity", "/activity"])(
-  "a removed Activity bookmark shows the not-found page: %s",
-  async (path) => {
-    const history = createMemoryHistory({ initialEntries: [path] });
-    const router = createWorkspaceRouter(
-      { shell: () => null, view: () => null },
-      history,
-    );
-    try {
-      await router.load();
-      expect(router.state.matches.at(-1)?.staticData.resource).toBe(
-        "not-found",
-      );
-      expect(router.state.location.pathname).toBe(path);
-    } finally {
-      history.destroy();
-    }
-  },
-);
+test("logs can open even if the gateway cannot list connections", async () => {
+  const history = createMemoryHistory({ initialEntries: ["/log"] });
+  const router = createWorkspaceRouter(
+    {
+      shell: () => null,
+      view: () => null,
+      loadConnections: async () => {
+        throw new Error("offline");
+      },
+    },
+    history,
+  );
+  try {
+    await router.load();
+    expect(router.state.matches.at(-1)?.staticData.resource).toBe("logs");
+  } finally {
+    history.destroy();
+  }
+});
 
 const project = "00000000-0000-8000-8007-000000000001";
-test.each(["/auxiliary", "/settings/auxiliary"])(
-  "old Auxiliary AI addresses redirect into Settings: %s",
-  async (path) => {
-    const history = createMemoryHistory({ initialEntries: [path] });
-    const router = createWorkspaceRouter(
-      { shell: () => null, view: () => null },
-      history,
-    );
-    try {
-      await router.load();
-      const result = router._serverResult;
-      expect(result?.type).toBe("redirect");
-      if (result?.type === "redirect")
-        expect(result.redirect.headers.get("Location")).toBe(
-          "/setting/auxiliary",
-        );
-    } finally {
-      history.destroy();
-    }
-  },
-);
+
 test.each([
   ["/setting/auxiliary", "auxiliary"],
   ["/setting/skill", "skills"],
@@ -195,7 +149,7 @@ test.each([
   },
 );
 
-test("Errors accepts old bookmarks without filtering the unified list", async () => {
+test("unrecognized search parameters do not filter the errors list", async () => {
   const history = createMemoryHistory({
     initialEntries: ["/errors?tab=history"],
   });
@@ -213,29 +167,60 @@ test("Errors accepts old bookmarks without filtering the unified list", async ()
 });
 
 test.each([
+  "/activity",
+  "/sessions/oak",
+  "/projects",
+  "/accounts",
+  "/tasks",
+  "/settings/connections",
+  "/setting/logs",
+  "/auxiliary",
+  "/settings/auxiliary",
+  "/c/@west/session/oak",
+  `/c/${project}/project/cxz/task/fix-login`,
+])("retired paths stay unrecognized: %s", async (path) => {
+  const history = createMemoryHistory({ initialEntries: [path] });
+  const router = createWorkspaceRouter(
+    { shell: () => null, view: () => null },
+    history,
+  );
+  try {
+    await router.load();
+    expect(router.state.location.pathname).toBe(path);
+    expect(router.state.matches.at(-1)?.staticData.resource).toBe("not-found");
+  } finally {
+    history.destroy();
+  }
+});
+
+test.each([
   [
-    "/c/@west/session/oak?seq=18446744073709551615",
-    "/session/oak?seq=18446744073709551615&conn=%40west",
+    "/session/oak?conn=%40west&seq=18446744073709551615",
+    "sessions",
+    { sessionId: "oak" },
   ],
+  ["/task", "tasks", {}],
+  ["/task/fix-login", "tasks", { taskId: "fix-login" }],
   [
-    `/c/${project}/project/cxz/task/fix-login?assignee=oak&run=one`,
-    `/project/cxz/task/fix-login?assignee=oak&run=one&conn=${project}`,
+    "/project/cxz/task/fix-login?assignee=oak&run=one",
+    "tasks",
+    { projectId: "cxz", taskId: "fix-login" },
   ],
-  ["/c/@local/auxiliary", "/setting/auxiliary?conn=%40local"],
 ])(
-  "legacy scoped bookmarks keep the connection and query: %s",
-  async (from, to) => {
-    const history = createMemoryHistory({ initialEntries: [from] });
+  "current deep links are used as written: %s",
+  async (path, resource, params) => {
+    const history = createMemoryHistory({ initialEntries: [path] });
     const router = createWorkspaceRouter(
       { shell: () => null, view: () => null },
       history,
     );
     try {
       await router.load();
-      const result = router._serverResult;
-      expect(result?.type).toBe("redirect");
-      if (result?.type === "redirect")
-        expect(result.redirect.headers.get("Location")).toBe(to);
+      expect(router.state.location.href).toBe(path);
+      expect(router.state.matches.at(-1)).toMatchObject({
+        params,
+        staticData: { resource },
+      });
     } finally {
       history.destroy();
     }

@@ -49,13 +49,11 @@ omit the task reference. The task session and run filters use the `assignee`
 and `run` query parameters. An unscoped task detail can ask for a project.
 
 Browser settings live at `/setting/general`, `/setting/editor` and
-`/setting/connection`. Older `/c/@alias/…`, `/c/<connection UUID>/…` and
-plural browser paths redirect to the corresponding current addresses.
-Existing `?connection=…` links are accepted as `?conn=…`. Legacy runtime
-session handles remain readable. The retired `/c/_/` address identifies no
-connection.
+`/setting/connection`. Open `/log` for local diagnostics and `/errors` for the
+error list. Use a session alias or UUID for links and pass `seq` as a decimal
+integer. An unknown browser path shows a page with a link back to the workspace.
 
 A directly served installation defaults to `@local`. Configure
 `connection_alias` and `connection_id` on the Web gateway to assign an explicit
-identity. Gateway transport still uses `/c/<connection>/` for scoped RPC,
+identity. Gateway transport uses `/c/<connection>/` for scoped RPC,
 attachment and terminal requests.

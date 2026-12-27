@@ -99,11 +99,7 @@ export function HostTopic<T>({
     >
       <h2>{title}</h2>
       {!known ? (
-        <p>
-          {t(
-            "The helper on the host is older than this page. Update cxz there and start it again.",
-          )}
-        </p>
+        <p>{t("This host does not provide this setting.")}</p>
       ) : (
         <>
           {data.error && (

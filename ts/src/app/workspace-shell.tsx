@@ -436,7 +436,7 @@ function WorkspaceContent({
                     key={catalog.handle}
                     catalog={catalog}
                     showConnection={panelCatalogs.length > 1}
-                    selected={catalog.connection === c ? session : ""}
+                    selected={catalog.connection === c ? route.session : ""}
                     onlySelected={
                       !!selectedCatalog && catalog !== selectedCatalog
                     }

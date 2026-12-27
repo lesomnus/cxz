@@ -64,6 +64,7 @@ it("uses aliases, short IDs, missing-target placeholder and a useful fallback fo
   errors.report("a", "offline", {
     source: "rpc",
     method: "cxz.AccountService/Get",
+    origin: { kind: "rpc", service: "cxz.AccountService", method: "Get" },
     subject: { kind: "account", alias: "work" },
   });
   expect(presentError(errors.snapshot()[0])).toMatchObject({
@@ -88,7 +89,7 @@ it("uses aliases, short IDs, missing-target placeholder and a useful fallback fo
   });
   expect(presentError(errors.snapshot()[0]).target).toBe("—");
 });
-it("redacts and allowlists new metadata on report and restore; old or invalid metadata keeps its record", () => {
+it("restores only records with a valid origin and sanitizes their metadata", () => {
   vi.useFakeTimers();
   let raw = "";
   const disk = {
@@ -123,14 +124,12 @@ it("redacts and allowlists new metadata on report and restore; old or invalid me
   delete saved.entries[0].origin;
   delete saved.entries[0].subject;
   raw = JSON.stringify(saved);
-  expect(
-    new ClientErrors({ storage: disk }).snapshot()[0].origin,
-  ).toMatchObject({ kind: "http", path: "/editor/connect" });
+  expect(new ClientErrors({ storage: disk }).snapshot()).toHaveLength(0);
   saved.entries[0].origin = { kind: "future", password: "do-not-save" };
   saved.entries[0].subject = { kind: "future", name: "do-not-save" };
   raw = JSON.stringify(saved);
   const restored = new ClientErrors({ storage: disk });
-  expect(restored.snapshot()).toHaveLength(1);
+  expect(restored.snapshot()).toHaveLength(0);
   restored.flush();
   expect(raw).not.toContain("do-not-save");
   expect(
@@ -158,11 +157,15 @@ it("redacts and allowlists new metadata on report and restore; old or invalid me
   ).toEqual({ kind: "account", alias: "work" });
 });
 
-it("redacts legacy operation metadata before it is persisted into a structured origin", () => {
+it("redacts the supplied origin without inferring it from display text", () => {
   const errors = new ClientErrors();
-  errors.report("legacy", "offline", {
-    source: "rpc",
-    method: "cxz.SessionService/Read token=do-not-save",
+  errors.report("redacted", "offline", {
+    origin: {
+      kind: "rpc",
+      service: "cxz.SessionService",
+      method: "Read token=do-not-save",
+    },
+    method: "cxz.SessionService/Write token=do-not-save",
   });
   expect(JSON.stringify(errors.snapshot())).not.toContain("do-not-save");
   expect(errors.snapshot()[0].origin).toMatchObject({
@@ -239,8 +242,11 @@ it("keeps actionable kind-specific values in the row model instead of replacing 
   expect(presentError(errors.snapshot()[0]).diagnostic).toBe(
     "cxz.SessionService/Rows",
   );
-  errors.report("legacy", "offline", { source: "rpc" });
-  expect(presentError(errors.snapshot()[0]).diagnostic).toBe("RPC");
+  errors.report("generic", "offline");
+  expect(errors.snapshot()[0].origin).toEqual({
+    kind: "client",
+    operation: "operation",
+  });
 });
 it("persists allowlisted runtime/client evidence, redacts source URLs, and validates source positions", () => {
   vi.useFakeTimers();
@@ -349,7 +355,7 @@ it("omits repeated RPC resource kinds and renders only the first seven ID charac
     subject: { kind: "session" },
   });
   expect(presentError(errors.snapshot()[0]).target).toBe("—");
-  errors.report("legacy-resource", "offline", {
+  errors.report("notification", "offline", {
     origin: { kind: "rpc", service: "cxz.NotificationService", method: "Get" },
     target: `Notification: ${id}`,
   });

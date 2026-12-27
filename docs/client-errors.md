@@ -1,7 +1,7 @@
 # Browser error center
 
 The button immediately above Profile opens active errors and their history.
-Its header has an Open errors page link to `/c/@local/errors`; the standalone page
+The **Open errors page** link opens `/errors`. This page
 uses the same live store, showing every status together with Active first. It follows the Projects/Tasks resource
 layout: an aligned top toolbar with history controls and a compact Nox table
 with status icon, centered Kind, an unlabeled occurrence count, Operation,
@@ -49,8 +49,7 @@ offset to produce a negative CSS right). Card reveal/body wrappers allow the
 rail through while the scroll viewport clips the rows. The page does
 not embed or stretch the dialog card. Narrow screens keep the status icon and move kind, operation/target and count/time into the
 message cell. Details remains a viewport-limited modal.
-Only the sidebar uses Active/History tabs. Its page link always opens `/c/@local/errors`;
-legacy `?tab=history` links also show the unified list.
+Only the sidebar uses Active/History tabs. Its page link opens the unified list.
 Its plain triangle turns red while there are active alerting errors. The button
 uses the shared sidebar hover background and keeps it while its dialog is open.
 Its idle background and icon wrapper stay transparent, with no exclamation mark
@@ -182,10 +181,9 @@ mapping. HTTP rows show method/path/status, including unfamiliar endpoints. Erro
 to infer a kind or resource. Add new operations to these adapters and their locale
 messages rather than branching in either view.
 
-`source` is the older diagnostic provenance field, retained for compatibility and
-transport/health-check deduplication; render `origin.kind` as the error category.
-Records stored before this schema are upgraded from source/method during restore.
-Invalid or unknown metadata falls back without dropping the error. New fields
+`source` distinguishes reports from transport and health checks for
+deduplication. The rendered category comes from `origin.kind`. Restore skips
+entries with no valid structured origin. Diagnostic fields
 are validated, redacted and copied individually on report and restore, so arbitrary
 objects or credentials cannot be persisted as additional properties. Stable
 operation/reference keys and the existing recovery/stale lifecycle are unchanged.
@@ -226,8 +224,7 @@ dialog rows expose each kind's evidence without expanding Details.
 
 
 RPC target cells and dialog summaries omit repeated resource kind prefixes. Real
-names/aliases are retained; ID-only references show exactly the first 7 characters,
-including legacy stored references. Full identifiers remain in page Details.
+names and aliases are retained. ID-only references show the first 7 characters. Full identifiers remain in page Details.
 Error row ages use Nox RelativeTime compact: English examples include "5m ago"
 and "in 2h"; other locales use their narrow relative units. The public component
 and formatter keep their existing long default. Nox Components/RelativeTime has

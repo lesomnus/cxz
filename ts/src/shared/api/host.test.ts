@@ -20,11 +20,13 @@ test("access is asked of the connection's own gateway", async () => {
   expect(fetch.mock.calls[0]![0]).toBe("https://hub.example/c/@box/host/");
 });
 
-test("an older gateway and the sandbox have no host settings", async () => {
+test("a missing host endpoint is a refusal, while the sandbox has no gateway", async () => {
   reply("404 page not found", 404, "text/plain");
-  await expect(hostAccess(c)).resolves.toBeUndefined();
+  await expect(hostAccess(c)).rejects.toThrow("does not provide host settings");
   reply("<!doctype html>", 200, "text/html");
-  await expect(hostAccess(c)).resolves.toBeUndefined();
+  await expect(hostAccess(c)).rejects.toThrow("does not provide host settings");
+  reply("{}");
+  await expect(hostAccess(c)).rejects.toThrow("Invalid host settings response");
   const fetch = reply("{}");
   await expect(
     hostAccess({ ...c, inProcess: true } as Connection),

@@ -15,7 +15,6 @@ export function HostAccessSection({
   error,
   retry,
 }: {
-  /** Undefined is a gateway without such settings, once it is known. */
   access?: HostAccess;
   known: boolean;
   error?: string;
@@ -30,12 +29,6 @@ export function HostAccessSection({
       <h2>{t("Changes from the web")}</h2>
       {error ? (
         <ErrorNotice error={error} local />
-      ) : known && !access ? (
-        <p>
-          {t(
-            "This connection's gateway is older than host settings in the web. Update cxz on its host.",
-          )}
-        </p>
       ) : (
         <>
           <ResourceFields
@@ -50,9 +43,7 @@ export function HostAccessSection({
                   ? "…"
                   : access.host === "ready"
                     ? t("Running")
-                    : access.host === "outdated"
-                      ? t("Older version")
-                      : t("Not running"),
+                    : t("Not running"),
               ],
             ]}
           />
@@ -78,13 +69,9 @@ export function HostAccessSection({
           {access && access.host !== "ready" && (
             <>
               <p className={styles.note}>
-                {access.host === "outdated"
-                  ? t(
-                      "The helper on the host is older than this page. Update cxz there and start it again.",
-                    )
-                  : t(
-                      "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
-                    )}
+                {t(
+                  "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
+                )}
               </p>
               <HostCommands
                 commands={[

@@ -190,17 +190,10 @@ function diagnosticValue(entry: ClientError): string {
     ].join(" · ");
   switch (origin.kind) {
     case "rpc":
-      return join(
-        origin.service === "RPC" && !entry.method?.includes("/")
-          ? entry.method || t("RPC")
-          : `${origin.service}/${origin.method}`,
-        entry.code,
-      );
+      return join(`${origin.service}/${origin.method}`, entry.code);
     case "http":
       return join(
-        origin.path === "—"
-          ? entry.method || t("HTTP")
-          : `${origin.method} ${origin.path}`,
+        `${origin.method} ${origin.path}`,
         origin.status ?? entry.code,
       );
     case "connection":

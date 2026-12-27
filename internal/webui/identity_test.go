@@ -218,9 +218,9 @@ func TestWhatEachUserReaches(t *testing.T) {
 		{"root", "GET", "/", nil, 200, 200, 200},
 		{"asset", "GET", "/assets/app.js", nil, 200, 200, 200},
 		{"page", "GET", "/session/oak", page, 200, 200, 200},
-		{"bookmark of a connection", "GET", "/c/@far/session/oak", page, 200, 200, 200},
-		{"page of a connection", "GET", "/c/@far/setting/general", page, 200, 200, reached},
-		{"page of an unknown connection", "GET", "/c/@absent/setting/general", page, 200, 200, 200},
+		{"bookmark naming a connection", "GET", "/session/oak?conn=%40far", page, 200, 200, 200},
+		{"connection request with HTML Accept", "GET", "/c/@far/session/oak", page, 401, 403, reached},
+		{"unknown connection with HTML Accept", "GET", "/c/@absent/setting/general", page, 401, 403, 403},
 		{"methods", "GET", "/auth/methods", nil, 200, 200, 200},
 		{"status", "GET", "/auth/status", nil, 401, 200, 200},
 	} {

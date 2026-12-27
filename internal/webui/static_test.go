@@ -15,19 +15,11 @@ func TestSPAFileNavigation(t *testing.T) {
 	}{
 		{"GET", "/session/oak?conn=%40local", "text/html", "app shell", 200},
 		{"GET", "/session/alias.with.dots", "text/html", "app shell", 200},
-		{"GET", "/c/@local/session/oak", "text/html", "app shell", 200},
-		{"GET", "/c/@local/session/alias.with.dots", "text/html", "app shell", 200},
-		{"GET", "/c/@local/project/00000000-0000-8000-8007-000000000001", "text/html", "app shell", 200},
+		{"GET", "/project/00000000-0000-8000-8007-000000000001?conn=%40local", "text/html", "app shell", 200},
 		{"GET", "/setting/connection", "text/html", "app shell", 200},
-		{"GET", "/c/unknown/session/oak", "text/html", "app shell", 200},
-		{"POST", "/c/@local/session/oak", "text/html", "", 404},
-		{"GET", "/sessions", "text/html", "app shell", 200},
-		{"GET", "/sessions/session-1?tab=details", "text/html", "app shell", 200},
-		{"GET", "/sessions/alias.with.dots", "text/html", "app shell", 200},
-		{"GET", "/settings/editor", "text/html", "app shell", 200},
-		{"GET", "/projects", "text/html", "app shell", 200},
+		{"GET", "/c/unknown/session/oak", "text/html", "", 404},
 		{"GET", "/unknown/page", "text/html", "app shell", 200},
-		{"HEAD", "/sessions/session-1", "text/html", "", 200},
+		{"HEAD", "/session/session-1", "text/html", "", 200},
 		{"GET", "/assets/app.js", "*/*", "script", 200},
 		{"GET", "/third-party-notices.txt", "text/html", "licenses", 200},
 		{"GET", "/assets/missing.js", "text/html", "", 404},
@@ -36,8 +28,8 @@ func TestSPAFileNavigation(t *testing.T) {
 		{"GET", "/editor/missing", "text/html", "", 404},
 		{"GET", "/terminal/missing", "text/html", "", 404},
 		{"GET", "/cxz.SessionService/Missing", "text/html", "", 404},
-		{"GET", "/sessions/session-1", "application/json", "", 404},
-		{"POST", "/sessions/session-1", "text/html", "", 404},
+		{"GET", "/session/session-1", "application/json", "", 404},
+		{"POST", "/session/session-1", "text/html", "", 404},
 	} {
 		t.Run(tc.method+" "+tc.path+" "+tc.accept, func(t *testing.T) {
 			r := httptest.NewRequest(tc.method, tc.path, nil)

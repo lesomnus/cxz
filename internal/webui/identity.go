@@ -157,7 +157,7 @@ func (a *browserAuth) scopeMember(configured, next http.Handler) http.Handler {
 			return
 		}
 		handle, rest, ok := splitConnection(r.URL.Path)
-		if !ok || opensBookmark(r, rest) {
+		if !ok {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -315,13 +315,6 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 	if scoped != nil {
 		allowed = signedIn && a.authorize(session.user, scoped)
 	}
-	if connection && !allowed && navigates(r, path) {
-		// A bookmark opened before signing in, or into something that is not
-		// this user's: the page is this gateway's own files, which are the same
-		// for everybody, and says so itself.
-		next.ServeHTTP(w, unscoped(r))
-		return
-	}
 	if !signedIn {
 		http.Error(w, "sign in required", http.StatusUnauthorized)
 		return
@@ -368,13 +361,6 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 		}
 	}
 	next.ServeHTTP(w, r)
-}
-
-// navigates reports a browser opening a page of the UI, by the path it has
-// behind any connection prefix.
-func navigates(r *http.Request, path string) bool {
-	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-		strings.Contains(r.Header.Get("Accept"), "text/html") && !pdweb.Rpc(r) && clientNavigation(path)
 }
 
 func (a *browserAuth) methods() signInMethods {

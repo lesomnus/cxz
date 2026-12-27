@@ -60,9 +60,10 @@ test("UUIDs and aliases use distinct API reference keys", () => {
   });
 });
 
-test("aliases, UUIDs and legacy runtime handles resolve to the same resource without confusing a UUID for an alias", () => {
-  for (const handle of ["oak", id, "old-handle"])
+test("resource addresses match an alias or UUID and never the runtime handle", () => {
+  for (const handle of ["oak", id])
     expect(matchesResource(resource, handle)).toBe(true);
+  expect(matchesResource(resource, resource.runtimeId)).toBe(false);
   expect(matchesResource(resource, "different")).toBe(false);
   expect(
     matchesResource({ ...resource, id: new Uint8Array(16), alias: id }, id),
@@ -86,14 +87,6 @@ test("route queries preserve large sequence numbers and encoded references verba
     q: search.q,
     conn: search.conn,
   });
-});
-
-test("old JSON-quoted sequence links retain the exact sequence value", async () => {
-  const { parseRouteSearch } = await import("./resource-route");
-  expect(parseRouteSearch("?seq=%222%22").seq).toBe("2");
-  expect(parseRouteSearch("?seq=%2218446744073709551615%22").seq).toBe(
-    "18446744073709551615",
-  );
 });
 
 test("Memory document links keep their document ID and accept explicit project references", () => {
@@ -151,13 +144,10 @@ test("Task links nest under their project, preferring both aliases with UUID fal
   });
 });
 
-test("old connection query names are accepted, with conn taking precedence", async () => {
+test("the route parser does not rename or rewrite arbitrary query values", async () => {
   const { parseRouteSearch } = await import("./resource-route");
-  expect(parseRouteSearch("?connection=%40east&seq=123")).toEqual({
-    conn: "@east",
-    seq: "123",
-  });
-  expect(parseRouteSearch("?connection=%40east&conn=%40west")).toEqual({
-    conn: "@west",
+  expect(parseRouteSearch("?connection=%40east&seq=%222%22")).toEqual({
+    connection: "@east",
+    seq: '"2"',
   });
 });
