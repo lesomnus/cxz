@@ -27,6 +27,10 @@ import { SettingsTopicSection } from "#src/features/settings/components/settings
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { HubSkillStatus } from "#src/shared/api/hub-skills.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
+import {
+  type SkillContents,
+  skillContents,
+} from "#src/shared/api/skill-upload.ts";
 import { useResourceInventory } from "#src/shared/api/resource-inventory.ts";
 import { useWatchedRows } from "#src/shared/api/watched-rows.ts";
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
@@ -50,7 +54,7 @@ import {
   projectSkills,
   saveSkill,
   skillRef,
-  sourceOf,
+  withSource,
 } from "./skill-data";
 import { SkillFilesDialog } from "./skill-files-dialog";
 import { useHubHold } from "./use-hub-hold";
@@ -112,9 +116,8 @@ export function SkillsSettings({ c }: { c: Connection }) {
     digest?: string,
   ) {
     try {
-      return await c.skills.inspect(
-        { source: sourceOf(archive, digest), sourcePath },
-        attended,
+      return await withSource(c, archive, digest, (source) =>
+        c.skills.inspect({ source, sourcePath }, attended),
       );
     } catch (error) {
       throw new Error(tooOld(error) ?? message(error));
@@ -122,23 +125,22 @@ export function SkillsSettings({ c }: { c: Connection }) {
   }
   async function store(skill: SkillToStore, enabled?: boolean) {
     const { name } = skill;
-    const contents =
-      "files" in skill
-        ? { files: skill.files }
-        : {
-            source: sourceOf(skill.archive, skill.digest),
-            sourcePath: skill.path,
-          };
     const current = skills?.find((skill) => skill.name === name);
+    const keep = (contents: SkillContents) =>
+      current
+        ? c.skills.patch({
+            ref: skillRef(name),
+            ...contents,
+            dateUpdated: current.dateUpdated,
+          })
+        : c.skills.add({ name, ...contents, enabled });
     try {
       saved(
-        current
-          ? await c.skills.patch({
-              ref: skillRef(name),
-              ...contents,
-              dateUpdated: current.dateUpdated,
-            })
-          : await c.skills.add({ name, ...contents, enabled }),
+        "files" in skill
+          ? await keep(await skillContents(c, skill.files))
+          : await withSource(c, skill.archive, skill.digest, (source) =>
+              keep({ source, sourcePath: skill.path }),
+            ),
       );
     } catch (error) {
       throw new Error(message(error));

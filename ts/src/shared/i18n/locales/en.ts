@@ -569,8 +569,10 @@ export const messages = {
   "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
     "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.",
   "Choose archive": "Choose archive",
-  "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.":
-    "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.",
+  "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.":
+    "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.",
+  "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.":
+    "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.",
   "Or the URL of an archive": "Or the URL of an archive",
   "Reading the archive\u2026": "Reading the archive…",
   "The URL still has what is in the library.":
@@ -600,8 +602,8 @@ export const messages = {
     "Its name and description then reach every session on every node, unless a project or session decides otherwise.",
   Replace: "Replace",
   "There is no SKILL.md in it.": "There is no SKILL.md in it.",
-  "A skill holds at most 512 files and 2 MiB.":
-    "A skill holds at most 512 files and 2 MiB.",
+  "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.":
+    "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.",
   "Its SKILL.md does not begin with a name and description.":
     "Its SKILL.md does not begin with a name and description.",
   "This connection is unavailable.": "This connection is unavailable.",

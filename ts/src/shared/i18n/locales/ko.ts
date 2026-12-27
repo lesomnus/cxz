@@ -583,8 +583,10 @@ export const messages = {
   "Choose the skill's folder, the one with its SKILL.md, or a zip or tar.gz of it. A skill of the same name is replaced whole.":
     "SKILL.md가 있는 스킬 폴더나 그 zip 또는 tar.gz를 선택하세요. 이름이 같은 스킬은 통째로 교체됩니다.",
   "Choose archive": "압축 파일 선택",
-  "An archive that is uploaded holds at most 5 MiB. Unpack it and choose the skill's folder.":
-    "올리는 압축 파일은 최대 5 MiB입니다. 압축을 풀고 스킬 폴더를 선택하세요.",
+  "This Manager is too old for a skill this large. Update cxz there, or make the skill smaller than 2 MiB.":
+    "이 매니저가 이만큼 큰 스킬을 받기에는 오래되었습니다. 그곳의 cxz를 업데이트하거나 스킬을 2 MiB보다 작게 만드세요.",
+  "The archive has {size} MiB. One that is uploaded holds at most 32 MiB. Unpack it and choose the skill's folder.":
+    "압축 파일이 {size} MiB입니다. 올리는 압축 파일은 32 MiB까지입니다. 압축을 풀고 스킬 폴더를 선택하세요.",
   "Or the URL of an archive": "또는 압축 파일의 URL",
   "Reading the archive\u2026": "압축 파일을 읽는 중…",
   "The URL still has what is in the library.":
@@ -614,8 +616,8 @@ export const messages = {
     "프로젝트나 세션에서 따로 정하지 않으면, 모든 노드의 모든 세션에 이름과 설명이 전달됩니다.",
   Replace: "바꾸기",
   "There is no SKILL.md in it.": "SKILL.md가 없습니다.",
-  "A skill holds at most 512 files and 2 MiB.":
-    "스킬은 파일 512개, 2 MiB까지 담을 수 있습니다.",
+  "It has {count} files and {size} MiB. A skill holds at most 2,000 files and 16 MiB. Leave out what it does not need, such as installed dependencies.":
+    "파일 {count}개, {size} MiB입니다. 스킬은 파일 2,000개, 16 MiB까지입니다. 설치된 의존성처럼 필요 없는 것은 빼세요.",
   "Its SKILL.md does not begin with a name and description.":
     "SKILL.md가 이름과 설명으로 시작하지 않습니다.",
   "This connection is unavailable.": "이 연결을 사용할 수 없습니다.",
