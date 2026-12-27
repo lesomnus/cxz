@@ -40,29 +40,24 @@ it.each([
     true,
     false,
   ],
-  [
-    "an older gateway",
-    new Response("sign in required", { status: 401 }),
-    true,
-    false,
-  ],
-  [
-    "an app shell",
-    new Response("<html>", { headers: { "Content-Type": "text/html" } }),
-    true,
-    false,
-  ],
-  ["neither", Response.json({}), true, false],
 ])("reads how to sign in: %s", async (_, response, token, oidc) => {
   answer(response);
   expect(await signInMethods(origin)).toEqual({ token, oidc });
 });
 
-it("falls back to the token when the question gets no answer", async () => {
+it("never offers a token when the sign-in methods are missing", async () => {
+  for (const response of [
+    new Response("sign in required", { status: 401 }),
+    new Response("<html>", { headers: { "Content-Type": "text/html" } }),
+    Response.json({}),
+  ]) {
+    answer(response);
+    await expect(signInMethods(origin)).rejects.toThrow();
+  }
   vi.stubGlobal("fetch", async () => {
     throw new TypeError("offline");
   });
-  expect(await signInMethods(origin)).toEqual({ token: true, oidc: false });
+  await expect(signInMethods(origin)).rejects.toThrow("offline");
 });
 
 it("carries the whole address through the provider", () => {

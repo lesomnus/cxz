@@ -50,8 +50,7 @@ class Hub {
   /** What was asked of the hub's own installation. */
   readonly installation: string[] = [];
   readonly tokens: string[] = [];
-  /** What the hub answers for accounts; one from before them does not know it. */
-  accounts: object | undefined = { accounts: [], nodes: [] };
+  accounts: object = { accounts: [], nodes: [] };
   /** What was asked of an account. */
   readonly decided: string[] = [];
   /** Subscriptions, which stay open until what they are for is taken away. */
@@ -121,7 +120,6 @@ class Hub {
     if (pathname === "/hub/skills")
       return route.fulfill({ json: { skills: [], nodes: [] } });
     if (pathname.startsWith("/hub/accounts")) {
-      if (!this.accounts) return text(404, "404 page not found");
       if (request.method() === "GET")
         return route.fulfill({ json: this.accounts });
       this.decided.push(`${pathname} ${request.postData()}`);
@@ -903,21 +901,21 @@ test("an account says how it stands on each node, and what can be done there", a
   expect(hub.installation).toEqual([]);
 });
 
-test("a hub without accounts of its own does not offer them", async ({
+test("a failed sign-in methods request offers a retry without asking for a token", async ({
   page,
 }) => {
   const hub = new Hub();
-  hub.user = alice;
-  hub.node(alice, "box", "attached");
-  const section = page.getByRole("region", { name: "Your accounts" });
-  await open(page, hub, "/setting/connection");
-  await expect(section).toContainText("No accounts yet.");
-
-  hub.accounts = undefined;
-  const asked = page.waitForResponse("**/hub/accounts");
-  await page.reload();
-  expect((await asked).status()).toBe(404);
-  await expect(mine(page)).toBeVisible();
-  await expect(section).toHaveCount(0);
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  const methods = hub.methods;
+  hub.methods = { token: false, oidc: false };
+  await open(page, hub, "/session");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Could not load sign-in methods.",
+  );
+  await expect(page.getByLabel("Administrator token")).toHaveCount(0);
+  await expect(page.getByLabel("Web access token")).toHaveCount(0);
+  hub.methods = methods;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(
+    page.getByRole("link", { name: "Sign in with SSO" }),
+  ).toBeVisible();
 });

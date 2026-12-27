@@ -415,6 +415,7 @@ export const messages = {
     "허브가 이 연결의 게이트웨이에 닿지 못했습니다.",
   "not attached": "붙어 있지 않음",
   unreachable: "닿을 수 없음",
+  "Could not load sign-in methods.": "로그인 방법을 불러올 수 없습니다.",
   "Sign in with SSO": "SSO로 로그인",
   "Use the administrator token": "관리자 토큰 사용",
   "Administrator token": "관리자 토큰",

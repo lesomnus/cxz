@@ -23,8 +23,8 @@ import {
 } from "#src/features/settings/use-reserved-height.ts";
 import styles from "./hub.module.css";
 
-const moving = (list: HubAccountList | null) =>
-  !!list?.accounts.some((account) =>
+const moving = (list: HubAccountList) =>
+  list.accounts.some((account) =>
     account.nodes.some(({ status }) => status === "pending"),
   );
 
@@ -89,7 +89,6 @@ export function AccountsSection() {
     "hub-accounts",
     loadState(!!list, error),
   );
-  if (list === null) return null;
   return (
     <section
       ref={element}

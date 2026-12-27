@@ -180,7 +180,6 @@ export function App({ children }: PropsWithChildren) {
     return (
       <SignIn
         origin={authOrigin}
-        hub={!!hub}
         ended={access.ended}
         handle={gateway?.handle}
         page={page}

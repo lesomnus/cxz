@@ -402,6 +402,7 @@ export const messages = {
     "The hub could not reach this connection's gateway.",
   "not attached": "not attached",
   unreachable: "unreachable",
+  "Could not load sign-in methods.": "Could not load sign-in methods.",
   "Sign in with SSO": "Sign in with SSO",
   "Use the administrator token": "Use the administrator token",
   "Administrator token": "Administrator token",

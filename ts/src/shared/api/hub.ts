@@ -6,29 +6,21 @@ import type { RoutableConnection } from "./routable-connections.ts";
 
 export type SignInMethods = { token: boolean; oidc: boolean };
 
-/**
- * How people sign in here. A gateway that does not know the question has only
- * ever had the access token, whatever it answers with.
- */
+/** Show only the methods this gateway explicitly offers. */
 export async function signInMethods(
   origin: string,
   signal?: AbortSignal,
 ): Promise<SignInMethods> {
-  const tokenOnly = { token: true, oidc: false };
-  try {
-    const response = await fetch(`${origin}/auth/methods`, {
-      cache: "no-store",
-      signal,
-    });
-    if (!response.ok || !isJSON(response)) return tokenOnly;
-    const { token, oidc } = await response.json();
-    return token === true || oidc === true
-      ? { token: token === true, oidc: oidc === true }
-      : tokenOnly;
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    return tokenOnly;
-  }
+  const response = await fetch(`${origin}/auth/methods`, {
+    cache: "no-store",
+    signal,
+  });
+  if (!response.ok || !isJSON(response))
+    throw new Error("Cannot read sign-in methods");
+  const { token, oidc } = await response.json();
+  if (token !== true && oidc !== true)
+    throw new Error("No sign-in method is available");
+  return { token: token === true, oidc: oidc === true };
 }
 
 /**

@@ -44,12 +44,12 @@ it("speaks to the hub's own origin about an account", async () => {
   });
 });
 
-it("tells a hub without accounts from one that refuses", async () => {
+it("reports both missing and unauthorized account routes", async () => {
   const api = new HubAccounts(origin);
   const refused: number[] = [];
   const off = onRefusal(({ status }) => refused.push(status));
   vi.stubGlobal("fetch", async () => new Response("no\n", { status: 404 }));
-  expect(await api.list()).toBeNull();
+  await expect(api.list()).rejects.toMatchObject({ status: 404 });
   await expect(api.remove("k")).rejects.toMatchObject({ status: 404 });
   // A session that is gone is noticed by whoever watches for that.
   vi.stubGlobal("fetch", async () => new Response("no\n", { status: 401 }));
