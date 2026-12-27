@@ -364,7 +364,15 @@ func TestAdministeringANodeThroughAHub(t *testing.T) {
 			t.Errorf("%v: %v", args, r.Err)
 		}
 	}
-	if calls := far.take(); len(calls) != 0 {
-		t.Fatal("something was begun on the node", calls)
+	far.mu.Lock()
+	far.noToken = true
+	far.mu.Unlock()
+	if r := run("session", "new", "--account", "kept", "web"); r.Err == nil || !strings.Contains(r.Err.Error(), "account kept is not logged in there") || !strings.Contains(r.Err.Error(), "hub's web page") {
+		t.Error("an account without its token:", r.Err)
+	}
+	for _, call := range far.take() {
+		if !strings.HasPrefix(call, "account status ") {
+			t.Fatal("something was begun on the node", call)
+		}
 	}
 }
