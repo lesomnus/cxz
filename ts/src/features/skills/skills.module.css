@@ -27,6 +27,9 @@
 }
 .address {
   display: flex;
+  /* As wide as a control of a form field is by itself. */
+  width: calc(100% + 2 * var(--ui-form-control-radius));
+  margin: 0 calc(-1 * var(--ui-form-control-radius));
   gap: var(--ui-space);
 }
 .address input {
