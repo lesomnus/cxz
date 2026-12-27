@@ -203,7 +203,8 @@ how an archive is made, not what its scripts do. Look at what you add.
 
 [An archive](skills.md#from-an-archive) is read in memory and held to limits before
 any of it is stored. One with a link, a device, a setuid file or a name that leads
-out of its directory is refused, not repaired. Files are stored as 0644 or 0755.
+out of its directory is refused, not repaired. Files are stored for their
+owner alone, as 0600, or as 0700 for a script; the session's user is the owner of its copy.
 `SKILL.md` is [reduced](skills.md#what-claude-is-given-of-one) as any other is.
 
 A URL is fetched by the Manager, which can reach more than whoever asked. So:
