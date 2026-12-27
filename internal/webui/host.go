@@ -102,11 +102,16 @@ func (a *browserAuth) audited(w http.ResponseWriter, r *http.Request, connection
 		next.ServeHTTP(w, r)
 		return
 	}
+	a.record(w, r, connection, a.actor(r), next)
+}
+
+// record is audited for a request that is known to change a host, made by who.
+func (a *browserAuth) record(w http.ResponseWriter, r *http.Request, connection, who string, next http.Handler) {
 	at := "this installation"
 	if connection != "" {
 		at = "connection " + connection
 	}
-	who, method, path := a.actor(r), r.Method, r.URL.Path
+	method, path := r.Method, r.URL.Path
 	out := &statusRecorder{ResponseWriter: w}
 	defer func() {
 		what := out.Header().Get(hostadmin.ChangeHeader)

@@ -183,14 +183,22 @@ func renderOutput(c *xli.Command, b []byte, event bool) error {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
-		rows := [][]string{}
+		rows, whole := [][]string{}, []bool{}
 		for _, k := range keys {
 			rows = append(rows, []string{k, tableCell(m[k])})
+			switch m[k].(type) {
+			case map[string]any, []any:
+				whole = append(whole, false)
+			default:
+				whole = append(whole, true)
+			}
 		}
-		return writeTable(c.Writer, []string{"field", "value"}, rows)
+		return writeRecord(c.Writer, rows, whole)
 	}
 	return writeTable(c.Writer, []string{"value"}, [][]string{{tableCell(value)}})
 }
+
+// tableCell is a value on one line, without what a terminal would act on.
 func tableCell(v any) string {
 	if v == nil {
 		return "-"
@@ -209,9 +217,71 @@ func tableCell(v any) string {
 	if s == "" {
 		return "-"
 	}
-	return ansi.Truncate(s, 72, "…")
+	return s
 }
+
+// terminalWidth is the width of the terminal w is, or 0 where it is none.
+func terminalWidth(w io.Writer) int {
+	f, ok := w.(term.File)
+	if !ok || !term.IsTerminal(f.Fd()) {
+		return 0
+	}
+	if width, _, err := term.GetSize(f.Fd()); err == nil && width > 0 {
+		return width
+	}
+	return 120
+}
+
+// writeRecord writes one thing, a field to a line. A sentence is given in full,
+// on more lines where the terminal is narrower. Only what is no text, a list or
+// an object, is cut there; --format json has it.
+func writeRecord(w io.Writer, rows [][]string, whole []bool) error {
+	width := terminalWidth(w)
+	if width == 0 {
+		return writeTable(w, []string{"field", "value"}, rows)
+	}
+	column := len("field")
+	for _, row := range rows {
+		column = max(column, ansi.StringWidth(row[0]))
+	}
+	limit := max(width-column-2, 20)
+	write := func(field, value string) error {
+		_, err := fmt.Fprintf(w, "%s%s  %s\n", field, strings.Repeat(" ", column-ansi.StringWidth(field)), value)
+		return err
+	}
+	if err := write("FIELD", "VALUE"); err != nil {
+		return err
+	}
+	for i, row := range rows {
+		value := row[1]
+		if !whole[i] {
+			value = ansi.Truncate(value, min(limit, 72), "…")
+		}
+		field := row[0]
+		for line := range strings.SplitSeq(ansi.Wrap(value, limit, " "), "\n") {
+			if err := write(field, line); err != nil {
+				return err
+			}
+			field = ""
+		}
+	}
+	return nil
+}
+
+// writeTable fits its columns to the terminal it is written to. Anything else,
+// a pipe or a file, gets every value whole.
 func writeTable(w io.Writer, keys []string, rows [][]string) error {
+	limit := terminalWidth(w)
+	if limit > 0 {
+		cut := make([][]string, len(rows))
+		for i, row := range rows {
+			cut[i] = make([]string, len(row))
+			for j, cell := range row {
+				cut[i][j] = ansi.Truncate(cell, 72, "…")
+			}
+		}
+		rows = cut
+	}
 	header := make([]string, len(keys))
 	widths := make([]int, len(keys))
 	for i, k := range keys {
@@ -223,13 +293,7 @@ func writeTable(w io.Writer, keys []string, rows [][]string) error {
 			widths[i] = max(widths[i], ansi.StringWidth(cell))
 		}
 	}
-	limit := 120
-	if f, ok := w.(term.File); ok {
-		if width, _, err := term.GetSize(f.Fd()); err == nil && width > 0 {
-			limit = width
-		}
-	}
-	for {
+	for limit > 0 {
 		total := max(0, len(keys)-1) * 2
 		largest := -1
 		for i, width := range widths {

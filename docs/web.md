@@ -526,7 +526,9 @@ only where the gateway's configuration says so:
 - Every change, refused ones too, is recorded: when, by whom, from which address,
   what and with which answer. `cxz web audit` shows the record on the host, and
   the settings page its last 50. At a hub the hub records it as well, with the
-  person's id.
+  person's id. A personal access token never gets here; its refused attempts are
+  recorded at the hub with the token's id and its owner's. One that is wrong or
+  expired is nobody's, as a request without a sign-in is, and is not recorded.
 
   The record is in `STATE/web-audit`, private to the host's user, and stays when
   the gateway is replaced or removed. `changes.jsonl` and `refusals.jsonl` hold a
@@ -954,7 +956,7 @@ them, so the page offers neither action.
 | --- | --- |
 | Projects and sessions | Shared inventories and watches, creating/opening sessions, client-side visibility filters, editable titles and aliases |
 | Project configuration | [Effective configuration](#a-projects-devcontainer-configuration) and changing the devcontainer file with a confirmed container recreation, on Docker |
-| Accounts | Profile registration, central Codex login, isolated Claude session login and helper login |
+| Accounts | Profile registration, an account's one login, a login for each session of a Claude account set to that, and helper login |
 | Search | Indexed server search, project/date filters in an attached panel below the search bar, match filters, result paging and event navigation |
 | Shared memory | Project library, revision-checked documents, snapshots, forks, merge, import, rename and trash controls |
 | Conversation | Virtualized paged history, live events, Markdown, highlighted code, model/effort snapshots, response metrics and copy |

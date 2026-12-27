@@ -54,6 +54,7 @@ type Project struct {
 type Runtime struct{ ProjectID, LegacyProjectID, Workspace, Token, Claude, Codex string }
 type Manager struct {
 	operations operations // see operation.go
+	follows    follows    // see follow_sessions.go
 	// Set once the telemetry store is reachable, possibly after startup; read
 	// through telemetryClient from request handlers.
 	telemetry       atomic.Pointer[telemetrystore.Client]
@@ -261,7 +262,9 @@ func (m *Manager) save(ctx context.Context, p *Project) error {
 	if err := m.writeTelemetryRegistry(p); err != nil {
 		fmt.Fprintln(os.Stderr, "telemetry registry:", err)
 	}
-	_, e = m.DB.ExecContext(ctx, "INSERT INTO projects VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", p.ID, b)
+	if _, e = m.DB.ExecContext(ctx, "INSERT INTO projects VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", p.ID, b); e == nil {
+		m.follows.project(p.ID)
+	}
 	return e
 }
 func (m *Manager) all(ctx context.Context) ([]*Project, error) {
@@ -311,7 +314,7 @@ func (m *Manager) resolve(ctx context.Context, path string) (*Project, error) {
 
 // client reaches a project's runtime. A failure is a runtimeAbsentError when
 // the runtime was observed not to exist, rather than merely not reached.
-func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api.SessionsClient, error) {
+func (m *Manager) client(ctx context.Context, p *Project, opts ...grpc.DialOption) (*grpc.ClientConn, api.SessionsClient, error) {
 	if p.ContainerID == "" {
 		return nil, nil, &runtimeAbsentError{&Precondition{Message: "project has no container"}}
 	}
@@ -320,7 +323,7 @@ func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api
 		if e != nil {
 			return nil, nil, e
 		}
-		conn, e := transport.Remote(addr, p.Token)
+		conn, e := transport.Remote(addr, p.Token, opts...)
 		if e != nil {
 			return nil, nil, e
 		}
@@ -340,7 +343,7 @@ func (m *Manager) client(ctx context.Context, p *Project) (*grpc.ClientConn, api
 	if ip == "" {
 		return nil, nil, fmt.Errorf("project network is not attached")
 	}
-	conn, e := transport.Remote(ip+":7348", p.Token)
+	conn, e := transport.Remote(ip+":7348", p.Token, opts...)
 	if e != nil {
 		return nil, nil, e
 	}

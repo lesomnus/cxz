@@ -52,7 +52,7 @@ func Request(ctx context.Context, method, path string, in, out any) error {
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		b, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
-		return fmt.Errorf("Docker %s: %s", res.Status, string(b))
+		return &Error{Command: "api", Output: string(b), Err: fmt.Errorf("Docker %s", res.Status)}
 	}
 	if out != nil {
 		return json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(out)

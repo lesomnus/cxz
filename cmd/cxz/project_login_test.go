@@ -82,7 +82,7 @@ func TestOpenWithProjectLogin(t *testing.T) {
 			if tc.opens == 2 && err != nil {
 				t.Fatal(err)
 			}
-			if tc.name == "script" && (err == nil || !strings.Contains(err.Error(), `--session <session>`)) {
+			if tc.name == "script" && (err == nil || !strings.Contains(err.Error(), "cxz session new --account main on a terminal") || strings.Contains(err.Error(), "account login")) {
 				t.Fatal(err)
 			}
 			if tc.loginErr != nil && !errors.Is(err, tc.loginErr) {

@@ -42,7 +42,7 @@ func Copy(ctx context.Context, sourceRoot, targetRoot string, q CopyQuery) (stri
 	if q.Path == "" || q.TargetPath == "" {
 		return "", fmt.Errorf("select a file or folder, not the whole profile")
 	}
-	if err := validatePath(q.Target.Kind, q.TargetPath); err != nil {
+	if err := ValidatePath(q.Target.Kind, q.TargetPath); err != nil {
 		return "", err
 	}
 	var entries []copyEntry

@@ -49,7 +49,8 @@ cxz skill add --path skills/review ./skills.tar.gz
 
 A file is executable in the library if it is in the archive. A zip made where there
 are no file modes, as on Windows, has none to tell; there a file that begins with
-`#!` is. Every file ends up as 0644 or 0755 and nothing else.
+`#!` is. Every file ends up as 0600, or 0700 if it is executable, and nothing else,
+in the library and in a session, whose user owns its copy. In a packed archive they are 0644 and 0755.
 
 `skill get --zip`, and **Download** in a browser, pack the skill again. The same
 contents always give the same bytes, but not the bytes of an archive made by

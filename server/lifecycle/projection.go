@@ -202,6 +202,29 @@ func (s Layer) RefreshSession(ctx context.Context, id string) error {
 	_, err = s.saveSession(ctx, v, "")
 	return err
 }
+
+// SaveSessionStatus records what a project's runtime says a session is doing,
+// without asking anything. It only changes a session there is, so it need not
+// wait for a sweep of every project to be over; and since a sweep may have
+// recorded something later, what is older than that is left out.
+func (s Layer) SaveSessionStatus(ctx context.Context, v *api.Session) error {
+	s.shared.mu.Lock()
+	defer s.shared.mu.Unlock()
+	srv := s.Next().Session()
+	old, err := srv.Get(ctx, resource.SessionGetRequest_builder{Ref: sessionRef(v.Id), Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound {
+		return nil // erased, or for a sweep to register
+	}
+	if err != nil {
+		return err
+	}
+	state := sessionStatus(v)
+	if old.GetStatus().GetLastSeq() > state.GetLastSeq() || proto.Equal(old.GetStatus(), state) {
+		return nil
+	}
+	_, err = srv.Patch(projectionContext(ctx), resource.SessionPatchRequest_builder{Ref: sessionRef(v.Id), Status: state, DateUpdatedForce: ptr(true)}.Build())
+	return err
+}
 func (s Layer) saveProject(ctx context.Context, v *api.Project) (*resource.Project, error) {
 	srv := s.Next().Project()
 	ref := projectRef(v.Id)

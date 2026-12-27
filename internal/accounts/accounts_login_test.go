@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"strings"
 	"testing"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -15,6 +16,10 @@ func TestASessionLoginNamesTheAccountByItsAlias(t *testing.T) {
 	}
 	if alias, key, ok := RequiredProjectLogin(NamedLogin(st.Err(), "work", "claude"), "work", ""); !ok || alias != "work" || key != "made-with" {
 		t.Fatal(alias, key, ok)
+	}
+	// The account has no login to make: only the session has.
+	if text := NamedLogin(st.Err(), "work", "claude").Error(); strings.Contains(text, "account login") || strings.Contains(text, "hub-") || !strings.Contains(text, "resume it on a terminal") {
+		t.Fatal(text)
 	}
 	other := status.Error(codes.FailedPrecondition, "stale run_id")
 	if NamedLogin(other, "work", "claude") != other || NamedLogin(nil, "work", "claude") != nil {

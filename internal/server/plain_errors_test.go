@@ -7,6 +7,7 @@ import (
 	"net"
 	"testing"
 
+	"github.com/lesomnus/cxz/internal/dockerx"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -41,6 +42,9 @@ func TestPlainErrorsKeepTheirWords(t *testing.T) {
 		{"plain", errors.New("workspace must be a directory"), codes.Unknown, "workspace must be a directory"},
 		{"status", refused, codes.FailedPrecondition, "stop the session first"},
 		{"wrapped status", fmt.Errorf("open project: %w", refused), codes.FailedPrecondition, "open project: rpc error: code = FailedPrecondition desc = stop the session first"},
+		{"no engine", fmt.Errorf("retained storage unavailable: %w", &dockerx.Error{Command: "volume", Output: "failed to connect to the docker API at unix:///var/run/docker.sock", Err: errors.New("exit status 1")}), codes.Unavailable, "retained storage unavailable: the container engine of this installation cannot be reached"},
+		{"engine", errors.Join(errors.New("first"), &dockerx.Error{Command: "volume", Output: "Error response from daemon: get x: no such volume", Err: errors.New("exit status 1")}), codes.Unknown, "first\nthe storage is not there"},
+		{"in a container", &dockerx.Error{Command: "exec", Output: "file is not UTF-8 text\n", Err: errors.New("exit status 1")}, codes.Unknown, "file is not UTF-8 text"},
 		{"context", fmt.Errorf("docker exec: %w", context.DeadlineExceeded), codes.DeadlineExceeded, "docker exec: context deadline exceeded"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

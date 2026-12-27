@@ -61,7 +61,11 @@ func accountLoginMissing(ctx context.Context, c *xli.Command, account, agent str
 	if goesRemote(ctx, c) {
 		name, endpoint, err := remoteTarget(c)
 		if err == nil && endpoint.Scheme == "hub" {
-			return fmt.Errorf("account %s is not logged in there, and a hub does not carry logins for an access token; log in on the account's page in the hub's web page, or over a direct connection to the machine, then run this again", account)
+			token := ""
+			if accounts.AgentKind(agent) == accounts.Claude {
+				token = "make a token with claude setup-token on a computer with a browser, and "
+			}
+			return fmt.Errorf("account %s is not logged in there, and a hub does not carry logins for an access token; %slog in on the account's page in the hub's web page, or over a direct connection to the machine, then run this again", account, token)
 		}
 		command = fmt.Sprintf("cxz --endpoint %s ai login %s", cmp.Or(name, inheritedFlag(c, "endpoint")), account)
 	}
@@ -115,15 +119,15 @@ func resumeSession(ctx context.Context, client api.SessionsClient, c *xli.Comman
 	}
 	name := cmp.Or(s.Alias, s.Id)
 	if s.Agent != "claude" {
-		return nil, fmt.Errorf("session %s needs a login; on its machine, run cxz account login --session %s %s: %w", name, name, s.Account, err)
+		return nil, fmt.Errorf("session %s needs a login; on its machine, run cxz account login --session %s %s", name, name, s.Account)
 	}
 	if goesRemote(ctx, c) {
 		if _, endpoint, e := remoteTarget(c); e == nil && endpoint.Scheme == "hub" {
-			return nil, fmt.Errorf("session %s needs a login, and a hub does not carry logins for an access token; do it over a direct connection or on the machine: %w", name, err)
+			return nil, fmt.Errorf("session %s needs a login, and a hub does not carry logins for an access token; log in from the session's page in the hub's web page, or resume it over a direct connection to the machine or on it", name)
 		}
 	}
 	if !canLogIn(c) {
-		return nil, fmt.Errorf("session %s needs a login: a person opens a URL and pastes a code back; run cxz session resume on a terminal (without --exit-on-error): %w", name, err)
+		return nil, fmt.Errorf("session %s needs a login: a person opens a URL and pastes a code back; run the same command on a terminal (without --exit-on-error)", name)
 	}
 	fmt.Fprintf(c.ErrWriter, "Log in as %s (%s) for session %s. Each session has independent credentials.\n", s.Account, s.Agent, name)
 	attended, cancel := context.WithTimeout(ctx, 30*time.Minute)

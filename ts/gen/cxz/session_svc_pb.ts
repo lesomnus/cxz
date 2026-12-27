@@ -1481,8 +1481,8 @@ export const ArchiveHeaderSchema: GenMessage<ArchiveHeader> = /*@__PURE__*/
  * pin: without it the first login over there picks whichever provider account
  * the browser happened to be signed in to and remembers that one.
  *
- * No credential. Claude logs in per session profile and Codex once per
- * installation, so there is nothing here to copy even if it were wanted; what
+ * No credential. An account logs in once per installation, or with each session
+ * when it is set to, so there is nothing here to copy even if it were wanted; what
  * arrives is a name, a login shape and which provider account it means.
  *
  * @generated from message cxz.ArchiveAccount

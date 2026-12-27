@@ -727,7 +727,7 @@ func TestAnEndpointIsHonouredOrRefused(t *testing.T) {
 func TestSessionResumeAsksForTheLoginItWasLeftAt(t *testing.T) {
 	f := &farManager{}
 	state := f.serve(t)
-	if got := xlitest.Run(t, newRoot(state), "session", "resume", "far::lamp"); got.Err == nil || !strings.Contains(got.Err.Error(), "on a terminal") {
+	if got := xlitest.Run(t, newRoot(state), "session", "resume", "far::lamp"); got.Err == nil || !strings.Contains(got.Err.Error(), "on a terminal") || strings.Contains(got.Err.Error(), "account login") {
 		t.Fatal(got.Err)
 	}
 	f.take()

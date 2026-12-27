@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -315,7 +316,46 @@ func removeProjectDocker(ctx context.Context, run removalDocker, owner, project,
 			}
 		}
 	}
+	if err := removeCommandHistory(ctx, run, owner, project); err != nil {
+		return err
+	}
 	return removeComposeNetworks(ctx, run, owner, project)
+}
+
+// removeCommandHistory removes the shell history the built-in devcontainer keeps
+// for the project. Compose made its volume, so it has Compose's labels and none
+// of cxz's, and is found by the name cxz gave the Compose project. Every other
+// volume of that Compose project stays: one that a repository's own file
+// declares is somebody's data, and the caches are the whole machine's.
+func removeCommandHistory(ctx context.Context, run removalDocker, owner, project string) error {
+	if len(owner) < 12 {
+		return nil
+	}
+	const declared = "command.history"
+	compose := composeProjectName(owner, project)
+	b, err := run(ctx, "volume", "ls", "-q", "--filter", "label=com.docker.compose.project="+compose)
+	if err != nil {
+		return err
+	}
+	name := compose + "_" + declared
+	if !slices.Contains(strings.Fields(string(b)), name) {
+		return nil
+	}
+	var v []removalResource
+	raw, err := run(ctx, "volume", "inspect", name)
+	if err != nil {
+		return err
+	}
+	if json.Unmarshal(raw, &v) != nil || len(v) != 1 {
+		return fmt.Errorf("invalid volume inventory")
+	}
+	if v[0].Labels["com.docker.compose.project"] != compose || v[0].Labels["com.docker.compose.volume"] != declared {
+		return fmt.Errorf("refusing volume %s, which is not the project's shell history", name)
+	}
+	if _, err := run(ctx, "volume", "rm", name); err != nil {
+		return fmt.Errorf("remove project volume %s: %w", name, err)
+	}
+	return nil
 }
 
 // removeComposeNetworks removes the networks Compose made for a compose

@@ -47,6 +47,16 @@ func centralLoginRequired(account, agent string) error {
 	return st.Err()
 }
 
+// SessionLoginRequired says that a session cannot start for want of its own
+// login, and how it gets one. The account has none to log in to.
+func SessionLoginRequired(account, agent string) string {
+	how := "log in from the session's page in the browser, or resume it on a terminal, which asks for the login"
+	if AgentKind(agent) != Claude {
+		how = "on its machine, run cxz account login --session SESSION " + account
+	}
+	return fmt.Sprintf("this session has no login yet, and account %s logs in with each session; %s", account, how)
+}
+
 // LoginAdvice says how the one login of an account is made with a command.
 func LoginAdvice(agent, command string) string {
 	if AgentKind(agent) == Claude {
@@ -70,11 +80,11 @@ func NamedLogin(err error, alias, agent string) error {
 			return centralLoginRequired(alias, agent)
 		case "PROJECT_LOGIN_REQUIRED":
 			info = proto.CloneOf(info)
-			if info.Metadata["account"] == "" || info.Metadata["account"] == alias {
+			if info.Metadata["account"] == "" {
 				return err
 			}
 			info.Metadata["account"] = alias
-			named := status.New(st.Code(), (&LoginRequired{Account: alias}).Error())
+			named := status.New(st.Code(), SessionLoginRequired(alias, agent))
 			if detailed, e := named.WithDetails(info); e == nil {
 				return detailed.Err()
 			}

@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -110,17 +111,20 @@ func (a *browserAuth) byAccessToken(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		refuse := func(status int, message string) {
+		refuseTo := func(w http.ResponseWriter, status int, message string) {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			http.Error(w, message, status)
 		}
+		refuse := func(status int, message string) { refuseTo(w, status, message) }
 		if !a.fromOrigin(r) {
 			refuse(http.StatusForbidden, "origin refused")
 			return
 		}
 		if !accessTokenRoute(r) {
-			refuse(http.StatusForbidden, "an access token is not accepted for this; use the browser")
+			a.refusedToken(w, r, token, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				refuseTo(w, http.StatusForbidden, "an access token is not accepted for this; use the browser")
+			}))
 			return
 		}
 		m := a.members
@@ -153,6 +157,32 @@ func (a *browserAuth) byAccessToken(next http.Handler) http.Handler {
 		r.Header.Del("Authorization")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// refusedToken refuses a request no access token is accepted for. One that would
+// change a host is recorded as the browser's are, by the token's id. The answer
+// is the same whatever the token is, so that it does not tell a wrong one, and a
+// wrong one is nobody's and is not recorded.
+func (a *browserAuth) refusedToken(w http.ResponseWriter, r *http.Request, value string, refuse http.Handler) {
+	connection, asked := "", r
+	if handle, rest, ok := splitConnection(r.URL.Path); ok {
+		// It goes into a line of the log as it was asked.
+		connection = strings.Trim(strconv.Quote(handle), `"`)
+		asked = stripped(r.Clone(r.Context()), rest)
+	}
+	if !changesHost(asked) {
+		refuse.ServeHTTP(w, r)
+		return
+	}
+	token, user, err := a.members.store.UseAccessToken(r.Context(), value)
+	if err != nil {
+		if !errors.Is(err, hubstore.ErrNoAccessToken) && !errors.Is(err, hubstore.ErrAccessTokenExpired) {
+			log.Printf("cxz web: a refused host change is not recorded: %v", err)
+		}
+		refuse.ServeHTTP(w, r)
+		return
+	}
+	a.record(w, asked, connection, "access token "+token.ID.String()+" of user "+user.ID.String(), refuse)
 }
 
 // fromOrigin reports a request that is addressed to this gateway, and does not
