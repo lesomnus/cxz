@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { Code, ConnectError, type Client } from "@connectrpc/connect";
+import type { Client } from "@connectrpc/connect";
+import { t } from "#src/shared/i18n/i18n.ts";
 import type { InstallationService } from "#gen/cxz/installation_pb";
 import type { Connection } from "./connection";
 
@@ -45,14 +46,16 @@ export class ProjectBackend {
         {},
         { signal, timeoutMs: 10000 },
       );
+      if (!projectBackend)
+        throw new Error(
+          t("The installation did not report a project runtime."),
+        );
       this.publish({ status: "ready", kind: projectBackend });
     } catch (error) {
-      const code = ConnectError.from(error).code;
-      this.publish(
-        code === Code.Unimplemented || code === Code.NotFound
-          ? { status: "ready", kind: "" }
-          : { status: "error", error: String(error) },
-      );
+      this.publish({
+        status: "error",
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 

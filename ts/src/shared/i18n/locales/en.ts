@@ -1668,8 +1668,8 @@ export const messages = {
   "Add project": "Add project",
   "Project details": "Project details",
   "Unsupported project runtime": "Unsupported project runtime",
-  "Update the connected manager to report its project runtime.":
-    "Update the connected manager to report its project runtime.",
+  "The installation did not report a project runtime.":
+    "The installation did not report a project runtime.",
   "Workspace path": "Workspace path",
   "Display name": "Display name",
   "Effective configuration": "Effective configuration",
