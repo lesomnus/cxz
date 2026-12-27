@@ -50,9 +50,9 @@ is one; [usage of all connections](web.md#usage-of-all-connections) goes by it.
 nothing configured it writes its own configuration and token and serves
 `http://127.0.0.1:7350`, which a desktop browser treats as a secure origin;
 reaching it from another machine needs an `https` origin and a certificate. See
-[web setup](web.md) for token login, configuration precedence and update
-behaviour. `cxz web down` removes only that container and retains its
-configuration.
+[web setup](web.md) for local owner sign-in, configuration precedence and
+updates. For several people, [set up a roster hub](roster.md).
+`cxz web down` removes only the container and retains its configuration.
 
 ## The workspace root
 

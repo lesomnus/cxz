@@ -411,10 +411,11 @@ Codex, is logged in there with `cxz --endpoint NAME ai login ALIAS`. A session o
 account that logs in per session is logged in on your terminal by [`session new`](cli.md#a-session-on-another-machine), or by
 `session resume` when it is there and needs one.
 
-Through a [hub](cli.md#a-hub) an access token can list and add accounts and start
-sessions of an account that is logged in there once. It cannot carry a login, so it
-neither reads nor saves a token. It can log an account out and change how a Claude account logs
-in, as it can retire one.
+Through a [hub](cli.md#a-hub), a device login or roster app key can use the
+account and session methods [granted to it](roster.md#bind-a-role). These can
+include listing, adding, retiring or logging out an account, changing how a
+Claude account logs in, and starting a session with a stored login. These
+credentials cannot read or save an agent's login.
 
 `cxz session new` and `cxz session resume` ask for the login of a session that has
 its own on the terminal when it needs one, also over SSH and TCP connections. The project runtime runs the provider's own login and
