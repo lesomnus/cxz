@@ -94,10 +94,7 @@ func TestNotificationRetentionKeepsLatestUnreadAndRecentReadHistory(t *testing.T
 	}
 }
 
-// A store made before payday renamed a receipt's data_read keeps when it was
-// read: the column is moved before the migration, which would otherwise add
-// date_read empty beside it.
-func TestNotificationReadTimeSurvivesTheDateReadRename(t *testing.T) {
+func TestNotificationReadTimeSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "resources.db")
 	f := notificationTestFixture()
 	ctx, db, stack, layer := notificationTestStack(t, path, f)
@@ -116,17 +113,15 @@ func TestNotificationReadTimeSurvivesTheDateReadRename(t *testing.T) {
 	if _, err = stack.Session().MarkRead(ctx, resource.SessionMarkReadRequest_builder{Ref: sessionRef(f.s.Id), Generation: state.GetGeneration(), ThroughSeq: f.s.LastSeq}.Build()); err != nil {
 		t.Fatal(err)
 	}
-	read := time.Now().Add(-3 * time.Hour).UTC().Truncate(time.Second)
-	if _, err = db.ExecContext(ctx, "UPDATE notificationreceiptrecord SET date_read=?", read); err != nil {
-		t.Fatal(err)
+	items := notificationPage(t, ctx, stack, layer, false).GetItems()
+	if len(items) != 1 || !items[0].GetReceipt().HasDateRead() {
+		t.Fatal("missing read receipt", items)
 	}
-	if _, err = db.ExecContext(ctx, "ALTER TABLE notificationreceiptrecord RENAME COLUMN date_read TO data_read"); err != nil {
-		t.Fatal(err)
-	}
+	read := items[0].GetReceipt().GetDateRead().AsTime()
 	db.Close()
 
 	ctx, _, stack, layer = notificationTestStack(t, path, f)
-	items := notificationPage(t, ctx, stack, layer, false).GetItems()
+	items = notificationPage(t, ctx, stack, layer, false).GetItems()
 	if len(items) == 0 {
 		t.Fatal("no notifications")
 	}

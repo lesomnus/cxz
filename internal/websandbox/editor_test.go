@@ -28,7 +28,7 @@ func TestEditorFixturesProjectIsolationAndCancellation(t *testing.T) {
 	defer server.Close()
 	p := &Projects{S: server}
 	project := func(id string) *resource.ProjectRef {
-		return resource.ProjectRef_builder{RuntimeId: proto.String(id)}.Build()
+		return resource.ProjectRef_builder{Alias: proto.String(id)}.Build()
 	}
 	for _, id := range []string{"project-1", "project-2"} {
 		listing := &fixtureStream[resource.ProjectPathsReply]{ctx: t.Context()}

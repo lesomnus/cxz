@@ -122,10 +122,6 @@ service Sessions {
   rpc EraseSkillActivation(SkillActivationEraseInput) returns (SkillActivationRecord);
   // What one scope sees, and whose decision each answer is.
   rpc ResolveSkills(SkillsInput) returns (SkillsReply);
-  // Manager to project container: the skills this project is allowed to see,
-  // already resolved. Resolving before the push is what keeps a library the
-  // installation shares from arriving everywhere.
-  rpc SyncSkills(SyncSkillsInput) returns (Receipt);
   // Whether Claude sessions are given what the project's repository keeps for
   // Claude, by default and per project.
   rpc GetRepositoryInstructions(Empty) returns (RepositoryInstructions);
@@ -642,10 +638,6 @@ message SkillActivationInput { string skill = 1; string project = 2; string sess
 message SkillActivationPatchInput { string id = 1; bool enabled = 2; }
 // By id, or by skill and scope when id is empty.
 message SkillActivationEraseInput { string id = 1; string skill = 2; string project = 3; string session = 4; }
-// bundle carries every skill any session of the project may see; plan says
-// which of them each session gets (skillconfig.Plan, JSON). A runtime that
-// does not know plan lays out the whole bundle.
-message SyncSkillsInput { bytes bundle = 1; bytes plan = 2; }
 // A file of a skill: path is relative to the skill's directory, slash-separated.
 message SkillFile { string path = 1; bytes data = 2; bool executable = 3; }
 // Replaces the skill whole, with files or with what an archive has. With an

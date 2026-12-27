@@ -19,7 +19,7 @@ const asked = (fetch: ReturnType<typeof answer>) => {
   return [init?.method ?? "GET", url, init?.body];
 };
 
-it("lists what the nodes run, and nothing at an older hub", async () => {
+it("lists node versions and reports a failed request", async () => {
   const fetch = answer(Response.json({ nodes: [{ id: "n" }] }));
   expect(await new HubUpdates(origin).list(true)).toEqual([{ id: "n" }]);
   expect(asked(fetch)).toEqual([
@@ -28,7 +28,9 @@ it("lists what the nodes run, and nothing at an older hub", async () => {
     undefined,
   ]);
   answer(new Response("no such page", { status: 404 }));
-  expect(await new HubUpdates(origin).list(false)).toBeNull();
+  await expect(new HubUpdates(origin).list(false)).rejects.toMatchObject({
+    status: 404,
+  });
 });
 
 it("starts one node, one's own, or everybody's", async () => {

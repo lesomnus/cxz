@@ -78,18 +78,11 @@ export class UpdateRefused extends HubError {
 export class HubUpdates {
   constructor(private readonly origin = "") {}
 
-  /** Null from a hub of an earlier version, which updates no nodes. */
-  async list(all: boolean, signal?: AbortSignal): Promise<NodeUpdate[] | null> {
-    try {
-      const response = await askHub(this.url(all ? "?all=true" : ""), {
-        signal,
-      });
-      return (await response.json()).nodes;
-    } catch (error) {
-      if (error instanceof HubError && error.status === 404) return null;
-      throw error;
-    }
+  async list(all: boolean, signal?: AbortSignal): Promise<NodeUpdate[]> {
+    const response = await askHub(this.url(all ? "?all=true" : ""), { signal });
+    return (await response.json()).nodes;
   }
+
   start(node: string) {
     return this.ask({ node });
   }

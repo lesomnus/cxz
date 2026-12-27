@@ -128,7 +128,7 @@ func (m *Manager) prepareComposeOverride(ctx context.Context, p *Project, t *tru
 	if len(m.Owner) < 12 {
 		return out, fmt.Errorf("invalid manager owner")
 	}
-	args := []string{"compose", "--project-name", "cxz-" + m.Owner[:12] + "-" + p.storageID()}
+	args := []string{"compose", "--project-name", "cxz-" + m.Owner[:12] + "-" + p.ID}
 	for _, f := range files {
 		args = append(args, "-f", f.(string))
 	}

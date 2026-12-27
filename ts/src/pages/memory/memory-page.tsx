@@ -99,9 +99,9 @@ export function MemoryPage({
             memory.name,
             memory.alias,
             memory.desc,
-            ...Object.entries(memory.labels)
-              .filter(([key]) => !key.startsWith("legacy."))
-              .map(([key, value]) => `${key}=${value}`),
+            ...Object.entries(memory.labels).map(
+              ([key, value]) => `${key}=${value}`,
+            ),
           ]
             .filter(Boolean)
             .join("\n"),

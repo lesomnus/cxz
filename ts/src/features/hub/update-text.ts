@@ -28,8 +28,6 @@ export function updatedBy(status: NodeUpdateStatus) {
 /** Why a node did not take an update, "" for a code of another version. */
 export function refusalText(code: string) {
   switch (code) {
-    case "too_old":
-      return t("This node is too old to be updated from the hub");
     case "deployment":
       return t("Managed by its deployment");
     case "not_consented":

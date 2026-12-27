@@ -144,7 +144,7 @@ func TestApprovalFilteringAndBoundedHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	idle(t, x, "session-4")
-	list, err := x.List(t.Context(), resource.SessionListRequest_builder{Filters: []*resource.SessionFilter{resource.SessionFilter_builder{Project: resource.ProjectRef_builder{RuntimeId: proto.String("project-2")}.Build()}.Build()}}.Build())
+	list, err := x.List(t.Context(), resource.SessionListRequest_builder{Filters: []*resource.SessionFilter{resource.SessionFilter_builder{Project: resource.ProjectRef_builder{Alias: proto.String("project-2")}.Build()}.Build()}}.Build())
 	if err != nil || len(list.GetItems()) != 1 {
 		t.Fatalf("filter: %v %v", list, err)
 	}

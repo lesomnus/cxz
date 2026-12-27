@@ -4,15 +4,15 @@ import (
 	"context"
 	"github.com/lesomnus/cxz/internal/core"
 	"google.golang.org/grpc/metadata"
-	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestPinSurvivesSwitchAndRestoresPolicy(t *testing.T) {
 	root := t.TempDir()
-	off := false
-	core.WriteJSON(filepath.Join(root, "cxz-update-policy.json"), map[string]bool{"enabled": off})
+	if err := WriteUpdatePolicy(root, UpdatePolicy{Mode: ModeManual}); err != nil {
+		t.Fatal(err)
+	}
 	p := Pin{Version: "v0.1.0", Generation: core.ID()}
 	if e := Save(root, p); e != nil {
 		t.Fatal(e)
@@ -26,7 +26,7 @@ func TestPinSurvivesSwitchAndRestoresPolicy(t *testing.T) {
 		t.Fatal(e)
 	}
 	got, e := Load(root)
-	if e != nil || got.Version != p.Version || got.PreviousEnabled == nil || *got.PreviousEnabled {
+	if e != nil || got.Version != p.Version || got.PreviousPolicy.Mode != ModeManual {
 		t.Fatal(got, e)
 	}
 	if e = Clear(root); e != nil {
@@ -35,9 +35,8 @@ func TestPinSurvivesSwitchAndRestoresPolicy(t *testing.T) {
 	if Pending(root) || Check(root) != nil {
 		t.Fatal("unpin did not clear")
 	}
-	data, _ := os.ReadFile(filepath.Join(root, "cxz-update-policy.json"))
-	if string(data) != "{\n  \"enabled\": false\n}" {
-		t.Fatal(string(data))
+	if policy, err := ReadUpdatePolicy(root); err != nil || policy.Mode != ModeManual {
+		t.Fatal(policy, err)
 	}
 }
 func TestUseFenceOnlyAdmitsControllerResume(t *testing.T) {

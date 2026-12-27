@@ -194,7 +194,7 @@ func (s *Server) state(st *session, state string) {
 	s.event(st, "state", state, "", nil)
 }
 func matchProject(p *resource.Project, r *resource.ProjectRef) bool {
-	return r == nil || projectid.Same(r.GetRuntimeId(), projectid.String(p.GetId())) || r.GetAlias() == p.GetAlias() || bytes.Equal(r.GetId(), p.GetId())
+	return r == nil || (r.HasAlias() && r.GetAlias() == p.GetAlias()) || (r.HasId() && bytes.Equal(r.GetId(), p.GetId()))
 }
 func matchSession(st *session, r *resource.SessionRef) bool {
 	return r == nil || r.GetRuntimeId() == st.value.GetRuntimeId() || r.GetAlias() == st.value.GetAlias() || bytes.Equal(r.GetId(), st.value.GetId())

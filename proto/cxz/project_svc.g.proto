@@ -131,9 +131,11 @@ message ProjectRef {
     bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
     string alias = 4;
     string workspace = 8;
-    // Accepted for links and clients created before project UUIDs became canonical.
-    string runtime_id = 10 [deprecated = true];
   }
+
+  reserved 10;
+
+  reserved runtime_id;
 }
 
 message ProjectSelect {

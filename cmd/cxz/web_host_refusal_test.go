@@ -83,7 +83,7 @@ func TestNoTopicNamesAFileOfTheHostInAnError(t *testing.T) {
 	ask(409, "POST", "relay/start", "{}")
 	ask(409, "POST", "relay/stop", "{}")
 	ask(500, "GET", "updates", "")
-	ask(500, "PUT", "updates", `{"enabled":true}`)
+	ask(500, "PUT", "updates", `{"mode":"self"}`)
 	ask(200, "PUT", "telemetry", `{"retention_days":30,"queue_mib":64,"revision":"0/0"}`)
 	ask(200, "POST", "git/sync", "{}")
 	copied = func() ([]error, error) { return nil, failure }

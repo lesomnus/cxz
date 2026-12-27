@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/cxz/internal/attach"
@@ -134,10 +133,6 @@ func (n *nodeUpdates) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // failed answers for a Manager that did not.
 func (n *nodeUpdates) failed(w http.ResponseWriter, err error) {
-	if status.Code(err) == codes.Unimplemented {
-		answerUpdate(w, http.StatusNotImplemented, updateRefusal{Code: hubupdate.TooOld, Reason: "this installation's Manager is too old to be updated from the hub"})
-		return
-	}
 	answerUpdate(w, http.StatusServiceUnavailable, updateRefusal{hubupdate.Busy, hubupdate.Plain(hostadmin.Plain(fmt.Errorf("%s", status.Convert(err).Message()))), true})
 }
 
@@ -241,7 +236,7 @@ func (n *nodeUpdates) run(ctx context.Context) {
 func (n *nodeUpdates) record(ctx context.Context) {
 	report, err := n.report(ctx, hubupdate.Query{Hub: n.hub, Unrecorded: true})
 	if err != nil {
-		return // An older Manager has none, and one that is away has them later.
+		return // Retry after the next polling interval.
 	}
 	for _, p := range report.Unrecorded {
 		if !n.note(updateResult(p, n.who(p.By))) {

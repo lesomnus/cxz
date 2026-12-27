@@ -100,10 +100,7 @@ func (s SessionServer) followAccount(ctx context.Context, v *resource.Session) (
 // rebind puts a session that is not running on an account, or on its own
 // account's present login.
 func (s SessionServer) rebind(ctx context.Context, v *resource.Session, a *resource.Account) error {
-	key, err := s.accountProfile(ctx, a)
-	if err != nil {
-		return err
-	}
+	key := a.GetProfileKey()
 	project := projectid.String(v.GetProject().GetId())
 	s.shared.mu.Lock()
 	binding, err := s.ensureBinding(ctx, project, key, a.GetAgent(), a.GetAuthBackend())

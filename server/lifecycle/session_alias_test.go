@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func TestSessionAliasPersistenceAndMigration(t *testing.T) {
+func TestSessionAliasPersistence(t *testing.T) {
 	ctx := context.Background()
 	db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "resources.db"), MaxOpenConns: 1}).Open(ctx)
 	if err != nil {
@@ -40,21 +40,6 @@ func TestSessionAliasPersistenceAndMigration(t *testing.T) {
 	first := get("first")
 	if !sessionalias.Valid(first.GetAlias()) {
 		t.Fatal(first)
-	}
-	// Recreate the pre-alias schema with an existing row, then run real migration.
-	if _, err = db.ExecContext(ctx, "DROP INDEX session_alias"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = db.ExecContext(ctx, "ALTER TABLE session DROP COLUMN alias"); err != nil {
-		t.Fatal(err)
-	}
-	stack, err = Build(ctx, db, f, nil)
-	if err != nil {
-		t.Fatal("upgrade", err)
-	}
-	first = get("first")
-	if !sessionalias.Valid(first.GetAlias()) {
-		t.Fatal("backfill", first)
 	}
 	_, err = stack.Session().Patch(ctx, resource.SessionPatchRequest_builder{Ref: sessionRef("first"), Alias: ptr("orchard")}.Build())
 	if err != nil {

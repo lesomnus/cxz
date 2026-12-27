@@ -165,7 +165,7 @@ func (s *hubSession) Updates(ctx context.Context) ([]hubclient.NodeUpdate, error
 		Nodes []hubclient.NodeUpdate `json:"nodes"`
 	}
 	if json.Unmarshal(data, &v) != nil || v.Nodes == nil {
-		return nil, fmt.Errorf("the hub that runs is older than this; run cxz web up")
+		return nil, fmt.Errorf("the hub returned an invalid node update list")
 	}
 	return v.Nodes, nil
 }

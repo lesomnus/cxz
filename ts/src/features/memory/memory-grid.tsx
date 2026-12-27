@@ -25,7 +25,7 @@ function owner(memory: Memory, sessions: readonly Session[]) {
       (memory.ownerSession
         ? `Session ${memory.ownerSession.slice(0, 8)}`
         : "Project memory"),
-    agent: session?.agent || memory.labels["legacy.agent"] || "",
+    agent: session?.agent ?? "",
   };
 }
 function MemoryCard({

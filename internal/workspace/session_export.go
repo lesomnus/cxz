@@ -32,7 +32,7 @@ func (m *Manager) ExportSession(ctx context.Context, session string, account *re
 	if m.StateVolume == "" {
 		return fmt.Errorf("project state is not in the manager's volume; recreate the project to migrate it")
 	}
-	dir, _ := m.projectState(p.storageID())
+	dir, _ := m.projectState(p.ID)
 	source := ArchiveSource{Root: filepath.Join(dir, "data"), Session: session, Installation: m.Owner}
 	// A title given or generated after the session started is the Manager's; the
 	// manifest still says what it was created with.

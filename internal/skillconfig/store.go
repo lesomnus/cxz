@@ -13,14 +13,7 @@ import (
 	"strings"
 
 	"github.com/lesomnus/cxz/internal/claudematter"
-	"github.com/lesomnus/cxz/internal/filemap"
 )
-
-// The library's contents are the manager's own, under its state, written and
-// read through the API. It used to be the share directory, edited in place on
-// the manager's host; that only ever worked where the editor and the manager
-// shared a filesystem, which a Docker installation's volume and a Kubernetes
-// manager's volume do not.
 
 // File is one file of a skill, its path relative to the skill's directory.
 type File struct {
@@ -31,10 +24,6 @@ type File struct {
 
 // Library is where the manager keeps skill directories.
 func Library(root string) string { return filepath.Join(root, "skills") }
-
-// LegacyLibrary is where skills were kept before the manager owned them: the
-// share directory `cxz share` edits. Read only to bring them in.
-func LegacyLibrary(root string) string { return filepath.Join(filemap.ShareDir(root), "skills") }
 
 func validatePath(p string) error {
 	if len(p) > maxPath {
@@ -257,12 +246,8 @@ func PutFrom(root, name string, files []File, source Source, expect Expect) (Ski
 		}
 		out.Description, out.Digest, out.Source, out.Updated, out.Hub = s.Description, Digest(files), source, t, false
 		out.Files, out.Size = s.Files, s.Size
-		before := Config{Skills: map[string]Skill{}, Activations: c.Activations}
-		for k, v := range c.Skills {
-			before.Skills[k] = v
-		}
 		c.Skills[name] = out
-		if err := c.room(before); err != nil {
+		if err := c.room(); err != nil {
 			return err
 		}
 		return writeSkill(root, name, files)
@@ -299,52 +284,6 @@ func Dropped(root, name string) []string {
 	}
 	_, dropped := claudematter.Filter("skills/"+name+"/SKILL.md", b)
 	return dropped
-}
-
-// MigrateLegacy copies registered skills that are only in the share directory
-// into the library, once, so delivery reads one place. It reports the names it
-// could not bring in; they stay registered and are not delivered until they are
-// stored again.
-func MigrateLegacy(root string) ([]string, error) {
-	c, err := Load(root)
-	if err != nil {
-		return nil, err
-	}
-	var failed []string
-	changed := false
-	for name, s := range c.Skills {
-		if _, err := os.Stat(filepath.Join(Library(root), name)); err == nil {
-			// One from before sizes were kept is measured here, once.
-			if s.Digest == "" || s.Files == 0 {
-				if files, err := readDir(filepath.Join(Library(root), name)); err == nil {
-					s.contain(files)
-					c.Skills[name] = s
-					changed = true
-				}
-			}
-			continue
-		}
-		files, err := readDir(filepath.Join(LegacyLibrary(root), name))
-		if err == nil {
-			if _, err = Check(name, files); err == nil {
-				err = writeSkill(root, name, files)
-			}
-		}
-		if err != nil {
-			failed = append(failed, name)
-			continue
-		}
-		s.contain(files)
-		c.Skills[name] = s
-		changed = true
-	}
-	if changed {
-		if err := save(root, c); err != nil {
-			return failed, err
-		}
-	}
-	sort.Strings(failed)
-	return failed, nil
 }
 
 // contain records what the contents are.

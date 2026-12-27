@@ -201,10 +201,11 @@ test("cards handle both agent logos, long names and absent or retained owners", 
       exact: true,
     }),
   ).toBeVisible();
-  await expect(
-    card(page, "A retained session's architectural decisions"),
-  ).toContainText("Session ");
-  await expect(grid(page)).not.toContainText("legacy.");
+  const retained = card(page, "A retained session's architectural decisions");
+  await expect(retained).toContainText("Session ");
+  await expect(retained.getByRole("img", { name: /Claude|Codex/ })).toHaveCount(
+    0,
+  );
   const long = card(
     page,
     "A long memory title that wraps across several lines without changing the card height",
@@ -954,17 +955,17 @@ test("erasing from its panel action returns to the refreshed collection", async 
   await expect(card(page, "Architecture notes")).toHaveCount(0);
   await expect(card(page, "Handoff notes")).toBeVisible();
 });
-test("migrated filenames remain distinct cards without provenance labels", async ({
-  page,
-}) => {
-  await open(page, "migrated-documents");
+test("documents with the same title have distinct links", async ({ page }) => {
+  await open(page, "repeated-titles");
+  await expect(
+    grid(page).getByRole("link", { name: "overview.md", exact: true }),
+  ).toHaveCount(6);
   const links = grid(page).getByRole("link");
   await expect(links).toHaveCount(26);
   const hrefs = await links.evaluateAll((nodes) =>
     nodes.map((node) => (node as HTMLAnchorElement).href),
   );
   expect(new Set(hrefs).size).toBe(26);
-  await expect(grid(page)).not.toContainText("legacy.");
 });
 
 async function chooseSession(page: Page, name: string) {

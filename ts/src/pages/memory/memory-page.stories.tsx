@@ -40,7 +40,7 @@ function Preview({
   loading = false,
   noSessions = false,
   conflict = false,
-  migrated = false,
+  repeatedTitles = false,
   cards = false,
   document = false,
   readDelay = 0,
@@ -58,7 +58,7 @@ function Preview({
       fail,
       delay: loading ? 60000 : 0,
       conflict,
-      migrated,
+      repeatedTitles,
       cards,
       readDelay,
       readLoading,
@@ -254,7 +254,7 @@ export const Loading: Story = { args: { loading: true } };
 export const NoSessions: Story = { args: { noSessions: true } };
 export const RevisionConflict: Story = { args: { conflict: true } };
 
-export const MigratedDocuments: Story = { args: { migrated: true } };
+export const RepeatedTitles: Story = { args: { repeatedTitles: true } };
 
 export const CardGrid: Story = { args: { cards: true } };
 

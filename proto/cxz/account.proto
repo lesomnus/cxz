@@ -40,8 +40,6 @@ message Account {
   string profile_key = 11 [(orm.field) = {immutable: true, default: ""}];
   // Taken out of use without erasing anything: no new session, login or AI task
   // may choose this account, while the sessions it has go on and stay readable.
-  // Said this way around so that absent, which is what an account from before
-  // the field has, means in use.
   bool retired = 12 [(orm.field) = {default: ""}];
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];

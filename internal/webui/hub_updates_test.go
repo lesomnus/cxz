@@ -33,6 +33,7 @@ type updater struct {
 	resource.UnimplementedInstallationServiceServer
 	mu       sync.Mutex
 	status   hubupdate.Status
+	queries  int
 	hub      string // the one it agreed to
 	asked    []hubupdate.Change
 	requests map[uuid.UUID]*hubupdate.Progress
@@ -108,6 +109,9 @@ func (m *updater) HubUpdates(_ context.Context, r *resource.HubUpdatesRequest) (
 	var q hubupdate.Query
 	if err := json.Unmarshal(r.GetQuery(), &q); err != nil {
 		return nil, err
+	}
+	if !q.Unrecorded {
+		m.queries++
 	}
 	out := hubupdate.Report{Status: m.status}
 	out.Refuses, out.Hub = m.refuses(q.Hub), q.Hub == m.hub
@@ -225,16 +229,12 @@ func (f updatesFixture) node(t *testing.T, session, name string) *updateNode {
 	return &updateNode{id: made.ID, name: name, credential: f.join(t, made.Token).Token, state: t.TempDir(), manager: newUpdater(f.url.String())}
 }
 
-// attach runs the node's gateway. A service of nil is a Manager from before there
-// were any updates from a hub.
+// attach runs the node's gateway.
 func (f updatesFixture) attach(t *testing.T, n *updateNode, service resource.InstallationServiceServer, configure ...func(*Config)) (stop func()) {
 	t.Helper()
 	dir, err := hostaudit.Prepare(n.state)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if service == nil {
-		service = resource.UnimplementedInstallationServiceServer{}
 	}
 	conn := managerConn(t, service)
 	g := grpc.NewServer()
@@ -748,75 +748,22 @@ func TestARequestIsForTheInstallationItWasMadeFor(t *testing.T) {
 	}
 }
 
-func TestAnOlderNodeIsToldApart(t *testing.T) {
+func TestAStatusFromAnotherProtocolIsNotUsed(t *testing.T) {
 	f := newUpdatesFixture(t)
-	for name, service := range map[string]resource.InstallationServiceServer{
-		"with-a-version": &olderInstallation{}, "without": nil, "kubernetes": &olderInstallation{kubernetes: true},
-	} {
-		n := f.node(t, f.alice, name)
-		f.attach(t, n, service, func(c *Config) {
-			if name == "without" {
-				c.Audit = nil
-			}
-		})
-		v := f.known(t, f.alice, n)
-		want := map[bool]string{true: hubupdate.Deployment, false: hubupdate.TooOld}[name == "kubernetes"]
-		if v.Status.Refuses != want || (v.Status.Running.Version == "v1.0.0") != (name != "without") {
-			t.Fatalf("%s: %+v", name, v.Status)
-		}
-		w, said := f.one(t, f.alice, n)
-		if w.Code != http.StatusConflict || said.Code != want {
-			t.Fatalf("%s: %d %s", name, w.Code, w.Body)
-		}
-		if want == hubupdate.TooOld && said.Reason != "this node is too old to be updated from the hub" {
-			t.Error(said.Reason)
-		}
+	n := f.node(t, f.alice, "box")
+	n.manager.set(func(s *hubupdate.Status) { s.Protocol++ })
+	f.attach(t, n, n.manager)
+	f.until(t, f.alice, n, "polled twice", func(nodeUpdateView) bool {
+		n.manager.mu.Lock()
+		defer n.manager.mu.Unlock()
+		return n.manager.queries >= 2
+	})
+	if got := f.updates(t, f.alice, "")[n.id]; got.Status != nil {
+		t.Fatal("accepted a status from another protocol", got.Status)
 	}
-	if w, said := f.start(t, f.alice, `{"all":true}`); w.Code != http.StatusConflict || len(said.LeftOut) != 3 {
-		t.Fatalf("%d %s", w.Code, w.Body)
-	}
-}
-
-// olderInstallation says its version, which is all there was before this.
-type olderInstallation struct {
-	resource.UnimplementedInstallationServiceServer
-	kubernetes bool
-}
-
-func (o *olderInstallation) Version(context.Context, *resource.EngineRequest) (*resource.InstallationVersion, error) {
-	v := resource.InstallationVersion_builder{Version: new("v1.0.0"), Revision: new(revisionA), InstallationId: new("older")}
-	if o.kubernetes {
-		v.ProjectBackend = new("kubernetes")
-	}
-	return v.Build(), nil
-}
-
-// An older gateway has no such path and answers it with its page or not at all.
-func TestAnOlderGatewayIsToldApart(t *testing.T) {
-	f := newUpdatesFixture(t)
-	for name, answer := range map[string]http.HandlerFunc{
-		"page":    func(w http.ResponseWriter, _ *http.Request) { w.Header().Set("Content-Type", "text/html") },
-		"nothing": http.NotFound,
-		"refuses": func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "no", http.StatusMethodNotAllowed) },
-	} {
-		n := f.node(t, f.alice, name)
-		g := grpc.NewServer()
-		resource.RegisterInstallationServiceServer(g, &olderInstallation{})
-		rpc := testManagerRPC(t, g)
-		served := attach.Server(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == hubupdate.Path {
-				answer(w, r)
-				return
-			}
-			rpc.ServeHTTP(w, r)
-		}))
-		l := attach.Listen(attach.Target{Origin: f.url, Token: n.credential}, func(error) {})
-		go served.Serve(l)
-		if v := f.known(t, f.alice, n); v.Status.Refuses != hubupdate.TooOld || v.Status.Running.Version != "v1.0.0" {
-			t.Errorf("%s: %+v", name, v.Status)
-		}
-		l.Close()
-		served.Close()
+	n.manager.set(func(s *hubupdate.Status) { s.Protocol = hubupdate.Protocol })
+	if v := f.known(t, f.alice, n); v.Status.Protocol != hubupdate.Protocol {
+		t.Fatal(v.Status)
 	}
 }
 

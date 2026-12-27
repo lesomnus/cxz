@@ -202,9 +202,12 @@ those of everybody's, in the [browser](web.md#updating-nodes) or on the
   is shown as failed.
 
 The hub does not update itself this way: use `cxz use` or `cxz self-update` on its host.
-A node on Kubernetes is shown with its version and as managed by its deployment. A node
-from before this is shown as too old to be updated from the hub, and a hub from before
-this never asks. A `cxz` from before this reads `hub` as paused.
+A node on Kubernetes is shown with its version and as managed by its deployment.
+
+The host stores its choice as `mode` in `cxz-update-policy.json`.
+The `hub` mode also records the exact origin that received consent. A new
+installation defaults to `self`. An invalid policy blocks updates until the host
+sets a valid mode.
 
 What a hub that somebody took over can do with this is in
 [security](security.md#updates-started-from-a-hub).

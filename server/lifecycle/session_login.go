@@ -88,10 +88,7 @@ func (s ProjectServer) SessionLogin(stream grpc.BidiStreamingServer[resource.Pro
 		}
 	}()
 	output := &sessionLoginOutput{stream: stream, cancel: cancel}
-	key, err := s.accountProfile(ctx, a)
-	if err != nil {
-		return err
-	}
+	key := a.GetProfileKey()
 	// A Manager reads the pin from the authoritative row; a project runtime was
 	// handed it, because a person who just cleared the pin expects the next
 	// login to be accepted rather than to wait for their own replica.

@@ -40,8 +40,8 @@ import {
 import { useHubList } from "./use-hub-list";
 import styles from "./hub.module.css";
 
-const moving = (nodes: NodeUpdate[] | null) =>
-  !!nodes?.some(
+const moving = (nodes: NodeUpdate[]) =>
+  nodes.some(
     ({ state, status, update }) =>
       state === "attached" &&
       (!status ||
@@ -73,8 +73,7 @@ export function UpdatesSection({ user }: { user: HubUser }) {
     "hub-updates",
     loadState(!!nodes, error),
   );
-  // An older hub has none, and there is nothing to say of no nodes.
-  if (nodes === null || nodes?.length === 0) return null;
+  if (nodes?.length === 0) return null;
   const mine = (node: NodeUpdate) => !user.admin || node.owner?.id === user.id;
   const ready = nodes?.filter(canUpdate) ?? [];
   const own = ready.filter(mine);

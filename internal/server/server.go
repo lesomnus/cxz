@@ -31,8 +31,6 @@ import (
 	"github.com/lesomnus/cxz/internal/observe"
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/settings"
-	"github.com/lesomnus/cxz/internal/skillconfig"
-	"github.com/lesomnus/cxz/internal/sqlitetime"
 	"github.com/lesomnus/cxz/internal/supervisor"
 	"github.com/lesomnus/cxz/internal/telemetry"
 	"github.com/lesomnus/cxz/internal/telemetryauth"
@@ -130,12 +128,6 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 		// session's store through it.
 		if !manager {
 			go s.Seed(ctx)
-		}
-	}
-	if !manager {
-		// Before a session starts, each of which would do it otherwise.
-		if _, err := skillconfig.Delivered(root); err != nil {
-			fmt.Fprintln(os.Stderr, "skills: taking over what an older runtime was delivered:", err)
 		}
 	}
 	if manager {
@@ -295,21 +287,12 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 	if e = os.Chmod(filepath.Join(root, "resources.db"), 0600); e != nil {
 		return e
 	}
-	// Before anything reads it: times written before the driver stored them as
-	// integers cannot be read back as times. See internal/sqlitetime.
-	if e = sqlitetime.Migrate(ctx, resourceDB); e != nil {
-		return e
-	}
 	// Every RPC this manager serves, kept where a client can read it back.
 	watching := observe.New(root)
 	defer watching.Close()
 	resources, e := lifecycle.Build(ctx, resourceDB, s, watching, lifecycle.Options{Notifications: os.Getenv("CXZ_PROJECT_ID") == "", Manager: s.manager != nil})
 	if e != nil {
 		return fmt.Errorf("build payday resource server: %w", e)
-	}
-	memoryLayer, _ := resource.Find[lifecycle.Layer](resources)
-	if e = memoryLayer.MigrateMemories(ctx); e != nil {
-		return fmt.Errorf("migrate memory documents: %w", e)
 	}
 	stopMaintenance := s.startMaintenance(ctx, resources)
 	defer stopMaintenance()
@@ -615,7 +598,7 @@ func authCheckError(err error, agent, backend string, creationKeys ...string) er
 
 func (s *Server) launch(ctx context.Context, m core.Session) (*api.Session, error) {
 	if m.Account != "" {
-		backend, err := accounts.ResolveBinding(m.Kind, m.AuthBackend, m.AuthProjectID(), m.Account, m.AuthBinding)
+		backend, err := accounts.ResolveBinding(m.Kind, m.AuthBackend, m.ProjectID, m.Account, m.AuthBinding)
 		if err != nil {
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}

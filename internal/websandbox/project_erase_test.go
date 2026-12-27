@@ -16,7 +16,7 @@ func TestProjectEraseDeletesOnlyItsOwnFixtures(t *testing.T) {
 	defer s.Close()
 	x := &Projects{S: s}
 	other := proto.Clone(s.projects[1]).(*resource.Project)
-	target := resource.ProjectRef_builder{RuntimeId: proto.String("project-1")}.Build()
+	target := resource.ProjectRef_builder{Alias: proto.String("project-1")}.Build()
 	erased, err := x.Erase(t.Context(), target)
 	if err != nil || !erased.GetErased() {
 		t.Fatal("erase did not report what it did", err)

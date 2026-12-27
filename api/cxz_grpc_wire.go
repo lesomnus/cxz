@@ -89,7 +89,6 @@ const (
 	Sessions_PatchSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/PatchSkillActivation"
 	Sessions_EraseSkillActivation_FullMethodName      = "/cxz.runtime.Sessions/EraseSkillActivation"
 	Sessions_ResolveSkills_FullMethodName             = "/cxz.runtime.Sessions/ResolveSkills"
-	Sessions_SyncSkills_FullMethodName                = "/cxz.runtime.Sessions/SyncSkills"
 	Sessions_GetRepositoryInstructions_FullMethodName = "/cxz.runtime.Sessions/GetRepositoryInstructions"
 	Sessions_SetRepositoryInstructions_FullMethodName = "/cxz.runtime.Sessions/SetRepositoryInstructions"
 	Sessions_InspectRepository_FullMethodName         = "/cxz.runtime.Sessions/InspectRepository"
@@ -180,7 +179,6 @@ type SessionsClient interface {
 	PatchSkillActivation(ctx context.Context, in *SkillActivationPatchInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	EraseSkillActivation(ctx context.Context, in *SkillActivationEraseInput, opts ...grpc.CallOption) (*SkillActivationRecord, error)
 	ResolveSkills(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*SkillsReply, error)
-	SyncSkills(ctx context.Context, in *SyncSkillsInput, opts ...grpc.CallOption) (*Receipt, error)
 	GetRepositoryInstructions(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*RepositoryInstructions, error)
 	SetRepositoryInstructions(ctx context.Context, in *RepositoryInstructionsInput, opts ...grpc.CallOption) (*RepositoryInstructions, error)
 	InspectRepository(ctx context.Context, in *SkillsInput, opts ...grpc.CallOption) (*RepositoryContents, error)
@@ -941,16 +939,6 @@ func (c *sessionsClient) ResolveSkills(ctx context.Context, in *SkillsInput, opt
 	return out, nil
 }
 
-func (c *sessionsClient) SyncSkills(ctx context.Context, in *SyncSkillsInput, opts ...grpc.CallOption) (*Receipt, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Receipt)
-	err := c.cc.Invoke(ctx, Sessions_SyncSkills_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *sessionsClient) GetRepositoryInstructions(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*RepositoryInstructions, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RepositoryInstructions)
@@ -1165,7 +1153,6 @@ type SessionsServer interface {
 	PatchSkillActivation(context.Context, *SkillActivationPatchInput) (*SkillActivationRecord, error)
 	EraseSkillActivation(context.Context, *SkillActivationEraseInput) (*SkillActivationRecord, error)
 	ResolveSkills(context.Context, *SkillsInput) (*SkillsReply, error)
-	SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error)
 	GetRepositoryInstructions(context.Context, *Empty) (*RepositoryInstructions, error)
 	SetRepositoryInstructions(context.Context, *RepositoryInstructionsInput) (*RepositoryInstructions, error)
 	InspectRepository(context.Context, *SkillsInput) (*RepositoryContents, error)
@@ -1399,9 +1386,6 @@ func (UnimplementedSessionsServer) EraseSkillActivation(context.Context, *SkillA
 }
 func (UnimplementedSessionsServer) ResolveSkills(context.Context, *SkillsInput) (*SkillsReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveSkills not implemented")
-}
-func (UnimplementedSessionsServer) SyncSkills(context.Context, *SyncSkillsInput) (*Receipt, error) {
-	return nil, status.Error(codes.Unimplemented, "method SyncSkills not implemented")
 }
 func (UnimplementedSessionsServer) GetRepositoryInstructions(context.Context, *Empty) (*RepositoryInstructions, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRepositoryInstructions not implemented")
@@ -2698,24 +2682,6 @@ func _Sessions_ResolveSkills_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Sessions_SyncSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SyncSkillsInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SessionsServer).SyncSkills(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Sessions_SyncSkills_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SessionsServer).SyncSkills(ctx, req.(*SyncSkillsInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Sessions_GetRepositoryInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Empty)
 	if err := dec(in); err != nil {
@@ -3238,10 +3204,6 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveSkills",
 			Handler:    _Sessions_ResolveSkills_Handler,
-		},
-		{
-			MethodName: "SyncSkills",
-			Handler:    _Sessions_SyncSkills_Handler,
 		},
 		{
 			MethodName: "GetRepositoryInstructions",

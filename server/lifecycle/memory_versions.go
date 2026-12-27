@@ -89,16 +89,13 @@ func memoryVersionSchema(ctx context.Context, db *sql.DB) error {
 		`CREATE TABLE IF NOT EXISTS memory_version(memory_id TEXT NOT NULL,revision INTEGER NOT NULL,content TEXT NOT NULL,content_hash TEXT NOT NULL,date_created DATETIME NOT NULL,lines_added INTEGER CHECK(lines_added>=0),lines_removed INTEGER CHECK(lines_removed>=0),bytes_added INTEGER CHECK(bytes_added>=0),bytes_removed INTEGER CHECK(bytes_removed>=0),PRIMARY KEY(memory_id,revision))`,
 		`CREATE TABLE IF NOT EXISTS memory_change(sequence INTEGER PRIMARY KEY AUTOINCREMENT,memory_id TEXT NOT NULL,project_id TEXT NOT NULL,revision INTEGER NOT NULL,kind TEXT NOT NULL,date_created DATETIME NOT NULL)`,
 		`CREATE INDEX IF NOT EXISTS memory_change_project ON memory_change(project_id,sequence)`,
-		`CREATE TABLE IF NOT EXISTS memory_migration(source TEXT PRIMARY KEY,memory_id TEXT NOT NULL,content_hash TEXT NOT NULL,date_created DATETIME NOT NULL)`,
 	} {
 		if _, err := db.ExecContext(ctx, q); err != nil {
 			return err
 		}
 	}
-	if _, err := db.ExecContext(ctx, `INSERT OR IGNORE INTO memory_meta VALUES('epoch',?)`, uuid.NewString()); err != nil {
-		return err
-	}
-	return migrateMemoryVersionStats(ctx, db)
+	_, err := db.ExecContext(ctx, `INSERT OR IGNORE INTO memory_meta VALUES('epoch',?)`, uuid.NewString())
+	return err
 }
 
 var _ bare.SnapshotRecorder = memoryVersionRecorder{}

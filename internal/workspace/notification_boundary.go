@@ -25,7 +25,7 @@ func (m *Manager) NotificationBoundary(ctx context.Context, id string) (uint64, 
 		// notifications start; without it they start at the beginning.
 		return 0, nil
 	}
-	dir, _ := m.projectState(p.storageID())
+	dir, _ := m.projectState(p.ID)
 	b, err := os.ReadFile(filepath.Join(core.Dir(filepath.Join(dir, "data"), id), "session.json"))
 	if os.IsNotExist(err) {
 		return 0, nil

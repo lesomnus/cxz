@@ -51,14 +51,6 @@ func TestAccountMetadataPreservesRuntimeIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// An old installation has no private mapping; startup backfills it before edits.
-	if _, err = db.ExecContext(ctx, "DELETE FROM account_runtime_identity"); err != nil {
-		t.Fatal(err)
-	}
-	stack, err = Build(ctx, db, f, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	renamed, err := stack.Account().Patch(ctx, resource.AccountPatchRequest_builder{Ref: accountRef("work"), Alias: ptr("renamed"), Name: ptr("New display name"), DateUpdated: original.GetDateUpdated()}.Build())
 	if err != nil || !bytes.Equal(original.GetId(), renamed.GetId()) || renamed.GetName() != "New display name" {
 		t.Fatal("rename", renamed, err)
@@ -117,6 +109,9 @@ func TestAccountMetadataPreservesRuntimeIdentity(t *testing.T) {
 	stack, err = Build(ctx, db, f, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if a := wholeAccount(t, stack, "renamed"); a.GetProfileKey() != "work" || !bytes.Equal(a.GetId(), original.GetId()) {
+		t.Fatal("restart changed account identity", a)
 	}
 	if _, err = stack.Account().Status(ctx, accountRef("renamed")); err != nil || f.profile != "work" {
 		t.Fatal("restart changed profile", f.profile, err)

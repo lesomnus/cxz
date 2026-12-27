@@ -141,7 +141,7 @@ func (m *Manager) buildProject(ctx context.Context, p *Project, r *api.BuildProj
 		return nil, err
 	}
 	defer m.recordFailure(ctx, p, &retErr)
-	logPath := filepath.Join(m.Root, "projects", p.storageID(), "build.log")
+	logPath := filepath.Join(m.Root, "projects", p.ID, "build.log")
 	log, err := os.OpenFile(logPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
 	if err != nil {
 		return nil, err

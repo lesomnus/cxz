@@ -79,10 +79,6 @@ func TestTheSameProfileKeyIsTheSameAccountEverywhere(t *testing.T) {
 	if len(keys) != 2 || keys["work"] != a.GetProfileKey() || keys["former"] != "work" {
 		t.Fatal("list", keys)
 	}
-	// It is what logins are filed under, too.
-	if key, err := layerOf(t, here).accountProfile(ctx, a); err != nil || key != a.GetProfileKey() {
-		t.Fatal(key, err)
-	}
 }
 
 func TestAddingAProfileKeyAgainAnswersWhatIsThere(t *testing.T) {
@@ -139,27 +135,6 @@ func TestAnAliasDoesNotReachAnotherAccountsKey(t *testing.T) {
 	}
 	if bytes.Equal(keyed.GetId(), local.GetId()) || local.GetProfileKey() == "personal" || local.GetProfileKey() == "" {
 		t.Fatal(keyed, local)
-	}
-}
-
-// Rows of before the column, and rows an older Manager adds after it, have the
-// key only where that Manager keeps it.
-func TestProfileKeysAreFilledInFromTheirOwnTable(t *testing.T) {
-	ctx := t.Context()
-	stack, db := accountStack(t)
-	a, err := stack.Account().Add(ctx, resource.AccountAddRequest_builder{Alias: "work", Agent: "codex", ProfileKey: ptr("chosen")}.Build())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = db.ExecContext(ctx, "UPDATE account SET profile_key=NULL, retired=NULL"); err != nil {
-		t.Fatal(err)
-	}
-	if stack, err = Build(ctx, db, &fixture{p: &api.Project{Id: "project", Workspace: "/work"}}, nil, Options{Manager: true}); err != nil {
-		t.Fatal(err)
-	}
-	after := wholeAccount(t, stack, "work")
-	if after.GetProfileKey() != "chosen" || after.GetRetired() || !after.GetDateUpdated().AsTime().Equal(a.GetDateUpdated().AsTime()) {
-		t.Fatal(after)
 	}
 }
 

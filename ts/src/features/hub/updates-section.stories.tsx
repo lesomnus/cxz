@@ -87,7 +87,6 @@ const nodes: NodeUpdate[] = [
   ),
   node("by-itself", { mode: "self", refuses: "not_consented" }),
   node("kept", { refuses: "pinned", pin: "v1.2.0" }),
-  node("old", { mode: "", refuses: "too_old", available: undefined }),
   node("cluster", { mode: "manual", refuses: "deployment" }),
   node("new", undefined),
   node("theirs", {}, { owner: { id: "bob", email: "bob@example.com" } }),
@@ -103,7 +102,7 @@ function answering(list: NodeUpdate[]) {
       return Response.json(
         {
           updates: [],
-          left_out: [{ id: "old", name: "old", code: "too_old" }],
+          left_out: [{ id: "cluster", name: "cluster", code: "deployment" }],
         },
         { status: 201 },
       );

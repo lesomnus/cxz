@@ -3,8 +3,6 @@ package skillconfig
 import (
 	"errors"
 	"fmt"
-
-	"github.com/lesomnus/cxz/internal/filemap"
 )
 
 // The limits of skills, all of them. What each is for is in docs/skills.md, and
@@ -40,14 +38,9 @@ const (
 	MaxInline = 5 << 20
 	MaxPiece  = 1 << 20
 	// InlineFiles and InlineBytes bound a skill that is sent as its files within
-	// a call. They are all that a version from before Upload takes, so what it
-	// cannot take is what it is told of by a call that it does not know.
+	// a call. Larger skills are packed and streamed as an archive.
 	InlineFiles = 512
 	InlineBytes = 2 << 20
-
-	// What a runtime from before digests takes for a whole project.
-	legacyFiles = 512
-	legacyBytes = filemap.Limit
 
 	maxPath = 256
 	// maxSkillFile bounds SKILL.md, which an agent reads whole.
@@ -121,28 +114,26 @@ func (t total) with(s Skill) total { return total{t.files + s.Files, t.bytes + s
 
 func (t total) within(files int, bytes int64) bool { return t.files <= files && t.bytes <= bytes }
 
-// room refuses a change that would have more skills on for a project than it may
-// have. A project that has too many already, from before, may still have fewer.
-func (c Config) room(before Config) error {
+// room verifies every affected project, including those that inherit defaults.
+func (c Config) room() error {
 	projects := map[string]bool{"": true}
 	for _, a := range c.Activations {
 		projects[a.Project] = true
 	}
 	for project := range projects {
-		t, names := total{}, c.carried(project)
-		for _, name := range names {
-			t = t.with(c.Skills[name])
+		if err := c.checkRoom(c.carried(project)); err != nil {
+			return err
 		}
-		if t.within(MaxProjectFiles, MaxProjectBytes) {
-			continue
-		}
-		had := total{}
-		for _, name := range before.carried(project) {
-			had = had.with(before.Skills[name])
-		}
-		if t.within(had.files, had.bytes) {
-			continue
-		}
+	}
+	return nil
+}
+
+func (c Config) checkRoom(names []string) error {
+	var t total
+	for _, name := range names {
+		t = t.with(c.Skills[name])
+	}
+	if !t.within(MaxProjectFiles, MaxProjectBytes) {
 		return over("the %d skills on for a project would have %d files and %s together, and may have at most %d files and %s; turn some off, or have large ones on only for the projects that use them", len(names), t.files, SizeText(t.bytes), MaxProjectFiles, SizeText(MaxProjectBytes))
 	}
 	return nil

@@ -152,9 +152,6 @@ func (l Login) Updates(ctx context.Context) ([]NodeUpdate, error) {
 		Nodes []NodeUpdate `json:"nodes"`
 	}
 	if err := l.get(ctx, "/hub/updates", &v); err != nil {
-		if connect.CodeOf(err) == connect.CodePermissionDenied {
-			return nil, fmt.Errorf("%w; a hub from before its nodes could be updated from it answers the same", plain(err))
-		}
 		return nil, plain(err)
 	}
 	if v.Nodes == nil {

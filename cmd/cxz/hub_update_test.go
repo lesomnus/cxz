@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/hubclient"
 	"github.com/lesomnus/cxz/internal/hubupdate"
+	"github.com/lesomnus/cxz/internal/versionpin"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/xli/xlitest"
 )
@@ -264,14 +265,14 @@ func TestTheModeIsSetOnTheHost(t *testing.T) {
 	if _, err := localUpdateCommand(t.Context(), root, "mode-hub=https://hub.example"); err != nil {
 		t.Fatal(err)
 	}
-	if p, err := cxzupdate.Policy(root); err != nil || p.Way() != cxzupdate.ModeHub || p.Hub != "https://hub.example" || p.Active() {
+	if p, err := cxzupdate.Policy(root); err != nil || p.Mode != versionpin.ModeHub || p.Hub != "https://hub.example" || p.Active() {
 		t.Fatalf("%+v %v", p, err)
 	}
 	// The commands there were before still say what they said.
 	if _, err := localUpdateCommand(t.Context(), root, "enable"); err != nil {
 		t.Fatal(err)
 	}
-	if p, _ := cxzupdate.Policy(root); p.Way() != cxzupdate.ModeSelf || p.Hub != "" {
+	if p, _ := cxzupdate.Policy(root); p.Mode != versionpin.ModeSelf || p.Hub != "" {
 		t.Fatalf("%+v", p)
 	}
 }

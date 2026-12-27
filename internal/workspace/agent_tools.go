@@ -36,7 +36,7 @@ func (m *Manager) projectRuntime(ctx context.Context, p *Project) (Runtime, erro
 		if p.RemoteWorkspace == "" || p.Token == "" {
 			return r, fmt.Errorf("project has not been prepared; run cxz project up")
 		}
-		return Runtime{ProjectID: p.ID, LegacyProjectID: p.StorageID, Workspace: p.RemoteWorkspace, Token: p.Token}, nil
+		return Runtime{ProjectID: p.ID, Workspace: p.RemoteWorkspace, Token: p.Token}, nil
 	}
 	if err = json.Unmarshal(raw, &r); err != nil {
 		return r, fmt.Errorf("invalid project runtime manifest: %w", err)

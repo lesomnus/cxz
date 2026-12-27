@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocalError } from "#src/shared/errors/error-context.tsx";
 import { Connection, ref } from "#src/shared/api/connection.ts";
+import { projectRef } from "#src/shared/api/project-id.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
@@ -52,7 +53,7 @@ function UsageReportView({
     : `usage/${encodeURIComponent(JSON.stringify([session, project]))}/`;
   const request = {
     session: session ? ref(session) : undefined,
-    project: !session && project ? ref(project) : undefined,
+    project: !session && project ? projectRef(project) : undefined,
     account: identity
       ? accountId?.length
         ? { key: { case: "id" as const, value: accountId } }

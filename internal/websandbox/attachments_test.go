@@ -35,11 +35,11 @@ func TestUploadsPreserveBytesAndEnforceRunSizeAndProjectScope(t *testing.T) {
 	}
 	p := &Projects{S: s}
 	download := &fixtureStream[resource.ProjectDownloadReply]{ctx: t.Context()}
-	request := resource.ProjectDownloadRequest_builder{Ref: resource.ProjectRef_builder{RuntimeId: proto.String("project-1")}.Build(), Path: &path}.Build()
+	request := resource.ProjectDownloadRequest_builder{Ref: resource.ProjectRef_builder{Alias: proto.String("project-1")}.Build(), Path: &path}.Build()
 	if err := p.Download(request, download); err != nil || len(download.replies) != 1 || !bytes.Equal(download.replies[0].GetData(), content) {
 		t.Fatal("uploaded file not readable", err)
 	}
-	request.SetRef(resource.ProjectRef_builder{RuntimeId: proto.String("project-2")}.Build())
+	request.SetRef(resource.ProjectRef_builder{Alias: proto.String("project-2")}.Build())
 	if err := p.Download(request, download); status.Code(err) != codes.NotFound {
 		t.Fatal("file crossed project boundary", err)
 	}

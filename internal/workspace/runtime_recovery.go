@@ -14,7 +14,7 @@ import (
 )
 
 func (m *Manager) runtimeRecoveryPath(p *Project) string {
-	return filepath.Join(m.Root, "projects", p.storageID(), "runtime-recovery.json")
+	return filepath.Join(m.Root, "projects", p.ID, "runtime-recovery.json")
 }
 
 func (m *Manager) recoverRuntime(ctx context.Context, p *Project, release cxzupdate.Release, h cxzupdate.Health, available, inspected bool) (cxzupdate.Recovery, bool, error) {
@@ -93,10 +93,10 @@ func RetryRuntimeRecovery(root, ref string) (cxzupdate.Recovery, error) {
 		if err := json.Unmarshal(b, &p); err != nil {
 			return cxzupdate.Recovery{}, err
 		}
-		if p.storageID() != filepath.Base(filepath.Dir(path)) {
+		if p.ID != filepath.Base(filepath.Dir(path)) {
 			return cxzupdate.Recovery{}, fmt.Errorf("project manifest identity mismatch")
 		}
-		if p.ID == ref || p.storageID() == ref || p.Workspace == ref {
+		if p.ID == ref || p.Workspace == ref {
 			exact = &p
 		} else if p.Name == ref {
 			named = append(named, &p)
