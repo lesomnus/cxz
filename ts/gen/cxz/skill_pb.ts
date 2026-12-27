@@ -43,7 +43,8 @@ export type SkillSource = Message<"cxz.SkillSource"> & {
     case: "ref";
   } | {
     /**
-     * The archive itself, at most 5 MiB. Never in what a skill answers with.
+     * The archive itself, at most 5 MiB; a larger one goes ahead with
+     * SkillService.Upload. Never in what a skill answers with.
      *
      * @generated from field: bytes embedded = 2;
      */
@@ -78,7 +79,8 @@ export type SkillSource_Ref = Message<"cxz.SkillSource.Ref"> & {
 
   /**
    * An https URL at a public address. In an answer it has no query, which may
-   * hold a secret, and it is empty for an archive that was sent.
+   * hold a secret, and it is empty for an archive that was sent. In a request
+   * it is empty for one that SkillService.Upload took.
    *
    * @generated from field: string url = 3;
    */

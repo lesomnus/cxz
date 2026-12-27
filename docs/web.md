@@ -749,7 +749,7 @@ attaches. [What a skill is](skills.md) does not change.
   subdirectories. One of the same name is replaced whole. A browser does not say
   whether a file is executable, so a file that begins with `#!` is made so. `.git`
   and what desktops leave in folders is left out. It also takes
-  [a zip or tar.gz](skills.md#from-an-archive) of at most 5 MiB, whose digest and
+  [a zip or tar.gz](skills.md#from-an-archive) of at most 32 MiB, whose digest and
   files it shows first. The hub fetches nothing from a URL.
 - **Download** in a row's menu gives the skill as a zip.
 - **On by default** is the skill's default on every node. A new one is off.
@@ -834,7 +834,8 @@ connection's Manager.
   that begins with `#!` is made executable, and `.git` and what desktops leave in
   folders is left out. One of the same name is replaced whole, after a notice.
 - It also takes [a zip or tar.gz](skills.md#from-an-archive), or the `https` URL of
-  one, which the Manager fetches after **Read**. It shows the archive's digest and
+  one, which the Manager fetches after **Read**. A file may have 32 MiB, and what a URL
+  has 64 MiB. It shows the archive's digest and
   files, those that are executable marked. If there are several skills in it, choose
   one. Nothing is stored before **Add skill**, and then only what was shown.
 - **Download** in a row's menu gives the skill as a zip. **Look for an update** is

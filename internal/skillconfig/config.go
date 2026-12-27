@@ -12,9 +12,11 @@ package skillconfig
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -22,7 +24,6 @@ import (
 	"github.com/goccy/go-yaml"
 	"github.com/lesomnus/cxz/internal/claudematter"
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/payday/pdid"
 )
 
@@ -30,11 +31,8 @@ import (
 const Reserved = ".system"
 
 const (
-	MaxSkills      = 64
 	MaxDescription = 1024
-	maxSkillFile   = 256 * 1024
 	filename       = "skills.json"
-	runtimeFile    = "skills-runtime.json"
 	planFile       = "skills-plan.json"
 
 	// The entities' domains (proto/cxz/skill.proto), which their ids carry.
@@ -52,6 +50,10 @@ type Skill struct {
 	Description string `json:"description,omitempty"`
 	// Digest identifies the stored contents (see Digest).
 	Digest string `json:"digest,omitempty"`
+	// Files and Size are how much they are. Zero files is one from before this
+	// was kept, until [MigrateLegacy] measured it.
+	Files int   `json:"files,omitempty"`
+	Size  int64 `json:"size,omitempty"`
 	// Source is the archive that the contents came in, empty for contents that
 	// came as files or were edited since.
 	Source Source `json:"source,omitzero"`
@@ -379,11 +381,9 @@ func (p Plan) For(session string) []string {
 	return out
 }
 
-// Mappings describes what a project's delivery carries: every skill any of its
-// sessions may see. Both agents read their skills from their own configuration
-// directory, so one destination serves either of them and no mapping needs an
-// agent.
-func (c Config) Mappings(root, project string) []filemap.Mapping {
+// carried names the skills a project's delivery has: every one that any of its
+// sessions may see.
+func (c Config) carried(project string) []string {
 	carried := map[string]bool{}
 	plan := c.Plan(project)
 	for _, name := range plan.Default {
@@ -396,21 +396,7 @@ func (c Config) Mappings(root, project string) []filemap.Mapping {
 			}
 		}
 	}
-	names := make([]string, 0, len(carried))
-	for name := range carried {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	library, _ := filepath.Abs(Library(root))
-	var out []filemap.Mapping
-	for _, name := range names {
-		out = append(out, filemap.Mapping{
-			Src: filepath.Join(library, name),
-			// Slash-joined on purpose: the destination is a container path.
-			Dst: "${AGENT_CONFIG_DIR}/skills/" + name,
-		})
-	}
-	return out
+	return slices.Sorted(maps.Keys(carried))
 }
 
 // List reports the library as scope sees it.
@@ -434,7 +420,7 @@ func Records(root string) (map[string]Skill, []Activation, error) {
 // SetEnabled decides the installation's default for one skill.
 func SetEnabled(root, name string, enabled bool) (Skill, error) {
 	var out Skill
-	err := edit(root, func(c *Config) error {
+	err := decide(root, func(c *Config) error {
 		s, ok := c.Skills[name]
 		if !ok {
 			return fmt.Errorf("%s is not in the library", name)
@@ -497,7 +483,7 @@ func Activate(root, name string, scope Scope, enabled bool) (Activation, error) 
 		return Activation{}, fmt.Errorf("a decision needs a project, and a session's needs its project")
 	}
 	var out Activation
-	err := edit(root, func(c *Config) error {
+	err := decide(root, func(c *Config) error {
 		if _, ok := c.Skills[name]; !ok {
 			return fmt.Errorf("%s is not in the library", name)
 		}
@@ -521,7 +507,7 @@ func Activate(root, name string, scope Scope, enabled bool) (Activation, error) 
 // SetActivation changes a decision found by its id.
 func SetActivation(root, id string, enabled bool) (Activation, error) {
 	var out Activation
-	err := edit(root, func(c *Config) error {
+	err := decide(root, func(c *Config) error {
 		for i, a := range c.Activations {
 			if a.ID != id {
 				continue
@@ -542,7 +528,7 @@ func SetActivation(root, id string, enabled bool) (Activation, error) {
 // It is found by its id, or by its skill and scope when id is empty.
 func EraseActivation(root, id, name string, scope Scope) (Activation, error) {
 	var out Activation
-	err := edit(root, func(c *Config) error {
+	err := decide(root, func(c *Config) error {
 		at := -1
 		if id != "" {
 			for i, a := range c.Activations {
@@ -576,50 +562,18 @@ func edit(root string, change func(*Config) error) error {
 	return save(root, c)
 }
 
-func RuntimePath(root string) string { return filepath.Join(root, runtimeFile) }
-
-// LoadRuntime reads what the manager last delivered to this project. A project
-// that has never been told anything has no skills, not an error.
-func LoadRuntime(root string) (filemap.Bundle, error) {
-	b, err := os.ReadFile(RuntimePath(root))
-	if os.IsNotExist(err) {
-		return filemap.Bundle{}, nil
-	}
-	if err != nil {
-		return filemap.Bundle{}, err
-	}
-	return filemap.Decode(b)
-}
-
-func SaveRuntime(root string, b filemap.Bundle) error {
-	if err := b.Validate(); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(root, 0700); err != nil {
-		return err
-	}
-	return core.WriteJSON(RuntimePath(root), b)
-}
-
-// Delivered names the skills a bundle carries, read back from the destinations
-// the manager wrote.
-func Delivered(b filemap.Bundle) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, f := range b.Files {
-		rest, ok := strings.CutPrefix(filepath.ToSlash(f.Dst), "${AGENT_CONFIG_DIR}/skills/")
-		if !ok {
-			continue
+// decide is [edit] for a change of who sees what, which there has to be room for.
+func decide(root string, change func(*Config) error) error {
+	return edit(root, func(c *Config) error {
+		before, err := Load(root)
+		if err != nil {
+			return err
 		}
-		name, _, _ := strings.Cut(rest, "/")
-		if name == "" || seen[name] {
-			continue
+		if err := change(c); err != nil {
+			return err
 		}
-		seen[name] = true
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return out
+		return c.room(before)
+	})
 }
 
 // SavePlan keeps who gets which of the delivered skills. An empty plan is a
@@ -655,69 +609,6 @@ func loadPlan(root string) (*Plan, error) {
 		return nil, err
 	}
 	return &p, nil
-}
-
-// ApplyRuntime brings a session's skills directory to what that session was
-// last told to have. cxz owns that directory: the library is how a skill gets
-// there, so a name it does not deliver to this session is one it delivered
-// before and no longer does, and it goes. Dot-prefixed entries are left alone
-// -- that is where the provider keeps its own skills.
-func ApplyRuntime(root, session, agent, config, home, workspace string) error {
-	b, keep, err := forSession(root, session)
-	if err != nil {
-		return err
-	}
-	dir := filepath.Join(config, "skills")
-	entries, err := os.ReadDir(dir)
-	if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") || keep[e.Name()] {
-			continue
-		}
-		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
-			return err
-		}
-	}
-	return filemap.ApplyBundle(b, agent, config, home, workspace)
-}
-
-// Runtime is the files of the skills one session gets.
-func Runtime(root, session string) (filemap.Bundle, error) {
-	b, _, err := forSession(root, session)
-	return b, err
-}
-
-func forSession(root, session string) (filemap.Bundle, map[string]bool, error) {
-	b, err := LoadRuntime(root)
-	if err != nil {
-		return b, nil, err
-	}
-	plan, err := loadPlan(root)
-	if err != nil {
-		return b, nil, err
-	}
-	keep := map[string]bool{}
-	if plan == nil {
-		for _, name := range Delivered(b) {
-			keep[name] = true
-		}
-		return b, keep, nil
-	}
-	for _, name := range plan.For(session) {
-		keep[name] = true
-	}
-	mine := filemap.Bundle{}
-	for _, f := range b.Files {
-		rest, ok := strings.CutPrefix(filepath.ToSlash(f.Dst), "${AGENT_CONFIG_DIR}/skills/")
-		name, _, _ := strings.Cut(rest, "/")
-		if ok && !keep[name] {
-			continue
-		}
-		mine.Files = append(mine.Files, f)
-	}
-	return mine, keep, nil
 }
 
 // ForgetProject drops a project's decisions and its sessions'; the project is

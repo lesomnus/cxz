@@ -7486,6 +7486,7 @@ type SkillPutInput struct {
 	Digest        string                 `protobuf:"bytes,5,opt,name=digest,proto3" json:"digest,omitempty"`
 	Add           bool                   `protobuf:"varint,6,opt,name=add,proto3" json:"add,omitempty"`
 	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
+	Packed        bool                   `protobuf:"varint,8,opt,name=packed,proto3" json:"packed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7567,6 +7568,13 @@ func (x *SkillPutInput) GetUpdatedMs() int64 {
 		return x.UpdatedMs
 	}
 	return 0
+}
+
+func (x *SkillPutInput) GetPacked() bool {
+	if x != nil {
+		return x.Packed
+	}
+	return false
 }
 
 type SkillGetInput struct {
@@ -10008,7 +10016,7 @@ const file_cxz_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1e\n" +
 	"\n" +
 	"executable\x18\x03 \x01(\bR\n" +
-	"executable\"\xe1\x01\n" +
+	"executable\"\xf9\x01\n" +
 	"\rSkillPutInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12,\n" +
 	"\x05files\x18\x02 \x03(\v2\x16.cxz.runtime.SkillFileR\x05files\x12\x10\n" +
@@ -10017,7 +10025,8 @@ const file_cxz_proto_rawDesc = "" +
 	"\x06digest\x18\x05 \x01(\tR\x06digest\x12\x10\n" +
 	"\x03add\x18\x06 \x01(\bR\x03add\x12\x1d\n" +
 	"\n" +
-	"updated_ms\x18\a \x01(\x03R\tupdatedMs\"#\n" +
+	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x12\x16\n" +
+	"\x06packed\x18\b \x01(\bR\x06packed\"#\n" +
 	"\rSkillGetInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"f\n" +
 	"\n" +

@@ -253,15 +253,15 @@ func TestAnArchiveIsRefused(t *testing.T) {
 		"a name too long":             {zipOf(t, ok, packed{name: strings.Repeat("a", maxPath+1)}), "", "characters"},
 		"a file twice":                {zipOf(t, ok, packed{name: "x"}, packed{name: "x"}), "", "twice"},
 		"names that differ in case":   {zipOf(t, ok, packed{name: "x"}, packed{name: "X"}), "", "case only"},
-		"too many files":              {zipOf(t, many...), "", "at most 512 files"},
-		"too many entries":            {zipOf(t, crowd...), "", "more than 8192 entries"},
-		"too many entries in a tar":   {tarGz(t, crowd...), "", "more than 8192 entries"},
-		"a file too large":            {zipOf(t, ok, packed{name: "x", body: string(noise)}), "", "2 MiB"},
-		"a file too large in a tar":   {tarGz(t, ok, packed{name: "x", body: string(noise)}), "", "2 MiB"},
-		"files too large together":    {tarGz(t, ok, packed{name: "x", body: string(noise[:MaxBytes/2])}, packed{name: "y", body: string(noise[:MaxBytes/2])}), "", "2 MiB"},
-		"a bomb":                      {tarGz(t, ok, packed{name: "x", body: strings.Repeat("\x00", MaxBytes*2)}), "", "100 times its size"},
-		"a bomb in a zip":             {zipOf(t, ok, packed{name: "x", body: strings.Repeat("\x00", MaxBytes*2)}), "", "100 times its size"},
-		"a bomb beside the skill":     {tarGz(t, packed{name: "s/SKILL.md", body: matterFor("s")}, packed{name: "o/x", body: strings.Repeat("\x00", MaxBytes*2)}), "s", "100 times its size"},
+		"too many files":              {zipOf(t, many...), "", "has 2001 files, and a skill holds at most 2000 files"},
+		"too many entries":            {zipOf(t, crowd...), "", "has 20001 entries, and may have at most 20000"},
+		"too many entries in a tar":   {tarGz(t, crowd...), "", "more than 20000 entries"},
+		"a file too large":            {zipOf(t, ok, packed{name: "x", body: string(noise)}), "", "at most 16 MiB"},
+		"a file too large in a tar":   {tarGz(t, ok, packed{name: "x", body: string(noise)}), "", "at most 16 MiB"},
+		"files too large together":    {tarGz(t, ok, packed{name: "x", body: string(noise[:MaxBytes/2])}, packed{name: "y", body: string(noise[:MaxBytes/2])}), "", "at most 16 MiB"},
+		"a bomb":                      {tarGz(t, ok, packed{name: "x", body: strings.Repeat("\x00", ratioFrom*2)}), "", "100 times its size"},
+		"a bomb in a zip":             {zipOf(t, ok, packed{name: "x", body: strings.Repeat("\x00", ratioFrom*2)}), "", "100 times its size"},
+		"a bomb beside the skill":     {tarGz(t, packed{name: "s/SKILL.md", body: matterFor("s")}, packed{name: "o/x", body: strings.Repeat("\x00", ratioFrom*2)}), "s", "100 times its size"},
 		"a length that is not so":     {lying, "", "x"},
 		"encrypted":                   {encrypted, "", "encrypted"},
 		"a path out of it":            {zipOf(t, ok), "../b", "source path"},
@@ -272,7 +272,7 @@ func TestAnArchiveIsRefused(t *testing.T) {
 		"a gzip of something else":    {regz(t, "hello"), "", ""},
 		"cut off":                     {tarGz(t, ok)[:40], "", ""},
 		"a zip cut off":               {zipOf(t, ok)[:40], "", ""},
-		"too large before it is read": {make([]byte, MaxArchive+1), "", "exceeds 32 MiB"},
+		"too large before it is read": {make([]byte, MaxArchive+1), "", "at most 64 MiB"},
 	} {
 		t.Run(why, func(t *testing.T) {
 			files, err := unpack(tc.data, tc.dir)
@@ -299,7 +299,7 @@ func TestAnArchiveIsRefusedByWhatItExpandsTo(t *testing.T) {
 	if _, err := b.Read(make([]byte, 100)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.Read(make([]byte, 1)); err == nil || !strings.Contains(err.Error(), "past 128 MiB") {
+	if _, err := b.Read(make([]byte, 1)); err == nil || !strings.Contains(err.Error(), "past 256 MiB") {
 		t.Fatal(err)
 	}
 }

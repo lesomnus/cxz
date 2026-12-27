@@ -21,6 +21,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/skillsource"
 )
 
 // Identity makes the gateway a hub of several people: a session is somebody's,
@@ -108,8 +109,10 @@ const (
 
 // members is what a gateway with an [Identity] knows about people.
 type members struct {
-	config   Identity
-	store    *hubstore.Store
+	config Identity
+	store  *hubstore.Store
+	// archives are the skills being sent here; see [browserAuth.uploadSkill].
+	archives *skillsource.Stage
 	oidc     *oidcLogin
 	catalog  connectioncatalog.Hub
 	failures failures

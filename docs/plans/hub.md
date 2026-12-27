@@ -399,8 +399,9 @@ own only, for administrators too.
 | --- | --- |
 | `GET /hub/skills` | 200 `{"skills": [...], "nodes": [...]}` |
 | `PUT /hub/skills/NAME` `{"files": [{"path", "data", "executable"}], "enabled"}` | 204; replaces the skill whole. `data` is base64. Without `enabled` a new one is off and one that is there stays as it is |
-| `PUT /hub/skills/NAME` `{"archive", "path", "enabled"}` | 204; the same out of a zip or tar.gz of at most 5 MiB, in base64. `path` is the skill's directory in it |
-| `POST /hub/skill-archives` `{"archive", "path"}` | 200 with a `cxz.SkillInspection`: what an archive has, keeping none of it |
+| `PUT /hub/skills/NAME` `{"archive", "path", "enabled"}` | 204; the same out of a zip or tar.gz of at most 5 MiB, in base64. `path` is the skill's directory in it. For one that was sent ahead there is its `digest` instead of `archive`; with `packed` the archive is only how the files were sent |
+| `POST /hub/skill-archives` with `Content-Type: application/octet-stream` and the bytes of an archive of at most 32 MiB | 200 `{"digest", "size"}`. It waits an hour, for this person, to be named by the digest; 413 for a larger one |
+| `POST /hub/skill-archives` `{"archive", "path"}` or `{"digest", "path"}` | 200 with a `cxz.SkillInspection`: what an archive has, keeping none of it |
 | `GET /hub/skills/NAME/archive` | 200 with a zip |
 | `PATCH /hub/skills/NAME` `{"enabled": bool}` | 204 |
 | `DELETE /hub/skills/NAME` | 204 |
@@ -439,15 +440,20 @@ it holds, while it is attached. A gateway without `identity` has none of this.
 - **A node checks what it is given.** The hub sends the contents' digest along, and
   a node that gets others stores nothing. One too old for that is caught by the
   digest it answers with.
-- **64 skills and 32 MiB for each person.** 64 is what one node's library takes,
-  so more could not be anywhere. One skill has the node's limits, 512 files and
-  2 MiB. The total is there because people share the hub's disk.
+- **256 skills, 20,000 files and 256 MiB for each person**, which is what a node's
+  library and a project take, so more could not be used anywhere. One skill has the
+  node's [limits](../skills.md#limits). People share the hub's disk: the volume in
+  `deploy/kubernetes/hub` is 1 GiB, which is enough for a few who keep that much.
+- **A large skill goes ahead of its call.** Over 512 files or 2 MiB, the hub sends
+  the node a zip with `SkillService.Upload` and names it by its digest. A node that
+  does not know that call gets every other skill, and this one is `failed` there with
+  the advice to update it.
 
 ### Limits
 
 - `Erase` takes no version, so an edit made between listing a node and erasing a
   removed skill there is lost.
-- A node with skills of its own can run out of room in its 64. The skill it
+- A node with skills of its own can run out of room in its 256. The skill it
   refuses is `failed` with what the node said.
 - There is no way yet to send a node's edit to the hub in one step when the hub
   has that skill already. Upload it, or remove it at the hub and adopt it.

@@ -319,8 +319,8 @@ func brief(err error) string {
 	return message
 }
 
-// maxNodeAnswer is how much of a node's answer the hub reads: a skill's worth,
-// and what is around it.
+// maxNodeAnswer is how much of a node's answer the hub reads; a skill it gives
+// may be more, see [maxNodeSkill].
 const maxNodeAnswer = 4 << 20
 
 // nodeClient is what the hub itself asks a node with, over the connection the

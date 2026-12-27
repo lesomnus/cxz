@@ -10,6 +10,7 @@ import {
 } from "@lesomnus/nox";
 import type { Skill } from "#gen/cxz/skill_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
+import { skillContents } from "#src/shared/api/skill-upload.ts";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { fileBytes, openFile } from "#src/shared/editor/file-draft.ts";
 import {
@@ -82,11 +83,14 @@ export function SkillFilesDialog({
       const next = await c.skills.patch({
         ref: skillRef(name),
         dateUpdated: skill.dateUpdated,
-        files: [...files].map(([path, file]) => ({
-          path,
-          data: fileBytes(file),
-          executable: file.executable,
-        })),
+        ...(await skillContents(
+          c,
+          [...files].map(([path, file]) => ({
+            path,
+            data: fileBytes(file),
+            executable: file.executable,
+          })),
+        )),
       });
       saved(next);
       dialog.dismiss();

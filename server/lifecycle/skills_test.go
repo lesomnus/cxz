@@ -63,7 +63,7 @@ func activationRec(a skillconfig.Activation) *api.SkillActivationRecord {
 }
 
 func (f *skillFixture) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api.SkillPutReply, error) {
-	name, files, from, err := skillsource.Contents(ctx, f.fetcher, r)
+	name, files, from, err := f.sources().Contents(ctx, r)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,11 @@ func (f *skillFixture) PutSkill(ctx context.Context, r *api.SkillPutInput) (*api
 }
 
 func (f *skillFixture) InspectSkill(ctx context.Context, r *api.SkillArchive) (*api.SkillInspection, error) {
-	return skillsource.Inspect(ctx, f.fetcher, r)
+	return f.sources().Inspect(ctx, r)
+}
+
+func (f *skillFixture) sources() skillsource.Sources {
+	return skillsource.Sources{Fetcher: f.fetcher}
 }
 
 func (f *skillFixture) SetSkillEnabled(_ context.Context, r *api.SkillEnabledInput) (*api.SkillRecord, error) {

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -28,6 +29,8 @@ import (
 	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/sessionarchive"
+	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/resource"
 
 	pdweb "github.com/lesomnus/payday/web"
@@ -235,6 +238,10 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 		if auth.members.store, err = hubstore.Open(context.Background(), v.StateDir); err != nil {
 			return nil, nil, err
 		}
+		if auth.members.archives, err = skillsource.NewStage(filepath.Join(v.StateDir, "skill-uploads")); err != nil {
+			_ = auth.members.store.Close()
+			return nil, nil, err
+		}
 		if err = fronted.load(context.Background(), auth.members.store); err == nil {
 			err = auth.recheck(context.Background())
 		}
@@ -349,6 +356,11 @@ func (a *browserAuth) wrap(next http.Handler) http.Handler {
 		if r.URL.Path == resource.SessionService_Import_FullMethodName {
 			// One request of many messages, each of which the Manager bounds.
 			bodyLimit = sessionarchive.MaxSize
+		}
+		if r.URL.Path == resource.SkillService_Upload_FullMethodName || r.URL.Path == skillArchivesPath {
+			// The archive goes to disk as it comes, by its size and no longer. What
+			// is over that is room for the pieces' headers.
+			bodyLimit = skillconfig.MaxUpload + 1<<20
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		// Exact host and origin binding also protects authenticated Connect GETs.

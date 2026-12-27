@@ -67,6 +67,14 @@ service InstallationService {
   // Manager to project: the skills and the MCP servers this project's
   // sessions may see, already resolved. They land at the next agent start.
   // A project's runtime answers these; a manager is the side that calls them.
+  //
+  // Skills are named by the digest of their contents, and only what the project
+  // does not have yet is sent: OfferSkills answers what is missing and changes
+  // nothing, or, with nothing missing, makes the offer what the project has.
+  // SendSkill is one that was missing. SaveSkills is what a manager from before
+  // these two sends, all of it in one message.
+  rpc OfferSkills(OfferSkillsRequest) returns (OfferSkillsReply);
+  rpc SendSkill(stream SkillPart) returns (InstallationReceipt);
   rpc SaveSkills(SaveSkillsRequest) returns (InstallationReceipt);
   rpc SaveMcpServers(SaveMcpServersRequest) returns (InstallationReceipt);
   // Whether Claude sessions are given the CLAUDE.md, skills, commands and
@@ -138,6 +146,26 @@ message SaveSharedFilesRequest { bytes bundle = 1; }
 // skillconfig.Plan, JSON); nothing between the manager and the project reads
 // them.
 message SaveSkillsRequest { bytes bundle = 1; bytes plan = 2; }
+// plan is the one of SaveSkillsRequest.
+message OfferSkillsRequest {
+  message Offered { string name = 1; string digest = 2; }
+  repeated Offered skills = 1;
+  bytes plan = 2;
+}
+message OfferSkillsReply {
+  // The digests to send before the offer is made again.
+  repeated string missing = 1;
+}
+// A piece of a file. The files come in the order of their paths, and one over
+// 1 MiB in several pieces with the same path. digest is in the first.
+message SkillPart {
+  string digest = 1;
+  string path = 2;
+  bool executable = 3;
+  // How long the file is.
+  int64 size = 4;
+  bytes data = 5;
+}
 // servers is the runtime API's SyncMcpServersInput, marshalled: its message
 // types are the runtime's, not this API's.
 message SaveMcpServersRequest { bytes servers = 1; }

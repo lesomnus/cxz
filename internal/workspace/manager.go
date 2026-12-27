@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/cxz/internal/resourceclient"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/skillconfig"
+	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/cxz/internal/telemetryauth"
 	"github.com/lesomnus/cxz/internal/telemetrystore"
 	"github.com/lesomnus/cxz/internal/transport"
@@ -69,6 +70,7 @@ type Manager struct {
 	filesMu         sync.Mutex
 	skillsMu        sync.Mutex
 	skillFetcher    publicfetch.Fetcher
+	skillStage      *skillsource.Stage
 	modelsMu        sync.Mutex
 	opsMu           sync.Mutex
 	writeMu         sync.Mutex
@@ -184,6 +186,9 @@ func New(db *sql.DB, root string) (*Manager, error) {
 	// into the manager's own, once; delivery reads only that.
 	if failed, err := skillconfig.MigrateLegacy(root); err != nil || len(failed) > 0 {
 		fmt.Fprintf(os.Stderr, "skills: could not bring into the library %v: %v\n", failed, err)
+	}
+	if m.skillStage, e = skillsource.NewStage(filepath.Join(root, "skill-uploads")); e != nil {
+		return nil, e
 	}
 	manifests, e := filepath.Glob(filepath.Join(root, "projects", "*", "project.json"))
 	if e != nil {

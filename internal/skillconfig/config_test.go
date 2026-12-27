@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/core"
-	"github.com/lesomnus/cxz/internal/filemap"
 )
 
 func skill(name, description string) string {
@@ -139,10 +138,7 @@ func TestASessionDecidesWithinItsProject(t *testing.T) {
 	if strings.Join(plan.Default, ",") != "review" || strings.Join(plan.For("s2"), ",") != "deploy,review" || strings.Join(plan.For("other"), ",") != "review" {
 		t.Fatalf("beta's plan: %+v", plan)
 	}
-	var carried []string
-	for _, m := range c.Mappings(root, "beta") {
-		carried = append(carried, filepath.Base(m.Src))
-	}
+	carried := c.carried("beta")
 	if strings.Join(carried, ",") != "deploy,review" {
 		t.Fatalf("beta's delivery carries %v; s2 turned deploy on", carried)
 	}
@@ -189,15 +185,8 @@ func TestDisablingRemovesWhatWasDelivered(t *testing.T) {
 	must[Skill](t)(SetEnabled(root, "review", true))
 	deliver := func() {
 		t.Helper()
-		c, _ := Load(root)
-		b, err := filemap.Snapshot(root, c.Mappings(root, "alpha"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := SaveRuntime(runtime, b); err != nil {
-			t.Fatal(err)
-		}
-		if err := ApplyRuntime(runtime, "", "claude", config, t.TempDir(), t.TempDir()); err != nil {
+		deliverTo(t, root, runtime, "alpha")
+		if _, err := ApplyRuntime(runtime, "", config); err != nil {
 			t.Fatal(err)
 		}
 	}

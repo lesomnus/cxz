@@ -3,6 +3,7 @@ package webui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -226,6 +227,7 @@ type nodeSkillsClient struct {
 	patching *connect.Client[resource.SkillPatchRequest, resource.Skill]
 	erasing  *connect.Client[resource.SkillRef, resource.SkillEraseResponse]
 	reading  *connect.Client[resource.SkillRef, resource.SkillContent]
+	sending  *connect.Client[resource.SkillUpload, resource.SkillSource]
 }
 
 func newNodeSkillsClient(r *remote) nodeSkillsClient {
@@ -236,8 +238,56 @@ func newNodeSkillsClient(r *remote) nodeSkillsClient {
 		adding:   connect.NewClient[resource.SkillAddRequest, resource.Skill](client, at+resource.SkillService_Add_FullMethodName, limit),
 		patching: connect.NewClient[resource.SkillPatchRequest, resource.Skill](client, at+resource.SkillService_Patch_FullMethodName, limit),
 		erasing:  connect.NewClient[resource.SkillRef, resource.SkillEraseResponse](client, at+resource.SkillService_Erase_FullMethodName, limit),
-		reading:  connect.NewClient[resource.SkillRef, resource.SkillContent](client, at+resource.SkillService_Download_FullMethodName, limit),
+		reading:  connect.NewClient[resource.SkillRef, resource.SkillContent](client, at+resource.SkillService_Download_FullMethodName, connect.WithReadMaxBytes(maxNodeSkill)),
+		sending:  connect.NewClient[resource.SkillUpload, resource.SkillSource](client, at+resource.SkillService_Upload_FullMethodName, limit),
 	}
+}
+
+// maxNodeSkill is a skill as a node gives it, with its paths around it.
+const maxNodeSkill = skillconfig.MaxBytes + 4<<20
+
+// contents are a skill's files as a call has them: the files, or for a skill
+// that is too large for one message the archive of them, which is sent first.
+type contents struct {
+	files  []*resource.SkillFile
+	source *resource.SkillSource
+}
+
+func (c nodeSkillsClient) contents(ctx context.Context, files []skillconfig.File) (contents, error) {
+	if skillconfig.Inline(files) {
+		return contents{files: skillFiles(files)}, nil
+	}
+	b, err := skillconfig.Pack(files)
+	if err != nil {
+		return contents{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, mirrorWriteLimit)
+	defer cancel()
+	stream := c.sending.CallClientStream(ctx)
+	for left := b; len(left) > 0; {
+		n := min(len(left), skillconfig.MaxPiece)
+		m := resource.SkillUpload_builder{Data: left[:n]}
+		if len(left) == len(b) {
+			m.Size = proto.Int64(int64(len(b)))
+		}
+		if err := stream.Send(m.Build()); err != nil {
+			break // The node has answered, and says why below.
+		}
+		left = left[n:]
+	}
+	res, err := stream.CloseAndReceive()
+	if connect.CodeOf(err) == connect.CodeUnimplemented {
+		// Of this skill alone: the node takes the others.
+		return contents{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("the node's cxz is too old for a skill this large; it takes %d files and %s. Update it",
+			skillconfig.InlineFiles, skillconfig.SizeText(skillconfig.InlineBytes)))
+	}
+	if err != nil {
+		return contents{}, err
+	}
+	if want := skillconfig.ArchiveDigest(b); res.Msg.GetRef().GetDigest() != want {
+		return contents{}, connect.NewError(connect.CodeInternal, errors.New("the skill did not arrive at the node as it was sent"))
+	}
+	return contents{source: resource.SkillSource_builder{Ref: resource.SkillSource_Ref_builder{Digest: res.Msg.GetRef().GetDigest()}.Build()}.Build()}, nil
 }
 
 func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
@@ -256,13 +306,21 @@ func (c nodeSkillsClient) list(ctx context.Context) ([]*resource.Skill, error) {
 // to be and stores nothing else. One too old for that is caught by what it
 // answers; see [settling.settle].
 func (c nodeSkillsClient) add(ctx context.Context, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
-	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Hub: proto.Bool(true), Files: skillFiles(files), ContentsDigest: &v.Digest}.Build())
+	in, err := c.contents(ctx, files)
+	if err != nil {
+		return nil, err
+	}
+	return call(ctx, c.adding, mirrorWriteLimit, resource.SkillAddRequest_builder{Name: v.Name, Enabled: v.Enabled, Hub: proto.Bool(true), Files: in.files, Source: in.source, Packed: proto.Bool(in.source != nil), ContentsDigest: &v.Digest}.Build())
 }
 
 // patch replaces what the node holds, provided it still is what was seen there.
 // Without files only the default is switched.
 func (c nodeSkillsClient) patch(ctx context.Context, held *resource.Skill, v hubstore.Skill, files []skillconfig.File) (*resource.Skill, error) {
-	req := resource.SkillPatchRequest_builder{Ref: skillNamed(v.Name), Enabled: proto.Bool(v.Enabled), Hub: proto.Bool(true), Files: skillFiles(files)}
+	in, err := c.contents(ctx, files)
+	if err != nil {
+		return nil, err
+	}
+	req := resource.SkillPatchRequest_builder{Ref: skillNamed(v.Name), Enabled: proto.Bool(v.Enabled), Hub: proto.Bool(true), Files: in.files, Source: in.source, Packed: proto.Bool(in.source != nil)}
 	if len(files) > 0 {
 		req.ContentsDigest = &v.Digest
 	}
@@ -280,7 +338,7 @@ func (c nodeSkillsClient) erase(ctx context.Context, name string) error {
 }
 
 func (c nodeSkillsClient) download(ctx context.Context, name string) ([]skillconfig.File, error) {
-	res, err := call(ctx, c.reading, mirrorReadLimit, skillNamed(name))
+	res, err := call(ctx, c.reading, mirrorWriteLimit, skillNamed(name))
 	if err != nil {
 		return nil, err
 	}

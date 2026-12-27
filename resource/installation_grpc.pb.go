@@ -36,6 +36,8 @@ const (
 	InstallationService_SaveModelDefault_FullMethodName           = "/cxz.InstallationService/SaveModelDefault"
 	InstallationService_SaveDevcontainer_FullMethodName           = "/cxz.InstallationService/SaveDevcontainer"
 	InstallationService_SaveSharedFiles_FullMethodName            = "/cxz.InstallationService/SaveSharedFiles"
+	InstallationService_OfferSkills_FullMethodName                = "/cxz.InstallationService/OfferSkills"
+	InstallationService_SendSkill_FullMethodName                  = "/cxz.InstallationService/SendSkill"
 	InstallationService_SaveSkills_FullMethodName                 = "/cxz.InstallationService/SaveSkills"
 	InstallationService_SaveMcpServers_FullMethodName             = "/cxz.InstallationService/SaveMcpServers"
 	InstallationService_RepositoryInstructions_FullMethodName     = "/cxz.InstallationService/RepositoryInstructions"
@@ -105,6 +107,14 @@ type InstallationServiceClient interface {
 	// Manager to project: the skills and the MCP servers this project's
 	// sessions may see, already resolved. They land at the next agent start.
 	// A project's runtime answers these; a manager is the side that calls them.
+	//
+	// Skills are named by the digest of their contents, and only what the project
+	// does not have yet is sent: OfferSkills answers what is missing and changes
+	// nothing, or, with nothing missing, makes the offer what the project has.
+	// SendSkill is one that was missing. SaveSkills is what a manager from before
+	// these two sends, all of it in one message.
+	OfferSkills(ctx context.Context, in *OfferSkillsRequest, opts ...grpc.CallOption) (*OfferSkillsReply, error)
+	SendSkill(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillPart, InstallationReceipt], error)
 	SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	SaveMcpServers(ctx context.Context, in *SaveMcpServersRequest, opts ...grpc.CallOption) (*InstallationReceipt, error)
 	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
@@ -304,6 +314,29 @@ func (c *installationServiceClient) SaveSharedFiles(ctx context.Context, in *Sav
 	return out, nil
 }
 
+func (c *installationServiceClient) OfferSkills(ctx context.Context, in *OfferSkillsRequest, opts ...grpc.CallOption) (*OfferSkillsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OfferSkillsReply)
+	err := c.cc.Invoke(ctx, InstallationService_OfferSkills_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *installationServiceClient) SendSkill(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SkillPart, InstallationReceipt], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &InstallationService_ServiceDesc.Streams[0], InstallationService_SendSkill_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SkillPart, InstallationReceipt]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type InstallationService_SendSkillClient = grpc.ClientStreamingClient[SkillPart, InstallationReceipt]
+
 func (c *installationServiceClient) SaveSkills(ctx context.Context, in *SaveSkillsRequest, opts ...grpc.CallOption) (*InstallationReceipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InstallationReceipt)
@@ -452,6 +485,14 @@ type InstallationServiceServer interface {
 	// Manager to project: the skills and the MCP servers this project's
 	// sessions may see, already resolved. They land at the next agent start.
 	// A project's runtime answers these; a manager is the side that calls them.
+	//
+	// Skills are named by the digest of their contents, and only what the project
+	// does not have yet is sent: OfferSkills answers what is missing and changes
+	// nothing, or, with nothing missing, makes the offer what the project has.
+	// SendSkill is one that was missing. SaveSkills is what a manager from before
+	// these two sends, all of it in one message.
+	OfferSkills(context.Context, *OfferSkillsRequest) (*OfferSkillsReply, error)
+	SendSkill(grpc.ClientStreamingServer[SkillPart, InstallationReceipt]) error
 	SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error)
 	SaveMcpServers(context.Context, *SaveMcpServersRequest) (*InstallationReceipt, error)
 	// Whether Claude sessions are given the CLAUDE.md, skills, commands and
@@ -531,6 +572,12 @@ func (UnimplementedInstallationServiceServer) SaveDevcontainer(context.Context, 
 }
 func (UnimplementedInstallationServiceServer) SaveSharedFiles(context.Context, *SaveSharedFilesRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSharedFiles not implemented")
+}
+func (UnimplementedInstallationServiceServer) OfferSkills(context.Context, *OfferSkillsRequest) (*OfferSkillsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method OfferSkills not implemented")
+}
+func (UnimplementedInstallationServiceServer) SendSkill(grpc.ClientStreamingServer[SkillPart, InstallationReceipt]) error {
+	return status.Error(codes.Unimplemented, "method SendSkill not implemented")
 }
 func (UnimplementedInstallationServiceServer) SaveSkills(context.Context, *SaveSkillsRequest) (*InstallationReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSkills not implemented")
@@ -886,6 +933,31 @@ func _InstallationService_SaveSharedFiles_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstallationService_OfferSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OfferSkillsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstallationServiceServer).OfferSkills(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstallationService_OfferSkills_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstallationServiceServer).OfferSkills(ctx, req.(*OfferSkillsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstallationService_SendSkill_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(InstallationServiceServer).SendSkill(&grpc.GenericServerStream[SkillPart, InstallationReceipt]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type InstallationService_SendSkillServer = grpc.ClientStreamingServer[SkillPart, InstallationReceipt]
+
 func _InstallationService_SaveSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveSkillsRequest)
 	if err := dec(in); err != nil {
@@ -1124,6 +1196,10 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstallationService_SaveSharedFiles_Handler,
 		},
 		{
+			MethodName: "OfferSkills",
+			Handler:    _InstallationService_OfferSkills_Handler,
+		},
+		{
 			MethodName: "SaveSkills",
 			Handler:    _InstallationService_SaveSkills_Handler,
 		},
@@ -1160,6 +1236,12 @@ var InstallationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstallationService_ForeignContainers_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "SendSkill",
+			Handler:       _InstallationService_SendSkill_Handler,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "cxz/installation.proto",
 }

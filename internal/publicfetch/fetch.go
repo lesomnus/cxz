@@ -7,6 +7,7 @@
 package publicfetch
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -28,8 +29,8 @@ import (
 const (
 	maxURL       = 2048
 	maxRedirects = 5
-	timeout      = 45 * time.Second
-	// atOnce is how many files are fetched at a time. Each is held in memory.
+	timeout      = 90 * time.Second
+	// atOnce is how many files are fetched at a time.
 	atOnce = 2
 )
 
@@ -82,12 +83,22 @@ func Shown(raw string) string {
 	return u.String()
 }
 
-// Get answers what a URL has, at most limit bytes. Errors are gRPC statuses,
-// and do not say what address a name has.
+// Get is [Fetcher.Fetch] into memory.
 func (f Fetcher) Get(ctx context.Context, raw string, limit int64) ([]byte, error) {
+	var b bytes.Buffer
+	if _, err := f.Fetch(ctx, raw, &b, limit); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+// Fetch writes what a URL has, at most limit bytes, and answers how many those
+// are. Errors are gRPC statuses, and do not say what address a name has. After
+// one, a part may have been written.
+func (f Fetcher) Fetch(ctx context.Context, raw string, w io.Writer, limit int64) (int64, error) {
 	u, err := Check(raw)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, cmpOr(f.Timeout, timeout))
 	defer cancel()
@@ -95,7 +106,7 @@ func (f Fetcher) Get(ctx context.Context, raw string, limit int64) ([]byte, erro
 	case turns <- struct{}{}:
 		defer func() { <-turns }()
 	case <-ctx.Done():
-		return nil, status.Error(codes.ResourceExhausted, "too many files are being fetched; try again")
+		return 0, status.Error(codes.ResourceExhausted, "too many files are being fetched; try again")
 	}
 	transport := &http.Transport{
 		// A proxy would be what is connected to, and not the address.
@@ -124,28 +135,28 @@ func (f Fetcher) Get(ctx context.Context, raw string, limit int64) ([]byte, erro
 	}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
-		return nil, invalid("not a URL to fetch")
+		return 0, invalid("not a URL to fetch")
 	}
 	req.Header.Set("User-Agent", "cxz")
 	res, err := client.Do(req)
 	if err != nil {
-		return nil, refusal(ctx, u.Host, err)
+		return 0, refusal(ctx, u.Host, err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, status.Errorf(codes.FailedPrecondition, "%s answered %s", u.Host, res.Status)
+		return 0, status.Errorf(codes.FailedPrecondition, "%s answered %s", u.Host, res.Status)
 	}
 	if res.ContentLength > limit {
-		return nil, tooLarge(limit)
+		return 0, tooLarge(fmt.Sprintf("%.1f MiB", float64(res.ContentLength)/(1<<20)), limit)
 	}
-	b, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	n, err := io.Copy(w, io.LimitReader(res.Body, limit))
 	if err != nil {
-		return nil, refusal(ctx, u.Host, err)
+		return 0, refusal(ctx, u.Host, err)
 	}
-	if int64(len(b)) > limit {
-		return nil, tooLarge(limit)
+	if more, _ := io.ReadFull(res.Body, make([]byte, 1)); more > 0 {
+		return 0, tooLarge("more", limit)
 	}
-	return b, nil
+	return n, nil
 }
 
 func cmpOr(d, other time.Duration) time.Duration {
@@ -155,8 +166,8 @@ func cmpOr(d, other time.Duration) time.Duration {
 	return other
 }
 
-func tooLarge(limit int64) error {
-	return status.Errorf(codes.FailedPrecondition, "the file is larger than %d MiB", limit>>20)
+func tooLarge(has string, limit int64) error {
+	return status.Errorf(codes.FailedPrecondition, "the file at the URL is larger than %d MiB, the most that is fetched: it has %s; make several of it", limit>>20, has)
 }
 
 func refusal(ctx context.Context, host string, err error) error {
