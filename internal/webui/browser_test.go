@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +29,7 @@ import (
 	"github.com/lesomnus/cxz/internal/filemap"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/internal/modeldefault"
 	"github.com/lesomnus/cxz/internal/projectconfig"
 	"github.com/lesomnus/cxz/internal/projectid"
@@ -101,6 +103,7 @@ func TestBrowserFixture(t *testing.T) {
 		h = served
 	} else {
 		mirrorInterval = 500 * time.Millisecond
+		updateIdle, updateActive, updateSweep = time.Second, 200*time.Millisecond, time.Second
 		hub := &fixtureHub{start: func() (http.Handler, func()) {
 			identity := *c.Identity
 			identity.StateDir = t.TempDir()
@@ -233,11 +236,25 @@ func fixtureNodes(t *testing.T, origin string, hub http.Handler) http.Handler {
 	resource.RegisterNotificationServiceServer(g, fixtureNotifications{})
 	resource.RegisterInstallationServiceServer(g, newFixtureInstallation(t))
 	rpc := testManagerRPC(t, g)
+	manager := newUpdater(origin)
+	manager.set(func(s *hubupdate.Status) { s.Mode = "self" })
+	own := managerConn(t, manager)
 	mux := http.NewServeMux()
 	mux.Handle("/", hub)
 	mux.HandleFunc("POST /fixture/attach", func(_ http.ResponseWriter, r *http.Request) {
-		attachHost(t, at, "node", r.FormValue("credential"), rpc, func(c *Config) {
+		attachManaged(t, at, "node", r.FormValue("credential"), own, rpc, func(c *Config) {
 			c.Host, c.HostChanges = fixtureHost(t, fixtureEditor(t)), true
+		})
+	})
+	// What the host of the attached machine is set to, and what becomes of the
+	// update it was asked for.
+	mux.HandleFunc("POST /fixture/update-mode", func(_ http.ResponseWriter, r *http.Request) {
+		manager.set(func(s *hubupdate.Status) { s.Mode = r.FormValue("mode") })
+	})
+	mux.HandleFunc("POST /fixture/update", func(_ http.ResponseWriter, r *http.Request) {
+		manager.becomes(t, func(p *hubupdate.Progress) {
+			p.State, p.Reason = r.FormValue("state"), r.FormValue("reason")
+			p.Turns, _ = strconv.Atoi(r.FormValue("turns"))
 		})
 	})
 	mux.HandleFunc("POST /fixture/edit", func(_ http.ResponseWriter, r *http.Request) {

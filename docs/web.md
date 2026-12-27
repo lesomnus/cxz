@@ -767,6 +767,32 @@ attaches. [What a skill is](skills.md) does not change.
 Nobody else sees them, administrators included. A gateway without an `identity`
 block has no such section.
 
+### Updating nodes
+
+**Updates of nodes**, below the nodes in **Settings → Connections**, says which version
+each node runs, who updates it, whether a newer one is available, and what came of the
+last update. An administrator sees everybody's nodes there, which gives no other access
+to them.
+
+A node can be updated from here once [its host agreed](updates.md#updates-started-from-a-hub).
+**Update** in its menu starts one; **Update all of mine**, and **Update everyone's** for an
+administrator, take one node after another and stop at the first that fails. A node waits
+for its running turns and says for how many. One that is not attached is asked when it is
+back within a day. **Cancel the update** works until the node begins.
+
+Every request, refusal and result is in the [record](#changing-the-host-from-a-browser)
+of the hub and of the node: who, which node, from which version and to which.
+
+Over HTTP, for a browser's session; an access token gets the first only:
+
+| Route | Answer |
+| --- | --- |
+| `GET /hub/updates` | the caller's nodes; `?all=true` everybody's, for an administrator |
+| `POST /hub/updates` `{"node", "to"}` or `{"all": true, "everybody", "to"}` | 201 with the requests and the nodes left out; a refusal is `{"code", "reason"}` |
+| `DELETE /hub/updates/ID`, `DELETE /hub/updates/sequence/ID` | 202 |
+
+One person may start 20 a minute, and a node takes 10 in ten minutes.
+
 ### Using your nodes from the command line
 
 The CLI and the TUI can use your nodes through the hub. The machine they run on

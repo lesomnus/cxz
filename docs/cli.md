@@ -499,6 +499,7 @@ cxz use @edge | @stable | vX.Y.Z
 cxz use --unpin
 cxz self-update [--ref REF] [--client-only]
 cxz self-update status|check|enable|disable [--server]
+cxz self-update mode --server [--hub ORIGIN] [self|hub|manual]   # who starts updates
 cxz self-update retry --server --project PROJECT
 cxz manager update IMAGE            # explicit tag or digest, never latest
 cxz manager rollback                # the recorded previous image
@@ -592,6 +593,25 @@ hub, with these exceptions. The command says so when it meets one:
 
 `project up`, `account login`, `github sync` and the other commands about one machine
 have to run on it.
+
+#### Updating the nodes of a hub
+
+```sh
+cxz hub update status [--format table|json] [ORIGIN]
+cxz hub update start [--to VERSION] [--wait] [--config FILE] NODE
+cxz hub update start --all [--to VERSION] [--wait] [--config FILE]
+cxz hub update cancel [--all] [--config FILE] [NODE]
+```
+
+Has nodes that [agreed to it](updates.md#updates-started-from-a-hub) update themselves.
+`--all` takes everybody's, one at a time, and stops at the first that fails. Without
+`--to` it is the newest version of each node's channel. `--wait` follows until it is
+over and fails if an update did.
+
+`start` and `cancel` run on the hub's own Linux host, as its administrator, and need
+`token_login`. An access token cannot start an update, so elsewhere use the browser.
+`status` works wherever you are logged in to the hub, on Windows too. `NODE` is a name
+or an id; a name that two people use needs the id.
 
 On the manager host:
 

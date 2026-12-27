@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -237,32 +236,25 @@ func (f updatesFixture) attach(t *testing.T, n *updateNode, service resource.Ins
 	if service == nil {
 		service = resource.UnimplementedInstallationServiceServer{}
 	}
-	own, managerListener := grpc.NewServer(), listenLoopback(t)
-	resource.RegisterInstallationServiceServer(own, service)
-	go own.Serve(managerListener)
-	conn, err := grpc.NewClient(managerListener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn := managerConn(t, service)
+	g := grpc.NewServer()
+	resource.RegisterInstallationServiceServer(g, service)
+	return attachManaged(t, f.url, n.name, n.credential, conn, testManagerRPC(t, g), append([]func(*Config){func(c *Config) { c.Audit = hostaudit.Open(dir) }}, configure...)...)
+}
+
+// managerConn is how a gateway reaches a Manager that has this service only.
+func managerConn(t *testing.T, service resource.InstallationServiceServer) *grpc.ClientConn {
+	t.Helper()
+	g, l := grpc.NewServer(), listenLoopback(t)
+	resource.RegisterInstallationServiceServer(g, service)
+	go g.Serve(l)
+	t.Cleanup(g.Stop)
+	conn, err := grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := grpc.NewServer()
-	resource.RegisterInstallationServiceServer(g, service)
-	l := listenLoopback(t)
-	address := l.Addr().String()
-	c := Config{Listen: address, Origin: "http://" + address, Token: identityToken, Attach: &attach.Target{Origin: f.url, Token: n.credential}, Audit: hostaudit.Open(dir)}
-	for _, edit := range configure {
-		edit(&c)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		if err := serve(ctx, c, conn, fstest.MapFS{"index.html": {Data: []byte("node shell")}}, testManagerRPC(t, g), func() (net.Listener, error) { return l, nil }); err != nil {
-			t.Errorf("%s: %v", n.name, err)
-		}
-	}()
-	stop = sync.OnceFunc(func() { cancel(); <-done; conn.Close(); own.Stop() })
-	t.Cleanup(stop)
-	return stop
+	t.Cleanup(func() { conn.Close() })
+	return conn
 }
 
 func (f updatesFixture) updates(t *testing.T, session, query string) map[string]nodeUpdateView {

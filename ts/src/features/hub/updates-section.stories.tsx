@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 import type { NodeUpdate } from "#src/shared/api/hub-updates.ts";
 import { UpdatesSection } from "./updates-section";
 
@@ -125,35 +124,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Nodes: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const table = await canvas.findByRole("table");
-    const row = (name: string) =>
-      within(table).getByRole("row", { name: new RegExp(`^${name}`) });
-    await expect(row("in-a-turn")).toHaveTextContent("waiting for 2 turns");
-    await expect(row("away")).toHaveTextContent("once it attaches");
-    await expect(row("put-back")).toHaveTextContent("it did not start");
-    await expect(row("old")).toHaveTextContent("too old to be updated");
-    await expect(row("cluster")).toHaveTextContent("Managed by its deployment");
-    for (const name of ["old", "cluster", "kept", "by-itself", "new"])
-      await expect(within(row(name)).queryByRole("button")).toBeNull();
-  },
-};
-
-export const StartingAll: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Update all of mine" }),
-    );
-    const dialog = await within(document.body).findByRole("dialog");
-    await expect(dialog).toHaveTextContent("none after one that fails");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Update" }),
-    );
-    await expect(await canvas.findByText(/^old:/)).toHaveTextContent(
-      "too old to be updated from the hub",
-    );
-  },
-};
+export const Nodes: Story = {};

@@ -345,6 +345,8 @@ that people sign in to with an OpenID Connect provider:
   no. Whoever gets into somebody's hub account can take their accounts out of use
   on every machine, which can be undone, and clear the pin, after which a login
   may reach another provider account unnoticed.
+- **It can start updates of nodes that agreed to that**, and of no other; see
+  [below](#updates-started-from-a-hub).
 - The hub's container can write to one directory, `state_dir`. It holds names,
   emails, whether the provider called them verified, nodes, the contents of
   skills, and what describes accounts, with the opaque token that tells one
@@ -352,6 +354,44 @@ that people sign in to with an OpenID Connect provider:
   access tokens only the hashes. Do not put
   a secret in a skill. It holds no provider secret or session, and no login of a
   node ever comes to it. Sessions are in memory.
+
+### Updates started from a hub
+
+A node takes [updates from its hub](updates.md#updates-started-from-a-hub) only after
+its own host agreed to that one hub. The setting is not changed through a hub: the
+node's gateway refuses it there, as well as pausing and resuming updates.
+
+Whoever takes over the hub, or an account on it, **can**, on nodes that agreed:
+
+- choose when a node updates, and to which newer release of its channel, among them one
+  with a known fault that a later release corrects;
+- withhold updates, by not asking or by cancelling, and lie to people about versions;
+- see each node's version, channel, number of projects on another build, and number of
+  turns it waits for.
+
+They **cannot**, with this:
+
+- bring a program of their own, or name an address or a path. The version is a word that
+  the node checks for its form, looks up in its own release source and verifies by
+  checksum, platform and build revision;
+- downgrade a node, change its channel, or get past a pin;
+- interrupt a running turn;
+- update a node that did not agree, or agreed to another hub.
+
+That limits this feature, not the hub: a hub that was taken over still
+[acts as the owner](#several-people-on-one-web-gateway) of every node attached to it.
+
+- **Who may ask** is checked at the hub when an update is asked for and again when it is
+  delivered: the node's owner or an administrator, not suspended since. A node cannot
+  tell people apart and records who the hub says it was. Access tokens cannot ask.
+- **A request is good once.** It has a random id, the installation it is for and an
+  expiry of 24 hours. The node remembers the ids it has seen, across restarts, and
+  refuses one for another installation, one that expired, and one with an expiry further
+  away than that.
+- **One at a time.** A request that meets an update under way, by itself or by another
+  request, is refused.
+- **Reasons** that a node gives name no path of its host and no project.
+- **Both sides record** requests, refusals and results, without credentials.
 
 ### Changing the host from a browser
 

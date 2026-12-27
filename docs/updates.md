@@ -65,6 +65,8 @@ Add `--server` **on the Linux host** for the manager's own policy. Attaching a
 remote frontend does not change server policy, and a frontend update does not carry
 a server-side fix.
 
+Who starts the manager's updates is a [setting of its host](#updates-started-from-a-hub).
+
 An interrupted project-runtime update resumes its captured transaction. If the
 old runtime disappeared before readiness was confirmed, recovery restores the
 old binary first. An already healthy recorded replacement is finalized without
@@ -138,9 +140,10 @@ reason to:
 | `CXZ_UPDATE_IDLE` | 5m | How long a session must be quiet |
 | `CXZ_UPDATE_REFUSED_INTERVAL` | 10m | How long the rollout waits after a refusal |
 | `CXZ_UPDATE_FAILURE_INTERVAL` | 24h | How long it waits after a failed release |
+| `CXZ_UPDATE_TICK` | 30s | How often the rollout looks whether it can go on |
 
 They are read by the process that enforces them -- a session supervisor for the
-first, the manager for the other two -- so set them where that process will see
+first, the manager for the others -- so set them where that process will see
 them. A value that cannot be parsed, or is not positive, is ignored.
 
 Preserved across each: project containers, state volumes, session and run identity
@@ -152,6 +155,59 @@ supervisor on the next explicit resume.
 Active work always wins. Tools running, background tasks, child processes, pending
 approvals, a settings change in flight, or simply not being able to tell — all of
 them defer the replacement.
+
+## Updates started from a hub
+
+A machine [attached to a hub](web.md#attaching-your-own-machine-to-a-hub) can have
+its updates started there instead of by itself. Its host chooses, and joining a hub
+changes nothing:
+
+```sh
+cxz self-update mode --server            # who starts updates here
+cxz self-update mode --server self       # it looks daily and updates by itself; the default
+cxz self-update mode --server hub        # only the hub it is attached to starts them
+cxz self-update mode --server manual     # only this host does
+```
+
+`self` and `manual` are what `enable` and `disable` set. `hub` agrees to one hub, the
+one in `web.json` or `--hub ORIGIN` before the mode; after attaching to another, agree
+again. The same choice is in the installation's
+[own web settings](web-settings.md#automatic-updates) where `host_changes` is on, and
+is refused when that page is opened through a hub.
+
+At the hub, a node's owner starts updates of their own nodes and an administrator
+those of everybody's, in the [browser](web.md#updating-nodes) or on the
+[hub's host](cli.md#updating-the-nodes-of-a-hub).
+
+- **The hub only names a version**: a release tag, or the newest of the node's channel.
+  The node downloads it from its usual release source and verifies it as it does for
+  an update by itself. No program, address or path comes from the hub.
+- **The node decides.** It refuses a version that is not newer than its own, one its
+  release source does not have, and one its channel does not allow. A tag can be named
+  on `@stable` only; `@edge` offers its currently published build. It also refuses
+  while it is pinned, runs a build of its own, was installed with
+  `CXZ_AUTO_UPDATE=0`, or has an update under way. The hub shows why.
+- **Running turns are waited for**, as always. The hub shows for how many.
+- **It counts as done** when the manager runs the new version and is healthy. Project
+  runtimes and sessions follow [as they become idle](#automatic-updates); the hub shows
+  how many projects still run another build.
+- **All nodes** are updated one at a time, attached ones first. The first that fails or
+  refuses stops the sequence and the rest are skipped. One that expires or is cancelled
+  does not stop it.
+- **A node that is not attached** is asked when it comes back within 24 hours. After
+  that the request expires, also at a node that still waits for a turn.
+- **Cancelling** works until the node begins to replace its manager.
+- A manager that restarts in the middle carries on with the same request and does not
+  begin it twice. A node that says nothing for 30 minutes after a request ended for it
+  is shown as failed.
+
+The hub does not update itself this way: use `cxz use` or `cxz self-update` on its host.
+A node on Kubernetes is shown with its version and as managed by its deployment. A node
+from before this is shown as too old to be updated from the hub, and a hub from before
+this never asks. A `cxz` from before this reads `hub` as paused.
+
+What a hub that somebody took over can do with this is in
+[security](security.md#updates-started-from-a-hub).
 
 ## Web gateway and relay updates
 
