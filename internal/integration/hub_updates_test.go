@@ -317,7 +317,8 @@ func TestUpdatesStartedFromTheHub(t *testing.T) {
 	releases.publish(buildOf("b", 2, "a"))
 	hub := newLabHub(t)
 	env := []string{"HTTPS_PROXY=" + releases.url, "https_proxy=" + releases.url, "NO_PROXY=", "no_proxy=", "SSL_CERT_FILE=" + releases.caFile, "SSL_CERT_DIR=" + root,
-		"CXZ_UPDATE_TICK=300ms", "CXZ_UPDATE_REFUSED_INTERVAL=1s", "CXZ_UPDATE_CHANNEL=edge", "CXZ_AUTO_UPDATE="}
+		// Longer than a look takes, or the helper never finds the rollout free.
+		"CXZ_UPDATE_TICK=1s", "CXZ_UPDATE_REFUSED_INTERVAL=1s", "CXZ_UPDATE_CHANNEL=edge", "CXZ_AUTO_UPDATE="}
 	var nodes []*labNode
 	for _, name := range []string{"one", "two"} {
 		dir := filepath.Join(root, name)

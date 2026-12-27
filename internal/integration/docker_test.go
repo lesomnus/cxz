@@ -1,8 +1,6 @@
 package integration
 
 import (
-	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -66,34 +64,9 @@ type box struct {
 	exited  chan struct{}
 }
 
-const shimEnv = "CXZ_TEST_DOCKER_SHIM"
-
+// shimAnswer is what testdata/docker prints.
 type shimAnswer struct {
 	Out, Err string
-}
-
-// dockerShim is the docker command that the binaries under test find. The engine
-// is in the test's own process.
-func dockerShim(args []string) {
-	socket := strings.TrimPrefix(os.Getenv("DOCKER_HOST"), "unix://")
-	client := http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-		return (&net.Dialer{}).DialContext(ctx, "unix", socket)
-	}}}
-	body, _ := json.Marshal(args)
-	var answer shimAnswer
-	res, err := client.Post("http://docker/shim", "application/json", bytes.NewReader(body))
-	if err == nil {
-		err = json.NewDecoder(res.Body).Decode(&answer)
-	}
-	if err != nil {
-		answer.Err = err.Error()
-	}
-	fmt.Print(answer.Out)
-	if answer.Err != "" {
-		fmt.Fprintln(os.Stderr, answer.Err)
-		os.Exit(1)
-	}
-	os.Exit(0)
 }
 
 // newEngine has a running Manager of the build that image has.
@@ -106,12 +79,9 @@ func newEngine(t *testing.T, dir, image string, images map[string]string, env ..
 			t.Fatal(err)
 		}
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = os.WriteFile(filepath.Join(bin, "docker"), []byte("#!/bin/sh\n"+shimEnv+"=1 exec '"+exe+"' \"$@\"\n"), 0700); err != nil {
-		t.Fatal(err)
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(bin, "docker"), "./testdata/docker")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %s %v", out, err)
 	}
 	socket := filepath.Join(dir, "docker.sock")
 	l, err := net.Listen("unix", socket)

@@ -26,9 +26,6 @@ const (
 )
 
 func TestMain(m *testing.M) {
-	if os.Getenv(shimEnv) != "" {
-		dockerShim(os.Args[1:])
-	}
 	if root := os.Getenv(reaperEnv); root != "" {
 		// Ends with the test process, however that ends.
 		_, _ = io.Copy(io.Discard, os.Stdin)
