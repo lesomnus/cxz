@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -87,9 +88,9 @@ func TestAFileIsFetched(t *testing.T) {
 }
 
 func TestWhatIsNotFetched(t *testing.T) {
-	asked := 0
+	var asked atomic.Bool
 	_, f := served(t, func(w http.ResponseWriter, r *http.Request) {
-		asked++
+		asked.Store(true)
 		to := map[string]string{"/http": "http://example.com/", "/file": "file:///etc/passwd", "/loopback": "https://127.0.0.1/", "/inside": "https://inside.example.com/", "/metadata": "https://169.254.169.254/latest", "/user": "https://u:p@example.com/ok", "/loop": "https://example.com/loop"}[r.URL.Path]
 		switch {
 		case to != "":
@@ -140,7 +141,7 @@ func TestWhatIsNotFetched(t *testing.T) {
 			t.Error("says too much:", err)
 		}
 	}
-	if asked == 0 {
+	if !asked.Load() {
 		t.Fatal("nothing was asked")
 	}
 	f.TLS = nil
@@ -176,5 +177,38 @@ func TestThisMachineIsNotReached(t *testing.T) {
 	if !errors.Is(err, errNotPublic) {
 		conn.Close()
 		t.Error(err)
+	}
+}
+
+// Writing the last byte can take us past the caller's deadline. The body may
+// already be at EOF when net/http observes cancellation.
+type cancelWriter struct{ cancel context.CancelFunc }
+
+func (w cancelWriter) Write(p []byte) (int, error) {
+	w.cancel()
+	return len(p), nil
+}
+
+func TestCancellationAtTheLastWriteIsNotSuccess(t *testing.T) {
+	_, f := served(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("file")) })
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	n, err := f.Fetch(ctx, "https://example.com/file", cancelWriter{cancel}, 4)
+	if n != 0 || status.Code(err) != codes.Canceled {
+		t.Fatalf("accepted cancelled download: %d bytes, %v", n, err)
+	}
+}
+
+func TestInterruptedChunkAtTheLimitIsNotACompleteFile(t *testing.T) {
+	_, f := served(t, func(w http.ResponseWriter, r *http.Request) {
+		w.(http.Flusher).Flush()
+		w.Write([]byte("file"))
+		w.(http.Flusher).Flush()
+		// Close without a final chunk, after sending exactly the allowed size.
+		panic(http.ErrAbortHandler)
+	})
+	b, err := f.Get(t.Context(), "https://example.com/file", 4)
+	if b != nil || status.Code(err) != codes.Unavailable {
+		t.Fatalf("accepted truncated response: %d bytes, %v", len(b), err)
 	}
 }
