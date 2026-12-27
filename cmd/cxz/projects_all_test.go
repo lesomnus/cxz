@@ -65,6 +65,13 @@ func (allInstallationStub) SaveDevcontainer(context.Context, *resource.SaveDevco
 	return &resource.InstallationReceipt{}, nil
 }
 
+func (s *allStub) Check(ctx context.Context, r *resource.ProjectStartRequest) (*resource.ProjectCheckReply, error) {
+	if _, err := s.Get(ctx, resource.ProjectGetRequest_builder{Ref: r.GetRef()}.Build()); err != nil {
+		return nil, err
+	}
+	return &resource.ProjectCheckReply{}, nil
+}
+
 func (s *allStub) Start(_ context.Context, r *resource.ProjectStartRequest) (*resource.Project, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
