@@ -47,7 +47,7 @@ passed through verbatim.
 | `--token-file FILE` | Bearer token for a `tcp://` endpoint. Or `CXZ_TOKEN_FILE`. |
 | `--session SESSION` | Without a subcommand, open this session's conversation as [`cxz chat`](#one-conversation) does: ID, alias or `CONNECTION::SESSION`. |
 | `--state DIR` | Client and runtime state directory. Use the same one consistently. |
-| `--format table\|json` | JSON preserves every field; table is for reading. |
+| `--format table\|json` | JSON preserves every field; table is for reading. On a terminal a table is cut to its width, except a message, which goes on on the next line; in a pipe or a file nothing is cut. |
 | `-x`, `--exit-on-error` | Return errors instead of offering interactive recovery. |
 
 ## Installation
@@ -541,7 +541,8 @@ session, as in `work::SESSION`, sends these there:
 - `ai`, `mcp`, `skill` and `devcontainer render`
 - `self-update status --server`, for the version, revision and channel of that manager
 
-`session new` and `project set` take `CONNECTION::PROJECT`. Without either, the
+`session new` and `project set` take `CONNECTION::PROJECT`. Only a connection's name goes
+before `::`; an address such as `hub://HOST/NODE` goes in `--endpoint`. Without either, the
 default connection is used where there is no installation on this machine; where
 there is one, it is asked, except by `session export`, `import`, `move` and `erase`, `ai`,
 `mcp`, `skill` and `devcontainer render`, which prefer the default connection. `chat`
