@@ -24,6 +24,10 @@ import {
   SettingsListNote,
   SettingsRowName,
 } from "#src/features/settings/components/settings-table.tsx";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import { SettingsTopicSection } from "#src/features/settings/components/settings-topic-section.tsx";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
@@ -131,8 +135,15 @@ export function McpSettings({ c }: { c: Connection }) {
     }
   }
 
+  const element = useReservedHeight<HTMLElement>(
+    `mcp ${c.baseUrl}`,
+    loadState(unsupported || !!servers, listing?.error),
+    700,
+  );
+
   return (
     <SettingsTopicSection
+      ref={element}
       topic="mcp"
       title={t("MCP servers")}
       summary={t("MCP servers registered at this Manager, for its projects.")}

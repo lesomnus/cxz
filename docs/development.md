@@ -224,6 +224,9 @@ same fixture over loopback http, which is the desktop gateway's own transport:
 what it checks is a browser rule rather than ours, that Chrome treats
 `http://127.0.0.1` as a secure context and so keeps the `__Host-` session
 cookie. `test:browser:hub` runs it as a hub of several people with token sign-in.
+`CXZ_BROWSER=firefox` or `webkit` runs `test:browser` on that engine, which CI does
+not; use it for what engines do differently, such as scrolling in
+`late-settings.spec.ts`.
 Ordinary `go test ./...` skips these fixtures. See [web.md](web.md) for
 actual gateway usage.
 

@@ -19,6 +19,10 @@ import { saveSkill } from "#src/features/skills/skill-data.ts";
 import { SkillConflictDialog } from "./skill-conflict-dialog";
 import { HubItemName, HubTable, nodeStatusText } from "./hub-table";
 import { errorText, useHubList } from "./use-hub-list";
+import {
+  loadState,
+  useReservedHeight,
+} from "#src/features/settings/use-reserved-height.ts";
 import styles from "./hub.module.css";
 
 const moving = (list: HubSkillList) =>
@@ -48,8 +52,16 @@ export function SkillsSection() {
     host.local.map((skill) => ({ host, skill })),
   );
 
+  const element = useReservedHeight<HTMLElement>(
+    "hub-skills",
+    loadState(!!list, error),
+  );
   return (
-    <section className={styles.section} aria-labelledby="hub-skills-title">
+    <section
+      ref={element}
+      className={styles.section}
+      aria-labelledby="hub-skills-title"
+    >
       <header className={styles.heading}>
         <div>
           <h2 id="hub-skills-title">{t("Your skills")}</h2>

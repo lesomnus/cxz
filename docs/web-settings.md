@@ -1,5 +1,25 @@
 # Browser settings
 
+## Staying in place while topics load
+
+All topics are on one page and load at their own pace. The page keeps what
+somebody looks at where it is while others change their height. One thing is held
+at a time (`settings-hold.ts`):
+
+- the topic that was gone to by a link or the navigation, at the top;
+- then what was pressed or typed in, until the next scroll;
+- after a scroll, the last topic whose title is in view or above it: its title,
+  or the first thing of it in view. So what comes in above a topic that came into
+  view pushes up what is before it, and not that topic down.
+
+The browser's scroll anchoring is off there. Chromium and Firefox hold the first
+thing in view, often the end of a topic that is still loading, and WebKit holds
+nothing. In WebKit a correction would stop a scroll in progress, so it is made
+when that scroll ends.
+
+A topic or section leaves as much room while it loads as it took the last time in
+[this browser](web-browser-state.md), or usually takes.
+
 ## Installation files
 
 In **Settings → Connections**, the active connection's row menu shows its shared

@@ -70,6 +70,7 @@ describe("central login", () => {
     expect(requiredCentralLogin(central)).toBe("shared");
     expect(requiredSessionLogin(central, "shared", "")).toBeUndefined();
     expect(centralLoginMessage("shared")).toContain("shared");
+    expect(centralLoginMessage("shared")).toContain("claude setup-token");
   });
   it("ignores a session login, a missing account and other failures", () => {
     expect(requiredCentralLogin(missing())).toBeUndefined();
