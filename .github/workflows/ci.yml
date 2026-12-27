@@ -81,17 +81,12 @@ jobs:
           done
           printf 'storybook=false\nsandbox=%s\n' "$sandbox" >> "$GITHUB_OUTPUT"
           echo "scope: storybook=false sandbox=$sandbox"
-  # Three jobs rather than one, because this was nineteen minutes of suites
-  # running one after another on a single runner. Each suite is wall-clock bound
-  # -- it waits for real motion, which is why `workers: 1` stays -- so the only
-  # way to spend less time is to wait in parallel. Measured: sandbox 523s,
-  # storybook 313s, everything else 88s, so the split is drawn there and the
-  # longest job sets the pace. Each job repeats checkout, npm ci and the browser
-  # download, about ninety seconds, which is cheaper than passing builds between
-  # them as artifacts.
+  # Keep the browser suites on separate runners. Each waits for real motion,
+  # so workers: 1 stays. The web job takes about 14 minutes with a fast
+  # Chromium install. Allow for installs that take another four minutes.
   web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -436,11 +431,24 @@ jobs:
             app.cache-from=type=gha,scope=cxz-app
             app.cache-to=type=gha,scope=cxz-app,mode=max
   publish:
-    needs: [test, race, windows-frontend, web, web-storybook, web-sandbox, telemetry, image]
-    # A suite this change cannot reach is skipped, and a skipped dependency
-    # would otherwise skip the release with it -- so this asks that nothing
-    # failed rather than that everything succeeded.
-    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [changes, test, race, windows-frontend, web, web-storybook, web-sandbox, telemetry, build, image]
+    # A timeout can cancel a job without cancelling the workflow. Check each
+    # result and accept a skip only when changes explicitly excluded that suite.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          needs.changes.result == 'success' &&
+          needs.test.result == 'success' &&
+          needs.race.result == 'success' &&
+          needs.windows-frontend.result == 'success' &&
+          needs.web.result == 'success' &&
+          needs.build.result == 'success' &&
+          needs.image.result == 'success' &&
+          ((needs.changes.outputs.storybook == 'true' && needs.web-storybook.result == 'success') ||
+           (needs.changes.outputs.storybook == 'false' && needs.web-storybook.result == 'skipped')) &&
+          ((needs.changes.outputs.sandbox == 'true' && needs.web-sandbox.result == 'success') ||
+           (needs.changes.outputs.sandbox == 'false' && needs.web-sandbox.result == 'skipped')) &&
+          ((needs.changes.outputs.telemetry == 'true' && needs.telemetry.result == 'success') ||
+           (needs.changes.outputs.telemetry == 'false' && needs.telemetry.result == 'skipped')) }}
     permissions:
       contents: write
       packages: write
