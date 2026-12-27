@@ -595,6 +595,7 @@ func authCheckError(err error, agent, backend string, creationKeys ...string) er
 		if len(creationKeys) > 0 {
 			metadata["session_key"] = creationKeys[0]
 		}
+		st = status.New(codes.FailedPrecondition, accounts.SessionLoginRequired(missing.Account, agent))
 		withDetails, e := st.WithDetails(&errdetails.ErrorInfo{Domain: "cxz.auth", Reason: "PROJECT_LOGIN_REQUIRED", Metadata: metadata})
 		if e == nil {
 			st = withDetails

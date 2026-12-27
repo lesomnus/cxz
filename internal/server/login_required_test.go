@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -28,7 +29,7 @@ func TestProjectLoginRequiredDetails(t *testing.T) {
 			}
 			continue
 		}
-		if len(s.Details()) != 1 {
+		if len(s.Details()) != 1 || strings.Contains(s.Message(), "account login") {
 			t.Fatal(s)
 		}
 		d := s.Details()[0].(*errdetails.ErrorInfo)
