@@ -467,8 +467,22 @@ export const messages = {
     "아직 참여 토큰을 사용한 컴퓨터가 없습니다.",
   Open: "열기",
   "Access tokens": "액세스 토큰",
-  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
-    "다른 컴퓨터의 cxz가 이 허브를 거쳐 내 노드를 쓸 수 있게 합니다. 토큰으로는 내 모든 노드에서 내가 할 수 있는 일을 할 수 있지만, 터미널과 편집기는 열 수 없습니다.",
+  "Approve a roster app key to let a program use selected methods on your nodes.":
+    "프로그램이 내 노드에서 선택한 메서드를 사용하도록 roster 앱 키를 승인하세요.",
+  "All my nodes": "내 모든 노드",
+  "Allowed methods": "허용한 메서드",
+  "Allowed methods, one per line": "허용할 메서드 (한 줄에 하나씩)",
+  "Enter at least one allowed method.": "허용할 메서드를 하나 이상 입력하세요.",
+  "Enter a positive number of days or leave it blank.":
+    "1 이상의 일수를 입력하거나 비워 두세요.",
+  "Request approval": "승인 요청",
+  "The token request was denied.": "토큰 요청이 거부됐습니다.",
+  "The approval code expired. Request a new code.":
+    "승인 코드가 만료됐습니다. 새 코드를 요청하세요.",
+  "Open your roster account and approve this code. Keep this window open to receive your token.":
+    "roster 계정에서 이 코드를 승인하세요. 토큰을 받을 때까지 이 창을 열어 두세요.",
+  "Run this command, then paste the token when prompted.":
+    "다음 명령을 실행한 뒤 토큰을 요청하면 붙여 넣으세요.",
   "New token": "새 토큰",
   "New access token": "새 액세스 토큰",
   "No access tokens yet.": "아직 액세스 토큰이 없습니다.",
@@ -480,14 +494,10 @@ export const messages = {
   "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
     "{name} 토큰을 폐기할까요? 이 토큰을 쓰는 연결은 바로 끊기며, 다시 쓰려면 새 토큰이 필요합니다.",
   "Give the token a name.": "토큰 이름을 입력하세요.",
-  "Choose from 1 to {most} days.": "1~{most}일 중에서 정하세요.",
   "Where it is used, such as my laptop": "쓰는 곳. 예: 내 노트북",
   "Days until it expires": "만료까지 남은 일수",
   "Copy the token now. It is shown once, here.":
     "지금 토큰을 복사하세요. 여기서 한 번만 표시됩니다.",
-  "Run this where you use it, and paste the token:":
-    "토큰을 쓸 곳에서 다음 명령을 실행하고 토큰을 붙여 넣으세요.",
-  "It works until:": "만료 시각:",
   "Your accounts": "내 계정",
   "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.":
     "이 허브에 보관하며 내 모든 노드에서 같은 계정입니다. 로그인은 보관하지 않으므로 노드마다 따로 로그인합니다.",

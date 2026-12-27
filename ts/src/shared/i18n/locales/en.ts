@@ -454,8 +454,22 @@ export const messages = {
     "No machine has used its join token yet.",
   Open: "Open",
   "Access tokens": "Access tokens",
-  "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.":
-    "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.",
+  "Approve a roster app key to let a program use selected methods on your nodes.":
+    "Approve a roster app key to let a program use selected methods on your nodes.",
+  "All my nodes": "All my nodes",
+  "Allowed methods": "Allowed methods",
+  "Allowed methods, one per line": "Allowed methods, one per line",
+  "Enter at least one allowed method.": "Enter at least one allowed method.",
+  "Enter a positive number of days or leave it blank.":
+    "Enter a positive number of days or leave it blank.",
+  "Request approval": "Request approval",
+  "The token request was denied.": "The token request was denied.",
+  "The approval code expired. Request a new code.":
+    "The approval code expired. Request a new code.",
+  "Open your roster account and approve this code. Keep this window open to receive your token.":
+    "Open your roster account and approve this code. Keep this window open to receive your token.",
+  "Run this command, then paste the token when prompted.":
+    "Run this command, then paste the token when prompted.",
   "New token": "New token",
   "New access token": "New access token",
   "No access tokens yet.": "No access tokens yet.",
@@ -467,14 +481,10 @@ export const messages = {
   "Revoke {name}? Whatever uses it is cut off now and needs a new token.":
     "Revoke {name}? Whatever uses it is cut off now and needs a new token.",
   "Give the token a name.": "Give the token a name.",
-  "Choose from 1 to {most} days.": "Choose from 1 to {most} days.",
   "Where it is used, such as my laptop": "Where it is used, such as my laptop",
   "Days until it expires": "Days until it expires",
   "Copy the token now. It is shown once, here.":
     "Copy the token now. It is shown once, here.",
-  "Run this where you use it, and paste the token:":
-    "Run this where you use it, and paste the token:",
-  "It works until:": "It works until:",
   "Your accounts": "Your accounts",
   "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.":
     "Kept at this hub and the same on every node of yours. Logins are not: each node is logged in for itself.",

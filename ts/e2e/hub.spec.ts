@@ -43,7 +43,7 @@ class Hub {
   user?: User;
   nodes: Node[] = [];
   methods = { token: true, oidc: true };
-  /** Whether it is of a version that has access tokens. */
+  /** Whether the hub can issue roster app keys. */
   accessTokens = true;
   /** What /hub/updates lists; undefined for a hub that is older than it. */
   updates?: object[] = [];

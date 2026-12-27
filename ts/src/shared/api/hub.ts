@@ -132,26 +132,58 @@ export class HubNodes {
   }
 }
 
-/** A personal access token, by all that is told of it after it is made. */
+/** The hub lists an app key's grants but never its secret. */
 export type AccessToken = {
   id: string;
   name: string;
   date_created: string;
-  date_expires: string;
+  date_expires?: string;
   date_last_used?: string;
+  allow?: string[];
+  scope?: string;
 };
-export type MadeAccessToken = AccessToken & { token: string };
 
-/** For how long a token may be good, as the hub has it. */
-export const accessTokenDays = { default: 90, most: 365 };
+export type TokenRequest = {
+  name: string;
+  allow: string[];
+  scope: string;
+  date_expired?: string;
+};
+
+export type TokenApproval = {
+  handle: string;
+  user_code: string;
+  verification_uri: string;
+  verification_uri_complete?: string;
+  expires_in: number;
+  interval: number;
+};
 
 export const tokenExpired = (token: AccessToken, now = Date.now()) =>
-  Date.parse(token.date_expires) <= now;
+  !!token.date_expires && Date.parse(token.date_expires) <= now;
+
+/** Only the account page receives the code. The poll handle stays in the hub. */
+export function approvalLink(approval: TokenApproval) {
+  const base = new URL(approval.verification_uri);
+  const target = new URL(approval.verification_uri_complete || base.href);
+  if (
+    target.origin !== base.origin ||
+    target.username ||
+    target.password ||
+    (target.protocol !== "https:" &&
+      !(
+        target.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)
+      ))
+  )
+    throw new Error("Invalid account verification URL");
+  return target.href;
+}
 
 export class HubTokens {
   constructor(private readonly origin = "") {}
 
-  /** Null from a hub of an earlier version, which has no access tokens. */
+  /** A local installation without roster has no app keys. */
   async list(signal?: AbortSignal): Promise<AccessToken[] | null> {
     try {
       const response = await askHub(`${this.origin}/hub/tokens`, { signal });
@@ -161,13 +193,66 @@ export class HubTokens {
       throw error;
     }
   }
-  async create(name: string, days: number): Promise<MadeAccessToken> {
-    const response = await askHub(`${this.origin}/hub/tokens`, {
+  async begin(
+    request: TokenRequest,
+    signal: AbortSignal,
+  ): Promise<TokenApproval> {
+    const response = await askHub(`${this.origin}/hub/tokens/begin`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, days }),
+      body: JSON.stringify(request),
+      signal,
     });
-    return response.json();
+    const approval: TokenApproval = await response.json();
+    if (
+      !approval.handle ||
+      !approval.user_code ||
+      !(approval.expires_in > 0) ||
+      !Number.isFinite(approval.interval)
+    )
+      throw new Error("Invalid token approval");
+    approvalLink(approval);
+    return approval;
+  }
+
+  /** Poll only after the requested interval, including after a pending answer.
+   * Each slow_down permanently adds five seconds (RFC 8628, section 3.5). */
+  async wait(
+    approval: TokenApproval,
+    signal: AbortSignal,
+  ): Promise<{ token: string } | { error: "access_denied" | "expired_token" }> {
+    let interval = Math.max(1, approval.interval) * 1000;
+    const end = Date.now() + approval.expires_in * 1000;
+    while (Date.now() < end) {
+      await pause(Math.min(interval, end - Date.now()), signal);
+      if (Date.now() >= end) break;
+      const response = await gatewayFetch(`${this.origin}/hub/tokens/poll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handle: approval.handle }),
+        cache: "no-store",
+        signal,
+      });
+      if (response.status === 400 && isJSON(response)) {
+        const { error, error_description } = await response.json();
+        if (error === "authorization_pending") continue;
+        if (error === "slow_down") {
+          interval += 5000;
+          continue;
+        }
+        if (error === "access_denied" || error === "expired_token")
+          return { error };
+        throw new HubError(
+          400,
+          error_description || error || "Token request refused",
+        );
+      }
+      if (!response.ok) throw await hubError(response);
+      const { token } = await response.json();
+      if (typeof token !== "string" || !token) throw new Error("Missing token");
+      return { token };
+    }
+    return { error: "expired_token" };
   }
   async revoke(id: string) {
     await askHub(`${this.origin}/hub/tokens/${encodeURIComponent(id)}`, {
@@ -176,17 +261,36 @@ export class HubTokens {
   }
 }
 
-/** It asks for the token, which on a command line other programs could read. */
-export const loginCommand = (origin: string) => `cxz hub login ${origin}`;
+function pause(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted();
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    function stop() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    signal.addEventListener("abort", stop, { once: true });
+  });
+}
+
+/** Read the key on stdin to keep it out of shell history. */
+export const loginCommand = (origin: string) =>
+  `cxz hub login --token-file - ${origin}`;
+
+async function hubError(response: Response) {
+  return new HubError(
+    response.status,
+    (await response.text()).trim() || `HTTP ${response.status}`,
+  );
+}
 
 /** A request to one of the hub's own routes; what it refuses is a HubError. */
 export async function askHub(url: string, init: RequestInit) {
   const response = await gatewayFetch(url, { cache: "no-store", ...init });
-  if (!response.ok)
-    throw new HubError(
-      response.status,
-      (await response.text()).trim() || `HTTP ${response.status}`,
-    );
+  if (!response.ok) throw await hubError(response);
   return response;
 }
 
