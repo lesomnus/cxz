@@ -592,8 +592,6 @@ export const messages = {
   "URL of the archive": "URL of the archive",
   "The URL has another archive now.": "The URL has another archive now.",
   "from {url}": "from {url}",
-  "This Manager is too old for skill archives. Update cxz there.":
-    "This Manager is too old for skill archives. Update cxz there.",
   Read: "Read",
   Download: "Download",
   "Choose folder": "Choose folder",
@@ -1416,7 +1414,6 @@ export const messages = {
   "Pauses automatic updates; enable resumes them.":
     "Pauses automatic updates; enable resumes them.",
   "Automatic updates are on.": "Automatic updates are on.",
-  "Automatic updates are paused.": "Automatic updates are paused.",
   Paused: "Paused",
   "Last checked": "Last checked",
   Never: "Never",
@@ -1870,8 +1867,6 @@ export const messages = {
     "Sessions see a change from their next agent start. A running agent is never restarted.",
   "Discard changes": "Discard changes",
   Library: "Library",
-  "This Manager does not offer its skills. Update cxz there.":
-    "This Manager does not offer its skills. Update cxz there.",
   "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.":
     "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.",
   "View files": "View files",

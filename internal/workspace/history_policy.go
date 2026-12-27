@@ -11,8 +11,6 @@ import (
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/cxz/internal/historypolicy"
 	"github.com/lesomnus/cxz/internal/historywire"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (m *Manager) syncHistoryPolicy(ctx context.Context, client api.SessionsClient) error {
@@ -112,28 +110,17 @@ func historyTarget(name string, reply *api.HistoryPolicy, running bool, err erro
 	return t
 }
 
-// A project runtime older than the manager routes an action it does not know
-// to the manager path it never has, and answers with that failed precondition;
-// one older still does not serve the call at all.
-func unsupportedByRuntime(err error) bool {
-	switch status.Code(err) {
-	case codes.FailedPrecondition, codes.Unimplemented:
-		return true
-	}
-	return false
-}
-
-// Deliver the skill plan before starting an agent. A failed delivery must not
+// Push every preference before starting an agent. A failed delivery must not
 // start a session with stale decisions.
 func (m *Manager) syncRuntimePreferences(ctx context.Context, client api.SessionsClient, project string) error {
-	for _, push := range []func() error{
-		func() error { return m.syncFileMappings(ctx, client) },
-		func() error { return m.syncHistoryPolicy(ctx, client) },
-		func() error { return m.syncMCP(ctx, client, project) },
-	} {
-		if err := push(); err != nil && !unsupportedByRuntime(err) {
-			return err
-		}
+	if err := m.syncFileMappings(ctx, client); err != nil {
+		return err
+	}
+	if err := m.syncHistoryPolicy(ctx, client); err != nil {
+		return err
+	}
+	if err := m.syncMCP(ctx, client, project); err != nil {
+		return err
 	}
 	return m.syncSkills(ctx, client, project)
 }

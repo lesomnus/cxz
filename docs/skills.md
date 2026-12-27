@@ -341,8 +341,8 @@ review                   shadowed         skill       by the skill in the librar
 ```
 
 It is what the next start would give, read now. The project's runtime reads it, so
-the project has to be running. A runtime older than this gives sessions nothing of
-the repository, and is said to be one that cannot list it.
+the project has to be running. A request to a running project reports any error
+the runtime returns.
 
 ## What this is not for
 

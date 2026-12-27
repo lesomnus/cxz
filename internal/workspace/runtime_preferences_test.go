@@ -16,7 +16,7 @@ import (
 type runtimeClient struct {
 	api.SessionsClient
 	skilltest.Runtime
-	err error
+	skillErr, mcpErr error
 }
 
 func (c *runtimeClient) FileMappings(_ context.Context, _ *api.FileMappingsInput, _ ...grpc.CallOption) (*api.Receipt, error) {
@@ -24,23 +24,24 @@ func (c *runtimeClient) FileMappings(_ context.Context, _ *api.FileMappingsInput
 }
 
 func (c *runtimeClient) OfferSkills(_ context.Context, _ skillconfig.Offer) ([]string, error) {
-	return nil, c.err
+	return nil, c.skillErr
 }
 
 func (c *runtimeClient) SyncMcpServers(_ context.Context, _ *api.SyncMcpServersInput, _ ...grpc.CallOption) (*api.Receipt, error) {
-	return &api.Receipt{}, nil
+	return &api.Receipt{}, c.mcpErr
 }
 
-func TestARefusedSkillPlanBlocksTheAgentStart(t *testing.T) {
+func TestARefusedPreferenceBlocksTheAgentStart(t *testing.T) {
 	m := skillManager(t, t.TempDir())
 	for _, refusal := range []error{
-		status.Error(codes.FailedPrecondition, "skill quota exceeded"),
+		status.Error(codes.FailedPrecondition, "policy refused"),
 		status.Error(codes.Unimplemented, "unavailable delivery method"),
 		errors.New("connection reset"),
 	} {
-		client := &runtimeClient{err: refusal}
-		if err := m.syncRuntimePreferences(t.Context(), client, "project"); !errors.Is(err, refusal) {
-			t.Fatalf("skill offer returned %v, want %v", err, refusal)
+		for _, client := range []*runtimeClient{{skillErr: refusal}, {mcpErr: refusal}} {
+			if err := m.syncRuntimePreferences(t.Context(), client, "project"); !errors.Is(err, refusal) {
+				t.Fatalf("preference push returned %v, want %v", err, refusal)
+			}
 		}
 	}
 }

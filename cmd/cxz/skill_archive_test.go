@@ -13,23 +13,18 @@ import (
 	"github.com/lesomnus/cxz/internal/skillsource"
 	"github.com/lesomnus/xli"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // archiveSink is a Manager for which every URL has one archive.
 type archiveSink struct {
 	skillSink
-	has   []byte
-	put   *api.SkillPutInput
-	files *api.SkillFiles
-	older bool
+	has        []byte
+	put        *api.SkillPutInput
+	files      *api.SkillFiles
+	omitSource bool
 }
 
 func (s *archiveSink) InspectSkill(ctx context.Context, r *api.SkillArchive, _ ...grpc.CallOption) (*api.SkillInspection, error) {
-	if s.older {
-		return nil, status.Error(codes.Unimplemented, "unknown method Inspect")
-	}
 	v, err := skillsource.InspectData(&api.SkillArchive{Data: s.has, Digest: r.Digest, Path: r.Path})
 	if v != nil {
 		v.Source.Url = r.Url
@@ -40,7 +35,7 @@ func (s *archiveSink) InspectSkill(ctx context.Context, r *api.SkillArchive, _ .
 func (s *archiveSink) PutSkill(ctx context.Context, r *api.SkillPutInput, opts ...grpc.CallOption) (*api.SkillPutReply, error) {
 	s.put = r
 	out, err := s.skillSink.PutSkill(ctx, r, opts...)
-	if !s.older {
+	if !s.omitSource {
 		out.Skill.Source = r.Archive
 	}
 	return out, err
@@ -75,8 +70,8 @@ func TestAddSendsAnArchive(t *testing.T) {
 	if s.put.Name != "review" || !bytes.Equal(s.put.Archive.Data, data) || s.put.Digest == "" || len(s.put.Files) != 0 {
 		t.Fatal(s.put)
 	}
-	// One that does not know archives ignores it, and that is not a success.
-	if _, _, err := callSkill(t.Context(), &archiveSink{older: true}, "add", "", "", file, &api.SkillArchive{}); err == nil || !strings.Contains(err.Error(), "too old") {
+	// A storage reply must confirm the archive.
+	if _, _, err := callSkill(t.Context(), &archiveSink{omitSource: true}, "add", "", "", file, &api.SkillArchive{}); err == nil || !strings.Contains(err.Error(), "did not confirm") {
 		t.Fatal(err)
 	}
 	for name, from := range map[string]*api.SkillArchive{
@@ -127,9 +122,6 @@ func TestAddShowsWhatAURLHasFirst(t *testing.T) {
 	s.put, s.has = nil, skillZip(t, "other")
 	if _, _, err := callSkill(t.Context(), s, "add", "", "", url, &api.SkillArchive{Digest: digest}); err == nil || s.put != nil {
 		t.Fatal(s.put, err)
-	}
-	if err := lookAtURL(t.Context(), &out, &archiveSink{older: true}, url, ""); err != errNoInspect {
-		t.Fatal(err)
 	}
 }
 

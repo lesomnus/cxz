@@ -606,8 +606,6 @@ export const messages = {
   "URL of the archive": "압축 파일 URL",
   "The URL has another archive now.": "이제 URL에 다른 압축 파일이 있습니다.",
   "from {url}": "출처: {url}",
-  "This Manager is too old for skill archives. Update cxz there.":
-    "이 Manager는 스킬 압축 파일을 지원하지 않는 버전입니다. 그곳의 cxz를 업데이트하세요.",
   Read: "읽기",
   Download: "다운로드",
   "Choose folder": "폴더 선택",
@@ -1417,7 +1415,6 @@ export const messages = {
   "Pauses automatic updates; enable resumes them.":
     "자동 업데이트를 일시 중지합니다. enable로 다시 켭니다.",
   "Automatic updates are on.": "자동 업데이트를 켰습니다.",
-  "Automatic updates are paused.": "자동 업데이트를 일시 중지했습니다.",
   Paused: "일시 중지됨",
   "Last checked": "마지막 확인",
   Never: "없음",
@@ -1869,8 +1866,6 @@ export const messages = {
     "세션에는 다음 에이전트 시작부터 반영됩니다. 실행 중인 에이전트를 다시 시작하지는 않습니다.",
   "Discard changes": "변경 내용 버리기",
   Library: "라이브러리",
-  "This Manager does not offer its skills. Update cxz there.":
-    "이 Manager는 스킬 관리를 제공하지 않습니다. 그곳의 cxz를 업데이트하세요.",
   "This machine is a node of the hub. Skills kept at the hub are switched, changed and removed there.":
     "이 컴퓨터는 허브의 노드입니다. 허브에 보관된 스킬은 허브에서 켜고 끄고, 바꾸고, 제거합니다.",
   "View files": "파일 보기",
