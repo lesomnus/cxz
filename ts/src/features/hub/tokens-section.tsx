@@ -75,11 +75,15 @@ export function TokensSection({
           <h2 id="hub-tokens-title">{t("Access tokens")}</h2>
           <p>
             {t(
-              "Let cxz on another machine use your nodes through this hub. A token can do what you can on every node of yours, except open a terminal or an editor.",
+              "Approve a roster app key to let a program use selected methods on your nodes.",
             )}
           </p>
         </div>
-        <Button type="button" onClick={() => setCreating(true)}>
+        <Button
+          type="button"
+          disabled={!tokens}
+          onClick={() => setCreating(true)}
+        >
           {t("New token")}
         </Button>
       </header>
@@ -115,7 +119,7 @@ export function TokensSection({
               {tokens.map((token) => (
                 <TableRow key={token.id}>
                   <TableHead scope="row">
-                    <span className={resourceTableStyles.identity}>
+                    <div className={resourceTableStyles.identity}>
                       <span
                         className={resourceTableStyles.identityTitle}
                         title={token.name}
@@ -126,7 +130,21 @@ export function TokensSection({
                         {t("Created")}{" "}
                         <RelativeTime value={Date.parse(token.date_created)} />
                       </span>
-                    </span>
+                      <span
+                        className={resourceTableStyles.identityDetail}
+                        title={token.scope}
+                      >
+                        {token.scope || t("All my nodes")}
+                      </span>
+                      {token.allow?.length ? (
+                        <details className={styles.detail}>
+                          <summary>{t("Allowed methods")}</summary>
+                          {token.allow.map((method) => (
+                            <div key={method}>{method}</div>
+                          ))}
+                        </details>
+                      ) : null}
+                    </div>
                   </TableHead>
                   <TableCell>
                     {token.date_last_used ? (
@@ -138,8 +156,10 @@ export function TokensSection({
                   <TableCell>
                     {tokenExpired(token) ? (
                       t("expired")
-                    ) : (
+                    ) : token.date_expires ? (
                       <DateTime value={Date.parse(token.date_expires)} />
+                    ) : (
+                      t("Never")
                     )}
                   </TableCell>
                   <TableCell className={resourceTableStyles.rowActionCell}>

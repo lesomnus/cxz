@@ -1,11 +1,12 @@
 // Package hubclient is how the CLI and the TUI use a hub that several people
-// sign in to: with a personal access token, over the hub's own origin. A node
+// sign in to with a roster key or a device login, over the hub's own origin. A node
 // there is one more connection to them. Which node a connection is, is its
 // target's to say (hub://host/node, see [transport.ParseEndpoint]); how to get
 // in is a login this client keeps for the hub, once for all of its nodes.
 package hubclient
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
+
+	"github.com/gofrs/flock"
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/core"
@@ -23,11 +27,12 @@ import (
 // tokens, and is readable by its owner only.
 const loginsName = "hub-logins.json"
 
-// Login is a hub and this client's access token for it.
+// Login is a hub and either its roster app key or a device login.
 type Login struct {
 	// Origin is scheme://host[:port], as [ParseOrigin] writes it.
-	Origin string `json:"origin"`
-	Token  string `json:"token"`
+	Origin string       `json:"origin"`
+	Token  string       `json:"token,omitempty"`
+	Device *deviceLogin `json:"device,omitempty"`
 	// CAFile verifies a hub with a private certificate.
 	CAFile string `json:"ca_file,omitempty"`
 }
@@ -63,6 +68,11 @@ func Logins(state string) ([]Login, error) {
 		// Not the error itself: it may quote the file.
 		return nil, fmt.Errorf("%s is not readable as hub logins; remove it and log in again", filepath.Join(state, loginsName))
 	}
+	for _, l := range v.Hubs {
+		if l.Device != nil {
+			l.Device.state = state
+		}
+	}
 	return v.Hubs, nil
 }
 
@@ -80,37 +90,44 @@ func Find(state, host string) (Login, error) {
 	return all[i], nil
 }
 
-// Save keeps a login in place of what there was for its hub.
-func Save(state string, l Login) error {
+// replace updates the index under a short lock. Only the command which
+// replaced a login revokes it, after releasing the lock.
+func replace(ctx context.Context, state string, l Login, logout bool) (*deviceLogin, error) {
+	if err := os.MkdirAll(state, 0700); err != nil {
+		return nil, err
+	}
+	lock := flock.New(filepath.Join(state, loginsName+".lock"), flock.SetPermissions(0600))
+	if ok, err := lock.TryLockContext(ctx, 50*time.Millisecond); err != nil || !ok {
+		return nil, errors.Join(errors.New("could not lock hub logins"), err)
+	}
+	defer lock.Unlock()
 	all, err := Logins(state)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	all = append(slices.DeleteFunc(all, func(v Login) bool { return v.Host() == l.Host() }), l)
-	slices.SortFunc(all, func(a, b Login) int { return strings.Compare(a.Origin, b.Origin) })
-	return write(state, all)
-}
-
-// Forget removes the login for an origin, and reports whether there was one.
-func Forget(state, origin string) (bool, error) {
-	all, err := Logins(state)
-	if err != nil {
-		return false, err
+	var old *deviceLogin
+	i := slices.IndexFunc(all, func(v Login) bool { return v.Host() == l.Host() })
+	if i >= 0 {
+		old = all[i].Device
 	}
-	left := slices.DeleteFunc(slices.Clone(all), func(v Login) bool { return v.Origin == origin })
-	if len(left) == len(all) {
-		return false, nil
+	if logout {
+		if i < 0 || all[i].Origin != l.Origin {
+			return nil, ErrNoLogin
+		}
+		all = slices.Delete(all, i, i+1)
+	} else if i >= 0 {
+		all[i] = l
+	} else {
+		all = append(all, l)
+		slices.SortFunc(all, func(a, b Login) int { return strings.Compare(a.Origin, b.Origin) })
 	}
-	return true, write(state, left)
+	return old, write(state, all)
 }
 
 func write(state string, all []Login) error {
 	path := filepath.Join(state, loginsName)
 	if len(all) == 0 {
 		return os.Remove(path)
-	}
-	if err := os.MkdirAll(state, 0700); err != nil {
-		return err
 	}
 	b, err := json.MarshalIndent(struct {
 		Hubs []Login `json:"hubs"`

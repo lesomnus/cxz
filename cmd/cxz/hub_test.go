@@ -132,16 +132,6 @@ func (f *joinFixture) attachAs(t *testing.T, name, root string) (stop func()) {
 	return stop
 }
 
-func (f *joinFixture) accessToken(t *testing.T) (id, token string) {
-	t.Helper()
-	_, body := f.post(t, "/hub/tokens", `{"name":"laptop"}`)
-	var v struct{ ID, Token string }
-	if err := json.Unmarshal(body, &v); err != nil || v.Token == "" {
-		t.Fatalf("%s %v", body, err)
-	}
-	return v.ID, v.Token
-}
-
 func waitAttached(t *testing.T, state string) {
 	t.Helper()
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
@@ -161,7 +151,7 @@ func waitAttached(t *testing.T, state string) {
 func TestUsingANodeThroughAHub(t *testing.T) {
 	t.Setenv("CXZ_ENDPOINT", "")
 	t.Setenv("CXZ_PROJECT_ID", "")
-	f := newJoinFixture(t)
+	f := newRosterJoinFixture(t)
 	host := strings.TrimPrefix(f.origin, "http://")
 	node := f.attachNode(t)
 	id, token := f.accessToken(t)
@@ -284,14 +274,16 @@ func TestWhatIsNotAvailableThroughAHub(t *testing.T) {
 }
 
 func TestHubLoginRefusals(t *testing.T) {
-	f := newJoinFixture(t)
+	f := newRosterJoinFixture(t)
 	_, token := f.accessToken(t)
 	for _, tc := range []struct {
 		name, stdin string
 		args        []string
 		says        string
 	}{
-		{"wrong", attach.AccessTokenPrefix + "wrong", []string{f.origin}, "wrong or was revoked"},
+		{"wrong", attach.AccessTokenPrefix + "wrong", []string{f.origin}, "cxz hub login"},
+		{"invalid app key", attach.AccessTokenPrefix + "nöt+valid", []string{f.origin}, "begins with"},
+		{"mixed options", "", []string{"--device", "--token-file", "/absent", f.origin}, "cannot be used together"},
 		{"another secret", strings.Repeat("t", 32), []string{f.origin}, "begins with"},
 		{"nothing", "", []string{f.origin}, "begins with"},
 		{"plaintext", token, []string{"http://cxz.example"}, "https"},
@@ -327,7 +319,7 @@ func TestHubLoginRefusals(t *testing.T) {
 func TestAdministeringANodeThroughAHub(t *testing.T) {
 	t.Setenv("CXZ_ENDPOINT", "")
 	t.Setenv("CXZ_PROJECT_ID", "")
-	f, far := newJoinFixture(t), &farManager{}
+	f, far := newRosterJoinFixture(t), &farManager{}
 	f.attach(t, far.register)
 	_, token := f.accessToken(t)
 	state := t.TempDir()

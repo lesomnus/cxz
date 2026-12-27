@@ -15,6 +15,7 @@ start. This is the map of everything else.
 | [kubernetes.md](kubernetes.md) | The manager in a cluster, projects as pods with their own volumes |
 | [attachment-data-path.md](attachment-data-path.md) | Raw attachment streaming, compatibility, cancellation and processing measurements |
 | [web.md](web.md) | Browser client: loopback desktop setup, VPN HTTPS, current support |
+| [roster.md](roster.md) | Set up a multi-user hub, register the browser and CLI clients, and grant access to one tenant |
 | [web-editor.md](web-editor.md) | Wide-view file preview, devcontainer IDE connection, WASM fake connection and Linux review |
 | [web-terminal.md](web-terminal.md) | Conversation shell shortcut, PTY lifetime, authenticated browser transport and WASM simulation |
 

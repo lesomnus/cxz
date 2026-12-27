@@ -272,8 +272,9 @@ CXZ_WEB_CONNECTIONS=/absolute/path/to/connections.json npm run dev
 ]}
 ```
 
-The default token file is `STATE/web-token`; `access_token_file` in the selected
-configuration can point elsewhere, including a path relative to that JSON file.
+Automatic sign-in requires local token login. A roster hub disables it by
+default. The default token file is `STATE/web-token`. The selected configuration's
+`access_token_file` can point elsewhere, including a path relative to that JSON file.
 On the initial browser authentication check, Vite reuses an existing gateway
 session or reads this file and signs in server-side. Only the gateway's HttpOnly
 session cookie reaches the browser. The access token is never included in UI
@@ -436,14 +437,14 @@ container; `deploy/kubernetes/components/attach` shows the patch.
 
 `<manager-container>-web`, using the installed Manager's image, with Docker's
 `unless-stopped` restart policy. It survives terminal closure and host reboot,
-and serves the UI files packaged in the image, browser authentication and an HTTP proxy to the Manager's Connect API. It mounts only the
-Manager state volume's `run` subdirectory, the token file, and the certificate
-and key when those are configured, all read-only; it receives no Docker socket
-and no database mount. A gateway with an [`identity`](#several-people-on-one-gateway)
-also gets its `state_dir`, the only mount it can write to, and the provider's
-client secret and `ca_file`, read-only. Configured files must exist on both the command host and
-the Docker engine host at the same absolute paths — a normal host-local Docker
-install satisfies this; remote engines need the files explicitly shared.
+and serves the packaged UI, browser authentication and an HTTP proxy to
+the Manager's Connect API. The Manager's `run` directory, web token and
+configured certificate and key are read-only. The container has no Docker
+socket or Manager database mount. It can write the audit directory and, for
+a [hub](#several-people-on-one-gateway), its own `state_dir`. The OIDC client
+secret, roster service key and optional CA files are read-only. Configured files
+must exist at the same absolute paths on the command host and Docker engine host.
+Share those files explicitly when using a remote engine.
 
 ```sh
 cxz web status           # container, origin, token, image skew, hub attachment
@@ -527,9 +528,9 @@ only where the gateway's configuration says so:
 - Every change, refused ones too, is recorded: when, by whom, from which address,
   what and with which answer. `cxz web audit` shows the record on the host, and
   the settings page its last 50. At a hub the hub records it as well, with the
-  person's id. A personal access token never gets here; its refused attempts are
-  recorded at the hub with the token's id and its owner's. One that is wrong or
-  expired is nobody's, as a request without a sign-in is, and is not recorded.
+  person's ID. The hub refuses host changes made with a roster app key or
+  device login. It records the holder and, for an app key, the key ID. A
+  credential that cannot be verified identifies nobody for the record.
 
   The record is in `STATE/web-audit`, private to the host's user, and stays when
   the gateway is replaced or removed. `changes.jsonl` and `refusals.jsonl` hold a
@@ -543,91 +544,51 @@ only where the gateway's configuration says so:
 
 ### Several people on one gateway
 
-By default a gateway has one owner, and its access token is all of it. An
-`identity` block in the JSON file makes it a hub that people sign in to as
-themselves, with an OpenID Connect provider:
+A gateway with no `identity` block has one owner who signs in with the local
+web token. To attach several machines for that owner, keep the same gateway
+configuration and add this member to `web.json`.
 
 ```json
-{
-  "listen": "192.0.2.10:7350",
-  "origin": "https://cxz.example.vpn:7350",
-  "tls_cert": "certificate.pem",
-  "tls_key": "private-key.pem",
-  "access_token_file": "web-token",
-  "identity": {
-    "state_dir": "hub",
-    "token_login": true,
-    "admins": ["alice@example.com"],
-    "oidc": {
-      "issuer": "https://login.example/tenant",
-      "client_id": "cxz",
-      "client_secret_file": "oidc-client-secret",
-      "ca_file": "provider-ca.pem",
-      "scopes": ["openid", "email", "profile"],
-      "allowed_emails": [],
-      "allowed_domains": ["example.com"],
-      "accept_unverified_email": false
-    }
-  }
-}
+{ "identity": { "state_dir": "owner-hub", "token_login": true } }
 ```
 
-The sign-in page then offers **Sign in with SSO**, and **Use the administrator
-token** under it when both are on. Either one returns to the address that was
-opened. A sign-in the provider or the hub refuses ends on a page that says why
-and links back to the sign-in page. The server writes that page and knows no
-language setting, so it is in English only. The profile menu shows who is signed
-in.
+For several people, [set up a roster hub](roster.md). One hub serves one
+tenant. Configure both `identity.oidc` and `identity.roster` in the file.
+Register the browser client with Hydra and give the cxz app its permissions
+in roster. Use a fresh, dedicated `state_dir` for the hub's database and
+skill uploads. Keep it when replacing the web container. An incompatible
+database is refused. On Kubernetes use the [hub overlay](kubernetes.md#several-people-on-one-gateway).
 
-Somebody who is not an administrator reaches only the
-[nodes](#attaching-your-own-machine-to-a-hub) they attached. Until there is one,
-the hub shows them a page to add it. [The plan](plans/hub.md) has the design.
+**Sign in with SSO** takes the browser to the roster Login App through Hydra
+and back to the original page. The ID token identifies the holder by `sub`.
+The profile menu shows their name and, when verified, email. The holder needs
+`/cxz.Hub/Use` in the tenant-wide [app grants](roster.md#bind-a-role).
+A member opens only their own machines. The first visit offers to add one.
+An administrator can also use the hub installation and its configured connections.
 
-- Register `<origin>/auth/oidc/callback` as the redirect URI, for a confidential
-  client with the authorization code flow.
-- `state_dir` is required. It holds `hub.db`, the people who have signed in, their nodes,
-  their skills and the hashes of their access tokens, and must be a directory of its own.
-- `token_login` defaults to true. The access token then signs in one built-in
-  administrator. Turning it off requires `oidc`. `access_token_file` is required
-  either way.
-- `admins` are emails as the provider states them, read at sign-in. A change
-  takes effect with the next `cxz web up`, which also signs everybody out.
-- `allowed_emails` and `allowed_domains` admit whoever either one names. With
-  both empty, everybody the provider authenticates may sign in, so set one with
-  a provider that serves more than your organisation. An administrator has to be
-  admitted too. Domains match exactly, without their subdomains.
-- Somebody these lists no longer admit is suspended when the hub starts again:
-  their nodes are disconnected and refused, and nothing is deleted. Put them back
-  and start the hub again, and their machines attach by themselves. The same
-  happens while the hub runs when it refuses somebody's sign-in, for example
-  because their address changed. The hub does not hear of an account that is
-  disabled at the provider, so take the person off the lists as well. See
-  [what is checked](plans/hub.md#somebody-who-is-not-admitted-any-more).
-- `token_login: false`, or another `issuer`, suspends whoever signed in that way,
-  with the nodes they attached.
-- An email counts only when the provider sends `email_verified: true`. One that
-  sends no such claim, as Microsoft Entra ID may not, has its sign-ins refused,
-  and the gateway's log names this setting. `accept_unverified_email: true`
-  accepts them; read [when that is safe](security.md#several-people-on-one-web-gateway)
-  first. `email_verified: false` is refused either way.
-- An issuer uses `https`, or `http` on a loopback address.
-- `ca_file` is only for a provider whose certificate no public authority issued;
-  leave it out otherwise. It holds one or more PEM certificates, which are
-  trusted for calls to the provider in addition to the system's authorities.
-  Without it such a provider's sign-in answers 503, and the gateway's log says
-  `certificate signed by unknown authority`. The file is read when the gateway
-  starts, so run `cxz web up` after changing it. People's browsers open the
-  provider's page too and have to trust that authority by themselves.
+Local owner login defaults **off** with roster. If the operator explicitly sets
+`token_login` to true, **Use the administrator token** signs in the local owner
+independently of roster. This also enables administrative update commands on
+the hub host. The owner has no roster API keys. A private, separate
+`access_token_file` is required even with this sign-in disabled. To create it
+alongside a new configuration, use a fresh filename.
 
-These settings are read from the file only; there are no flags for them.
-`deploy/kubernetes/hub` runs a hub on Kubernetes, which takes them another way;
-see [Kubernetes](kubernetes.md#several-people-on-one-gateway).
+```sh
+(umask 077 && set -C && openssl rand -hex 32 > web-token)
+```
+
+The hub watches roster for changes and rechecks access periodically. Losing
+access ends sessions and disconnects nodes while preserving their records.
+See [suspension and revocation](security.md#several-people-on-one-web-gateway).
+Signing out of cxz ends the hub session. The issuer can still have its own
+browser session.
 
 ### Attaching your own machine to a hub
 
-On a hub that people sign in to, each person can attach the gateways of their own
-machines. Such a node is listed for and opened by its owner only. The machine
-dials the hub, so it needs no address the hub can reach.
+Each person attaches the gateways of their own machines. A roster member
+needs `/cxz.Hub/Nodes` to manage them. The machine dials the hub, so it
+needs no address the hub can reach. The hub issues the join token and the
+machine credential. Keep both separate from any roster key.
 
 1. Sign in to the hub and choose **Add node**, under **Settings → Connections**
    or on the page shown while you have none. A name is 1–40 lowercase letters,
@@ -637,12 +598,13 @@ dials the hub, so it needs no address the hub can reach.
    shows:
 
    ```sh
-   cxz web join --token TOKEN https://cxz.example.vpn:7350
+   cxz web join https://cxz.example:7350
    cxz web up
    ```
 
-   The token is shown once, works once, and expires after 15 minutes. Without
-   `--token`, `join` asks for it, which keeps it out of the shell's history.
+   Paste the join token at the prompt to keep it out of shell history.
+   The page also offers a command with `--token`. The token is shown once,
+   works once, and expires after 15 minutes.
 
    `join` saves the credential in `STATE/web-hub-token` and sets `hub` in the web
    configuration, which it creates if there is none. A hub whose certificate
@@ -655,7 +617,7 @@ dials the hub, so it needs no address the hub can reach.
 
 3. The hub's page says when the node is attached, and **Open** goes to it. It is
    one of your connections from then on, also at
-   `https://cxz.example.vpn:7350/c/@box/`.
+   `https://cxz.example:7350/c/@box/` for a node named `box`.
 
 For a gateway on Kubernetes, `cxz web join --print` on any machine writes only
 the credential, for the Secret that `deploy/kubernetes/components/attach` reads.
@@ -676,10 +638,9 @@ it last was. The menu of a node has:
 A node that logs `this node is suspended` belongs to somebody the hub no longer
 admits. It keeps trying, and needs nothing done once they are admitted again.
 
-An administrator also sees everybody's nodes there, with their owners and which
-are suspended, and can
-remove them but not open or rename them. The same can be done over
-[HTTP](plans/hub.md#managing-them).
+An administrator with node management access also sees everybody's nodes,
+owners and suspensions. They can remove another person's node. Opening,
+renaming and rotating its credential remain with the owner.
 
 Attaching hands the hub this machine's installation. Read
 [what that means](security.md#several-people-on-one-web-gateway) first.
@@ -775,7 +736,9 @@ each node runs, who updates it, whether a newer one is available, and what came 
 last update. An administrator sees everybody's nodes there, which gives no other access
 to them.
 
-A node can be updated from here once [its host agreed](updates.md#updates-started-from-a-hub).
+A roster member needs `/cxz.Hub/Updates`. A node can be updated from here
+once [its host agreed](updates.md#updates-started-from-a-hub). The hub
+checks the requester's permission again at delivery.
 **Update** in its menu starts one; **Update all of mine**, and **Update everyone's** for an
 administrator, take one node after another and stop at the first that fails. A node waits
 for its running turns and says for how many. One that is not attached is asked when it is
@@ -784,7 +747,8 @@ back within a day. **Cancel the update** works until the node begins.
 Every request, refusal and result is in the [record](#changing-the-host-from-a-browser)
 of the hub and of the node: who, which node, from which version and to which.
 
-Over HTTP, for a browser's session; an access token gets the first only:
+Only a browser session can start or cancel updates through these routes.
+An app key or device access token can read status with the update grant.
 
 | Route | Answer |
 | --- | --- |
@@ -796,34 +760,59 @@ One person may start 20 a minute, and a node takes 10 in ten minutes.
 
 ### Using your nodes from the command line
 
-The CLI and the TUI can use your nodes through the hub. The machine they run on
-needs the hub's address and an access token, and no route to the node and no
-certificate for it.
+With device login enabled on a [roster hub](roster.md#register-the-clients),
+run the following from a terminal. Open the address the first command prints
+on any device, check the client and approve the code.
 
-1. Under **Settings → Connections → Access tokens**, choose **New token**, name it
-   after where you will use it, and say for how many days it is good: 90 unless
-   you change it, 365 at most. Copy it; it is shown once.
-2. On the other machine:
+```sh
+cxz hub login https://cxz.example:7350
+cxz hub nodes
+cxz --endpoint hub://cxz.example:7350/box chat SESSION
+cxz hub logout https://cxz.example:7350
+```
 
-   ```sh
-   cxz hub login https://cxz.example      # asks for the token
-   cxz hub nodes
-   cxz --endpoint hub://cxz.example/box   # the sessions on that node
-   cxz --endpoint hub://cxz.example/box chat SESSION
-   ```
+The CLI asks the hub for the terminal registration at `GET /auth/cli`, then
+obtains an access token from Hydra. Only that access token goes to the hub.
+Both login methods check `GET /hub/nodes` before saving the login. Keep
+`/cxz.Hub/Nodes` in the holder's grants and in a key used by the CLI.
 
-   If the hub's certificate comes from a private CA, put `--hub-ca-file CA.pem`
-   before its address.
+#### A key for a script
 
-The [CLI reference](cli.md#a-hub) has what works and how to make a node a named
-connection. Terminals, agent logins and editors do not work with a token; open
-the node in the browser for those.
+1. Sign in as the roster holder. Under **Settings → Connections → Access
+   tokens**, select **New token**. Give it a name and choose **All my nodes**
+   or one node. For a single node, its scope is `node:<UUID>` and survives
+   a rename.
+2. Enter the [allowed methods](roster.md#bind-a-role), one per line. For a
+   script that only lists nodes, keep just `/cxz.Hub/Nodes`. The suggested
+   list also allows reading update status, discovering connections and
+   calling project and session RPCs. Narrow it before approving. The expiry defaults to 90 days
+   in this form. A blank field requests a key without an expiry.
+3. Select **Request approval**. Leave the dialog open, follow the link to
+   your roster account and verify the code, methods and scope. Approve with
+   the same account. Copy the returned `rt_` key once and store it privately.
+4. Give the CLI the file containing the key. At a terminal,
+   `--token-file -` prompts without echo. A script can redirect stdin.
+   Use `--device` for device login with redirected stdin.
 
-The list shows when each token was last used and when it ends. **Revoke** cuts off
-whatever uses one, open streams included. Make one for each machine, so that
-losing one is one revocation. Read [what a token can do](security.md#several-people-on-one-web-gateway)
-before putting it anywhere. Over HTTP, this is
-[`/hub/tokens`](plans/hub.md#access-tokens).
+```sh
+cxz hub login --token-file /run/secrets/cxz-key https://cxz.example:7350
+cxz hub nodes https://cxz.example:7350
+```
+
+**Revoke** ends the key at roster. `cxz hub logout` forgets a key locally
+and leaves it valid elsewhere. For device login it also asks Hydra to revoke
+the device credentials. See [CLI storage and restrictions](cli.md#a-hub)
+and [credential security](security.md#several-people-on-one-web-gateway).
+
+The following HTTP calls require the holder's hub browser session. Send
+approval requests as JSON, from the hub's origin.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /hub/tokens` | List this holder's app keys without their secret values. |
+| `POST /hub/tokens/begin` | Request a name, `allow` list and optional `scope` and RFC 3339 `date_expired`. Returns an approval URL, code, poll handle, expiry and interval. |
+| `POST /hub/tokens/poll` | Send `{"handle":"…"}` at the requested interval. Approval returns the key once. |
+| `DELETE /hub/tokens/ID` | Revoke one of this holder's keys and cancel its in-flight calls on this hub. |
 
 ## Managing skills
 
@@ -1008,7 +997,7 @@ them, so the page offers neither action.
 | Attention | Unread session markers, favicon badges and completion/question sounds after browser interaction |
 | Voice | Browser speech recognition, configured language or browser preference, optional local-only recognition |
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
-| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a hub, [sign-in with an OpenID Connect provider](#several-people-on-one-gateway) |
+| Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a multi-user hub, [roster sign-in and app grants](#several-people-on-one-gateway) |
 
 There is no UI yet for MCP schema elicitation forms, the overall history budget
 (`cxz manager records`),
@@ -1070,27 +1059,26 @@ the project shows [the same list](security.md#what-the-trust-check-sees), or wit
 
 With an [`identity`](#several-people-on-one-gateway) a session belongs to a user:
 
-- An administrator has that same installation-owner capability, over the hub's
-  own installation and every connection in its configuration.
+- An administrator can access the hub's installation and configured
+  connections. Each RPC still requires the corresponding app grant.
 - Anybody else is refused both, on every route and not only in the list. They
   reach the UI's files, their own session and their own nodes. There are still
   no per-project ACLs.
 - A node is its owner's only. An administrator can list and remove it, not open
   or rename it.
-- Everything that reaches a connection needs a session, or a personal
-  [access token](#using-your-nodes-from-the-command-line) of the user's. A token
-  needs no `Origin` and is accepted for
-  [a short list of routes](plans/hub.md#what-a-token-is-accepted-for) only, never
-  in a URL.
-- Somebody the configuration no longer admits is suspended: their sessions end
-  and their nodes are refused, and nothing is deleted.
+- A connection requires a browser session or a [program credential](#using-your-nodes-from-the-command-line).
+  Bearer credentials go in `Authorization`, never a URL. The hub checks the
+  caller's app grants on RPCs and their WebSocket subscriptions.
+- Losing roster admission ends the holder's sessions and suspends their
+  nodes. The hub retains their data.
 - An attached gateway trusts its hub completely. It checks no user, so the hub's
   routing is the only barrier between people whose gateways attach to one hub.
   It checks no `Origin` either: the hub compares the browser's with its own, and
   refuses a WebSocket for a connection that sends none.
-- Ten wrong access tokens in a minute from one address close token sign-in to
-  that address until the minute is over. Behind a proxy all browsers have one
-  address and share that allowance. Signing in with the provider is unaffected.
+- The hub limits failed local web-token sign-ins and invalid program
+  credentials separately. Ten failures in a minute from one address block
+  that path until the minute ends. Clients behind the same proxy share a
+  limit. OIDC sign-in remains available.
 
 The token stays out of URLs and localStorage. Login creates a random, expiring
 server-side session. Logout/expiry cancels that session's active gateway

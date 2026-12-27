@@ -2,9 +2,9 @@
 # open the machines of their own. It has no manager beside it and runs no
 # projects, so it needs no access to the cluster's API.
 #
-# hub.db is on this volume: who has signed in, their nodes, skills, accounts
-# and the hashes of their tokens. Losing it means everybody attaches their
-# machines again. No credential in it can be read back.
+# The volume keeps hub.db and staged skill uploads. The database tracks
+# holder IDs, node registrations, join and attachment credential hashes,
+# skills, accounts and update requests. roster owns app keys and permissions.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

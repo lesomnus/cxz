@@ -20,6 +20,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/hubtest"
 )
 
 // logs is what is logged from here to the end of the test.
@@ -52,7 +53,7 @@ func (f *identityFixture) tries(t *testing.T, p *fakeProvider, subject string, c
 	t.Helper()
 	p.mu.Lock()
 	p.claims = func(c map[string]any) {
-		c["sub"] = subject
+		c["sub"] = hubtest.ID(subject).String()
 		for k, v := range claims {
 			if c[k] = v; v == nil {
 				delete(c, k)
@@ -101,22 +102,20 @@ func (f *nodesFixture) refusedAttach(t *testing.T, credential string) {
 	}
 }
 
-func only(p *fakeProvider, emails ...string) Identity {
-	c := p.config()
-	c.AllowedEmails = emails
-	return Identity{TokenLogin: true, OIDC: c}
+var regularMethods = []string{useMethod, nodesMethod, updatesMethod, connectionListPath, "/cxz.SessionService/*", "/cxz.ProjectService/*", "/cxz.AccountService/*", "/cxz.SkillService/*", "/cxz.InstallationService/*"}
+
+// Only these holders have a binding in this test directory.
+func only(p *fakeProvider, names ...string) Identity {
+	return Identity{TokenLogin: true, OIDC: p.config(), Roster: &Roster{Tenant: strings.Join(names, " ")}}
 }
 
-// Somebody is taken off the list and the hub is started again. Everything of
-// theirs waits, and goes on when they are back on it without anything having to
-// be done again.
 func TestTakingSomebodyOffTheListSuspendsThem(t *testing.T) {
 	compareOften(t)
 	p := newFakeProvider(t)
 	p.server.Start()
 	dir := t.TempDir()
 
-	first := skillsHub{startNodesHub(t, only(p, "alice@example.com", "bob@example.com"), dir)}
+	first := skillsHub{startNodesHub(t, only(p, "alice", "bob"), dir)}
 	alice, bob := first.person(t, p, "alice", "alice@example.com"), first.person(t, p, "bob", "bob@example.com")
 	box, theirs := first.machine(t, alice, "box"), first.machine(t, bob, "box")
 	waiting := first.create(t, alice, "waiting")
@@ -143,10 +142,10 @@ func TestTakingSomebodyOffTheListSuspendsThem(t *testing.T) {
 	}
 
 	logged := captureLogs(t)
-	second := skillsHub{startNodesHub(t, only(p, "bob@example.com"), dir)}
+	second := skillsHub{startNodesHub(t, only(p, "bob"), dir)}
 	second.root = second.token(t)
 	before, skills := kept(second)
-	if len(skills) != 1 || !strings.Contains(logged.String(), "user "+before.Owner.String()+" is suspended with 2 nodes: not in allowed_emails or allowed_domains") {
+	if len(skills) != 1 {
 		t.Fatalf("%+v\n%s", skills, logged)
 	}
 	for id, want := range map[string]string{box.id: "suspended", waiting.ID: "suspended", theirs.id: "detached"} {
@@ -179,7 +178,7 @@ func TestTakingSomebodyOffTheListSuspendsThem(t *testing.T) {
 	}
 	second.stop()
 
-	third := skillsHub{startNodesHub(t, only(p, "alice@example.com", "bob@example.com"), dir)}
+	third := skillsHub{startNodesHub(t, only(p, "alice", "bob"), dir)}
 	third.attach(t, box) // before anybody signed in
 	alice = third.person(t, p, "alice", "alice@example.com")
 	third.waitSkill(t, alice, "review", box, "synced")
@@ -192,75 +191,32 @@ func TestTakingSomebodyOffTheListSuspendsThem(t *testing.T) {
 	}
 }
 
-// The configuration is the same and the provider says something else. That is
-// heard when they try to sign in, and holds after a restart.
-func TestARefusedSignInSuspendsWhoseItIs(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		claims map[string]any
-		accept bool // accept_unverified_email from the restart on
-		after  string
-	}{
-		{"another address", map[string]any{"email": "alice@left.example"}, false, "suspended"},
-		{"no address", map[string]any{"email": nil}, false, "suspended"},
-		{"unverified", map[string]any{"email_verified": false}, true, "suspended"},
-		{"unstated", map[string]any{"email_verified": nil}, false, "suspended"},
-		{"unstated, accepted later", map[string]any{"email_verified": nil}, true, "detached"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			p := newFakeProvider(t)
-			p.server.Start()
-			dir := t.TempDir()
-			identity := Identity{TokenLogin: true, OIDC: p.config()}
-			identity.OIDC.AllowedDomains = []string{"example.com"}
-			f := startNodesHub(t, identity, dir)
-			f.alice, f.bob, f.root = f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "bob", "bob@example.com"), f.token(t)
-			elsewhere := f.person(t, p, "alice", "alice@example.com")
-			node := f.create(t, f.alice, "box")
-			credential := f.join(t, node.Token).Token
-			f.gateway(t, "box", credential)
-			f.waitState(t, f.alice, node.ID, "attached")
-			f.openStream(t, node.ID)
-
-			if w := f.tries(t, p, "alice", tc.claims); w.Code != http.StatusForbidden {
-				t.Fatal(w.Code, w.Body)
-			}
-			// All of it is over by the time the refusal is answered.
-			if got := f.stateOf(t, node.ID); got != "suspended" {
-				t.Fatal(got)
-			}
-			for who, session := range map[string]string{"": f.alice, "elsewhere": elsewhere} {
-				for _, path := range []string{"/auth/status", "/hub/nodes", "/hub/skills"} {
-					if w := f.get(path, session); w.Code != http.StatusUnauthorized {
-						t.Fatalf("a session %s goes on: %s: %d", who, path, w.Code)
-					}
-				}
-			}
-			f.waitStreamEnd(t)
-			f.refusedAttach(t, credential)
-			if w := f.get("/auth/status", f.bob); w.Code != http.StatusOK {
-				t.Fatal("somebody else was signed out:", w.Code)
-			}
-			for _, n := range f.list(t, f.root, "?all=true") {
-				if n.Owner.Email == "" && n.Owner.Name != "Alice" {
-					t.Fatalf("nobody can tell whose it is: %+v", n.Owner)
-				}
-			}
-
-			f.stop()
-			identity.OIDC.AcceptUnverifiedEmail = tc.accept
-			again := startNodesHub(t, identity, dir)
-			again.root = again.token(t)
-			if got := again.stateOf(t, node.ID); got != tc.after {
-				t.Fatalf("started again it is %q, want %q", got, tc.after)
-			}
-			again.alice = again.person(t, p, "alice", "alice@example.com")
-			again.gateway(t, "box", credential)
-			again.waitState(t, again.alice, node.ID, "attached")
-			if w := again.rpc("@box", again.alice); w.Code != http.StatusOK {
-				t.Fatal(w.Code, w.Body)
-			}
-		})
+// A change at roster reaches existing sessions without another login.
+func TestRosterChangesEndExistingSessions(t *testing.T) {
+	f := newNodesFixture(t)
+	n := f.create(t, f.alice, "box")
+	g := f.join(t, n.Token)
+	f.gateway(t, "alice-box", g.Token)
+	f.waitState(t, f.alice, n.ID, "attached")
+	f.roster.Allow("alice")
+	f.waitStateOf(t, n.ID, "suspended")
+	f.refusedAttach(t, g.Token)
+	if w := f.get("/auth/status", f.alice); w.Code != 401 {
+		t.Fatal("still admitted", w.Code)
+	}
+	if w := f.get("/auth/status", f.bob); w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	f.roster.Allow("alice", regularMethods...)
+	f.waitStateOf(t, n.ID, "attached")
+	if w := f.get("/auth/status", f.alice); w.Code != 401 {
+		t.Fatal("old session revived")
+	}
+	f.roster.Invalidate("bob")
+	for until := time.Now().Add(5 * time.Second); f.get("/auth/status", f.bob).Code != 401; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(until) {
+			t.Fatal("invalidation did not reach the hub")
+		}
 	}
 }
 
@@ -282,7 +238,7 @@ func TestAWayInThatIsGoneSuspendsWhoCameByIt(t *testing.T) {
 	}{
 		{"nothing changed", Identity{TokenLogin: true, OIDC: p.config()}, false, false},
 		{"no provider", Identity{TokenLogin: true}, true, false},
-		{"another provider", Identity{TokenLogin: true, OIDC: other.config()}, true, false},
+		{"another provider", Identity{TokenLogin: true, OIDC: other.config()}, false, false},
 		{"no token", Identity{OIDC: p.config()}, false, true},
 		{"as it was", Identity{TokenLogin: true, OIDC: p.config()}, false, false},
 	} {
@@ -306,59 +262,15 @@ func TestAWayInThatIsGoneSuspendsWhoCameByIt(t *testing.T) {
 	last.join(t, its.Token)
 }
 
-func TestWhoIsRefused(t *testing.T) {
-	const issuer = "https://idp.example"
-	config := func(change func(*Identity)) *members {
-		v := Identity{TokenLogin: true, OIDC: &OIDC{Issuer: issuer, AllowedEmails: []string{"Bob@other.example"}, AllowedDomains: []string{"example.com"}}}
-		if change != nil {
-			change(&v)
-		}
-		m := &members{config: v}
-		if v.OIDC != nil {
-			m.oidc = &oidcLogin{config: *v.OIDC}
-		}
-		return m
-	}
-	alice := hubstore.User{Issuer: issuer, Subject: "1", Email: "alice@example.com", EmailVerified: hubstore.EmailVerified}
-	with := func(change func(*hubstore.User)) hubstore.User { u := alice; change(&u); return u }
-	for _, tc := range []struct {
-		name    string
-		m       *members
-		u       hubstore.User
-		refused bool
-	}{
-		{"allowed domain", config(nil), alice, false},
-		{"allowed email in another case", config(nil), with(func(u *hubstore.User) { u.Email = "bob@OTHER.example" }), false},
-		{"neither", config(nil), with(func(u *hubstore.User) { u.Email = "eve@other.example" }), true},
-		{"no email", config(nil), with(func(u *hubstore.User) { u.Email = "" }), true},
-		{"everybody is allowed", config(func(v *Identity) { v.OIDC.AllowedDomains, v.OIDC.AllowedEmails = nil, nil }), with(func(u *hubstore.User) { u.Email = "eve@other.example" }), false},
-		{"unverified", config(func(v *Identity) { v.OIDC.AcceptUnverifiedEmail = true }), with(func(u *hubstore.User) { u.EmailVerified = hubstore.EmailUnverified }), true},
-		{"unstated", config(nil), with(func(u *hubstore.User) { u.EmailVerified = hubstore.EmailUnstated }), true},
-		{"unstated and accepted", config(func(v *Identity) { v.OIDC.AcceptUnverifiedEmail = true }), with(func(u *hubstore.User) { u.EmailVerified = hubstore.EmailUnstated }), false},
-		{"from before it was kept", config(nil), with(func(u *hubstore.User) { u.EmailVerified = "" }), false},
-		{"from before, and not allowed", config(nil), with(func(u *hubstore.User) { u.EmailVerified, u.Email = "", "eve@other.example" }), true},
-		{"another issuer", config(nil), with(func(u *hubstore.User) { u.Issuer = "https://other.example" }), true},
-		{"Google without a scheme", config(func(v *Identity) { v.OIDC.Issuer = "https://accounts.google.com" }), with(func(u *hubstore.User) { u.Issuer = "accounts.google.com" }), false},
-		{"another without a scheme", config(nil), with(func(u *hubstore.User) { u.Issuer = "idp.example" }), true},
-		{"no provider", config(func(v *Identity) { v.OIDC = nil }), alice, true},
-		{"token", config(nil), hubstore.User{Issuer: hubstore.TokenIssuer, Subject: hubstore.TokenSubject}, false},
-		{"token that is off", config(func(v *Identity) { v.TokenLogin = false }), hubstore.User{Issuer: hubstore.TokenIssuer, Subject: hubstore.TokenSubject}, true},
-	} {
-		if why := tc.m.refuses(tc.u); (why != "") != tc.refused {
-			t.Errorf("%s: %q", tc.name, why)
-		}
-	}
-}
-
 func TestAnAdministratorRemovesASuspendedNode(t *testing.T) {
 	p := newFakeProvider(t)
 	p.server.Start()
 	dir := t.TempDir()
-	f := startNodesHub(t, only(p, "alice@example.com"), dir)
+	f := startNodesHub(t, only(p, "alice"), dir)
 	node := f.create(t, f.person(t, p, "alice", "alice@example.com"), "box")
 	credential := f.join(t, node.Token).Token
 	f.stop()
-	f = startNodesHub(t, only(p, "bob@example.com"), dir)
+	f = startNodesHub(t, only(p, "bob"), dir)
 	f.root = f.token(t)
 	f.refusedAttach(t, credential)
 	if w := f.ask(http.MethodDelete, "/hub/nodes/"+node.ID, "", f.root); w.Code != http.StatusNoContent {
@@ -375,7 +287,7 @@ func TestSuspendingSomebodyStopsTheirSkills(t *testing.T) {
 	compareOften(t)
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := skillsHub{startNodesHub(t, only(p, "alice@example.com"), t.TempDir())}
+	f := skillsHub{startNodesHub(t, only(p, "alice"), t.TempDir())}
 	alice := f.person(t, p, "alice", "alice@example.com")
 	f.root = f.token(t)
 	box := f.machine(t, alice, "box")
@@ -392,7 +304,8 @@ func TestSuspendingSomebodyStopsTheirSkills(t *testing.T) {
 	}
 	f.attach(t, box)
 	<-entered
-	f.tries(t, p, "alice", map[string]any{"email": "alice@left.example"})
+	f.roster.Allow("alice")
+	f.waitStateOf(t, box.id, "suspended")
 	select {
 	case <-ended:
 	case <-time.After(5 * time.Second):
@@ -406,6 +319,8 @@ func TestSuspendingSomebodyStopsTheirSkills(t *testing.T) {
 	box.holds(t, map[string]string{})
 
 	box.skills.set(func(s *nodeSkills) { s.before = nil })
+	f.roster.Allow("alice", regularMethods...)
+	f.waitStateOf(t, box.id, "attached")
 	alice = f.person(t, p, "alice", "alice@example.com")
 	// The gateway never stopped asking.
 	f.waitState(t, alice, box.id, "attached")
@@ -424,7 +339,7 @@ func TestNothingSlipsPastASuspension(t *testing.T) {
 	p := newFakeProvider(t)
 	p.server.Start()
 	identity := Identity{TokenLogin: true, OIDC: p.config()}
-	identity.OIDC.AllowedDomains = []string{"example.com"}
+
 	f := startNodesHub(t, identity, t.TempDir())
 	f.root = f.token(t)
 	alice := f.person(t, p, "alice", "alice@example.com")
@@ -468,6 +383,10 @@ func TestNothingSlipsPastASuspension(t *testing.T) {
 	})
 	var sessions []string
 	for i := range 6 {
+		if i > 0 {
+			f.roster.Allow("alice", regularMethods...)
+			f.waitStateOf(t, spare.ID, "pending")
+		}
 		w := f.tries(t, p, "alice", map[string]any{"email": "alice@example.com"})
 		if w.Code != http.StatusSeeOther {
 			t.Fatal(w.Code, w.Body)
@@ -476,7 +395,9 @@ func TestNothingSlipsPastASuspension(t *testing.T) {
 		if i%2 == 0 {
 			time.Sleep(3 * time.Millisecond)
 		}
-		if w = f.tries(t, p, "alice", map[string]any{"email": "alice@left.example"}); w.Code != http.StatusForbidden {
+		f.roster.Allow("alice")
+		f.waitStateOf(t, node.ID, "suspended")
+		if w = f.tries(t, p, "alice", map[string]any{}); w.Code != http.StatusForbidden {
 			t.Fatal(w.Code, w.Body)
 		}
 	}
@@ -516,7 +437,7 @@ func TestNothingSlipsPastASuspension(t *testing.T) {
 func TestARefusedStrangerSuspendsNobody(t *testing.T) {
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := startNodesHub(t, only(p, "alice@example.com"), t.TempDir())
+	f := startNodesHub(t, only(p, "alice"), t.TempDir())
 	alice := f.person(t, p, "alice", "alice@example.com")
 	if w := f.tries(t, p, "eve", map[string]any{"email": "eve@example.com"}); w.Code != http.StatusForbidden {
 		t.Fatal(w.Code)

@@ -1,9 +1,9 @@
-# A cxz hub: see docs/kubernetes.md#a-hub and ../examples/hub.
+# A cxz hub: see docs/kubernetes.md#several-people-on-one-gateway and ../examples/hub.
 #
 # An overlay provides:
 #   - the namespace;
-#   - the cxz-hub Secret: web-token (the built-in administrator's, 64 hex
-#     characters), and oidc-client-secret when people sign in with a provider;
+#   - the cxz-hub Secret with web-token for the local owner. A multi-user
+#     hub also needs oidc-client-secret and roster-key in that Secret.
 #   - the cxz-hub-tls Secret (kubernetes.io/tls), for the origin's name;
 #   - the origin, in CXZ_HUB_ORIGIN;
 #   - the cxz-hub ConfigMap's identity.json;
@@ -13,9 +13,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - hub.yaml
-# Who may sign in: the identity block of docs/web.md, with paths in this
-# container. As it is, only the access token signs in. The name carries a hash
-# of the content, so a change starts the hub again: it reads this only then.
+# The base signs in the local owner. The example overlay supplies both
+# roster and OIDC for multiple people. A content hash in the ConfigMap name
+# triggers a restart when the identity settings change.
 configMapGenerator:
   - name: cxz-hub
     files: [identity.json]

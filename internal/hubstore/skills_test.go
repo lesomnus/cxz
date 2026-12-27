@@ -33,23 +33,6 @@ func makeNode(t *testing.T, s *Store, owner uuid.UUID, name string) uuid.UUID {
 	return n.ID
 }
 
-func TestAPhaseTwoStoreGainsSkills(t *testing.T) {
-	dir := t.TempDir()
-	all := migrations
-	t.Cleanup(func() { migrations = all })
-	migrations = all[:2]
-	s := open(t, dir)
-	alice := earlierUser(t, s, "alice")
-	node := makeNode(t, s, alice.ID, "box")
-	s.Close()
-	migrations = all
-	s = open(t, dir)
-	v, _ := put(t, s, alice.ID, "review", "one", nil)
-	if _, err := s.RecordNodeSkill(t.Context(), NodeSkill{Node: node, Skill: v.ID, Status: SkillSynced, Revision: v.Revision}); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestASkillIsKeptWholeAndPerOwner(t *testing.T) {
 	s := open(t, t.TempDir())
 	alice, bob := user(t, s, "alice"), user(t, s, "bob")

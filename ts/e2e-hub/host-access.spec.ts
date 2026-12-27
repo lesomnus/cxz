@@ -49,13 +49,10 @@ test("each gateway decides by itself whether its host is changed from a browser"
   // Let through to the host, which has no such topic.
   expect((await ask(`${access}anything`, "PUT", {})).status).toBe(404);
 
-  // A program that shows a token gets neither, wherever it asks.
-  const made = JSON.parse(
-    (await ask("/hub/tokens", "POST", { name: "ci" })).text,
-  );
+  // This installation accepts no program credential on a host route.
   for (const path of ["/host/", access, `${access}anything`]) {
     const refused = await request.get(path, {
-      headers: { Authorization: `Bearer ${made.token}` },
+      headers: { Authorization: "Bearer rt_untrusted" },
     });
     expect(refused.status()).toBe(403);
   }
@@ -63,6 +60,5 @@ test("each gateway decides by itself whether its host is changed from a browser"
   await page.goto("/setting/installation?conn=%40workshop");
   await expect(section).toContainText("Allowed");
 
-  await ask(`/hub/tokens/${made.id}`, "DELETE");
   expect((await ask(`/hub/nodes/${node.id}`, "DELETE")).status).toBe(204);
 });

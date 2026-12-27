@@ -22,7 +22,7 @@ import (
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hostadmin"
 	"github.com/lesomnus/cxz/internal/hostaudit"
-	"github.com/lesomnus/cxz/internal/hubstore"
+
 	"github.com/lesomnus/cxz/internal/hubupdate"
 	"github.com/lesomnus/cxz/resource"
 )
@@ -415,7 +415,7 @@ func TestWhoMayHaveWhichNodeUpdated(t *testing.T) {
 	}
 	refusals := 0
 	for _, e := range kept(t, f.state) {
-		if strings.Contains(fmt.Sprint(e), hubstore.AccessTokenPrefix) || strings.Contains(fmt.Sprint(e), n.credential) {
+		if strings.Contains(fmt.Sprint(e), "rt_") || strings.Contains(fmt.Sprint(e), n.credential) {
 			t.Error("a secret in the record", e)
 		}
 		if e.Status >= 400 && e.What != "" && e.Refused {

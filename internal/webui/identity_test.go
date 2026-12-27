@@ -14,6 +14,7 @@ import (
 
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
 	"github.com/lesomnus/cxz/internal/hubstore"
+	"github.com/lesomnus/cxz/internal/hubtest"
 )
 
 const (
@@ -25,6 +26,7 @@ const (
 // and one connection, far. Both answer a path under /stream only once the
 // request is canceled.
 type identityFixture struct {
+	roster   *hubtest.Directory
 	handler  http.Handler
 	stop     func()
 	dir      string
@@ -59,6 +61,18 @@ func newIdentityFixture(t *testing.T, identity Identity, dir string, configure .
 		t.Fatal(err)
 	}
 	identity.StateDir = dir
+	if identity.OIDC != nil {
+		f.roster = hubtest.New(t)
+		people := []string{"alice", "bob", "carol"}
+		if identity.Roster != nil {
+			people = strings.Fields(identity.Roster.Tenant)
+		}
+		for _, name := range people {
+			f.roster.Allow(name, regularMethods...)
+		}
+		f.roster.Allow("root", "/*.*/*")
+		identity.Roster = &Roster{Address: f.roster.Address, Key: hubtest.AppKey, Tenant: "test", Insecure: true}
+	}
 	config := Config{
 		Listen: "127.0.0.1:7350", Origin: identityOrigin, Token: identityToken, ConnectionAlias: "mine", Identity: &identity,
 		Connections:         []connectioncatalog.Remote{{Name: "far", Origin: far.URL, TokenFile: tokenFile}},
@@ -125,7 +139,7 @@ func TestTheAccessTokenSignsInTheBuiltInAdministrator(t *testing.T) {
 		t.Fatalf("%d %s %s", one.Code, one.Body, two.Body)
 	}
 	users, err := f.auth(t).Users(t.Context())
-	if err != nil || len(users) != 1 || users[0].Issuer != "cxz:token" || users[0].Subject != "admin" || !users[0].Admin {
+	if err != nil || len(users) != 1 || users[0].ID != hubstore.LocalOwner || users[0].Admin {
 		t.Fatalf("%+v %v", users, err)
 	}
 	if w := f.get("/auth/status", ""); w.Code != http.StatusUnauthorized || w.Header().Get("Payday-Identity") != "" {
@@ -166,7 +180,7 @@ func TestSignInMethodsAreToldBeforeSignIn(t *testing.T) {
 func TestWhatEachUserReaches(t *testing.T) {
 	p := newFakeProvider(t)
 	p.server.Start()
-	f := newIdentityFixture(t, Identity{TokenLogin: true, Admins: []string{"Root@example.com"}, OIDC: p.config()}, t.TempDir())
+	f := newIdentityFixture(t, Identity{TokenLogin: true, OIDC: p.config()}, t.TempDir())
 	sessions := []string{"", f.person(t, p, "alice", "alice@example.com"), f.person(t, p, "root", "root@example.com"), f.token(t)}
 	rpc := []string{"Connect-Protocol-Version", "1", "Content-Type", "application/json"}
 	page := []string{"Accept", "text/html"}
@@ -301,7 +315,7 @@ func TestTheCatalogueIsEachUsersOwn(t *testing.T) {
 func TestEachUserHasTheirOwnCacheThatOutlivesTheGateway(t *testing.T) {
 	p := newFakeProvider(t)
 	p.server.Start()
-	identity := Identity{TokenLogin: true, Admins: []string{"root@example.com"}, OIDC: p.config()}
+	identity := Identity{TokenLogin: true, OIDC: p.config()}
 	dir := t.TempDir()
 	partitions := func() map[string]string {
 		f := newIdentityFixture(t, identity, dir)

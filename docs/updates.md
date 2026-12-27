@@ -175,9 +175,13 @@ again. The same choice is in the installation's
 [own web settings](web-settings.md#automatic-updates) where `host_changes` is on, and
 is refused when that page is opened through a hub.
 
-At the hub, a node's owner starts updates of their own nodes and an administrator
-those of everybody's, in the [browser](web.md#updating-nodes) or on the
-[hub's host](cli.md#updating-the-nodes-of-a-hub).
+At the hub, an owner can request updates on their nodes and an administrator
+can request them across owners. On a [roster hub](roster.md#bind-a-role),
+the requester needs `/cxz.Hub/Updates` and, for another person's machine,
+`/cxz.Hub/Administer`. The hub checks again at delivery. Use the
+[browser](web.md#updating-nodes) or, when the local owner's `token_login`
+is enabled, the [hub host](cli.md#updating-the-nodes-of-a-hub). Device logins
+and app keys permit reading status only.
 
 - **The hub only names a version**: a release tag, or the newest of the node's channel.
   The node downloads it from its usual release source and verifies it as it does for

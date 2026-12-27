@@ -161,9 +161,8 @@ the pages in this directory are the reference for how things work.
 
 ## Not in scope
 
-Web and IDE interfaces, roster authentication, dotfile and SSH forwarding, and
-encrypted off-host backup are separate work. Large journals will eventually need
-segmentation and indexing.
+Dotfile forwarding, SSH forwarding and encrypted off-host backup are separate
+work. Large journals will eventually need segmentation and indexing.
 
 ## Web client
 

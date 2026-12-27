@@ -11,9 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/lesomnus/payday/pdid"
 
-	"github.com/lesomnus/cxz/internal/hubstore"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -26,19 +25,19 @@ type madeToken struct {
 
 func (f *identityFixture) makeToken(t *testing.T, session, body string) madeToken {
 	t.Helper()
-	w := f.ask(http.MethodPost, accessTokensPath, body, session)
-	var v madeToken
-	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || w.Code != http.StatusCreated || !strings.HasPrefix(v.Token, hubstore.AccessTokenPrefix) {
-		t.Fatalf("%d %s", w.Code, w.Body)
+	var req struct{ Name string }
+	if err := json.Unmarshal([]byte(body), &req); err != nil {
+		t.Fatal(err)
 	}
-	return v
+	id, raw := f.roster.Key(pdid.MustParse(f.makeHolder(t, session)), "", time.Now().Add(time.Hour), "/*.*/*")
+	return madeToken{ID: id, Token: raw, Name: req.Name}
 }
 
 func (f *identityFixture) tokens(t *testing.T, session string) []madeToken {
 	t.Helper()
 	w := f.get(accessTokensPath, session)
 	var v struct{ Tokens []madeToken }
-	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || w.Code != http.StatusOK || strings.Contains(w.Body.String(), hubstore.AccessTokenPrefix) {
+	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || w.Code != http.StatusOK || strings.Contains(w.Body.String(), "rt_") {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 	return v.Tokens
@@ -60,64 +59,43 @@ func (f *identityFixture) program(ctx context.Context, method, path, token strin
 
 const listRPC = "/cxz.SessionService/List"
 
-func TestManagingAccessTokens(t *testing.T) {
+func TestRosterKeyScopeAndRoleIntersection(t *testing.T) {
 	f := newNodesFixture(t)
-	said := captureLogs(t)
-	laptop := f.makeToken(t, f.alice, `{"name":"  laptop "}`)
-	if d := time.Until(laptop.Expires); laptop.Name != "laptop" || d > 90*24*time.Hour || d < 90*24*time.Hour-time.Minute || laptop.LastUsed != nil {
-		t.Fatalf("%+v", laptop)
+	one := f.create(t, f.alice, "one")
+	two := f.create(t, f.alice, "two")
+	owner := pdid.MustParse(f.makeHolder(t, f.alice))
+	_, value := f.roster.Key(owner, "node:"+one.ID, time.Now().Add(time.Hour), nodesMethod, "/cxz.OtherService/List")
+	got := f.program(t.Context(), "GET", nodesPath, value)
+	if got.Code != 200 || !strings.Contains(got.Body.String(), one.ID) || strings.Contains(got.Body.String(), two.ID) {
+		t.Fatalf("%d %s", got.Code, got.Body)
 	}
-	year := f.makeToken(t, f.alice, `{"name":"ci","days":365}`)
-	if d := time.Until(year.Expires); d < 364*24*time.Hour {
-		t.Fatal(d)
-	}
-	if got := f.tokens(t, f.alice); len(got) != 2 || got[0].ID != laptop.ID || got[1].Name != "ci" {
-		t.Fatalf("%+v", got)
-	}
-	// Nobody else sees them or takes them away, whoever they are.
-	for _, other := range []string{f.bob, f.root} {
-		if got := f.tokens(t, other); len(got) != 0 {
-			t.Fatalf("%+v", got)
-		}
-		if w := f.ask(http.MethodDelete, accessTokensPath+"/"+laptop.ID, "", other); w.Code != http.StatusNotFound {
-			t.Fatalf("%d %s", w.Code, w.Body)
+	for _, path := range []string{"/c/@one/cxz.SessionService/List", "/c/@one/cxz.OtherService/List"} {
+		if w := f.program(t.Context(), "POST", path, value); w.Code != 403 {
+			t.Fatalf("%s: %d", path, w.Code)
 		}
 	}
-	for _, tc := range []struct {
-		name, method, path, body, session string
-		header                            []string
-		code                              int
-	}{
-		{"signed out", http.MethodGet, "", "", "", nil, http.StatusUnauthorized},
-		{"signed out making one", http.MethodPost, "", `{"name":"x"}`, "", nil, http.StatusUnauthorized},
-		{"another origin", http.MethodPost, "", `{"name":"x"}`, f.alice, []string{"Origin", "https://evil.example"}, http.StatusForbidden},
-		{"no origin", http.MethodPost, "", `{"name":"x"}`, f.alice, []string{"Origin", ""}, http.StatusForbidden},
-		{"no name", http.MethodPost, "", `{"name":" "}`, f.alice, nil, http.StatusBadRequest},
-		{"long name", http.MethodPost, "", `{"name":"` + strings.Repeat("x", 65) + `"}`, f.alice, nil, http.StatusBadRequest},
-		{"control", http.MethodPost, "", `{"name":"a\u0007b"}`, f.alice, nil, http.StatusBadRequest},
-		{"no end", http.MethodPost, "", `{"name":"x","days":0}`, f.alice, nil, http.StatusBadRequest},
-		{"over a year", http.MethodPost, "", `{"name":"x","days":366}`, f.alice, nil, http.StatusBadRequest},
-		{"unknown field", http.MethodPost, "", `{"name":"x","expires":"never"}`, f.alice, nil, http.StatusBadRequest},
-		{"no such", http.MethodDelete, "/" + uuid.NewString(), "", f.alice, nil, http.StatusNotFound},
-		{"no id", http.MethodDelete, "/x", "", f.alice, nil, http.StatusNotFound},
-		{"put", http.MethodPut, "", "", f.alice, nil, http.StatusMethodNotAllowed},
-	} {
-		if w := f.ask(tc.method, accessTokensPath+tc.path, tc.body, tc.session, tc.header...); w.Code != tc.code {
-			t.Errorf("%s: %d %s", tc.name, w.Code, w.Body)
+	for _, scope := range []string{"unknown", "node:", "node:00000000-0000-0000-0000-000000000000"} {
+		_, bad := f.roster.Key(owner, scope, time.Now().Add(time.Hour), "/*.*/*")
+		if w := f.program(t.Context(), "GET", nodesPath, bad); w.Code != 401 {
+			t.Fatal(scope, w.Code)
 		}
 	}
-	if w := f.ask(http.MethodDelete, accessTokensPath+"/"+laptop.ID, "", f.alice); w.Code != http.StatusNoContent {
-		t.Fatalf("%d %s", w.Code, w.Body)
+	if w := f.ask(http.MethodPost, accessTokensPath, `{"name":"old"}`, f.alice); w.Code != 405 {
+		t.Fatal(w.Code)
 	}
-	for i := len(f.tokens(t, f.alice)); i < maxUserTokens; i++ {
-		f.makeToken(t, f.alice, fmt.Sprintf(`{"name":"t%d"}`, i))
+	if w := f.ask(http.MethodPost, accessTokensPath+"/begin", `{"name":"test"}`, f.alice); w.Code != 501 {
+		t.Fatal(w.Code, w.Body)
 	}
-	if w := f.ask(http.MethodPost, accessTokensPath, `{"name":"more"}`, f.alice); w.Code != http.StatusConflict {
-		t.Fatalf("%d %s", w.Code, w.Body)
+}
+
+func (f *identityFixture) makeHolder(t *testing.T, session string) string {
+	t.Helper()
+	var current struct{ ID string }
+	state := f.get("/auth/status", session)
+	if err := json.Unmarshal(state.Body.Bytes(), &current); err != nil {
+		t.Fatal(err)
 	}
-	if text := said.String(); !strings.Contains(text, laptop.ID) || strings.Contains(text, hubstore.AccessTokenPrefix) {
-		t.Fatal(text)
-	}
+	return current.ID
 }
 
 func TestWhatAnAccessTokenReaches(t *testing.T) {
@@ -189,7 +167,7 @@ func TestWhatAnAccessTokenReaches(t *testing.T) {
 	if w := f.ask(http.MethodPost, scoped, "{}", f.alice, "Connect-Protocol-Version", "1", "Origin", ""); w.Code != 403 || !strings.Contains(w.Body.String(), "origin required") {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
-	if strings.Contains(said.String(), hubstore.AccessTokenPrefix) {
+	if strings.Contains(said.String(), "rt_") {
 		t.Fatal(said)
 	}
 	if got := f.tokens(t, f.alice); got[0].LastUsed == nil {
@@ -253,17 +231,7 @@ func TestAnAccessTokenEndsByItself(t *testing.T) {
 	node := f.create(t, f.alice, "box")
 	f.gateway(t, "alice-box", f.join(t, node.Token).Token)
 	f.waitState(t, f.alice, node.ID, "attached")
-	store := f.auth(t)
-	made := f.makeToken(t, f.alice, `{"name":"a"}`)
-	owner, _, err := store.UseAccessToken(t.Context(), made.Token)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Too short to be asked for, and long enough to open a stream in.
-	_, value, err := store.CreateAccessToken(t.Context(), owner.Owner, "short", 2*time.Second, maxUserTokens)
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, value := f.roster.Key(pdid.MustParse(f.makeHolder(t, f.alice)), "", time.Now().Add(time.Second), "/*.*/*")
 	ended(t, f.openTokenStream(t, "/c/@box/cxz.SessionService/Stream", value))
 	f.waitStreamEnd(t)
 	if w := f.program(t.Context(), http.MethodGet, nodesPath, value); w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "expired") {
@@ -271,56 +239,48 @@ func TestAnAccessTokenEndsByItself(t *testing.T) {
 	}
 }
 
-func TestASuspendedUsersAccessTokensAreRefused(t *testing.T) {
-	p := newFakeProvider(t)
-	p.server.Start()
-	f := startNodesHub(t, only(p, "alice@example.com"), t.TempDir())
-	f.alice, f.root = f.person(t, p, "alice", "alice@example.com"), f.token(t)
-	node := f.create(t, f.alice, "box")
-	f.gateway(t, "alice-box", f.join(t, node.Token).Token)
-	f.waitState(t, f.alice, node.ID, "attached")
-	token := f.makeToken(t, f.alice, `{"name":"a"}`).Token
-	done := f.openTokenStream(t, "/c/@box/cxz.SessionService/Stream", token)
-	f.tries(t, p, "alice", map[string]any{"email": "alice@left.example"})
-	ended(t, done)
-	f.waitStreamEnd(t)
-	if w := f.program(t.Context(), http.MethodGet, nodesPath, token); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), errSuspended.Error()) {
-		t.Fatalf("%d %s", w.Code, w.Body)
+func TestAnAppKeyCannotOutliveHolderInvalidation(t *testing.T) {
+	f := newNodesFixture(t)
+	key := f.makeToken(t, f.alice, `{"name":"job"}`)
+	if got := f.program(t.Context(), http.MethodGet, nodesPath, key.Token); got.Code != 200 {
+		t.Fatal(got.Code, got.Body)
 	}
-	// It is good again when they are.
-	f.person(t, p, "alice", "alice@example.com")
-	if w := f.program(t.Context(), http.MethodGet, nodesPath, token); w.Code != http.StatusOK {
-		t.Fatalf("%d %s", w.Code, w.Body)
+	f.roster.Invalidate("alice")
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if w := f.program(t.Context(), http.MethodGet, nodesPath, key.Token); w.Code == 403 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("key issued before invalidation still accepted")
+		}
+	}
+	if got := f.get("/auth/status", f.bob); got.Code != 200 {
+		t.Fatal(got.Code)
 	}
 }
 
-// Somebody who is no longer named an administrator is none with a token either,
-// though they have not signed in since.
-func TestAnAccessTokenOfAFormerAdministrator(t *testing.T) {
-	p := newFakeProvider(t)
-	p.server.Start()
-	dir := t.TempDir()
-	identity := Identity{TokenLogin: true, OIDC: p.config(), Admins: []string{"alice@example.com"}}
-	f := startNodesHub(t, identity, dir)
-	token := f.makeToken(t, f.person(t, p, "alice", "alice@example.com"), `{"name":"a"}`).Token
-	if w := f.program(t.Context(), http.MethodPost, listRPC, token); w.Code != http.StatusOK {
-		t.Fatalf("%d %s", w.Code, w.Body)
+func TestRosterRevocationEndsTokenStream(t *testing.T) {
+	f := newNodesFixture(t)
+	node := f.create(t, f.alice, "box")
+	f.gateway(t, "alice-box", f.join(t, node.Token).Token)
+	f.waitState(t, f.alice, node.ID, "attached")
+	token := f.makeToken(t, f.alice, `{"name":"test"}`)
+	if w := f.ask(http.MethodDelete, accessTokensPath+"/"+token.ID, "", f.bob); w.Code != 404 {
+		t.Fatal(w.Code)
 	}
-	f.stop()
-	identity.Admins = nil
-	f = startNodesHub(t, identity, dir)
-	if w := f.program(t.Context(), http.MethodPost, listRPC, token); w.Code != http.StatusForbidden {
-		t.Fatalf("%d %s", w.Code, w.Body)
-	}
-	if w := f.program(t.Context(), http.MethodGet, nodesPath, token); w.Code != http.StatusOK {
-		t.Fatalf("%d %s", w.Code, w.Body)
+	done := f.openTokenStream(t, "/c/@box/cxz.SessionService/Stream", token.Token)
+	f.roster.Allow("alice")
+	ended(t, done)
+	f.waitStreamEnd(t)
+	if w := f.program(t.Context(), "GET", nodesPath, token.Token); w.Code != 403 {
+		t.Fatal(w.Code)
 	}
 }
 
 func TestGuessingAtAccessTokensIsSlowed(t *testing.T) {
 	f := newNodesFixture(t)
 	token := f.makeToken(t, f.alice, `{"name":"a"}`).Token
-	wrong := func(i int) string { return fmt.Sprintf("%s%064d", hubstore.AccessTokenPrefix, i) }
+	wrong := func(i int) string { return fmt.Sprintf("%s%064d", "rt_", i) }
 	// One that was revoked, in a client that goes on, is no guess.
 	for range 5 * failuresPerMinute {
 		if w := f.program(t.Context(), http.MethodGet, nodesPath, wrong(0)); w.Code != http.StatusUnauthorized {

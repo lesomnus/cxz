@@ -1,11 +1,18 @@
 {
-  "state_dir": "/var/lib/cxz-hub/store",
-  "token_login": true,
-  "admins": ["alice@cxz.example"],
+  "state_dir": "/var/lib/cxz-hub/roster",
+  "token_login": false,
   "oidc": {
-    "issuer": "https://login.example/tenant",
-    "client_id": "cxz",
-    "client_secret_file": "/etc/cxz-hub/secret/oidc-client-secret",
-    "allowed_domains": ["cxz.example"]
+    "issuer": "https://issuer.example",
+    "client_id": "cxz-web",
+    "client_secret_file": "/etc/cxz-hub/secret/oidc-client-secret"
+  },
+  "roster": {
+    "address": "roster.example:443",
+    "key_file": "/etc/cxz-hub/secret/roster-key",
+    "tenant": "acme",
+    "app": "cxz",
+    "account": "https://account.example",
+    "cli_client_id": "cxz-cli",
+    "audience": "urn:cxz:api"
   }
 }

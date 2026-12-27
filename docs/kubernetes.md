@@ -360,46 +360,61 @@ network: choose `tls` when that network is not trusted.
 
 ### Several people on one gateway
 
-A gateway with an [`identity`](web.md#several-people-on-one-gateway) is a hub
-that people sign in to as themselves, each to attach and open machines of their
-own. `deploy/kubernetes/hub` runs one by itself: a Deployment, a volume for
-`hub.db`, the identity settings and a Service. It has no manager and starts no
-projects, so it has no access to the cluster's API, and runs without root.
+The [hub deployment](../deploy/kubernetes/hub) runs a single gateway with
+persistent storage and a Service. It runs without root, has no Manager or
+Kubernetes API credentials and starts no projects. The base uses local owner
+login. The [example overlay](../deploy/kubernetes/examples/hub/kustomization.yaml)
+uses a single roster tenant and leaves owner login disabled.
 
-Copy the [example overlay](../deploy/kubernetes/examples/hub/kustomization.yaml)
-and change what it marks with `CHANGE`:
+1. [Install the cxz app and register its clients](roster.md) for the public
+   origin. For the overlay as written, the browser callback is
+   `https://cxz.example/auth/oidc/callback`. Bind the intended holders in roster.
+2. Copy the example into a sibling directory under `deploy/kubernetes/examples`
+   so `../../hub` still resolves. In `kustomization.yaml`, set the namespace,
+   image, `CXZ_HUB_ORIGIN` and Service type. Match the namespace in
+   `namespace.yaml`. Preserve the browser's host and any nonstandard port.
+   The base Service is ClusterIP and the overlay uses a LoadBalancer. Route
+   TLS through to the hub. To terminate TLS upstream instead, configure
+   [`--tls-proxy`](web.md#reaching-it-from-another-machine) and a protected hop to the pod.
+3. Edit [identity.json](../deploy/kubernetes/examples/hub/identity.json)
+   for the issuer, tenant, app, gRPC address, account app and CLI registration.
+   This file contains the `identity` object alone. Paths are inside the pod.
+   Use a fresh directory under `/var/lib/cxz-hub` on the first deployment.
+   The hub refuses an incompatible schema.
+4. Provision the two Secrets outside the overlay. The hub mounts `cxz-hub`
+   read-only at `/etc/cxz-hub/secret`. Include a random `web-token` even with
+   `token_login` off. Keep the OIDC client secret and roster deployment key
+   in separate files. For private CAs, add their PEM files to the same Secret
+   and set `oidc.ca_file` or `roster.ca_file` to their mounted paths. The pod
+   must reach the issuer, account app and roster's gRPC listener.
 
-- **the origin**, `CXZ_HUB_ORIGIN`: exactly what people type, https and, unless
-  it is 443, with the port;
-- **the `cxz-hub-tls` Secret**: a certificate for that name. The hub ends TLS
-  itself;
-- **the `cxz-hub` Secret**: `web-token`, the built-in administrator's, and
-  `oidc-client-secret`;
-- **`identity.json`**: the `identity` object by itself, with paths in the
-  container. Register `<origin>/auth/oidc/callback` with the provider. A changed
-  file starts the hub again. For a provider with a private certificate, add its
-  CA to the `cxz-hub` Secret and name it in `ca_file`;
-- **how the Service is reached**: it is ClusterIP in the base and a
-  LoadBalancer in the example. The base assumes no Ingress controller. Whatever
-  is in front has to pass TLS through, or, if it ends TLS, needs `--tls-proxy`
-  in place of the two `--tls-` arguments and a way to the pod you trust.
+For a copy named `team-hub` and the example namespace, run these commands from
+the repository root. Set `credentials` to the private directory outside the
+checkout containing the five files.
 
 ```sh
+credentials=/run/secrets/cxz
 kubectl create namespace cxz-hub
-kubectl -n cxz-hub create secret tls cxz-hub-tls --cert=tls.crt --key=tls.key
-kubectl apply -k overlays/hub
+kubectl -n cxz-hub create secret tls cxz-hub-tls \
+  --cert="$credentials/tls.crt" --key="$credentials/tls.key"
+kubectl -n cxz-hub create secret generic cxz-hub \
+  --from-file="$credentials/web-token" \
+  --from-file="$credentials/oidc-client-secret" \
+  --from-file="$credentials/roster-key"
+kubectl apply -k deploy/kubernetes/examples/team-hub
+kubectl -n cxz-hub rollout status deployment/cxz-hub
 ```
 
-There is one hub: `hub.db` is SQLite, and the machines attached are connections
-of that process. Do not scale it. When its pod is replaced, people sign in
-again, and their machines attach again by themselves, in about 20 seconds.
-Back up the `cxz-hub` volume: without it everybody has to attach their machines
-again.
+Keep one replica. SQLite and the outbound connections from nodes belong to one
+process. A changed identity ConfigMap restarts the hub. After rotating a Secret,
+restart the Deployment to reread it. People sign in again and nodes reconnect.
+Take consistent backups of the `cxz-hub` volume, including SQLite's write-ahead
+log. Losing node registrations requires joining again.
 
-An installation on a cluster attaches to a hub, this one or any other, with
-`deploy/kubernetes/components/attach`. `cxz web join --print` gets the credential
-for its Secret; see
-[attaching a machine to a hub](web.md#attaching-your-own-machine-to-a-hub).
+To attach a separate cluster installation, [register the node](web.md#attaching-your-own-machine-to-a-hub)
+and use `cxz web join --print` for the [attachment component](../deploy/kubernetes/components/attach/kustomization.yaml).
+Its Secret belongs in the node's namespace and holds only the node's attachment
+credential and optional CA. Update that node through its Deployment.
 
 ## Building images
 

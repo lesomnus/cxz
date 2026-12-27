@@ -15,9 +15,10 @@ On its own each of these lists the sessions there; `chat SESSION` after it opens
 A remote frontend is the same client against someone else's manager. It needs neither
 Docker nor Go — a Windows client is a single executable.
 
-`hub://` goes through a [hub](web.md#using-your-nodes-from-the-command-line) that
-people sign in to, with an access token. It has no terminal and a few other
-[limits](cli.md#a-hub).
+For `hub://`, [sign in](web.md#using-your-nodes-from-the-command-line) by
+device code or give the CLI a roster API key for the cxz app. Both paths are
+subject to [app grants](roster.md#bind-a-role) and the
+[CLI restrictions](cli.md#a-hub), including no interactive terminal.
 
 ## Named connections
 
@@ -209,7 +210,7 @@ client trusts. Keeping a VPN hostname and certificate instead means mapping that
 hostname to `127.0.0.1` on the client and tunnelling on the same port. Choose
 one arrangement consistently; cxz does not change certificates, hosts files or
 web configuration automatically. Tunnel setup does not start the remote gateway
-or bypass its browser token login.
+or bypass its browser sign-in.
 
 ## Plaintext TCP forwarding
 
