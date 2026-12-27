@@ -282,7 +282,7 @@ test("alias and UUID URLs open the same session and preserve its draft", async (
   });
   expect(catalog.ok(), await catalog.text()).toBe(true);
   const connection = fromWire((await catalog.json()).items[0].id);
-  await page.goto(`/c/${connection}/session/${id}`);
+  await page.goto(`/session/${id}?conn=${connection}`);
   await expect(input).toHaveValue("Same session, two readable locators");
   await expect(page).toHaveURL(
     new RegExp(`/session/${id}\\?conn=${connection}$`),
@@ -294,23 +294,21 @@ test("alias and UUID URLs open the same session and preserve its draft", async (
   await expect(input).toHaveValue("Same session, two readable locators");
 });
 
-test("legacy bookmarks redirect to singular scoped routes without losing conversation position", async ({
+test("direct links keep the conversation position and open the requested resource", async ({
   page,
 }) => {
   await signIn(page);
-  await page.goto("/sessions/session?seq=2");
+  await page.goto("/session/demo-chat?seq=2");
   await expect(page).toHaveURL(/\/session\/demo-chat\?seq=2$/);
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
-  await page.goto("/sessions/session?seq=%222%22");
-  await expect(page).toHaveURL(/\/session\/demo-chat\?seq=2$/);
-  await page.goto("/projects?project=demo");
+  await page.goto("/project/demo");
   await expect(page).toHaveURL(/\/project\/demo$/);
   await expect(
     page.getByRole("combobox", { name: "Select project", exact: true }),
   ).toHaveText("Demo project");
-  await page.goto("/settings/connections");
+  await page.goto("/setting/connection");
   await expect(page).toHaveURL(/\/setting\/connection$/);
   await expect(
     page.getByRole("heading", { name: "Connections", exact: true }),
@@ -322,7 +320,7 @@ for (const handle of ["@other", "_", "00000000-0000-4000-8000-000000000001"])
     page,
   }) => {
     await signIn(page);
-    await page.goto(`/c/${handle}/session/demo-chat`);
+    await page.goto(`/session/demo-chat?conn=${encodeURIComponent(handle)}`);
     await expect(
       page.getByRole("heading", { name: "Page not found", exact: true }),
     ).toBeVisible();
@@ -369,8 +367,6 @@ test("client logs are reachable from Profile and without an authenticated or rea
   await expect(
     page.getByRole("table", { name: "Client logs", exact: true }),
   ).toContainText("Cannot reach cxz");
-  await page.goto("/settings/logs");
-  await expect(page).toHaveURL(/\/log$/);
 });
 
 test("a connection that is not attached is waited for, not reported as an error", async ({
@@ -705,10 +701,6 @@ test("project and session catalogs share the tab across connections", async ({
     page.getByRole("combobox", { name: "Select project" }),
   ).toHaveText("Demo project");
   await page.goto("/project/demo?conn=%40west");
-  await expect(
-    page.getByRole("combobox", { name: "Select project" }),
-  ).toHaveText("West updated");
-  await page.goto("/project/demo?connection=%40west");
   await expect(
     page.getByRole("combobox", { name: "Select project" }),
   ).toHaveText("West updated");

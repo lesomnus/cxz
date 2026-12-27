@@ -1,5 +1,4 @@
 import { useRef } from "react";
-import { Code, ConnectError } from "@connectrpc/connect";
 import type { Connection } from "./connection";
 import type { Session } from "#gen/cxz/session_pb";
 import {
@@ -27,30 +26,13 @@ export function useSession(
   const remote = useRemote(
     async (signal) => {
       if (!handle || found) return;
-      const ref = resourceRef(handle);
-      let session: Session;
-      try {
-        session = await c.sessions.get(
-          { ref, select: { all: true, project: { all: true } } },
-          { signal, timeoutMs: 10000, ...errorNotificationOptions(false) },
-        );
-      } catch (error) {
-        // Older bookmarks used the runtime handle instead of a resource alias.
-        const code = ConnectError.from(error).code;
-        if (
-          ref.key.case !== "alias" ||
-          (code !== Code.NotFound &&
-            !(code === Code.InvalidArgument && /^[\da-f]{24}$/i.test(handle)))
-        )
-          throw error;
-        session = await c.sessions.get(
-          {
-            ref: { key: { case: "runtimeId", value: handle } },
-            select: { all: true, project: { all: true } },
-          },
-          { signal, timeoutMs: 10000, ...errorNotificationOptions(false) },
-        );
-      }
+      const session = await c.sessions.get(
+        {
+          ref: resourceRef(handle),
+          select: { all: true, project: { all: true } },
+        },
+        { signal, timeoutMs: 10000, ...errorNotificationOptions(false) },
+      );
       c.store.apply("cxz.Session", [{ id: session.id, value: session }]);
       return { handle, session };
     },

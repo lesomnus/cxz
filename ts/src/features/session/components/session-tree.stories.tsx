@@ -88,10 +88,7 @@ function SessionList({
           collapsible={collapsible}
           items={items}
           loading={loading}
-          selected={
-            items.find((s) => matchesResource(s, route.session))?.runtimeId ??
-            route.session
-          }
+          selected={route.session}
           unread={
             unread
               ? new Set(

@@ -26,13 +26,13 @@ func spaFiles(assets fs.FS) http.Handler {
 }
 
 func clientNavigation(urlPath string) bool {
-	for _, prefix := range []string{"/assets", "/auth", "/editor", "/terminal", "/attachments", "/host", "/cxz."} {
+	for _, prefix := range []string{"/c", "/assets", "/auth", "/editor", "/terminal", "/attachments", "/host", "/cxz."} {
 		if urlPath == prefix || strings.HasPrefix(urlPath, prefix+"/") || (prefix == "/cxz." && strings.HasPrefix(urlPath, prefix)) {
 			return false
 		}
 	}
 	// Session identifiers can contain punctuation. Other missing file paths stay 404.
-	for _, prefix := range []string{"/c", "/setting", "/session", "/project", "/task", "/account", "/sessions", "/projects", "/settings"} {
+	for _, prefix := range []string{"/setting", "/session", "/project", "/task", "/account"} {
 		if urlPath == prefix || strings.HasPrefix(urlPath, prefix+"/") {
 			return true
 		}

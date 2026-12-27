@@ -10,12 +10,7 @@ import styles from "./tasks.module.css";
 
 function taskListPath(path: string) {
   const url = new URL(path, "https://storybook.invalid");
-  const project =
-    url.pathname.match(/^\/c\/@local\/project\/([^/]+)\/task/)?.[1] ??
-    url.searchParams.get("project") ??
-    "workspace";
-  url.searchParams.delete("project");
-  return `/project/${project}/task${url.search}`;
+  return url.pathname.split("/").slice(0, 4).join("/") + url.search;
 }
 
 function TaskPreview({
@@ -255,7 +250,7 @@ export const TaskById: Story = {
 
 export const ExistingBookmark: Story = {
   args: {
-    initialPath: "/task/task-3?project=workspace&assignee=elm&run=elm-run",
+    initialPath: "/project/workspace/task/task-3?assignee=elm&run=elm-run",
   },
 };
 

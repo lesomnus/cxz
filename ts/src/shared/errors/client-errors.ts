@@ -2,7 +2,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { diagnosticText, type LogContext } from "#src/shared/logs/log-entry.ts";
 
 import {
-  legacyOrigin,
   sanitizeOrigin,
   sanitizeTarget,
   type ErrorOrigin,
@@ -188,21 +187,15 @@ export class ClientErrors {
           !Number.isFinite(input.updated)
         )
           continue;
+        const origin = sanitizeOrigin(input.origin);
+        if (!origin) continue;
         const entry: ClientError = {
           id: input.id.slice(0, 64),
           key: diagnosticText(input.key),
           message: diagnosticText(input.message),
           status: input.status,
           source: input.source,
-          origin:
-            sanitizeOrigin(input.origin) ??
-            legacyOrigin({
-              source: input.source,
-              method:
-                typeof input.method === "string"
-                  ? diagnosticText(input.method, 512)
-                  : undefined,
-            }),
+          origin,
           subject: sanitizeTarget(input.subject),
           firstSeen: input.firstSeen,
           lastSeen: input.lastSeen,
@@ -267,7 +260,10 @@ export class ClientErrors {
     const active = this.entries.find(
       (entry) => entry.key === key && entry.status === "active",
     );
-    const origin = sanitizeOrigin(context.origin) ?? legacyOrigin(context);
+    const origin: ErrorOrigin = sanitizeOrigin(context.origin) ?? {
+      kind: "client",
+      operation: "operation",
+    };
     const entry: ClientError = {
       id: active?.id ?? crypto.randomUUID(),
       key: diagnosticText(key),

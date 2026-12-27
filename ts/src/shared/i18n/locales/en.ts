@@ -1366,7 +1366,6 @@ export const messages = {
   "Relay stopped.": "Relay stopped.",
   "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.":
     "Every cxz client connected through the relay is disconnected, and none can connect until it is started again. Agents keep running, and certificates stay valid.",
-  "Older version": "Older version",
   "Git and GitHub": "Git and GitHub",
   "Copies the host's Git configuration to every running project.":
     "Copies the host's Git configuration to every running project.",
@@ -1398,14 +1397,15 @@ export const messages = {
     "Copying the login hands its token to projects, which is done on the host. The token is never shown here.",
   "Copies the host's gh logins to every running project; the others get them when they start.":
     "Copies the host's gh logins to every running project; the others get them when they start.",
-  "This connection's gateway is older than host settings in the web. Update cxz on its host.":
-    "This connection's gateway is older than host settings in the web. Update cxz on its host.",
   'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.':
     'Host settings are read-only here. To change them from the web, add "host_changes": true to web.json on the installation\'s host and run the command below. A browser session is easier to steal than a shell on the host, so this is off by default.',
   "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.":
     "Applies web.json and replaces this page's server. Everyone signs in again; agents keep running.",
-  "The helper on the host is older than this page. Update cxz there and start it again.":
-    "The helper on the host is older than this page. Update cxz there and start it again.",
+  "This gateway does not provide host settings.":
+    "This gateway does not provide host settings.",
+  "This host does not provide this setting.":
+    "This host does not provide this setting.",
+  "Invalid host settings response.": "Invalid host settings response.",
   "The gateway has no access to its host's files. Keep this running there to see and change host settings.":
     "The gateway has no access to its host's files. Keep this running there to see and change host settings.",
   "Serves this host's settings to the gateway.":

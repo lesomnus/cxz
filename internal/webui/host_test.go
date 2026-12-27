@@ -114,13 +114,24 @@ func TestTheOwnerChangesTheHostWhenItIsOn(t *testing.T) {
 	}
 }
 
-// A host that is older than the route answers 404 to it.
-func TestAnOlderHostIsToldApart(t *testing.T) {
-	route := &hostRoute{host: http.NotFoundHandler(), changes: true}
-	w := httptest.NewRecorder()
-	route.ServeHTTP(w, httptest.NewRequest(http.MethodGet, hostadmin.Prefix, nil))
-	if strings.TrimSpace(w.Body.String()) != `{"changes":true,"host":"outdated","topics":[]}` {
-		t.Fatal(w.Body)
+func TestHostAvailabilityRequiresAListOfTopics(t *testing.T) {
+	for _, tc := range []struct {
+		status     int
+		body, want string
+	}{
+		{404, "not found", "unavailable"},
+		{503, "not running", "unavailable"},
+		{200, `{"changes":true,"host":"ready"}`, "unavailable"},
+		{200, `{"changes":true,"topics":[]}`, "ready"},
+	} {
+		route := &hostRoute{host: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(tc.status)
+			_, _ = w.Write([]byte(tc.body))
+		})}
+		access := route.access(httptest.NewRequest(http.MethodGet, hostadmin.Prefix, nil))
+		if access.Host != tc.want || access.Changes || access.Topics == nil {
+			t.Errorf("%d %q: %+v", tc.status, tc.body, access)
+		}
 	}
 }
 

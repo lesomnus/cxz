@@ -52,13 +52,12 @@ func TestScopeConnectionStripsItsOwnHandleAndLeavesOthersAlone(t *testing.T) {
 		{"/c/@mine", "/"},
 		// Unprefixed is the default connection's, already correct.
 		{"/cxz.SessionService/Get", "/cxz.SessionService/Get"},
-		// A handle this gateway does not serve arrives untouched: the app shell
-		// is what says the bookmark names a connection that is not here.
-		{"/c/@elsewhere/session/oak", "/c/@elsewhere/session/oak"},
-		{"/c/00000000-0000-8000-800c-000000000001/session/oak", "/c/00000000-0000-8000-800c-000000000001/session/oak"},
+		// Unknown handles stay on the path for the gateway to refuse.
+		{"/c/@elsewhere/auth/status", "/c/@elsewhere/auth/status"},
+		{"/c/00000000-0000-8000-800c-000000000001/auth/status", "/c/00000000-0000-8000-800c-000000000001/auth/status"},
 		// The alias of another installation that happens to be "local" is not
 		// this one, which is named.
-		{"/c/@local/session/oak", "/c/@local/session/oak"},
+		{"/c/@local/auth/status", "/c/@local/auth/status"},
 	} {
 		seen = ""
 		w := httptest.NewRecorder()

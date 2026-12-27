@@ -27,8 +27,6 @@ export function HostAudit({
   c: Connection;
   access?: HostAccess;
 }) {
-  // An older helper keeps none, and one that does not run tells none. The other
-  // sections say so.
   if (access?.host !== "ready" || !access.topics.includes("audit")) return null;
   return (
     <HostTopic<Audit>
