@@ -112,7 +112,9 @@ func editDockerCompose(root string, open func(string) error) (string, bool, erro
 			return fail(err)
 		}
 	}
-	return path, changed, nil
+	// Report the path the user selected. Resolving junctions and Windows
+	// path casing is only needed to lock and update the underlying file.
+	return selectedPath, changed, nil
 }
 
 // Follow a selected link while leaving it in place. A dangling link also

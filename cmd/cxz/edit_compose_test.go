@@ -166,3 +166,26 @@ func TestComposeEditorChecksTheSelectedLinkAgainBeforeSaving(t *testing.T) {
 		}
 	}
 }
+
+func TestComposeEditorReportsTheSelectedPath(t *testing.T) {
+	root := t.TempDir()
+	link := filepath.Join(root, projectconfig.Filename)
+	file := filepath.Join(root, "actual.yaml")
+	if err := os.WriteFile(file, []byte("services: {}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("actual.yaml", link); err != nil {
+		t.Skip("symlinks unavailable", err)
+	}
+	const edited = "# edited\nservices: {}\n"
+	got, changed, err := editDockerCompose(root, func(draft string) error { return os.WriteFile(draft, []byte(edited), 0600) })
+	if err != nil || !changed || got != link {
+		t.Fatal(got, changed, err)
+	}
+	if target, err := os.Readlink(link); err != nil || target != "actual.yaml" {
+		t.Fatal(target, err)
+	}
+	if b, err := os.ReadFile(file); err != nil || string(b) != edited {
+		t.Fatal("link target not updated", err)
+	}
+}
