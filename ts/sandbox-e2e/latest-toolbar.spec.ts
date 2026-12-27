@@ -43,27 +43,34 @@ test("Latest reveals after 96px of reading movement and stays visible until the 
     .poll(async () => before - (await pane.evaluate((el) => el.scrollTop)))
     .toBeCloseTo(80, -1);
   await expect(slot).toHaveAttribute("data-visible", "false");
-  const frames = await pane.evaluate(async (el) => {
+  // Halfway through the motion, and not in some frame that happens to be there:
+  // a slow machine draws none. Stopped as it starts, before a frame can end it.
+  const halfway = await pane.evaluate(async (el) => {
     const button = document.querySelector<HTMLElement>(".latest-button")!;
-    el.scrollTop -= 20;
-    const frames: { opacity: number; top: number }[] = [];
-    for (let i = 0; i < 20; i++) {
-      await new Promise(requestAnimationFrame);
-      frames.push({
-        opacity: Number(getComputedStyle(button).opacity),
-        top: button.getBoundingClientRect().top,
-      });
-    }
-    return frames;
+    const motion = await new Promise<Animation[]>((resolve) => {
+      new MutationObserver((_, observer) => {
+        const started = button.getAnimations();
+        if (!started.length) return;
+        observer.disconnect();
+        for (const animation of started) {
+          animation.pause();
+          animation.currentTime = 90;
+        }
+        resolve(started);
+      }).observe(button.closest(".latest-slot")!, { attributes: true });
+      el.scrollTop -= 20;
+    });
+    const at = {
+      opacity: Number(getComputedStyle(button).opacity),
+      top: button.getBoundingClientRect().top,
+    };
+    for (const animation of motion) animation.play();
+    return at;
   });
-  expect(frames.some((frame) => frame.opacity > 0 && frame.opacity < 1)).toBe(
-    true,
-  );
-  expect(
-    frames.some(
-      (frame) => frame.top > toolbar.y + 3 && frame.top < toolbar.y + 26,
-    ),
-  ).toBe(true);
+  expect(halfway.opacity).toBeGreaterThan(0);
+  expect(halfway.opacity).toBeLessThan(1);
+  expect(halfway.top).toBeGreaterThan(toolbar.y + 3);
+  expect(halfway.top).toBeLessThan(toolbar.y + 26);
   await expect(slot).toHaveAttribute("data-visible", "true");
   await expect(button).toHaveCSS("opacity", "1");
   const latestBox = (await latest.boundingBox())!;
