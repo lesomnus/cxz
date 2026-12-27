@@ -511,9 +511,14 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
     if (!old.length) return;
     const first = old[0].seq,
       last = old.at(-1)!.seq;
+    // The cache publishes on the next frame. Until the view has applied
+    // the new edge and restored its anchor, a queued scroll or resize still
+    // describes the previous page and must not prefetch another one.
     if (
       !goLatest &&
-      (direction === "older" ? first <= floor.current + 1n : atLatest(old))
+      (direction === "older"
+        ? first !== firstSeq || first <= floor.current + 1n
+        : last !== events.at(-1)?.seq || atLatest(old))
     )
       return;
     if (goLatest && atLatest(old)) {
