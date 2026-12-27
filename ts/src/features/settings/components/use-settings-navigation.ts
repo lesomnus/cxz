@@ -5,12 +5,18 @@ import { holdSettings } from "./settings-hold";
 export function useSettingsNavigation(
   topic: SettingsTopic,
   reveal: () => void,
+  inProcess: boolean,
 ) {
+  // The WASM sandbox has no skill library or session retention service.
+  // Use the same topics for the forms, both menus and direct links.
+  const available = (value: string) =>
+    !inProcess || (value !== "skills" && value !== "records");
+  const target = available(topic) ? topic : "general";
   const viewport = useRef<HTMLDivElement>(null);
   const layout = useRef<HTMLDivElement>(null);
   const revealRef = useRef(reveal);
   revealRef.current = reveal;
-  const [active, setActive] = useState<SettingsTopic>(topic);
+  const [active, setActive] = useState<SettingsTopic>(target);
   const [compact, setCompact] = useState(true);
   const holding = useRef<ReturnType<typeof holdSettings>>(null);
   // Going to a topic waits for a frame that shows the form.
@@ -85,11 +91,11 @@ export function useSettingsNavigation(
       cancelAnimationFrame(frame);
       cancelAnimationFrame(going.current);
     };
-  }, []);
+  }, [inProcess]);
   useLayoutEffect(() => {
-    choose(topic, "auto");
-  }, [topic, choose]);
-  return { viewport, layout, active, compact, choose };
+    choose(target, "auto");
+  }, [target, choose]);
+  return { viewport, layout, active, compact, choose, available };
 }
 
 export type SettingsNavigation = ReturnType<typeof useSettingsNavigation>;
