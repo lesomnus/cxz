@@ -29,7 +29,6 @@ type Config struct {
 	Docker       engine.Config          `json:"docker,omitempty"`
 	Devcontainer projectconfig.Config   `json:"devcontainer,omitempty"`
 	Files        []filemap.Mapping      `json:"files,omitempty"`
-	Agent        string                 `json:"agent,omitempty"`
 	ClaudeModel  string                 `json:"claude_model,omitempty"`
 	CodexModel   string                 `json:"codex_model,omitempty"`
 }
@@ -79,9 +78,6 @@ func (c Config) Validate() error {
 		if err := filemap.ValidateMappingDestination(f.Dst, f.Agent); err != nil {
 			return err
 		}
-	}
-	if c.Agent != "" && c.Agent != "claude" && c.Agent != "codex" {
-		return fmt.Errorf("agent must be claude or codex")
 	}
 	if err := ValidateModel(c.ClaudeModel); err != nil {
 		return err

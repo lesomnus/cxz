@@ -109,11 +109,8 @@ processes or subagents. Background task `command` contains executable text;
 Codex terminal snapshots supply a command without a description. The web menu
 shows descriptions as plain text and otherwise highlights the command, keeping
 its full text on hover. When both fields exist, the description is shown and the
-command remains available on hover. Old Codex events are normalized on replay;
-supervisor startup also repairs cached task fields when retained events prove
-their meaning, preserving task timing. No database deletion is needed.
-Existing Codex sessions need an updated supervisor and
-a session restart to use this integration. See the
+command remains available on hover. Replaying a snapshot keeps each field
+as recorded. See the
 [official App Server documentation](https://learn.chatgpt.com/docs/app-server#clean-background-terminals).
 
 Permission requests that resolve automatically before the display grace period
