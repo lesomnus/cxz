@@ -106,7 +106,7 @@ export function HostTopic<T>({
           )}
           {shown !== undefined
             ? children(shown, { changes: access.changes, busy, error, act })
-            : !data.error && <p>{t("Loading…")}</p>}
+            : !data.error && <p className={styles.loading}>{t("Loading…")}</p>}
         </>
       )}
       {error && <ErrorNotice error={error} local />}

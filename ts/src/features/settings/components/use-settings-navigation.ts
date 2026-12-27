@@ -83,7 +83,13 @@ export function useSettingsNavigation(
     // on to what is at the top of the viewport, which may be an earlier section
     // that is still filling in: what was just clicked, and a menu it opened,
     // would go out of view. Its section stands in once it is gone itself.
-    let held: { places: { element: HTMLElement; top: number }[] } | undefined;
+    let held:
+      | {
+          places: { element: HTMLElement; top: number }[];
+          /** Where the reader, or this hook, left the viewport. */
+          scrolled: number;
+        }
+      | undefined;
     // In the content, as a scroll event may come after the content grew above.
     // Where it is in the viewport then says nothing about the scroll.
     const topOf = (element: HTMLElement) =>
@@ -91,10 +97,20 @@ export function useSettingsNavigation(
     const hold = (elements: HTMLElement[]) => {
       held = {
         places: elements.map((element) => ({ element, top: topOf(element) })),
+        scrolled: root.scrollTop,
       };
+    };
+    // At the end of content that got shorter the browser moves the viewport
+    // itself, which is not the reader scrolling.
+    const follow = () => {
+      if (!held) return;
+      const { element, top } = held.places.at(-1)!;
+      if (!near(root.scrollTop, maximumTop(root)) || topOf(element) >= top - 1)
+        held.scrolled = root.scrollTop;
     };
     const keep = () => {
       if (!held) return;
+      follow();
       const places = held.places.filter(
         ({ element }) => element.isConnected && element.getClientRects().length,
       );
@@ -102,8 +118,8 @@ export function useSettingsNavigation(
         held = undefined;
         return;
       }
-      const moved = topOf(places[0].element) - places[0].top;
-      if (!near(moved, 0)) root.scrollTop += moved;
+      const top = held.scrolled + topOf(places[0].element) - places[0].top;
+      if (!near(top, root.scrollTop)) root.scrollTop = top;
       hold(places.map(({ element }) => element));
     };
     // The browser follows content that grows by moving the viewport, by part of
@@ -174,9 +190,10 @@ export function useSettingsNavigation(
           target.current = null;
         if (held) {
           // Where it is once `keep` has made up for what grew since.
+          follow();
           const { element, top } = held.places.at(-1)!;
           const view = root.getBoundingClientRect();
-          const above = top - scrollTop;
+          const above = top - held.scrolled;
           if (above + element.offsetHeight <= view.top || above >= view.bottom)
             held = undefined;
         }
@@ -184,6 +201,21 @@ export function useSettingsNavigation(
       }
       if (!frame) frame = requestAnimationFrame(updateActive);
     };
+    // A resize is told with the next frame. What was pressed is elsewhere until
+    // then for a pointer that is let go, and the click would be lost.
+    const changed = new MutationObserver(() => {
+      if (!root.clientHeight) return;
+      if (target.current) {
+        const top = topicTop(root, content, target.current);
+        if (top !== undefined && !near(top, placed.current))
+          place(target.current, "auto");
+      } else keep();
+    });
+    changed.observe(content, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
     const observer = new ResizeObserver(resize);
     observer.observe(root);
     observer.observe(content);
@@ -215,6 +247,7 @@ export function useSettingsNavigation(
     resize();
     return () => {
       observer.disconnect();
+      changed.disconnect();
       root.removeEventListener("scroll", scroll);
       root.removeEventListener("scrollend", arrived);
       for (const event of gestures)
