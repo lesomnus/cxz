@@ -115,7 +115,7 @@ func (m *Manager) kubeRollout(ctx context.Context, p *Project) (bool, error) {
 	if !tryLockFor(lock, time.Second) {
 		return false, nil // someone is starting, stopping or building it
 	}
-	resume, err := m.kubeReplaceOutdated(ctx, p)
+	resume, err := m.kubeReplaceOutdated(ctx, p, m.kubeMaintenance)
 	lock.Unlock()
 	if err != nil || resume == nil {
 		return false, err
@@ -152,8 +152,9 @@ func (m *Manager) kubeRollout(ctx context.Context, p *Project) (bool, error) {
 }
 
 // kubeReplaceOutdated is the replacement itself, under the project lock. It
-// returns the sessions to resume, or nil when it replaced nothing.
-func (m *Manager) kubeReplaceOutdated(ctx context.Context, p *Project) (map[string]string, error) {
+// returns the sessions to resume, or nil when it replaced nothing. ask is
+// kubeMaintenance, but in a test, which has no pod to ask.
+func (m *Manager) kubeReplaceOutdated(ctx context.Context, p *Project, ask func(ctx context.Context, p *Project, action, tx string) (cxzupdate.Health, error)) (map[string]string, error) {
 	p, err := m.resolve(ctx, p.ID)
 	if err != nil {
 		return nil, err
@@ -172,7 +173,7 @@ func (m *Manager) kubeReplaceOutdated(ctx context.Context, p *Project) (map[stri
 	if age == runtimeIncompatible {
 		action, why = "prepare-force", "its runtime speaks another cxz protocol"
 	}
-	h, err := m.kubeMaintenance(ctx, p, action, core.ID())
+	h, err := ask(ctx, p, action, core.ID())
 	if err != nil || !h.Ready {
 		return nil, nil // not idle yet; the next pass asks again
 	}

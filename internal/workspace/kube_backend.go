@@ -226,7 +226,7 @@ func (m *Manager) kubeRegister(ctx context.Context, handle, config string) (*Pro
 		lock.Lock()
 		defer lock.Unlock()
 		if p, err := m.resolve(ctx, handle); err == nil {
-			return p, nil
+			return p, kubeSettled(p, config)
 		}
 		if !kubeName.MatchString(handle) {
 			return nil, fmt.Errorf("expected /workspace, an existing project reference, or a Kubernetes project name")
@@ -255,6 +255,8 @@ type kubeContainerStatus struct {
 	RestartCount int                `json:"restartCount"`
 	State        kubeContainerState `json:"state"`
 	LastState    kubeContainerState `json:"lastState"`
+	// Resources are what the node gives the container; from Kubernetes 1.33.
+	Resources map[string]any `json:"resources"`
 }
 
 type kubeContainerState struct {
@@ -311,6 +313,10 @@ type kubePod struct {
 			Name  string `json:"name"`
 			Image string `json:"image"`
 		} `json:"initContainers"`
+		Containers []struct {
+			Name      string         `json:"name"`
+			Resources map[string]any `json:"resources"`
+		} `json:"containers"`
 	} `json:"spec"`
 	Status struct {
 		Phase      string `json:"phase"`
@@ -451,7 +457,7 @@ func (m *Manager) kubeReadRuntime(ctx context.Context, p *Project) ([]byte, erro
 // rather than created, so a second Up converges on the first. It returns
 // once the runtime answers.
 func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
-	image, user, storage, requests, limits := m.kubeProject(p)
+	image, user, storage, _, _ := m.kubeProject(p)
 	if err := notAFile(image); err != nil {
 		return err
 	}
@@ -503,22 +509,12 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 		pod = nil
 	}
 	if pod == nil {
-		spec, err := m.kubeSpec(p)
+		// Of what the project stores now, whatever the pod before was made with.
+		plan, err := m.kubePlanPod(ctx, p)
 		if err != nil {
 			return err
 		}
-		templates, err := m.kubePodTemplates(ctx, p)
-		if err != nil {
-			return err
-		}
-		obj, err := applyPodTemplates(m.kubePodObject(p, spec, image, user, requests, limits), templates)
-		if err != nil {
-			return err
-		}
-		if err = validPodResources(obj); err != nil {
-			return err
-		}
-		if err = m.kube.Apply(ctx, m.kube.Path("pods", name), obj, nil); err != nil {
+		if err = m.kube.Apply(ctx, m.kube.Path("pods", name), plan.pod, nil); err != nil {
 			return err
 		}
 	}
@@ -929,8 +925,8 @@ func (m *Manager) kubeStart(ctx context.Context, r *api.ProjectRequest) (*api.Re
 
 // kubeAsk is [Manager.ask] for a pod.
 func kubeAsk(p *Project, r *api.ProjectRequest) (answer, error) {
-	if _, err := parseKubeProject(r.Config); err != nil {
-		return answer{}, fmt.Errorf("project settings: %w", err)
+	if err := kubeSettled(p, r.Config); err != nil {
+		return answer{}, err
 	}
 	asked, err := kubeTrust(p)
 	if err != nil {

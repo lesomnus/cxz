@@ -34,7 +34,7 @@ var (
 	asksThereWith = map[string]string{
 		"chat": "lamp",
 
-		"project ls": "", "project set": "--name x web",
+		"project ls": "", "project set": "--name x web", "project resources": "--limits cpu=2 web",
 
 		"session new": "--account main far::web", "session get": "lamp", "session send": "lamp hello", "session cancel": "lamp",
 		"session reply": "lamp request allow", "session interrupt": "lamp", "session resume": "lamp", "session stop": "lamp",

@@ -191,6 +191,15 @@ func parseQuantity(s string) (*big.Rat, bool) {
 	return v.Mul(v, scale), true
 }
 
+// resourceError is about one resource, as one or both of the lists have it.
+type resourceError struct {
+	message string
+	name    string
+	lists   []string
+}
+
+func (e *resourceError) Error() string { return e.message }
+
 // validResources is what the API server checks of a container's resources, so
 // that it is refused where it is written and not when a pod is made.
 func validResources(requests, limits map[string]string) error {
@@ -203,23 +212,23 @@ func validResources(requests, limits map[string]string) error {
 			name, s := list.name+"."+k, list.values[k]
 			v, ok := parseQuantity(s)
 			if !ok {
-				return fmt.Errorf("%s: %q is not a Kubernetes quantity, such as 500m or 2Gi; leave %s out to set none", name, s, k)
+				return &resourceError{fmt.Sprintf("%s: %q is not a Kubernetes quantity, such as 500m or 2Gi; leave %s out to set none", name, s, k), k, []string{list.name}}
 			}
 			if v.Sign() < 0 {
-				return fmt.Errorf("%s: %q is negative", name, s)
+				return &resourceError{fmt.Sprintf("%s: %q is negative", name, s), k, []string{list.name}}
 			}
 			parsed[name] = v
 		}
 	}
 	for _, k := range slices.Sorted(maps.Keys(requests)) {
 		if limit := parsed["limits."+k]; limit != nil && parsed["requests."+k].Cmp(limit) > 0 {
-			return fmt.Errorf("requests.%s %s is more than limits.%s %s", k, requests[k], k, limits[k])
+			return &resourceError{fmt.Sprintf("requests.%s %s is more than limits.%s %s", k, requests[k], k, limits[k]), k, []string{"requests", "limits"}}
 		}
 	}
 	return nil
 }
 
-// kubeResourcesFit checks a new project's resources with what it inherits: a
+// kubeResourcesFit checks a project's resources with what it inherits: a
 // limit of its own can be below the installation's request.
 func (m *Manager) kubeResourcesFit(k *KubeProject) error {
 	_, _, _, requests, limits := m.kubeProject(&Project{Kube: k})
@@ -233,28 +242,4 @@ func (m *Manager) kubeResourcesFit(k *KubeProject) error {
 		return fmt.Errorf("%w; the limits are the installation's, so lower the request or set the project's own limits", err)
 	}
 	return err
-}
-
-// validPodResources checks the pod about to be made, its templates merged. The
-// installation's settings may have changed since the project was added.
-func validPodResources(pod map[string]any) error {
-	v, err := normalized(pod)
-	if err != nil {
-		return err
-	}
-	runtime := named(obj(v.(map[string]any), "spec")["containers"], "name", runtimeContainer)
-	resources := obj(runtime, "resources")
-	list := func(name string) map[string]string {
-		out := map[string]string{}
-		for k, v := range obj(resources, name) {
-			if v != nil { // a template may also write a number
-				out[k] = fmt.Sprint(v)
-			}
-		}
-		return out
-	}
-	if err = validResources(list("requests"), list("limits")); err != nil {
-		return fmt.Errorf("project resources: %w; they come from the project's settings, the installation's and pod templates", err)
-	}
-	return nil
 }

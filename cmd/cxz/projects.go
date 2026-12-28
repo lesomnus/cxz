@@ -494,7 +494,7 @@ func projectMetadataCommands() *xli.Command {
 		}
 		parent.Commands = append(parent.Commands, c)
 	}
-	parent.Commands = append(parent.Commands, projectEraseCommand(), projectBuildCommand())
+	parent.Commands = append(parent.Commands, projectEraseCommand(), projectBuildCommand(), projectResourcesCommand())
 	return parent
 }
 
