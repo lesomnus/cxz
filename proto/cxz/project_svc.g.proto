@@ -108,9 +108,12 @@ service ProjectService {
   // what is stored is worked out when it is asked for. A Docker installation
   // refuses both calls: there the devcontainer configuration says it.
   rpc Resources(ProjectResourcesRequest) returns (ProjectResources);
-  // Save the project's own CPU and memory, which every later pod is made with.
-  // The pod there is now is left as it is, and one that is not there is not
-  // started. Nothing else can be set here.
+  // Save the project's own CPU and memory, which every later pod is made with,
+  // and say what becomes of the pod there is now: a change is given to it without
+  // a restart where Kubernetes can, and it is never made again unless apply asks
+  // for that. The answer to a request that Kubernetes accepted is not that it was
+  // done; state is. A pod that is not there is not started, and nothing else can
+  // be set here.
   rpc SetResources(ProjectSetResourcesRequest) returns (ProjectResources);
 }
 
@@ -461,6 +464,12 @@ message ProjectResources {
   ProjectResourcesState state = 3;
   // Why no pod can be made from what is wanted, or why state is unspecified.
   string problem = 4;
+  // What the cluster or the node said that led to state, or why the pod has to be
+  // made again.
+  string detail = 5;
+  // What cxz goes on doing about it: IN_PLACE, WHEN_IDLE or, for nothing, NONE.
+  // It ends when the pod has them or is made again for any reason.
+  ProjectResourcesApply apply = 6;
 }
 
 // Requests or limits: a Kubernetes quantity by resource name.
@@ -498,12 +507,45 @@ enum ProjectResourceSource {
 enum ProjectResourcesState {
   // It could not be told; problem says why.
   PROJECT_RESOURCES_STATE_UNSPECIFIED = 0;
-  // The pod has what a pod made now would get.
+  // The pod has what a pod made now would get, by what its node reports.
   PROJECT_RESOURCES_STATE_IN_STEP = 1;
-  // It does not, until it is made again.
+  // It does not, and as far as is known could be given them as it runs.
   PROJECT_RESOURCES_STATE_DIFFERS = 2;
   // There is no pod: stopped, asleep or never started.
   PROJECT_RESOURCES_STATE_NO_POD = 3;
+  // The pod asks for them and its node has not given them yet.
+  PROJECT_RESOURCES_STATE_IN_PROGRESS = 4;
+  // The pod asks for them and its node has no room now. The node tries again.
+  PROJECT_RESOURCES_STATE_WAITING_FOR_ROOM = 5;
+  // The node can never give them; another might.
+  PROJECT_RESOURCES_STATE_IMPOSSIBLE_ON_NODE = 6;
+  // The cluster does not allow them, by a ResourceQuota, a LimitRange or another
+  // policy. A new pod would be refused as well.
+  PROJECT_RESOURCES_STATE_REFUSED = 7;
+  // The manager's Role lacks pods/resize; the installation's manifest is old.
+  PROJECT_RESOURCES_STATE_NO_PERMISSION = 8;
+  // The cluster, before 1.33, cannot resize a pod.
+  PROJECT_RESOURCES_STATE_CLUSTER_TOO_OLD = 9;
+  // The pod uses more memory than the new limit. The node tries again.
+  PROJECT_RESOURCES_STATE_BELOW_USE = 10;
+  // Kubernetes cannot give them to a pod that runs; a new one gets them.
+  PROJECT_RESOURCES_STATE_NEEDS_NEW_POD = 11;
+}
+
+// What cxz does about a pod that does not have what is saved.
+enum ProjectResourcesApply {
+  PROJECT_RESOURCES_APPLY_UNSPECIFIED = 0;
+  // Give them to the pod as it runs, and try again while that is refused. The
+  // pod is not made again.
+  PROJECT_RESOURCES_APPLY_IN_PLACE = 1;
+  // The same, and where it cannot be done make the pod again once the project is
+  // idle. The sessions that were running are resumed.
+  PROJECT_RESOURCES_APPLY_WHEN_IDLE = 2;
+  // Make the pod again now, interrupting what runs in it. Only asked for; what is
+  // left to do afterwards is never this.
+  PROJECT_RESOURCES_APPLY_NOW = 3;
+  // Nothing, until the pod is made again for another reason.
+  PROJECT_RESOURCES_APPLY_NONE = 4;
 }
 
 // A map that is absent is left as it is.
@@ -512,6 +554,9 @@ message ProjectSetResourcesRequest {
   string client_id = 2;
   ProjectResourceMapChange requests = 3;
   ProjectResourceMapChange limits = 4;
+  // Without it a change asks for IN_PLACE, unless WHEN_IDLE is asked for already.
+  // It may come without a change, for what is saved already.
+  ProjectResourcesApply apply = 5;
 }
 
 message ProjectResourceMapChange {

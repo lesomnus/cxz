@@ -146,9 +146,12 @@ type ProjectServiceClient interface {
 	// what is stored is worked out when it is asked for. A Docker installation
 	// refuses both calls: there the devcontainer configuration says it.
 	Resources(ctx context.Context, in *ProjectResourcesRequest, opts ...grpc.CallOption) (*ProjectResources, error)
-	// Save the project's own CPU and memory, which every later pod is made with.
-	// The pod there is now is left as it is, and one that is not there is not
-	// started. Nothing else can be set here.
+	// Save the project's own CPU and memory, which every later pod is made with,
+	// and say what becomes of the pod there is now: a change is given to it without
+	// a restart where Kubernetes can, and it is never made again unless apply asks
+	// for that. The answer to a request that Kubernetes accepted is not that it was
+	// done; state is. A pod that is not there is not started, and nothing else can
+	// be set here.
 	SetResources(ctx context.Context, in *ProjectSetResourcesRequest, opts ...grpc.CallOption) (*ProjectResources, error)
 }
 
@@ -531,9 +534,12 @@ type ProjectServiceServer interface {
 	// what is stored is worked out when it is asked for. A Docker installation
 	// refuses both calls: there the devcontainer configuration says it.
 	Resources(context.Context, *ProjectResourcesRequest) (*ProjectResources, error)
-	// Save the project's own CPU and memory, which every later pod is made with.
-	// The pod there is now is left as it is, and one that is not there is not
-	// started. Nothing else can be set here.
+	// Save the project's own CPU and memory, which every later pod is made with,
+	// and say what becomes of the pod there is now: a change is given to it without
+	// a restart where Kubernetes can, and it is never made again unless apply asks
+	// for that. The answer to a request that Kubernetes accepted is not that it was
+	// done; state is. A pod that is not there is not started, and nothing else can
+	// be set here.
 	SetResources(context.Context, *ProjectSetResourcesRequest) (*ProjectResources, error)
 	mustEmbedUnimplementedProjectServiceServer()
 }

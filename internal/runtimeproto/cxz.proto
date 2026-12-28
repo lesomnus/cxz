@@ -287,13 +287,28 @@ message ResponseMetadata {
 message EventBatch { repeated Event events = 1; }
 message BuildProjectInput { string workspace = 1; string client_id = 2; string dockerfile = 3; string context = 4; }
 message ProjectResourcesInput { string workspace = 1; }
-message ProjectResourcesChange { string workspace = 1; string client_id = 2; ProjectResourceMapChange requests = 3; ProjectResourceMapChange limits = 4; }
+message ProjectResourcesChange { string workspace = 1; string client_id = 2; ProjectResourceMapChange requests = 3; ProjectResourceMapChange limits = 4; ProjectResourcesApply apply = 5; }
+enum ProjectResourcesApply {
+  PROJECT_RESOURCES_APPLY_UNSPECIFIED = 0;
+  PROJECT_RESOURCES_APPLY_IN_PLACE = 1;
+  PROJECT_RESOURCES_APPLY_WHEN_IDLE = 2;
+  PROJECT_RESOURCES_APPLY_NOW = 3;
+  PROJECT_RESOURCES_APPLY_NONE = 4;
+}
 message ProjectResourceMapChange { bool inherit = 1; map<string, string> values = 2; }
 enum ProjectResourcesState {
   PROJECT_RESOURCES_STATE_UNSPECIFIED = 0;
   PROJECT_RESOURCES_STATE_IN_STEP = 1;
   PROJECT_RESOURCES_STATE_DIFFERS = 2;
   PROJECT_RESOURCES_STATE_NO_POD = 3;
+  PROJECT_RESOURCES_STATE_IN_PROGRESS = 4;
+  PROJECT_RESOURCES_STATE_WAITING_FOR_ROOM = 5;
+  PROJECT_RESOURCES_STATE_IMPOSSIBLE_ON_NODE = 6;
+  PROJECT_RESOURCES_STATE_REFUSED = 7;
+  PROJECT_RESOURCES_STATE_NO_PERMISSION = 8;
+  PROJECT_RESOURCES_STATE_CLUSTER_TOO_OLD = 9;
+  PROJECT_RESOURCES_STATE_BELOW_USE = 10;
+  PROJECT_RESOURCES_STATE_NEEDS_NEW_POD = 11;
 }
 enum ProjectResourceSource {
   PROJECT_RESOURCE_SOURCE_UNSPECIFIED = 0;
@@ -302,7 +317,7 @@ enum ProjectResourceSource {
   PROJECT_RESOURCE_SOURCE_POD_TEMPLATE = 3;
   PROJECT_RESOURCE_SOURCE_LIMIT = 4;
 }
-message ProjectResources { ProjectResourceMap requests = 1; ProjectResourceMap limits = 2; ProjectResourcesState state = 3; string problem = 4; }
+message ProjectResources { ProjectResourceMap requests = 1; ProjectResourceMap limits = 2; ProjectResourcesState state = 3; string problem = 4; string detail = 5; ProjectResourcesApply apply = 6; }
 message ProjectResourceMap { bool inherited = 1; map<string, string> project = 2; map<string, string> installation = 3; map<string, ProjectResourceValue> effective = 4; map<string, string> running = 5; repeated string cluster_set = 6; }
 message ProjectResourceValue { string value = 1; ProjectResourceSource source = 2; string template = 3; }
 message ProjectRequest {
