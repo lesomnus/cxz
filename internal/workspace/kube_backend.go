@@ -301,22 +301,30 @@ func (c kubeContainerStatus) problem() string {
 	return ""
 }
 
+type kubeContainer struct {
+	Name         string         `json:"name"`
+	Image        string         `json:"image"`
+	Resources    map[string]any `json:"resources"`
+	ResizePolicy []struct {
+		ResourceName  string `json:"resourceName"`
+		RestartPolicy string `json:"restartPolicy"`
+	} `json:"resizePolicy"`
+}
+
 type kubePod struct {
 	Metadata struct {
 		Name              string            `json:"name"`
 		Labels            map[string]string `json:"labels"`
 		Annotations       map[string]string `json:"annotations"`
 		DeletionTimestamp string            `json:"deletionTimestamp"`
+		// Generation counts changes of the spec; from Kubernetes 1.33.
+		Generation int64 `json:"generation"`
 	} `json:"metadata"`
 	Spec struct {
-		InitContainers []struct {
-			Name  string `json:"name"`
-			Image string `json:"image"`
-		} `json:"initContainers"`
-		Containers []struct {
-			Name      string         `json:"name"`
-			Resources map[string]any `json:"resources"`
-		} `json:"containers"`
+		InitContainers []kubeContainer `json:"initContainers"`
+		Containers     []kubeContainer `json:"containers"`
+		// Resources are those of the pod as a whole, which a template can set.
+		Resources map[string]any `json:"resources"`
 	} `json:"spec"`
 	Status struct {
 		Phase      string `json:"phase"`
@@ -328,6 +336,8 @@ type kubePod struct {
 			Status  string `json:"status"`
 			Reason  string `json:"reason"`
 			Message string `json:"message"`
+			// ObservedGeneration is the spec it is about.
+			ObservedGeneration int64 `json:"observedGeneration"`
 		} `json:"conditions"`
 		ContainerStatuses     []kubeContainerStatus `json:"containerStatuses"`
 		InitContainerStatuses []kubeContainerStatus `json:"initContainerStatuses"`
@@ -457,6 +467,12 @@ func (m *Manager) kubeReadRuntime(ctx context.Context, p *Project) ([]byte, erro
 // rather than created, so a second Up converges on the first. It returns
 // once the runtime answers.
 func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
+	return m.kubeUpWith(ctx, p, nil)
+}
+
+// kubeUpWith is kubeUp whose new pod has these resources, and not those that
+// the project wants.
+func (m *Manager) kubeUpWith(ctx context.Context, p *Project, instead *resourceMaps) error {
 	image, user, storage, _, _ := m.kubeProject(p)
 	if err := notAFile(image); err != nil {
 		return err
@@ -514,9 +530,15 @@ func (m *Manager) kubeUp(ctx context.Context, p *Project) error {
 		if err != nil {
 			return err
 		}
+		if instead != nil {
+			if err = plan.replaceResources(*instead); err != nil {
+				return err
+			}
+		}
 		if err = m.kube.Apply(ctx, m.kube.Path("pods", name), plan.pod, nil); err != nil {
 			return err
 		}
+		p.Apply = "" // it has them
 	}
 	if err = m.kubeWaitReady(ctx, p); err != nil {
 		return m.kubeAbandon(ctx, p, err)

@@ -3,12 +3,13 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
-	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/kube"
@@ -72,9 +73,10 @@ func (m *Manager) kubeRuntimeAge(pod *kubePod) runtimeAge {
 	return runtimeCurrent
 }
 
-// RunKubeRollout replaces outdated project pods for as long as ctx lasts.
+// RunKubeRollout replaces outdated project pods, and brings those in step with
+// their resources that a person asked it for, for as long as ctx lasts.
 func (m *Manager) RunKubeRollout(ctx context.Context) {
-	if m.kube == nil || m.kubeSettings.RuntimeRollout == rolloutManual {
+	if m.kube == nil {
 		return
 	}
 	tick := time.NewTicker(kubeRolloutInterval)
@@ -85,21 +87,29 @@ func (m *Manager) RunKubeRollout(ctx context.Context) {
 			return
 		case <-tick.C:
 		}
-		m.kubeRolloutStep(ctx)
+		m.kubeRolloutStep(ctx, time.Now(), kubeProbe{ask: m.kubeMaintenance, running: m.kubeRunning}, kubeProbe{ask: m.kubeIdle, running: m.kubeRunning})
 	}
 }
 
 // kubeRolloutStep replaces at most one pod, so a manager update does not
-// restart every project at once.
-func (m *Manager) kubeRolloutStep(ctx context.Context) {
+// restart every project at once. update and idle say when one may be replaced:
+// nobody asked for an update of this project now, and it closes terminals as on
+// Docker; what a person asked for when it is idle waits for those too.
+func (m *Manager) kubeRolloutStep(ctx context.Context, now time.Time, update, idle kubeProbe) {
 	all, err := m.all(ctx)
 	if err != nil {
 		return
 	}
 	for _, p := range all {
-		replaced, err := m.kubeRollout(ctx, p)
+		replaced, err := m.kubeReconcile(ctx, p, now, idle)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "runtime rollout: project %s: %v\n", p.Name, err)
+			fmt.Fprintf(os.Stderr, "apply resources: project %s: %v\n", p.Name, err)
+		}
+		// "manual" is about what cxz decides by itself, and not about the above.
+		if !replaced && m.kubeSettings.RuntimeRollout != rolloutManual {
+			if replaced, err = m.kubeRollout(ctx, p, update); err != nil {
+				fmt.Fprintf(os.Stderr, "runtime rollout: project %s: %v\n", p.Name, err)
+			}
 		}
 		if replaced {
 			return
@@ -110,96 +120,130 @@ func (m *Manager) kubeRolloutStep(ctx context.Context) {
 // kubeRollout replaces p's pod when it runs an older runtime and may be
 // replaced now. It reports whether it replaced it; a refusal because the
 // project is busy is not an error.
-func (m *Manager) kubeRollout(ctx context.Context, p *Project) (bool, error) {
+func (m *Manager) kubeRollout(ctx context.Context, p *Project, probe kubeProbe) (bool, error) {
 	lock := m.projectLock(p.ID)
 	if !tryLockFor(lock, time.Second) {
 		return false, nil // someone is starting, stopping or building it
 	}
-	resume, err := m.kubeReplaceOutdated(ctx, p, m.kubeMaintenance)
-	lock.Unlock()
-	if err != nil || resume == nil {
-		return false, err
-	}
-	// The sessions that were running before are running again after; a
-	// session stopped by a person stays stopped. Their agent CLIs are then
-	// refreshed, as a start does.
-	agents := map[string]bool{}
-	defer func() {
-		for agent := range agents {
-			go m.kubePrepareAgent(p.ID, agent)
-		}
-	}()
-	for id := range resume {
-		conn, client, err := m.client(ctx, p)
-		if err != nil {
-			return true, err
-		}
-		v, err := client.Get(ctx, &api.SessionRef{Id: id})
-		conn.Close()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "runtime rollout: session %s: %v\n", id, err)
-			continue
-		}
-		if v.Agent != "" {
-			agents[v.Agent] = true
-		}
-		if _, err = m.ResumeSession(ctx, &api.Control{SessionId: id, RunId: v.RunId, ClientId: core.ID()}); err != nil {
-			fmt.Fprintf(os.Stderr, "runtime rollout: resume session %s: %v\n", id, err)
-		}
-	}
-	m.woken()
-	return true, nil
-}
-
-// kubeReplaceOutdated is the replacement itself, under the project lock. It
-// returns the sessions to resume, or nil when it replaced nothing. ask is
-// kubeMaintenance, but in a test, which has no pod to ask.
-func (m *Manager) kubeReplaceOutdated(ctx context.Context, p *Project, ask func(ctx context.Context, p *Project, action, tx string) (cxzupdate.Health, error)) (map[string]string, error) {
+	defer lock.Unlock()
 	p, err := m.resolve(ctx, p.ID)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 	pod, err := m.kubePod(ctx, p)
-	if err != nil || pod == nil || !pod.ready() {
-		return nil, err
+	if err != nil || pod == nil {
+		return false, err
 	}
-	age := m.kubeRuntimeAge(pod)
-	if age == runtimeCurrent {
-		return nil, nil
-	}
-	// The lease closes admission until the pod is gone, so no turn starts
-	// between the check and the replacement.
-	action, why := "prepare", "its runtime is an older cxz than the manager"
-	if age == runtimeIncompatible {
-		action, why = "prepare-force", "its runtime speaks another cxz protocol"
-	}
-	h, err := ask(ctx, p, action, core.ID())
-	if err != nil || !h.Ready {
-		return nil, nil // not idle yet; the next pass asks again
+	r := kubeReplacement{event: "RuntimeReplaced", action: "prepare", probe: probe}
+	why := "its runtime is an older cxz than the manager"
+	switch m.kubeRuntimeAge(pod) {
+	case runtimeCurrent:
+		return false, nil
+	case runtimeIncompatible:
+		r.action, why = "prepare-force", "its runtime speaks another cxz protocol"
 	}
 	from := pod.Metadata.Annotations[annotationRevision]
 	if from == "" {
 		from = "an earlier build"
 	}
-	m.kubeEvent(ctx, p, "RuntimeReplaced", fmt.Sprintf("cxz replaced project %s's pod: %s (runtime %s, manager %s)", p.Name, why, from, cxzupdate.Current().Revision))
-	if err = m.kubeDeletePod(ctx, p); err != nil {
-		return nil, err
+	r.message = fmt.Sprintf("cxz replaced project %s's pod: %s (runtime %s, manager %s)", p.Name, why, from, cxzupdate.Current().Revision)
+	return m.kubeReplace(ctx, p, r)
+}
+
+// kubeReplacement is why and how a pod is made again.
+type kubeReplacement struct {
+	// event and message are what is recorded of it in the cluster.
+	event, message string
+	// action is "prepare", which an idle project agrees to, or "prepare-force".
+	action string
+	probe  kubeProbe
+	// before is set when the pod is replaced for its resources: those it has,
+	// which it gets again when none can be made with the others.
+	before *resourceMaps
+}
+
+// kubeReplace makes p's pod again, under the project's lock. The volume stays,
+// the sessions that were running run again afterwards, and a session stopped by
+// a person stays stopped. It reports whether it did; a project that is not idle
+// is not an error.
+func (m *Manager) kubeReplace(ctx context.Context, p *Project, r kubeReplacement) (bool, error) {
+	pod, err := m.kubePod(ctx, p)
+	if err != nil || pod == nil || !pod.ready() {
+		return false, err
 	}
-	if err = m.kubeUp(ctx, p); err != nil {
-		// It was idle, and now it is down: using it tries again.
-		p.Asleep = &KubeSleep{Since: time.Now().UnixMilli(), Sessions: h.Sessions}
-		p.Error = err.Error()
-		_ = m.save(context.WithoutCancel(ctx), p)
-		return nil, err
+	running, unknown := r.probe.running(ctx, p)
+	// The lease closes admission until the pod is gone, so no turn starts
+	// between the check and the replacement.
+	tx := core.ID()
+	h, err := r.probe.ask(ctx, p, r.action, tx)
+	if err != nil || !h.Ready {
+		return false, nil // not idle yet; the next pass asks again
 	}
-	p.Error = ""
+	if unknown != nil {
+		// One that is replaced for not being understood cannot be asked.
+		running = map[string]bool{}
+		for id := range h.Sessions {
+			running[id] = true
+		}
+	}
+	// Recorded first, as for a sleep: a manager that dies in between finds a
+	// project that is woken to its sessions, and a message that is sent to one
+	// meanwhile waits for it.
+	was := *p
+	p.Asleep, p.Error = sleepWith(h.Sessions, running), ""
+	p.Job.State, p.Job.Step, p.Job.UpdatedAt = "running", "pod", p.Asleep.Since
 	if err = m.save(ctx, p); err != nil {
-		return nil, err
+		_, release := r.probe.ask(ctx, p, "release", tx)
+		return false, errors.Join(err, release)
 	}
-	if h.Sessions == nil {
-		h.Sessions = map[string]string{}
+	m.kubeEvent(ctx, p, r.event, r.message)
+	if err = m.kubeDeletePod(ctx, p); err != nil {
+		late := context.WithoutCancel(ctx)
+		if pod, look := m.kubePod(late, p); look == nil && pod != nil && pod.ready() {
+			// It was refused, and the pod goes on as if nothing had been asked.
+			p.Asleep, p.Error, p.Job = nil, was.Error, was.Job
+			_, release := r.probe.ask(late, p, "release", tx)
+			return false, errors.Join(err, release, m.save(late, p))
+		}
+		return false, m.kubeReplaceFailed(ctx, p, err)
 	}
-	return h.Sessions, nil
+	unfit := ""
+	if err = m.kubeUp(ctx, p); err != nil && r.before != nil && ctx.Err() == nil {
+		refused := err
+		if err = m.kubeDeletePod(ctx, p); err == nil { // one that ran and failed is still there
+			err = m.kubeUpWith(ctx, p, r.before)
+		}
+		if err == nil {
+			unfit = "no pod could be started with the CPU and memory that were asked for, so the project has those it had before: " + strings.Join(strings.Fields(refused.Error()), " ")
+		} else {
+			err = refused
+		}
+	}
+	if err != nil {
+		return false, m.kubeReplaceFailed(ctx, p, err)
+	}
+	p.Asleep, p.Error = nil, ""
+	p.Job.State, p.Job.Step, p.Job.UpdatedAt = "complete", "ready", time.Now().UnixMilli()
+	if unfit != "" {
+		m.kubeEvent(ctx, p, "ResourcesNotApplied", "project "+p.Name+": "+unfit)
+		p.notice(stepResources, unfit)
+	}
+	if err = m.save(ctx, p); err != nil {
+		return true, err
+	}
+	// Their agent CLIs are refreshed, as a start does.
+	for _, agent := range m.kubeResume(ctx, p, sleepWith(h.Sessions, running).Sessions) {
+		go m.kubePrepareAgent(p.ID, agent)
+	}
+	return true, nil
+}
+
+// kubeReplaceFailed records a replacement that left the project without a pod.
+// It was idle, and now it is down: using it tries again.
+func (m *Manager) kubeReplaceFailed(ctx context.Context, p *Project, err error) error {
+	p.Error = err.Error()
+	p.Job.State, p.Job.UpdatedAt = "failed", time.Now().UnixMilli()
+	return errors.Join(err, m.save(context.WithoutCancel(ctx), p))
 }
 
 // kubeMaintenance asks the project runtime's maintenance endpoint, as the

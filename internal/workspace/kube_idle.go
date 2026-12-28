@@ -77,7 +77,7 @@ func (m *Manager) kubeIdleStop(p *Project) time.Duration {
 	return d
 }
 
-// kubeProbe is what the idle loop asks of a project's runtime. It is a value
+// kubeProbe is what is asked of a project's runtime before its pod is taken away. It is a value
 // because a test has no pod to ask.
 type kubeProbe struct {
 	// ask reports whether the project is idle; "prepare" also holds the lease.
@@ -166,12 +166,7 @@ func (m *Manager) kubeSleep(ctx context.Context, p *Project, limit time.Duration
 	if err != nil || !h.Ready {
 		return nil
 	}
-	asleep := &KubeSleep{Since: time.Now().UnixMilli(), Sessions: map[string]string{}}
-	for id, run := range h.Sessions {
-		if running[id] {
-			asleep.Sessions[id] = run
-		}
-	}
+	asleep := sleepWith(h.Sessions, running)
 	// Recorded first: a manager that dies in between finds a project that is
 	// asleep, and not one whose sessions nobody will resume.
 	p.Asleep, p.Error = asleep, ""
@@ -192,6 +187,17 @@ func (m *Manager) kubeSleep(ctx context.Context, p *Project, limit time.Duration
 	p.Job.Step = "ready"
 	_, release := probe.ask(ctx, p, "release", tx)
 	return errors.Join(err, release, m.save(context.WithoutCancel(ctx), p))
+}
+
+// sleepWith is a sleep from which those of the sessions wake that are running.
+func sleepWith(sessions map[string]string, running map[string]bool) *KubeSleep {
+	out := &KubeSleep{Since: time.Now().UnixMilli(), Sessions: map[string]string{}}
+	for id, run := range sessions {
+		if running[id] {
+			out.Sessions[id] = run
+		}
+	}
+	return out
 }
 
 func (m *Manager) kubeRunning(ctx context.Context, p *Project) (map[string]bool, error) {
@@ -242,18 +248,6 @@ func (m *Manager) kubeWake(ctx context.Context, p *Project) error {
 		return m.kubeStartPod(ctx, p, &api.ProjectRequest{}, answer{})
 	})
 	return err
-}
-
-// kubeResume resumes what was running before the project slept, under the
-// project's lock. A session that does not come back is a session to resume by
-// hand, and not a project that failed to start.
-func (m *Manager) kubeResume(ctx context.Context, p *Project, sessions map[string]string) {
-	for id, run := range sessions {
-		if _, err := m.resumeSession(ctx, p, &api.Control{SessionId: id, RunId: run, ClientId: core.ID()}); err != nil {
-			fmt.Fprintf(os.Stderr, "project %s: resume session %s after sleeping: %v\n", p.Name, id, err)
-		}
-	}
-	m.woken()
 }
 
 func (m *Manager) woken() {

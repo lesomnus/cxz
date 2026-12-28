@@ -18,6 +18,60 @@ type fakePods struct {
 	created func(name string) map[string]any // status of a new pod
 	refuse  bool                             // deletions
 	applies int
+	// refusal answers a resize, with its code. slow is a node that does not give
+	// what a pod asks for. sent and dry count the resizes.
+	refusal   string
+	code      int
+	slow      bool
+	sent, dry int
+	// unfit answers the creation of a pod that asks for this much cpu.
+	unfit string
+	// ranged are the limits that a LimitRange gives a container without them.
+	ranged map[string]any
+	erased int // volumes
+}
+
+// changePod is a strategic merge patch of a pod, or of its resize.
+func (f *fakePods) changePod(w http.ResponseWriter, r *http.Request, name string) {
+	name, resize := strings.CutSuffix(name, "/resize")
+	pod := f.pods[name]
+	if pod == nil {
+		w.WriteHeader(404)
+		w.Write([]byte(`{"reason":"NotFound","details":{"name":"` + name + `"}}`))
+		return
+	}
+	dry := r.URL.Query().Get("dryRun") == "All"
+	if resize && dry {
+		f.dry++
+	} else if resize {
+		f.sent++
+	}
+	if resize && f.refusal != "" {
+		w.WriteHeader(f.code)
+		w.Write([]byte(f.refusal))
+		return
+	}
+	copied, _ := normalized(pod)
+	var patch any
+	json.NewDecoder(r.Body).Decode(&patch)
+	pod = merge(copied, patch, "").(map[string]any)
+	if resize {
+		limits := obj(named(obj(pod, "spec")["containers"], "name", runtimeContainer)["resources"].(map[string]any), "limits")
+		for name, v := range f.ranged {
+			if limits[name] == nil {
+				limits[name] = v
+			}
+		}
+		generation, _ := obj(pod, "metadata")["generation"].(float64)
+		obj(pod, "metadata")["generation"] = generation + 1
+		if !f.slow {
+			obj(pod, "status")["containerStatuses"].([]any)[0].(map[string]any)["resources"], _ = normalized(named(obj(pod, "spec")["containers"], "name", runtimeContainer)["resources"])
+		}
+	}
+	if !dry {
+		f.pods[name] = pod
+	}
+	json.NewEncoder(w).Encode(pod)
 }
 
 func readyStatus(string) map[string]any {
@@ -39,6 +93,9 @@ func (f *fakePods) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			items = append(items, pod)
 		}
 		json.NewEncoder(w).Encode(map[string]any{"items": items})
+	case r.Method == "DELETE" && strings.Contains(r.URL.Path, "/persistentvolumeclaims/"):
+		f.erased++
+		w.Write([]byte(`{}`))
 	case !ok && r.Method == "GET":
 		missing()
 	case !ok:
@@ -55,9 +112,29 @@ func (f *fakePods) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "DELETE":
 		delete(f.pods, name)
 		w.Write([]byte(`{}`))
+	case r.Header.Get("Content-Type") == "application/strategic-merge-patch+json":
+		f.changePod(w, r, name)
 	default:
 		var pod map[string]any
 		json.NewDecoder(r.Body).Decode(&pod)
+		runtime := named(obj(pod, "spec")["containers"], "name", runtimeContainer)
+		// As the API server does, a request that is not set is the limit.
+		if resources := obj(runtime, "resources"); len(obj(resources, "limits")) > 0 {
+			if resources["requests"] == nil {
+				resources["requests"] = map[string]any{}
+			}
+			for name, v := range obj(resources, "limits") {
+				if obj(resources, "requests")[name] == nil {
+					obj(resources, "requests")[name] = v
+				}
+			}
+		}
+		if f.unfit != "" && containerResources(obj(runtime, "resources")).requests["cpu"] == f.unfit {
+			w.WriteHeader(403)
+			w.Write([]byte(`{"reason":"Forbidden","message":"exceeded quota: q"}`))
+			return
+		}
+		obj(pod, "metadata")["generation"] = float64(1)
 		pod["status"] = f.created(name)
 		f.pods[name] = pod
 		f.applies++

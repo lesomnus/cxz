@@ -108,11 +108,12 @@ func TestKubeResourcesReachEveryLaterPod(t *testing.T) {
 	t.Run("stop and start", func(t *testing.T) {
 		m, f, p := startedProject(t, "")
 		_, before := f.count()
-		if v := save(t, m, p); v.State != differs || v.Requests.Running["cpu"] != "1" || v.Requests.Effective["cpu"].Value != "2" {
+		f.slow = true
+		if v := save(t, m, p); v.State != inProgress || v.Requests.Running["cpu"] != "1" || v.Requests.Effective["cpu"].Value != "2" {
 			t.Fatal(v)
 		}
 		if pods, applies := f.count(); pods != 1 || applies != before {
-			t.Fatal("saving touched the pod", pods, applies-before)
+			t.Fatal("saving made the pod again", pods, applies-before)
 		}
 		if _, err := m.StopContainer(t.Context(), &api.ProjectRequest{Workspace: p.ID}); err != nil {
 			t.Fatal(err)
@@ -165,7 +166,7 @@ func TestKubeResourcesReachEveryLaterPod(t *testing.T) {
 		m, f, p := startedProject(t, "")
 		save(t, m, p)
 		m.kubeSettings.ToolsImage = "cxz:newer"
-		if _, err := m.kubeReplaceOutdated(t.Context(), p, idle.ask); err != nil {
+		if _, err := m.kubeRollout(t.Context(), p, idle); err != nil {
 			t.Fatal(err)
 		}
 		if _, applies := f.count(); applies != 2 {
@@ -300,6 +301,7 @@ func TestKubeResourcesSources(t *testing.T) {
 		"other": {"metadata": map[string]any{"labels": map[string]any{"a": "b"}}},
 	}}
 	m := kubeManager(t, f)
+	f.code, f.refusal = 500, `{"message":"no resizes today"}`
 	m.kubeSettings.Requests = map[string]string{"cpu": "1", "memory": "1Gi"}
 	m.kubeSettings.Limits = map[string]string{"memory": "4Gi"}
 	p, err := m.kubeRegister(t.Context(), "web", `{"pod_templates":["size","other"]}`)
@@ -312,9 +314,6 @@ func TestKubeResourcesSources(t *testing.T) {
 	if err = m.save(t.Context(), p); err != nil {
 		t.Fatal(err)
 	}
-	// The fake API server does not default a request to its limit, as one does.
-	spec, _ := f.container(t)
-	obj(obj(spec, "resources"), "requests")["nvidia.com/gpu"] = "1"
 
 	v := change(t, m, p, nil, values("cpu", "4", "memory", "4Gi"))
 	for name, want := range map[string]struct {
@@ -355,7 +354,7 @@ func TestKubeResourcesSources(t *testing.T) {
 	// A template takes away, and Kubernetes takes the request from the limit.
 	f.templates["other"] = runtimeResources(map[string]any{"requests": nil})
 	v = resourcesOf(t, m, p)
-	if cpu := v.Requests.Effective["cpu"]; cpu.GetValue() != "" || cpu.GetTemplate() != "PodTemplate other" || v.Requests.Effective["memory"].GetSource() != fromLimit || v.State != differs {
+	if cpu := v.Requests.Effective["cpu"]; cpu.GetValue() != "" || cpu.GetTemplate() != "PodTemplate other" || v.Requests.Effective["memory"].GetSource() != fromLimit || v.State != needsNew {
 		t.Fatal(v)
 	}
 	// What cannot be told is said, with the rest.
@@ -376,6 +375,7 @@ func TestKubeResourcesSources(t *testing.T) {
 // Whether a pod is in step is read off the pod.
 func TestKubeResourcesInStep(t *testing.T) {
 	m, f, p := startedProject(t, `limits: {cpu: "2"}`)
+	f.code, f.refusal = 500, `{"message":"no resizes today"}`
 	state := func(why string, want api.ProjectResourcesState) *api.ProjectResources {
 		t.Helper()
 		v := resourcesOf(t, m, p)
@@ -408,7 +408,7 @@ func TestKubeResourcesInStep(t *testing.T) {
 
 	// What a LimitRange filled in is not a difference, and anything else is.
 	resources["limits"] = map[string]any{"cpu": "2", "memory": "1Gi"}
-	state("a limit nobody wants", differs)
+	state("a limit nobody wants", needsNew)
 	pod := f.pods[m.kubeResource(p)]
 	obj(pod, "metadata")["annotations"] = map[string]any{annotationLimitRanger: "LimitRanger plugin set: cpu request for init container prepare; memory limit for container runtime; cpu, memory limit for container sidecar"}
 	if v := state("a LimitRange's", inStep); !reflect.DeepEqual(v.Limits.ClusterSet, []string{"memory"}) || v.Limits.Running["memory"] != "1Gi" {

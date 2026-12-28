@@ -122,7 +122,8 @@ func TestKubeSleepsAndWakes(t *testing.T) {
 	if p, err = m.resolve(t.Context(), p.ID); err != nil || p.Asleep != nil {
 		t.Fatal(p.Asleep, err)
 	}
-	if v := seen(t, m); v.State != "running" || v.ProvisionStep != "ready" {
+	// Its pod has no runtime that could resume the session, which it says.
+	if v := seen(t, m); v.State != "running" || v.ProvisionStep != "session" || !strings.HasPrefix(v.Error, "session s1 was running before") {
 		t.Fatal(v)
 	}
 }

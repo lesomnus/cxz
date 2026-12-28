@@ -56,11 +56,12 @@ func (m *Manager) checkpoint(ctx context.Context, p *Project, step string) error
 // `session` is the only step after it, so a failure there is still true: the
 // session the caller asked for does not exist. That one stays, and so does an
 // image build that failed: the runtime that answers is on the previous image.
+// Likewise resources that could not be applied: it is on the previous ones.
 func (p *Project) settle() bool {
 	if p.Error == "" && p.Job.State != "failed" && p.Job.State != "interrupted" {
 		return false
 	}
-	if p.Job.Step == "session" || p.Job.Step == "build" {
+	if p.Job.Step == "session" || p.Job.Step == "build" || p.Job.Step == stepResources {
 		return false
 	}
 	p.Error = ""
