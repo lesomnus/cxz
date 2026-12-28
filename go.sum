@@ -161,8 +161,8 @@ github.com/lesomnus/otx v0.0.0-20261017184159-4cba7a26b155 h1:6+fiPhbQ3o6yA/LT8S
 github.com/lesomnus/otx v0.0.0-20261017184159-4cba7a26b155/go.mod h1:pELV84QKdWnj9caf3Gjo7Q05Y72nXIcwO7O6wLrSpd4=
 github.com/lesomnus/otx/otxgrpc v0.0.0-20261017184159-4cba7a26b155 h1:LNWU02jDM4qnDL0H0riFbxueEyipl+Ww7rHGw6FtXFc=
 github.com/lesomnus/otx/otxgrpc v0.0.0-20261017184159-4cba7a26b155/go.mod h1:4f44cLB2NM6g+O4Fr5PHDdHNuL91EfbUosAipbDXSwo=
-github.com/lesomnus/payday v0.2.0 h1:NlUc6cREu8hlE19q4Mrsk25l/AO+h5lr0uhgrX+RMXg=
-github.com/lesomnus/payday v0.2.0/go.mod h1:19yh4DmyCVPec34fEolwpgWEuZEih7Nfqdi6ZTpJ5VU=
+github.com/lesomnus/payday v0.2.1 h1:xQw7X3GKvVGUiqA2AkPPlhbFEb23ds94HLWfT1+kUlU=
+github.com/lesomnus/payday v0.2.1/go.mod h1:19yh4DmyCVPec34fEolwpgWEuZEih7Nfqdi6ZTpJ5VU=
 github.com/lesomnus/protobuf-patch v0.1.0 h1:6HKVXNr3/Fo0Jx1tWD2v0GszCPqtkVgqplc7/cNkzJs=
 github.com/lesomnus/protobuf-patch v0.1.0/go.mod h1:0sqL1bt/0v8atiVioyoJ25XQnZcn8zA9GYM1DvC4i5o=
 github.com/lesomnus/roster v0.1.2-0.20261226192045-8bd3ba233afa h1:xiwmmtXHKVCzrupkExGclgjtpiQ49kiSVTLm/MKJmBo=

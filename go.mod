@@ -27,7 +27,7 @@ require (
 	github.com/lesomnus/flob v0.0.0-20261223155031-1de316a62b34
 	github.com/lesomnus/grpc-dgram v0.0.0-20261225001705-011355bfb7cf
 	github.com/lesomnus/otx v0.0.0-20261017184159-4cba7a26b155
-	github.com/lesomnus/payday v0.2.0
+	github.com/lesomnus/payday v0.2.1
 	github.com/lesomnus/protobuf-patch v0.1.0
 	github.com/lesomnus/roster v0.1.2-0.20261226192045-8bd3ba233afa
 	github.com/lesomnus/xli v0.0.0-20261009121920-4ce270c7448c
