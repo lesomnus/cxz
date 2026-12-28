@@ -24,6 +24,7 @@ import { projectIconName } from "#src/shared/components/project-icon.ts";
 import { PanelScroll } from "#src/shared/components/panel-scroll.tsx";
 import { WorkspaceProjectPicker } from "#src/shared/components/project-picker.tsx";
 import { ToolbarIconButton } from "#src/shared/components/toolbar-icon-button.tsx";
+import { useProjectBackend } from "#src/shared/api/project-backend.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { loadSessionSizes } from "#src/features/session/model/session-storage.ts";
 import {
@@ -326,6 +327,7 @@ function ProjectDashboard({
   const [usageLoading, setUsageLoading] = useState(false);
   const refreshRequest = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => refreshRequest.current?.abort(), []);
+  const backend = useProjectBackend(c);
   async function refreshProject() {
     const controller = new AbortController();
     refreshRequest.current?.abort();
@@ -415,7 +417,10 @@ function ProjectDashboard({
                   identifier: true,
                 },
                 {
-                  label: t("Devcontainer configuration"),
+                  label:
+                    backend.status === "ready" && backend.kind === "kubernetes"
+                      ? t("Kubernetes settings")
+                      : t("Devcontainer configuration"),
                   fullWidth: true,
                   value: (
                     <ProjectConfiguration

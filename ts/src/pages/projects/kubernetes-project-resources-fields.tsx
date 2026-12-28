@@ -92,7 +92,7 @@ export function KubernetesProjectResources({
           : t("Set when a Kubernetes project is added.")}
       </span>
       {!data && read.loading && <span role="status">{t("Loading…")}</span>}
-      {read.error && !saved && (
+      {read.error && (
         <>
           <ErrorNotice error={read.error} local />
           <Button type="button" onClick={() => void read.reload()}>
@@ -117,7 +117,10 @@ export function KubernetesProjectResources({
           c={c}
           project={project}
           data={data}
-          changed={setSaved}
+          changed={(now) => {
+            setSaved(now);
+            setOpen(false);
+          }}
           close={() => setOpen(false)}
         />
       )}

@@ -72,12 +72,9 @@ export function resourceRows(data: ProjectResources): ResourceRow[] {
   });
 }
 
+/** What decides a value, where the two maps beside it do not already say. */
 export function resourceSource(value: ProjectResourceValue | undefined) {
   switch (value?.source) {
-    case ProjectResourceSource.PROJECT:
-      return t("the project");
-    case ProjectResourceSource.INSTALLATION:
-      return t("the installation");
     case ProjectResourceSource.POD_TEMPLATE:
       return value.template;
     case ProjectResourceSource.LIMIT:

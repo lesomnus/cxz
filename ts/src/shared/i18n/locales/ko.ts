@@ -1688,8 +1688,6 @@ export const messages = {
   "Pod now": "현재 Pod",
   Inherited: "상속",
   "from {source}": "출처: {source}",
-  "the project": "프로젝트",
-  "the installation": "설치",
   "the limit": "한도",
   Requests: "요청량",
   Limits: "한도",

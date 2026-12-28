@@ -1686,8 +1686,6 @@ export const messages = {
   "Pod now": "Pod now",
   Inherited: "Inherited",
   "from {source}": "from {source}",
-  "the project": "the project",
-  "the installation": "the installation",
   "the limit": "the limit",
   Requests: "Requests",
   Limits: "Limits",

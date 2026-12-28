@@ -137,7 +137,7 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
   await expect(row("CPU request").getByRole("cell")).toHaveText([
     "Inherited",
     "500m",
-    "500mfrom the installation",
+    "500m",
     "500m",
   ]);
   await expect(row("Memory request")).toContainText("from PodTemplate size");
@@ -145,7 +145,7 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
   await expect(row("Memory limit").getByRole("cell")).toHaveText([
     "8Gi",
     "4Gi",
-    "8Gifrom the project",
+    "8Gi",
     "4Gi",
   ]);
   await expect(information(page)).toContainText(
@@ -169,8 +169,8 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
   await expect(cpu).toBeDisabled();
   await form
     .getByRole("group", { name: "Requests", exact: true })
-    .getByText("The project's own", { exact: true })
-    .click();
+    .getByRole("radio", { name: "The project's own", exact: true })
+    .check();
   // It starts from what it had.
   await expect(cpu).toHaveValue("500m");
   await cpu.fill("2");
@@ -189,8 +189,8 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
   await change.click();
   await form
     .getByRole("group", { name: "Limits", exact: true })
-    .getByText("The installation's", { exact: true })
-    .click();
+    .getByRole("radio", { name: "The installation's", exact: true })
+    .check();
   await expect(
     form.getByRole("textbox", { name: "Memory limit", exact: true }),
   ).toHaveValue("4Gi");

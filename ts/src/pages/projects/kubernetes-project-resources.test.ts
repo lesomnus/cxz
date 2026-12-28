@@ -82,6 +82,7 @@ describe("Kubernetes project resources", () => {
       "limits.nvidia.com/gpu",
     ]);
     expect(rows[0]).toMatchObject({ project: undefined, running: "250m" });
+    expect(resourceSource(rows[0]!.next)).toBe("");
     expect(resourceSource(rows[1]!.next)).toBe("PodTemplate size");
     expect(rows[2]).toMatchObject({ running: "4", clusterSet: true });
   });

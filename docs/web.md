@@ -924,7 +924,11 @@ reported beside the row, and the earlier choices stay.
 
 The project page's **Devcontainer configuration** shows the file the project was
 given, or **Found automatically** when the manager looks for one by itself, and
-has two actions. They need a Docker installation.
+has two actions. They need a Docker installation. On Kubernetes the field is
+**Kubernetes settings**: it shows the project's CPU and memory beside the
+installation's, what its next pod gets and what its pod has now, and
+**Change CPU and memory** saves others for the
+[next pod](kubernetes.md#changing-a-projects-cpu-and-memory).
 
 **Effective configuration** is the web's `cxz devcontainer render`: what cxz
 handed the devcontainer CLI, each Compose file in merge order and the merged
