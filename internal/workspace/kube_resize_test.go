@@ -334,7 +334,9 @@ func TestKubeResizeNeedsNewPod(t *testing.T) {
 			})
 		}, values("cpu", "2"), nil, "resizePolicy restarts it for another cpu"},
 		{"a GPU", "", func(m *Manager, f *templatePods, p *Project) {
-			spec(f, func(spec map[string]any) { spec["resources"].(map[string]any)["limits"] = map[string]any{"nvidia.com/gpu": "1"} })
+			spec(f, func(spec map[string]any) {
+				spec["resources"].(map[string]any)["limits"] = map[string]any{"nvidia.com/gpu": "1"}
+			})
 		}, values("cpu", "2"), nil, "limits.nvidia.com/gpu differs"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

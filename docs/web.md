@@ -927,8 +927,11 @@ given, or **Found automatically** when the manager looks for one by itself, and
 has two actions. They need a Docker installation. On Kubernetes the field is
 **Kubernetes settings**: it shows the project's CPU and memory beside the
 installation's, what its next pod gets and what its pod has now, and
-**Change CPU and memory** saves others for the
-[next pod](kubernetes.md#changing-a-projects-cpu-and-memory).
+**Change CPU and memory** saves others. The running pod
+[gets them without a restart](kubernetes.md#changing-a-projects-cpu-and-memory)
+where Kubernetes can do that. Otherwise the field says why not and offers what
+helps: **Apply to the running pod**, **Replace when idle**, which **Do not replace**
+takes back, or **Replace now**, which asks first because it interrupts what runs.
 
 **Effective configuration** is the web's `cxz devcontainer render`: what cxz
 handed the devcontainer CLI, each Compose file in merge order and the merged

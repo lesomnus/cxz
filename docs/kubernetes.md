@@ -202,7 +202,12 @@ patches:
 
 The manager uses a single replica and `Recreate` because its SQLite databases
 have one writer. Its ServiceAccount can manage pods, claims and Secrets in
-this namespace, read PodTemplates, use pod exec and logs, and record Events.
+this namespace, [resize](#changing-a-projects-cpu-and-memory) pods that run, read
+PodTemplates, use pod exec and logs, and record Events.
+
+A release may need more than its predecessor's Role allows, as resizing does
+(`patch` on `pods/resize`). Changing only the image tag does not change the Role:
+apply the installation's manifests of the same version with it.
 
 Every pod, volume and secret an installation creates carries its `cxz.owner`
 and `cxz.project` labels, and a manager acts only on objects whose labels are
@@ -319,7 +324,8 @@ The `cxz-kubernetes` ConfigMap is how projects run:
   cluster's default.
 - `runtime_rollout` is what happens to project pods after the manager is
   updated: `idle` replaces them once their sessions are idle, `manual` only
-  reports them. See [Updates](#updates).
+  reports them. It does not hold back a replacement that a person asked for to
+  [change CPU and memory](#changing-a-projects-cpu-and-memory). See [Updates](#updates).
 - `idle_stop` is how long a project may do nothing before its pod is removed
   until it is used again, such as `30m`; at least `1m`. Empty or `never`, the
   default, keeps pods. See [Idle projects](#idle-projects).
@@ -329,8 +335,8 @@ The `cxz-kubernetes` ConfigMap is how projects run:
 
 Restart the manager after changing it (`kubectl rollout restart
 deploy/cxz-manager`); projects take it on their next start. A project that runs
-with the previous `requests` or `limits` keeps them until then, and
-[says so](#changing-a-projects-cpu-and-memory).
+with the previous `requests` or `limits` keeps them until then or until somebody
+applies them, and [says so](#changing-a-projects-cpu-and-memory).
 
 A project may override `image`, `user`, `storage`, `requests`, `limits` and
 `idle_stop`, and add [pod templates](#pod-templates), when it is added. In the web dialog, edit
@@ -400,11 +406,11 @@ cxz project resources --limits cpu= web                 # no cpu limit
 cxz project resources --requests inherit web            # the installation's again
 ```
 
-The change is saved and applies when the project's pod is next made: when the
-project is stopped and started, when it [wakes](#idle-projects), when its
-[runtime is replaced](#updates) or its image is built. The pod that runs now is
-not touched, starting a project that already runs does not apply it, and a
-stopped or sleeping project is not started for it. While the manager is starting
+The change is saved for every pod the project gets later, and the pod that runs
+now is given the values in place, without a restart, where Kubernetes can do
+that. Where it cannot, the pod keeps what it has and cxz says why; it never
+replaces a pod for this unless [somebody asks](#replacing-the-pod). A stopped or
+sleeping project is not started. While the manager is starting
 the project or fetching its agent's CLI, a change waits a few seconds and is then
 refused; stopping the project ends a start.
 
@@ -417,14 +423,77 @@ What is shown, for requests and limits each:
 | next pod | what a pod made now would get, and what decides each: the project, the installation, a [pod template](#pod-templates), which is merged last and so wins, or the limit, from which Kubernetes takes a request that nobody set |
 | running | what the pod has: what its node reports, or what the pod asks for where the node (before Kubernetes 1.33) reports nothing. What a LimitRange filled in is marked and is not a difference |
 
-and one of these states, which is read off the pod each time:
+and one of these states. It is read off the pod each time, so it is right after the
+manager restarted and when somebody else changed the pod. In JSON it is `state`,
+and what Kubernetes or the node said about it is `detail`.
 
-| State | Means |
-|---|---|
-| in step | the pod has what the next one would get |
-| differs | it does not, until it is made again. Also when nobody changed the project: the installation's settings or a pod template did, or somebody changed the pod |
-| no pod | the project is stopped, asleep or was never started |
-| unknown | the pod or a pod template could not be read, or no pod can be made from the settings; the problem is shown |
+| State | Means | What to do |
+|---|---|---|
+| `in_step` | the pod has what the next one would get | |
+| `no_pod` | the project is stopped, asleep or was never started | |
+| `in_progress` | the pod asks for the values and its node has not given them yet, usually for a second or two | wait |
+| `waiting_for_room` | the pod asks for them, and its node has no room now. The node gives them once there is room. Until then the scheduler counts what the pod asks for as used | wait, ask for less, or replace the pod, which may go to another node |
+| `below_use` | the new memory limit is less than the project uses, so the node keeps the old one and tries again | stop what uses it, raise the limit, or replace the pod |
+| `impossible_on_node` | the pod's node is too small for them | ask for less, or replace the pod |
+| `refused` | a ResourceQuota, a LimitRange or another policy does not allow them, for a new pod neither | ask for less, or have the policy changed |
+| `no_permission` | the manager's Role lacks `patch` on `pods/resize` | [apply the manifests](#namespace-access) of this version |
+| `cluster_too_old` | the cluster cannot change a pod that runs | update it to 1.33 or later, or replace the pod |
+| `needs_new_pod` | Kubernetes does not change this in a pod that runs; see below | replace the pod |
+| `differs` | the pod has other values and could be given these, but nobody asked for that; or it could not be asked, and `detail` says why | apply them |
+| `unknown` | the pod or a pod template could not be read, or no pod can be made from the settings; the problem is shown | |
+
+That Kubernetes accepted a change is not that the pod has it, so `in_step` is
+only said once the pod's node reports the values.
+
+**What needs a new pod:** taking a request or limit away, rather than changing
+it; anything that changes the pod's QoS class, such as the first request of a pod
+that has none; another resource than CPU and memory, such as a GPU of a
+changed installation or template; and a resource for which a pod template sets
+the `resizePolicy` `RestartContainer`, since a restart ends the sessions.
+
+**Differences nobody made here.** When the installation's settings or a pod
+template change, or somebody changes the pod with kubectl, the project shows
+`differs` and cxz does nothing about it. Apply it with
+
+```sh
+cxz project resources --apply in-place web
+```
+
+or **Apply to the running pod** in the browser. Only CPU, memory and the other
+resources of the runtime container count for these states. That a pod has an
+older image or template is not shown here, and a resize does not change it.
+
+**Trying again.** A node that has no room yet tries again by itself. What the
+API server refused is sent again by cxz, after a minute at first and at most
+every half hour, until it is accepted, the values are changed or it is
+cancelled. An accepted change that is cancelled stays with the pod: to take it
+back, change the values back.
+
+#### Replacing the pod
+
+```sh
+cxz project resources --apply when-idle web   # in place if it can be, else a new pod once idle
+cxz project resources --apply now web         # a new pod now; interrupts what runs
+cxz project resources --apply cancel web      # stop trying
+```
+
+`when-idle` waits until the project is idle in the sense of
+[Idle projects](#idle-projects), with nobody using a terminal, and is dropped when
+the pod gets the values in another way. cxz looks once a minute and replaces at
+most one pod each time. This happens with `"runtime_rollout": "manual"` too: that
+setting is about replacements nobody asked for. Values that the cluster refuses
+would be refused for a new pod as well, so a project in `refused` keeps its pod.
+
+The volume stays, and with it the workspace and the conversations. Sessions that
+were running are resumed, without sending any message again; a session somebody
+stopped stays stopped. A session that could not be resumed is named on the
+project with the reason, in its error, until it is resumed. If no pod starts with
+the new values, the project gets a pod with those it had before, and says so.
+
+Replacing leaves an Event, `ResourcesReplaced`; others are `ResourcesApplied`,
+`ResourcesNotApplied` and `SessionNotResumed`.
+
+#### What can be changed, and by whom
 
 A change is checked as when a project is added, and as the pod with its templates
 would be; a refusal says where each of the two values comes from. Only `cpu` and
@@ -436,7 +505,8 @@ be lost. Neither the image nor a pod template can be changed this way, so a
 change never needs the [trust](security.md#what-the-trust-check-sees) question.
 
 Whoever may start or rename a project may change this: a browser's session, and
-an [access token](roster.md) whose grant has `ProjectService/SetResources`. A
+an [access token](roster.md) whose grant has `ProjectService/SetResources`,
+which includes replacing the pod and thereby interrupting its sessions. A
 change is recorded as an Event, `ResourcesChanged`, in the project's namespace.
 
 ### Devcontainer settings
@@ -795,7 +865,7 @@ a session, opening a terminal, `cxz project exec`, `shell` and `start`. Reading
 does not, because an open browser tab reads all the time; so a conversation the
 browser has not loaded can only be read once the project is awake, and the browser
 says so and offers to wake it. The sessions
-that were running are resumed. What wakes the project waits for that, and people
+that were running are resumed; one that could not be is named on the project. What wakes the project waits for that, and people
 who arrive at the same time wait for the same start.
 
 Using a project is not trusting it. One whose `pod_template` asks for something
@@ -847,7 +917,8 @@ version is still the one a person declared.
 - **Terminals** open in the project are closed.
 - **Sessions:** the workspace and conversations are on the project's volume.
   Sessions that were running before are resumed afterwards. A session someone
-  stopped stays stopped. Agent CLIs are refreshed as on any start.
+  stopped stays stopped. One that could not be resumed is named on the project,
+  with the reason, until it is resumed. Agent CLIs are refreshed as on any start.
 - **Busy projects:** a project with work in flight (a turn, a tool, a pending
   approval, input being typed) is asked again on the next pass.
 - **Visible:** the pod is labelled `app.kubernetes.io/managed-by: cxz` and
