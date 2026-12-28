@@ -388,6 +388,10 @@ for all its pods and a LimitRange for each. A pod that they refuse is not made,
 and the start fails with what the API server answered. cxz does not read either,
 so the check above does not know them.
 
+A project's pod has two short init containers without resources of their own, and
+a ResourceQuota on requests or limits refuses a pod with a container that names
+none. Give such a namespace a LimitRange with defaults.
+
 These settings are for Kubernetes only: a Docker installation ignores them. A
 Docker project's limits are whatever its devcontainer configuration gives the
 container, through `runArgs` or its Compose service, and there `--config` is
