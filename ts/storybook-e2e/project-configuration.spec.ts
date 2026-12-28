@@ -149,7 +149,7 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
     "4Gi",
   ]);
   await expect(information(page)).toContainText(
-    "The pod keeps other values until it is made again",
+    "The pod has other values. It may be possible to give it these without a restart.",
   );
   await page.screenshot({ path: info.outputPath("resources.png") });
 
@@ -185,6 +185,12 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
   await expect(form).toHaveCount(0);
   await expect(row("CPU request").getByRole("cell").first()).toHaveText("2");
   await expect(change).toBeFocused();
+  // Accepted is not done: it is once the pod's node says so.
+  await expect(information(page)).toContainText(
+    "its node has not given them yet",
+  );
+  await expect(information(page)).toContainText("The pod has these values.");
+  await expect(row("CPU request").getByRole("cell").last()).toHaveText("2");
 
   await change.click();
   await form
@@ -199,6 +205,44 @@ test("a Kubernetes project shows and changes its CPU and memory alone", async ({
   await expect(row("Memory limit").getByRole("cell").first()).toHaveText(
     "Inherited",
   );
+});
+
+test("a pod that has to be replaced is only when a person says so", async ({
+  page,
+}, info) => {
+  await page.goto(story("kubernetes-needs-new-pod"));
+  const area = information(page);
+  const button = (name: string) =>
+    area.getByRole("button", { name, exact: true });
+  await expect(area).toContainText("It has to be replaced.");
+  await expect(area).toContainText("Reason: limits.cpu would be taken away");
+  await expect(button("Apply to the running pod")).toHaveCount(0);
+  await button("Replace when idle").click();
+  await expect(area).toContainText("once the project is idle");
+  await page.screenshot({ path: info.outputPath("when-idle.png") });
+  await button("Do not replace").click();
+  await expect(area).not.toContainText("once the project is idle");
+  await button("Replace now").click();
+  const ask = dialog(page, "Replace the pod now?");
+  await expect(ask).toContainText("are interrupted");
+  await expect(
+    ask.getByRole("button", { name: "Cancel", exact: true }),
+  ).toBeFocused();
+  await ask.getByRole("button", { name: "Replace now", exact: true }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(area).toContainText("The pod has these values.");
+  await expect(button("Replace now")).toHaveCount(0);
+});
+
+test("a refusal by the cluster is shown as the cluster's", async ({ page }) => {
+  await page.goto(story("kubernetes-resources-refused"));
+  const area = information(page);
+  await expect(area).toContainText("exceeded quota: team");
+  await expect(
+    area.getByRole("button", { name: "Replace now", exact: true }),
+  ).toHaveCount(0);
+  await page.goto(story("kubernetes-waiting-for-room"));
+  await expect(area).toContainText("The node gives them once there is room.");
 });
 
 test("a stopped Kubernetes project has no pod to compare with", async ({

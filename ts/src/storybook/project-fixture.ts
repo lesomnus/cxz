@@ -10,6 +10,7 @@ import {
   ProjectService,
   ProjectPatchRequestSchema,
   ProjectResourcesSchema,
+  ProjectResourcesApply,
   ProjectResourcesState,
   ProjectResourceSource,
   ProjectResourceValueSchema,
@@ -40,6 +41,8 @@ export function projectFixture(
     | "refresh" = "",
   refreshDelayMs = 0,
   projectBackend = "docker",
+  resourcesState = ProjectResourcesState.DIFFERS,
+  resourcesDetail = "",
 ) {
   const now = Date.now();
   const projects = ["Web workspace", "API workspace"].map((name, i) =>
@@ -71,9 +74,9 @@ export function projectFixture(
   // A pod made before the project was given more memory than the installation
   // does, with one template of the installation's.
   const resources = create(ProjectResourcesSchema, {
-    state: stopped
-      ? ProjectResourcesState.NO_POD
-      : ProjectResourcesState.DIFFERS,
+    state: stopped ? ProjectResourcesState.NO_POD : resourcesState,
+    detail: resourcesDetail,
+    apply: ProjectResourcesApply.NONE,
     requests: {
       inherited: true,
       installation: { cpu: "500m", memory: "1Gi" },
@@ -97,6 +100,20 @@ export function projectFixture(
       clusterSet: stopped ? [] : ["cpu"],
     },
   });
+  // The node gives a pod what it asks for by the second look.
+  let looks = 0;
+  const given = () => {
+    for (const list of ["requests", "limits"] as const) {
+      const map = resources[list]!;
+      map.running = Object.fromEntries(
+        Object.entries(map.effective).map(([name, { value }]) => [name, value]),
+      );
+      map.clusterSet = [];
+    }
+    resources.state = ProjectResourcesState.IN_STEP;
+    resources.apply = ProjectResourcesApply.NONE;
+    resources.detail = "";
+  };
   // A configuration that asks for something dangerous is refused until the
   // start says yes to it, the way internal/configtrust refuses it.
   const refuse = (request: { trustConfig: boolean }) => {
@@ -325,7 +342,14 @@ export function projectFixture(
           throw new ConnectError("directory not found", Code.NotFound);
         yield { entries };
       },
-      resources: () => resources,
+      resources: () => {
+        if (
+          resources.state === ProjectResourcesState.IN_PROGRESS &&
+          ++looks > 1
+        )
+          given();
+        return clone(ProjectResourcesSchema, resources);
+      },
       setResources: (request) => {
         for (const list of ["requests", "limits"] as const) {
           const change = request[list];
@@ -353,7 +377,17 @@ export function projectFixture(
             else delete map.effective[name];
           }
         }
-        return resources;
+        const changed = !!request.requests || !!request.limits;
+        if (request.apply === ProjectResourcesApply.NOW) given();
+        else if (
+          resources.state === ProjectResourcesState.DIFFERS &&
+          (changed || request.apply === ProjectResourcesApply.IN_PLACE)
+        ) {
+          looks = 0;
+          resources.state = ProjectResourcesState.IN_PROGRESS;
+          resources.apply = ProjectResourcesApply.IN_PLACE;
+        } else if (request.apply) resources.apply = request.apply;
+        return clone(ProjectResourcesSchema, resources);
       },
       check: (request) => {
         refuse(request);

@@ -19,18 +19,22 @@ import {
 } from "@lesomnus/nox";
 import type { Project } from "#gen/cxz/project_pb";
 import {
+  ProjectResourcesApply,
   ProjectResourcesState,
   type ProjectResources,
 } from "#gen/cxz/project_svc_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { projectId } from "#src/shared/api/project-id.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
+import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
 import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { kubernetesResourceFields } from "./kubernetes-project-fields";
 import {
+  resourceActions,
+  resourceApplyLabel,
   resourceChange,
   resourceDraft,
   resourceRows,
@@ -44,6 +48,19 @@ const message = (error: unknown) => ConnectError.from(error).rawMessage;
 const ref = (project: Project) => ({
   key: { case: "id" as const, value: project.id },
 });
+
+/** How often to look again where the pod's node is to act, or 0. */
+function pollMs(state: ProjectResourcesState | undefined) {
+  switch (state) {
+    case ProjectResourcesState.IN_PROGRESS:
+      return 2_000;
+    case ProjectResourcesState.WAITING_FOR_ROOM:
+    case ProjectResourcesState.BELOW_USE:
+      return 15_000;
+    default:
+      return 0;
+  }
+}
 
 /** The CPU and memory of a project's pods, and the way to change them. */
 export function KubernetesProjectResources({
@@ -59,12 +76,10 @@ export function KubernetesProjectResources({
   const read = useRemote(
     async (signal) => {
       try {
-        const now = await c.projects.resources(
+        return await c.projects.resources(
           { ref: ref(project) },
           { signal, timeoutMs: 15_000, ...errorNotificationOptions(false) },
         );
-        setSaved(undefined);
-        return now;
       } catch (error) {
         // A manager from before it could be asked.
         if (ConnectError.from(error).code === Code.Unimplemented) return;
@@ -82,6 +97,23 @@ export function KubernetesProjectResources({
     ],
   );
   const data = saved ?? read.data;
+  const { revalidate } = read;
+  const again = useRef(revalidate);
+  again.current = revalidate;
+  // What was read since is newer than the answer to a change.
+  useEffect(() => setSaved(undefined), [read.data]);
+  const changed = (now: ProjectResources) => {
+    setSaved(now);
+    // Not one that was asked for before the change.
+    again.current();
+  };
+  const wait = pollMs(data?.state);
+  // One look after another, and not on top of each other.
+  useEffect(() => {
+    if (!wait || read.loading || read.error) return;
+    const timer = setTimeout(() => again.current(), wait);
+    return () => clearTimeout(timer);
+  }, [wait, read.loading, read.error, data]);
   return (
     <div className={styles.resources}>
       <span className={styles.note}>
@@ -106,7 +138,18 @@ export function KubernetesProjectResources({
           <p role="status" data-state={ProjectResourcesState[data.state]}>
             {resourceStateLabel(data.state)}
           </p>
+          {data.detail && (
+            <p className={styles.path}>
+              {t("Reason: {reason}", { reason: data.detail })}
+            </p>
+          )}
           {data.problem && <ErrorNotice error={data.problem} local />}
+          <ApplyResources
+            c={c}
+            project={project}
+            data={data}
+            changed={changed}
+          />
           <Button type="button" onClick={() => setOpen(true)}>
             {t("Change CPU and memory")}
           </Button>
@@ -118,13 +161,111 @@ export function KubernetesProjectResources({
           project={project}
           data={data}
           changed={(now) => {
-            setSaved(now);
+            changed(now);
             setOpen(false);
           }}
           close={() => setOpen(false)}
         />
       )}
     </div>
+  );
+}
+
+/** What cxz is doing about a pod with other values, and what it can be told. */
+function ApplyResources({
+  c,
+  project,
+  data,
+  changed,
+}: {
+  c: Connection;
+  project: Project;
+  data: ProjectResources;
+  changed: (data: ProjectResources) => void;
+}) {
+  const [busy, setBusy] = useState<ProjectResourcesApply>();
+  const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
+  const request = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => request.current?.abort(), []);
+  const actions = resourceActions(data);
+  const doing = resourceApplyLabel(data);
+
+  async function apply(how: ProjectResourcesApply) {
+    if (request.current) return false;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(how);
+    setError("");
+    try {
+      const now = await c.projects.setResources(
+        { ref: ref(project), clientId: crypto.randomUUID(), apply: how },
+        {
+          signal: controller.signal,
+          // A new pod takes as long as a start does.
+          timeoutMs: how === ProjectResourcesApply.NOW ? undefined : 30_000,
+          ...errorNotificationOptions(false),
+        },
+      );
+      if (!controller.signal.aborted) changed(now);
+      return true;
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(message(failure));
+      return false;
+    } finally {
+      request.current = undefined;
+      if (!controller.signal.aborted) setBusy(undefined);
+    }
+  }
+  const button = (how: ProjectResourcesApply, label: string) => (
+    <Button
+      type="button"
+      loading={busy === how}
+      disabled={busy !== undefined}
+      onClick={() => void apply(how)}
+    >
+      {label}
+    </Button>
+  );
+
+  return (
+    <>
+      {doing && <p>{doing}</p>}
+      {error && !asking && <ErrorNotice error={error} local />}
+      <div className={styles.actions}>
+        {actions.inPlace &&
+          button(ProjectResourcesApply.IN_PLACE, t("Apply to the running pod"))}
+        {actions.whenIdle &&
+          button(ProjectResourcesApply.WHEN_IDLE, t("Replace when idle"))}
+        {actions.cancel &&
+          button(ProjectResourcesApply.NONE, t("Do not replace"))}
+        {actions.now && (
+          <Button
+            type="button"
+            disabled={busy !== undefined}
+            onClick={() => {
+              setError("");
+              setAsking(true);
+            }}
+          >
+            {t("Replace now")}
+          </Button>
+        )}
+      </div>
+      {asking && (
+        <ConfirmationDialog
+          title={t("Replace the pod now?")}
+          confirmLabel={t("Replace now")}
+          failureMessage={error || undefined}
+          execute={() => apply(ProjectResourcesApply.NOW)}
+          close={() => setAsking(false)}
+        >
+          {t(
+            "Running turns, commands and terminals of this project are interrupted. Its files stay, and the sessions that are running are resumed in the new pod.",
+          )}
+        </ConfirmationDialog>
+      )}
+    </>
   );
 }
 
@@ -331,7 +472,7 @@ function ChangeResources({
           })}
           <p className={styles.note}>
             {t(
-              "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.",
+              "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now gets these values without a restart where Kubernetes can do that; otherwise it keeps what it has until you replace it.",
             )}
           </p>
           {error && <ErrorNotice error={error} local />}

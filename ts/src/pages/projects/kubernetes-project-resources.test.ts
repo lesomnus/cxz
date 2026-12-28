@@ -1,14 +1,19 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import {
+  ProjectResourcesApply,
   ProjectResourcesSchema,
+  ProjectResourcesState,
   ProjectResourceSource,
 } from "#gen/cxz/project_svc_pb";
 import {
+  resourceActions,
+  resourceApplyLabel,
   resourceChange,
   resourceDraft,
   resourceRows,
   resourceSource,
+  resourceStateLabel,
 } from "./kubernetes-project-resources";
 
 const data = create(ProjectResourcesSchema, {
@@ -85,5 +90,47 @@ describe("Kubernetes project resources", () => {
     expect(resourceSource(rows[0]!.next)).toBe("");
     expect(resourceSource(rows[1]!.next)).toBe("PodTemplate size");
     expect(rows[2]).toMatchObject({ running: "4", clusterSet: true });
+  });
+
+  it("offers in every state what can help there", () => {
+    const { NONE, IN_PLACE, WHEN_IDLE } = ProjectResourcesApply;
+    const states = Object.values(ProjectResourcesState).filter(
+      (state): state is ProjectResourcesState => typeof state === "number",
+    );
+    const offered = (
+      state: ProjectResourcesState,
+      apply: ProjectResourcesApply,
+    ) =>
+      Object.entries(resourceActions({ state, apply }))
+        .filter(([, offer]) => offer)
+        .map(([name]) => name);
+    const labels = states.map(resourceStateLabel);
+    expect(new Set(labels).size).toBe(states.length);
+    const {
+      IN_STEP,
+      NO_POD,
+      UNSPECIFIED,
+      REFUSED,
+      DIFFERS,
+      IN_PROGRESS,
+      NEEDS_NEW_POD,
+    } = ProjectResourcesState;
+    for (const state of states)
+      if ([IN_STEP, NO_POD, UNSPECIFIED].includes(state))
+        expect(offered(state, NONE)).toEqual([]);
+      else expect(offered(state, NONE)).not.toEqual([]);
+    expect(offered(REFUSED, IN_PLACE)).toEqual(["inPlace"]);
+    expect(offered(DIFFERS, NONE)).toEqual(["inPlace", "whenIdle", "now"]);
+    expect(offered(NEEDS_NEW_POD, WHEN_IDLE)).toEqual(["now", "cancel"]);
+    expect(resourceApplyLabel({ state: NEEDS_NEW_POD, apply: NONE })).toBe("");
+    expect(resourceApplyLabel({ state: IN_PROGRESS, apply: IN_PLACE })).toBe(
+      "",
+    );
+    expect(resourceApplyLabel({ state: REFUSED, apply: WHEN_IDLE })).toContain(
+      "does not replace the pod",
+    );
+    expect(
+      resourceApplyLabel({ state: NEEDS_NEW_POD, apply: WHEN_IDLE }),
+    ).toContain("once the project is idle");
   });
 });
