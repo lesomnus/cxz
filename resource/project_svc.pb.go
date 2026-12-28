@@ -23,6 +23,108 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ProjectResourceSource int32
+
+const (
+	ProjectResourceSource_PROJECT_RESOURCE_SOURCE_UNSPECIFIED  ProjectResourceSource = 0
+	ProjectResourceSource_PROJECT_RESOURCE_SOURCE_PROJECT      ProjectResourceSource = 1
+	ProjectResourceSource_PROJECT_RESOURCE_SOURCE_INSTALLATION ProjectResourceSource = 2
+	ProjectResourceSource_PROJECT_RESOURCE_SOURCE_POD_TEMPLATE ProjectResourceSource = 3
+	// A request nobody set: Kubernetes takes it from the limit.
+	ProjectResourceSource_PROJECT_RESOURCE_SOURCE_LIMIT ProjectResourceSource = 4
+)
+
+// Enum value maps for ProjectResourceSource.
+var (
+	ProjectResourceSource_name = map[int32]string{
+		0: "PROJECT_RESOURCE_SOURCE_UNSPECIFIED",
+		1: "PROJECT_RESOURCE_SOURCE_PROJECT",
+		2: "PROJECT_RESOURCE_SOURCE_INSTALLATION",
+		3: "PROJECT_RESOURCE_SOURCE_POD_TEMPLATE",
+		4: "PROJECT_RESOURCE_SOURCE_LIMIT",
+	}
+	ProjectResourceSource_value = map[string]int32{
+		"PROJECT_RESOURCE_SOURCE_UNSPECIFIED":  0,
+		"PROJECT_RESOURCE_SOURCE_PROJECT":      1,
+		"PROJECT_RESOURCE_SOURCE_INSTALLATION": 2,
+		"PROJECT_RESOURCE_SOURCE_POD_TEMPLATE": 3,
+		"PROJECT_RESOURCE_SOURCE_LIMIT":        4,
+	}
+)
+
+func (x ProjectResourceSource) Enum() *ProjectResourceSource {
+	p := new(ProjectResourceSource)
+	*p = x
+	return p
+}
+
+func (x ProjectResourceSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectResourceSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_cxz_project_svc_g_proto_enumTypes[0].Descriptor()
+}
+
+func (ProjectResourceSource) Type() protoreflect.EnumType {
+	return &file_cxz_project_svc_g_proto_enumTypes[0]
+}
+
+func (x ProjectResourceSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+type ProjectResourcesState int32
+
+const (
+	// It could not be told; problem says why.
+	ProjectResourcesState_PROJECT_RESOURCES_STATE_UNSPECIFIED ProjectResourcesState = 0
+	// The pod has what a pod made now would get.
+	ProjectResourcesState_PROJECT_RESOURCES_STATE_IN_STEP ProjectResourcesState = 1
+	// It does not, until it is made again.
+	ProjectResourcesState_PROJECT_RESOURCES_STATE_DIFFERS ProjectResourcesState = 2
+	// There is no pod: stopped, asleep or never started.
+	ProjectResourcesState_PROJECT_RESOURCES_STATE_NO_POD ProjectResourcesState = 3
+)
+
+// Enum value maps for ProjectResourcesState.
+var (
+	ProjectResourcesState_name = map[int32]string{
+		0: "PROJECT_RESOURCES_STATE_UNSPECIFIED",
+		1: "PROJECT_RESOURCES_STATE_IN_STEP",
+		2: "PROJECT_RESOURCES_STATE_DIFFERS",
+		3: "PROJECT_RESOURCES_STATE_NO_POD",
+	}
+	ProjectResourcesState_value = map[string]int32{
+		"PROJECT_RESOURCES_STATE_UNSPECIFIED": 0,
+		"PROJECT_RESOURCES_STATE_IN_STEP":     1,
+		"PROJECT_RESOURCES_STATE_DIFFERS":     2,
+		"PROJECT_RESOURCES_STATE_NO_POD":      3,
+	}
+)
+
+func (x ProjectResourcesState) Enum() *ProjectResourcesState {
+	p := new(ProjectResourcesState)
+	*p = x
+	return p
+}
+
+func (x ProjectResourcesState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectResourcesState) Descriptor() protoreflect.EnumDescriptor {
+	return file_cxz_project_svc_g_proto_enumTypes[1].Descriptor()
+}
+
+func (ProjectResourcesState) Type() protoreflect.EnumType {
+	return &file_cxz_project_svc_g_proto_enumTypes[1]
+}
+
+func (x ProjectResourcesState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 type ProjectAddRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id          []byte                 `protobuf:"bytes,1,opt,name=id"`
@@ -4589,6 +4691,780 @@ func (b0 ProjectBuildRequest_builder) Build() *ProjectBuildRequest {
 	return m0
 }
 
+type ProjectResourcesRequest struct {
+	state          protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref *ProjectRef            `protobuf:"bytes,1,opt,name=ref"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ProjectResourcesRequest) Reset() {
+	*x = ProjectResourcesRequest{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectResourcesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectResourcesRequest) ProtoMessage() {}
+
+func (x *ProjectResourcesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ProjectResourcesRequest) GetRef() *ProjectRef {
+	if x != nil {
+		return x.xxx_hidden_Ref
+	}
+	return nil
+}
+
+func (x *ProjectResourcesRequest) SetRef(v *ProjectRef) {
+	x.xxx_hidden_Ref = v
+}
+
+func (x *ProjectResourcesRequest) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Ref != nil
+}
+
+func (x *ProjectResourcesRequest) ClearRef() {
+	x.xxx_hidden_Ref = nil
+}
+
+type ProjectResourcesRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Ref *ProjectRef
+}
+
+func (b0 ProjectResourcesRequest_builder) Build() *ProjectResourcesRequest {
+	m0 := &ProjectResourcesRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Ref = b.Ref
+	return m0
+}
+
+type ProjectResources struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Requests    *ProjectResourceMap    `protobuf:"bytes,1,opt,name=requests"`
+	xxx_hidden_Limits      *ProjectResourceMap    `protobuf:"bytes,2,opt,name=limits"`
+	xxx_hidden_State       ProjectResourcesState  `protobuf:"varint,3,opt,name=state,enum=cxz.ProjectResourcesState"`
+	xxx_hidden_Problem     *string                `protobuf:"bytes,4,opt,name=problem"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ProjectResources) Reset() {
+	*x = ProjectResources{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectResources) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectResources) ProtoMessage() {}
+
+func (x *ProjectResources) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ProjectResources) GetRequests() *ProjectResourceMap {
+	if x != nil {
+		return x.xxx_hidden_Requests
+	}
+	return nil
+}
+
+func (x *ProjectResources) GetLimits() *ProjectResourceMap {
+	if x != nil {
+		return x.xxx_hidden_Limits
+	}
+	return nil
+}
+
+func (x *ProjectResources) GetState() ProjectResourcesState {
+	if x != nil {
+		if protoimpl.X.Present(&(x.XXX_presence[0]), 2) {
+			return x.xxx_hidden_State
+		}
+	}
+	return ProjectResourcesState_PROJECT_RESOURCES_STATE_UNSPECIFIED
+}
+
+func (x *ProjectResources) GetProblem() string {
+	if x != nil {
+		if x.xxx_hidden_Problem != nil {
+			return *x.xxx_hidden_Problem
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ProjectResources) SetRequests(v *ProjectResourceMap) {
+	x.xxx_hidden_Requests = v
+}
+
+func (x *ProjectResources) SetLimits(v *ProjectResourceMap) {
+	x.xxx_hidden_Limits = v
+}
+
+func (x *ProjectResources) SetState(v ProjectResourcesState) {
+	x.xxx_hidden_State = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 4)
+}
+
+func (x *ProjectResources) SetProblem(v string) {
+	x.xxx_hidden_Problem = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 4)
+}
+
+func (x *ProjectResources) HasRequests() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Requests != nil
+}
+
+func (x *ProjectResources) HasLimits() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Limits != nil
+}
+
+func (x *ProjectResources) HasState() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ProjectResources) HasProblem() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *ProjectResources) ClearRequests() {
+	x.xxx_hidden_Requests = nil
+}
+
+func (x *ProjectResources) ClearLimits() {
+	x.xxx_hidden_Limits = nil
+}
+
+func (x *ProjectResources) ClearState() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_State = ProjectResourcesState_PROJECT_RESOURCES_STATE_UNSPECIFIED
+}
+
+func (x *ProjectResources) ClearProblem() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Problem = nil
+}
+
+type ProjectResources_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Requests *ProjectResourceMap
+	Limits   *ProjectResourceMap
+	// Derived from the pod every time.
+	State *ProjectResourcesState
+	// Why no pod can be made from what is wanted, or why state is unspecified.
+	Problem *string
+}
+
+func (b0 ProjectResources_builder) Build() *ProjectResources {
+	m0 := &ProjectResources{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Requests = b.Requests
+	x.xxx_hidden_Limits = b.Limits
+	if b.State != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 4)
+		x.xxx_hidden_State = *b.State
+	}
+	if b.Problem != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 4)
+		x.xxx_hidden_Problem = b.Problem
+	}
+	return m0
+}
+
+// Requests or limits: a Kubernetes quantity by resource name.
+type ProjectResourceMap struct {
+	state                   protoimpl.MessageState           `protogen:"opaque.v1"`
+	xxx_hidden_Inherited    bool                             `protobuf:"varint,1,opt,name=inherited"`
+	xxx_hidden_Project      map[string]string                `protobuf:"bytes,2,rep,name=project" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Installation map[string]string                `protobuf:"bytes,3,rep,name=installation" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Effective    map[string]*ProjectResourceValue `protobuf:"bytes,4,rep,name=effective" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Running      map[string]string                `protobuf:"bytes,5,rep,name=running" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_ClusterSet   []string                         `protobuf:"bytes,6,rep,name=cluster_set,json=clusterSet"`
+	XXX_raceDetectHookData  protoimpl.RaceDetectHookData
+	XXX_presence            [1]uint32
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *ProjectResourceMap) Reset() {
+	*x = ProjectResourceMap{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectResourceMap) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectResourceMap) ProtoMessage() {}
+
+func (x *ProjectResourceMap) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ProjectResourceMap) GetInherited() bool {
+	if x != nil {
+		return x.xxx_hidden_Inherited
+	}
+	return false
+}
+
+func (x *ProjectResourceMap) GetProject() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_Project
+	}
+	return nil
+}
+
+func (x *ProjectResourceMap) GetInstallation() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_Installation
+	}
+	return nil
+}
+
+func (x *ProjectResourceMap) GetEffective() map[string]*ProjectResourceValue {
+	if x != nil {
+		return x.xxx_hidden_Effective
+	}
+	return nil
+}
+
+func (x *ProjectResourceMap) GetRunning() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_Running
+	}
+	return nil
+}
+
+func (x *ProjectResourceMap) GetClusterSet() []string {
+	if x != nil {
+		return x.xxx_hidden_ClusterSet
+	}
+	return nil
+}
+
+func (x *ProjectResourceMap) SetInherited(v bool) {
+	x.xxx_hidden_Inherited = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+}
+
+func (x *ProjectResourceMap) SetProject(v map[string]string) {
+	x.xxx_hidden_Project = v
+}
+
+func (x *ProjectResourceMap) SetInstallation(v map[string]string) {
+	x.xxx_hidden_Installation = v
+}
+
+func (x *ProjectResourceMap) SetEffective(v map[string]*ProjectResourceValue) {
+	x.xxx_hidden_Effective = v
+}
+
+func (x *ProjectResourceMap) SetRunning(v map[string]string) {
+	x.xxx_hidden_Running = v
+}
+
+func (x *ProjectResourceMap) SetClusterSet(v []string) {
+	x.xxx_hidden_ClusterSet = v
+}
+
+func (x *ProjectResourceMap) HasInherited() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ProjectResourceMap) ClearInherited() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Inherited = false
+}
+
+type ProjectResourceMap_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The project names none of its own and takes the installation's whole map.
+	Inherited    *bool
+	Project      map[string]string
+	Installation map[string]string
+	// What a pod made now would get, its pod templates merged, and what decides
+	// each. An empty value is one that a pod template takes away.
+	Effective map[string]*ProjectResourceValue
+	// What the runtime container has now; empty without a pod.
+	Running map[string]string
+	// Names in running that nothing here asked for: a LimitRange of the namespace
+	// filled them in when the pod was made. They are not a difference.
+	ClusterSet []string
+}
+
+func (b0 ProjectResourceMap_builder) Build() *ProjectResourceMap {
+	m0 := &ProjectResourceMap{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Inherited != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		x.xxx_hidden_Inherited = *b.Inherited
+	}
+	x.xxx_hidden_Project = b.Project
+	x.xxx_hidden_Installation = b.Installation
+	x.xxx_hidden_Effective = b.Effective
+	x.xxx_hidden_Running = b.Running
+	x.xxx_hidden_ClusterSet = b.ClusterSet
+	return m0
+}
+
+type ProjectResourceValue struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Value       *string                `protobuf:"bytes,1,opt,name=value"`
+	xxx_hidden_Source      ProjectResourceSource  `protobuf:"varint,2,opt,name=source,enum=cxz.ProjectResourceSource"`
+	xxx_hidden_Template    *string                `protobuf:"bytes,3,opt,name=template"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ProjectResourceValue) Reset() {
+	*x = ProjectResourceValue{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectResourceValue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectResourceValue) ProtoMessage() {}
+
+func (x *ProjectResourceValue) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ProjectResourceValue) GetValue() string {
+	if x != nil {
+		if x.xxx_hidden_Value != nil {
+			return *x.xxx_hidden_Value
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ProjectResourceValue) GetSource() ProjectResourceSource {
+	if x != nil {
+		if protoimpl.X.Present(&(x.XXX_presence[0]), 1) {
+			return x.xxx_hidden_Source
+		}
+	}
+	return ProjectResourceSource_PROJECT_RESOURCE_SOURCE_UNSPECIFIED
+}
+
+func (x *ProjectResourceValue) GetTemplate() string {
+	if x != nil {
+		if x.xxx_hidden_Template != nil {
+			return *x.xxx_hidden_Template
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ProjectResourceValue) SetValue(v string) {
+	x.xxx_hidden_Value = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *ProjectResourceValue) SetSource(v ProjectResourceSource) {
+	x.xxx_hidden_Source = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *ProjectResourceValue) SetTemplate(v string) {
+	x.xxx_hidden_Template = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *ProjectResourceValue) HasValue() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ProjectResourceValue) HasSource() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ProjectResourceValue) HasTemplate() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ProjectResourceValue) ClearValue() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Value = nil
+}
+
+func (x *ProjectResourceValue) ClearSource() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Source = ProjectResourceSource_PROJECT_RESOURCE_SOURCE_UNSPECIFIED
+}
+
+func (x *ProjectResourceValue) ClearTemplate() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_Template = nil
+}
+
+type ProjectResourceValue_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Value  *string
+	Source *ProjectResourceSource
+	// The pod template that decides it.
+	Template *string
+}
+
+func (b0 ProjectResourceValue_builder) Build() *ProjectResourceValue {
+	m0 := &ProjectResourceValue{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Value != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Value = b.Value
+	}
+	if b.Source != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Source = *b.Source
+	}
+	if b.Template != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_Template = b.Template
+	}
+	return m0
+}
+
+// A map that is absent is left as it is.
+type ProjectSetResourcesRequest struct {
+	state                  protoimpl.MessageState    `protogen:"opaque.v1"`
+	xxx_hidden_Ref         *ProjectRef               `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_ClientId    *string                   `protobuf:"bytes,2,opt,name=client_id,json=clientId"`
+	xxx_hidden_Requests    *ProjectResourceMapChange `protobuf:"bytes,3,opt,name=requests"`
+	xxx_hidden_Limits      *ProjectResourceMapChange `protobuf:"bytes,4,opt,name=limits"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ProjectSetResourcesRequest) Reset() {
+	*x = ProjectSetResourcesRequest{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectSetResourcesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectSetResourcesRequest) ProtoMessage() {}
+
+func (x *ProjectSetResourcesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ProjectSetResourcesRequest) GetRef() *ProjectRef {
+	if x != nil {
+		return x.xxx_hidden_Ref
+	}
+	return nil
+}
+
+func (x *ProjectSetResourcesRequest) GetClientId() string {
+	if x != nil {
+		if x.xxx_hidden_ClientId != nil {
+			return *x.xxx_hidden_ClientId
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ProjectSetResourcesRequest) GetRequests() *ProjectResourceMapChange {
+	if x != nil {
+		return x.xxx_hidden_Requests
+	}
+	return nil
+}
+
+func (x *ProjectSetResourcesRequest) GetLimits() *ProjectResourceMapChange {
+	if x != nil {
+		return x.xxx_hidden_Limits
+	}
+	return nil
+}
+
+func (x *ProjectSetResourcesRequest) SetRef(v *ProjectRef) {
+	x.xxx_hidden_Ref = v
+}
+
+func (x *ProjectSetResourcesRequest) SetClientId(v string) {
+	x.xxx_hidden_ClientId = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 4)
+}
+
+func (x *ProjectSetResourcesRequest) SetRequests(v *ProjectResourceMapChange) {
+	x.xxx_hidden_Requests = v
+}
+
+func (x *ProjectSetResourcesRequest) SetLimits(v *ProjectResourceMapChange) {
+	x.xxx_hidden_Limits = v
+}
+
+func (x *ProjectSetResourcesRequest) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Ref != nil
+}
+
+func (x *ProjectSetResourcesRequest) HasClientId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ProjectSetResourcesRequest) HasRequests() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Requests != nil
+}
+
+func (x *ProjectSetResourcesRequest) HasLimits() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Limits != nil
+}
+
+func (x *ProjectSetResourcesRequest) ClearRef() {
+	x.xxx_hidden_Ref = nil
+}
+
+func (x *ProjectSetResourcesRequest) ClearClientId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_ClientId = nil
+}
+
+func (x *ProjectSetResourcesRequest) ClearRequests() {
+	x.xxx_hidden_Requests = nil
+}
+
+func (x *ProjectSetResourcesRequest) ClearLimits() {
+	x.xxx_hidden_Limits = nil
+}
+
+type ProjectSetResourcesRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Ref      *ProjectRef
+	ClientId *string
+	Requests *ProjectResourceMapChange
+	Limits   *ProjectResourceMapChange
+}
+
+func (b0 ProjectSetResourcesRequest_builder) Build() *ProjectSetResourcesRequest {
+	m0 := &ProjectSetResourcesRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Ref = b.Ref
+	if b.ClientId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 4)
+		x.xxx_hidden_ClientId = b.ClientId
+	}
+	x.xxx_hidden_Requests = b.Requests
+	x.xxx_hidden_Limits = b.Limits
+	return m0
+}
+
+type ProjectResourceMapChange struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Inherit     bool                   `protobuf:"varint,1,opt,name=inherit"`
+	xxx_hidden_Values      map[string]string      `protobuf:"bytes,2,rep,name=values" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ProjectResourceMapChange) Reset() {
+	*x = ProjectResourceMapChange{}
+	mi := &file_cxz_project_svc_g_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectResourceMapChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectResourceMapChange) ProtoMessage() {}
+
+func (x *ProjectResourceMapChange) ProtoReflect() protoreflect.Message {
+	mi := &file_cxz_project_svc_g_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ProjectResourceMapChange) GetInherit() bool {
+	if x != nil {
+		return x.xxx_hidden_Inherit
+	}
+	return false
+}
+
+func (x *ProjectResourceMapChange) GetValues() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_Values
+	}
+	return nil
+}
+
+func (x *ProjectResourceMapChange) SetInherit(v bool) {
+	x.xxx_hidden_Inherit = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *ProjectResourceMapChange) SetValues(v map[string]string) {
+	x.xxx_hidden_Values = v
+}
+
+func (x *ProjectResourceMapChange) HasInherit() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ProjectResourceMapChange) ClearInherit() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Inherit = false
+}
+
+type ProjectResourceMapChange_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Use the installation's map again. Refused while the project's names
+	// something other than cpu and memory, which would be lost.
+	Inherit *bool
+	// The project's own cpu and memory, all of them: one that is left out is not
+	// set, and no longer the installation's. Other names are refused. Those the
+	// map has already, or took from the installation until now, stay as they are.
+	Values map[string]string
+}
+
+func (b0 ProjectResourceMapChange_builder) Build() *ProjectResourceMapChange {
+	m0 := &ProjectResourceMapChange{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Inherit != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Inherit = *b.Inherit
+	}
+	x.xxx_hidden_Values = b.Values
+	return m0
+}
+
 var File_cxz_project_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_project_svc_g_proto_rawDesc = "" +
@@ -4757,7 +5633,61 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"dockerfile\x18\x03 \x01(\tR\n" +
 	"dockerfile\x12\x18\n" +
-	"\acontext\x18\x04 \x01(\tR\acontext2\xe8\t\n" +
+	"\acontext\x18\x04 \x01(\tR\acontext\"<\n" +
+	"\x17ProjectResourcesRequest\x12!\n" +
+	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\"\xc4\x01\n" +
+	"\x10ProjectResources\x123\n" +
+	"\brequests\x18\x01 \x01(\v2\x17.cxz.ProjectResourceMapR\brequests\x12/\n" +
+	"\x06limits\x18\x02 \x01(\v2\x17.cxz.ProjectResourceMapR\x06limits\x120\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x1a.cxz.ProjectResourcesStateR\x05state\x12\x18\n" +
+	"\aproblem\x18\x04 \x01(\tR\aproblem\"\xfa\x04\n" +
+	"\x12ProjectResourceMap\x12\x1c\n" +
+	"\tinherited\x18\x01 \x01(\bR\tinherited\x12>\n" +
+	"\aproject\x18\x02 \x03(\v2$.cxz.ProjectResourceMap.ProjectEntryR\aproject\x12M\n" +
+	"\finstallation\x18\x03 \x03(\v2).cxz.ProjectResourceMap.InstallationEntryR\finstallation\x12D\n" +
+	"\teffective\x18\x04 \x03(\v2&.cxz.ProjectResourceMap.EffectiveEntryR\teffective\x12>\n" +
+	"\arunning\x18\x05 \x03(\v2$.cxz.ProjectResourceMap.RunningEntryR\arunning\x12\x1f\n" +
+	"\vcluster_set\x18\x06 \x03(\tR\n" +
+	"clusterSet\x1a:\n" +
+	"\fProjectEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a?\n" +
+	"\x11InstallationEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aW\n" +
+	"\x0eEffectiveEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12/\n" +
+	"\x05value\x18\x02 \x01(\v2\x19.cxz.ProjectResourceValueR\x05value:\x028\x01\x1a:\n" +
+	"\fRunningEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"|\n" +
+	"\x14ProjectResourceValue\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x122\n" +
+	"\x06source\x18\x02 \x01(\x0e2\x1a.cxz.ProjectResourceSourceR\x06source\x12\x1a\n" +
+	"\btemplate\x18\x03 \x01(\tR\btemplate\"\xce\x01\n" +
+	"\x1aProjectSetResourcesRequest\x12!\n" +
+	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.ProjectRefR\x03ref\x12\x1b\n" +
+	"\tclient_id\x18\x02 \x01(\tR\bclientId\x129\n" +
+	"\brequests\x18\x03 \x01(\v2\x1d.cxz.ProjectResourceMapChangeR\brequests\x125\n" +
+	"\x06limits\x18\x04 \x01(\v2\x1d.cxz.ProjectResourceMapChangeR\x06limits\"\xb2\x01\n" +
+	"\x18ProjectResourceMapChange\x12\x18\n" +
+	"\ainherit\x18\x01 \x01(\bR\ainherit\x12A\n" +
+	"\x06values\x18\x02 \x03(\v2).cxz.ProjectResourceMapChange.ValuesEntryR\x06values\x1a9\n" +
+	"\vValuesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xdc\x01\n" +
+	"\x15ProjectResourceSource\x12'\n" +
+	"#PROJECT_RESOURCE_SOURCE_UNSPECIFIED\x10\x00\x12#\n" +
+	"\x1fPROJECT_RESOURCE_SOURCE_PROJECT\x10\x01\x12(\n" +
+	"$PROJECT_RESOURCE_SOURCE_INSTALLATION\x10\x02\x12(\n" +
+	"$PROJECT_RESOURCE_SOURCE_POD_TEMPLATE\x10\x03\x12!\n" +
+	"\x1dPROJECT_RESOURCE_SOURCE_LIMIT\x10\x04*\xae\x01\n" +
+	"\x15ProjectResourcesState\x12'\n" +
+	"#PROJECT_RESOURCES_STATE_UNSPECIFIED\x10\x00\x12#\n" +
+	"\x1fPROJECT_RESOURCES_STATE_IN_STEP\x10\x01\x12#\n" +
+	"\x1fPROJECT_RESOURCES_STATE_DIFFERS\x10\x02\x12\"\n" +
+	"\x1ePROJECT_RESOURCES_STATE_NO_POD\x10\x032\xf2\n" +
+	"\n" +
 	"\x0eProjectService\x12+\n" +
 	"\x03Add\x12\x16.cxz.ProjectAddRequest\x1a\f.cxz.Project\x12+\n" +
 	"\x03Get\x12\x16.cxz.ProjectGetRequest\x1a\f.cxz.Project\x12/\n" +
@@ -4779,130 +5709,164 @@ const file_cxz_project_svc_g_proto_rawDesc = "" +
 	"\x05Check\x12\x18.cxz.ProjectStartRequest\x1a\x16.cxz.ProjectCheckReply\x12)\n" +
 	"\x04Stop\x12\x13.cxz.ProjectControl\x1a\f.cxz.Project\x12+\n" +
 	"\x06Remove\x12\x13.cxz.ProjectControl\x1a\f.cxz.Project\x12/\n" +
-	"\x05Build\x12\x18.cxz.ProjectBuildRequest\x1a\f.cxz.ProjectB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
+	"\x05Build\x12\x18.cxz.ProjectBuildRequest\x1a\f.cxz.Project\x12@\n" +
+	"\tResources\x12\x1c.cxz.ProjectResourcesRequest\x1a\x15.cxz.ProjectResources\x12F\n" +
+	"\fSetResources\x12\x1f.cxz.ProjectSetResourcesRequest\x1a\x15.cxz.ProjectResourcesB\"Z github.com/lesomnus/cxz/resourceb\beditionsp\xe8\a"
 
-var file_cxz_project_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_cxz_project_svc_g_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_cxz_project_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_cxz_project_svc_g_proto_goTypes = []any{
-	(*ProjectAddRequest)(nil),          // 0: cxz.ProjectAddRequest
-	(*ProjectGetRequest)(nil),          // 1: cxz.ProjectGetRequest
-	(*ProjectRef)(nil),                 // 2: cxz.ProjectRef
-	(*ProjectSelect)(nil),              // 3: cxz.ProjectSelect
-	(*ProjectPatchRequest)(nil),        // 4: cxz.ProjectPatchRequest
-	(*ProjectApplyRequest)(nil),        // 5: cxz.ProjectApplyRequest
-	(*ProjectEraseResponse)(nil),       // 6: cxz.ProjectEraseResponse
-	(*ProjectListRequest)(nil),         // 7: cxz.ProjectListRequest
-	(*ProjectListResponse)(nil),        // 8: cxz.ProjectListResponse
-	(*ProjectFilter)(nil),              // 9: cxz.ProjectFilter
-	(*ProjectWatchRequest)(nil),        // 10: cxz.ProjectWatchRequest
-	(*ProjectWatchResponse)(nil),       // 11: cxz.ProjectWatchResponse
-	(*ProjectWatchItem)(nil),           // 12: cxz.ProjectWatchItem
-	(*ProjectTerminalRequest)(nil),     // 13: cxz.ProjectTerminalRequest
-	(*ProjectTerminalReply)(nil),       // 14: cxz.ProjectTerminalReply
-	(*ProjectLoginRequest)(nil),        // 15: cxz.ProjectLoginRequest
-	(*ProjectLoginOutput)(nil),         // 16: cxz.ProjectLoginOutput
-	(*ProjectPathsRequest)(nil),        // 17: cxz.ProjectPathsRequest
-	(*ProjectPathsReply)(nil),          // 18: cxz.ProjectPathsReply
-	(*ProjectPathEntry)(nil),           // 19: cxz.ProjectPathEntry
-	(*ProjectDownloadRequest)(nil),     // 20: cxz.ProjectDownloadRequest
-	(*ProjectDownloadReply)(nil),       // 21: cxz.ProjectDownloadReply
-	(*ProjectEditorRequest)(nil),       // 22: cxz.ProjectEditorRequest
-	(*ProjectEditorReply)(nil),         // 23: cxz.ProjectEditorReply
-	(*ProjectEditorTunnelRequest)(nil), // 24: cxz.ProjectEditorTunnelRequest
-	(*ProjectEditorTunnelReply)(nil),   // 25: cxz.ProjectEditorTunnelReply
-	(*PutSecretFileRequest)(nil),       // 26: cxz.PutSecretFileRequest
-	(*SecretFileReply)(nil),            // 27: cxz.SecretFileReply
-	(*DeleteSecretFileRequest)(nil),    // 28: cxz.DeleteSecretFileRequest
-	(*ProjectStartRequest)(nil),        // 29: cxz.ProjectStartRequest
-	(*ProjectCheckReply)(nil),          // 30: cxz.ProjectCheckReply
-	(*ProjectControl)(nil),             // 31: cxz.ProjectControl
-	(*ProjectBuildRequest)(nil),        // 32: cxz.ProjectBuildRequest
-	nil,                                // 33: cxz.ProjectAddRequest.LabelsEntry
-	nil,                                // 34: cxz.ProjectPatchRequest.LabelsEntry
-	(*timestamppb.Timestamp)(nil),      // 35: google.protobuf.Timestamp
-	(*ProjectStatus)(nil),              // 36: cxz.ProjectStatus
-	(*patchpb.Patch)(nil),              // 37: patch.Patch
-	(*Project)(nil),                    // 38: cxz.Project
-	(*AccountRef)(nil),                 // 39: cxz.AccountRef
+	(ProjectResourceSource)(0),         // 0: cxz.ProjectResourceSource
+	(ProjectResourcesState)(0),         // 1: cxz.ProjectResourcesState
+	(*ProjectAddRequest)(nil),          // 2: cxz.ProjectAddRequest
+	(*ProjectGetRequest)(nil),          // 3: cxz.ProjectGetRequest
+	(*ProjectRef)(nil),                 // 4: cxz.ProjectRef
+	(*ProjectSelect)(nil),              // 5: cxz.ProjectSelect
+	(*ProjectPatchRequest)(nil),        // 6: cxz.ProjectPatchRequest
+	(*ProjectApplyRequest)(nil),        // 7: cxz.ProjectApplyRequest
+	(*ProjectEraseResponse)(nil),       // 8: cxz.ProjectEraseResponse
+	(*ProjectListRequest)(nil),         // 9: cxz.ProjectListRequest
+	(*ProjectListResponse)(nil),        // 10: cxz.ProjectListResponse
+	(*ProjectFilter)(nil),              // 11: cxz.ProjectFilter
+	(*ProjectWatchRequest)(nil),        // 12: cxz.ProjectWatchRequest
+	(*ProjectWatchResponse)(nil),       // 13: cxz.ProjectWatchResponse
+	(*ProjectWatchItem)(nil),           // 14: cxz.ProjectWatchItem
+	(*ProjectTerminalRequest)(nil),     // 15: cxz.ProjectTerminalRequest
+	(*ProjectTerminalReply)(nil),       // 16: cxz.ProjectTerminalReply
+	(*ProjectLoginRequest)(nil),        // 17: cxz.ProjectLoginRequest
+	(*ProjectLoginOutput)(nil),         // 18: cxz.ProjectLoginOutput
+	(*ProjectPathsRequest)(nil),        // 19: cxz.ProjectPathsRequest
+	(*ProjectPathsReply)(nil),          // 20: cxz.ProjectPathsReply
+	(*ProjectPathEntry)(nil),           // 21: cxz.ProjectPathEntry
+	(*ProjectDownloadRequest)(nil),     // 22: cxz.ProjectDownloadRequest
+	(*ProjectDownloadReply)(nil),       // 23: cxz.ProjectDownloadReply
+	(*ProjectEditorRequest)(nil),       // 24: cxz.ProjectEditorRequest
+	(*ProjectEditorReply)(nil),         // 25: cxz.ProjectEditorReply
+	(*ProjectEditorTunnelRequest)(nil), // 26: cxz.ProjectEditorTunnelRequest
+	(*ProjectEditorTunnelReply)(nil),   // 27: cxz.ProjectEditorTunnelReply
+	(*PutSecretFileRequest)(nil),       // 28: cxz.PutSecretFileRequest
+	(*SecretFileReply)(nil),            // 29: cxz.SecretFileReply
+	(*DeleteSecretFileRequest)(nil),    // 30: cxz.DeleteSecretFileRequest
+	(*ProjectStartRequest)(nil),        // 31: cxz.ProjectStartRequest
+	(*ProjectCheckReply)(nil),          // 32: cxz.ProjectCheckReply
+	(*ProjectControl)(nil),             // 33: cxz.ProjectControl
+	(*ProjectBuildRequest)(nil),        // 34: cxz.ProjectBuildRequest
+	(*ProjectResourcesRequest)(nil),    // 35: cxz.ProjectResourcesRequest
+	(*ProjectResources)(nil),           // 36: cxz.ProjectResources
+	(*ProjectResourceMap)(nil),         // 37: cxz.ProjectResourceMap
+	(*ProjectResourceValue)(nil),       // 38: cxz.ProjectResourceValue
+	(*ProjectSetResourcesRequest)(nil), // 39: cxz.ProjectSetResourcesRequest
+	(*ProjectResourceMapChange)(nil),   // 40: cxz.ProjectResourceMapChange
+	nil,                                // 41: cxz.ProjectAddRequest.LabelsEntry
+	nil,                                // 42: cxz.ProjectPatchRequest.LabelsEntry
+	nil,                                // 43: cxz.ProjectResourceMap.ProjectEntry
+	nil,                                // 44: cxz.ProjectResourceMap.InstallationEntry
+	nil,                                // 45: cxz.ProjectResourceMap.EffectiveEntry
+	nil,                                // 46: cxz.ProjectResourceMap.RunningEntry
+	nil,                                // 47: cxz.ProjectResourceMapChange.ValuesEntry
+	(*timestamppb.Timestamp)(nil),      // 48: google.protobuf.Timestamp
+	(*ProjectStatus)(nil),              // 49: cxz.ProjectStatus
+	(*patchpb.Patch)(nil),              // 50: patch.Patch
+	(*Project)(nil),                    // 51: cxz.Project
+	(*AccountRef)(nil),                 // 52: cxz.AccountRef
 }
 var file_cxz_project_svc_g_proto_depIdxs = []int32{
-	33, // 0: cxz.ProjectAddRequest.labels:type_name -> cxz.ProjectAddRequest.LabelsEntry
-	35, // 1: cxz.ProjectAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	36, // 2: cxz.ProjectAddRequest.status:type_name -> cxz.ProjectStatus
-	2,  // 3: cxz.ProjectGetRequest.ref:type_name -> cxz.ProjectRef
-	3,  // 4: cxz.ProjectGetRequest.select:type_name -> cxz.ProjectSelect
-	2,  // 5: cxz.ProjectPatchRequest.ref:type_name -> cxz.ProjectRef
-	34, // 6: cxz.ProjectPatchRequest.labels:type_name -> cxz.ProjectPatchRequest.LabelsEntry
-	35, // 7: cxz.ProjectPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	36, // 8: cxz.ProjectPatchRequest.status:type_name -> cxz.ProjectStatus
-	2,  // 9: cxz.ProjectApplyRequest.ref:type_name -> cxz.ProjectRef
-	37, // 10: cxz.ProjectApplyRequest.patch:type_name -> patch.Patch
-	9,  // 11: cxz.ProjectListRequest.filters:type_name -> cxz.ProjectFilter
-	3,  // 12: cxz.ProjectListRequest.select:type_name -> cxz.ProjectSelect
-	38, // 13: cxz.ProjectListResponse.items:type_name -> cxz.Project
-	2,  // 14: cxz.ProjectFilter.ref:type_name -> cxz.ProjectRef
-	9,  // 15: cxz.ProjectWatchRequest.filters:type_name -> cxz.ProjectFilter
-	12, // 16: cxz.ProjectWatchResponse.items:type_name -> cxz.ProjectWatchItem
-	38, // 17: cxz.ProjectWatchItem.value:type_name -> cxz.Project
-	2,  // 18: cxz.ProjectTerminalRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 19: cxz.ProjectLoginRequest.ref:type_name -> cxz.ProjectRef
-	39, // 20: cxz.ProjectLoginRequest.account:type_name -> cxz.AccountRef
-	2,  // 21: cxz.ProjectPathsRequest.ref:type_name -> cxz.ProjectRef
-	19, // 22: cxz.ProjectPathsReply.entries:type_name -> cxz.ProjectPathEntry
-	2,  // 23: cxz.ProjectDownloadRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 24: cxz.ProjectEditorRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 25: cxz.ProjectEditorTunnelRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 26: cxz.PutSecretFileRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 27: cxz.DeleteSecretFileRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 28: cxz.ProjectStartRequest.ref:type_name -> cxz.ProjectRef
-	2,  // 29: cxz.ProjectControl.ref:type_name -> cxz.ProjectRef
-	2,  // 30: cxz.ProjectBuildRequest.ref:type_name -> cxz.ProjectRef
-	0,  // 31: cxz.ProjectService.Add:input_type -> cxz.ProjectAddRequest
-	1,  // 32: cxz.ProjectService.Get:input_type -> cxz.ProjectGetRequest
-	4,  // 33: cxz.ProjectService.Patch:input_type -> cxz.ProjectPatchRequest
-	5,  // 34: cxz.ProjectService.Apply:input_type -> cxz.ProjectApplyRequest
-	2,  // 35: cxz.ProjectService.Erase:input_type -> cxz.ProjectRef
-	7,  // 36: cxz.ProjectService.List:input_type -> cxz.ProjectListRequest
-	10, // 37: cxz.ProjectService.Watch:input_type -> cxz.ProjectWatchRequest
-	13, // 38: cxz.ProjectService.Terminal:input_type -> cxz.ProjectTerminalRequest
-	15, // 39: cxz.ProjectService.AuxiliaryLogin:input_type -> cxz.ProjectLoginRequest
-	15, // 40: cxz.ProjectService.SessionLogin:input_type -> cxz.ProjectLoginRequest
-	17, // 41: cxz.ProjectService.Paths:input_type -> cxz.ProjectPathsRequest
-	20, // 42: cxz.ProjectService.Download:input_type -> cxz.ProjectDownloadRequest
-	22, // 43: cxz.ProjectService.Editor:input_type -> cxz.ProjectEditorRequest
-	24, // 44: cxz.ProjectService.EditorTunnel:input_type -> cxz.ProjectEditorTunnelRequest
-	26, // 45: cxz.ProjectService.PutSecretFile:input_type -> cxz.PutSecretFileRequest
-	28, // 46: cxz.ProjectService.DeleteSecretFile:input_type -> cxz.DeleteSecretFileRequest
-	29, // 47: cxz.ProjectService.Start:input_type -> cxz.ProjectStartRequest
-	29, // 48: cxz.ProjectService.Check:input_type -> cxz.ProjectStartRequest
-	31, // 49: cxz.ProjectService.Stop:input_type -> cxz.ProjectControl
-	31, // 50: cxz.ProjectService.Remove:input_type -> cxz.ProjectControl
-	32, // 51: cxz.ProjectService.Build:input_type -> cxz.ProjectBuildRequest
-	38, // 52: cxz.ProjectService.Add:output_type -> cxz.Project
-	38, // 53: cxz.ProjectService.Get:output_type -> cxz.Project
-	38, // 54: cxz.ProjectService.Patch:output_type -> cxz.Project
-	38, // 55: cxz.ProjectService.Apply:output_type -> cxz.Project
-	6,  // 56: cxz.ProjectService.Erase:output_type -> cxz.ProjectEraseResponse
-	8,  // 57: cxz.ProjectService.List:output_type -> cxz.ProjectListResponse
-	11, // 58: cxz.ProjectService.Watch:output_type -> cxz.ProjectWatchResponse
-	14, // 59: cxz.ProjectService.Terminal:output_type -> cxz.ProjectTerminalReply
-	16, // 60: cxz.ProjectService.AuxiliaryLogin:output_type -> cxz.ProjectLoginOutput
-	16, // 61: cxz.ProjectService.SessionLogin:output_type -> cxz.ProjectLoginOutput
-	18, // 62: cxz.ProjectService.Paths:output_type -> cxz.ProjectPathsReply
-	21, // 63: cxz.ProjectService.Download:output_type -> cxz.ProjectDownloadReply
-	23, // 64: cxz.ProjectService.Editor:output_type -> cxz.ProjectEditorReply
-	25, // 65: cxz.ProjectService.EditorTunnel:output_type -> cxz.ProjectEditorTunnelReply
-	27, // 66: cxz.ProjectService.PutSecretFile:output_type -> cxz.SecretFileReply
-	27, // 67: cxz.ProjectService.DeleteSecretFile:output_type -> cxz.SecretFileReply
-	38, // 68: cxz.ProjectService.Start:output_type -> cxz.Project
-	30, // 69: cxz.ProjectService.Check:output_type -> cxz.ProjectCheckReply
-	38, // 70: cxz.ProjectService.Stop:output_type -> cxz.Project
-	38, // 71: cxz.ProjectService.Remove:output_type -> cxz.Project
-	38, // 72: cxz.ProjectService.Build:output_type -> cxz.Project
-	52, // [52:73] is the sub-list for method output_type
-	31, // [31:52] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	41, // 0: cxz.ProjectAddRequest.labels:type_name -> cxz.ProjectAddRequest.LabelsEntry
+	48, // 1: cxz.ProjectAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	49, // 2: cxz.ProjectAddRequest.status:type_name -> cxz.ProjectStatus
+	4,  // 3: cxz.ProjectGetRequest.ref:type_name -> cxz.ProjectRef
+	5,  // 4: cxz.ProjectGetRequest.select:type_name -> cxz.ProjectSelect
+	4,  // 5: cxz.ProjectPatchRequest.ref:type_name -> cxz.ProjectRef
+	42, // 6: cxz.ProjectPatchRequest.labels:type_name -> cxz.ProjectPatchRequest.LabelsEntry
+	48, // 7: cxz.ProjectPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	49, // 8: cxz.ProjectPatchRequest.status:type_name -> cxz.ProjectStatus
+	4,  // 9: cxz.ProjectApplyRequest.ref:type_name -> cxz.ProjectRef
+	50, // 10: cxz.ProjectApplyRequest.patch:type_name -> patch.Patch
+	11, // 11: cxz.ProjectListRequest.filters:type_name -> cxz.ProjectFilter
+	5,  // 12: cxz.ProjectListRequest.select:type_name -> cxz.ProjectSelect
+	51, // 13: cxz.ProjectListResponse.items:type_name -> cxz.Project
+	4,  // 14: cxz.ProjectFilter.ref:type_name -> cxz.ProjectRef
+	11, // 15: cxz.ProjectWatchRequest.filters:type_name -> cxz.ProjectFilter
+	14, // 16: cxz.ProjectWatchResponse.items:type_name -> cxz.ProjectWatchItem
+	51, // 17: cxz.ProjectWatchItem.value:type_name -> cxz.Project
+	4,  // 18: cxz.ProjectTerminalRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 19: cxz.ProjectLoginRequest.ref:type_name -> cxz.ProjectRef
+	52, // 20: cxz.ProjectLoginRequest.account:type_name -> cxz.AccountRef
+	4,  // 21: cxz.ProjectPathsRequest.ref:type_name -> cxz.ProjectRef
+	21, // 22: cxz.ProjectPathsReply.entries:type_name -> cxz.ProjectPathEntry
+	4,  // 23: cxz.ProjectDownloadRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 24: cxz.ProjectEditorRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 25: cxz.ProjectEditorTunnelRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 26: cxz.PutSecretFileRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 27: cxz.DeleteSecretFileRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 28: cxz.ProjectStartRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 29: cxz.ProjectControl.ref:type_name -> cxz.ProjectRef
+	4,  // 30: cxz.ProjectBuildRequest.ref:type_name -> cxz.ProjectRef
+	4,  // 31: cxz.ProjectResourcesRequest.ref:type_name -> cxz.ProjectRef
+	37, // 32: cxz.ProjectResources.requests:type_name -> cxz.ProjectResourceMap
+	37, // 33: cxz.ProjectResources.limits:type_name -> cxz.ProjectResourceMap
+	1,  // 34: cxz.ProjectResources.state:type_name -> cxz.ProjectResourcesState
+	43, // 35: cxz.ProjectResourceMap.project:type_name -> cxz.ProjectResourceMap.ProjectEntry
+	44, // 36: cxz.ProjectResourceMap.installation:type_name -> cxz.ProjectResourceMap.InstallationEntry
+	45, // 37: cxz.ProjectResourceMap.effective:type_name -> cxz.ProjectResourceMap.EffectiveEntry
+	46, // 38: cxz.ProjectResourceMap.running:type_name -> cxz.ProjectResourceMap.RunningEntry
+	0,  // 39: cxz.ProjectResourceValue.source:type_name -> cxz.ProjectResourceSource
+	4,  // 40: cxz.ProjectSetResourcesRequest.ref:type_name -> cxz.ProjectRef
+	40, // 41: cxz.ProjectSetResourcesRequest.requests:type_name -> cxz.ProjectResourceMapChange
+	40, // 42: cxz.ProjectSetResourcesRequest.limits:type_name -> cxz.ProjectResourceMapChange
+	47, // 43: cxz.ProjectResourceMapChange.values:type_name -> cxz.ProjectResourceMapChange.ValuesEntry
+	38, // 44: cxz.ProjectResourceMap.EffectiveEntry.value:type_name -> cxz.ProjectResourceValue
+	2,  // 45: cxz.ProjectService.Add:input_type -> cxz.ProjectAddRequest
+	3,  // 46: cxz.ProjectService.Get:input_type -> cxz.ProjectGetRequest
+	6,  // 47: cxz.ProjectService.Patch:input_type -> cxz.ProjectPatchRequest
+	7,  // 48: cxz.ProjectService.Apply:input_type -> cxz.ProjectApplyRequest
+	4,  // 49: cxz.ProjectService.Erase:input_type -> cxz.ProjectRef
+	9,  // 50: cxz.ProjectService.List:input_type -> cxz.ProjectListRequest
+	12, // 51: cxz.ProjectService.Watch:input_type -> cxz.ProjectWatchRequest
+	15, // 52: cxz.ProjectService.Terminal:input_type -> cxz.ProjectTerminalRequest
+	17, // 53: cxz.ProjectService.AuxiliaryLogin:input_type -> cxz.ProjectLoginRequest
+	17, // 54: cxz.ProjectService.SessionLogin:input_type -> cxz.ProjectLoginRequest
+	19, // 55: cxz.ProjectService.Paths:input_type -> cxz.ProjectPathsRequest
+	22, // 56: cxz.ProjectService.Download:input_type -> cxz.ProjectDownloadRequest
+	24, // 57: cxz.ProjectService.Editor:input_type -> cxz.ProjectEditorRequest
+	26, // 58: cxz.ProjectService.EditorTunnel:input_type -> cxz.ProjectEditorTunnelRequest
+	28, // 59: cxz.ProjectService.PutSecretFile:input_type -> cxz.PutSecretFileRequest
+	30, // 60: cxz.ProjectService.DeleteSecretFile:input_type -> cxz.DeleteSecretFileRequest
+	31, // 61: cxz.ProjectService.Start:input_type -> cxz.ProjectStartRequest
+	31, // 62: cxz.ProjectService.Check:input_type -> cxz.ProjectStartRequest
+	33, // 63: cxz.ProjectService.Stop:input_type -> cxz.ProjectControl
+	33, // 64: cxz.ProjectService.Remove:input_type -> cxz.ProjectControl
+	34, // 65: cxz.ProjectService.Build:input_type -> cxz.ProjectBuildRequest
+	35, // 66: cxz.ProjectService.Resources:input_type -> cxz.ProjectResourcesRequest
+	39, // 67: cxz.ProjectService.SetResources:input_type -> cxz.ProjectSetResourcesRequest
+	51, // 68: cxz.ProjectService.Add:output_type -> cxz.Project
+	51, // 69: cxz.ProjectService.Get:output_type -> cxz.Project
+	51, // 70: cxz.ProjectService.Patch:output_type -> cxz.Project
+	51, // 71: cxz.ProjectService.Apply:output_type -> cxz.Project
+	8,  // 72: cxz.ProjectService.Erase:output_type -> cxz.ProjectEraseResponse
+	10, // 73: cxz.ProjectService.List:output_type -> cxz.ProjectListResponse
+	13, // 74: cxz.ProjectService.Watch:output_type -> cxz.ProjectWatchResponse
+	16, // 75: cxz.ProjectService.Terminal:output_type -> cxz.ProjectTerminalReply
+	18, // 76: cxz.ProjectService.AuxiliaryLogin:output_type -> cxz.ProjectLoginOutput
+	18, // 77: cxz.ProjectService.SessionLogin:output_type -> cxz.ProjectLoginOutput
+	20, // 78: cxz.ProjectService.Paths:output_type -> cxz.ProjectPathsReply
+	23, // 79: cxz.ProjectService.Download:output_type -> cxz.ProjectDownloadReply
+	25, // 80: cxz.ProjectService.Editor:output_type -> cxz.ProjectEditorReply
+	27, // 81: cxz.ProjectService.EditorTunnel:output_type -> cxz.ProjectEditorTunnelReply
+	29, // 82: cxz.ProjectService.PutSecretFile:output_type -> cxz.SecretFileReply
+	29, // 83: cxz.ProjectService.DeleteSecretFile:output_type -> cxz.SecretFileReply
+	51, // 84: cxz.ProjectService.Start:output_type -> cxz.Project
+	32, // 85: cxz.ProjectService.Check:output_type -> cxz.ProjectCheckReply
+	51, // 86: cxz.ProjectService.Stop:output_type -> cxz.Project
+	51, // 87: cxz.ProjectService.Remove:output_type -> cxz.Project
+	51, // 88: cxz.ProjectService.Build:output_type -> cxz.Project
+	36, // 89: cxz.ProjectService.Resources:output_type -> cxz.ProjectResources
+	36, // 90: cxz.ProjectService.SetResources:output_type -> cxz.ProjectResources
+	68, // [68:91] is the sub-list for method output_type
+	45, // [45:68] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_cxz_project_svc_g_proto_init() }
@@ -4922,13 +5886,14 @@ func file_cxz_project_svc_g_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cxz_project_svc_g_proto_rawDesc), len(file_cxz_project_svc_g_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   35,
+			NumEnums:      2,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_cxz_project_svc_g_proto_goTypes,
 		DependencyIndexes: file_cxz_project_svc_g_proto_depIdxs,
+		EnumInfos:         file_cxz_project_svc_g_proto_enumTypes,
 		MessageInfos:      file_cxz_project_svc_g_proto_msgTypes,
 	}.Build()
 	File_cxz_project_svc_g_proto = out.File

@@ -68,6 +68,10 @@ service Sessions {
   rpc StartContainer(ProjectRequest) returns (Receipt);
   // Build a Kubernetes project's image in its pod and restart it on the result.
   rpc BuildProject(BuildProjectInput) returns (Receipt);
+  // The CPU and memory of a project on Kubernetes; see the resource service's
+  // Resources and SetResources, whose messages these are on the wire.
+  rpc GetProjectResources(ProjectResourcesInput) returns (ProjectResources);
+  rpc SetProjectResources(ProjectResourcesChange) returns (ProjectResources);
   rpc StopContainer(ProjectRequest) returns (Receipt);
   rpc RemoveContainer(ProjectRequest) returns (Receipt);
   // Aux is a model task attached to a session: run once, with the context cxz
@@ -282,6 +286,25 @@ message ResponseMetadata {
 }
 message EventBatch { repeated Event events = 1; }
 message BuildProjectInput { string workspace = 1; string client_id = 2; string dockerfile = 3; string context = 4; }
+message ProjectResourcesInput { string workspace = 1; }
+message ProjectResourcesChange { string workspace = 1; string client_id = 2; ProjectResourceMapChange requests = 3; ProjectResourceMapChange limits = 4; }
+message ProjectResourceMapChange { bool inherit = 1; map<string, string> values = 2; }
+enum ProjectResourcesState {
+  PROJECT_RESOURCES_STATE_UNSPECIFIED = 0;
+  PROJECT_RESOURCES_STATE_IN_STEP = 1;
+  PROJECT_RESOURCES_STATE_DIFFERS = 2;
+  PROJECT_RESOURCES_STATE_NO_POD = 3;
+}
+enum ProjectResourceSource {
+  PROJECT_RESOURCE_SOURCE_UNSPECIFIED = 0;
+  PROJECT_RESOURCE_SOURCE_PROJECT = 1;
+  PROJECT_RESOURCE_SOURCE_INSTALLATION = 2;
+  PROJECT_RESOURCE_SOURCE_POD_TEMPLATE = 3;
+  PROJECT_RESOURCE_SOURCE_LIMIT = 4;
+}
+message ProjectResources { ProjectResourceMap requests = 1; ProjectResourceMap limits = 2; ProjectResourcesState state = 3; string problem = 4; }
+message ProjectResourceMap { bool inherited = 1; map<string, string> project = 2; map<string, string> installation = 3; map<string, ProjectResourceValue> effective = 4; map<string, string> running = 5; repeated string cluster_set = 6; }
+message ProjectResourceValue { string value = 1; ProjectResourceSource source = 2; string template = 3; }
 message ProjectRequest {
  string workspace = 1; string agent = 2; string config = 3;
  bool new_session = 4; bool recreate = 5; bool confirmed = 6;

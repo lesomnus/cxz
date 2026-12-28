@@ -2,8 +2,8 @@
 // @generated from file cxz/project_svc.g.proto (package cxz, edition 2023)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { AccountRef } from "./account_svc_pb.js";
 import { file_cxz_account_svc_g } from "./account_svc_pb.js";
 import type { Project, ProjectSchema, ProjectStatus } from "./project_pb.js";
@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file cxz/project_svc.g.proto.
  */
 export const file_cxz_project_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChdjeHovcHJvamVjdF9zdmMuZy5wcm90bxIDY3h6IuMCChFQcm9qZWN0QWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIyCgZsYWJlbHMYByADKAsyIi5jeHouUHJvamVjdEFkZFJlcXVlc3QuTGFiZWxzRW50cnkSGAoJd29ya3NwYWNlGAggASgJQgWqAQIIAhIVCgZjb25maWcYCSABKAlCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIgoGc3RhdHVzGBAgASgLMhIuY3h6LlByb2plY3RTdGF0dXMaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4AUoECAoQC1IKcnVudGltZV9pZCJVChFQcm9qZWN0R2V0UmVxdWVzdBIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZhIiCgZzZWxlY3QYAiABKAsyEi5jeHouUHJvamVjdFNlbGVjdCJhCgpQcm9qZWN0UmVmEhQKAmlkGAEgASgMQgbqghYCEEBIABIPCgVhbGlhcxgEIAEoCUgAEhMKCXdvcmtzcGFjZRgIIAEoCUgAQgUKA2tleUoECAoQC1IKcnVudGltZV9pZCLdAQoNUHJvamVjdFNlbGVjdBILCgNhbGwYASABKAgSDQoFYWxpYXMYBCABKAgSDAoEbmFtZRgFIAEoCBIMCgRkZXNjGAYgASgIEg4KBmxhYmVscxgHIAEoCBIRCgl3b3Jrc3BhY2UYCCABKAgSDgoGY29uZmlnGAkgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSDgoGc3RhdHVzGBAgASgISgQIChALUgpydW50aW1lX2lkItoCChNQcm9qZWN0UGF0Y2hSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEg0KBWFsaWFzGAggASgJEgwKBG5hbWUYCiABKAkSDAoEZGVzYxgMIAEoCRI0CgZsYWJlbHMYDiADKAsyJC5jeHouUHJvamVjdFBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIOCgZjb25maWcYEiABKAkSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgSIgoGc3RhdHVzGCAgASgLMhIuY3h6LlByb2plY3RTdGF0dXMSEwoLc3RhdHVzX251bGwYISABKAgaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQChNQcm9qZWN0QXBwbHlSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2giJgoUUHJvamVjdEVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqABChJQcm9qZWN0TGlzdFJlcXVlc3QSIwoHZmlsdGVycxgBIAMoCzISLmN4ei5Qcm9qZWN0RmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIiCgZzZWxlY3QYBiABKAsyEi5jeHouUHJvamVjdFNlbGVjdCJHChNQcm9qZWN0TGlzdFJlc3BvbnNlEhsKBWl0ZW1zGAEgAygLMgwuY3h6LlByb2plY3QSEwoEbmV4dBgCIAEoCUIFqgECCAIiLQoNUHJvamVjdEZpbHRlchIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZiJYChNQcm9qZWN0V2F0Y2hSZXF1ZXN0EiMKB2ZpbHRlcnMYASADKAsyEi5jeHouUHJvamVjdEZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAiJYChRQcm9qZWN0V2F0Y2hSZXNwb25zZRIkCgVpdGVtcxgBIAMoCzIVLmN4ei5Qcm9qZWN0V2F0Y2hJdGVtEhoKEXNuYXBzaG90X2NvbXBsZXRlGOgHIAEoCCJSChBQcm9qZWN0V2F0Y2hJdGVtEgoKAmlkGAEgASgMEhsKBXZhbHVlGAIgASgLMgwuY3h6LlByb2plY3QSFQoGYWN0aW9uGAMgASgJQgWqAQIIAiJkChZQcm9qZWN0VGVybWluYWxSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEg8KB2NvbHVtbnMYAiABKA0SDAoEcm93cxgDIAEoDRINCgVpbnB1dBgEIAEoDCJUChRQcm9qZWN0VGVybWluYWxSZXBseRINCgVyZWFkeRgBIAEoCBIOCgZvdXRwdXQYAiABKAwSDgoGZXhpdGVkGAMgASgIEg0KBWVycm9yGAQgASgJIpEBChNQcm9qZWN0TG9naW5SZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEiAKB2FjY291bnQYAiABKAsyDy5jeHouQWNjb3VudFJlZhITCgtzZXNzaW9uX2tleRgDIAEoCRINCgVpbnB1dBgEIAEoDBIWCg5sb2dpbl9pZGVudGl0eRgFIAEoCSI8ChJQcm9qZWN0TG9naW5PdXRwdXQSDgoGb3V0cHV0GAEgASgMEhYKDmxvZ2luX2lkZW50aXR5GAIgASgJIkEKE1Byb2plY3RQYXRoc1JlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYSDAoEcGF0aBgCIAEoCSJOChFQcm9qZWN0UGF0aHNSZXBseRImCgdlbnRyaWVzGAEgAygLMhUuY3h6LlByb2plY3RQYXRoRW50cnkSEQoJdHJ1bmNhdGVkGAIgASgIInsKEFByb2plY3RQYXRoRW50cnkSDAoEbmFtZRgBIAEoCRIRCglkaXJlY3RvcnkYAiABKAgSEgoKZXhlY3V0YWJsZRgDIAEoCBIPCgdzeW1saW5rGAQgASgIEhMKC2xpbmtfdGFyZ2V0GAUgASgJEgwKBGtpbmQYBiABKAkiRAoWUHJvamVjdERvd25sb2FkUmVxdWVzdBIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZhIMCgRwYXRoGAIgASgJIjgKFFByb2plY3REb3dubG9hZFJlcGx5EgwKBGRhdGEYASABKAwSEgoKdG90YWxfc2l6ZRgCIAEoAyI0ChRQcm9qZWN0RWRpdG9yUmVxdWVzdBIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZiJUChJQcm9qZWN0RWRpdG9yUmVwbHkSEQoJd29ya3NwYWNlGAEgASgJEhgKEGNvbm5lY3Rpb25fdG9rZW4YAiABKAkSEQoJc2ltdWxhdGVkGAMgASgIIkkKGlByb2plY3RFZGl0b3JUdW5uZWxSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEg0KBWlucHV0GAIgASgMIjkKGFByb2plY3RFZGl0b3JUdW5uZWxSZXBseRINCgVyZWFkeRgBIAEoCBIOCgZvdXRwdXQYAiABKAwiVQoUUHV0U2VjcmV0RmlsZVJlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYSDwoHc2Vzc2lvbhgCIAEoCRIOCgZzZWNyZXQYAyABKAwiHwoPU2VjcmV0RmlsZVJlcGx5EgwKBHBhdGgYASABKAkiRQoXRGVsZXRlU2VjcmV0RmlsZVJlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYSDAoEcGF0aBgCIAEoCSJ7ChNQcm9qZWN0U3RhcnRSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCRINCgVhZ2VudBgDIAEoCRIUCgx0cnVzdF9jb25maWcYBCABKAgSDgoGY29uZmlnGAUgASgJIhMKEVByb2plY3RDaGVja1JlcGx5IkEKDlByb2plY3RDb250cm9sEhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCSJrChNQcm9qZWN0QnVpbGRSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCRISCgpkb2NrZXJmaWxlGAMgASgJEg8KB2NvbnRleHQYBCABKAky6AkKDlByb2plY3RTZXJ2aWNlEisKA0FkZBIWLmN4ei5Qcm9qZWN0QWRkUmVxdWVzdBoMLmN4ei5Qcm9qZWN0EisKA0dldBIWLmN4ei5Qcm9qZWN0R2V0UmVxdWVzdBoMLmN4ei5Qcm9qZWN0Ei8KBVBhdGNoEhguY3h6LlByb2plY3RQYXRjaFJlcXVlc3QaDC5jeHouUHJvamVjdBIvCgVBcHBseRIYLmN4ei5Qcm9qZWN0QXBwbHlSZXF1ZXN0GgwuY3h6LlByb2plY3QSMwoFRXJhc2USDy5jeHouUHJvamVjdFJlZhoZLmN4ei5Qcm9qZWN0RXJhc2VSZXNwb25zZRI5CgRMaXN0EhcuY3h6LlByb2plY3RMaXN0UmVxdWVzdBoYLmN4ei5Qcm9qZWN0TGlzdFJlc3BvbnNlEj4KBVdhdGNoEhguY3h6LlByb2plY3RXYXRjaFJlcXVlc3QaGS5jeHouUHJvamVjdFdhdGNoUmVzcG9uc2UwARJGCghUZXJtaW5hbBIbLmN4ei5Qcm9qZWN0VGVybWluYWxSZXF1ZXN0GhkuY3h6LlByb2plY3RUZXJtaW5hbFJlcGx5KAEwARJHCg5BdXhpbGlhcnlMb2dpbhIYLmN4ei5Qcm9qZWN0TG9naW5SZXF1ZXN0GhcuY3h6LlByb2plY3RMb2dpbk91dHB1dCgBMAESRQoMU2Vzc2lvbkxvZ2luEhguY3h6LlByb2plY3RMb2dpblJlcXVlc3QaFy5jeHouUHJvamVjdExvZ2luT3V0cHV0KAEwARI7CgVQYXRocxIYLmN4ei5Qcm9qZWN0UGF0aHNSZXF1ZXN0GhYuY3h6LlByb2plY3RQYXRoc1JlcGx5MAESRAoIRG93bmxvYWQSGy5jeHouUHJvamVjdERvd25sb2FkUmVxdWVzdBoZLmN4ei5Qcm9qZWN0RG93bmxvYWRSZXBseTABEjwKBkVkaXRvchIZLmN4ei5Qcm9qZWN0RWRpdG9yUmVxdWVzdBoXLmN4ei5Qcm9qZWN0RWRpdG9yUmVwbHkSUgoMRWRpdG9yVHVubmVsEh8uY3h6LlByb2plY3RFZGl0b3JUdW5uZWxSZXF1ZXN0Gh0uY3h6LlByb2plY3RFZGl0b3JUdW5uZWxSZXBseSgBMAESQAoNUHV0U2VjcmV0RmlsZRIZLmN4ei5QdXRTZWNyZXRGaWxlUmVxdWVzdBoULmN4ei5TZWNyZXRGaWxlUmVwbHkSRgoQRGVsZXRlU2VjcmV0RmlsZRIcLmN4ei5EZWxldGVTZWNyZXRGaWxlUmVxdWVzdBoULmN4ei5TZWNyZXRGaWxlUmVwbHkSLwoFU3RhcnQSGC5jeHouUHJvamVjdFN0YXJ0UmVxdWVzdBoMLmN4ei5Qcm9qZWN0EjkKBUNoZWNrEhguY3h6LlByb2plY3RTdGFydFJlcXVlc3QaFi5jeHouUHJvamVjdENoZWNrUmVwbHkSKQoEU3RvcBITLmN4ei5Qcm9qZWN0Q29udHJvbBoMLmN4ei5Qcm9qZWN0EisKBlJlbW92ZRITLmN4ei5Qcm9qZWN0Q29udHJvbBoMLmN4ei5Qcm9qZWN0Ei8KBUJ1aWxkEhguY3h6LlByb2plY3RCdWlsZFJlcXVlc3QaDC5jeHouUHJvamVjdEIiWiBnaXRodWIuY29tL2xlc29tbnVzL2N4ei9yZXNvdXJjZWIIZWRpdGlvbnNw6Ac", [file_cxz_account_svc_g, file_cxz_project, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
+  fileDesc("ChdjeHovcHJvamVjdF9zdmMuZy5wcm90bxIDY3h6IuMCChFQcm9qZWN0QWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIyCgZsYWJlbHMYByADKAsyIi5jeHouUHJvamVjdEFkZFJlcXVlc3QuTGFiZWxzRW50cnkSGAoJd29ya3NwYWNlGAggASgJQgWqAQIIAhIVCgZjb25maWcYCSABKAlCBaoBAggCEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIgoGc3RhdHVzGBAgASgLMhIuY3h6LlByb2plY3RTdGF0dXMaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4AUoECAoQC1IKcnVudGltZV9pZCJVChFQcm9qZWN0R2V0UmVxdWVzdBIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZhIiCgZzZWxlY3QYAiABKAsyEi5jeHouUHJvamVjdFNlbGVjdCJhCgpQcm9qZWN0UmVmEhQKAmlkGAEgASgMQgbqghYCEEBIABIPCgVhbGlhcxgEIAEoCUgAEhMKCXdvcmtzcGFjZRgIIAEoCUgAQgUKA2tleUoECAoQC1IKcnVudGltZV9pZCLdAQoNUHJvamVjdFNlbGVjdBILCgNhbGwYASABKAgSDQoFYWxpYXMYBCABKAgSDAoEbmFtZRgFIAEoCBIMCgRkZXNjGAYgASgIEg4KBmxhYmVscxgHIAEoCBIRCgl3b3Jrc3BhY2UYCCABKAgSDgoGY29uZmlnGAkgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSDgoGc3RhdHVzGBAgASgISgQIChALUgpydW50aW1lX2lkItoCChNQcm9qZWN0UGF0Y2hSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEg0KBWFsaWFzGAggASgJEgwKBG5hbWUYCiABKAkSDAoEZGVzYxgMIAEoCRI0CgZsYWJlbHMYDiADKAsyJC5jeHouUHJvamVjdFBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIOCgZjb25maWcYEiABKAkSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgSIgoGc3RhdHVzGCAgASgLMhIuY3h6LlByb2plY3RTdGF0dXMSEwoLc3RhdHVzX251bGwYISABKAgaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQChNQcm9qZWN0QXBwbHlSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2giJgoUUHJvamVjdEVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqABChJQcm9qZWN0TGlzdFJlcXVlc3QSIwoHZmlsdGVycxgBIAMoCzISLmN4ei5Qcm9qZWN0RmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIiCgZzZWxlY3QYBiABKAsyEi5jeHouUHJvamVjdFNlbGVjdCJHChNQcm9qZWN0TGlzdFJlc3BvbnNlEhsKBWl0ZW1zGAEgAygLMgwuY3h6LlByb2plY3QSEwoEbmV4dBgCIAEoCUIFqgECCAIiLQoNUHJvamVjdEZpbHRlchIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZiJYChNQcm9qZWN0V2F0Y2hSZXF1ZXN0EiMKB2ZpbHRlcnMYASADKAsyEi5jeHouUHJvamVjdEZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAiJYChRQcm9qZWN0V2F0Y2hSZXNwb25zZRIkCgVpdGVtcxgBIAMoCzIVLmN4ei5Qcm9qZWN0V2F0Y2hJdGVtEhoKEXNuYXBzaG90X2NvbXBsZXRlGOgHIAEoCCJSChBQcm9qZWN0V2F0Y2hJdGVtEgoKAmlkGAEgASgMEhsKBXZhbHVlGAIgASgLMgwuY3h6LlByb2plY3QSFQoGYWN0aW9uGAMgASgJQgWqAQIIAiJkChZQcm9qZWN0VGVybWluYWxSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEg8KB2NvbHVtbnMYAiABKA0SDAoEcm93cxgDIAEoDRINCgVpbnB1dBgEIAEoDCJUChRQcm9qZWN0VGVybWluYWxSZXBseRINCgVyZWFkeRgBIAEoCBIOCgZvdXRwdXQYAiABKAwSDgoGZXhpdGVkGAMgASgIEg0KBWVycm9yGAQgASgJIpEBChNQcm9qZWN0TG9naW5SZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEiAKB2FjY291bnQYAiABKAsyDy5jeHouQWNjb3VudFJlZhITCgtzZXNzaW9uX2tleRgDIAEoCRINCgVpbnB1dBgEIAEoDBIWCg5sb2dpbl9pZGVudGl0eRgFIAEoCSI8ChJQcm9qZWN0TG9naW5PdXRwdXQSDgoGb3V0cHV0GAEgASgMEhYKDmxvZ2luX2lkZW50aXR5GAIgASgJIkEKE1Byb2plY3RQYXRoc1JlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYSDAoEcGF0aBgCIAEoCSJOChFQcm9qZWN0UGF0aHNSZXBseRImCgdlbnRyaWVzGAEgAygLMhUuY3h6LlByb2plY3RQYXRoRW50cnkSEQoJdHJ1bmNhdGVkGAIgASgIInsKEFByb2plY3RQYXRoRW50cnkSDAoEbmFtZRgBIAEoCRIRCglkaXJlY3RvcnkYAiABKAgSEgoKZXhlY3V0YWJsZRgDIAEoCBIPCgdzeW1saW5rGAQgASgIEhMKC2xpbmtfdGFyZ2V0GAUgASgJEgwKBGtpbmQYBiABKAkiRAoWUHJvamVjdERvd25sb2FkUmVxdWVzdBIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZhIMCgRwYXRoGAIgASgJIjgKFFByb2plY3REb3dubG9hZFJlcGx5EgwKBGRhdGEYASABKAwSEgoKdG90YWxfc2l6ZRgCIAEoAyI0ChRQcm9qZWN0RWRpdG9yUmVxdWVzdBIcCgNyZWYYASABKAsyDy5jeHouUHJvamVjdFJlZiJUChJQcm9qZWN0RWRpdG9yUmVwbHkSEQoJd29ya3NwYWNlGAEgASgJEhgKEGNvbm5lY3Rpb25fdG9rZW4YAiABKAkSEQoJc2ltdWxhdGVkGAMgASgIIkkKGlByb2plY3RFZGl0b3JUdW5uZWxSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEg0KBWlucHV0GAIgASgMIjkKGFByb2plY3RFZGl0b3JUdW5uZWxSZXBseRINCgVyZWFkeRgBIAEoCBIOCgZvdXRwdXQYAiABKAwiVQoUUHV0U2VjcmV0RmlsZVJlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYSDwoHc2Vzc2lvbhgCIAEoCRIOCgZzZWNyZXQYAyABKAwiHwoPU2VjcmV0RmlsZVJlcGx5EgwKBHBhdGgYASABKAkiRQoXRGVsZXRlU2VjcmV0RmlsZVJlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYSDAoEcGF0aBgCIAEoCSJ7ChNQcm9qZWN0U3RhcnRSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCRINCgVhZ2VudBgDIAEoCRIUCgx0cnVzdF9jb25maWcYBCABKAgSDgoGY29uZmlnGAUgASgJIhMKEVByb2plY3RDaGVja1JlcGx5IkEKDlByb2plY3RDb250cm9sEhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCSJrChNQcm9qZWN0QnVpbGRSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCRISCgpkb2NrZXJmaWxlGAMgASgJEg8KB2NvbnRleHQYBCABKAkiNwoXUHJvamVjdFJlc291cmNlc1JlcXVlc3QSHAoDcmVmGAEgASgLMg8uY3h6LlByb2plY3RSZWYiogEKEFByb2plY3RSZXNvdXJjZXMSKQoIcmVxdWVzdHMYASABKAsyFy5jeHouUHJvamVjdFJlc291cmNlTWFwEicKBmxpbWl0cxgCIAEoCzIXLmN4ei5Qcm9qZWN0UmVzb3VyY2VNYXASKQoFc3RhdGUYAyABKA4yGi5jeHouUHJvamVjdFJlc291cmNlc1N0YXRlEg8KB3Byb2JsZW0YBCABKAkiiAQKElByb2plY3RSZXNvdXJjZU1hcBIRCglpbmhlcml0ZWQYASABKAgSNQoHcHJvamVjdBgCIAMoCzIkLmN4ei5Qcm9qZWN0UmVzb3VyY2VNYXAuUHJvamVjdEVudHJ5Ej8KDGluc3RhbGxhdGlvbhgDIAMoCzIpLmN4ei5Qcm9qZWN0UmVzb3VyY2VNYXAuSW5zdGFsbGF0aW9uRW50cnkSOQoJZWZmZWN0aXZlGAQgAygLMiYuY3h6LlByb2plY3RSZXNvdXJjZU1hcC5FZmZlY3RpdmVFbnRyeRI1CgdydW5uaW5nGAUgAygLMiQuY3h6LlByb2plY3RSZXNvdXJjZU1hcC5SdW5uaW5nRW50cnkSEwoLY2x1c3Rlcl9zZXQYBiADKAkaLgoMUHJvamVjdEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaMwoRSW5zdGFsbGF0aW9uRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARpLCg5FZmZlY3RpdmVFbnRyeRILCgNrZXkYASABKAkSKAoFdmFsdWUYAiABKAsyGS5jeHouUHJvamVjdFJlc291cmNlVmFsdWU6AjgBGi4KDFJ1bm5pbmdFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBImMKFFByb2plY3RSZXNvdXJjZVZhbHVlEg0KBXZhbHVlGAEgASgJEioKBnNvdXJjZRgCIAEoDjIaLmN4ei5Qcm9qZWN0UmVzb3VyY2VTb3VyY2USEAoIdGVtcGxhdGUYAyABKAkirQEKGlByb2plY3RTZXRSZXNvdXJjZXNSZXF1ZXN0EhwKA3JlZhgBIAEoCzIPLmN4ei5Qcm9qZWN0UmVmEhEKCWNsaWVudF9pZBgCIAEoCRIvCghyZXF1ZXN0cxgDIAEoCzIdLmN4ei5Qcm9qZWN0UmVzb3VyY2VNYXBDaGFuZ2USLQoGbGltaXRzGAQgASgLMh0uY3h6LlByb2plY3RSZXNvdXJjZU1hcENoYW5nZSKVAQoYUHJvamVjdFJlc291cmNlTWFwQ2hhbmdlEg8KB2luaGVyaXQYASABKAgSOQoGdmFsdWVzGAIgAygLMikuY3h6LlByb2plY3RSZXNvdXJjZU1hcENoYW5nZS5WYWx1ZXNFbnRyeRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBKtwBChVQcm9qZWN0UmVzb3VyY2VTb3VyY2USJwojUFJPSkVDVF9SRVNPVVJDRV9TT1VSQ0VfVU5TUEVDSUZJRUQQABIjCh9QUk9KRUNUX1JFU09VUkNFX1NPVVJDRV9QUk9KRUNUEAESKAokUFJPSkVDVF9SRVNPVVJDRV9TT1VSQ0VfSU5TVEFMTEFUSU9OEAISKAokUFJPSkVDVF9SRVNPVVJDRV9TT1VSQ0VfUE9EX1RFTVBMQVRFEAMSIQodUFJPSkVDVF9SRVNPVVJDRV9TT1VSQ0VfTElNSVQQBCquAQoVUHJvamVjdFJlc291cmNlc1N0YXRlEicKI1BST0pFQ1RfUkVTT1VSQ0VTX1NUQVRFX1VOU1BFQ0lGSUVEEAASIwofUFJPSkVDVF9SRVNPVVJDRVNfU1RBVEVfSU5fU1RFUBABEiMKH1BST0pFQ1RfUkVTT1VSQ0VTX1NUQVRFX0RJRkZFUlMQAhIiCh5QUk9KRUNUX1JFU09VUkNFU19TVEFURV9OT19QT0QQAzLyCgoOUHJvamVjdFNlcnZpY2USKwoDQWRkEhYuY3h6LlByb2plY3RBZGRSZXF1ZXN0GgwuY3h6LlByb2plY3QSKwoDR2V0EhYuY3h6LlByb2plY3RHZXRSZXF1ZXN0GgwuY3h6LlByb2plY3QSLwoFUGF0Y2gSGC5jeHouUHJvamVjdFBhdGNoUmVxdWVzdBoMLmN4ei5Qcm9qZWN0Ei8KBUFwcGx5EhguY3h6LlByb2plY3RBcHBseVJlcXVlc3QaDC5jeHouUHJvamVjdBIzCgVFcmFzZRIPLmN4ei5Qcm9qZWN0UmVmGhkuY3h6LlByb2plY3RFcmFzZVJlc3BvbnNlEjkKBExpc3QSFy5jeHouUHJvamVjdExpc3RSZXF1ZXN0GhguY3h6LlByb2plY3RMaXN0UmVzcG9uc2USPgoFV2F0Y2gSGC5jeHouUHJvamVjdFdhdGNoUmVxdWVzdBoZLmN4ei5Qcm9qZWN0V2F0Y2hSZXNwb25zZTABEkYKCFRlcm1pbmFsEhsuY3h6LlByb2plY3RUZXJtaW5hbFJlcXVlc3QaGS5jeHouUHJvamVjdFRlcm1pbmFsUmVwbHkoATABEkcKDkF1eGlsaWFyeUxvZ2luEhguY3h6LlByb2plY3RMb2dpblJlcXVlc3QaFy5jeHouUHJvamVjdExvZ2luT3V0cHV0KAEwARJFCgxTZXNzaW9uTG9naW4SGC5jeHouUHJvamVjdExvZ2luUmVxdWVzdBoXLmN4ei5Qcm9qZWN0TG9naW5PdXRwdXQoATABEjsKBVBhdGhzEhguY3h6LlByb2plY3RQYXRoc1JlcXVlc3QaFi5jeHouUHJvamVjdFBhdGhzUmVwbHkwARJECghEb3dubG9hZBIbLmN4ei5Qcm9qZWN0RG93bmxvYWRSZXF1ZXN0GhkuY3h6LlByb2plY3REb3dubG9hZFJlcGx5MAESPAoGRWRpdG9yEhkuY3h6LlByb2plY3RFZGl0b3JSZXF1ZXN0GhcuY3h6LlByb2plY3RFZGl0b3JSZXBseRJSCgxFZGl0b3JUdW5uZWwSHy5jeHouUHJvamVjdEVkaXRvclR1bm5lbFJlcXVlc3QaHS5jeHouUHJvamVjdEVkaXRvclR1bm5lbFJlcGx5KAEwARJACg1QdXRTZWNyZXRGaWxlEhkuY3h6LlB1dFNlY3JldEZpbGVSZXF1ZXN0GhQuY3h6LlNlY3JldEZpbGVSZXBseRJGChBEZWxldGVTZWNyZXRGaWxlEhwuY3h6LkRlbGV0ZVNlY3JldEZpbGVSZXF1ZXN0GhQuY3h6LlNlY3JldEZpbGVSZXBseRIvCgVTdGFydBIYLmN4ei5Qcm9qZWN0U3RhcnRSZXF1ZXN0GgwuY3h6LlByb2plY3QSOQoFQ2hlY2sSGC5jeHouUHJvamVjdFN0YXJ0UmVxdWVzdBoWLmN4ei5Qcm9qZWN0Q2hlY2tSZXBseRIpCgRTdG9wEhMuY3h6LlByb2plY3RDb250cm9sGgwuY3h6LlByb2plY3QSKwoGUmVtb3ZlEhMuY3h6LlByb2plY3RDb250cm9sGgwuY3h6LlByb2plY3QSLwoFQnVpbGQSGC5jeHouUHJvamVjdEJ1aWxkUmVxdWVzdBoMLmN4ei5Qcm9qZWN0EkAKCVJlc291cmNlcxIcLmN4ei5Qcm9qZWN0UmVzb3VyY2VzUmVxdWVzdBoVLmN4ei5Qcm9qZWN0UmVzb3VyY2VzEkYKDFNldFJlc291cmNlcxIfLmN4ei5Qcm9qZWN0U2V0UmVzb3VyY2VzUmVxdWVzdBoVLmN4ei5Qcm9qZWN0UmVzb3VyY2VzQiJaIGdpdGh1Yi5jb20vbGVzb21udXMvY3h6L3Jlc291cmNlYghlZGl0aW9uc3DoBw", [file_cxz_account_svc_g, file_cxz_project, file_google_protobuf_timestamp, file_orm, file_patch_patch]);
 
 /**
  * @generated from message cxz.ProjectAddRequest
@@ -1097,6 +1097,282 @@ export const ProjectBuildRequestSchema: GenMessage<ProjectBuildRequest> = /*@__P
   messageDesc(file_cxz_project_svc_g, 32);
 
 /**
+ * @generated from message cxz.ProjectResourcesRequest
+ */
+export type ProjectResourcesRequest = Message<"cxz.ProjectResourcesRequest"> & {
+  /**
+   * @generated from field: cxz.ProjectRef ref = 1;
+   */
+  ref?: ProjectRef | undefined;
+};
+
+/**
+ * Describes the message cxz.ProjectResourcesRequest.
+ * Use `create(ProjectResourcesRequestSchema)` to create a new message.
+ */
+export const ProjectResourcesRequestSchema: GenMessage<ProjectResourcesRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_project_svc_g, 33);
+
+/**
+ * @generated from message cxz.ProjectResources
+ */
+export type ProjectResources = Message<"cxz.ProjectResources"> & {
+  /**
+   * @generated from field: cxz.ProjectResourceMap requests = 1;
+   */
+  requests?: ProjectResourceMap | undefined;
+
+  /**
+   * @generated from field: cxz.ProjectResourceMap limits = 2;
+   */
+  limits?: ProjectResourceMap | undefined;
+
+  /**
+   * Derived from the pod every time.
+   *
+   * @generated from field: cxz.ProjectResourcesState state = 3;
+   */
+  state: ProjectResourcesState;
+
+  /**
+   * Why no pod can be made from what is wanted, or why state is unspecified.
+   *
+   * @generated from field: string problem = 4;
+   */
+  problem: string;
+};
+
+/**
+ * Describes the message cxz.ProjectResources.
+ * Use `create(ProjectResourcesSchema)` to create a new message.
+ */
+export const ProjectResourcesSchema: GenMessage<ProjectResources> = /*@__PURE__*/
+  messageDesc(file_cxz_project_svc_g, 34);
+
+/**
+ * Requests or limits: a Kubernetes quantity by resource name.
+ *
+ * @generated from message cxz.ProjectResourceMap
+ */
+export type ProjectResourceMap = Message<"cxz.ProjectResourceMap"> & {
+  /**
+   * The project names none of its own and takes the installation's whole map.
+   *
+   * @generated from field: bool inherited = 1;
+   */
+  inherited: boolean;
+
+  /**
+   * @generated from field: map<string, string> project = 2;
+   */
+  project: { [key: string]: string };
+
+  /**
+   * @generated from field: map<string, string> installation = 3;
+   */
+  installation: { [key: string]: string };
+
+  /**
+   * What a pod made now would get, its pod templates merged, and what decides
+   * each. An empty value is one that a pod template takes away.
+   *
+   * @generated from field: map<string, cxz.ProjectResourceValue> effective = 4;
+   */
+  effective: { [key: string]: ProjectResourceValue };
+
+  /**
+   * What the runtime container has now; empty without a pod.
+   *
+   * @generated from field: map<string, string> running = 5;
+   */
+  running: { [key: string]: string };
+
+  /**
+   * Names in running that nothing here asked for: a LimitRange of the namespace
+   * filled them in when the pod was made. They are not a difference.
+   *
+   * @generated from field: repeated string cluster_set = 6;
+   */
+  clusterSet: string[];
+};
+
+/**
+ * Describes the message cxz.ProjectResourceMap.
+ * Use `create(ProjectResourceMapSchema)` to create a new message.
+ */
+export const ProjectResourceMapSchema: GenMessage<ProjectResourceMap> = /*@__PURE__*/
+  messageDesc(file_cxz_project_svc_g, 35);
+
+/**
+ * @generated from message cxz.ProjectResourceValue
+ */
+export type ProjectResourceValue = Message<"cxz.ProjectResourceValue"> & {
+  /**
+   * @generated from field: string value = 1;
+   */
+  value: string;
+
+  /**
+   * @generated from field: cxz.ProjectResourceSource source = 2;
+   */
+  source: ProjectResourceSource;
+
+  /**
+   * The pod template that decides it.
+   *
+   * @generated from field: string template = 3;
+   */
+  template: string;
+};
+
+/**
+ * Describes the message cxz.ProjectResourceValue.
+ * Use `create(ProjectResourceValueSchema)` to create a new message.
+ */
+export const ProjectResourceValueSchema: GenMessage<ProjectResourceValue> = /*@__PURE__*/
+  messageDesc(file_cxz_project_svc_g, 36);
+
+/**
+ * A map that is absent is left as it is.
+ *
+ * @generated from message cxz.ProjectSetResourcesRequest
+ */
+export type ProjectSetResourcesRequest = Message<"cxz.ProjectSetResourcesRequest"> & {
+  /**
+   * @generated from field: cxz.ProjectRef ref = 1;
+   */
+  ref?: ProjectRef | undefined;
+
+  /**
+   * @generated from field: string client_id = 2;
+   */
+  clientId: string;
+
+  /**
+   * @generated from field: cxz.ProjectResourceMapChange requests = 3;
+   */
+  requests?: ProjectResourceMapChange | undefined;
+
+  /**
+   * @generated from field: cxz.ProjectResourceMapChange limits = 4;
+   */
+  limits?: ProjectResourceMapChange | undefined;
+};
+
+/**
+ * Describes the message cxz.ProjectSetResourcesRequest.
+ * Use `create(ProjectSetResourcesRequestSchema)` to create a new message.
+ */
+export const ProjectSetResourcesRequestSchema: GenMessage<ProjectSetResourcesRequest> = /*@__PURE__*/
+  messageDesc(file_cxz_project_svc_g, 37);
+
+/**
+ * @generated from message cxz.ProjectResourceMapChange
+ */
+export type ProjectResourceMapChange = Message<"cxz.ProjectResourceMapChange"> & {
+  /**
+   * Use the installation's map again. Refused while the project's names
+   * something other than cpu and memory, which would be lost.
+   *
+   * @generated from field: bool inherit = 1;
+   */
+  inherit: boolean;
+
+  /**
+   * The project's own cpu and memory, all of them: one that is left out is not
+   * set, and no longer the installation's. Other names are refused. Those the
+   * map has already, or took from the installation until now, stay as they are.
+   *
+   * @generated from field: map<string, string> values = 2;
+   */
+  values: { [key: string]: string };
+};
+
+/**
+ * Describes the message cxz.ProjectResourceMapChange.
+ * Use `create(ProjectResourceMapChangeSchema)` to create a new message.
+ */
+export const ProjectResourceMapChangeSchema: GenMessage<ProjectResourceMapChange> = /*@__PURE__*/
+  messageDesc(file_cxz_project_svc_g, 38);
+
+/**
+ * @generated from enum cxz.ProjectResourceSource
+ */
+export enum ProjectResourceSource {
+  /**
+   * @generated from enum value: PROJECT_RESOURCE_SOURCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PROJECT_RESOURCE_SOURCE_PROJECT = 1;
+   */
+  PROJECT = 1,
+
+  /**
+   * @generated from enum value: PROJECT_RESOURCE_SOURCE_INSTALLATION = 2;
+   */
+  INSTALLATION = 2,
+
+  /**
+   * @generated from enum value: PROJECT_RESOURCE_SOURCE_POD_TEMPLATE = 3;
+   */
+  POD_TEMPLATE = 3,
+
+  /**
+   * A request nobody set: Kubernetes takes it from the limit.
+   *
+   * @generated from enum value: PROJECT_RESOURCE_SOURCE_LIMIT = 4;
+   */
+  LIMIT = 4,
+}
+
+/**
+ * Describes the enum cxz.ProjectResourceSource.
+ */
+export const ProjectResourceSourceSchema: GenEnum<ProjectResourceSource> = /*@__PURE__*/
+  enumDesc(file_cxz_project_svc_g, 0);
+
+/**
+ * @generated from enum cxz.ProjectResourcesState
+ */
+export enum ProjectResourcesState {
+  /**
+   * It could not be told; problem says why.
+   *
+   * @generated from enum value: PROJECT_RESOURCES_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The pod has what a pod made now would get.
+   *
+   * @generated from enum value: PROJECT_RESOURCES_STATE_IN_STEP = 1;
+   */
+  IN_STEP = 1,
+
+  /**
+   * It does not, until it is made again.
+   *
+   * @generated from enum value: PROJECT_RESOURCES_STATE_DIFFERS = 2;
+   */
+  DIFFERS = 2,
+
+  /**
+   * There is no pod: stopped, asleep or never started.
+   *
+   * @generated from enum value: PROJECT_RESOURCES_STATE_NO_POD = 3;
+   */
+  NO_POD = 3,
+}
+
+/**
+ * Describes the enum cxz.ProjectResourcesState.
+ */
+export const ProjectResourcesStateSchema: GenEnum<ProjectResourcesState> = /*@__PURE__*/
+  enumDesc(file_cxz_project_svc_g, 1);
+
+/**
  * @generated from service cxz.ProjectService
  */
 export const ProjectService: GenService<{
@@ -1356,6 +1632,31 @@ export const ProjectService: GenService<{
     methodKind: "unary";
     input: typeof ProjectBuildRequestSchema;
     output: typeof ProjectSchema;
+  },
+  /**
+   * The CPU and memory a project on Kubernetes asks for and may use: what it
+   * stores, what a pod made now would get, and what its pod has. Everything but
+   * what is stored is worked out when it is asked for. A Docker installation
+   * refuses both calls: there the devcontainer configuration says it.
+   *
+   * @generated from rpc cxz.ProjectService.Resources
+   */
+  resources: {
+    methodKind: "unary";
+    input: typeof ProjectResourcesRequestSchema;
+    output: typeof ProjectResourcesSchema;
+  },
+  /**
+   * Save the project's own CPU and memory, which every later pod is made with.
+   * The pod there is now is left as it is, and one that is not there is not
+   * started. Nothing else can be set here.
+   *
+   * @generated from rpc cxz.ProjectService.SetResources
+   */
+  setResources: {
+    methodKind: "unary";
+    input: typeof ProjectSetResourcesRequestSchema;
+    output: typeof ProjectResourcesSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_cxz_project_svc_g, 0);

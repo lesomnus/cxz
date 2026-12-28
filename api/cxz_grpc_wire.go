@@ -61,6 +61,8 @@ const (
 	Sessions_Projects_FullMethodName                  = "/cxz.runtime.Sessions/Projects"
 	Sessions_StartContainer_FullMethodName            = "/cxz.runtime.Sessions/StartContainer"
 	Sessions_BuildProject_FullMethodName              = "/cxz.runtime.Sessions/BuildProject"
+	Sessions_GetProjectResources_FullMethodName       = "/cxz.runtime.Sessions/GetProjectResources"
+	Sessions_SetProjectResources_FullMethodName       = "/cxz.runtime.Sessions/SetProjectResources"
 	Sessions_StopContainer_FullMethodName             = "/cxz.runtime.Sessions/StopContainer"
 	Sessions_RemoveContainer_FullMethodName           = "/cxz.runtime.Sessions/RemoveContainer"
 	Sessions_AuxRun_FullMethodName                    = "/cxz.runtime.Sessions/AuxRun"
@@ -151,6 +153,8 @@ type SessionsClient interface {
 	Projects(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ProjectList, error)
 	StartContainer(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*Receipt, error)
 	BuildProject(ctx context.Context, in *BuildProjectInput, opts ...grpc.CallOption) (*Receipt, error)
+	GetProjectResources(ctx context.Context, in *ProjectResourcesInput, opts ...grpc.CallOption) (*ProjectResources, error)
+	SetProjectResources(ctx context.Context, in *ProjectResourcesChange, opts ...grpc.CallOption) (*ProjectResources, error)
 	StopContainer(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*Receipt, error)
 	RemoveContainer(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*Receipt, error)
 	AuxRun(ctx context.Context, in *AuxRunInput, opts ...grpc.CallOption) (*AuxState, error)
@@ -650,6 +654,26 @@ func (c *sessionsClient) BuildProject(ctx context.Context, in *BuildProjectInput
 	return out, nil
 }
 
+func (c *sessionsClient) GetProjectResources(ctx context.Context, in *ProjectResourcesInput, opts ...grpc.CallOption) (*ProjectResources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProjectResources)
+	err := c.cc.Invoke(ctx, Sessions_GetProjectResources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) SetProjectResources(ctx context.Context, in *ProjectResourcesChange, opts ...grpc.CallOption) (*ProjectResources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProjectResources)
+	err := c.cc.Invoke(ctx, Sessions_SetProjectResources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionsClient) StopContainer(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*Receipt, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Receipt)
@@ -1125,6 +1149,8 @@ type SessionsServer interface {
 	Projects(context.Context, *Empty) (*ProjectList, error)
 	StartContainer(context.Context, *ProjectRequest) (*Receipt, error)
 	BuildProject(context.Context, *BuildProjectInput) (*Receipt, error)
+	GetProjectResources(context.Context, *ProjectResourcesInput) (*ProjectResources, error)
+	SetProjectResources(context.Context, *ProjectResourcesChange) (*ProjectResources, error)
 	StopContainer(context.Context, *ProjectRequest) (*Receipt, error)
 	RemoveContainer(context.Context, *ProjectRequest) (*Receipt, error)
 	AuxRun(context.Context, *AuxRunInput) (*AuxState, error)
@@ -1302,6 +1328,12 @@ func (UnimplementedSessionsServer) StartContainer(context.Context, *ProjectReque
 }
 func (UnimplementedSessionsServer) BuildProject(context.Context, *BuildProjectInput) (*Receipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method BuildProject not implemented")
+}
+func (UnimplementedSessionsServer) GetProjectResources(context.Context, *ProjectResourcesInput) (*ProjectResources, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProjectResources not implemented")
+}
+func (UnimplementedSessionsServer) SetProjectResources(context.Context, *ProjectResourcesChange) (*ProjectResources, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetProjectResources not implemented")
 }
 func (UnimplementedSessionsServer) StopContainer(context.Context, *ProjectRequest) (*Receipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method StopContainer not implemented")
@@ -2181,6 +2213,42 @@ func _Sessions_BuildProject_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SessionsServer).BuildProject(ctx, req.(*BuildProjectInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_GetProjectResources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectResourcesInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).GetProjectResources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_GetProjectResources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).GetProjectResources(ctx, req.(*ProjectResourcesInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_SetProjectResources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectResourcesChange)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).SetProjectResources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_SetProjectResources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).SetProjectResources(ctx, req.(*ProjectResourcesChange))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -3096,6 +3164,14 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BuildProject",
 			Handler:    _Sessions_BuildProject_Handler,
+		},
+		{
+			MethodName: "GetProjectResources",
+			Handler:    _Sessions_GetProjectResources_Handler,
+		},
+		{
+			MethodName: "SetProjectResources",
+			Handler:    _Sessions_SetProjectResources_Handler,
 		},
 		{
 			MethodName: "StopContainer",
