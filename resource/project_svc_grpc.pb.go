@@ -40,6 +40,8 @@ const (
 	ProjectService_Stop_FullMethodName             = "/cxz.ProjectService/Stop"
 	ProjectService_Remove_FullMethodName           = "/cxz.ProjectService/Remove"
 	ProjectService_Build_FullMethodName            = "/cxz.ProjectService/Build"
+	ProjectService_Resources_FullMethodName        = "/cxz.ProjectService/Resources"
+	ProjectService_SetResources_FullMethodName     = "/cxz.ProjectService/SetResources"
 )
 
 // ProjectServiceClient is the client API for ProjectService service.
@@ -139,6 +141,15 @@ type ProjectServiceClient interface {
 	// build runs where the workspace is, pushes to the registry, and the project
 	// is restarted on the image it pushed, pinned by digest.
 	Build(ctx context.Context, in *ProjectBuildRequest, opts ...grpc.CallOption) (*Project, error)
+	// The CPU and memory a project on Kubernetes asks for and may use: what it
+	// stores, what a pod made now would get, and what its pod has. Everything but
+	// what is stored is worked out when it is asked for. A Docker installation
+	// refuses both calls: there the devcontainer configuration says it.
+	Resources(ctx context.Context, in *ProjectResourcesRequest, opts ...grpc.CallOption) (*ProjectResources, error)
+	// Save the project's own CPU and memory, which every later pod is made with.
+	// The pod there is now is left as it is, and one that is not there is not
+	// started. Nothing else can be set here.
+	SetResources(ctx context.Context, in *ProjectSetResourcesRequest, opts ...grpc.CallOption) (*ProjectResources, error)
 }
 
 type projectServiceClient struct {
@@ -398,6 +409,26 @@ func (c *projectServiceClient) Build(ctx context.Context, in *ProjectBuildReques
 	return out, nil
 }
 
+func (c *projectServiceClient) Resources(ctx context.Context, in *ProjectResourcesRequest, opts ...grpc.CallOption) (*ProjectResources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProjectResources)
+	err := c.cc.Invoke(ctx, ProjectService_Resources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *projectServiceClient) SetResources(ctx context.Context, in *ProjectSetResourcesRequest, opts ...grpc.CallOption) (*ProjectResources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProjectResources)
+	err := c.cc.Invoke(ctx, ProjectService_SetResources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProjectServiceServer is the server API for ProjectService service.
 // All implementations must embed UnimplementedProjectServiceServer
 // for forward compatibility.
@@ -495,6 +526,15 @@ type ProjectServiceServer interface {
 	// build runs where the workspace is, pushes to the registry, and the project
 	// is restarted on the image it pushed, pinned by digest.
 	Build(context.Context, *ProjectBuildRequest) (*Project, error)
+	// The CPU and memory a project on Kubernetes asks for and may use: what it
+	// stores, what a pod made now would get, and what its pod has. Everything but
+	// what is stored is worked out when it is asked for. A Docker installation
+	// refuses both calls: there the devcontainer configuration says it.
+	Resources(context.Context, *ProjectResourcesRequest) (*ProjectResources, error)
+	// Save the project's own CPU and memory, which every later pod is made with.
+	// The pod there is now is left as it is, and one that is not there is not
+	// started. Nothing else can be set here.
+	SetResources(context.Context, *ProjectSetResourcesRequest) (*ProjectResources, error)
 	mustEmbedUnimplementedProjectServiceServer()
 }
 
@@ -567,6 +607,12 @@ func (UnimplementedProjectServiceServer) Remove(context.Context, *ProjectControl
 }
 func (UnimplementedProjectServiceServer) Build(context.Context, *ProjectBuildRequest) (*Project, error) {
 	return nil, status.Error(codes.Unimplemented, "method Build not implemented")
+}
+func (UnimplementedProjectServiceServer) Resources(context.Context, *ProjectResourcesRequest) (*ProjectResources, error) {
+	return nil, status.Error(codes.Unimplemented, "method Resources not implemented")
+}
+func (UnimplementedProjectServiceServer) SetResources(context.Context, *ProjectSetResourcesRequest) (*ProjectResources, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetResources not implemented")
 }
 func (UnimplementedProjectServiceServer) mustEmbedUnimplementedProjectServiceServer() {}
 func (UnimplementedProjectServiceServer) testEmbeddedByValue()                        {}
@@ -902,6 +948,42 @@ func _ProjectService_Build_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProjectService_Resources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectResourcesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProjectServiceServer).Resources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProjectService_Resources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProjectServiceServer).Resources(ctx, req.(*ProjectResourcesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProjectService_SetResources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectSetResourcesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProjectServiceServer).SetResources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProjectService_SetResources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProjectServiceServer).SetResources(ctx, req.(*ProjectSetResourcesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProjectService_ServiceDesc is the grpc.ServiceDesc for ProjectService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -964,6 +1046,14 @@ var ProjectService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Build",
 			Handler:    _ProjectService_Build_Handler,
+		},
+		{
+			MethodName: "Resources",
+			Handler:    _ProjectService_Resources_Handler,
+		},
+		{
+			MethodName: "SetResources",
+			Handler:    _ProjectService_SetResources_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -14612,6 +14612,22 @@ func (s guardedProject) Build(ctx context.Context, req *resource.ProjectBuildReq
 	return s.ProjectServiceServer.Build(ctx, req)
 }
 
+func (s guardedProject) Resources(ctx context.Context, req *resource.ProjectResourcesRequest) (*resource.ProjectResources, error) {
+	if err := gate.Direct(ctx, resource.ProjectService_Resources_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.ProjectServiceServer.Resources(ctx, req)
+}
+
+func (s guardedProject) SetResources(ctx context.Context, req *resource.ProjectSetResourcesRequest) (*resource.ProjectResources, error) {
+	if err := gate.Direct(ctx, resource.ProjectService_SetResources_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.ProjectServiceServer.SetResources(ctx, req)
+}
+
 func (s Gate) AuthBinding() resource.AuthBindingServiceServer {
 	return guardedAuthBinding{s.Next().AuthBinding()}
 }
@@ -18806,6 +18822,16 @@ func (s interceptProject) Remove(ctx context.Context, req *resource.ProjectContr
 func (s interceptProject) Build(ctx context.Context, req *resource.ProjectBuildRequest) (*resource.Project, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.ProjectServiceServer,
 		resource.ProjectService_Build_FullMethodName, req, s.ProjectServiceServer.Build)
+}
+
+func (s interceptProject) Resources(ctx context.Context, req *resource.ProjectResourcesRequest) (*resource.ProjectResources, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.ProjectServiceServer,
+		resource.ProjectService_Resources_FullMethodName, req, s.ProjectServiceServer.Resources)
+}
+
+func (s interceptProject) SetResources(ctx context.Context, req *resource.ProjectSetResourcesRequest) (*resource.ProjectResources, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.ProjectServiceServer,
+		resource.ProjectService_SetResources_FullMethodName, req, s.ProjectServiceServer.SetResources)
 }
 
 func (s Intercept) AuthBinding() resource.AuthBindingServiceServer {

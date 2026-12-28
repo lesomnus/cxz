@@ -483,6 +483,9 @@ export const ConfigurationTrust: Story = {
   },
 };
 export const KubernetesConfiguration: Story = { args: { kubernetes: true } };
+export const KubernetesConfigurationStopped: Story = {
+  args: { kubernetes: true, stopped: true },
+};
 
 export const LiveInventory: Story = { args: { streaming: true } };
 

@@ -1677,8 +1677,31 @@ export const messages = {
   "Effective configuration": "적용된 구성",
   "Change configuration": "구성 변경",
   "Found automatically": "자동으로 찾음",
-  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
-    "Kubernetes 프로젝트를 추가할 때 정해집니다. 여기서 바꾸거나 볼 수 없습니다.",
+  "Set when a Kubernetes project is added.":
+    "Kubernetes 프로젝트를 추가할 때 정해집니다.",
+  "Set when a Kubernetes project is added. Only its CPU and memory can be changed.":
+    "Kubernetes 프로젝트를 추가할 때 정해집니다. CPU와 메모리만 바꿀 수 있습니다.",
+  "CPU and memory": "CPU와 메모리",
+  "Change CPU and memory": "CPU와 메모리 변경",
+  Resource: "리소스",
+  "Next pod": "다음 Pod",
+  "Pod now": "현재 Pod",
+  Inherited: "상속",
+  "from {source}": "출처: {source}",
+  "the limit": "한도",
+  Requests: "요청량",
+  Limits: "한도",
+  "The installation's": "설치의 값",
+  "The project's own": "프로젝트의 값",
+  "The pod has these values.": "Pod에 이 값이 적용되어 있습니다.",
+  "The pod keeps other values until it is made again: when the project is stopped and started, or after it slept or its runtime was replaced.":
+    "Pod는 다시 만들어질 때까지 다른 값을 유지합니다. 프로젝트를 중지했다가 시작하거나, 절전에서 깨어나거나, 런타임이 교체되면 적용됩니다.",
+  "There is no pod now. The next one gets these values.":
+    "지금은 Pod가 없습니다. 다음 Pod에 이 값이 적용됩니다.",
+  "Whether the pod has these values is not known.":
+    "Pod에 이 값이 적용되어 있는지 알 수 없습니다.",
+  "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.":
+    "프로젝트의 값은 설치의 두 값을 모두 대신합니다. 비워 둔 값은 설정되지 않습니다. 지금 실행 중인 Pod는 바뀌지 않으며, 다음 Pod부터 이 값이 적용됩니다.",
   "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
     "cxz가 이 프로젝트의 컨테이너를 마지막으로 만들 때 기록한 구성입니다. 그 뒤에 프로젝트 파일, Compose override, 기본 템플릿을 수정한 내용은 컨테이너를 다시 만들 때 적용됩니다.",
   "There is nothing to show until the project has been started once.":

@@ -328,12 +328,19 @@ The `cxz-kubernetes` ConfigMap is how projects run:
   [Resources](#resources).
 
 Restart the manager after changing it (`kubectl rollout restart
-deploy/cxz-manager`); projects take it on their next start.
+deploy/cxz-manager`); projects take it on their next start. A project that runs
+with the previous `requests` or `limits` keeps them until then, and
+[says so](#changing-a-projects-cpu-and-memory).
 
 A project may override `image`, `user`, `storage`, `requests`, `limits` and
 `idle_stop`, and add [pod templates](#pod-templates), when it is added. In the web dialog, edit
 these settings in the form or switch to the schema-aware YAML editor. The CLI
 accepts YAML, JSON, or an image reference.
+
+Afterwards only [CPU and memory](#changing-a-projects-cpu-and-memory) and, by
+[building](#building-images), the image can be changed. Other settings sent for a
+project that is there already, by adding or starting it again, are refused
+rather than ignored; the same ones may be sent again.
 
 ```sh
 cxz project add --name 'Web' --alias web --config 'image: node:24
@@ -369,10 +376,68 @@ keep the manager from starting. The pod is checked again when it is created,
 after its [pod templates](#pod-templates), because the settings may have
 changed since.
 
+cxz sets no ceiling of its own: whoever may change a project may ask for any
+amount. What a namespace may use is the cluster's to say, with a ResourceQuota
+for all its pods and a LimitRange for each. A pod that they refuse is not made,
+and the start fails with what the API server answered. cxz does not read either,
+so the check above does not know them.
+
 These settings are for Kubernetes only: a Docker installation ignores them. A
 Docker project's limits are whatever its devcontainer configuration gives the
 container, through `runArgs` or its Compose service, and there `--config` is
 the path of that configuration.
+
+### Changing a project's CPU and memory
+
+The `cpu` and `memory` of a project's `requests` and `limits` can be changed at
+any time, on its page in the browser or with the CLI:
+
+```sh
+cxz project resources web                               # show
+cxz project resources --requests cpu=2,memory=4Gi web   # the project's own
+cxz project resources --limits memory=8Gi web           # a cpu limit stays as it is
+cxz project resources --limits cpu= web                 # no cpu limit
+cxz project resources --requests inherit web            # the installation's again
+```
+
+The change is saved and applies when the project's pod is next made: when the
+project is stopped and started, when it [wakes](#idle-projects), when its
+[runtime is replaced](#updates) or its image is built. The pod that runs now is
+not touched, starting a project that already runs does not apply it, and a
+stopped or sleeping project is not started for it. While the manager is starting
+the project or fetching its agent's CLI, a change waits a few seconds and is then
+refused; stopping the project ends a start.
+
+What is shown, for requests and limits each:
+
+| | |
+|---|---|
+| project | the project's own values, or that it inherits the installation's |
+| installation | the installation's values |
+| next pod | what a pod made now would get, and what decides each: the project, the installation, a [pod template](#pod-templates), which is merged last and so wins, or the limit, from which Kubernetes takes a request that nobody set |
+| running | what the pod has: what its node reports, or what the pod asks for where the node (before Kubernetes 1.33) reports nothing. What a LimitRange filled in is marked and is not a difference |
+
+and one of these states, which is read off the pod each time:
+
+| State | Means |
+|---|---|
+| in step | the pod has what the next one would get |
+| differs | it does not, until it is made again. Also when nobody changed the project: the installation's settings or a pod template did, or somebody changed the pod |
+| no pod | the project is stopped, asleep or was never started |
+| unknown | the pod or a pod template could not be read, or no pod can be made from the settings; the problem is shown |
+
+A change is checked as when a project is added, and as the pod with its templates
+would be; a refusal says where each of the two values comes from. Only `cpu` and
+`memory` can be named. Any other resource that a project has, such as a GPU, is
+kept as it is: a project that gets its first own `limits` starts with the other
+resources of the installation's, and one whose own map has others that the
+installation's does not cannot go back to inheriting that map, since they would
+be lost. Neither the image nor a pod template can be changed this way, so a
+change never needs the [trust](security.md#what-the-trust-check-sees) question.
+
+Whoever may start or rename a project may change this: a browser's session, and
+an [access token](roster.md) whose grant has `ProjectService/SetResources`. A
+change is recorded as an Event, `ResourcesChanged`, in the project's namespace.
 
 ### Devcontainer settings
 

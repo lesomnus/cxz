@@ -81,6 +81,15 @@ service ProjectService {
   // build runs where the workspace is, pushes to the registry, and the project
   // is restarted on the image it pushed, pinned by digest.
   rpc Build(ProjectBuildRequest) returns (Project);
+  // The CPU and memory a project on Kubernetes asks for and may use: what it
+  // stores, what a pod made now would get, and what its pod has. Everything but
+  // what is stored is worked out when it is asked for. A Docker installation
+  // refuses both calls: there the devcontainer configuration says it.
+  rpc Resources(ProjectResourcesRequest) returns (ProjectResources);
+  // Save the project's own CPU and memory, which every later pod is made with.
+  // The pod there is now is left as it is, and one that is not there is not
+  // started. Nothing else can be set here.
+  rpc SetResources(ProjectSetResourcesRequest) returns (ProjectResources);
 }
 
 message ProjectTerminalRequest {
@@ -147,6 +156,72 @@ message ProjectControl { ProjectRef ref = 1; string client_id = 2; }
 // dockerfile and context are paths in the workspace; empty keeps what the
 // project last built with.
 message ProjectBuildRequest { ProjectRef ref = 1; string client_id = 2; string dockerfile = 3; string context = 4; }
+
+message ProjectResourcesRequest { ProjectRef ref = 1; }
+// A map that is absent is left as it is.
+message ProjectSetResourcesRequest {
+  ProjectRef ref = 1;
+  string client_id = 2;
+  ProjectResourceMapChange requests = 3;
+  ProjectResourceMapChange limits = 4;
+}
+message ProjectResourceMapChange {
+  // Use the installation's map again. Refused while the project's names
+  // something other than cpu and memory, which would be lost.
+  bool inherit = 1;
+  // The project's own cpu and memory, all of them: one that is left out is not
+  // set, and no longer the installation's. Other names are refused. Those the
+  // map has already, or took from the installation until now, stay as they are.
+  map<string, string> values = 2;
+}
+
+message ProjectResources {
+  ProjectResourceMap requests = 1;
+  ProjectResourceMap limits = 2;
+  // Derived from the pod every time.
+  ProjectResourcesState state = 3;
+  // Why no pod can be made from what is wanted, or why state is unspecified.
+  string problem = 4;
+}
+enum ProjectResourcesState {
+  // It could not be told; problem says why.
+  PROJECT_RESOURCES_STATE_UNSPECIFIED = 0;
+  // The pod has what a pod made now would get.
+  PROJECT_RESOURCES_STATE_IN_STEP = 1;
+  // It does not, until it is made again.
+  PROJECT_RESOURCES_STATE_DIFFERS = 2;
+  // There is no pod: stopped, asleep or never started.
+  PROJECT_RESOURCES_STATE_NO_POD = 3;
+}
+// Requests or limits: a Kubernetes quantity by resource name.
+message ProjectResourceMap {
+  // The project names none of its own and takes the installation's whole map.
+  bool inherited = 1;
+  map<string, string> project = 2;
+  map<string, string> installation = 3;
+  // What a pod made now would get, its pod templates merged, and what decides
+  // each. An empty value is one that a pod template takes away.
+  map<string, ProjectResourceValue> effective = 4;
+  // What the runtime container has now; empty without a pod.
+  map<string, string> running = 5;
+  // Names in running that nothing here asked for: a LimitRange of the namespace
+  // filled them in when the pod was made. They are not a difference.
+  repeated string cluster_set = 6;
+}
+message ProjectResourceValue {
+  string value = 1;
+  ProjectResourceSource source = 2;
+  // The pod template that decides it.
+  string template = 3;
+}
+enum ProjectResourceSource {
+  PROJECT_RESOURCE_SOURCE_UNSPECIFIED = 0;
+  PROJECT_RESOURCE_SOURCE_PROJECT = 1;
+  PROJECT_RESOURCE_SOURCE_INSTALLATION = 2;
+  PROJECT_RESOURCE_SOURCE_POD_TEMPLATE = 3;
+  // A request nobody set: Kubernetes takes it from the limit.
+  PROJECT_RESOURCE_SOURCE_LIMIT = 4;
+}
 
 message ProjectDownloadRequest { ProjectRef ref = 1; string path = 2; }
 message ProjectDownloadReply { bytes data = 1; int64 total_size = 2; }

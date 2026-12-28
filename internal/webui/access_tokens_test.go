@@ -359,6 +359,10 @@ func TestCallsOfTheCommandLineThroughAHub(t *testing.T) {
 		resource.AccountService_List_FullMethodName:  true,
 		resource.AccountService_Add_FullMethodName:   true,
 		resource.ProjectService_Patch_FullMethodName: true,
+		// project resources. It says yes to nothing: a token could always start a
+		// project with settings of its own that ask for as much.
+		resource.ProjectService_Resources_FullMethodName:    true,
+		resource.ProjectService_SetResources_FullMethodName: true,
 		// session new
 		resource.ProjectService_Add_FullMethodName:   true,
 		resource.ProjectService_Start_FullMethodName: true,

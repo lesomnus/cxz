@@ -1675,8 +1675,31 @@ export const messages = {
   "Effective configuration": "Effective configuration",
   "Change configuration": "Change configuration",
   "Found automatically": "Found automatically",
-  "Set when a Kubernetes project is added. It cannot be changed or shown here.":
-    "Set when a Kubernetes project is added. It cannot be changed or shown here.",
+  "Set when a Kubernetes project is added.":
+    "Set when a Kubernetes project is added.",
+  "Set when a Kubernetes project is added. Only its CPU and memory can be changed.":
+    "Set when a Kubernetes project is added. Only its CPU and memory can be changed.",
+  "CPU and memory": "CPU and memory",
+  "Change CPU and memory": "Change CPU and memory",
+  Resource: "Resource",
+  "Next pod": "Next pod",
+  "Pod now": "Pod now",
+  Inherited: "Inherited",
+  "from {source}": "from {source}",
+  "the limit": "the limit",
+  Requests: "Requests",
+  Limits: "Limits",
+  "The installation's": "The installation's",
+  "The project's own": "The project's own",
+  "The pod has these values.": "The pod has these values.",
+  "The pod keeps other values until it is made again: when the project is stopped and started, or after it slept or its runtime was replaced.":
+    "The pod keeps other values until it is made again: when the project is stopped and started, or after it slept or its runtime was replaced.",
+  "There is no pod now. The next one gets these values.":
+    "There is no pod now. The next one gets these values.",
+  "Whether the pod has these values is not known.":
+    "Whether the pod has these values is not known.",
+  "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.":
+    "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.",
   "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
     "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.",
   "There is nothing to show until the project has been started once.":

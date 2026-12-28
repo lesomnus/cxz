@@ -73,6 +73,7 @@ cxz project stop PROJECT            # stop the container, keep it; interrupts a 
 cxz project start PROJECT           # start the container it already has
 cxz project remove PROJECT          # remove the container, keep everything else
 cxz project erase --yes PROJECT        # delete this project and its owned data
+cxz project resources PROJECT       # CPU and memory on Kubernetes; --requests and --limits change them
 cxz project ls                      # owned and foreign projects
 cxz project logs PROJECT            # provisioning output; alias, name, path or ID
 cxz project shell PROJECT
@@ -536,7 +537,7 @@ session, as in `work::SESSION`, sends these there:
 
 - `cxz` without a subcommand, and `chat`
 - every `session` command
-- `project ls`, `project set` and `conversation search`
+- `project ls`, `project set`, `project resources` and `conversation search`
 - every `account` command but `login`, and `binding ls`. `account status` says there
   what is saved for the account, not for one session
 - `docker status`, `up`, `down` and `prune`, and `manager records`. `docker up` uses
@@ -544,7 +545,7 @@ session, as in `work::SESSION`, sends these there:
 - `ai`, `mcp`, `skill` and `devcontainer render`
 - `self-update status --server`, for the version, revision and channel of that manager
 
-`session new` and `project set` take `CONNECTION::PROJECT`. Only a connection's name goes
+`session new`, `project set` and `project resources` take `CONNECTION::PROJECT`. Only a connection's name goes
 before `::`; an address such as `hub://HOST/NODE` goes in `--endpoint`. Without either, the
 default connection is used where there is no installation on this machine; where
 there is one, it is asked, except by `session export`, `import`, `move` and `erase`, `ai`,

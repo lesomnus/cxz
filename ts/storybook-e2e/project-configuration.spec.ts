@@ -116,12 +116,94 @@ test("a chosen configuration that needs trust asks before it starts", async ({
   await expect(information(page)).toContainText("gpu/devcontainer.json");
 });
 
-test("a Kubernetes project offers neither", async ({ page }) => {
+test("a Kubernetes project shows and changes its CPU and memory alone", async ({
+  page,
+}, info) => {
   await page.goto(story("kubernetes-configuration"));
   await expect(information(page)).toContainText(
-    "Set when a Kubernetes project is added.",
+    "Only its CPU and memory can be changed.",
   );
   await expect(
     information(page).getByRole("button", { name: /configuration/i }),
   ).toHaveCount(0);
+  const table = information(page).getByRole("table", {
+    name: "CPU and memory",
+    exact: true,
+  });
+  const row = (name: string) =>
+    table.getByRole("row").filter({
+      has: page.getByRole("rowheader", { name, exact: true }),
+    });
+  await expect(row("CPU request").getByRole("cell")).toHaveText([
+    "Inherited",
+    "500m",
+    "500m",
+    "500m",
+  ]);
+  await expect(row("Memory request")).toContainText("from PodTemplate size");
+  await expect(row("CPU limit")).toContainText("from LimitRange");
+  await expect(row("Memory limit").getByRole("cell")).toHaveText([
+    "8Gi",
+    "4Gi",
+    "8Gi",
+    "4Gi",
+  ]);
+  await expect(information(page)).toContainText(
+    "The pod keeps other values until it is made again",
+  );
+  await page.screenshot({ path: info.outputPath("resources.png") });
+
+  const change = information(page).getByRole("button", {
+    name: "Change CPU and memory",
+    exact: true,
+  });
+  await change.click();
+  const form = dialog(page, "Change CPU and memory");
+  const save = form.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toBeDisabled();
+  const cpu = form.getByRole("textbox", { name: "CPU request", exact: true });
+  const memory = form.getByRole("textbox", {
+    name: "Memory request",
+    exact: true,
+  });
+  await expect(cpu).toBeDisabled();
+  await form
+    .getByRole("group", { name: "Requests", exact: true })
+    .getByRole("radio", { name: "The project's own", exact: true })
+    .check();
+  // It starts from what it had.
+  await expect(cpu).toHaveValue("500m");
+  await cpu.fill("2");
+  await memory.fill("2GB");
+  await page.screenshot({ path: info.outputPath("change.png") });
+  await save.click();
+  await expect(form.getByRole("alert")).toContainText(
+    "is not a Kubernetes quantity",
+  );
+  await memory.fill("");
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(row("CPU request").getByRole("cell").first()).toHaveText("2");
+  await expect(change).toBeFocused();
+
+  await change.click();
+  await form
+    .getByRole("group", { name: "Limits", exact: true })
+    .getByRole("radio", { name: "The installation's", exact: true })
+    .check();
+  await expect(
+    form.getByRole("textbox", { name: "Memory limit", exact: true }),
+  ).toHaveValue("4Gi");
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(row("Memory limit").getByRole("cell").first()).toHaveText(
+    "Inherited",
+  );
+});
+
+test("a stopped Kubernetes project has no pod to compare with", async ({
+  page,
+}) => {
+  await page.goto(story("kubernetes-configuration-stopped"));
+  await expect(information(page)).toContainText("There is no pod now.");
 });

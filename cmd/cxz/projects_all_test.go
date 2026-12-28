@@ -106,7 +106,7 @@ func (s *allStub) calls() []string {
 	return append([]string{}, s.recreated...)
 }
 
-func allProjectsCLI(t *testing.T, stub *allStub) string {
+func allProjectsCLI(t *testing.T, stub resource.ProjectServiceServer) string {
 	t.Helper()
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, "run"), 0700); err != nil {
@@ -118,7 +118,7 @@ func allProjectsCLI(t *testing.T, stub *allStub) string {
 	}
 	server := grpc.NewServer()
 	resource.RegisterProjectServiceServer(server, stub)
-	resource.RegisterInstallationServiceServer(server, allInstallationStub{allStub: stub})
+	resource.RegisterInstallationServiceServer(server, allInstallationStub{})
 	go server.Serve(listener)
 	t.Cleanup(server.Stop)
 	return root
