@@ -36,3 +36,22 @@
 .editor > div {
   block-size: 100%;
 }
+.resources {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: var(--ui-space);
+  min-width: 0;
+}
+.resources p {
+  margin: 0;
+}
+.resourceTable {
+  inline-size: 100%;
+  overflow-x: auto;
+}
+.source {
+  display: block;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}

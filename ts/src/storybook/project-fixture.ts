@@ -9,6 +9,10 @@ import { ProjectSchema, ContainerState } from "#gen/cxz/project_pb";
 import {
   ProjectService,
   ProjectPatchRequestSchema,
+  ProjectResourcesSchema,
+  ProjectResourcesState,
+  ProjectResourceSource,
+  ProjectResourceValueSchema,
 } from "#gen/cxz/project_svc_pb";
 import { SessionSchema, SessionEventSchema } from "#gen/cxz/session_pb";
 import { AccountService } from "#gen/cxz/account_svc_pb";
@@ -64,6 +68,35 @@ export function projectFixture(
       dateUpdated: timestampFromDate(new Date(now - 60000)),
     }),
   );
+  // A pod made before the project was given more memory than the installation
+  // does, with one template of the installation's.
+  const resources = create(ProjectResourcesSchema, {
+    state: stopped
+      ? ProjectResourcesState.NO_POD
+      : ProjectResourcesState.DIFFERS,
+    requests: {
+      inherited: true,
+      installation: { cpu: "500m", memory: "1Gi" },
+      effective: {
+        cpu: { value: "500m", source: ProjectResourceSource.INSTALLATION },
+        memory: {
+          value: "2Gi",
+          source: ProjectResourceSource.POD_TEMPLATE,
+          template: "PodTemplate size",
+        },
+      },
+      running: stopped ? {} : { cpu: "500m", memory: "2Gi" },
+    },
+    limits: {
+      project: { memory: "8Gi" },
+      installation: { memory: "4Gi" },
+      effective: {
+        memory: { value: "8Gi", source: ProjectResourceSource.PROJECT },
+      },
+      running: stopped ? {} : { cpu: "2", memory: "4Gi" },
+      clusterSet: stopped ? [] : ["cpu"],
+    },
+  });
   // A configuration that asks for something dangerous is refused until the
   // start says yes to it, the way internal/configtrust refuses it.
   const refuse = (request: { trustConfig: boolean }) => {
@@ -291,6 +324,36 @@ export function projectFixture(
         if (!entries)
           throw new ConnectError("directory not found", Code.NotFound);
         yield { entries };
+      },
+      resources: () => resources,
+      setResources: (request) => {
+        for (const list of ["requests", "limits"] as const) {
+          const change = request[list];
+          const map = resources[list]!;
+          if (!change) continue;
+          if (change.values.memory === "2GB")
+            throw new ConnectError(
+              `${list}.memory: "2GB" is not a Kubernetes quantity, such as 500m or 2Gi; leave memory out to set none`,
+              Code.InvalidArgument,
+            );
+          map.inherited = change.inherit;
+          map.project = change.values;
+          for (const name of ["cpu", "memory"]) {
+            if (map.effective[name]?.template) continue;
+            const value = (change.inherit ? map.installation : map.project)[
+              name
+            ];
+            if (value)
+              map.effective[name] = create(ProjectResourceValueSchema, {
+                value,
+                source: change.inherit
+                  ? ProjectResourceSource.INSTALLATION
+                  : ProjectResourceSource.PROJECT,
+              });
+            else delete map.effective[name];
+          }
+        }
+        return resources;
       },
       check: (request) => {
         refuse(request);

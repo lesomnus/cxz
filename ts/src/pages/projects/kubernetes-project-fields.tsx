@@ -7,14 +7,18 @@ import type { readKubernetesProjectSettings } from "./kubernetes-project-setting
 import styles from "./project-add.module.css";
 
 const YamlEditor = lazy(() => import("./kubernetes-project-yaml"));
-const fields = [
-  { label: "Container image", path: ["image"], fullWidth: true },
-  { label: "Container user", path: ["user"] },
-  { label: "Storage capacity", path: ["storage"], placeholder: "20Gi" },
+/** Also what can be changed once the project is there. */
+export const kubernetesResourceFields = [
   { label: "CPU request", path: ["requests", "cpu"], placeholder: "500m" },
   { label: "Memory request", path: ["requests", "memory"], placeholder: "2Gi" },
   { label: "CPU limit", path: ["limits", "cpu"], placeholder: "1" },
   { label: "Memory limit", path: ["limits", "memory"], placeholder: "4Gi" },
+] as const;
+const fields = [
+  { label: "Container image", path: ["image"], fullWidth: true },
+  { label: "Container user", path: ["user"] },
+  { label: "Storage capacity", path: ["storage"], placeholder: "20Gi" },
+  ...kubernetesResourceFields,
   {
     label: "Dockerfile path",
     path: ["build", "dockerfile"],

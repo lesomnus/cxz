@@ -28,6 +28,7 @@ import {
   resolvedCompose,
   validateConfiguration,
 } from "./project-configuration";
+import { KubernetesProjectResources } from "./kubernetes-project-resources-fields";
 import {
   checkContainer,
   removeContainer,
@@ -57,13 +58,7 @@ export function ProjectConfiguration({
   const backend = useProjectBackend(c);
   const kind = backend.status === "ready" ? backend.kind : undefined;
   if (kind === "kubernetes")
-    return (
-      <span className={styles.note}>
-        {t(
-          "Set when a Kubernetes project is added. It cannot be changed or shown here.",
-        )}
-      </span>
-    );
+    return <KubernetesProjectResources c={c} project={project} />;
   return (
     <div className={styles.field}>
       {project.config ? (
