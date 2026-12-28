@@ -1694,14 +1694,43 @@ export const messages = {
   "The installation's": "설치의 값",
   "The project's own": "프로젝트의 값",
   "The pod has these values.": "Pod에 이 값이 적용되어 있습니다.",
-  "The pod keeps other values until it is made again: when the project is stopped and started, or after it slept or its runtime was replaced.":
-    "Pod는 다시 만들어질 때까지 다른 값을 유지합니다. 프로젝트를 중지했다가 시작하거나, 절전에서 깨어나거나, 런타임이 교체되면 적용됩니다.",
   "There is no pod now. The next one gets these values.":
     "지금은 Pod가 없습니다. 다음 Pod에 이 값이 적용됩니다.",
+  "The pod has other values. It may be possible to give it these without a restart.":
+    "Pod의 값이 다릅니다. 다시 시작하지 않고 적용할 수 있을지도 모릅니다.",
+  "The pod asks for these values and its node has not given them yet.":
+    "Pod가 이 값을 요청했고, 노드가 아직 적용하지 않았습니다.",
+  "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "Pod가 이 값을 요청했지만 지금은 노드에 여유가 없습니다. 여유가 생기면 노드가 적용합니다. 값을 줄이거나, 볼륨이 허용한다면 다른 노드로 갈 수 있도록 Pod를 교체하세요.",
+  "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "Pod가 있는 노드는 이 값을 줄 수 없습니다. 값을 줄이거나, 볼륨이 허용한다면 다른 노드로 갈 수 있도록 Pod를 교체하세요.",
+  "The cluster does not allow these values, for a new pod neither. Ask for less, or have the namespace's quota, limit range or policy changed.":
+    "클러스터가 이 값을 허용하지 않으며, 새 Pod도 마찬가지입니다. 값을 줄이거나 네임스페이스의 ResourceQuota, LimitRange 또는 정책을 바꿔 달라고 하세요.",
+  "cxz may not resize pods, because its Role is from an older manifest. Apply the installation's manifests again, or replace the pod.":
+    "cxz의 Role이 이전 매니페스트의 것이어서 Pod의 크기를 바꿀 권한이 없습니다. 설치 매니페스트를 다시 적용하거나 Pod를 교체하세요.",
+  "This cluster cannot change a pod that runs, which takes Kubernetes 1.33 or later. Replace the pod.":
+    "이 클러스터는 실행 중인 Pod를 바꿀 수 없습니다. Kubernetes 1.33 이상이 필요합니다. Pod를 교체하세요.",
+  "The project uses more memory than the new limit, so the node keeps the old one and tries again. Stop what uses it, raise the limit, or replace the pod.":
+    "프로젝트가 새 제한보다 많은 메모리를 쓰고 있어, 노드가 이전 제한을 유지하며 다시 시도합니다. 메모리를 쓰는 작업을 멈추거나, 제한을 올리거나, Pod를 교체하세요.",
+  "The pod cannot get these values while it runs. It has to be replaced.":
+    "실행 중인 Pod에는 이 값을 적용할 수 없습니다. Pod를 교체해야 합니다.",
+  "Reason: {reason}": "이유: {reason}",
+  "cxz replaces the pod once the project is idle, unless it gets these values before.":
+    "그 전에 값이 적용되지 않으면, 프로젝트가 유휴 상태가 될 때 cxz가 Pod를 교체합니다.",
+  "cxz tries again from time to time. It does not replace the pod, since a new one would be refused as well.":
+    "cxz가 가끔 다시 시도합니다. 새 Pod도 거부되므로 Pod를 교체하지는 않습니다.",
+  "cxz tries again from time to time.": "cxz가 가끔 다시 시도합니다.",
+  "Apply to the running pod": "실행 중인 Pod에 적용",
+  "Replace when idle": "유휴 상태일 때 교체",
+  "Replace now": "지금 교체",
+  "Do not replace": "교체하지 않기",
+  "Replace the pod now?": "지금 Pod를 교체할까요?",
+  "Running turns, commands and terminals of this project are interrupted. Its files stay, and the sessions that are running are resumed in the new pod.":
+    "이 프로젝트에서 실행 중인 턴, 명령, 터미널이 중단됩니다. 파일은 그대로 남고, 실행 중인 세션은 새 Pod에서 다시 시작됩니다.",
+  "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now gets these values without a restart where Kubernetes can do that; otherwise it keeps what it has until you replace it.":
+    "프로젝트의 값은 설치의 두 값을 모두 대신합니다. 비워 둔 값은 설정되지 않습니다. Kubernetes가 할 수 있으면 지금 실행 중인 Pod에 다시 시작하지 않고 적용하고, 할 수 없으면 교체할 때까지 기존 값을 유지합니다.",
   "Whether the pod has these values is not known.":
     "Pod에 이 값이 적용되어 있는지 알 수 없습니다.",
-  "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.":
-    "프로젝트의 값은 설치의 두 값을 모두 대신합니다. 비워 둔 값은 설정되지 않습니다. 지금 실행 중인 Pod는 바뀌지 않으며, 다음 Pod부터 이 값이 적용됩니다.",
   "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
     "cxz가 이 프로젝트의 컨테이너를 마지막으로 만들 때 기록한 구성입니다. 그 뒤에 프로젝트 파일, Compose override, 기본 템플릿을 수정한 내용은 컨테이너를 다시 만들 때 적용됩니다.",
   "There is nothing to show until the project has been started once.":

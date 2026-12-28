@@ -48,6 +48,10 @@ type Project struct {
 	Kube *KubeProject `json:",omitempty"`
 	// Asleep is set while cxz keeps the project's pod down for being idle.
 	Asleep *KubeSleep `json:",omitempty"`
+	// Apply is what cxz still does to bring the pod in step with the saved CPU
+	// and memory, applyInPlace or applyWhenIdle. How far that is, is read off
+	// the pod. See kube_resize.go.
+	Apply string `json:",omitempty"`
 }
 type Runtime struct{ ProjectID, Workspace, Token, Claude, Codex string }
 type Manager struct {
@@ -98,6 +102,9 @@ type Manager struct {
 	// idleSince is when each project was first seen idle, without having been
 	// busy since. Only the idle loop uses it.
 	idleSince map[string]time.Time
+	// resizes is when a refused resize is next sent again. Only the rollout loop
+	// uses it.
+	resizes map[string]resizeRetry
 	// Woken, when set, is told that sessions run again that nobody resumed
 	// through this server's API, which is how it learns their state otherwise.
 	Woken func()

@@ -191,6 +191,16 @@ func parseQuantity(s string) (*big.Rat, bool) {
 	return v.Mul(v, scale), true
 }
 
+// ceilQuantity rounds v up to a multiple of 1/part.
+func ceilQuantity(v *big.Rat, part int64) *big.Int {
+	n := new(big.Rat).Mul(v, big.NewRat(part, 1))
+	q, rest := new(big.Int).QuoRem(n.Num(), n.Denom(), new(big.Int))
+	if rest.Sign() > 0 {
+		q.Add(q, big.NewInt(1))
+	}
+	return q
+}
+
 // resourceError is about one resource, as one or both of the lists have it.
 type resourceError struct {
 	message string

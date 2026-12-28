@@ -20,5 +20,5 @@ func (c *Client) SetProjectResources(ctx context.Context, in *api.ProjectResourc
 	if err != nil {
 		return nil, err
 	}
-	return client.SetProjectResources(ctx, &api.ProjectResourcesChange{Workspace: id, ClientId: in.ClientId, Requests: in.Requests, Limits: in.Limits}, opts...)
+	return client.SetProjectResources(ctx, &api.ProjectResourcesChange{Workspace: id, ClientId: in.ClientId, Requests: in.Requests, Limits: in.Limits, Apply: in.Apply}, opts...)
 }

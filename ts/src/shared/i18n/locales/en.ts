@@ -1692,14 +1692,43 @@ export const messages = {
   "The installation's": "The installation's",
   "The project's own": "The project's own",
   "The pod has these values.": "The pod has these values.",
-  "The pod keeps other values until it is made again: when the project is stopped and started, or after it slept or its runtime was replaced.":
-    "The pod keeps other values until it is made again: when the project is stopped and started, or after it slept or its runtime was replaced.",
   "There is no pod now. The next one gets these values.":
     "There is no pod now. The next one gets these values.",
+  "The pod has other values. It may be possible to give it these without a restart.":
+    "The pod has other values. It may be possible to give it these without a restart.",
+  "The pod asks for these values and its node has not given them yet.":
+    "The pod asks for these values and its node has not given them yet.",
+  "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.",
+  "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.",
+  "The cluster does not allow these values, for a new pod neither. Ask for less, or have the namespace's quota, limit range or policy changed.":
+    "The cluster does not allow these values, for a new pod neither. Ask for less, or have the namespace's quota, limit range or policy changed.",
+  "cxz may not resize pods, because its Role is from an older manifest. Apply the installation's manifests again, or replace the pod.":
+    "cxz may not resize pods, because its Role is from an older manifest. Apply the installation's manifests again, or replace the pod.",
+  "This cluster cannot change a pod that runs, which takes Kubernetes 1.33 or later. Replace the pod.":
+    "This cluster cannot change a pod that runs, which takes Kubernetes 1.33 or later. Replace the pod.",
+  "The project uses more memory than the new limit, so the node keeps the old one and tries again. Stop what uses it, raise the limit, or replace the pod.":
+    "The project uses more memory than the new limit, so the node keeps the old one and tries again. Stop what uses it, raise the limit, or replace the pod.",
+  "The pod cannot get these values while it runs. It has to be replaced.":
+    "The pod cannot get these values while it runs. It has to be replaced.",
+  "Reason: {reason}": "Reason: {reason}",
+  "cxz replaces the pod once the project is idle, unless it gets these values before.":
+    "cxz replaces the pod once the project is idle, unless it gets these values before.",
+  "cxz tries again from time to time. It does not replace the pod, since a new one would be refused as well.":
+    "cxz tries again from time to time. It does not replace the pod, since a new one would be refused as well.",
+  "cxz tries again from time to time.": "cxz tries again from time to time.",
+  "Apply to the running pod": "Apply to the running pod",
+  "Replace when idle": "Replace when idle",
+  "Replace now": "Replace now",
+  "Do not replace": "Do not replace",
+  "Replace the pod now?": "Replace the pod now?",
+  "Running turns, commands and terminals of this project are interrupted. Its files stay, and the sessions that are running are resumed in the new pod.":
+    "Running turns, commands and terminals of this project are interrupted. Its files stay, and the sessions that are running are resumed in the new pod.",
+  "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now gets these values without a restart where Kubernetes can do that; otherwise it keeps what it has until you replace it.":
+    "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now gets these values without a restart where Kubernetes can do that; otherwise it keeps what it has until you replace it.",
   "Whether the pod has these values is not known.":
     "Whether the pod has these values is not known.",
-  "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.":
-    "Values of the project's own replace both of the installation's: one left empty is not set. The pod that runs now is not changed; the next one gets these values.",
   "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.":
     "What cxz wrote when it last built this project's container. Edits made since then to the project's files, the Compose override or the default template take effect when the container is recreated.",
   "There is nothing to show until the project has been started once.":

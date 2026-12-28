@@ -73,7 +73,7 @@ cxz project stop PROJECT            # stop the container, keep it; interrupts a 
 cxz project start PROJECT           # start the container it already has
 cxz project remove PROJECT          # remove the container, keep everything else
 cxz project erase --yes PROJECT        # delete this project and its owned data
-cxz project resources PROJECT       # CPU and memory on Kubernetes; --requests and --limits change them
+cxz project resources PROJECT       # CPU and memory on Kubernetes; --requests and --limits change them, --apply says how
 cxz project ls                      # owned and foreign projects
 cxz project logs PROJECT            # provisioning output; alias, name, path or ID
 cxz project shell PROJECT

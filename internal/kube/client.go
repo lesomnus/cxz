@@ -44,6 +44,11 @@ type Error struct {
 	Code    int
 	Reason  string
 	Message string
+	// Name is the object it is about. A server that does not know the path, a
+	// subresource that came with a later version, answers without one.
+	Name string
+	// Causes are the machine-readable reasons, where there are any.
+	Causes []string
 }
 
 func (e *Error) Error() string {
@@ -108,12 +113,22 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		var status struct {
 			Message string `json:"message"`
 			Reason  string `json:"reason"`
+			Details struct {
+				Name   string `json:"name"`
+				Causes []struct {
+					Reason string `json:"reason"`
+				} `json:"causes"`
+			} `json:"details"`
 		}
 		_ = json.Unmarshal(b, &status)
 		if status.Message == "" {
 			status.Message = strings.TrimSpace(string(b))
 		}
-		return &Error{Code: resp.StatusCode, Reason: status.Reason, Message: status.Message}
+		out := &Error{Code: resp.StatusCode, Reason: status.Reason, Message: status.Message, Name: status.Details.Name}
+		for _, cause := range status.Details.Causes {
+			out.Causes = append(out.Causes, cause.Reason)
+		}
+		return out
 	}
 	if out != nil {
 		if err = json.Unmarshal(b, out); err != nil && ctx.Err() != nil {
@@ -147,6 +162,20 @@ func (c *Client) Apply(ctx context.Context, path string, obj, out any) error {
 	}
 	q := url.Values{"fieldManager": {FieldManager}, "force": {"true"}}
 	return c.do(ctx, http.MethodPatch, path, q, "application/apply-patch+yaml", b, out)
+}
+
+// Patch changes the fields that patch names, by a strategic merge. With dry the
+// server decides about it and changes nothing.
+func (c *Client) Patch(ctx context.Context, path string, patch any, dry bool, out any) error {
+	b, err := json.Marshal(patch)
+	if err != nil {
+		return err
+	}
+	q := url.Values{"fieldManager": {FieldManager}}
+	if dry {
+		q.Set("dryRun", "All")
+	}
+	return c.do(ctx, http.MethodPatch, path, q, "application/strategic-merge-patch+json", b, out)
 }
 
 // Delete removes an object; an object already gone is not an error.

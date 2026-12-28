@@ -1,3 +1,4 @@
+import { ProjectResourcesState } from "#gen/cxz/project_svc_pb";
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
@@ -41,6 +42,8 @@ function Preview({
   cachedAccounts = false,
   expiredAccounts = false,
   kubernetes = false,
+  resourcesState = ProjectResourcesState.DIFFERS,
+  resourcesDetail = "",
 }) {
   const [router] = useState(() => {
     const fixture = projectFixture(
@@ -60,6 +63,8 @@ function Preview({
                 : "",
       refreshDelayMs,
       kubernetes ? "kubernetes" : "docker",
+      resourcesState,
+      resourcesDetail,
     );
     const preload = cachedAccounts
       ? fixture.c.reads
@@ -485,6 +490,31 @@ export const ConfigurationTrust: Story = {
 export const KubernetesConfiguration: Story = { args: { kubernetes: true } };
 export const KubernetesConfigurationStopped: Story = {
   args: { kubernetes: true, stopped: true },
+};
+
+export const KubernetesNeedsNewPod: Story = {
+  args: {
+    kubernetes: true,
+    resourcesState: ProjectResourcesState.NEEDS_NEW_POD,
+    resourcesDetail:
+      "limits.cpu would be taken away, and a pod that runs can only be given another value",
+  },
+};
+export const KubernetesWaitingForRoom: Story = {
+  args: {
+    kubernetes: true,
+    resourcesState: ProjectResourcesState.WAITING_FOR_ROOM,
+    resourcesDetail:
+      "Node didn't have enough resource: cpu, requested: 7900, used: 350, capacity: 8000",
+  },
+};
+export const KubernetesResourcesRefused: Story = {
+  args: {
+    kubernetes: true,
+    resourcesState: ProjectResourcesState.REFUSED,
+    resourcesDetail:
+      'pods "web" is forbidden: exceeded quota: team, requested: requests.cpu=2800m, used: requests.cpu=400m, limited: requests.cpu=1',
+  },
 };
 
 export const LiveInventory: Story = { args: { streaming: true } };

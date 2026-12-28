@@ -73,7 +73,11 @@ func (m *Manager) ResumeSession(ctx context.Context, r *api.Control) (*api.Sessi
 			if err != nil {
 				return nil, err
 			}
-			return m.resumeSession(ctx, p, r)
+			out, err := m.resumeSession(ctx, p, r)
+			if err == nil && p.resumed(r.SessionId) {
+				err = m.save(ctx, p)
+			}
+			return out, err
 		}
 	}
 	return nil, status.Error(codes.NotFound, "session not found")

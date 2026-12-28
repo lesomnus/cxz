@@ -42,6 +42,7 @@ type resource struct {
 	Kind     string
 	Metadata ref
 	Data     map[string]string
+	Rules    []struct{ Resources, Verbs []string }
 	Spec     struct {
 		Type     string
 		Template struct {
@@ -130,6 +131,16 @@ func TestInstallations(t *testing.T) {
 				}
 			} else if data["CXZ_TELEMETRY_DB_HOST"] != "cxz-telemetry-db" {
 				t.Errorf("wrong bundled database: %v", data)
+			}
+			// The manager asks for no more than this of a running pod's size.
+			resize := []string{}
+			for _, rule := range objects["Role/cxz-manager"].Rules {
+				if slices.Contains(rule.Resources, "pods/resize") {
+					resize = append(resize, rule.Verbs...)
+				}
+			}
+			if !slices.Equal(resize, []string{"patch"}) {
+				t.Errorf("verbs on pods/resize: %v", resize)
 			}
 			password := ref{"cxz-manager", "telemetry-password"}
 			if tc.path == "examples/external-clickhouse" {

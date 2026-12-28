@@ -22,8 +22,9 @@ func (c *Client) SetProjectResources(ctx context.Context, r *api.ProjectResource
 	if err != nil {
 		return nil, err
 	}
+	apply := resource.ProjectResourcesApply(r.Apply)
 	return projectResources(c.projects.SetResources(ctx, resource.ProjectSetResourcesRequest_builder{
-		Ref: pr(p.Id), ClientId: &r.ClientId, Requests: resourceMapChange(r.Requests), Limits: resourceMapChange(r.Limits),
+		Ref: pr(p.Id), ClientId: &r.ClientId, Requests: resourceMapChange(r.Requests), Limits: resourceMapChange(r.Limits), Apply: &apply,
 	}.Build(), opts...))
 }
 

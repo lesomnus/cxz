@@ -21,6 +21,7 @@ import (
 // later pod is made from. Whether the pod there is now has it is read off the
 // pod each time it is asked, so a manager that restarted, a pod somebody else
 // changed and an installation whose defaults moved are all told the same way.
+// kube_resize.go is about giving it to the pod that runs.
 
 // kubeEditable are the resources a change may name. Any other, such as a GPU,
 // is chosen when the project is added.
@@ -56,6 +57,21 @@ func containerResources(resources map[string]any) resourceMaps {
 }
 
 type resourceValues map[string]*api.ProjectResourceValue
+
+// replaceResources gives the runtime container others.
+func (plan *kubePlan) replaceResources(r resourceMaps) error {
+	pod, err := normalized(plan.pod)
+	if err != nil {
+		return err
+	}
+	resources, err := normalized(map[string]any{"requests": r.requests, "limits": r.limits})
+	if err != nil {
+		return err
+	}
+	plan.pod = pod.(map[string]any)
+	named(obj(plan.pod, "spec")["containers"], "name", runtimeContainer)["resources"] = resources
+	return nil
+}
 
 // quantities are the values that a container gets.
 func (v resourceValues) quantities() map[string]string {
@@ -232,6 +248,8 @@ const annotationLimitRanger = "kubernetes.io/limit-ranger"
 // runtime container, by what its admission plugin wrote on the pod:
 //
 //	LimitRanger plugin set: cpu, memory request for container runtime; cpu limit for container runtime
+//
+// and, for a resize, by what cxz did (kubeResize).
 func (p *kubePod) limitRanged() (requests, limits []string) {
 	_, said, _ := strings.Cut(p.Metadata.Annotations[annotationLimitRanger], ":")
 	for part := range strings.SplitSeq(said, ";") {
@@ -240,6 +258,13 @@ func (p *kubePod) limitRanged() (requests, limits []string) {
 			requests = append(requests, strings.Split(names, ", ")...)
 		} else if names, ok = strings.CutSuffix(part, " limit for container "+runtimeContainer); ok {
 			limits = append(limits, strings.Split(names, ", ")...)
+		}
+	}
+	for name := range strings.SplitSeq(p.Metadata.Annotations[annotationLimitRanged], ",") {
+		if name, ok := strings.CutPrefix(name, "requests."); ok {
+			requests = append(requests, name)
+		} else if name, ok = strings.CutPrefix(name, "limits."); ok {
+			limits = append(limits, name)
 		}
 	}
 	return requests, limits
@@ -253,12 +278,11 @@ func sameQuantity(a, b string) bool {
 
 func sameQuantities(a, b map[string]string) bool { return maps.EqualFunc(a, b, sameQuantity) }
 
-// kubeInStep reports whether a pod has what is wanted, and which of its
-// resources a LimitRange gave it and nothing here asks for.
-func kubeInStep(wanted, has, asks map[string]string, ranged []string) (bool, []string) {
-	var extra []string
+// kubeInStep reports whether a pod asks for what is wanted and whether it has it,
+// and which of its resources a LimitRange gave it and nothing here asks for.
+func kubeInStep(wanted, has, asks map[string]string, ranged []string) (asked, got bool, extra []string) {
 	for _, name := range ranged {
-		if _, named := wanted[name]; !named && asks[name] != "" {
+		if _, named := wanted[name]; !named && asks[name] != "" && !slices.Contains(extra, name) {
 			extra = append(extra, name)
 		}
 	}
@@ -268,21 +292,30 @@ func kubeInStep(wanted, has, asks map[string]string, ranged []string) (bool, []s
 		maps.DeleteFunc(list, func(name, _ string) bool { return slices.Contains(extra, name) })
 		return list
 	}
-	return sameQuantities(wanted, but(asks)) && sameQuantities(wanted, but(has)), extra
+	return sameResources(wanted, but(asks)), sameResources(wanted, but(has)), extra
 }
 
 // kubeResources is what p stores, what a pod made now would get and what its
 // pod has. What cannot be told is the problem in it, not an error: the rest is
 // still worth knowing.
 func (m *Manager) kubeResources(ctx context.Context, p *Project) *api.ProjectResources {
+	v, _ := m.kubeCompare(ctx, p, resizeCheck)
+	return v
+}
+
+// kubeCompare is kubeResources, and what becomes of a pod that could be given
+// what it does not have: mode says whether it is. It reports whether that was
+// asked of it now and accepted, which is not that it has it.
+func (m *Manager) kubeCompare(ctx context.Context, p *Project, mode resizeMode) (out *api.ProjectResources, sent bool) {
 	k := p.Kube
 	if k == nil {
 		k = &KubeProject{}
 	}
-	out := &api.ProjectResources{
+	out = &api.ProjectResources{
 		Requests: &api.ProjectResourceMap{Inherited: k.Requests == nil, Project: k.Requests, Installation: m.kubeSettings.Requests},
 		Limits:   &api.ProjectResourceMap{Inherited: k.Limits == nil, Project: k.Limits, Installation: m.kubeSettings.Limits},
 	}
+	defer func() { out.Apply = applyOf(p, out) }()
 	plan, planErr := m.kubePlanPod(ctx, p)
 	if planErr != nil {
 		out.Problem = planErr.Error()
@@ -296,26 +329,55 @@ func (m *Manager) kubeResources(ctx context.Context, p *Project) *api.ProjectRes
 			out.Problem += "; "
 		}
 		out.Problem += "read the project's pod: " + err.Error()
-		return out
+		return out, false
 	}
 	if !pod.present() {
 		out.State = api.ProjectResourcesState_PROJECT_RESOURCES_STATE_NO_POD
-		return out
+		return out, false
 	}
 	has, asks := pod.resources()
 	out.Requests.Running, out.Limits.Running = has.requests, has.limits
 	if planErr != nil {
-		return out
+		return out, false
 	}
+	wanted := resourceMaps{plan.requests.quantities(), plan.limits.quantities()}
 	rangedRequests, rangedLimits := pod.limitRanged()
-	requests, extraRequests := kubeInStep(plan.requests.quantities(), has.requests, asks.requests, rangedRequests)
-	limits, extraLimits := kubeInStep(plan.limits.quantities(), has.limits, asks.limits, rangedLimits)
+	askedRequests, gotRequests, extraRequests := kubeInStep(wanted.requests, has.requests, asks.requests, rangedRequests)
+	askedLimits, gotLimits, extraLimits := kubeInStep(wanted.limits, has.limits, asks.limits, rangedLimits)
 	out.Requests.ClusterSet, out.Limits.ClusterSet = extraRequests, extraLimits
-	out.State = api.ProjectResourcesState_PROJECT_RESOURCES_STATE_DIFFERS
-	if requests && limits {
-		out.State = api.ProjectResourcesState_PROJECT_RESOURCES_STATE_IN_STEP
+	if askedRequests && askedLimits {
+		// A pod that was resized has it only once its node says so. One that
+		// never was is as it was made, whether or not its node says anything.
+		if gotRequests && gotLimits && (pod.reported() || pod.Metadata.Generation <= 1) {
+			out.State = api.ProjectResourcesState_PROJECT_RESOURCES_STATE_IN_STEP
+			return out, false
+		}
+		out.State, out.Detail = pod.resizing()
+		return out, false
 	}
-	return out
+	ranged := resourceMaps{map[string]string{}, map[string]string{}}
+	for _, name := range extraRequests {
+		ranged.requests[name] = asks.requests[name]
+	}
+	for _, name := range extraLimits {
+		ranged.limits[name] = asks.limits[name]
+	}
+	if why := pod.needsNew(wanted, asks, ranged); why != "" {
+		out.State, out.Detail = api.ProjectResourcesState_PROJECT_RESOURCES_STATE_NEEDS_NEW_POD, why
+		return out, false
+	}
+	out.State = api.ProjectResourcesState_PROJECT_RESOURCES_STATE_DIFFERS
+	if mode == resizeLeave {
+		return out, false
+	}
+	if err = m.kubeResize(ctx, p, pod, wanted, mode == resizeCheck); err != nil {
+		out.State, out.Detail = resizeRefusal(err)
+		return out, false
+	}
+	if mode == resizeSend {
+		out.State, out.Detail = pod.resizing()
+	}
+	return out, mode == resizeSend
 }
 
 func errNoKubeResources() error {
@@ -335,18 +397,36 @@ func (m *Manager) ProjectResources(ctx context.Context, r *api.ProjectResourcesI
 }
 
 // SetProjectResources saves the CPU and memory a project's later pods are made
-// with. It neither starts a project nor touches the pod of one that runs.
+// with, and applies them to the one that runs as far as it is asked to; see
+// kube_resize.go. It does not start a project.
 func (m *Manager) SetProjectResources(ctx context.Context, r *api.ProjectResourcesChange) (*api.ProjectResources, error) {
 	if m.kube == nil {
 		return nil, errNoKubeResources()
 	}
-	if r.Requests == nil && r.Limits == nil {
-		return nil, status.Error(codes.InvalidArgument, "name the requests or the limits to change")
+	if r.Requests == nil && r.Limits == nil && r.Apply == api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_UNSPECIFIED {
+		return nil, status.Error(codes.InvalidArgument, "name the requests or the limits to change, or what to do about the pod")
 	}
 	p, err := m.resolve(ctx, r.Workspace)
 	if err != nil {
 		return nil, err
 	}
+	v, err := m.setProjectResources(ctx, p, r)
+	if err != nil || r.Apply != api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_NOW || resourcesSettled(v) {
+		return v, err
+	}
+	// What was changed is saved whatever becomes of this. It is an operation of
+	// its own, since it may take as long as a start.
+	if err = m.kubeReplaceNow(ctx, p.ID, kubeProbe{ask: m.kubeMaintenance, running: m.kubeRunning}); err != nil {
+		return nil, err
+	}
+	if p, err = m.resolve(ctx, p.ID); err != nil {
+		return nil, err
+	}
+	return m.kubeResources(ctx, p), nil
+}
+
+// setProjectResources is SetProjectResources's work under the project's lock.
+func (m *Manager) setProjectResources(ctx context.Context, p *Project, r *api.ProjectResourcesChange) (*api.ProjectResources, error) {
 	// Whoever holds the project saves the whole of it when they are done, so
 	// this has to wait for them; a start may take longer than a person will.
 	wait, cancel := context.WithTimeout(ctx, kubeChangeWait)
@@ -373,22 +453,56 @@ func (m *Manager) SetProjectResources(ctx context.Context, r *api.ProjectResourc
 	if k.Limits, err = changedResources("limits", r.Limits, k.Limits, m.kubeSettings.Limits); err != nil {
 		return nil, err
 	}
-	if reflect.DeepEqual(was, resourceMaps{k.Requests, k.Limits}) {
-		return m.kubeResources(ctx, p), nil
-	}
-	if err = m.kubeResourcesFit(&k); err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
-	}
 	changed := *p
-	changed.Kube = &k
-	if _, err = m.kubePlanPod(ctx, &changed); err != nil {
-		return nil, status.Errorf(codes.FailedPrecondition, "nothing was changed: no pod could be made with these: %v", err)
+	same := reflect.DeepEqual(was, resourceMaps{k.Requests, k.Limits})
+	if !same {
+		if err = m.kubeResourcesFit(&k); err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+		changed.Kube = &k
+		if _, err = m.kubePlanPod(ctx, &changed); err != nil {
+			return nil, status.Errorf(codes.FailedPrecondition, "nothing was changed: no pod could be made with these: %v", err)
+		}
 	}
-	if err = m.save(ctx, &changed); err != nil {
-		return nil, err
+	mode := resizeSend
+	switch r.Apply {
+	case api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_UNSPECIFIED, api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_NOW:
+		if same {
+			mode = resizeCheck
+		} else if p.Apply == "" {
+			changed.Apply = applyInPlace
+		}
+	case api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_IN_PLACE:
+		changed.Apply = applyInPlace
+	case api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_WHEN_IDLE:
+		changed.Apply = applyWhenIdle
+	case api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_NONE:
+		changed.Apply, mode = "", resizeCheck
+	default:
+		return nil, status.Error(codes.InvalidArgument, "unknown way to apply the resources")
 	}
-	m.kubeEvent(ctx, &changed, "ResourcesChanged", fmt.Sprintf("project %s's resources were changed from %s to %s; its next pod is made with them", p.Name, was, resourceMaps{k.Requests, k.Limits}))
-	return m.kubeResources(ctx, &changed), nil
+	if r.Apply == api.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_NOW {
+		mode = resizeCheck // the new pod is made with them
+	}
+	// A failure to apply the previous ones is not one of these.
+	changed.retire(stepResources)
+	if !same || changed.Apply != p.Apply || changed.Error != p.Error {
+		// Before the pod is touched: a manager that stops in between goes on.
+		if err = m.save(ctx, &changed); err != nil {
+			return nil, err
+		}
+	}
+	if !same {
+		m.kubeEvent(ctx, &changed, "ResourcesChanged", fmt.Sprintf("project %s's resources were changed from %s to %s", p.Name, was, resourceMaps{k.Requests, k.Limits}))
+	}
+	v, _ := m.kubeCompare(ctx, &changed, mode)
+	if changed.Apply != "" && resourcesSettled(v) {
+		changed.Apply = ""
+		if err = m.save(ctx, &changed); err != nil {
+			return nil, err
+		}
+	}
+	return v, nil
 }
 
 // changedResources is one of a project's two maps after a change. Only cpu and
