@@ -772,11 +772,9 @@ func TestKubeReplaceInterrupted(t *testing.T) {
 	m, f, p := resizeProject(t, `limits: {cpu: "2"}`)
 	change(t, m, p, nil, values("memory", "1Gi"))
 	apply(t, m, p, whenIdle)
-	ctx, die := context.WithCancel(t.Context())
-	defer die()
-	f.created = func(name string) map[string]any { die(); return map[string]any{"phase": "Pending"} }
+	f.created = func(name string) map[string]any { go m.stopOperations(); return map[string]any{"phase": "Pending"} }
 	probe := &idleProbe{idle: true, running: map[string]bool{"s1": true}}
-	m.kubeRolloutStep(ctx, time.Now(), probe.probe(), probe.probe())
+	m.kubeRolloutStep(t.Context(), time.Now(), probe.probe(), probe.probe())
 	now := stored(t, m, p)
 	if now.Asleep == nil || !reflect.DeepEqual(now.Asleep.Sessions, map[string]string{"s1": "r1"}) {
 		t.Fatalf("%+v", now)
@@ -795,5 +793,29 @@ func TestKubeResizeAsksForLittle(t *testing.T) {
 	resourcesOf(t, m, p)
 	if sent, dry := f.resizes(); sent+dry != 0 {
 		t.Fatal(sent, dry)
+	}
+}
+
+// Stopping a project whose new pod does not start ends the wait for it.
+func TestKubeReplaceStopped(t *testing.T) {
+	m, f, p := resizeProject(t, `limits: {cpu: "2"}`)
+	change(t, m, p, nil, values("memory", "1Gi"))
+	apply(t, m, p, whenIdle)
+	made := make(chan struct{})
+	f.created = func(string) map[string]any { close(made); return map[string]any{"phase": "Pending"} }
+	probe := (&idleProbe{idle: true, running: map[string]bool{"s1": true}}).probe()
+	done := make(chan struct{})
+	go func() { defer close(done); m.kubeRolloutStep(t.Context(), time.Now(), probe, probe) }()
+	<-made
+	if _, err := m.StopContainer(t.Context(), &api.ProjectRequest{Workspace: p.ID}); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+	now := stored(t, m, p)
+	if pods, _ := f.count(); pods != 0 || now.Asleep != nil {
+		t.Fatalf("%d pods, %+v", pods, now)
+	}
+	if v := resourcesOf(t, m, p); v.State != noPod || v.Apply != none {
+		t.Fatal(v)
 	}
 }

@@ -1698,10 +1698,10 @@ export const messages = {
     "The pod has other values. It may be possible to give it these without a restart.",
   "The pod asks for these values and its node has not given them yet.":
     "The pod asks for these values and its node has not given them yet.",
-  "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node.":
-    "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node.",
-  "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node.":
-    "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node.",
+  "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.",
+  "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.",
   "The cluster does not allow these values, for a new pod neither. Ask for less, or have the namespace's quota, limit range or policy changed.":
     "The cluster does not allow these values, for a new pod neither. Ask for less, or have the namespace's quota, limit range or policy changed.",
   "cxz may not resize pods, because its Role is from an older manifest. Apply the installation's manifests again, or replace the pod.":

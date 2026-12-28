@@ -99,11 +99,11 @@ export function resourceStateLabel(state: ProjectResourcesState) {
       );
     case ProjectResourcesState.WAITING_FOR_ROOM:
       return t(
-        "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node.",
+        "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.",
       );
     case ProjectResourcesState.IMPOSSIBLE_ON_NODE:
       return t(
-        "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node.",
+        "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.",
       );
     case ProjectResourcesState.REFUSED:
       return t(

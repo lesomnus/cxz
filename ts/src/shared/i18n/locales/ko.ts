@@ -1700,10 +1700,10 @@ export const messages = {
     "Pod의 값이 다릅니다. 다시 시작하지 않고 적용할 수 있을지도 모릅니다.",
   "The pod asks for these values and its node has not given them yet.":
     "Pod가 이 값을 요청했고, 노드가 아직 적용하지 않았습니다.",
-  "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node.":
-    "Pod가 이 값을 요청했지만 지금은 노드에 여유가 없습니다. 여유가 생기면 노드가 적용합니다. 값을 줄이거나, 다른 노드로 갈 수 있도록 Pod를 교체하세요.",
-  "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node.":
-    "Pod가 있는 노드는 이 값을 줄 수 없습니다. 값을 줄이거나, 다른 노드로 갈 수 있도록 Pod를 교체하세요.",
+  "The pod asks for these values, and its node has no room for them now. The node gives them once there is room. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "Pod가 이 값을 요청했지만 지금은 노드에 여유가 없습니다. 여유가 생기면 노드가 적용합니다. 값을 줄이거나, 볼륨이 허용한다면 다른 노드로 갈 수 있도록 Pod를 교체하세요.",
+  "The pod's node is not able to give these values. Ask for less, or replace the pod so that it can go to another node, where its volume allows that.":
+    "Pod가 있는 노드는 이 값을 줄 수 없습니다. 값을 줄이거나, 볼륨이 허용한다면 다른 노드로 갈 수 있도록 Pod를 교체하세요.",
   "The cluster does not allow these values, for a new pod neither. Ask for less, or have the namespace's quota, limit range or policy changed.":
     "클러스터가 이 값을 허용하지 않으며, 새 Pod도 마찬가지입니다. 값을 줄이거나 네임스페이스의 ResourceQuota, LimitRange 또는 정책을 바꿔 달라고 하세요.",
   "cxz may not resize pods, because its Role is from an older manifest. Apply the installation's manifests again, or replace the pod.":

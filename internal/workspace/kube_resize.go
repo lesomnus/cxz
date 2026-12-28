@@ -308,6 +308,20 @@ const resizeRetryMost = 30 * time.Minute
 // makes the pod again when nothing else helps and the project is idle. It reports
 // whether it did the latter.
 func (m *Manager) kubeReconcile(ctx context.Context, p *Project, now time.Time, probe kubeProbe) (bool, error) {
+	due, err := m.kubeReconcileInPlace(ctx, p, now)
+	if err != nil || !due {
+		return false, err
+	}
+	// As an operation, so that stopping the project ends the wait for its new
+	// pod, as it ends a start. It may have been taken back since it was found due.
+	return m.kubeReplaceAs(ctx, p.ID, "prepare", func(p *Project, v *api.ProjectResources) bool {
+		return p.Apply == applyWhenIdle && p.Asleep == nil && !resourcesSettled(v)
+	}, probe)
+}
+
+// kubeReconcileInPlace is the part of kubeReconcile that leaves the pod be. It
+// reports whether it is to be made again.
+func (m *Manager) kubeReconcileInPlace(ctx context.Context, p *Project, now time.Time) (bool, error) {
 	if p.Apply == "" || p.Asleep != nil {
 		delete(m.resizes, p.ID)
 		return false, nil
@@ -364,10 +378,26 @@ func (m *Manager) kubeReconcile(ctx context.Context, p *Project, now time.Time, 
 	default:
 		delete(m.resizes, p.ID)
 	}
-	if p.Apply != applyWhenIdle || sent || !newPodHelps(state) {
-		return false, nil
-	}
-	return m.kubeReplace(ctx, p, resourcesReplacement(p, v, "prepare", probe))
+	return p.Apply == applyWhenIdle && !sent && newPodHelps(state), nil
+}
+
+// kubeReplaceAs makes the pod again for its resources, if it still should be, as
+// an operation on the project. It reports whether it did.
+func (m *Manager) kubeReplaceAs(ctx context.Context, id, action string, should func(*Project, *api.ProjectResources) bool, probe kubeProbe) (bool, error) {
+	kind := operationKind{name: "replace", key: action, limit: provisionLimit, provisions: true}
+	out, err := m.operate(ctx, &api.ProjectRequest{}, id, kind, nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
+		out := &api.Receipt{}
+		v, _ := m.kubeCompare(ctx, p, resizeLeave)
+		if !should(p, v) {
+			return out, nil
+		}
+		replaced, err := m.kubeReplace(ctx, p, resourcesReplacement(p, v, action, probe))
+		if replaced {
+			out.Status = "replaced"
+		}
+		return out, err
+	})
+	return out.GetStatus() == "replaced", err
 }
 
 // newPodHelps is whether a new pod may get what the one there is does not have.
@@ -408,24 +438,26 @@ func resourcesReplacement(p *Project, v *api.ProjectResources, action string, pr
 // kubeReplaceNow makes the pod again for its resources without waiting for the
 // project to be idle.
 func (m *Manager) kubeReplaceNow(ctx context.Context, id string, probe kubeProbe) error {
-	kind := operationKind{name: "replace", limit: provisionLimit, provisions: true}
-	_, err := m.operate(ctx, &api.ProjectRequest{}, id, kind, nil, func(ctx context.Context, p *Project) (*api.Receipt, error) {
-		done := &api.Receipt{Status: "replaced"}
-		v, _ := m.kubeCompare(ctx, p, resizeCheck)
-		switch {
-		case resourcesSettled(v):
-			return done, nil
-		case v.Problem != "":
-			return nil, status.Error(codes.FailedPrecondition, "the pod was not replaced: "+v.Problem)
-		case v.State == api.ProjectResourcesState_PROJECT_RESOURCES_STATE_REFUSED:
-			return nil, status.Error(codes.FailedPrecondition, "the pod was not replaced, since the cluster would refuse the new one as well: "+v.Detail)
-		}
-		replaced, err := m.kubeReplace(ctx, p, resourcesReplacement(p, v, "prepare-force", probe))
-		if err == nil && !replaced {
-			err = status.Error(codes.Unavailable, "the pod was not replaced: its runtime does not answer, or is being replaced already; stop and start the project instead")
-		}
-		return done, err
-	})
+	p, err := m.resolve(ctx, id)
+	if err != nil {
+		return err
+	}
+	switch v := m.kubeResources(ctx, p); {
+	case resourcesSettled(v):
+		return nil
+	case v.Problem != "":
+		return status.Error(codes.FailedPrecondition, "the pod was not replaced: "+v.Problem)
+	case v.State == api.ProjectResourcesState_PROJECT_RESOURCES_STATE_REFUSED:
+		return status.Error(codes.FailedPrecondition, "the pod was not replaced, since the cluster would refuse the new one as well: "+v.Detail)
+	}
+	settled := false
+	replaced, err := m.kubeReplaceAs(ctx, id, "prepare-force", func(p *Project, v *api.ProjectResources) bool {
+		settled = resourcesSettled(v)
+		return !settled
+	}, probe)
+	if err == nil && !replaced && !settled {
+		err = status.Error(codes.Unavailable, "the pod was not replaced: its runtime does not answer, or is being replaced already; stop and start the project instead")
+	}
 	return err
 }
 

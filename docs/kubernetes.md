@@ -432,7 +432,7 @@ and what Kubernetes or the node said about it is `detail`.
 | `in_step` | the pod has what the next one would get | |
 | `no_pod` | the project is stopped, asleep or was never started | |
 | `in_progress` | the pod asks for the values and its node has not given them yet, usually for a second or two | wait |
-| `waiting_for_room` | the pod asks for them, and its node has no room now. The node gives them once there is room. Until then the scheduler counts what the pod asks for as used | wait, ask for less, or replace the pod, which may go to another node |
+| `waiting_for_room` | the pod asks for them, and its node has no room now. The node gives them once there is room. Until then the scheduler counts what the pod asks for as used, which can keep other pods off that node | wait, ask for less, or replace the pod, which may go to another node |
 | `below_use` | the new memory limit is less than the project uses, so the node keeps the old one and tries again | stop what uses it, raise the limit, or replace the pod |
 | `impossible_on_node` | the pod's node is too small for them | ask for less, or replace the pod |
 | `refused` | a ResourceQuota, a LimitRange or another policy does not allow them, for a new pod neither | ask for less, or have the policy changed |
@@ -488,7 +488,10 @@ The volume stays, and with it the workspace and the conversations. Sessions that
 were running are resumed, without sending any message again; a session somebody
 stopped stays stopped. A session that could not be resumed is named on the
 project with the reason, in its error, until it is resumed. If no pod starts with
-the new values, the project gets a pod with those it had before, and says so.
+the new values within `ready_timeout`, the project gets a pod with those it had
+before, and says so; `cxz project stop` ends the wait. A volume of a node-local
+storage class keeps the project on its node, where a new pod finds no more room
+than the old one did.
 
 Replacing leaves an Event, `ResourcesReplaced`; others are `ResourcesApplied`,
 `ResourcesNotApplied` and `SessionNotResumed`.
