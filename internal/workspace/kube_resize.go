@@ -474,13 +474,21 @@ func (p *Project) notice(step, text string) {
 	p.Error, p.Job.State, p.Job.UpdatedAt = text, "failed", time.Now().UnixMilli()
 }
 
-// retire takes back a notice of a step.
+// retire takes back a notice of a step, but not that a session is to be resumed,
+// which is so until it is.
 func (p *Project) retire(step string) {
-	if p.Job.State == "failed" && p.Job.Step == step {
-		p.Error, p.Job.State, p.Job.Step = "", "complete", "ready"
-		p.Job.UpdatedAt = time.Now().UnixMilli()
+	if p.Job.State != "failed" || p.Job.Step != step {
+		return
+	}
+	lines := slices.DeleteFunc(strings.Split(p.Error, "\n"), func(line string) bool { return !strings.HasPrefix(line, sessionNotice) })
+	p.Error, p.Job.UpdatedAt = strings.Join(lines, "\n"), time.Now().UnixMilli()
+	if p.Job.Step = "session"; len(lines) == 0 {
+		p.Job.State, p.Job.Step = "complete", "ready"
 	}
 }
+
+// sessionNotice begins the line about a session that was not resumed.
+const sessionNotice = "session "
 
 // resumed takes a session that runs again out of the notice about it. It reports
 // whether it was in one.
@@ -489,7 +497,7 @@ func (p *Project) resumed(session string) bool {
 		return false
 	}
 	lines := strings.Split(p.Error, "\n")
-	left := slices.DeleteFunc(slices.Clone(lines), func(line string) bool { return strings.HasPrefix(line, "session "+session+" ") })
+	left := slices.DeleteFunc(slices.Clone(lines), func(line string) bool { return strings.HasPrefix(line, sessionNotice+session+" ") })
 	if len(left) == len(lines) {
 		return false
 	}
@@ -520,7 +528,7 @@ func (m *Manager) kubeResume(ctx context.Context, p *Project, sessions map[strin
 				title = fmt.Sprintf("(%s) ", strings.Join(strings.Fields(s.Title), " "))
 			}
 		}
-		text := fmt.Sprintf("session %s %swas running before cxz took the pod down, and could not be resumed; resume it yourself: %s", id, title, strings.Join(strings.Fields(err.Error()), " "))
+		text := fmt.Sprintf(sessionNotice+"%s %swas running before cxz took the pod down, and could not be resumed; resume it yourself: %s", id, title, strings.Join(strings.Fields(err.Error()), " "))
 		fmt.Fprintf(os.Stderr, "project %s: %s\n", p.Name, text)
 		m.kubeEvent(ctx, p, "SessionNotResumed", fmt.Sprintf("project %s: %s", p.Name, text))
 		p.notice("session", text)

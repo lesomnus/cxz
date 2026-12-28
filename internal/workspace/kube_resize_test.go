@@ -718,7 +718,11 @@ func TestKubeReplaceFallsBack(t *testing.T) {
 	if v := resourcesOf(t, m, p); v.State != needsNew || v.Apply != none {
 		t.Fatal(v)
 	}
-	// Changing it again retires what was said.
+	// Changing it again retires what was said, but not of a session.
+	now.notice("session", "session s1 was running")
+	if now.retire(stepResources); now.Error != "session s1 was running" || now.Job.Step != "session" || !now.resumed("s1") || now.Error != "" || now.Job.State != "complete" {
+		t.Fatalf("%+v", now)
+	}
 	if change(t, m, p, values("cpu", "1"), values("cpu", "2")); stored(t, m, p).Error != "" {
 		t.Fatal(stored(t, m, p).Error)
 	}
