@@ -18,6 +18,10 @@ rules:
   - apiGroups: [""]
     resources: [pods/exec]
     verbs: [get, create]
+  # Other CPU and memory for a project's pod that runs, from Kubernetes 1.33.
+  - apiGroups: [""]
+    resources: [pods/resize]
+    verbs: [patch]
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]

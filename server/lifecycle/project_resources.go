@@ -23,8 +23,8 @@ func (s ProjectServer) Resources(ctx context.Context, r *resource.ProjectResourc
 	return projectResources(s.shared.runtime.GetProjectResources(ctx, &api.ProjectResourcesInput{Workspace: projectid.String(p.GetId())}))
 }
 
-// SetResources saves them for the project's next pod, and does nothing to the
-// one it has.
+// SetResources saves them for the project's later pods and applies them to the
+// one it has, as far as it is asked to.
 func (s ProjectServer) SetResources(ctx context.Context, r *resource.ProjectSetResourcesRequest) (*resource.ProjectResources, error) {
 	s.shared.transition.RLock()
 	defer s.shared.transition.RUnlock()
@@ -35,7 +35,7 @@ func (s ProjectServer) SetResources(ctx context.Context, r *resource.ProjectSetR
 	if err != nil {
 		return nil, err
 	}
-	in := &api.ProjectResourcesChange{Workspace: projectid.String(p.GetId()), ClientId: r.GetClientId()}
+	in := &api.ProjectResourcesChange{Workspace: projectid.String(p.GetId()), ClientId: r.GetClientId(), Apply: api.ProjectResourcesApply(r.GetApply())}
 	if r.HasRequests() {
 		in.Requests = &api.ProjectResourceMapChange{Inherit: r.GetRequests().GetInherit(), Values: r.GetRequests().GetValues()}
 	}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/xli/xlitest"
@@ -19,11 +20,16 @@ type resourcesStub struct {
 	*allStub
 	view    *resource.ProjectResources
 	changes []*resource.ProjectSetResourcesRequest
+	// reads answer the reads after a change, in turn.
+	reads []*resource.ProjectResources
 }
 
 func (s *resourcesStub) Resources(context.Context, *resource.ProjectResourcesRequest) (*resource.ProjectResources, error) {
 	if s.view == nil {
 		return nil, status.Error(codes.FailedPrecondition, "CPU and memory settings are for projects on Kubernetes")
+	}
+	if len(s.changes) > 0 && len(s.reads) > 0 {
+		s.view, s.reads = s.reads[0], s.reads[1:]
 	}
 	return s.view, nil
 }
@@ -51,7 +57,7 @@ func TestProjectResourcesCommand(t *testing.T) {
 	if got.Err != nil || len(stub.changes) != 0 {
 		t.Fatal(got.Err, stub.changes)
 	}
-	for _, want := range []string{"requests.memory", "inherited", "PodTemplate size", "250m", "limits.nvidia.com/gpu", "8Gi (LimitRange)", "until it is made again"} {
+	for _, want := range []string{"requests.memory", "inherited", "PodTemplate size", "250m", "limits.nvidia.com/gpu", "8Gi (LimitRange)", "--apply in-place"} {
 		if !strings.Contains(got.Stdout, want) {
 			t.Errorf("no %q in\n%s", want, got.Stdout)
 		}
@@ -88,6 +94,51 @@ func TestProjectResourcesCommand(t *testing.T) {
 		if got := xlitest.Run(t, newRoot(root), "project", "resources", "--limits", flag, "web"); got.Err == nil || !strings.Contains(got.Err.Error(), want) || len(stub.changes) != 0 {
 			t.Errorf("%q: %v", flag, got.Err)
 		}
+	}
+	was := stub.view
+	state := func(state resource.ProjectResourcesState, apply resource.ProjectResourcesApply, detail string) *resource.ProjectResources {
+		return resource.ProjectResources_builder{State: &state, Apply: &apply, Detail: &detail, Requests: was.GetRequests(), Limits: was.GetLimits()}.Build()
+	}
+	const (
+		none     = resource.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_NONE
+		inPlace  = resource.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_IN_PLACE
+		whenIdle = resource.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_WHEN_IDLE
+	)
+	// Every state says what to do about it, and what cxz is doing.
+	for i, name := range resource.ProjectResourcesState_name {
+		if i == 0 {
+			continue
+		}
+		stub.view = state(resource.ProjectResourcesState(i), none, "because")
+		got := xlitest.Run(t, newRoot(root), "project", "resources", "web")
+		if got.Err != nil || !strings.Contains(got.Stdout, "Reason: because") || strings.Contains(got.Stdout, "could not be told") {
+			t.Errorf("%s: %v\n%s", name, got.Err, got.Stdout)
+		}
+	}
+	for want, view := range map[string]*resource.ProjectResources{
+		"replaces the pod once the project is idle":     state(resource.ProjectResourcesState_PROJECT_RESOURCES_STATE_NEEDS_NEW_POD, whenIdle, ""),
+		"a new one would be refused as well":            state(resource.ProjectResourcesState_PROJECT_RESOURCES_STATE_REFUSED, whenIdle, ""),
+		"tries again from time to time; --apply in-pla": state(resource.ProjectResourcesState_PROJECT_RESOURCES_STATE_NO_PERMISSION, inPlace, ""),
+	} {
+		stub.view = view
+		if got := xlitest.Run(t, newRoot(root), "project", "resources", "web"); !strings.Contains(got.Stdout, want) {
+			t.Errorf("no %q in\n%s", want, got.Stdout)
+		}
+	}
+	// The way to apply goes with a change or alone, and an accepted one is
+	// followed until the node has done it.
+	resizeWait = 2 * time.Second
+	for flag, want := range map[string]resource.ProjectResourcesApply{"in-place": inPlace, "when-idle": whenIdle, "now": resource.ProjectResourcesApply_PROJECT_RESOURCES_APPLY_NOW, "cancel": none} {
+		stub.changes = nil
+		stub.view = state(resource.ProjectResourcesState_PROJECT_RESOURCES_STATE_IN_PROGRESS, inPlace, "")
+		stub.reads = []*resource.ProjectResources{stub.view, state(resource.ProjectResourcesState_PROJECT_RESOURCES_STATE_IN_STEP, none, "")}
+		got := xlitest.Run(t, newRoot(root), "project", "resources", "--apply", flag, "web")
+		if got.Err != nil || len(stub.changes) != 1 || stub.changes[0].GetApply() != want || stub.changes[0].HasRequests() || !strings.Contains(got.Stdout, "The pod has these.") {
+			t.Fatal(flag, got.Err, stub.changes, got.Stdout)
+		}
+	}
+	if got := xlitest.Run(t, newRoot(root), "project", "resources", "--apply", "later", "web"); got.Err == nil || !strings.Contains(got.Err.Error(), "cancel, in-place, now, when-idle") {
+		t.Fatal(got.Err)
 	}
 	stub.view = nil
 	if got := xlitest.Run(t, newRoot(root), "project", "resources", "web"); got.Err == nil || !strings.Contains(got.Err.Error(), "on Kubernetes") {
