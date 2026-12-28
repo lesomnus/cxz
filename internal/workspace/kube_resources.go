@@ -356,7 +356,7 @@ func (m *Manager) SetProjectResources(ctx context.Context, r *api.ProjectResourc
 		if ctx.Err() != nil {
 			return nil, status.FromContextError(ctx.Err()).Err()
 		}
-		return nil, status.Error(codes.Unavailable, "nothing was changed: the project is being started, stopped, built or given its agent's CLI; try again when that is done, or stop the project first")
+		return nil, status.Error(codes.Aborted, "nothing was changed: the project is being started, stopped, built or given its agent's CLI; try again when that is done, or stop the project first")
 	}
 	defer unlock()
 	if p, err = m.resolve(ctx, p.ID); err != nil {

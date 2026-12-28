@@ -431,7 +431,7 @@ func TestKubeResourcesWaitForTheProject(t *testing.T) {
 	lock.Lock()
 	_, err := m.SetProjectResources(t.Context(), &api.ProjectResourcesChange{Workspace: p.ID, Limits: values("cpu", "2")})
 	lock.Unlock()
-	if status.Code(err) != codes.Unavailable || !strings.Contains(err.Error(), "nothing was changed") {
+	if status.Code(err) != codes.Aborted || !strings.Contains(err.Error(), "nothing was changed") {
 		t.Fatal(err)
 	}
 	if v := resourcesOf(t, m, p); !v.Limits.Inherited {
