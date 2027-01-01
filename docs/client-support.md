@@ -82,7 +82,7 @@ offered from Windows either (AI-01).
 | APPROVAL-01 | Partial: `session get/events/reply`; raw inspection only | Partial: pending `/approval` and decisions; completed row inspection pending #79 | Supported: tool and command of the next request above the editor, the whole request on hover or focus, allow/deny in the toolbar, and records in the tool's row ([client](../ts/src/features/session/questions/approval-summary.tsx)) |
 | APPROVAL-02 | Partial: `session reply` accepts JSON mapping question IDs to strings, no question UI | Supported: `/answer` structured questions | Not implemented |
 | APPROVAL-03 | Not implemented: no dedicated permission-policy command | Supported: `/permission`, server-owned policy | Supported: session menu, per session, with confirmation for full control |
-| APPROVAL-04 | Partial: raw request/reply flow, no dedicated elicitation UI | Partial: consent/form/URL handling; transcript identity/message fixes pending #79 | Partial: URL requests are accepted or declined with the approval buttons, without a separate cancel; forms need the TUI ([client](../ts/src/features/session/questions/approval-controls.tsx)) |
+| APPROVAL-04 | Partial: raw request/reply flow, no dedicated elicitation UI | Partial: consent/form/URL handling; transcript identity/message fixes pending #79 | Partial: URL requests and forms without fields are accepted or declined with the approval buttons, without a separate cancel; other forms need the TUI ([client](../ts/src/features/session/questions/approval-controls.tsx)) |
 
 ## Memory, extensions, and auxiliary AI
 

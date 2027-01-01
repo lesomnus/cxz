@@ -85,6 +85,20 @@ const urlRequest = {
   },
 };
 
+const formRequest = (requestedSchema: object) => ({
+  id: "mcp-1",
+  method: "mcpServer/elicitation/request",
+  params: {
+    threadId: "thread",
+    serverName: "cxz_memory",
+    mode: "form",
+    message: "Allow memory_list?",
+    requestedSchema,
+  },
+});
+const unsupported =
+  "This request form is not supported in the web client yet. Complete it in the TUI.";
+
 for (const { name, title, text, payload, reply } of [
   {
     name: "Allow",
@@ -102,6 +116,24 @@ for (const { name, title, text, payload, reply } of [
     title: "declines an MCP URL request without an answer",
     text: "mcpServer/elicitation/request",
     payload: urlRequest,
+    reply: { allow: false, answersJson: "" },
+  },
+  {
+    name: "Allow",
+    title: "accepts an MCP form without fields by naming the choice",
+    text: "mcpServer/elicitation/request",
+    payload: formRequest({ type: "object", properties: {} }),
+    // TestCodexElicitationAcceptsWebReply holds the server to the same text.
+    reply: {
+      allow: true,
+      answersJson: '{"cxz:action":{"selected":["Accept"]}}',
+    },
+  },
+  {
+    name: "Deny",
+    title: "declines an MCP form without fields without an answer",
+    text: "mcpServer/elicitation/request",
+    payload: formRequest({ type: "object", properties: {} }),
     reply: { allow: false, answersJson: "" },
   },
   {
@@ -125,6 +157,33 @@ for (const { name, title, text, payload, reply } of [
       requestId: "request",
       ...reply,
     });
+  });
+}
+
+for (const { title, schema } of [
+  {
+    title: "an optional field",
+    schema: { type: "object", properties: { note: { type: "string" } } },
+  },
+  {
+    title: "only a required name",
+    schema: { type: "object", properties: {}, required: ["note"] },
+  },
+]) {
+  test(`an MCP form with ${title} is left to the TUI`, async ({ page }) => {
+    await openPending(
+      page,
+      "mcpServer/elicitation/request",
+      formRequest(schema),
+    );
+    await expect(
+      page.getByRole("button", { name: "Deny", exact: true }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Allow", exact: true }),
+    ).toBeDisabled();
+    await page.locator("[data-approval-controls]").hover();
+    await expect(page.getByText(unsupported, { exact: true })).toBeVisible();
   });
 }
 

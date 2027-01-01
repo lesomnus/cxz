@@ -163,11 +163,18 @@ export function ApprovalControls({
 
 const requestKey = (event: SessionEvent) =>
   `${event.runId}:${event.requestId}:${event.seq}`;
-const unsupportedRequest = (event: SessionEvent) =>
-  !!(
-    event.text === "mcpServer/elicitation/request" &&
-    payload(event).params?.requestedSchema
+// A form without fields needs no form: the TUI also answers it with buttons
+// (ElicitationButtons in internal/agentview).
+const unsupportedRequest = (event: SessionEvent) => {
+  if (event.text !== "mcpServer/elicitation/request") return false;
+  const schema = payload(event).params?.requestedSchema;
+  return (
+    !!schema &&
+    (schema.type !== "object" ||
+      Object.keys(schema.properties ?? {}).length > 0 ||
+      !!schema.required?.length)
   );
+};
 
 // An MCP request is accepted only by naming the choice; allow alone is refused
 // and leaves it pending. TestCodexElicitationAcceptsWebReply holds the server to

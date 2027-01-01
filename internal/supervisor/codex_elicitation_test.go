@@ -89,19 +89,22 @@ func TestCodexElicitationInvalidAnswerStaysPending(t *testing.T) {
 	}
 }
 
-// The replies are what the web client sends for a URL request; approval-reply.spec.ts
-// holds the client to the same text.
+// The replies are what the web client sends for a URL request and for a form
+// without fields; approval-reply.spec.ts holds the client to the same text.
 func TestCodexElicitationAcceptsWebReply(t *testing.T) {
-	const request = `{"id":"mcp-1","method":"mcpServer/elicitation/request","params":{"threadId":"thread","serverName":"external","mode":"url","message":"Login","url":"https://example.com/auth","elicitationId":"id"}}`
+	const url = `{"id":"mcp-1","method":"mcpServer/elicitation/request","params":{"threadId":"thread","serverName":"external","mode":"url","message":"Login","url":"https://example.com/auth","elicitationId":"id"}}`
 	for _, tt := range []struct {
+		request         string
 		allow           bool
 		answers, action string
 	}{
-		{true, `{"cxz:action":{"selected":["Accept"]}}`, `"action":"accept"`},
-		{false, "", `"action":"decline"`},
+		{url, true, `{"cxz:action":{"selected":["Accept"]}}`, `"action":"accept","content":null`},
+		{url, false, "", `"action":"decline"`},
+		{memoryElicitation, true, `{"cxz:action":{"selected":["Accept"]}}`, `"action":"accept","content":{}`},
+		{memoryElicitation, false, "", `"action":"decline"`},
 	} {
 		s, input := displaySupervisor(t, "codex")
-		s.consume([]byte(request))
+		s.consume([]byte(tt.request))
 		answers, selections, err := core.DecodeAnswers(tt.answers)
 		if err != nil {
 			t.Fatal(err)
