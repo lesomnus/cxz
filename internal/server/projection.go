@@ -14,6 +14,8 @@ import (
 	"github.com/lesomnus/cxz/internal/sessionstore"
 	"github.com/lesomnus/cxz/internal/supervisor"
 	"github.com/lesomnus/cxz/internal/transcripthistory"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type sessionProjection struct {
@@ -101,19 +103,34 @@ func (s *Server) lockProjection(ctx context.Context, m core.Session) (*sessionPr
 	// installation was 0.26 to 0.95s per session, every time this process was
 	// new.
 	if p.store == nil {
-		// A session with no store has recorded nothing: it was created and has
-		// not started, or it is being asked about while its directory is still
-		// being made. That is an empty conversation, not an error.
-		if _, err := os.Stat(sessionstore.Path(core.Dir(s.root, m.ID))); err != nil {
+		store, err := s.openStore(ctx, m.ID)
+		// An erase stops listing the session before it takes the files, and
+		// closes the store of a projection it finds after that. So whatever was
+		// found here, whether the session is still listed is asked afterwards: a
+		// store missing or half removed is then an erased session, and one that
+		// opened is not kept past the erase.
+		if _, e := s.manifest(ctx, m.ID); e != nil && (err == nil || status.Code(e) == codes.NotFound) {
+			if store != nil {
+				store.Close()
+			}
+			if status.Code(e) == codes.NotFound {
+				s.projectionMu.Lock()
+				if s.projections[m.ID] == p {
+					delete(s.projections, m.ID)
+				}
+				s.projectionMu.Unlock()
+			}
+			return nil, e
+		}
+		if err != nil {
+			return nil, err
+		}
+		if store == nil {
 			p.snapshot = supervisor.Replay(nil)
 			p.background = map[string]*agentview.BackgroundState{}
 			p.catalogs = map[string]catalogRecord{}
 			ok = true
 			return p, nil
-		}
-		store, err := sessionstore.Open(ctx, sessionstore.Path(core.Dir(s.root, m.ID)), m.ID, false)
-		if err != nil {
-			return nil, err
 		}
 		p.store = store
 	}
@@ -159,6 +176,27 @@ func (s *Server) lockProjection(ctx context.Context, m core.Session) (*sessionPr
 	p.snapshot = snap
 	ok = true
 	return p, nil
+}
+
+// openStore opens a session's own store for reading, or answers nil without an
+// error when there is none. A session with no store has recorded nothing: it was
+// created and has not started, or it is being asked about while its directory is
+// still being made. That is an empty conversation, not an error.
+func (s *Server) openStore(ctx context.Context, id string) (*sessionstore.Store, error) {
+	path := sessionstore.Path(core.Dir(s.root, id))
+	if _, err := os.Stat(path); err != nil {
+		return nil, nil
+	}
+	return sessionstore.Open(ctx, path, id, false)
+}
+
+// readFailed is what a read of a session's store that failed is answered with:
+// that the session is gone when it was erased meanwhile, and err otherwise.
+func (s *Server) readFailed(ctx context.Context, id string, err error) error {
+	if _, e := s.manifest(ctx, id); status.Code(e) == codes.NotFound {
+		return e
+	}
+	return err
 }
 
 // deriveFromStore reads indexed state alongside the journal.

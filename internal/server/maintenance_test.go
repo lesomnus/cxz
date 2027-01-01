@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -61,7 +62,7 @@ func TestReadinessSweepIsBoundedAndNamesWhatItWaitedFor(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 24; i++ {
-		addSession(t, s, core.Session{ID: strings.Repeat(string(rune('b'+i)), 24), Kind: "claude"})
+		addSession(t, s, core.Session{ID: fmt.Sprintf("%024x", i), Kind: "claude"})
 	}
 	// A supervisor that is there and says no. The sweep must name this one.
 	busy := supervisorStub(t, s.root, m.ID, supervisor.UpdateStatus{Reason: "unfinished tool calls", Protocol: cxzupdate.Protocol})

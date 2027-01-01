@@ -848,6 +848,9 @@ func (s *Server) List(ctx context.Context, _ *api.Empty) (*api.SessionList, erro
 	out := &api.SessionList{}
 	for _, m := range ms {
 		v, e := s.snapshot(ctx, m)
+		if status.Code(e) == codes.NotFound {
+			continue // erased since it was listed
+		}
 		if e != nil {
 			return nil, e
 		}
@@ -1098,14 +1101,14 @@ func (s *Server) Watch(r *api.WatchRequest, stream grpc.ServerStreamingServer[ap
 		}
 		rows, e := db.QueryContext(ctx, "SELECT data FROM events WHERE session_id=? AND seq>? ORDER BY seq LIMIT 256", m.ID, cursor)
 		if e != nil {
-			return e
+			return s.readFailed(ctx, m.ID, e)
 		}
 		var batch []core.Event
 		for rows.Next() {
 			var b []byte
 			if e = rows.Scan(&b); e != nil {
 				rows.Close()
-				return e
+				return s.readFailed(ctx, m.ID, e)
 			}
 			var v core.Event
 			if e = json.Unmarshal(b, &v); e != nil {
@@ -1117,7 +1120,7 @@ func (s *Server) Watch(r *api.WatchRequest, stream grpc.ServerStreamingServer[ap
 		e = rows.Err()
 		rows.Close()
 		if e != nil {
-			return e
+			return s.readFailed(ctx, m.ID, e)
 		}
 		for _, v := range batch {
 			if e = stream.Send(eventview.FromCore(v)); e != nil {

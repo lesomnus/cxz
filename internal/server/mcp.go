@@ -106,6 +106,9 @@ func (s *Server) McpSessions(ctx context.Context, r *api.McpSessionsInput) (*api
 	out := &api.McpSessionsReply{}
 	for _, session := range sessions {
 		state, e := s.snapshot(ctx, session)
+		if status.Code(e) == codes.NotFound {
+			continue // erased since it was listed
+		}
 		if e != nil {
 			return nil, e
 		}
