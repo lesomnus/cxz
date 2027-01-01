@@ -1,6 +1,6 @@
 # Browser client logs
 
-**Settings → Logs** (`/setting/logs`) shows diagnostics observed by this
+**Logs** in the profile menu (`/log`) shows diagnostics observed by this
 browser. The sign-in page also links there: inspecting retained logs needs no
 working Manager, network connection, or authenticated browser session. These
 are client diagnostics, not Manager, project runtime, agent, or conversation
