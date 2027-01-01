@@ -193,7 +193,7 @@ describe("shared resource inventory", () => {
       ).toBe(true);
       expect(f.store.apply).toHaveBeenCalledWith(
         "cxz.Session",
-        expect.arrayContaining([expect.objectContaining({ id: ss[2].id })]),
+        expect.arrayContaining([expect.objectContaining({ key: ss[2].id })]),
       );
       off();
       expect(f.sessions.watch.mock.calls[0][1]?.signal.aborted).toBe(false);
@@ -398,7 +398,7 @@ describe("shared resource inventory", () => {
       expect(after.sessions[1].name).toBe("Renamed");
       expect(changed).toHaveBeenCalledOnce();
       expect(f.store.apply).toHaveBeenCalledExactlyOnceWith("cxz.Session", [
-        { id: updated.id, value: updated },
+        { key: updated.id, value: updated },
       ]);
     } finally {
       off();
@@ -535,7 +535,7 @@ describe("shared resource inventory", () => {
       expect(f.inventory.snapshot().sessions[0]).toBe(before[0]);
       expect(f.inventory.snapshot().sessions[1]).toBe(before[2]);
       expect(f.store.apply).toHaveBeenCalledExactlyOnceWith("cxz.Session", [
-        { id: ss[1].id },
+        { key: ss[1].id },
       ]);
     } finally {
       off();

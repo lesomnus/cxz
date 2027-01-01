@@ -184,7 +184,7 @@ export function SessionCreate({
         options,
       );
       if (controller.signal.aborted) return;
-      c.store.apply("cxz.Session", [{ id: session.id, value: session }]);
+      c.store.apply("cxz.Session", [{ key: session.id, value: session }]);
       dialogClose.complete(() => {
         c.pendingSessionStarts.add(session.runtimeId);
         close();

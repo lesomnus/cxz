@@ -45,7 +45,7 @@ async function control(
     },
     { timeoutMs },
   );
-  c.store.apply("cxz.Project", [{ id: updated.id, value: updated }]);
+  c.store.apply("cxz.Project", [{ key: updated.id, value: updated }]);
   c.inventory.refresh();
   return updated;
 }
@@ -159,7 +159,7 @@ async function whatBecameOf(c: Target, project: Project) {
         },
         { timeoutMs: 10_000 },
       );
-      c.store.apply("cxz.Project", [{ id: now.id, value: now }]);
+      c.store.apply("cxz.Project", [{ key: now.id, value: now }]);
       c.inventory.refresh();
       return now;
     } catch {

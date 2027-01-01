@@ -85,7 +85,7 @@ export class ResourceInventory {
   ) {
     const previous = this.state[kind];
     const byId = new Map(previous.map((row) => [key(row.id), row]));
-    const changes: { id: Uint8Array; value?: Project | Session }[] = [];
+    const changes: { key: Uint8Array; value?: Project | Session }[] = [];
     const next = [...rows.values()].map((row) => {
       const old = byId.get(key(row.id));
       byId.delete(key(row.id));
@@ -96,10 +96,10 @@ export class ResourceInventory {
           : equals(SessionSchema, old as Session, row as Session))
       )
         return old;
-      changes.push({ id: row.id, value: row });
+      changes.push({ key: row.id, value: row });
       return row;
     });
-    for (const row of byId.values()) changes.push({ id: row.id });
+    for (const row of byId.values()) changes.push({ key: row.id });
     const same =
       next.length === previous.length &&
       next.every((row, i) => row === previous[i]);

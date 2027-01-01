@@ -91,7 +91,7 @@ export function AccountDetails({
         save={async (value) => {
           const updated = await editAccount(c.accounts, account, field, value);
           c.reads.invalidatePrefix(cachePrefix);
-          c.store.apply("cxz.Account", [{ id: updated.id, value: updated }]);
+          c.store.apply("cxz.Account", [{ key: updated.id, value: updated }]);
           saved(updated);
         }}
       />
@@ -128,7 +128,7 @@ export function AccountDetails({
         "",
       );
       c.reads.invalidatePrefix(cachePrefix);
-      c.store.apply("cxz.Account", [{ id: updated.id, value: updated }]);
+      c.store.apply("cxz.Account", [{ key: updated.id, value: updated }]);
       saved(updated);
     } catch (error) {
       setUnpinError(
@@ -489,7 +489,7 @@ export function AccountDetails({
               );
               c.reads.invalidatePrefix(cachePrefix);
               c.store.apply("cxz.Account", [
-                { id: updated.id, value: updated },
+                { key: updated.id, value: updated },
               ]);
               saved(updated);
               return true;

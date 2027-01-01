@@ -71,7 +71,7 @@ describe("project session control batches", () => {
       { timeoutMs: 120_000 },
     );
     expect(mocks.store.apply).toHaveBeenCalledWith("cxz.Session", [
-      { id: target.id },
+      { key: target.id },
     ]);
     expect(mocks.drafts.delete).toHaveBeenCalledWith("one");
     expect(mocks.attention.reset).toHaveBeenCalledWith("one");

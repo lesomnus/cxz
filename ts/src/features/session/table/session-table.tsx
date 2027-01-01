@@ -361,7 +361,7 @@ export function SessionTable({
                                   value,
                                 );
                                 c.store.apply("cxz.Session", [
-                                  { id: updated.id, value: updated },
+                                  { key: updated.id, value: updated },
                                 ]);
                               }}
                             />

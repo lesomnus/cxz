@@ -52,11 +52,11 @@ describe("project erase", () => {
     await eraseProject(f.connection, f.project, [f.sessions[0]!]);
     expect(f.calls).toEqual([String(f.project.id)]);
     expect(f.c.store.apply).toHaveBeenCalledWith("cxz.Project", [
-      { id: f.project.id },
+      { key: f.project.id },
     ]);
     expect(f.c.store.apply).toHaveBeenCalledWith(
       "cxz.Session",
-      f.sessions.slice(0, 2).map((s) => ({ id: s.id })),
+      f.sessions.slice(0, 2).map((s) => ({ key: s.id })),
     );
     expect([...f.c.drafts.keys()]).toEqual(["session-2"]);
     expect(f.c.conversations.delete.mock.calls).toEqual([

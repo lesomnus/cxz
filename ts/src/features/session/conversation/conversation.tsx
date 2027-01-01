@@ -830,7 +830,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
       create(SessionRefSchema, ref(id)),
       run,
     );
-    c.store.apply("cxz.Session", [{ id: stopped.id, value: stopped }]);
+    c.store.apply("cxz.Session", [{ key: stopped.id, value: stopped }]);
     const account = stopped.account?.alias ?? "";
     const loginProject = projectUUID(stopped.project) || projectId;
     if (
@@ -863,7 +863,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
                 run,
               );
               c.store.apply("cxz.Session", [
-                { id: updated.id, value: updated },
+                { key: updated.id, value: updated },
               ]);
             });
           }}
@@ -888,7 +888,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
         operation,
         run,
       );
-      c.store.apply("cxz.Session", [{ id: updated.id, value: updated }]);
+      c.store.apply("cxz.Session", [{ key: updated.id, value: updated }]);
     } catch (error) {
       if (
         !mounted.current ||
@@ -979,7 +979,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
     } catch (error) {
       throw new Error(forkFailure(error));
     }
-    c.store.apply("cxz.Session", [{ id: child.id, value: child }]);
+    c.store.apply("cxz.Session", [{ key: child.id, value: child }]);
     forkRequest.current = undefined;
     forked.current = { child, from: router.state.location.pathname };
   }
@@ -1005,7 +1005,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
         { ref: sessionRef, account: accountRef(alias) },
         { timeoutMs: 60000 },
       );
-      c.store.apply("cxz.Session", [{ id: updated.id, value: updated }]);
+      c.store.apply("cxz.Session", [{ key: updated.id, value: updated }]);
       if (restart) {
         try {
           await applySessionOperation(

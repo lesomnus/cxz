@@ -70,7 +70,7 @@ export async function performSessionControl(
       { key: { case: "id", value: target.id } },
       { timeoutMs: 120_000 },
     );
-    c.store.apply("cxz.Session", [{ id: target.id }]);
+    c.store.apply("cxz.Session", [{ key: target.id }]);
     c.drafts.delete(target.runtimeId);
     c.attention.reset(target.runtimeId);
     c.conversations.delete(target.runtimeId);
@@ -82,7 +82,7 @@ export async function performSessionControl(
     kind,
     target.run,
   );
-  c.store.apply("cxz.Session", [{ id: updated.id, value: updated }]);
+  c.store.apply("cxz.Session", [{ key: updated.id, value: updated }]);
 }
 
 export type SessionBatchResult<T> = { target: SessionTarget } & (
