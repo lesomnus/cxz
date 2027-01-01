@@ -82,6 +82,7 @@ import type { Account } from "#gen/cxz/account_pb";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Session, SessionEvent } from "#gen/cxz/session_pb";
 import { Connection, ref } from "#src/shared/api/connection.ts";
+import { deliveryUnknown } from "#src/shared/api/delivery.ts";
 import {
   type HistoryPage,
   type LoadEventDetails,
@@ -176,9 +177,6 @@ function forkFailure(error: unknown) {
     );
   return t("Fork failed. {error}", { error: detail });
 }
-
-const deliveryUnknown =
-  "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.";
 
 export function Conversation(props: ConversationProps) {
   useLocale();
@@ -1529,6 +1527,8 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
             });
             if (receipt.status === "rejected")
               throw new Error(t("Provider rejected the interrupt"));
+            if (receipt.status === "delivery_unknown")
+              setError(t(deliveryUnknown));
           })
         }
         latestVisible={!follow && latestShown}

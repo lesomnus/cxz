@@ -17,11 +17,13 @@ import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.t
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ResourceFields } from "#src/shared/components/resource-fields.tsx";
 import { DateTime, RelativeTime } from "#src/shared/components/date-time.tsx";
+import { t } from "#src/shared/i18n/i18n.ts";
 import type { Project } from "#gen/cxz/project_pb";
 import type { Session } from "#gen/cxz/session_pb";
 import { TaskStatus, type Task } from "#gen/cxz/task_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { ref } from "#src/shared/api/connection.ts";
+import { deliveryUnknown } from "#src/shared/api/delivery.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
 import { AnchoredDialog } from "#src/shared/components/anchored-dialog.tsx";
 import { useDialogClose } from "#src/shared/components/dialog-close.ts";
@@ -310,6 +312,10 @@ function TaskEditor({
           timeoutMs: 15000,
         },
       );
+      if (receipt.status === "delivery_unknown") {
+        if (!request.signal.aborted) setReviewError(t(deliveryUnknown));
+        return false;
+      }
       if (!request.signal.aborted)
         setReviewSent(
           `Task review request ${receipt.status === "queued" ? "queued for" : "sent to"} ${review.session.alias || review.session.name}.`,

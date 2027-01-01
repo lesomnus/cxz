@@ -986,7 +986,7 @@ them, so the page offers neither action.
 | Session control | Interrupt, stop/resume, restart, fork with inherited account/settings/history, permanent erasure with confirmation; queued-message cancel/recall |
 | Approval | What is being asked beside allow/deny, full tool input/output/approval inspection, and the session's [permission mode](approvals.md#permission-modes) with confirmation for full control |
 | Questions | Claude choices/free text/previews; Codex requestUserInput and asynchronous questions; recorded replies |
-| MCP requests | Basic request display; a URL request shows its server and link, and **Allow** accepts it once you have completed the page; schema-based elicitation forms still require the TUI: answer in `cxz chat SESSION` |
+| MCP requests | Basic request display; a URL request shows its server and link, and **Allow** accepts it once you have completed the page; a request without fields to fill in is allowed or denied the same way; elicitation forms with fields still require the TUI: answer in `cxz chat SESSION` |
 | Model and usage | [Starting model](#choosing-a-model) for a new session, with a default for the installation and one for the browser, model/effort selectors with catalog time and refresh, account quota/reset, context gauge, per-response metrics and retained conversation statistics, also [over all connections](#usage-of-all-connections) |
 | Work status | Active sessions, pending requests, provider background-task reports |
 | Files and input assistance | File/folder upload, large paste attachments, path completion, /download, project session mentions and secret file chips |
@@ -1001,7 +1001,7 @@ them, so the page offers neither action.
 | Auxiliary AI | Live response summaries, helper profile configuration, automatic preferences, run/cancel, suggestions/title results and task usage |
 | Authentication | Token login, Secure/HttpOnly/SameSite cookie, sign-out and expiry; on a multi-user hub, [roster sign-in and app grants](#several-people-on-one-gateway) |
 
-There is no UI yet for MCP schema elicitation forms, the overall history budget
+There is no UI yet for MCP elicitation forms with fields, the overall history budget
 (`cxz manager records`),
 changing the installed version, logs/debug
 recording, multiple composer cursors or line move/duplicate shortcuts.
@@ -1011,9 +1011,10 @@ RPC availability is independent of which UI controls exist.
 A disconnected mutation may have reached the Manager even if the browser did
 not receive its result. The draft remains; check the conversation before
 explicitly retrying. The same holds when the Manager answers `delivery_unknown`:
-the message or answer is recorded, but the agent may not have received it. The
-conversation says so, a message stays in the editor, and nothing is sent again by
-itself. Switching tabs or suspending the phone does not cancel an
+the message, answer, interrupt or [task review request](tasks.md) is recorded, but
+the agent may not have received it. The page says so, a message stays in the
+editor, and nothing is sent again by itself.
+Switching tabs or suspending the phone does not cancel an
 agent's turn. A retention gap means the missing journal entries cannot be
 recovered from the browser.
 
