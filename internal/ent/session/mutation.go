@@ -30,6 +30,7 @@ type Mutation struct {
 	date_created        *time.Time
 	status              **resource.SessionStatus
 	move                **resource.SessionMove
+	date_account_bound  *time.Time
 	clearedFields       map[string]struct{}
 	exprs               map[string]sql.Querier
 	project             *uuid.UUID
@@ -371,6 +372,42 @@ func (m *Mutation) ResetMove() {
 	delete(m.exprs, FieldMove)
 }
 
+// SetDateAccountBound sets the "date_account_bound" field.
+func (m *Mutation) SetDateAccountBound(t time.Time) {
+	m.date_account_bound = &t
+	delete(m.clearedFields, FieldDateAccountBound)
+	delete(m.exprs, FieldDateAccountBound)
+}
+
+// DateAccountBound returns the value of the "date_account_bound" field in the mutation.
+func (m *Mutation) DateAccountBound() (r time.Time, exists bool) {
+	v := m.date_account_bound
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDateAccountBound clears the value of the "date_account_bound" field.
+func (m *Mutation) ClearDateAccountBound() {
+	m.date_account_bound = nil
+	delete(m.exprs, FieldDateAccountBound)
+	m.clearedFields[FieldDateAccountBound] = struct{}{}
+}
+
+// DateAccountBoundCleared returns if the "date_account_bound" field was cleared in this mutation.
+func (m *Mutation) DateAccountBoundCleared() bool {
+	_, ok := m.clearedFields[FieldDateAccountBound]
+	return ok
+}
+
+// ResetDateAccountBound resets all changes to the "date_account_bound" field.
+func (m *Mutation) ResetDateAccountBound() {
+	m.date_account_bound = nil
+	delete(m.clearedFields, FieldDateAccountBound)
+	delete(m.exprs, FieldDateAccountBound)
+}
+
 // SetProjectId sets the "project_id" field.
 func (m *Mutation) SetProjectId(u uuid.UUID) {
 	m.project = &u
@@ -543,7 +580,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -579,6 +616,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.move != nil || m.exprs[FieldMove] != nil {
 		fields = append(fields, FieldMove)
+	}
+	if m.date_account_bound != nil || m.exprs[FieldDateAccountBound] != nil {
+		fields = append(fields, FieldDateAccountBound)
 	}
 	if m.project != nil {
 		fields = append(fields, FieldProjectId)
@@ -627,6 +667,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case FieldMove:
 		return m.Move()
+	case FieldDateAccountBound:
+		return m.DateAccountBound()
 	case FieldProjectId:
 		return m.ProjectId()
 	case FieldAccountId:
@@ -772,6 +814,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMove(v)
 		return nil
+	case FieldDateAccountBound:
+		v, ok := value.(time.Time)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDateAccountBound(v)
+		return nil
 	case FieldProjectId:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -848,6 +900,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetStatus()
 	case FieldMove:
 		m.ResetMove()
+	case FieldDateAccountBound:
+		m.ResetDateAccountBound()
 	case FieldProjectId:
 		return fmt.Errorf("field %s cannot be assigned an expression: it holds an edge, which is set through the edge", name)
 	case FieldAccountId:
@@ -896,6 +950,9 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldMove]; ok {
 		fields = append(fields, FieldMove)
 	}
+	if _, ok := m.exprs[FieldDateAccountBound]; ok {
+		fields = append(fields, FieldDateAccountBound)
+	}
 	return fields
 }
 
@@ -940,6 +997,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldMove) {
 		fields = append(fields, FieldMove)
 	}
+	if m.FieldCleared(FieldDateAccountBound) {
+		fields = append(fields, FieldDateAccountBound)
+	}
 	return fields
 }
 
@@ -968,6 +1028,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldMove:
 		m.ClearMove()
+		return nil
+	case FieldDateAccountBound:
+		m.ClearDateAccountBound()
 		return nil
 	}
 	return fmt.Errorf("unknown Session nullable field %s", name)
@@ -1012,6 +1075,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldMove:
 		m.ResetMove()
+		return nil
+	case FieldDateAccountBound:
+		m.ResetDateAccountBound()
 		return nil
 	case FieldProjectId:
 		m.ResetProjectId()

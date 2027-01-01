@@ -234,6 +234,9 @@ func (st SessionServiceServer) create(ctx context.Context, req *resource.Session
 	if req.HasMove() {
 		q.SetMove(req.GetMove())
 	}
+	if req.HasDateAccountBound() {
+		q.SetDateAccountBound(written(req.GetDateAccountBound().AsTime()))
+	}
 	return q, ds, nil
 }
 
@@ -399,6 +402,9 @@ func SessionSelectedFields(m *resource.SessionSelect) []string {
 	if m.GetMove() {
 		vs = append(vs, entSession.FieldMove)
 	}
+	if m.GetDateAccountBound() {
+		vs = append(vs, entSession.FieldDateAccountBound)
+	}
 
 	return vs
 }
@@ -519,7 +525,7 @@ func SessionGetKey(ctx context.Context, db *ent.Client, ref *resource.SessionRef
 var sessionOrmEntity = ormpatch.MustEntityOf(resource.File_cxz_session_proto, "Session")
 
 var sessionPatchColumns = entpatch.Columns{
-	1: entSession.FieldId, 4: entSession.FieldAlias, 5: entSession.FieldName, 6: entSession.FieldDesc, 8: entSession.ProjectColumn, 9: entSession.FieldAgent, 10: entSession.FieldModel, 11: entSession.FieldRuntimeId, 12: entSession.FieldClientId, 13: entSession.FieldDateUpdated, 14: entSession.FieldDateErased, 15: entSession.FieldDateCreated, 16: entSession.FieldStatus, 18: entSession.AccountColumn, 19: entSession.AuthBindingColumn, 20: entSession.FieldMove}
+	1: entSession.FieldId, 4: entSession.FieldAlias, 5: entSession.FieldName, 6: entSession.FieldDesc, 8: entSession.ProjectColumn, 9: entSession.FieldAgent, 10: entSession.FieldModel, 11: entSession.FieldRuntimeId, 12: entSession.FieldClientId, 13: entSession.FieldDateUpdated, 14: entSession.FieldDateErased, 15: entSession.FieldDateCreated, 16: entSession.FieldStatus, 18: entSession.AccountColumn, 19: entSession.AuthBindingColumn, 20: entSession.FieldMove, 21: entSession.FieldDateAccountBound}
 
 func (s SessionServiceServer) Apply(ctx context.Context, req *resource.SessionApplyRequest) (*resource.Session, error) {
 	if s.admission != nil {
@@ -563,7 +569,7 @@ func (s SessionServiceServer) apply(ctx context.Context, ref *resource.SessionRe
 		plan = v
 		for i, u := range plan.Writes {
 			switch u.Prop.Number() {
-			case 13, 14, 15:
+			case 13, 14, 15, 21:
 				if op, ok := u.Op.(ormpatch.SetColumn); ok {
 					plan.Writes[i].Op = ormpatch.SetColumn{Value: writtenTimestamp(op.Value)}
 				}

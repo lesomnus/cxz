@@ -46,6 +46,8 @@ type Session struct {
 	Status *resource.SessionStatus `json:"status,omitempty"`
 	// Move holds the value of the "move" field.
 	Move *resource.SessionMove `json:"move,omitempty"`
+	// DateAccountBound holds the value of the "date_account_bound" field.
+	DateAccountBound *time.Time `json:"date_account_bound,omitempty"`
 	// ProjectId holds the value of the "project_id" field.
 	ProjectId uuid.UUID `json:"project_id,omitempty"`
 	// AccountId holds the value of the "account_id" field.
@@ -111,7 +113,7 @@ func (*Session) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case entsession.FieldAlias, entsession.FieldName, entsession.FieldDesc, entsession.FieldAgent, entsession.FieldModel, entsession.FieldRuntimeId, entsession.FieldClientId:
 			values[i] = new(sql.NullString)
-		case entsession.FieldDateUpdated, entsession.FieldDateErased, entsession.FieldDateCreated:
+		case entsession.FieldDateUpdated, entsession.FieldDateErased, entsession.FieldDateCreated, entsession.FieldDateAccountBound:
 			values[i] = new(sql.NullTime)
 		case entsession.FieldId, entsession.FieldProjectId, entsession.FieldAccountId, entsession.FieldAuthBindingId:
 			values[i] = new(uuid.UUID)
@@ -213,6 +215,13 @@ func (_m *Session) assignValues(columns []string, values []any) error {
 				return err
 			} else {
 				_m.Move = value
+			}
+		case entsession.FieldDateAccountBound:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field date_account_bound", values[i])
+			} else if value.Valid {
+				_m.DateAccountBound = new(time.Time)
+				*_m.DateAccountBound = value.Time
 			}
 		case entsession.FieldProjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -322,6 +331,11 @@ func (_m *Session) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("move=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Move))
+	builder.WriteString(", ")
+	if v := _m.DateAccountBound; v != nil {
+		builder.WriteString("date_account_bound=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("project_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ProjectId))

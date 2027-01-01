@@ -136,6 +136,26 @@ func (_u *SessionUpdate) ClearMove() *SessionUpdate {
 	return _u
 }
 
+// SetDateAccountBound sets the "date_account_bound" field.
+func (_u *SessionUpdate) SetDateAccountBound(v time.Time) *SessionUpdate {
+	_u.mutation.SetDateAccountBound(v)
+	return _u
+}
+
+// SetNillableDateAccountBound sets the "date_account_bound" field if the given value is not nil.
+func (_u *SessionUpdate) SetNillableDateAccountBound(v *time.Time) *SessionUpdate {
+	if v != nil {
+		_u.SetDateAccountBound(*v)
+	}
+	return _u
+}
+
+// ClearDateAccountBound clears the value of the "date_account_bound" field.
+func (_u *SessionUpdate) ClearDateAccountBound() *SessionUpdate {
+	_u.mutation.ClearDateAccountBound()
+	return _u
+}
+
 // Mutation returns the SessionMutation object of the builder.
 func (_u *SessionUpdate) Mutation() *SessionMutation {
 	return _u.mutation
@@ -271,6 +291,15 @@ func (_u *SessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.MoveCleared() {
 		_spec.ClearField(entsession.FieldMove, field.TypeJson)
 	}
+	if value, ok := _u.mutation.DateAccountBound(); ok {
+		_spec.SetField(entsession.FieldDateAccountBound, field.TypeTime, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDateAccountBound); ok {
+		_spec.SetField(entsession.FieldDateAccountBound, field.TypeTime, e)
+	}
+	if _u.mutation.DateAccountBoundCleared() {
+		_spec.ClearField(entsession.FieldDateAccountBound, field.TypeTime)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -396,6 +425,26 @@ func (_u *SessionUpdateOne) SetMove(v *resource.SessionMove) *SessionUpdateOne {
 // ClearMove clears the value of the "move" field.
 func (_u *SessionUpdateOne) ClearMove() *SessionUpdateOne {
 	_u.mutation.ClearMove()
+	return _u
+}
+
+// SetDateAccountBound sets the "date_account_bound" field.
+func (_u *SessionUpdateOne) SetDateAccountBound(v time.Time) *SessionUpdateOne {
+	_u.mutation.SetDateAccountBound(v)
+	return _u
+}
+
+// SetNillableDateAccountBound sets the "date_account_bound" field if the given value is not nil.
+func (_u *SessionUpdateOne) SetNillableDateAccountBound(v *time.Time) *SessionUpdateOne {
+	if v != nil {
+		_u.SetDateAccountBound(*v)
+	}
+	return _u
+}
+
+// ClearDateAccountBound clears the value of the "date_account_bound" field.
+func (_u *SessionUpdateOne) ClearDateAccountBound() *SessionUpdateOne {
+	_u.mutation.ClearDateAccountBound()
 	return _u
 }
 
@@ -563,6 +612,15 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	}
 	if _u.mutation.MoveCleared() {
 		_spec.ClearField(entsession.FieldMove, field.TypeJson)
+	}
+	if value, ok := _u.mutation.DateAccountBound(); ok {
+		_spec.SetField(entsession.FieldDateAccountBound, field.TypeTime, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsession.FieldDateAccountBound); ok {
+		_spec.SetField(entsession.FieldDateAccountBound, field.TypeTime, e)
+	}
+	if _u.mutation.DateAccountBoundCleared() {
+		_spec.ClearField(entsession.FieldDateAccountBound, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Session{config: _u.config}

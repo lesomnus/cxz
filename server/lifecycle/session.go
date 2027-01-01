@@ -31,7 +31,7 @@ func (s SessionServer) Add(ctx context.Context, r *resource.SessionAddRequest) (
 	if err := s.effect(); err != nil {
 		return nil, err
 	}
-	if r.HasAlias() || r.HasId() || r.GetRuntimeId() != "" || r.HasStatus() || r.HasMove() || r.HasDateCreated() {
+	if r.HasAlias() || r.HasId() || r.GetRuntimeId() != "" || r.HasStatus() || r.HasMove() || r.HasDateAccountBound() || r.HasDateCreated() {
 		return nil, closed()
 	}
 	if r.GetClientId() == "" || len(r.GetClientId()) > 1024 {

@@ -142,6 +142,7 @@ message SessionAddRequest {
   AccountRef account = 18;
   AuthBindingRef auth_binding = 19;
   SessionMove move = 20;
+  google.protobuf.Timestamp date_account_bound = 21;
 }
 
 message SessionGetRequest {
@@ -175,6 +176,7 @@ message SessionSelect {
   AccountSelect account = 18;
   AuthBindingSelect auth_binding = 19;
   bool move = 20;
+  bool date_account_bound = 21;
 }
 
 message SessionPatchRequest {
@@ -213,6 +215,12 @@ message SessionPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and move clears.
   bool move_null = 41;
+  google.protobuf.Timestamp date_account_bound = 42;
+  // Clear date_account_bound instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and date_account_bound clears.
+  bool date_account_bound_null = 43;
 }
 
 message SessionApplyRequest {

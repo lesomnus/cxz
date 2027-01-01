@@ -26,25 +26,26 @@ const (
 // The durable conversation identity. Runtime/run IDs and journal cursors are
 // operational state, not caller-patchable columns.
 type Session struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Id          []byte                 `protobuf:"bytes,1,opt,name=id"`
-	xxx_hidden_Alias       string                 `protobuf:"bytes,4,opt,name=alias"`
-	xxx_hidden_Name        string                 `protobuf:"bytes,5,opt,name=name"`
-	xxx_hidden_Desc        string                 `protobuf:"bytes,6,opt,name=desc"`
-	xxx_hidden_Project     *Project               `protobuf:"bytes,8,opt,name=project"`
-	xxx_hidden_Agent       string                 `protobuf:"bytes,9,opt,name=agent"`
-	xxx_hidden_Model       string                 `protobuf:"bytes,10,opt,name=model"`
-	xxx_hidden_RuntimeId   string                 `protobuf:"bytes,11,opt,name=runtime_id,json=runtimeId"`
-	xxx_hidden_ClientId    string                 `protobuf:"bytes,12,opt,name=client_id,json=clientId"`
-	xxx_hidden_DateUpdated *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
-	xxx_hidden_DateErased  *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
-	xxx_hidden_DateCreated *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
-	xxx_hidden_Status      *SessionStatus         `protobuf:"bytes,16,opt,name=status"`
-	xxx_hidden_Account     *Account               `protobuf:"bytes,18,opt,name=account"`
-	xxx_hidden_AuthBinding *AuthBinding           `protobuf:"bytes,19,opt,name=auth_binding,json=authBinding"`
-	xxx_hidden_Move        *SessionMove           `protobuf:"bytes,20,opt,name=move"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id               []byte                 `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Alias            string                 `protobuf:"bytes,4,opt,name=alias"`
+	xxx_hidden_Name             string                 `protobuf:"bytes,5,opt,name=name"`
+	xxx_hidden_Desc             string                 `protobuf:"bytes,6,opt,name=desc"`
+	xxx_hidden_Project          *Project               `protobuf:"bytes,8,opt,name=project"`
+	xxx_hidden_Agent            string                 `protobuf:"bytes,9,opt,name=agent"`
+	xxx_hidden_Model            string                 `protobuf:"bytes,10,opt,name=model"`
+	xxx_hidden_RuntimeId        string                 `protobuf:"bytes,11,opt,name=runtime_id,json=runtimeId"`
+	xxx_hidden_ClientId         string                 `protobuf:"bytes,12,opt,name=client_id,json=clientId"`
+	xxx_hidden_DateUpdated      *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
+	xxx_hidden_DateErased       *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
+	xxx_hidden_DateCreated      *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
+	xxx_hidden_Status           *SessionStatus         `protobuf:"bytes,16,opt,name=status"`
+	xxx_hidden_Account          *Account               `protobuf:"bytes,18,opt,name=account"`
+	xxx_hidden_AuthBinding      *AuthBinding           `protobuf:"bytes,19,opt,name=auth_binding,json=authBinding"`
+	xxx_hidden_Move             *SessionMove           `protobuf:"bytes,20,opt,name=move"`
+	xxx_hidden_DateAccountBound *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_account_bound,json=dateAccountBound"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *Session) Reset() {
@@ -184,6 +185,13 @@ func (x *Session) GetMove() *SessionMove {
 	return nil
 }
 
+func (x *Session) GetDateAccountBound() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_DateAccountBound
+	}
+	return nil
+}
+
 func (x *Session) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -251,6 +259,10 @@ func (x *Session) SetMove(v *SessionMove) {
 	x.xxx_hidden_Move = v
 }
 
+func (x *Session) SetDateAccountBound(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateAccountBound = v
+}
+
 func (x *Session) HasProject() bool {
 	if x == nil {
 		return false
@@ -307,6 +319,13 @@ func (x *Session) HasMove() bool {
 	return x.xxx_hidden_Move != nil
 }
 
+func (x *Session) HasDateAccountBound() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DateAccountBound != nil
+}
+
 func (x *Session) ClearProject() {
 	x.xxx_hidden_Project = nil
 }
@@ -339,6 +358,10 @@ func (x *Session) ClearMove() {
 	x.xxx_hidden_Move = nil
 }
 
+func (x *Session) ClearDateAccountBound() {
+	x.xxx_hidden_DateAccountBound = nil
+}
+
 type Session_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -361,6 +384,11 @@ type Session_builder struct {
 	// What moving the session between installations made of this copy. Absent for
 	// one that was never moved. Only Import and Move write it.
 	Move *SessionMove
+	// When the session was last switched to the account it has now. Absent for one
+	// that has had the same account since it was created. What its records say of
+	// an account's quota before this is about another account. Only SwitchAccount
+	// writes it.
+	DateAccountBound *timestamppb.Timestamp
 }
 
 func (b0 Session_builder) Build() *Session {
@@ -383,6 +411,7 @@ func (b0 Session_builder) Build() *Session {
 	x.xxx_hidden_Account = b.Account
 	x.xxx_hidden_AuthBinding = b.AuthBinding
 	x.xxx_hidden_Move = b.Move
+	x.xxx_hidden_DateAccountBound = b.DateAccountBound
 	return m0
 }
 
@@ -1667,7 +1696,7 @@ var File_cxz_session_proto protoreflect.FileDescriptor
 
 const file_cxz_session_proto_rawDesc = "" +
 	"\n" +
-	"\x11cxz/session.proto\x12\x03cxz\x1a\x11cxz/project.proto\x1a\x11cxz/account.proto\x1a\x16cxz/auth_binding.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xdb\x06\n" +
+	"\x11cxz/session.proto\x12\x03cxz\x1a\x11cxz/project.proto\x1a\x11cxz/account.proto\x1a\x16cxz/auth_binding.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xad\a\n" +
 	"\aSession\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1e\n" +
 	"\x05alias\x18\x04 \x01(\tB\b\xea\x82\x16\x040\x018\x01R\x05alias\x12\x12\n" +
@@ -1687,7 +1716,8 @@ const file_cxz_session_proto_rawDesc = "" +
 	"\x06status\x18\x10 \x01(\v2\x12.cxz.SessionStatusR\x06status\x12.\n" +
 	"\aaccount\x18\x12 \x01(\v2\f.cxz.AccountB\x06\xf2\x82\x16\x02@\x01R\aaccount\x12;\n" +
 	"\fauth_binding\x18\x13 \x01(\v2\x10.cxz.AuthBindingB\x06\xf2\x82\x16\x02@\x01R\vauthBinding\x12,\n" +
-	"\x04move\x18\x14 \x01(\v2\x10.cxz.SessionMoveB\x06\xea\x82\x16\x028\x01R\x04move:\x81\x01\xca\xfc\x153\x12\x0f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\xa2\x01\x00\x1a \x12\x04page\x1a\x10\n" +
+	"\x04move\x18\x14 \x01(\v2\x10.cxz.SessionMoveB\x06\xea\x82\x16\x028\x01R\x04move\x12P\n" +
+	"\x12date_account_bound\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x10dateAccountBound:\x81\x01\xca\xfc\x153\x12\x0f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\xa2\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x8a\xbb\x16F\b\b2<\n" +
 	"\x10\n" +
@@ -1797,18 +1827,19 @@ var file_cxz_session_proto_depIdxs = []int32{
 	11, // 5: cxz.Session.account:type_name -> cxz.Account
 	12, // 6: cxz.Session.auth_binding:type_name -> cxz.AuthBinding
 	1,  // 7: cxz.Session.move:type_name -> cxz.SessionMove
-	10, // 8: cxz.SessionMove.date:type_name -> google.protobuf.Timestamp
-	3,  // 9: cxz.SessionStatus.pending:type_name -> cxz.SessionEvent
-	8,  // 10: cxz.SessionEvent.response:type_name -> cxz.ResponseMetadata
-	6,  // 11: cxz.SessionEvent.tool_summary:type_name -> cxz.ToolSummary
-	5,  // 12: cxz.SessionEvent.agent:type_name -> cxz.EventAgent
-	4,  // 13: cxz.SessionEvent.unavailable:type_name -> cxz.UnavailableContent
-	7,  // 14: cxz.ToolSummary.files:type_name -> cxz.ToolFileSummary
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	10, // 8: cxz.Session.date_account_bound:type_name -> google.protobuf.Timestamp
+	10, // 9: cxz.SessionMove.date:type_name -> google.protobuf.Timestamp
+	3,  // 10: cxz.SessionStatus.pending:type_name -> cxz.SessionEvent
+	8,  // 11: cxz.SessionEvent.response:type_name -> cxz.ResponseMetadata
+	6,  // 12: cxz.SessionEvent.tool_summary:type_name -> cxz.ToolSummary
+	5,  // 13: cxz.SessionEvent.agent:type_name -> cxz.EventAgent
+	4,  // 14: cxz.SessionEvent.unavailable:type_name -> cxz.UnavailableContent
+	7,  // 15: cxz.ToolSummary.files:type_name -> cxz.ToolFileSummary
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_cxz_session_proto_init() }

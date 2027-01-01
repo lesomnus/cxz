@@ -38,6 +38,8 @@ const (
 	FieldStatus = "status"
 	// FieldMove holds the string denoting the move field in the database.
 	FieldMove = "move"
+	// FieldDateAccountBound holds the string denoting the date_account_bound field in the database.
+	FieldDateAccountBound = "date_account_bound"
 	// FieldProjectId holds the string denoting the project_id field in the database.
 	FieldProjectId = "project_id"
 	// FieldAccountId holds the string denoting the account_id field in the database.
@@ -90,6 +92,7 @@ var Columns = []string{
 	FieldDateCreated,
 	FieldStatus,
 	FieldMove,
+	FieldDateAccountBound,
 	FieldProjectId,
 	FieldAccountId,
 	FieldAuthBindingId,
@@ -169,6 +172,11 @@ func ByDateErased(opts ...sql.OrderTermOption) OrderOption {
 // ByDateCreated orders the results by the date_created field.
 func ByDateCreated(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateCreated, opts...).ToFunc()
+}
+
+// ByDateAccountBound orders the results by the date_account_bound field.
+func ByDateAccountBound(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateAccountBound, opts...).ToFunc()
 }
 
 // ByProjectId orders the results by the project_id field.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"strings"
+	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -126,7 +127,15 @@ func (s SessionServer) rebind(ctx context.Context, v *resource.Session, a *resou
 	// The generated store has no setter for an immutable edge. Write both
 	// columns at once, then publish the change through the store so watchers,
 	// the version column and the audit trail see an ordinary update.
-	if _, err = s.shared.db.ExecContext(ctx, `UPDATE session SET account_id=?, auth_binding_id=? WHERE id=?`, projectid.String(a.GetId()), projectid.String(binding.GetId()), projectid.String(v.GetId())); err != nil {
+	set, args := `account_id=?, auth_binding_id=?`, []any{projectid.String(a.GetId()), projectid.String(binding.GetId())}
+	if !bytes.Equal(a.GetId(), v.GetAccount().GetId()) {
+		// With the account, so that no reader takes what the session recorded
+		// under the old one for the new one's. Another login of the same account
+		// leaves it. Records are timed in milliseconds.
+		set += `, date_account_bound=?`
+		args = append(args, time.Now().UTC().Truncate(time.Millisecond))
+	}
+	if _, err = s.shared.db.ExecContext(ctx, `UPDATE session SET `+set+` WHERE id=?`, append(args, projectid.String(v.GetId()))...); err != nil {
 		return err
 	}
 	if _, err = s.Next().Session().Patch(ctx, resource.SessionPatchRequest_builder{Ref: resource.SessionRef_builder{Id: v.GetId()}.Build(), DateUpdatedForce: ptr(true)}.Build()); err != nil {
