@@ -22480,6 +22480,7 @@ func resourceProjector(db *ent.Client, scope bare.Scope, guard resource1.Guard, 
 				{Number: 15, Name: entSession.FieldDateCreated, Type: 65, Nullable: false, Key: 0},
 				{Number: 18, Name: entSession.AccountColumn, Type: 64, Nullable: false, Key: 1},
 				{Number: 19, Name: entSession.AuthBindingColumn, Type: 64, Nullable: false, Key: 1},
+				{Number: 21, Name: entSession.FieldDateAccountBound, Type: 65, Nullable: true, Key: 0},
 			}, v)
 			if err != nil {
 				return nil, err

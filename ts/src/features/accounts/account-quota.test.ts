@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
-import { expect, it, vi } from "vitest";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
+import { describe, expect, it, vi } from "vitest";
 import { SessionEventSchema, SessionSchema } from "#gen/cxz/session_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { accountQuota, readAccountQuota } from "./account-quota";
@@ -158,4 +159,75 @@ it("bounds metadata reads, tolerates one inaccessible session and deduplicates s
     readAccountQuota(c, "codex", sessions, controller.signal),
   ).rejects.toThrow();
   expect(transcript).toHaveBeenCalledTimes(6);
+});
+
+describe("a session switched to another account", () => {
+  const switched = (runtimeId: string) =>
+    create(SessionSchema, {
+      runtimeId,
+      dateAccountBound: timestampFromMs(5000),
+    });
+  const read = (
+    sessions: Parameters<typeof readAccountQuota>[2],
+    metadata: Record<string, ReturnType<typeof event>[]>,
+  ) =>
+    readAccountQuota(
+      {
+        sessions: {
+          transcript: async (request: { ref: { key: { value: string } } }) => ({
+            metadata: metadata[request.ref.key.value],
+          }),
+        },
+      } as unknown as Pick<Connection, "sessions">,
+      "codex",
+      sessions,
+      new AbortController().signal,
+    );
+  const usage = (timeMs: number, usedPercent: number, runId = "first") => {
+    const e = event(
+      timeMs,
+      BigInt(timeMs),
+      "account/rateLimits/updated",
+      codex(usedPercent),
+    );
+    e.runId = runId;
+    return e;
+  };
+
+  it("leaves the quota unknown while only the old account was measured", async () => {
+    expect(
+      await read([switched("moved")], { moved: [usage(4999, 90)] }),
+    ).toBeUndefined();
+  });
+
+  it("shows what was measured since the switch", async () => {
+    const quota = await read([switched("moved")], {
+      moved: [usage(4999, 90), usage(5000, 55, "second")],
+    });
+    expect(quota?.remaining).toBe(45);
+  });
+
+  it("keeps an earlier run's value when the account did not change", async () => {
+    const restarted = create(SessionSchema, {
+      runtimeId: "restarted",
+      status: { runId: "second" },
+    });
+    const metadata = { restarted: [usage(4000, 90)] };
+    expect((await read([restarted], metadata))?.remaining).toBe(10);
+    // Nor when it was restarted after a switch and a measurement.
+    const moved = switched("moved");
+    moved.status = restarted.status;
+    expect((await read([moved], { moved: [usage(6000, 80)] }))?.remaining).toBe(
+      20,
+    );
+  });
+
+  it("uses the account's other session", async () => {
+    const other = create(SessionSchema, { runtimeId: "other" });
+    const quota = await read([switched("moved"), other], {
+      moved: [usage(4999, 90)],
+      other: [usage(1000, 70)],
+    });
+    expect(quota?.remaining).toBe(30);
+  });
 });

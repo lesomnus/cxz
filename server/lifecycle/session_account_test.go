@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 type switchFixture struct {
@@ -55,11 +56,11 @@ func TestSwitchAccountRebindsResourceEdges(t *testing.T) {
 	session := func(id, account, state string) *api.Session {
 		return &api.Session{Id: id, ProjectId: "project", Title: id, Agent: "codex", Account: account, AuthBackend: backend, AuthBinding: accounts.BindingID("project", account, backend), CreateId: id + "-create", State: state, RunId: id + "-run", CreatedAt: time.Now().UnixMilli()}
 	}
-	f := &switchFixture{titleFixture: titleFixture{fixture: fixture{p: &api.Project{Id: "project", Workspace: "/workspace", Name: "Project"}}, sessions: []*api.Session{
+	f := &loginFixture{switchFixture: switchFixture{titleFixture: titleFixture{fixture: fixture{p: &api.Project{Id: "project", Workspace: "/workspace", Name: "Project"}}, sessions: []*api.Session{
 		session("target", "work", "idle"),
 		// Registers the second account the way any runtime session would.
 		session("other", "personal", "stopped"),
-	}}}
+	}}}}
 	stack, err := Build(t.Context(), db, f, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +73,9 @@ func TestSwitchAccountRebindsResourceEdges(t *testing.T) {
 		return v
 	}
 	before := read()
+	if before.HasDateAccountBound() {
+		t.Fatalf("a new session says its account was switched: %v", before.GetDateAccountBound())
+	}
 	request := resource.SessionSwitchAccountRequest_builder{Ref: resource.SessionRef_builder{Alias: ptr(before.GetAlias())}.Build(), Account: resource.AccountRef_builder{Alias: ptr("personal")}.Build()}.Build()
 	if _, err = stack.Session().SwitchAccount(t.Context(), request); status.Code(err) != codes.FailedPrecondition || f.request != nil {
 		t.Fatalf("switched a running session: %v", err)
@@ -79,6 +83,7 @@ func TestSwitchAccountRebindsResourceEdges(t *testing.T) {
 	// SwitchAccount reads the runtime state before deciding. A Stop answers
 	// while its supervisor is still exiting, which is not a running session.
 	f.sessions[0].State = "stopping"
+	asked := time.Now().Truncate(time.Millisecond)
 	out, err := stack.Session().SwitchAccount(t.Context(), request)
 	if err != nil {
 		t.Fatal(err)
@@ -96,10 +101,21 @@ func TestSwitchAccountRebindsResourceEdges(t *testing.T) {
 	if !after.GetDateUpdated().AsTime().After(before.GetDateUpdated().AsTime()) {
 		t.Fatal("switch did not publish an update")
 	}
+	bound := after.GetDateAccountBound()
+	if at := bound.AsTime(); !after.HasDateAccountBound() || at.Before(asked) || at.After(time.Now()) || !proto.Equal(out.GetDateAccountBound(), bound) {
+		t.Fatalf("switch did not record when: %v", bound)
+	}
 	// The same account again is a no-op, not a second runtime call.
 	f.request = nil
 	if _, err = stack.Session().SwitchAccount(t.Context(), request); err != nil || f.request != nil {
 		t.Fatalf("repeat switch: %v %v", err, f.request)
+	}
+	// Neither that nor running again is a switch.
+	if _, err = stack.Session().Start(t.Context(), resource.SessionControl_builder{Ref: sessionRef("target"), RunId: ptr("target-run"), ClientId: ptr("again")}.Build()); err != nil {
+		t.Fatal(err)
+	}
+	if v := read(); v.GetStatus().GetState() != "idle" || !proto.Equal(v.GetDateAccountBound(), bound) {
+		t.Fatalf("a restart moved the switch: %v", v)
 	}
 	// Listing by account follows the switched edge.
 	page, err := stack.Session().List(t.Context(), resource.SessionListRequest_builder{Filters: []*resource.SessionFilter{resource.SessionFilter_builder{Account: resource.AccountRef_builder{Alias: ptr("work")}.Build()}.Build()}}.Build())

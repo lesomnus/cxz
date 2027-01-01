@@ -53,5 +53,8 @@ func (e *Session) Proto() *resource.Session {
 	if e.Move != nil {
 		x.SetMove(e.Move)
 	}
+	if e.DateAccountBound != nil {
+		x.SetDateAccountBound(timestamppb.New(*e.DateAccountBound))
+	}
 	return x
 }

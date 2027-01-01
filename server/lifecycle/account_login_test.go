@@ -58,6 +58,9 @@ func TestSessionsFollowHowTheirAccountLogsIn(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if v.HasDateAccountBound() {
+			t.Fatal("another login of the same account counted as a switch", v)
+		}
 		return v.GetAuthBinding().GetAuthBackend()
 	}
 	backend("still") // The sessions make the account.

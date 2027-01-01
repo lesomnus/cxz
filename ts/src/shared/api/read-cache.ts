@@ -15,9 +15,9 @@ export const accountReadPrefix = (identity: string) =>
 export const accountQuotaKey = (
   identity: string,
   agent: string,
-  runtimeIds: readonly string[],
+  sources: readonly string[],
 ) =>
-  `${accountReadPrefix(identity)}quota/${agent}/${JSON.stringify([...runtimeIds].sort())}`;
+  `${accountReadPrefix(identity)}quota/${agent}/${JSON.stringify([...sources].sort())}`;
 
 // Browser memory belongs to one authenticated Connection, with bounded LRU
 // entries. Neither API credentials nor responses are written to browser storage.

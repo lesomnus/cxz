@@ -275,7 +275,9 @@ this session. Retrying an interrupted switch completes it. The session's
 `account` and `auth_binding` edges change together and only through this call;
 `Patch` and `Apply` still cannot change them. Usage is recorded with the account
 the session had when it was produced: turns before the switch stay with the old
-account and later ones count toward the new one.
+account and later ones count toward the new one. `Session.date_account_bound`
+says when the account was last switched, and the web shows no remaining quota for
+the new account from what the session measured before then.
 
 Forking into another account is a fork followed by a switch of the child.
 

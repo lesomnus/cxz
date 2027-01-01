@@ -123,6 +123,20 @@ func (_c *SessionCreate) SetMove(v *resource.SessionMove) *SessionCreate {
 	return _c
 }
 
+// SetDateAccountBound sets the "date_account_bound" field.
+func (_c *SessionCreate) SetDateAccountBound(v time.Time) *SessionCreate {
+	_c.mutation.SetDateAccountBound(v)
+	return _c
+}
+
+// SetNillableDateAccountBound sets the "date_account_bound" field if the given value is not nil.
+func (_c *SessionCreate) SetNillableDateAccountBound(v *time.Time) *SessionCreate {
+	if v != nil {
+		_c.SetDateAccountBound(*v)
+	}
+	return _c
+}
+
 // SetProjectId sets the "project_id" field.
 func (_c *SessionCreate) SetProjectId(v uuid.UUID) *SessionCreate {
 	_c.mutation.SetProjectId(v)
@@ -353,6 +367,10 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec, error) {
 		}
 		_spec.SetField(entsession.FieldMove, field.TypeJson, vv)
 		_node.Move = value
+	}
+	if value, ok := _c.mutation.DateAccountBound(); ok {
+		_spec.SetField(entsession.FieldDateAccountBound, field.TypeTime, value)
+		_node.DateAccountBound = &value
 	}
 	if nodes := _c.mutation.ProjectIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

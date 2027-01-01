@@ -25,25 +25,26 @@ const (
 )
 
 type SessionAddRequest struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Id          []byte                 `protobuf:"bytes,1,opt,name=id"`
-	xxx_hidden_Alias       *string                `protobuf:"bytes,4,opt,name=alias"`
-	xxx_hidden_Name        string                 `protobuf:"bytes,5,opt,name=name"`
-	xxx_hidden_Desc        string                 `protobuf:"bytes,6,opt,name=desc"`
-	xxx_hidden_Project     *ProjectRef            `protobuf:"bytes,8,opt,name=project"`
-	xxx_hidden_Agent       string                 `protobuf:"bytes,9,opt,name=agent"`
-	xxx_hidden_Model       string                 `protobuf:"bytes,10,opt,name=model"`
-	xxx_hidden_RuntimeId   string                 `protobuf:"bytes,11,opt,name=runtime_id,json=runtimeId"`
-	xxx_hidden_ClientId    string                 `protobuf:"bytes,12,opt,name=client_id,json=clientId"`
-	xxx_hidden_DateCreated *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
-	xxx_hidden_Status      *SessionStatus         `protobuf:"bytes,16,opt,name=status"`
-	xxx_hidden_Account     *AccountRef            `protobuf:"bytes,18,opt,name=account"`
-	xxx_hidden_AuthBinding *AuthBindingRef        `protobuf:"bytes,19,opt,name=auth_binding,json=authBinding"`
-	xxx_hidden_Move        *SessionMove           `protobuf:"bytes,20,opt,name=move"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id               []byte                 `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Alias            *string                `protobuf:"bytes,4,opt,name=alias"`
+	xxx_hidden_Name             string                 `protobuf:"bytes,5,opt,name=name"`
+	xxx_hidden_Desc             string                 `protobuf:"bytes,6,opt,name=desc"`
+	xxx_hidden_Project          *ProjectRef            `protobuf:"bytes,8,opt,name=project"`
+	xxx_hidden_Agent            string                 `protobuf:"bytes,9,opt,name=agent"`
+	xxx_hidden_Model            string                 `protobuf:"bytes,10,opt,name=model"`
+	xxx_hidden_RuntimeId        string                 `protobuf:"bytes,11,opt,name=runtime_id,json=runtimeId"`
+	xxx_hidden_ClientId         string                 `protobuf:"bytes,12,opt,name=client_id,json=clientId"`
+	xxx_hidden_DateCreated      *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
+	xxx_hidden_Status           *SessionStatus         `protobuf:"bytes,16,opt,name=status"`
+	xxx_hidden_Account          *AccountRef            `protobuf:"bytes,18,opt,name=account"`
+	xxx_hidden_AuthBinding      *AuthBindingRef        `protobuf:"bytes,19,opt,name=auth_binding,json=authBinding"`
+	xxx_hidden_Move             *SessionMove           `protobuf:"bytes,20,opt,name=move"`
+	xxx_hidden_DateAccountBound *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_account_bound,json=dateAccountBound"`
+	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
+	XXX_presence                [1]uint32
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *SessionAddRequest) Reset() {
@@ -172,17 +173,24 @@ func (x *SessionAddRequest) GetMove() *SessionMove {
 	return nil
 }
 
+func (x *SessionAddRequest) GetDateAccountBound() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_DateAccountBound
+	}
+	return nil
+}
+
 func (x *SessionAddRequest) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 14)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 15)
 }
 
 func (x *SessionAddRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 14)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 15)
 }
 
 func (x *SessionAddRequest) SetName(v string) {
@@ -231,6 +239,10 @@ func (x *SessionAddRequest) SetAuthBinding(v *AuthBindingRef) {
 
 func (x *SessionAddRequest) SetMove(v *SessionMove) {
 	x.xxx_hidden_Move = v
+}
+
+func (x *SessionAddRequest) SetDateAccountBound(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateAccountBound = v
 }
 
 func (x *SessionAddRequest) HasId() bool {
@@ -289,6 +301,13 @@ func (x *SessionAddRequest) HasMove() bool {
 	return x.xxx_hidden_Move != nil
 }
 
+func (x *SessionAddRequest) HasDateAccountBound() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DateAccountBound != nil
+}
+
 func (x *SessionAddRequest) ClearId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Id = nil
@@ -323,23 +342,28 @@ func (x *SessionAddRequest) ClearMove() {
 	x.xxx_hidden_Move = nil
 }
 
+func (x *SessionAddRequest) ClearDateAccountBound() {
+	x.xxx_hidden_DateAccountBound = nil
+}
+
 type SessionAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Id          []byte
-	Alias       *string
-	Name        string
-	Desc        string
-	Project     *ProjectRef
-	Agent       string
-	Model       string
-	RuntimeId   string
-	ClientId    string
-	DateCreated *timestamppb.Timestamp
-	Status      *SessionStatus
-	Account     *AccountRef
-	AuthBinding *AuthBindingRef
-	Move        *SessionMove
+	Id               []byte
+	Alias            *string
+	Name             string
+	Desc             string
+	Project          *ProjectRef
+	Agent            string
+	Model            string
+	RuntimeId        string
+	ClientId         string
+	DateCreated      *timestamppb.Timestamp
+	Status           *SessionStatus
+	Account          *AccountRef
+	AuthBinding      *AuthBindingRef
+	Move             *SessionMove
+	DateAccountBound *timestamppb.Timestamp
 }
 
 func (b0 SessionAddRequest_builder) Build() *SessionAddRequest {
@@ -347,11 +371,11 @@ func (b0 SessionAddRequest_builder) Build() *SessionAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 14)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 15)
 		x.xxx_hidden_Id = b.Id
 	}
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 14)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 15)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	x.xxx_hidden_Name = b.Name
@@ -366,6 +390,7 @@ func (b0 SessionAddRequest_builder) Build() *SessionAddRequest {
 	x.xxx_hidden_Account = b.Account
 	x.xxx_hidden_AuthBinding = b.AuthBinding
 	x.xxx_hidden_Move = b.Move
+	x.xxx_hidden_DateAccountBound = b.DateAccountBound
 	return m0
 }
 
@@ -709,27 +734,28 @@ func (*sessionRef_RuntimeId) isSessionRef_Key() {}
 func (*sessionRef_ClientId) isSessionRef_Key() {}
 
 type SessionSelect struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_All         bool                   `protobuf:"varint,1,opt,name=all"`
-	xxx_hidden_Alias       bool                   `protobuf:"varint,4,opt,name=alias"`
-	xxx_hidden_Name        bool                   `protobuf:"varint,5,opt,name=name"`
-	xxx_hidden_Desc        bool                   `protobuf:"varint,6,opt,name=desc"`
-	xxx_hidden_Project     *ProjectSelect         `protobuf:"bytes,8,opt,name=project"`
-	xxx_hidden_Agent       bool                   `protobuf:"varint,9,opt,name=agent"`
-	xxx_hidden_Model       bool                   `protobuf:"varint,10,opt,name=model"`
-	xxx_hidden_RuntimeId   bool                   `protobuf:"varint,11,opt,name=runtime_id,json=runtimeId"`
-	xxx_hidden_ClientId    bool                   `protobuf:"varint,12,opt,name=client_id,json=clientId"`
-	xxx_hidden_DateUpdated bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
-	xxx_hidden_DateErased  bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
-	xxx_hidden_DateCreated bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
-	xxx_hidden_Status      bool                   `protobuf:"varint,16,opt,name=status"`
-	xxx_hidden_Account     *AccountSelect         `protobuf:"bytes,18,opt,name=account"`
-	xxx_hidden_AuthBinding *AuthBindingSelect     `protobuf:"bytes,19,opt,name=auth_binding,json=authBinding"`
-	xxx_hidden_Move        bool                   `protobuf:"varint,20,opt,name=move"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_All              bool                   `protobuf:"varint,1,opt,name=all"`
+	xxx_hidden_Alias            bool                   `protobuf:"varint,4,opt,name=alias"`
+	xxx_hidden_Name             bool                   `protobuf:"varint,5,opt,name=name"`
+	xxx_hidden_Desc             bool                   `protobuf:"varint,6,opt,name=desc"`
+	xxx_hidden_Project          *ProjectSelect         `protobuf:"bytes,8,opt,name=project"`
+	xxx_hidden_Agent            bool                   `protobuf:"varint,9,opt,name=agent"`
+	xxx_hidden_Model            bool                   `protobuf:"varint,10,opt,name=model"`
+	xxx_hidden_RuntimeId        bool                   `protobuf:"varint,11,opt,name=runtime_id,json=runtimeId"`
+	xxx_hidden_ClientId         bool                   `protobuf:"varint,12,opt,name=client_id,json=clientId"`
+	xxx_hidden_DateUpdated      bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
+	xxx_hidden_DateErased       bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
+	xxx_hidden_DateCreated      bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
+	xxx_hidden_Status           bool                   `protobuf:"varint,16,opt,name=status"`
+	xxx_hidden_Account          *AccountSelect         `protobuf:"bytes,18,opt,name=account"`
+	xxx_hidden_AuthBinding      *AuthBindingSelect     `protobuf:"bytes,19,opt,name=auth_binding,json=authBinding"`
+	xxx_hidden_Move             bool                   `protobuf:"varint,20,opt,name=move"`
+	xxx_hidden_DateAccountBound bool                   `protobuf:"varint,21,opt,name=date_account_bound,json=dateAccountBound"`
+	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
+	XXX_presence                [1]uint32
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *SessionSelect) Reset() {
@@ -869,24 +895,31 @@ func (x *SessionSelect) GetMove() bool {
 	return false
 }
 
+func (x *SessionSelect) GetDateAccountBound() bool {
+	if x != nil {
+		return x.xxx_hidden_DateAccountBound
+	}
+	return false
+}
+
 func (x *SessionSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 17)
 }
 
 func (x *SessionSelect) SetAlias(v bool) {
 	x.xxx_hidden_Alias = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 17)
 }
 
 func (x *SessionSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 17)
 }
 
 func (x *SessionSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 17)
 }
 
 func (x *SessionSelect) SetProject(v *ProjectSelect) {
@@ -895,42 +928,42 @@ func (x *SessionSelect) SetProject(v *ProjectSelect) {
 
 func (x *SessionSelect) SetAgent(v bool) {
 	x.xxx_hidden_Agent = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 17)
 }
 
 func (x *SessionSelect) SetModel(v bool) {
 	x.xxx_hidden_Model = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 17)
 }
 
 func (x *SessionSelect) SetRuntimeId(v bool) {
 	x.xxx_hidden_RuntimeId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 17)
 }
 
 func (x *SessionSelect) SetClientId(v bool) {
 	x.xxx_hidden_ClientId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 17)
 }
 
 func (x *SessionSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 17)
 }
 
 func (x *SessionSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 17)
 }
 
 func (x *SessionSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 17)
 }
 
 func (x *SessionSelect) SetStatus(v bool) {
 	x.xxx_hidden_Status = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 17)
 }
 
 func (x *SessionSelect) SetAccount(v *AccountSelect) {
@@ -943,7 +976,12 @@ func (x *SessionSelect) SetAuthBinding(v *AuthBindingSelect) {
 
 func (x *SessionSelect) SetMove(v bool) {
 	x.xxx_hidden_Move = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 16)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 17)
+}
+
+func (x *SessionSelect) SetDateAccountBound(v bool) {
+	x.xxx_hidden_DateAccountBound = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 17)
 }
 
 func (x *SessionSelect) HasAll() bool {
@@ -1058,6 +1096,13 @@ func (x *SessionSelect) HasMove() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 15)
 }
 
+func (x *SessionSelect) HasDateAccountBound() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 16)
+}
+
 func (x *SessionSelect) ClearAll() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_All = false
@@ -1135,25 +1180,31 @@ func (x *SessionSelect) ClearMove() {
 	x.xxx_hidden_Move = false
 }
 
+func (x *SessionSelect) ClearDateAccountBound() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 16)
+	x.xxx_hidden_DateAccountBound = false
+}
+
 type SessionSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	All         *bool
-	Alias       *bool
-	Name        *bool
-	Desc        *bool
-	Project     *ProjectSelect
-	Agent       *bool
-	Model       *bool
-	RuntimeId   *bool
-	ClientId    *bool
-	DateUpdated *bool
-	DateErased  *bool
-	DateCreated *bool
-	Status      *bool
-	Account     *AccountSelect
-	AuthBinding *AuthBindingSelect
-	Move        *bool
+	All              *bool
+	Alias            *bool
+	Name             *bool
+	Desc             *bool
+	Project          *ProjectSelect
+	Agent            *bool
+	Model            *bool
+	RuntimeId        *bool
+	ClientId         *bool
+	DateUpdated      *bool
+	DateErased       *bool
+	DateCreated      *bool
+	Status           *bool
+	Account          *AccountSelect
+	AuthBinding      *AuthBindingSelect
+	Move             *bool
+	DateAccountBound *bool
 }
 
 func (b0 SessionSelect_builder) Build() *SessionSelect {
@@ -1161,80 +1212,86 @@ func (b0 SessionSelect_builder) Build() *SessionSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 17)
 		x.xxx_hidden_All = *b.All
 	}
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 17)
 		x.xxx_hidden_Alias = *b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 17)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 17)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	x.xxx_hidden_Project = b.Project
 	if b.Agent != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 17)
 		x.xxx_hidden_Agent = *b.Agent
 	}
 	if b.Model != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 17)
 		x.xxx_hidden_Model = *b.Model
 	}
 	if b.RuntimeId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 17)
 		x.xxx_hidden_RuntimeId = *b.RuntimeId
 	}
 	if b.ClientId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 17)
 		x.xxx_hidden_ClientId = *b.ClientId
 	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 17)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 17)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 17)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	if b.Status != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 17)
 		x.xxx_hidden_Status = *b.Status
 	}
 	x.xxx_hidden_Account = b.Account
 	x.xxx_hidden_AuthBinding = b.AuthBinding
 	if b.Move != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 16)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 17)
 		x.xxx_hidden_Move = *b.Move
+	}
+	if b.DateAccountBound != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 17)
+		x.xxx_hidden_DateAccountBound = *b.DateAccountBound
 	}
 	return m0
 }
 
 type SessionPatchRequest struct {
-	state                       protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref              *SessionRef            `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Alias            *string                `protobuf:"bytes,8,opt,name=alias"`
-	xxx_hidden_AliasNull        bool                   `protobuf:"varint,9,opt,name=alias_null,json=aliasNull"`
-	xxx_hidden_Name             *string                `protobuf:"bytes,10,opt,name=name"`
-	xxx_hidden_Desc             *string                `protobuf:"bytes,12,opt,name=desc"`
-	xxx_hidden_DateUpdated      *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
-	xxx_hidden_DateUpdatedForce bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
-	xxx_hidden_Status           *SessionStatus         `protobuf:"bytes,32,opt,name=status"`
-	xxx_hidden_StatusNull       bool                   `protobuf:"varint,33,opt,name=status_null,json=statusNull"`
-	xxx_hidden_Move             *SessionMove           `protobuf:"bytes,40,opt,name=move"`
-	xxx_hidden_MoveNull         bool                   `protobuf:"varint,41,opt,name=move_null,json=moveNull"`
-	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
-	XXX_presence                [1]uint32
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	state                           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref                  *SessionRef            `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Alias                *string                `protobuf:"bytes,8,opt,name=alias"`
+	xxx_hidden_AliasNull            bool                   `protobuf:"varint,9,opt,name=alias_null,json=aliasNull"`
+	xxx_hidden_Name                 *string                `protobuf:"bytes,10,opt,name=name"`
+	xxx_hidden_Desc                 *string                `protobuf:"bytes,12,opt,name=desc"`
+	xxx_hidden_DateUpdated          *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
+	xxx_hidden_DateUpdatedForce     bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
+	xxx_hidden_Status               *SessionStatus         `protobuf:"bytes,32,opt,name=status"`
+	xxx_hidden_StatusNull           bool                   `protobuf:"varint,33,opt,name=status_null,json=statusNull"`
+	xxx_hidden_Move                 *SessionMove           `protobuf:"bytes,40,opt,name=move"`
+	xxx_hidden_MoveNull             bool                   `protobuf:"varint,41,opt,name=move_null,json=moveNull"`
+	xxx_hidden_DateAccountBound     *timestamppb.Timestamp `protobuf:"bytes,42,opt,name=date_account_bound,json=dateAccountBound"`
+	xxx_hidden_DateAccountBoundNull bool                   `protobuf:"varint,43,opt,name=date_account_bound_null,json=dateAccountBoundNull"`
+	XXX_raceDetectHookData          protoimpl.RaceDetectHookData
+	XXX_presence                    [1]uint32
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
 }
 
 func (x *SessionPatchRequest) Reset() {
@@ -1348,28 +1405,42 @@ func (x *SessionPatchRequest) GetMoveNull() bool {
 	return false
 }
 
+func (x *SessionPatchRequest) GetDateAccountBound() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_DateAccountBound
+	}
+	return nil
+}
+
+func (x *SessionPatchRequest) GetDateAccountBoundNull() bool {
+	if x != nil {
+		return x.xxx_hidden_DateAccountBoundNull
+	}
+	return false
+}
+
 func (x *SessionPatchRequest) SetRef(v *SessionRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *SessionPatchRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 13)
 }
 
 func (x *SessionPatchRequest) SetAliasNull(v bool) {
 	x.xxx_hidden_AliasNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 13)
 }
 
 func (x *SessionPatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 13)
 }
 
 func (x *SessionPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 13)
 }
 
 func (x *SessionPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -1378,7 +1449,7 @@ func (x *SessionPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *SessionPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 13)
 }
 
 func (x *SessionPatchRequest) SetStatus(v *SessionStatus) {
@@ -1387,7 +1458,7 @@ func (x *SessionPatchRequest) SetStatus(v *SessionStatus) {
 
 func (x *SessionPatchRequest) SetStatusNull(v bool) {
 	x.xxx_hidden_StatusNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 13)
 }
 
 func (x *SessionPatchRequest) SetMove(v *SessionMove) {
@@ -1396,7 +1467,16 @@ func (x *SessionPatchRequest) SetMove(v *SessionMove) {
 
 func (x *SessionPatchRequest) SetMoveNull(v bool) {
 	x.xxx_hidden_MoveNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 11)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 13)
+}
+
+func (x *SessionPatchRequest) SetDateAccountBound(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateAccountBound = v
+}
+
+func (x *SessionPatchRequest) SetDateAccountBoundNull(v bool) {
+	x.xxx_hidden_DateAccountBoundNull = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 13)
 }
 
 func (x *SessionPatchRequest) HasRef() bool {
@@ -1476,6 +1556,20 @@ func (x *SessionPatchRequest) HasMoveNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 10)
 }
 
+func (x *SessionPatchRequest) HasDateAccountBound() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DateAccountBound != nil
+}
+
+func (x *SessionPatchRequest) HasDateAccountBoundNull() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 12)
+}
+
 func (x *SessionPatchRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
@@ -1527,6 +1621,15 @@ func (x *SessionPatchRequest) ClearMoveNull() {
 	x.xxx_hidden_MoveNull = false
 }
 
+func (x *SessionPatchRequest) ClearDateAccountBound() {
+	x.xxx_hidden_DateAccountBound = nil
+}
+
+func (x *SessionPatchRequest) ClearDateAccountBoundNull() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 12)
+	x.xxx_hidden_DateAccountBoundNull = false
+}
+
 type SessionPatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1564,7 +1667,13 @@ type SessionPatchRequest_builder struct {
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and move clears.
-	MoveNull *bool
+	MoveNull         *bool
+	DateAccountBound *timestamppb.Timestamp
+	// Clear date_account_bound instead of writing it.
+	// It takes a field of its own because an unset value already means
+	// "leave it alone", so no value could have meant NULL. It wins
+	// outright: setting both this and date_account_bound clears.
+	DateAccountBoundNull *bool
 }
 
 func (b0 SessionPatchRequest_builder) Build() *SessionPatchRequest {
@@ -1573,35 +1682,40 @@ func (b0 SessionPatchRequest_builder) Build() *SessionPatchRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 13)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	if b.AliasNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 13)
 		x.xxx_hidden_AliasNull = *b.AliasNull
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 13)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 13)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 13)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_Status = b.Status
 	if b.StatusNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 13)
 		x.xxx_hidden_StatusNull = *b.StatusNull
 	}
 	x.xxx_hidden_Move = b.Move
 	if b.MoveNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 11)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 13)
 		x.xxx_hidden_MoveNull = *b.MoveNull
+	}
+	x.xxx_hidden_DateAccountBound = b.DateAccountBound
+	if b.DateAccountBoundNull != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 13)
+		x.xxx_hidden_DateAccountBoundNull = *b.DateAccountBoundNull
 	}
 	return m0
 }
@@ -14208,7 +14322,7 @@ var File_cxz_session_svc_g_proto protoreflect.FileDescriptor
 
 const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x17cxz/session_svc.g.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x17cxz/account_svc.g.proto\x1a\x1ccxz/auth_binding_svc.g.proto\x1a\x16cxz/installation.proto\x1a\x17cxz/project_svc.g.proto\x1a\x11cxz/session.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\x1a\fpayday.proto\"\x9a\x04\n" +
+	"\x17cxz/session_svc.g.proto\x12\x03cxz\x1a\x11cxz/account.proto\x1a\x17cxz/account_svc.g.proto\x1a\x1ccxz/auth_binding_svc.g.proto\x1a\x16cxz/installation.proto\x1a\x17cxz/project_svc.g.proto\x1a\x11cxz/session.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x11patch/patch.proto\x1a\fpayday.proto\"\xe4\x04\n" +
 	"\x11SessionAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\tR\x05alias\x12\x19\n" +
@@ -14225,7 +14339,8 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\x06status\x18\x10 \x01(\v2\x12.cxz.SessionStatusR\x06status\x12)\n" +
 	"\aaccount\x18\x12 \x01(\v2\x0f.cxz.AccountRefR\aaccount\x126\n" +
 	"\fauth_binding\x18\x13 \x01(\v2\x13.cxz.AuthBindingRefR\vauthBinding\x12$\n" +
-	"\x04move\x18\x14 \x01(\v2\x10.cxz.SessionMoveR\x04move\"b\n" +
+	"\x04move\x18\x14 \x01(\v2\x10.cxz.SessionMoveR\x04move\x12H\n" +
+	"\x12date_account_bound\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\x10dateAccountBound\"b\n" +
 	"\x11SessionGetRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12*\n" +
 	"\x06select\x18\x02 \x01(\v2\x12.cxz.SessionSelectR\x06select\"\x85\x01\n" +
@@ -14236,7 +14351,7 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"runtime_id\x18\v \x01(\tH\x00R\truntimeId\x12\x1d\n" +
 	"\tclient_id\x18\f \x01(\tH\x00R\bclientIdB\x05\n" +
-	"\x03key\"\xf1\x03\n" +
+	"\x03key\"\x9f\x04\n" +
 	"\rSessionSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\bR\x05alias\x12\x12\n" +
@@ -14256,7 +14371,8 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\x06status\x18\x10 \x01(\bR\x06status\x12,\n" +
 	"\aaccount\x18\x12 \x01(\v2\x12.cxz.AccountSelectR\aaccount\x129\n" +
 	"\fauth_binding\x18\x13 \x01(\v2\x16.cxz.AuthBindingSelectR\vauthBinding\x12\x12\n" +
-	"\x04move\x18\x14 \x01(\bR\x04move\"\x92\x03\n" +
+	"\x04move\x18\x14 \x01(\bR\x04move\x12,\n" +
+	"\x12date_account_bound\x18\x15 \x01(\bR\x10dateAccountBound\"\x93\x04\n" +
 	"\x13SessionPatchRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12\x14\n" +
 	"\x05alias\x18\b \x01(\tR\x05alias\x12\x1d\n" +
@@ -14271,7 +14387,9 @@ const file_cxz_session_svc_g_proto_rawDesc = "" +
 	"\vstatus_null\x18! \x01(\bR\n" +
 	"statusNull\x12$\n" +
 	"\x04move\x18( \x01(\v2\x10.cxz.SessionMoveR\x04move\x12\x1b\n" +
-	"\tmove_null\x18) \x01(\bR\bmoveNull\"\\\n" +
+	"\tmove_null\x18) \x01(\bR\bmoveNull\x12H\n" +
+	"\x12date_account_bound\x18* \x01(\v2\x1a.google.protobuf.TimestampR\x10dateAccountBound\x125\n" +
+	"\x17date_account_bound_null\x18+ \x01(\bR\x14dateAccountBoundNull\"\\\n" +
 	"\x13SessionApplyRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.cxz.SessionRefR\x03ref\x12\"\n" +
 	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\".\n" +
@@ -14857,200 +14975,202 @@ var file_cxz_session_svc_g_proto_depIdxs = []int32{
 	86,  // 3: cxz.SessionAddRequest.account:type_name -> cxz.AccountRef
 	87,  // 4: cxz.SessionAddRequest.auth_binding:type_name -> cxz.AuthBindingRef
 	88,  // 5: cxz.SessionAddRequest.move:type_name -> cxz.SessionMove
-	2,   // 6: cxz.SessionGetRequest.ref:type_name -> cxz.SessionRef
-	3,   // 7: cxz.SessionGetRequest.select:type_name -> cxz.SessionSelect
-	89,  // 8: cxz.SessionSelect.project:type_name -> cxz.ProjectSelect
-	90,  // 9: cxz.SessionSelect.account:type_name -> cxz.AccountSelect
-	91,  // 10: cxz.SessionSelect.auth_binding:type_name -> cxz.AuthBindingSelect
-	2,   // 11: cxz.SessionPatchRequest.ref:type_name -> cxz.SessionRef
-	84,  // 12: cxz.SessionPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	85,  // 13: cxz.SessionPatchRequest.status:type_name -> cxz.SessionStatus
-	88,  // 14: cxz.SessionPatchRequest.move:type_name -> cxz.SessionMove
-	2,   // 15: cxz.SessionApplyRequest.ref:type_name -> cxz.SessionRef
-	92,  // 16: cxz.SessionApplyRequest.patch:type_name -> patch.Patch
-	9,   // 17: cxz.SessionListRequest.filters:type_name -> cxz.SessionFilter
-	3,   // 18: cxz.SessionListRequest.select:type_name -> cxz.SessionSelect
-	93,  // 19: cxz.SessionListResponse.items:type_name -> cxz.Session
-	2,   // 20: cxz.SessionFilter.ref:type_name -> cxz.SessionRef
-	83,  // 21: cxz.SessionFilter.project:type_name -> cxz.ProjectRef
-	86,  // 22: cxz.SessionFilter.account:type_name -> cxz.AccountRef
-	9,   // 23: cxz.SessionWatchRequest.filters:type_name -> cxz.SessionFilter
-	12,  // 24: cxz.SessionWatchResponse.items:type_name -> cxz.SessionWatchItem
-	93,  // 25: cxz.SessionWatchItem.value:type_name -> cxz.Session
-	2,   // 26: cxz.SessionMarkReadRequest.ref:type_name -> cxz.SessionRef
-	2,   // 27: cxz.SessionReadStateRequest.ref:type_name -> cxz.SessionRef
-	83,  // 28: cxz.ConversationStatsRequest.project:type_name -> cxz.ProjectRef
-	2,   // 29: cxz.ConversationStatsRequest.session:type_name -> cxz.SessionRef
-	86,  // 30: cxz.ConversationStatsRequest.account:type_name -> cxz.AccountRef
-	18,  // 31: cxz.ConversationStatsReply.total:type_name -> cxz.ConversationStatsValues
-	19,  // 32: cxz.ConversationStatsReply.days:type_name -> cxz.ConversationStatsDay
-	20,  // 33: cxz.ConversationStatsReply.sessions:type_name -> cxz.ConversationStatsCoverage
-	21,  // 34: cxz.ConversationStatsReply.accounts:type_name -> cxz.ConversationStatsAccount
-	18,  // 35: cxz.ConversationStatsDay.values:type_name -> cxz.ConversationStatsValues
-	94,  // 36: cxz.ConversationStatsAccount.account:type_name -> cxz.Account
-	18,  // 37: cxz.ConversationStatsAccount.total:type_name -> cxz.ConversationStatsValues
-	19,  // 38: cxz.ConversationStatsAccount.days:type_name -> cxz.ConversationStatsDay
-	2,   // 39: cxz.SessionControl.ref:type_name -> cxz.SessionRef
-	2,   // 40: cxz.SessionForkRequest.ref:type_name -> cxz.SessionRef
-	83,  // 41: cxz.SessionForkRequest.project:type_name -> cxz.ProjectRef
-	86,  // 42: cxz.SessionForkRequest.account:type_name -> cxz.AccountRef
-	2,   // 43: cxz.SessionSwitchAccountRequest.ref:type_name -> cxz.SessionRef
-	86,  // 44: cxz.SessionSwitchAccountRequest.account:type_name -> cxz.AccountRef
-	2,   // 45: cxz.SessionCopyAgentDataRequest.ref:type_name -> cxz.SessionRef
-	2,   // 46: cxz.SessionCopyAgentDataRequest.target:type_name -> cxz.SessionRef
-	2,   // 47: cxz.SessionReadAgentDataRequest.ref:type_name -> cxz.SessionRef
-	2,   // 48: cxz.SessionLogsRequest.ref:type_name -> cxz.SessionRef
-	33,  // 49: cxz.Archive.target:type_name -> cxz.ArchiveTarget
-	35,  // 50: cxz.Archive.header:type_name -> cxz.ArchiveHeader
-	36,  // 51: cxz.Archive.account:type_name -> cxz.ArchiveAccount
-	37,  // 52: cxz.Archive.events:type_name -> cxz.ArchiveEvents
-	38,  // 53: cxz.Archive.file:type_name -> cxz.ArchiveFile
-	39,  // 54: cxz.Archive.trailer:type_name -> cxz.ArchiveTrailer
-	83,  // 55: cxz.ArchiveTarget.project:type_name -> cxz.ProjectRef
-	86,  // 56: cxz.ArchiveTarget.account:type_name -> cxz.AccountRef
-	34,  // 57: cxz.ArchiveTarget.arriving:type_name -> cxz.ArchiveArrival
-	2,   // 58: cxz.SessionMoveRequest.ref:type_name -> cxz.SessionRef
-	41,  // 59: cxz.SessionMoveRequest.moved:type_name -> cxz.SessionMovedTo
-	42,  // 60: cxz.SessionMoveRequest.arrived:type_name -> cxz.SessionArrived
-	2,   // 61: cxz.SessionPermissionRequest.ref:type_name -> cxz.SessionRef
-	2,   // 62: cxz.SessionSendRequest.ref:type_name -> cxz.SessionRef
-	2,   // 63: cxz.SessionAttachRequest.ref:type_name -> cxz.SessionRef
-	2,   // 64: cxz.SessionActivityRequest.ref:type_name -> cxz.SessionRef
-	2,   // 65: cxz.SessionUpdateRequest.ref:type_name -> cxz.SessionRef
-	2,   // 66: cxz.SessionReplyRequest.ref:type_name -> cxz.SessionRef
-	2,   // 67: cxz.SessionEventsRequest.ref:type_name -> cxz.SessionRef
-	95,  // 68: cxz.SessionEventBatch.events:type_name -> cxz.SessionEvent
-	2,   // 69: cxz.SessionTranscriptRequest.ref:type_name -> cxz.SessionRef
-	95,  // 70: cxz.SessionTranscriptReply.events:type_name -> cxz.SessionEvent
-	95,  // 71: cxz.SessionTranscriptReply.preceding_input:type_name -> cxz.SessionEvent
-	95,  // 72: cxz.SessionTranscriptReply.metadata:type_name -> cxz.SessionEvent
-	2,   // 73: cxz.SessionRowsRequest.ref:type_name -> cxz.SessionRef
-	95,  // 74: cxz.SessionRow.event:type_name -> cxz.SessionEvent
-	2,   // 75: cxz.SessionEventDetailsRequest.ref:type_name -> cxz.SessionRef
-	2,   // 76: cxz.SessionBackgroundRequest.ref:type_name -> cxz.SessionRef
-	2,   // 77: cxz.SessionModelsRequest.ref:type_name -> cxz.SessionRef
-	84,  // 78: cxz.SessionSearchRequest.since:type_name -> google.protobuf.Timestamp
-	84,  // 79: cxz.SessionSearchRequest.until:type_name -> google.protobuf.Timestamp
-	64,  // 80: cxz.SessionSearchReply.visit:type_name -> cxz.SessionSearchVisit
-	66,  // 81: cxz.SessionSearchReply.progress:type_name -> cxz.SessionSearchProgress
-	67,  // 82: cxz.SessionSearchReply.summary:type_name -> cxz.SessionSearchSummary
-	65,  // 83: cxz.SessionSearchVisit.hits:type_name -> cxz.SessionSearchHit
-	84,  // 84: cxz.SessionSearchSummary.since:type_name -> google.protobuf.Timestamp
-	84,  // 85: cxz.SessionSearchSummary.until:type_name -> google.protobuf.Timestamp
-	2,   // 86: cxz.AuxRunRequest.ref:type_name -> cxz.SessionRef
-	96,  // 87: cxz.AuxRunRequest.kinds:type_name -> cxz.AuxKind
-	70,  // 88: cxz.AuxState.summaries:type_name -> cxz.AuxSummary
-	71,  // 89: cxz.AuxState.current:type_name -> cxz.Aux
-	71,  // 90: cxz.AuxState.recent:type_name -> cxz.Aux
-	74,  // 91: cxz.AuxState.preferences:type_name -> cxz.AuxPreference
-	96,  // 92: cxz.Aux.kinds:type_name -> cxz.AuxKind
-	72,  // 93: cxz.Aux.results:type_name -> cxz.AuxResult
-	73,  // 94: cxz.Aux.usage:type_name -> cxz.AuxUsage
-	96,  // 95: cxz.AuxResult.kind:type_name -> cxz.AuxKind
-	96,  // 96: cxz.AuxUsage.kind:type_name -> cxz.AuxKind
-	96,  // 97: cxz.AuxPreference.kind:type_name -> cxz.AuxKind
-	84,  // 98: cxz.AuxPreference.since:type_name -> google.protobuf.Timestamp
-	2,   // 99: cxz.AuxStatusRequest.ref:type_name -> cxz.SessionRef
-	2,   // 100: cxz.AuxPreferRequest.ref:type_name -> cxz.SessionRef
-	74,  // 101: cxz.AuxPreferRequest.preferences:type_name -> cxz.AuxPreference
-	2,   // 102: cxz.AuxCancelRequest.ref:type_name -> cxz.SessionRef
-	2,   // 103: cxz.SessionHistoryFloorRequest.ref:type_name -> cxz.SessionRef
-	2,   // 104: cxz.SessionMcpRequest.ref:type_name -> cxz.SessionRef
-	0,   // 105: cxz.SessionService.Add:input_type -> cxz.SessionAddRequest
-	1,   // 106: cxz.SessionService.Get:input_type -> cxz.SessionGetRequest
-	4,   // 107: cxz.SessionService.Patch:input_type -> cxz.SessionPatchRequest
-	5,   // 108: cxz.SessionService.Apply:input_type -> cxz.SessionApplyRequest
-	2,   // 109: cxz.SessionService.Erase:input_type -> cxz.SessionRef
-	7,   // 110: cxz.SessionService.List:input_type -> cxz.SessionListRequest
-	10,  // 111: cxz.SessionService.Watch:input_type -> cxz.SessionWatchRequest
-	13,  // 112: cxz.SessionService.MarkRead:input_type -> cxz.SessionMarkReadRequest
-	15,  // 113: cxz.SessionService.ReadState:input_type -> cxz.SessionReadStateRequest
-	16,  // 114: cxz.SessionService.ConversationStats:input_type -> cxz.ConversationStatsRequest
-	22,  // 115: cxz.SessionService.Start:input_type -> cxz.SessionControl
-	22,  // 116: cxz.SessionService.Resume:input_type -> cxz.SessionControl
-	23,  // 117: cxz.SessionService.Fork:input_type -> cxz.SessionForkRequest
-	24,  // 118: cxz.SessionService.SwitchAccount:input_type -> cxz.SessionSwitchAccountRequest
-	22,  // 119: cxz.SessionService.Stop:input_type -> cxz.SessionControl
-	22,  // 120: cxz.SessionService.Interrupt:input_type -> cxz.SessionControl
-	26,  // 121: cxz.SessionService.CopyAgentData:input_type -> cxz.SessionCopyAgentDataRequest
-	27,  // 122: cxz.SessionService.ReadAgentData:input_type -> cxz.SessionReadAgentDataRequest
-	29,  // 123: cxz.SessionService.Logs:input_type -> cxz.SessionLogsRequest
-	2,   // 124: cxz.SessionService.Storage:input_type -> cxz.SessionRef
-	2,   // 125: cxz.SessionService.Export:input_type -> cxz.SessionRef
-	32,  // 126: cxz.SessionService.Import:input_type -> cxz.Archive
-	40,  // 127: cxz.SessionService.Move:input_type -> cxz.SessionMoveRequest
-	43,  // 128: cxz.SessionService.Permission:input_type -> cxz.SessionPermissionRequest
-	44,  // 129: cxz.SessionService.Send:input_type -> cxz.SessionSendRequest
-	45,  // 130: cxz.SessionService.Attach:input_type -> cxz.SessionAttachRequest
-	47,  // 131: cxz.SessionService.Activity:input_type -> cxz.SessionActivityRequest
-	48,  // 132: cxz.SessionService.UpdateAgent:input_type -> cxz.SessionUpdateRequest
-	50,  // 133: cxz.SessionService.Reply:input_type -> cxz.SessionReplyRequest
-	51,  // 134: cxz.SessionService.History:input_type -> cxz.SessionEventsRequest
-	53,  // 135: cxz.SessionService.Transcript:input_type -> cxz.SessionTranscriptRequest
-	55,  // 136: cxz.SessionService.Rows:input_type -> cxz.SessionRowsRequest
-	57,  // 137: cxz.SessionService.EventDetails:input_type -> cxz.SessionEventDetailsRequest
-	58,  // 138: cxz.SessionService.Background:input_type -> cxz.SessionBackgroundRequest
-	60,  // 139: cxz.SessionService.Models:input_type -> cxz.SessionModelsRequest
-	51,  // 140: cxz.SessionService.Events:input_type -> cxz.SessionEventsRequest
-	62,  // 141: cxz.SessionService.Search:input_type -> cxz.SessionSearchRequest
-	68,  // 142: cxz.SessionService.AuxRun:input_type -> cxz.AuxRunRequest
-	75,  // 143: cxz.SessionService.AuxStatus:input_type -> cxz.AuxStatusRequest
-	75,  // 144: cxz.SessionService.AuxEvents:input_type -> cxz.AuxStatusRequest
-	76,  // 145: cxz.SessionService.AuxPrefer:input_type -> cxz.AuxPreferRequest
-	77,  // 146: cxz.SessionService.AuxCancel:input_type -> cxz.AuxCancelRequest
-	78,  // 147: cxz.SessionService.GetHistoryFloor:input_type -> cxz.SessionHistoryFloorRequest
-	80,  // 148: cxz.SessionService.McpLogs:input_type -> cxz.SessionMcpRequest
-	80,  // 149: cxz.SessionService.RestartMcp:input_type -> cxz.SessionMcpRequest
-	93,  // 150: cxz.SessionService.Add:output_type -> cxz.Session
-	93,  // 151: cxz.SessionService.Get:output_type -> cxz.Session
-	93,  // 152: cxz.SessionService.Patch:output_type -> cxz.Session
-	93,  // 153: cxz.SessionService.Apply:output_type -> cxz.Session
-	6,   // 154: cxz.SessionService.Erase:output_type -> cxz.SessionEraseResponse
-	8,   // 155: cxz.SessionService.List:output_type -> cxz.SessionListResponse
-	11,  // 156: cxz.SessionService.Watch:output_type -> cxz.SessionWatchResponse
-	14,  // 157: cxz.SessionService.MarkRead:output_type -> cxz.SessionReadState
-	14,  // 158: cxz.SessionService.ReadState:output_type -> cxz.SessionReadState
-	17,  // 159: cxz.SessionService.ConversationStats:output_type -> cxz.ConversationStatsReply
-	93,  // 160: cxz.SessionService.Start:output_type -> cxz.Session
-	93,  // 161: cxz.SessionService.Resume:output_type -> cxz.Session
-	93,  // 162: cxz.SessionService.Fork:output_type -> cxz.Session
-	93,  // 163: cxz.SessionService.SwitchAccount:output_type -> cxz.Session
-	93,  // 164: cxz.SessionService.Stop:output_type -> cxz.Session
-	25,  // 165: cxz.SessionService.Interrupt:output_type -> cxz.SessionReceipt
-	25,  // 166: cxz.SessionService.CopyAgentData:output_type -> cxz.SessionReceipt
-	28,  // 167: cxz.SessionService.ReadAgentData:output_type -> cxz.SessionReadAgentDataReply
-	30,  // 168: cxz.SessionService.Logs:output_type -> cxz.SessionLogsReply
-	31,  // 169: cxz.SessionService.Storage:output_type -> cxz.SessionStorageReply
-	32,  // 170: cxz.SessionService.Export:output_type -> cxz.Archive
-	93,  // 171: cxz.SessionService.Import:output_type -> cxz.Session
-	93,  // 172: cxz.SessionService.Move:output_type -> cxz.Session
-	25,  // 173: cxz.SessionService.Permission:output_type -> cxz.SessionReceipt
-	25,  // 174: cxz.SessionService.Send:output_type -> cxz.SessionReceipt
-	46,  // 175: cxz.SessionService.Attach:output_type -> cxz.SessionAttachment
-	25,  // 176: cxz.SessionService.Activity:output_type -> cxz.SessionReceipt
-	49,  // 177: cxz.SessionService.UpdateAgent:output_type -> cxz.SessionUpdateStatus
-	25,  // 178: cxz.SessionService.Reply:output_type -> cxz.SessionReceipt
-	52,  // 179: cxz.SessionService.History:output_type -> cxz.SessionEventBatch
-	54,  // 180: cxz.SessionService.Transcript:output_type -> cxz.SessionTranscriptReply
-	56,  // 181: cxz.SessionService.Rows:output_type -> cxz.SessionRow
-	52,  // 182: cxz.SessionService.EventDetails:output_type -> cxz.SessionEventBatch
-	59,  // 183: cxz.SessionService.Background:output_type -> cxz.SessionBackgroundReply
-	61,  // 184: cxz.SessionService.Models:output_type -> cxz.SessionModelsReply
-	95,  // 185: cxz.SessionService.Events:output_type -> cxz.SessionEvent
-	63,  // 186: cxz.SessionService.Search:output_type -> cxz.SessionSearchReply
-	69,  // 187: cxz.SessionService.AuxRun:output_type -> cxz.AuxState
-	69,  // 188: cxz.SessionService.AuxStatus:output_type -> cxz.AuxState
-	69,  // 189: cxz.SessionService.AuxEvents:output_type -> cxz.AuxState
-	69,  // 190: cxz.SessionService.AuxPrefer:output_type -> cxz.AuxState
-	69,  // 191: cxz.SessionService.AuxCancel:output_type -> cxz.AuxState
-	79,  // 192: cxz.SessionService.GetHistoryFloor:output_type -> cxz.SessionHistoryFloorReply
-	81,  // 193: cxz.SessionService.McpLogs:output_type -> cxz.SessionMcpLogsReply
-	25,  // 194: cxz.SessionService.RestartMcp:output_type -> cxz.SessionReceipt
-	150, // [150:195] is the sub-list for method output_type
-	105, // [105:150] is the sub-list for method input_type
-	105, // [105:105] is the sub-list for extension type_name
-	105, // [105:105] is the sub-list for extension extendee
-	0,   // [0:105] is the sub-list for field type_name
+	84,  // 6: cxz.SessionAddRequest.date_account_bound:type_name -> google.protobuf.Timestamp
+	2,   // 7: cxz.SessionGetRequest.ref:type_name -> cxz.SessionRef
+	3,   // 8: cxz.SessionGetRequest.select:type_name -> cxz.SessionSelect
+	89,  // 9: cxz.SessionSelect.project:type_name -> cxz.ProjectSelect
+	90,  // 10: cxz.SessionSelect.account:type_name -> cxz.AccountSelect
+	91,  // 11: cxz.SessionSelect.auth_binding:type_name -> cxz.AuthBindingSelect
+	2,   // 12: cxz.SessionPatchRequest.ref:type_name -> cxz.SessionRef
+	84,  // 13: cxz.SessionPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	85,  // 14: cxz.SessionPatchRequest.status:type_name -> cxz.SessionStatus
+	88,  // 15: cxz.SessionPatchRequest.move:type_name -> cxz.SessionMove
+	84,  // 16: cxz.SessionPatchRequest.date_account_bound:type_name -> google.protobuf.Timestamp
+	2,   // 17: cxz.SessionApplyRequest.ref:type_name -> cxz.SessionRef
+	92,  // 18: cxz.SessionApplyRequest.patch:type_name -> patch.Patch
+	9,   // 19: cxz.SessionListRequest.filters:type_name -> cxz.SessionFilter
+	3,   // 20: cxz.SessionListRequest.select:type_name -> cxz.SessionSelect
+	93,  // 21: cxz.SessionListResponse.items:type_name -> cxz.Session
+	2,   // 22: cxz.SessionFilter.ref:type_name -> cxz.SessionRef
+	83,  // 23: cxz.SessionFilter.project:type_name -> cxz.ProjectRef
+	86,  // 24: cxz.SessionFilter.account:type_name -> cxz.AccountRef
+	9,   // 25: cxz.SessionWatchRequest.filters:type_name -> cxz.SessionFilter
+	12,  // 26: cxz.SessionWatchResponse.items:type_name -> cxz.SessionWatchItem
+	93,  // 27: cxz.SessionWatchItem.value:type_name -> cxz.Session
+	2,   // 28: cxz.SessionMarkReadRequest.ref:type_name -> cxz.SessionRef
+	2,   // 29: cxz.SessionReadStateRequest.ref:type_name -> cxz.SessionRef
+	83,  // 30: cxz.ConversationStatsRequest.project:type_name -> cxz.ProjectRef
+	2,   // 31: cxz.ConversationStatsRequest.session:type_name -> cxz.SessionRef
+	86,  // 32: cxz.ConversationStatsRequest.account:type_name -> cxz.AccountRef
+	18,  // 33: cxz.ConversationStatsReply.total:type_name -> cxz.ConversationStatsValues
+	19,  // 34: cxz.ConversationStatsReply.days:type_name -> cxz.ConversationStatsDay
+	20,  // 35: cxz.ConversationStatsReply.sessions:type_name -> cxz.ConversationStatsCoverage
+	21,  // 36: cxz.ConversationStatsReply.accounts:type_name -> cxz.ConversationStatsAccount
+	18,  // 37: cxz.ConversationStatsDay.values:type_name -> cxz.ConversationStatsValues
+	94,  // 38: cxz.ConversationStatsAccount.account:type_name -> cxz.Account
+	18,  // 39: cxz.ConversationStatsAccount.total:type_name -> cxz.ConversationStatsValues
+	19,  // 40: cxz.ConversationStatsAccount.days:type_name -> cxz.ConversationStatsDay
+	2,   // 41: cxz.SessionControl.ref:type_name -> cxz.SessionRef
+	2,   // 42: cxz.SessionForkRequest.ref:type_name -> cxz.SessionRef
+	83,  // 43: cxz.SessionForkRequest.project:type_name -> cxz.ProjectRef
+	86,  // 44: cxz.SessionForkRequest.account:type_name -> cxz.AccountRef
+	2,   // 45: cxz.SessionSwitchAccountRequest.ref:type_name -> cxz.SessionRef
+	86,  // 46: cxz.SessionSwitchAccountRequest.account:type_name -> cxz.AccountRef
+	2,   // 47: cxz.SessionCopyAgentDataRequest.ref:type_name -> cxz.SessionRef
+	2,   // 48: cxz.SessionCopyAgentDataRequest.target:type_name -> cxz.SessionRef
+	2,   // 49: cxz.SessionReadAgentDataRequest.ref:type_name -> cxz.SessionRef
+	2,   // 50: cxz.SessionLogsRequest.ref:type_name -> cxz.SessionRef
+	33,  // 51: cxz.Archive.target:type_name -> cxz.ArchiveTarget
+	35,  // 52: cxz.Archive.header:type_name -> cxz.ArchiveHeader
+	36,  // 53: cxz.Archive.account:type_name -> cxz.ArchiveAccount
+	37,  // 54: cxz.Archive.events:type_name -> cxz.ArchiveEvents
+	38,  // 55: cxz.Archive.file:type_name -> cxz.ArchiveFile
+	39,  // 56: cxz.Archive.trailer:type_name -> cxz.ArchiveTrailer
+	83,  // 57: cxz.ArchiveTarget.project:type_name -> cxz.ProjectRef
+	86,  // 58: cxz.ArchiveTarget.account:type_name -> cxz.AccountRef
+	34,  // 59: cxz.ArchiveTarget.arriving:type_name -> cxz.ArchiveArrival
+	2,   // 60: cxz.SessionMoveRequest.ref:type_name -> cxz.SessionRef
+	41,  // 61: cxz.SessionMoveRequest.moved:type_name -> cxz.SessionMovedTo
+	42,  // 62: cxz.SessionMoveRequest.arrived:type_name -> cxz.SessionArrived
+	2,   // 63: cxz.SessionPermissionRequest.ref:type_name -> cxz.SessionRef
+	2,   // 64: cxz.SessionSendRequest.ref:type_name -> cxz.SessionRef
+	2,   // 65: cxz.SessionAttachRequest.ref:type_name -> cxz.SessionRef
+	2,   // 66: cxz.SessionActivityRequest.ref:type_name -> cxz.SessionRef
+	2,   // 67: cxz.SessionUpdateRequest.ref:type_name -> cxz.SessionRef
+	2,   // 68: cxz.SessionReplyRequest.ref:type_name -> cxz.SessionRef
+	2,   // 69: cxz.SessionEventsRequest.ref:type_name -> cxz.SessionRef
+	95,  // 70: cxz.SessionEventBatch.events:type_name -> cxz.SessionEvent
+	2,   // 71: cxz.SessionTranscriptRequest.ref:type_name -> cxz.SessionRef
+	95,  // 72: cxz.SessionTranscriptReply.events:type_name -> cxz.SessionEvent
+	95,  // 73: cxz.SessionTranscriptReply.preceding_input:type_name -> cxz.SessionEvent
+	95,  // 74: cxz.SessionTranscriptReply.metadata:type_name -> cxz.SessionEvent
+	2,   // 75: cxz.SessionRowsRequest.ref:type_name -> cxz.SessionRef
+	95,  // 76: cxz.SessionRow.event:type_name -> cxz.SessionEvent
+	2,   // 77: cxz.SessionEventDetailsRequest.ref:type_name -> cxz.SessionRef
+	2,   // 78: cxz.SessionBackgroundRequest.ref:type_name -> cxz.SessionRef
+	2,   // 79: cxz.SessionModelsRequest.ref:type_name -> cxz.SessionRef
+	84,  // 80: cxz.SessionSearchRequest.since:type_name -> google.protobuf.Timestamp
+	84,  // 81: cxz.SessionSearchRequest.until:type_name -> google.protobuf.Timestamp
+	64,  // 82: cxz.SessionSearchReply.visit:type_name -> cxz.SessionSearchVisit
+	66,  // 83: cxz.SessionSearchReply.progress:type_name -> cxz.SessionSearchProgress
+	67,  // 84: cxz.SessionSearchReply.summary:type_name -> cxz.SessionSearchSummary
+	65,  // 85: cxz.SessionSearchVisit.hits:type_name -> cxz.SessionSearchHit
+	84,  // 86: cxz.SessionSearchSummary.since:type_name -> google.protobuf.Timestamp
+	84,  // 87: cxz.SessionSearchSummary.until:type_name -> google.protobuf.Timestamp
+	2,   // 88: cxz.AuxRunRequest.ref:type_name -> cxz.SessionRef
+	96,  // 89: cxz.AuxRunRequest.kinds:type_name -> cxz.AuxKind
+	70,  // 90: cxz.AuxState.summaries:type_name -> cxz.AuxSummary
+	71,  // 91: cxz.AuxState.current:type_name -> cxz.Aux
+	71,  // 92: cxz.AuxState.recent:type_name -> cxz.Aux
+	74,  // 93: cxz.AuxState.preferences:type_name -> cxz.AuxPreference
+	96,  // 94: cxz.Aux.kinds:type_name -> cxz.AuxKind
+	72,  // 95: cxz.Aux.results:type_name -> cxz.AuxResult
+	73,  // 96: cxz.Aux.usage:type_name -> cxz.AuxUsage
+	96,  // 97: cxz.AuxResult.kind:type_name -> cxz.AuxKind
+	96,  // 98: cxz.AuxUsage.kind:type_name -> cxz.AuxKind
+	96,  // 99: cxz.AuxPreference.kind:type_name -> cxz.AuxKind
+	84,  // 100: cxz.AuxPreference.since:type_name -> google.protobuf.Timestamp
+	2,   // 101: cxz.AuxStatusRequest.ref:type_name -> cxz.SessionRef
+	2,   // 102: cxz.AuxPreferRequest.ref:type_name -> cxz.SessionRef
+	74,  // 103: cxz.AuxPreferRequest.preferences:type_name -> cxz.AuxPreference
+	2,   // 104: cxz.AuxCancelRequest.ref:type_name -> cxz.SessionRef
+	2,   // 105: cxz.SessionHistoryFloorRequest.ref:type_name -> cxz.SessionRef
+	2,   // 106: cxz.SessionMcpRequest.ref:type_name -> cxz.SessionRef
+	0,   // 107: cxz.SessionService.Add:input_type -> cxz.SessionAddRequest
+	1,   // 108: cxz.SessionService.Get:input_type -> cxz.SessionGetRequest
+	4,   // 109: cxz.SessionService.Patch:input_type -> cxz.SessionPatchRequest
+	5,   // 110: cxz.SessionService.Apply:input_type -> cxz.SessionApplyRequest
+	2,   // 111: cxz.SessionService.Erase:input_type -> cxz.SessionRef
+	7,   // 112: cxz.SessionService.List:input_type -> cxz.SessionListRequest
+	10,  // 113: cxz.SessionService.Watch:input_type -> cxz.SessionWatchRequest
+	13,  // 114: cxz.SessionService.MarkRead:input_type -> cxz.SessionMarkReadRequest
+	15,  // 115: cxz.SessionService.ReadState:input_type -> cxz.SessionReadStateRequest
+	16,  // 116: cxz.SessionService.ConversationStats:input_type -> cxz.ConversationStatsRequest
+	22,  // 117: cxz.SessionService.Start:input_type -> cxz.SessionControl
+	22,  // 118: cxz.SessionService.Resume:input_type -> cxz.SessionControl
+	23,  // 119: cxz.SessionService.Fork:input_type -> cxz.SessionForkRequest
+	24,  // 120: cxz.SessionService.SwitchAccount:input_type -> cxz.SessionSwitchAccountRequest
+	22,  // 121: cxz.SessionService.Stop:input_type -> cxz.SessionControl
+	22,  // 122: cxz.SessionService.Interrupt:input_type -> cxz.SessionControl
+	26,  // 123: cxz.SessionService.CopyAgentData:input_type -> cxz.SessionCopyAgentDataRequest
+	27,  // 124: cxz.SessionService.ReadAgentData:input_type -> cxz.SessionReadAgentDataRequest
+	29,  // 125: cxz.SessionService.Logs:input_type -> cxz.SessionLogsRequest
+	2,   // 126: cxz.SessionService.Storage:input_type -> cxz.SessionRef
+	2,   // 127: cxz.SessionService.Export:input_type -> cxz.SessionRef
+	32,  // 128: cxz.SessionService.Import:input_type -> cxz.Archive
+	40,  // 129: cxz.SessionService.Move:input_type -> cxz.SessionMoveRequest
+	43,  // 130: cxz.SessionService.Permission:input_type -> cxz.SessionPermissionRequest
+	44,  // 131: cxz.SessionService.Send:input_type -> cxz.SessionSendRequest
+	45,  // 132: cxz.SessionService.Attach:input_type -> cxz.SessionAttachRequest
+	47,  // 133: cxz.SessionService.Activity:input_type -> cxz.SessionActivityRequest
+	48,  // 134: cxz.SessionService.UpdateAgent:input_type -> cxz.SessionUpdateRequest
+	50,  // 135: cxz.SessionService.Reply:input_type -> cxz.SessionReplyRequest
+	51,  // 136: cxz.SessionService.History:input_type -> cxz.SessionEventsRequest
+	53,  // 137: cxz.SessionService.Transcript:input_type -> cxz.SessionTranscriptRequest
+	55,  // 138: cxz.SessionService.Rows:input_type -> cxz.SessionRowsRequest
+	57,  // 139: cxz.SessionService.EventDetails:input_type -> cxz.SessionEventDetailsRequest
+	58,  // 140: cxz.SessionService.Background:input_type -> cxz.SessionBackgroundRequest
+	60,  // 141: cxz.SessionService.Models:input_type -> cxz.SessionModelsRequest
+	51,  // 142: cxz.SessionService.Events:input_type -> cxz.SessionEventsRequest
+	62,  // 143: cxz.SessionService.Search:input_type -> cxz.SessionSearchRequest
+	68,  // 144: cxz.SessionService.AuxRun:input_type -> cxz.AuxRunRequest
+	75,  // 145: cxz.SessionService.AuxStatus:input_type -> cxz.AuxStatusRequest
+	75,  // 146: cxz.SessionService.AuxEvents:input_type -> cxz.AuxStatusRequest
+	76,  // 147: cxz.SessionService.AuxPrefer:input_type -> cxz.AuxPreferRequest
+	77,  // 148: cxz.SessionService.AuxCancel:input_type -> cxz.AuxCancelRequest
+	78,  // 149: cxz.SessionService.GetHistoryFloor:input_type -> cxz.SessionHistoryFloorRequest
+	80,  // 150: cxz.SessionService.McpLogs:input_type -> cxz.SessionMcpRequest
+	80,  // 151: cxz.SessionService.RestartMcp:input_type -> cxz.SessionMcpRequest
+	93,  // 152: cxz.SessionService.Add:output_type -> cxz.Session
+	93,  // 153: cxz.SessionService.Get:output_type -> cxz.Session
+	93,  // 154: cxz.SessionService.Patch:output_type -> cxz.Session
+	93,  // 155: cxz.SessionService.Apply:output_type -> cxz.Session
+	6,   // 156: cxz.SessionService.Erase:output_type -> cxz.SessionEraseResponse
+	8,   // 157: cxz.SessionService.List:output_type -> cxz.SessionListResponse
+	11,  // 158: cxz.SessionService.Watch:output_type -> cxz.SessionWatchResponse
+	14,  // 159: cxz.SessionService.MarkRead:output_type -> cxz.SessionReadState
+	14,  // 160: cxz.SessionService.ReadState:output_type -> cxz.SessionReadState
+	17,  // 161: cxz.SessionService.ConversationStats:output_type -> cxz.ConversationStatsReply
+	93,  // 162: cxz.SessionService.Start:output_type -> cxz.Session
+	93,  // 163: cxz.SessionService.Resume:output_type -> cxz.Session
+	93,  // 164: cxz.SessionService.Fork:output_type -> cxz.Session
+	93,  // 165: cxz.SessionService.SwitchAccount:output_type -> cxz.Session
+	93,  // 166: cxz.SessionService.Stop:output_type -> cxz.Session
+	25,  // 167: cxz.SessionService.Interrupt:output_type -> cxz.SessionReceipt
+	25,  // 168: cxz.SessionService.CopyAgentData:output_type -> cxz.SessionReceipt
+	28,  // 169: cxz.SessionService.ReadAgentData:output_type -> cxz.SessionReadAgentDataReply
+	30,  // 170: cxz.SessionService.Logs:output_type -> cxz.SessionLogsReply
+	31,  // 171: cxz.SessionService.Storage:output_type -> cxz.SessionStorageReply
+	32,  // 172: cxz.SessionService.Export:output_type -> cxz.Archive
+	93,  // 173: cxz.SessionService.Import:output_type -> cxz.Session
+	93,  // 174: cxz.SessionService.Move:output_type -> cxz.Session
+	25,  // 175: cxz.SessionService.Permission:output_type -> cxz.SessionReceipt
+	25,  // 176: cxz.SessionService.Send:output_type -> cxz.SessionReceipt
+	46,  // 177: cxz.SessionService.Attach:output_type -> cxz.SessionAttachment
+	25,  // 178: cxz.SessionService.Activity:output_type -> cxz.SessionReceipt
+	49,  // 179: cxz.SessionService.UpdateAgent:output_type -> cxz.SessionUpdateStatus
+	25,  // 180: cxz.SessionService.Reply:output_type -> cxz.SessionReceipt
+	52,  // 181: cxz.SessionService.History:output_type -> cxz.SessionEventBatch
+	54,  // 182: cxz.SessionService.Transcript:output_type -> cxz.SessionTranscriptReply
+	56,  // 183: cxz.SessionService.Rows:output_type -> cxz.SessionRow
+	52,  // 184: cxz.SessionService.EventDetails:output_type -> cxz.SessionEventBatch
+	59,  // 185: cxz.SessionService.Background:output_type -> cxz.SessionBackgroundReply
+	61,  // 186: cxz.SessionService.Models:output_type -> cxz.SessionModelsReply
+	95,  // 187: cxz.SessionService.Events:output_type -> cxz.SessionEvent
+	63,  // 188: cxz.SessionService.Search:output_type -> cxz.SessionSearchReply
+	69,  // 189: cxz.SessionService.AuxRun:output_type -> cxz.AuxState
+	69,  // 190: cxz.SessionService.AuxStatus:output_type -> cxz.AuxState
+	69,  // 191: cxz.SessionService.AuxEvents:output_type -> cxz.AuxState
+	69,  // 192: cxz.SessionService.AuxPrefer:output_type -> cxz.AuxState
+	69,  // 193: cxz.SessionService.AuxCancel:output_type -> cxz.AuxState
+	79,  // 194: cxz.SessionService.GetHistoryFloor:output_type -> cxz.SessionHistoryFloorReply
+	81,  // 195: cxz.SessionService.McpLogs:output_type -> cxz.SessionMcpLogsReply
+	25,  // 196: cxz.SessionService.RestartMcp:output_type -> cxz.SessionReceipt
+	152, // [152:197] is the sub-list for method output_type
+	107, // [107:152] is the sub-list for method input_type
+	107, // [107:107] is the sub-list for extension type_name
+	107, // [107:107] is the sub-list for extension extendee
+	0,   // [0:107] is the sub-list for field type_name
 }
 
 func init() { file_cxz_session_svc_g_proto_init() }

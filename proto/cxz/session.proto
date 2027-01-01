@@ -33,6 +33,11 @@ message Session {
   // What moving the session between installations made of this copy. Absent for
   // one that was never moved. Only Import and Move write it.
   SessionMove move = 20 [(orm.field) = {nullable: true}];
+  // When the session was last switched to the account it has now. Absent for one
+  // that has had the same account since it was created. What its records say of
+  // an account's quota before this is about another account. Only SwitchAccount
+  // writes it.
+  google.protobuf.Timestamp date_account_bound = 21 [(orm.field) = {nullable: true}];
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
     indexes: [{name: "page", refs: [{name: "date_created", number: 15}, {name: "id", number: 1}]}]

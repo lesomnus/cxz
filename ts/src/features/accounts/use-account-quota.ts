@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { timestampMs } from "@bufbuild/protobuf/wkt";
 import type { Session } from "#gen/cxz/session_pb";
 import type { Connection } from "#src/shared/api/connection.ts";
 import { useRemote } from "#src/shared/api/use-remote.ts";
@@ -19,20 +20,20 @@ export function useAccountQuota({
   identity: string;
   refreshVersion?: number;
 }) {
-  const identities = JSON.stringify(
-    sessions.map((session) => session.runtimeId).sort(),
+  // A session that left the account and came back is read anew.
+  const sources = sessions.map((session) =>
+    session.dateAccountBound
+      ? `${session.runtimeId}@${timestampMs(session.dateAccountBound)}`
+      : session.runtimeId,
   );
+  const identities = JSON.stringify(sources.sort());
   const quota = useRemote(
     (signal) => readAccountQuota(c, agent, sessions, signal),
     [c, identity, agent, identities],
     {
       cache: {
         store: c.reads,
-        key: accountQuotaKey(
-          identity,
-          agent,
-          sessions.map((session) => session.runtimeId),
-        ),
+        key: accountQuotaKey(identity, agent, sources),
         ttl: USAGE_TTL,
       },
       refresh: refreshVersion,

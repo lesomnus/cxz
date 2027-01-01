@@ -18,6 +18,16 @@ this selection. Codex bucket names distinguish multiple model groups. Window
 labels use `session` for a reported five-hour window and `weekly` for seven days;
 other durations and unknown window names retain their reported meaning.
 
+## Quota of an account
+
+Account lists show the most constraining window over the sessions an account has
+now, from the measurements those sessions recorded. Measurements are kept with
+the session and do not name an account, so after a session is
+[switched to another account](accounts.md#changing-a-sessions-account) the ones
+older than `Session.date_account_bound` are left out. Until the session measures
+again the new account's quota is unknown, unless another of its sessions has a
+measurement. Restarting a session on the same account keeps what it measured.
+
 ## Codex app-server
 
 `account/rateLimits/read` replies and `account/rateLimits/updated` notification
@@ -148,5 +158,6 @@ because a credential does not always say.
 - `ts/src/features/session/model/session-info.ts`: preserve windows and select
   the compact-graph value.
 - `ts/src/features/session/composer/usage-info.tsx`: per-window hover rows.
+- `ts/src/features/accounts/account-quota.ts`: the quota of an account.
 - Storybook `Conversation/Usage`: `SessionAndWeekly`, `MultipleBuckets`, and
   `ClaudeWindows` exercise combined windows and unknown values.

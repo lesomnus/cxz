@@ -106,6 +106,11 @@ func DateCreated(v time.Time) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldDateCreated, v))
 }
 
+// DateAccountBound applies equality check predicate on the "date_account_bound" field. It's identical to DateAccountBoundEQ.
+func DateAccountBound(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldDateAccountBound, v))
+}
+
 // ProjectId applies equality check predicate on the "project_id" field. It's identical to ProjectIdEQ.
 func ProjectId(v uuid.UUID) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldProjectId, v))
@@ -744,6 +749,56 @@ func MoveIsNil() predicate.Session {
 // MoveNotNil applies the NotNil predicate on the "move" field.
 func MoveNotNil() predicate.Session {
 	return predicate.Session(sql.FieldNotNull(FieldMove))
+}
+
+// DateAccountBoundEQ applies the EQ predicate on the "date_account_bound" field.
+func DateAccountBoundEQ(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldDateAccountBound, v))
+}
+
+// DateAccountBoundNEQ applies the NEQ predicate on the "date_account_bound" field.
+func DateAccountBoundNEQ(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldNEQ(FieldDateAccountBound, v))
+}
+
+// DateAccountBoundIn applies the In predicate on the "date_account_bound" field.
+func DateAccountBoundIn(vs ...time.Time) predicate.Session {
+	return predicate.Session(sql.FieldIn(FieldDateAccountBound, vs...))
+}
+
+// DateAccountBoundNotIn applies the NotIn predicate on the "date_account_bound" field.
+func DateAccountBoundNotIn(vs ...time.Time) predicate.Session {
+	return predicate.Session(sql.FieldNotIn(FieldDateAccountBound, vs...))
+}
+
+// DateAccountBoundGT applies the GT predicate on the "date_account_bound" field.
+func DateAccountBoundGT(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldGT(FieldDateAccountBound, v))
+}
+
+// DateAccountBoundGTE applies the GTE predicate on the "date_account_bound" field.
+func DateAccountBoundGTE(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldGTE(FieldDateAccountBound, v))
+}
+
+// DateAccountBoundLT applies the LT predicate on the "date_account_bound" field.
+func DateAccountBoundLT(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldLT(FieldDateAccountBound, v))
+}
+
+// DateAccountBoundLTE applies the LTE predicate on the "date_account_bound" field.
+func DateAccountBoundLTE(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldLTE(FieldDateAccountBound, v))
+}
+
+// DateAccountBoundIsNil applies the IsNil predicate on the "date_account_bound" field.
+func DateAccountBoundIsNil() predicate.Session {
+	return predicate.Session(sql.FieldIsNull(FieldDateAccountBound))
+}
+
+// DateAccountBoundNotNil applies the NotNil predicate on the "date_account_bound" field.
+func DateAccountBoundNotNil() predicate.Session {
+	return predicate.Session(sql.FieldNotNull(FieldDateAccountBound))
 }
 
 // ProjectIdEQ applies the EQ predicate on the "project_id" field.
