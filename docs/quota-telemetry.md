@@ -26,7 +26,8 @@ the session and do not name an account, so after a session is
 [switched to another account](accounts.md#changing-a-sessions-account) the ones
 older than `Session.date_account_bound` are left out. Until the session measures
 again the new account's quota is unknown, unless another of its sessions has a
-measurement. Restarting a session on the same account keeps what it measured.
+measurement. A fork onto another account leaves out everything it copied, and one
+on the same account leaves out what its source does. Restarting a session on the same account keeps what it measured.
 
 ## Codex app-server
 

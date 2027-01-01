@@ -1,7 +1,10 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
+	"time"
+
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionalias"
 
@@ -9,6 +12,7 @@ import (
 	"github.com/lesomnus/cxz/resource"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest) (*resource.Session, error) {
@@ -74,5 +78,23 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 	}
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
-	return s.saveSession(ctx, child, r.GetClientId(), r.GetAlias())
+	return s.saveCopy(ctx, child, r.GetClientId(), r.GetAlias(), forkBound(source, child))
+}
+
+// forkBound is the time before which the records a child took from its source
+// are of another account than the child's: on the source's account what it was
+// for the source, and on any other all of them. Never after the child was made,
+// for a fork asked for again once the source was switched.
+func forkBound(source *resource.Session, child *api.Session) *timestamppb.Timestamp {
+	made := timestamppb.New(time.UnixMilli(child.CreatedAt))
+	if child.Account == "" {
+		return nil
+	}
+	if !bytes.Equal(resourceID(9, child.Account), source.GetAccount().GetId()) {
+		return made
+	}
+	if bound := source.GetDateAccountBound(); bound == nil || bound.AsTime().Before(made.AsTime()) {
+		return bound
+	}
+	return made
 }

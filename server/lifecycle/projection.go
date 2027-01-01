@@ -257,7 +257,14 @@ func (s Layer) saveProject(ctx context.Context, v *api.Project) (*resource.Proje
 	}
 	return srv.Patch(ctx, resource.ProjectPatchRequest_builder{Ref: ref, Config: &v.Config, Status: state, DateUpdatedForce: ptr(true)}.Build())
 }
-func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string, requested ...string) (*resource.Session, error) {
+func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string) (*resource.Session, error) {
+	return s.saveCopy(ctx, v, clientID, "", nil)
+}
+
+// saveCopy saves a session that may hold another one's records, under the alias
+// that was asked for. bound is the time before which those records are of an
+// account other than the session's; nil when there is none.
+func (s Layer) saveCopy(ctx context.Context, v *api.Session, clientID, alias string, bound *timestamppb.Timestamp) (*resource.Session, error) {
 	srv := s.Next().Session()
 	ref := sessionRef(v.Id)
 	old, err := srv.Get(ctx, resource.SessionGetRequest_builder{Ref: ref, Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
@@ -285,10 +292,6 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string,
 		}
 		// A name that was asked for, or a word nobody is using. The unique
 		// index is what refuses a collision either way.
-		alias := ""
-		if len(requested) > 0 {
-			alias = requested[0]
-		}
 		if alias == "" {
 			alias, err = s.newSessionAlias(ctx)
 			if err != nil {
@@ -299,7 +302,7 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string,
 		if s.shared.manager && strings.HasPrefix(v.CreateId, arrivingClient) {
 			move = resource.SessionMove_builder{State: moveArriving, Date: timestamppb.Now()}.Build()
 		}
-		return srv.Add(ctx, resource.SessionAddRequest_builder{Move: move, Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: timestamppb.New(time.UnixMilli(v.CreatedAt)), Status: state}.Build())
+		return srv.Add(ctx, resource.SessionAddRequest_builder{Move: move, Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: timestamppb.New(time.UnixMilli(v.CreatedAt)), DateAccountBound: bound, Status: state}.Build())
 	}
 	if err != nil {
 		return nil, err
@@ -307,6 +310,12 @@ func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string,
 	// Existing sessions are updated here only from runtime state. Explicit
 	// metadata edits write through their own handler.
 	ctx = projectionContext(ctx)
+	if bound != nil && !old.HasDateAccountBound() {
+		// A sweep found the copy first, and it cannot tell one.
+		if old, err = srv.Patch(ctx, resource.SessionPatchRequest_builder{Ref: ref, DateAccountBound: bound, DateUpdatedForce: ptr(true)}.Build()); err != nil {
+			return nil, err
+		}
+	}
 	if old.GetStatus().GetLastSeq() > state.GetLastSeq() || (proto.Equal(old.GetStatus(), state) && old.GetName() == v.Title) {
 		return old, nil
 	}

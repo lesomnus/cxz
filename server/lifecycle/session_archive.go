@@ -253,7 +253,7 @@ func (s SessionServer) publishImported(ctx context.Context, child *api.Session, 
 	}
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
-	saved, err := s.saveSession(ctx, child, target.GetClientId(), target.GetAlias())
+	saved, err := s.saveCopy(ctx, child, target.GetClientId(), target.GetAlias(), nil)
 	if err != nil {
 		return nil, err
 	}
