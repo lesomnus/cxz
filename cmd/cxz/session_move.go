@@ -30,20 +30,27 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// What a move carries and what it does not, as the help and a dry run say it.
+const (
+	moveCarries = "the conversation and the provider's transcript"
+	moveLeaves  = "logins, workspace files, containers, attachments and trust in a project's configuration"
+)
+
 func sessionMoveCommand() *xli.Command {
 	c := &xli.Command{
 		Name: "move", Brief: "Move a stopped session to a project of another connection",
 		Synop: "DEST is a connection's name, or CONNECTION::PROJECT. Without a project the connection's\n" +
 			"only one is used.\n\n" +
-			"The conversation and the provider's transcript go through this client. The session is\n" +
-			"marked as moved where it was only after the destination has all of it, and is kept\n" +
+			"What moves is " + moveCarries + ", through this client.\n" +
+			"The session is marked as moved where it was only after the destination has all of it, and is kept\n" +
 			"there as a record that cannot be started, unless --erase-source is given.\n\n" +
 			"If it is interrupted, run the same command again. If the connection it comes from is\n" +
 			"gone for good, cxz session move --finish CONNECTION::SESSION lets what arrived be started.\n\n" +
-			"No login, workspace file, container, attachment or trust in a project's configuration\n" +
-			"is moved. Sessions of Kubernetes projects cannot be moved yet, in either direction.",
+			"Not moved are " + moveLeaves + ".\n" +
+			"Sessions of Kubernetes projects cannot be moved yet, in either direction.",
 		Flags: flg.Flags{
 			stringFlag("account", "Account of the destination to continue under (default: the same account, where both connections have it)", ""),
+			switchFlag("dry-run", "Show what would be moved, where to and under which account, without changing anything"),
 			switchFlag("finish", "Let SESSION, which arrived, be started without asking where it came from; takes no DEST"),
 			switchFlag("erase-source", "Permanently delete the session where it was, with its login, once it has moved"),
 		},
@@ -55,6 +62,10 @@ func sessionMoveCommand() *xli.Command {
 
 func sessionMove(ctx context.Context, c *xli.Command) error {
 	session, none := arg.MustGet[string](c, "SESSION"), ""
+	dry := flg.MustGet[bool](c, "dry-run")
+	if dry && (flg.MustGet[bool](c, "finish") || flg.MustGet[bool](c, "erase-source")) {
+		return fmt.Errorf("--dry-run cannot be used with --finish or --erase-source")
+	}
 	if flg.MustGet[bool](c, "finish") {
 		return sessionMoveFinish(ctx, c, session)
 	}
@@ -65,7 +76,7 @@ func sessionMove(ctx context.Context, c *xli.Command) error {
 	if connection == "" || strings.ContainsAny(connection, "/:") {
 		return fmt.Errorf("name a configured connection, or CONNECTION::PROJECT; list them with cxz connection ls")
 	}
-	m := sessionMover{c: c, from: arg.MustGet[string](c, "SESSION"), connection: connection}
+	m := sessionMover{c: c, from: arg.MustGet[string](c, "SESSION"), connection: connection, dry: dry}
 	if name, _, err := remoteTarget(c); err == nil && name != "" {
 		_, id := multiclient.Split(session)
 		m.from = multiclient.Scope(name, id)
@@ -85,7 +96,7 @@ func sessionMove(ctx context.Context, c *xli.Command) error {
 	m.destination = connected.(*resourceclient.Client)
 
 	moved, err := m.move(ctx, session, project)
-	if err != nil {
+	if err != nil || dry {
 		return err
 	}
 	erased := false
@@ -130,6 +141,8 @@ type sessionMover struct {
 	source, destination *resourceclient.Client
 	// from is the session as the person names it, and connection where it goes.
 	from, connection string
+	// dry is to say what would be done instead of doing it.
+	dry bool
 }
 
 func (m *sessionMover) to(v *resource.Session) string {
@@ -137,7 +150,8 @@ func (m *sessionMover) to(v *resource.Session) string {
 }
 
 // move brings the session over and answers it as the destination has it. Each
-// step finds what an earlier attempt already did.
+// step finds what an earlier attempt already did. A dry run takes the same way up
+// to the first step that changes something, so it is refused as the move would be.
 func (m *sessionMover) move(ctx context.Context, session, project string) (*resource.Session, error) {
 	source, err := m.source.Session(ctx, session)
 	if err != nil {
@@ -152,14 +166,19 @@ func (m *sessionMover) move(ctx context.Context, session, project string) (*reso
 	case "arriving":
 		return nil, fmt.Errorf("session %s is itself still arriving from %s; finish that move first", m.from, source.GetMove().GetLabel())
 	}
-	if source, err = m.settled(ctx, session, source); err != nil {
-		return nil, err
+	if !m.dry {
+		if source, err = m.settled(ctx, session, source); err != nil {
+			return nil, err
+		}
 	}
 	switch state := source.GetStatus().GetState(); state {
 	case "stopped", "interrupted", "failed":
 	case "created":
 		return nil, fmt.Errorf("session %s has not started, so there is no conversation to move; make a new one with cxz session new", m.from)
 	default:
+		if m.dry && state == "stopping" {
+			break // The move waits for it.
+		}
 		return nil, fmt.Errorf("session %s is %s, and a running session is not moved; stop it first: cxz session stop %s", m.from, state, m.from)
 	}
 	place, err := m.project(ctx, project)
@@ -172,6 +191,9 @@ func (m *sessionMover) move(ctx context.Context, session, project string) (*reso
 	account, err := m.account(ctx, source)
 	if err != nil {
 		return nil, err
+	}
+	if m.dry {
+		return nil, m.plan(source, place, account)
 	}
 	id, digest, err := m.transfer(ctx, session, place, account)
 	if err != nil {
@@ -252,6 +274,9 @@ func (m *sessionMover) finish(ctx context.Context, source *resource.Session) (*r
 	there, err := m.destination.Session(ctx, move.GetSession())
 	if status.Code(err) == codes.NotFound {
 		return nil, fmt.Errorf("session %s was already moved to %s, and %s does not have it", m.from, move.GetLabel(), m.connection)
+	}
+	if err == nil && m.dry {
+		return there, m.planFinish(source, there)
 	}
 	if err == nil && there.GetMove().GetState() == "arriving" {
 		there, err = m.destination.MoveSession(ctx, resource.SessionMoveRequest_builder{
@@ -388,6 +413,56 @@ func (m *sessionMover) transfer(ctx context.Context, session string, place *api.
 		return "", nil, errors.New("the destination answered before it had everything")
 	}
 	return child.Id, digest, nil
+}
+
+// plan says what a move of a session that is still at its source would do.
+func (m *sessionMover) plan(source *resource.Session, place *api.Project, account *resource.Account) error {
+	why := "the same account as at the source"
+	if flg.MustGet[string](m.c, "account") != "" {
+		why = "named with --account"
+	}
+	state, from := source.GetStatus().GetState(), source.GetProject()
+	project, origin := cmp.Or(place.Alias, place.Name, place.Id), cmp.Or(from.GetAlias(), from.GetName(), projectid.String(from.GetId()))
+	unchecked := "whether the conversation can be read and is within the limits of a move, whether the destination's project is running and takes it (one on Kubernetes does not), and whether the account is logged in there"
+	if format, set := flg.Get[string](m.c, "format"); set && format == "json" {
+		return writeJSON(m.c.Writer, map[string]any{
+			"dry_run": true, "step": "move",
+			"source":      map[string]any{"ref": m.from, "session": source.GetRuntimeId(), "alias": source.GetAlias(), "project": origin, "agent": source.GetAgent(), "state": state},
+			"destination": map[string]any{"connection": m.connection, "project": project, "project_id": place.Id},
+			"account":     account.GetAlias(), "account_reason": why,
+			"moved": moveCarries, "not_moved": moveLeaves, "not_checked": unchecked,
+		})
+	}
+	if state == "stopping" {
+		state += "; the move waits for it to stop"
+	}
+	_, err := fmt.Fprintf(m.c.Writer, "Dry run: nothing was sent or changed.\n"+
+		"Session: %s (%s), %s\nFrom project: %s\nAgent: %s\nTo: %s\nAccount there: %s (%s)\n"+
+		"Moved: %s\nNot moved: %s\nNot checked until the transfer: %s\n",
+		m.from, source.GetRuntimeId(), state, origin, source.GetAgent(), multiclient.Scope(m.connection, project), account.GetAlias(), why,
+		moveCarries, moveLeaves, unchecked)
+	return err
+}
+
+// planFinish says what is left of a move whose source is already marked. Where it
+// went and its account are decided by then, whatever this command names.
+func (m *sessionMover) planFinish(source, there *resource.Session) error {
+	step, left := "none", "Nothing is left to do."
+	if there.GetMove().GetState() == "arriving" {
+		step, left = "finish", "It is held there. The move would let it be started, and send nothing again."
+	}
+	to := m.to(there)
+	if format, set := flg.Get[string](m.c, "format"); set && format == "json" {
+		return writeJSON(m.c.Writer, map[string]any{
+			"dry_run": true, "step": step,
+			"source":      map[string]any{"ref": m.from, "session": source.GetRuntimeId(), "alias": source.GetAlias(), "state": "moved"},
+			"destination": map[string]any{"connection": m.connection, "ref": to, "session": there.GetRuntimeId()},
+			"account":     there.GetAccount().GetAlias(),
+		})
+	}
+	_, err := fmt.Fprintf(m.c.Writer, "Dry run: nothing was sent or changed.\nSession %s was already moved to %s (%s), under account %s. %s\n",
+		m.from, to, there.GetRuntimeId(), there.GetAccount().GetAlias(), left)
+	return err
 }
 
 func (m *sessionMover) erase(ctx context.Context, session string) error {
