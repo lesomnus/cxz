@@ -415,6 +415,39 @@ func TestSigningInAtTheIssuer(t *testing.T) {
 	}
 }
 
+// The hub ends a stream with the token it was opened with. The sign-in goes on,
+// and so does whoever is following a session.
+func TestEventsGoOnPastATokensEnd(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
+	t.Setenv("CXZ_PROJECT_ID", "")
+	f := newRosterJoinFixture(t)
+	f.attachNode(t)
+	f.issuer.Lifetime(3 * time.Second)
+	f.issuer.ApproveAfter(1)
+	state := t.TempDir()
+	if r := xlitest.Run(t, newRoot(state), "auth", "login", "--device", f.origin); r.Err != nil {
+		t.Fatal(r)
+	}
+	waitAttached(t, state)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	events := make(chan xlitest.Result, 1)
+	go func() {
+		events <- (&xlitest.Harness{Cmd: newRoot(state), Ctx: ctx}).Run(t, "--endpoint", "hub://"+strings.TrimPrefix(f.origin, "http://")+"/box", "session", "events", "far-session")
+	}()
+	select {
+	case r := <-events:
+		t.Fatal("the stream ended with its token:", r)
+	case <-time.After(8 * time.Second):
+	}
+	cancel()
+	// The node is asked for what comes after the last event, and not from the
+	// beginning.
+	if r := <-events; r.Err != nil || strings.Count(r.Stdout, "first") != 1 || strings.Count(r.Stdout, "second") != 1 {
+		t.Fatal(r)
+	}
+}
+
 // A sign-in begun in one command is finished by the next, which finds its hub.
 func TestFinishingASignInLater(t *testing.T) {
 	t.Setenv("CXZ_ENDPOINT", "")
