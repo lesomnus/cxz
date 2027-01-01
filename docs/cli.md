@@ -13,8 +13,10 @@ source <(cxz completion zsh)
 ```
 
 Root help and completion group commands by purpose. **Resources** contains
-`chat`, `project`, `session`, `account`, `binding`, the locally configured `connection`, and `hub`.
+`chat`, `project`, `session`, `conversation`, `account`, `binding`, the locally
+configured `connection`, `auth`, and `hub`.
 **Workspace** contains workspace lifecycle, web access, and configuration commands.
+**Agents** contains `ai`, `mcp`, `skill`, and `backend`.
 **Integration** contains `devcontainer`, `github`, `gitconfig`, `docker`, and
 shell `completion`.
 `version` belongs to **Installation**, while the development diagnostic
@@ -74,6 +76,7 @@ cxz project start PROJECT           # start the container it already has
 cxz project remove PROJECT          # remove the container, keep everything else
 cxz project erase --yes PROJECT        # delete this project and its owned data
 cxz project resources PROJECT       # CPU and memory on Kubernetes; --requests and --limits change them, --apply says how
+cxz project build [--dockerfile FILE] [--context DIR] PROJECT   # on Kubernetes: build the image from the workspace, restart on it
 cxz project ls                      # owned and foreign projects
 cxz project logs PROJECT            # provisioning output; alias, name, path or ID
 cxz project shell PROJECT
@@ -83,6 +86,10 @@ cxz project exec PROJECT -- COMMAND...
 `up` prepares and returns without creating a session or starting an agent.
 A configuration that would be refused, or that is not [trusted](security.md#what-the-trust-check-sees),
 stops `recreate` before the old container is removed.
+
+`build` is for a [Kubernetes installation](kubernetes.md#building-images).
+`--dockerfile` and `--context` are paths in the workspace; without them it builds
+with what the project last built with, else `Dockerfile` and `.`.
 
 `recreate` requires `--yes` because the writable layer is lost and attached editors
 disconnect.
@@ -274,7 +281,8 @@ cxz --endpoint office session export -o - lamp \
 ```
 
 The session and `--project` also accept `CONNECTION::NAME` in place of
-`--endpoint`. Without `-o` the file is `./ID.cxz-session`. An
+`--endpoint`. Without `-o` the file is `./SESSION.cxz-session`, named with the
+session as it was given: `./lamp.cxz-session` for the alias `lamp`. An
 existing file is refused unless `--force` is given, and a file appears only once
 it is complete. `-` is standard output for `export` and standard input for
 `import`; a terminal is refused for both. Both stream, so the client never holds
@@ -518,7 +526,30 @@ cxz manager doctor                  # read-only health checks
 cxz manager logs
 cxz project logs PROJECT
 cxz terminal-info                   # terminal environment and palette; no manager needed
+cxz diag stats                      # per gRPC method: calls, failures, durations
+cxz diag calls [--method METHOD] [--since DURATION] [--limit N]   # recent calls, oldest first
+cxz diag capture [--for DURATION]   # keep every call for a while
 ```
+
+`diag` reads what the manager recorded about the calls it served: the method, the
+status code and the times, never a request or a reply. It asks this machine's
+manager and is not available on Windows.
+
+- `stats` has one row per method, busiest first: `calls`, `failed` (calls that
+  ended with a code other than `OK`), `in_flight`, `p50_ms`, `p99_ms` and `max_ms`.
+  The two percentiles are bucket bounds, so read them as "at or under".
+- `calls` prints `at`, `method`, `code`, `elapsed_ms`, `waited_ms` and `waited_on`
+  (what the call waited for, if it did). The manager keeps the last 4096 calls in
+  memory, so a restart empties the list. `--method` takes the full gRPC name as
+  `stats` prints it. `--since` takes a Go duration such as `10m` or `1h30m`; `14d`
+  and `2w`, which other commands accept, are refused. `--limit` is the newest N,
+  1 to 4096, and 100 by default.
+- The manager also appends calls that failed, and unary calls that took 2 seconds
+  or longer, to `logs/rpc.jsonl` in its state directory. `capture` makes it append
+  every call for `--for`, 15 minutes by default and at most `1h`, and prints until
+  when and the path of the file **on the manager's filesystem**. The window ends on
+  its own; `--for 0` ends it now. The file is rotated at 4 MiB, with one previous
+  file kept as `rpc.jsonl.1`.
 
 ## Remote access
 
