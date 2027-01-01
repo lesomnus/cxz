@@ -13,6 +13,8 @@ import (
 
 	"github.com/lesomnus/payday/pdid"
 
+	"github.com/lesomnus/cxz/internal/attach"
+	"github.com/lesomnus/cxz/internal/hubtest"
 	"github.com/lesomnus/cxz/resource"
 )
 
@@ -132,7 +134,8 @@ func TestWhatAnAccessTokenReaches(t *testing.T) {
 		{"shell", http.MethodGet, "/", alice, nil, 403, "use the browser"},
 		{"a node's shell", http.MethodGet, "/c/@box/", alice, nil, 403, "use the browser"},
 		{"sign-in", http.MethodPost, "/auth/login", alice, nil, 403, "use the browser"},
-		{"status", http.MethodGet, "/auth/status", alice, nil, 403, "use the browser"},
+		{"status", http.MethodGet, statusPath, alice, nil, 200, "alice@example.com"},
+		{"a node's status", http.MethodGet, "/c/@box" + statusPath, alice, nil, 403, "use the browser"},
 		{"tokens", http.MethodGet, accessTokensPath, alice, nil, 403, "use the browser"},
 		{"making a token", http.MethodPost, accessTokensPath, root, nil, 403, "use the browser"},
 		{"making a node", http.MethodPost, nodesPath, alice, nil, 403, "use the browser"},
@@ -239,22 +242,25 @@ func TestAnAccessTokenEndsByItself(t *testing.T) {
 	}
 }
 
-func TestAnAppKeyCannotOutliveHolderInvalidation(t *testing.T) {
+// Signing out everywhere ends what somebody signed in with, and not the key
+// they gave to a script.
+func TestSigningOutEverywhereEndsSignIns(t *testing.T) {
 	f := newNodesFixture(t)
-	key := f.makeToken(t, f.alice, `{"name":"job"}`)
-	if got := f.program(t.Context(), http.MethodGet, nodesPath, key.Token); got.Code != 200 {
-		t.Fatal(got.Code, got.Body)
-	}
+	node := f.create(t, f.alice, "box")
+	f.gateway(t, "alice-box", f.join(t, node.Token).Token)
+	f.waitState(t, f.alice, node.ID, "attached")
+	script, signIn := f.makeToken(t, f.alice, `{"name":"job"}`).Token, f.roster.SignIn(hubtest.ID("alice"))
+	stream := f.openTokenStream(t, "/c/@box/cxz.SessionService/Stream", signIn)
 	f.roster.Invalidate("alice")
-	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if w := f.program(t.Context(), http.MethodGet, nodesPath, key.Token); w.Code == 403 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("key issued before invalidation still accepted")
-		}
+	ended(t, stream)
+	f.waitStreamEnd(t)
+	if w := f.program(t.Context(), http.MethodGet, nodesPath, signIn); w.Code != http.StatusUnauthorized || w.Header().Get(attach.ReasonHeader) != "payday/UNKNOWN_TOKEN" {
+		t.Fatal(w.Code, w.Header())
 	}
-	if got := f.get("/auth/status", f.bob); got.Code != 200 {
+	if w := f.program(t.Context(), http.MethodGet, nodesPath, script); w.Code != http.StatusOK {
+		t.Fatal(w.Code, w.Body)
+	}
+	if got := f.get(statusPath, f.bob); got.Code != 200 {
 		t.Fatal(got.Code)
 	}
 }

@@ -21,7 +21,7 @@ func TestChatNamesItCannotFind(t *testing.T) {
 			`no session "work::lamp"`:                     {"chat", "work::lamp"},
 			`no session "home::desk"`:                     {"--endpoint", "home", "chat", "desk"},
 			`no session "work::nope"`:                     {"--endpoint", "home", "chat", "work::nope"},
-			"cxz hub login":                               {"--endpoint", "hub://hub.invalid/box", "chat", "lamp"},
+			"cxz auth login":                              {"--endpoint", "hub://hub.invalid/box", "chat", "lamp"},
 			"unsupported":                                 {"--endpoint", "https://host", "chat", "lamp"},
 			`no session "ffffffffffffffffffffffff"; list`: {"chat", "ffffffffffffffffffffffff"},
 		} {

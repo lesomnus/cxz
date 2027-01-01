@@ -247,7 +247,7 @@ func TestUsageOfAnAccountOverTheNodesOfAHub(t *testing.T) {
 	_, token := f.accessToken(t)
 	state := t.TempDir()
 	host := strings.TrimPrefix(f.origin, "http://")
-	if r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "hub", "login", f.origin); r.Err != nil {
+	if r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "auth", "login", "--with-token", f.origin); r.Err != nil {
 		t.Fatal(r)
 	}
 	if err := os.WriteFile(filepath.Join(state, "token"), []byte(strings.Repeat("t", 32)), 0600); err != nil {

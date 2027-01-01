@@ -20,6 +20,15 @@ type displayedError struct{ error }
 
 func (e *displayedError) Unwrap() error { return e.error }
 
+// exitError is a failure that says more by what the process exits with than that
+// there was one.
+type exitError struct {
+	error
+	code int
+}
+
+func (e *exitError) Unwrap() error { return e.error }
+
 func main() {
 	if len(os.Args) > 1 {
 		if helper, ok := kube.Helpers[os.Args[1]]; ok {
@@ -34,6 +43,10 @@ func main() {
 		var shown *displayedError
 		if !errors.As(err, &shown) {
 			fmt.Fprintln(os.Stderr, err)
+		}
+		var exit *exitError
+		if errors.As(err, &exit) {
+			os.Exit(exit.code)
 		}
 		os.Exit(1)
 	}

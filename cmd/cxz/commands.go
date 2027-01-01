@@ -26,6 +26,8 @@ import (
 	"github.com/lesomnus/cxz/internal/versionpin"
 	"github.com/lesomnus/cxz/internal/wisp"
 	"github.com/lesomnus/cxz/internal/workspace"
+	"github.com/lesomnus/payday/pdcmd"
+	"github.com/lesomnus/payday/pderr"
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
@@ -191,7 +193,7 @@ func newRoot(state string) *xli.Command {
 		root.Commands = append(root.Commands, newProjectCommand(name))
 	}
 	root.Commands = append(root.Commands, projectMetadataCommands(), projectContainerCommands())
-	root.Commands = append(root.Commands, devcontainerCommand(), webCommand(), internalWebCommand(), connectionCommand(), hubCommand(), conversationCommand(), chatCommand())
+	root.Commands = append(root.Commands, devcontainerCommand(), webCommand(), internalWebCommand(), connectionCommand(), authCommand(), hubCommand(), conversationCommand(), chatCommand())
 	root.Commands = append(root.Commands, pkiInternalCommands()...)
 	root.Commands = append(root.Commands, githubCommands(), gitconfigCommands())
 	root.Commands = append(root.Commands, accountCommands())
@@ -340,6 +342,48 @@ func newSessionCommand(name string) *xli.Command {
 	return c
 }
 
+// followEvents hands on a session's journal as it grows. A hub ends a stream
+// with the token it was opened with, and one that was renewed since goes on from
+// the last event.
+func followEvents(ctx context.Context, client api.SessionsClient, id string, after uint64, each func(*api.Event) error) error {
+	var again pdcmd.Reopening
+	for {
+		opened, received := time.Now(), 0
+		stream, err := client.Watch(ctx, &api.WatchRequest{SessionId: id, AfterSeq: after})
+		for err == nil {
+			var v *api.Event
+			if v, err = stream.Recv(); err != nil {
+				break
+			}
+			received++
+			// A heartbeat is the stream saying it is alive, not a record. It is
+			// not printed: this command's output is the journal.
+			if v.GetHeartbeat() {
+				continue
+			}
+			if e := each(v); e != nil {
+				return e
+			}
+			after = v.GetSeq()
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		if pderr.ReasonOf(err) != pderr.CredentialExpired {
+			return err
+		}
+		wait, ok := again.After(pdcmd.Opening{Err: err, Received: received, Lasted: time.Since(opened)})
+		if !ok {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(wait):
+		}
+	}
+}
+
 func sessionCommand(ctx context.Context, client api.SessionsClient, c *xli.Command) error {
 	call, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -356,27 +400,7 @@ func sessionCommand(ctx context.Context, client api.SessionsClient, c *xli.Comma
 		result, err = client.Create(call, &api.CreateRequest{Workspace: path, Title: arg.MustGet[string](c, "TITLE"), ClientId: core.ID(), Account: arg.MustGet[string](c, "ACCOUNT")})
 	case "events":
 		_, id := multiclient.Split(arg.MustGet[string](c, "SESSION"))
-		stream, e := client.Watch(ctx, &api.WatchRequest{SessionId: id, AfterSeq: arg.MustGet[uint64](c, "AFTER_SEQ")})
-		if e != nil {
-			return e
-		}
-		for {
-			v, e := stream.Recv()
-			if e != nil {
-				if ctx.Err() != nil {
-					return nil
-				}
-				return e
-			}
-			// A heartbeat is the stream saying it is alive, not a record. It is
-			// not printed: this command's output is the journal.
-			if v.GetHeartbeat() {
-				continue
-			}
-			if e = writeOutput(c, v); e != nil {
-				return e
-			}
-		}
+		return followEvents(ctx, client, id, arg.MustGet[uint64](c, "AFTER_SEQ"), func(v *api.Event) error { return writeOutput(c, v) })
 	default:
 		_, id := multiclient.Split(arg.MustGet[string](c, "SESSION"))
 		s, e := client.Get(call, &api.SessionRef{Id: id})

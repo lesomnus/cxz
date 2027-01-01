@@ -13,10 +13,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"
+	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/pdid"
+	"github.com/lesomnus/roster/person"
 	"github.com/lesomnus/roster/reach"
 	"github.com/lesomnus/roster/relay"
+	"github.com/lesomnus/roster/relying"
 	"github.com/lesomnus/roster/rstr"
 	"github.com/lesomnus/roster/standing"
 	"github.com/lesomnus/roster/tenancy"
@@ -68,6 +72,23 @@ func (c Roster) validate() error {
 	return nil
 }
 
+// way is where a command line signs in to this hub: at the issuer, or for a
+// key narrowed to some methods at the account app. Without a client of its own
+// at the issuer it signs in nowhere.
+func (v *Identity) way() terminal.Way {
+	c := v.Roster
+	if c == nil || c.CLIClientID == "" {
+		return terminal.Way{}
+	}
+	w := terminal.Way{Issuer: v.OIDC.Issuer, ClientId: c.CLIClientID, Audience: c.Audience}
+	if c.Account != "" {
+		w.Account, w.App = c.Account, c.app()
+	}
+	return w
+}
+
+func (c Roster) app() string { return cmp.Or(c.App, "cxz") }
+
 type directory struct {
 	// Order a sign-in, a notification and a periodic refresh for the same
 	// holder. The fixed set of locks does not grow with the directory.
@@ -77,6 +98,9 @@ type directory struct {
 	accounts *standing.Accounts
 	rights   *reach.Holders
 	keys     *relay.Relay
+	people   *person.People
+	// callers reads the credentials of programs.
+	callers auth.Handler
 }
 
 type keyOwner struct{}
@@ -88,7 +112,7 @@ func (d *directory) lock(id uuid.UUID) func() {
 	return mu.Unlock
 }
 
-func openDirectory(c Roster, client *http.Client) (*directory, error) {
+func openDirectory(c Roster, issuer string, client *http.Client) (*directory, error) {
 	conn, err := tenancy.Dial(c.Address, tenancy.Dialing{Ca: c.CA, Insecure: c.Insecure})
 	if err != nil {
 		return nil, err
@@ -113,7 +137,7 @@ func openDirectory(c Roster, client *http.Client) (*directory, error) {
 		return nil, err
 	}
 	d.keys, err = relay.New(relay.Config{
-		Conn: conn, As: as, App: cmp.Or(c.App, "cxz"), Account: terminal.Account{At: c.Account, Http: client},
+		Conn: conn, As: as, App: c.app(), Account: terminal.Account{At: c.Account, Http: client},
 		Who: func(ctx context.Context) (pdid.Id, pdid.Id, error) {
 			id, ok := ctx.Value(keyOwner{}).(uuid.UUID)
 			if !ok || id == uuid.Nil || id == hubstore.LocalOwner {
@@ -123,6 +147,20 @@ func openDirectory(c Roster, client *http.Client) (*directory, error) {
 			return pdid.Id(id), tenant.Id, err
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
+	d.people, err = person.New(person.Config{Conn: conn, As: as})
+	if err != nil {
+		return nil, err
+	}
+	// Roster is asked about a key each time it is shown, so that one that was
+	// revoked is refused at once.
+	api := relying.ApiConfig{Conn: conn, As: as, Accounts: d.accounts, KeyCache: &relying.KeyCache{}}
+	if c.CLIClientID != "" {
+		api.Issuer, api.Audience, api.ClientIDs = issuer, c.Audience, []string{c.CLIClientID}
+	}
+	d.callers, err = relying.Api(oidc.ClientContext(context.Background(), client), api)
 	if err != nil {
 		return nil, err
 	}
@@ -145,6 +183,11 @@ func (m *members) permissions(ctx context.Context, id uuid.UUID, issued time.Tim
 		}
 		return reach.Reach{}, err
 	}
+	return d.admits(ctx, id)
+}
+
+// admits is what somebody in good standing may do here, or [errSuspended].
+func (d *directory) admits(ctx context.Context, id uuid.UUID) (reach.Reach, error) {
 	allowed, err := d.rights.Reach(ctx, pdid.Id(id))
 	if errors.Is(err, reach.ErrNoPerson) || err == nil && !allowed.Covers(useMethod) {
 		return reach.Reach{}, errSuspended

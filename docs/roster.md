@@ -103,12 +103,14 @@ holder ID. The hub uses the issue time to check whether the session is still val
    code, PKCE and the exact callback
    `https://cxz.example:7350/auth/oidc/callback`. Give it the scopes
    `openid email profile`. Put its secret in `oidc-client-secret` on the hub.
-2. For **CLI device login**, register a separate public client `cxz-cli` in
-   Hydra. Give it `token_endpoint_auth_method` of `none`, the device grant
-   `urn:ietf:params:oauth:grant-type:device_code` and `refresh_token`. Use
+2. For **CLI sign-in**, register a separate public client `cxz-cli` in
+   Hydra. Give it `token_endpoint_auth_method` of `none`, the grants
+   `authorization_code`, `urn:ietf:params:oauth:grant-type:device_code` and
+   `refresh_token`, and the redirect URIs `http://127.0.0.1/callback` and
+   `http://[::1]/callback`, which a browser on the person's machine returns to. Use
    `openid offline offline_access profile email` and an API audience such as
    `urn:cxz:api`. Configure signed JWT access tokens for that audience. Include a
-   redirect URI at this tenant's hostname so the Login App can identify the
+   further redirect URI at this tenant's hostname so the Login App can identify the
    tenant even when the device flow sends no redirect. See
    [roster's public client example](https://github.com/lesomnus/roster/blob/main/deploy/clients/cli.json).
 3. For **browser approval of app keys**, supply the public base URL of roster's
@@ -156,7 +158,9 @@ even with owner sign-in disabled.
 - `oidc` and `roster` go together. Optional `oidc.scopes` defaults to
   `["openid", "email", "profile"]` and must include `openid`. The app alias
   defaults to `cxz`. Omit both `cli_client_id` and `audience` to disable
-  device login. Omitting `account` disables approval of new keys through the hub.
+  CLI sign-in. `cli_client_id` must differ from `oidc.client_id`. Omitting
+  `account` disables approval of new keys through the hub and sign-ins narrowed
+  with `cxz auth login --allow`.
 - `address` is a gRPC host and port. TLS uses the system roots by default.
   `roster.ca_file` selects a PEM trust bundle for that connection.
   `oidc.ca_file` adds roots to the system trust store for the hub's HTTP

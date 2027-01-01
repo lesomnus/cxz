@@ -554,8 +554,8 @@ needs the hub's address and one token.
 
 ### Access tokens
 
-An interactive client reads `GET /auth/cli` and asks the issuer for a device
-code. After approval it sends a signed access token for the hub's audience.
+An interactive client reads `GET /.well-known/roster-terminal` and signs in at
+the issuer. It then sends a signed access token for the hub's audience.
 A script can present a roster API key issued for this application. The hub
 intersects the key's grants with the holder's and applies its optional node
 scope. A browser session manages the holder's keys via roster's relay.
@@ -569,7 +569,7 @@ scope. A browser session manages the holder's keys via roster's relay.
 
 ### What a token is accepted for
 
-Send a device token or app key in the Authorization header with the Bearer
+Send an access token or app key in the Authorization header with the Bearer
 scheme. The caller needs no cookie. An Origin header must match the hub if sent.
 
 | Request | |

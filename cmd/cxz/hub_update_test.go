@@ -206,7 +206,7 @@ func TestUpdatesAreStartedOnTheHubsHostOnly(t *testing.T) {
 	client := t.TempDir()
 	_, token := f.accessToken(t)
 	h := &xlitest.Harness{Cmd: newRoot(client), Stdin: token + "\n"}
-	if got := h.Run(t, "hub", "login", f.origin); got.Err != nil {
+	if got := h.Run(t, "auth", "login", "--with-token", f.origin); got.Err != nil {
 		t.Fatal(got.Err, got.Stderr)
 	}
 	if got := xlitest.Run(t, newRoot(client), "hub", "update", "status"); got.Err != nil || !strings.Contains(got.Stdout, "box") {

@@ -113,7 +113,7 @@ test("an app key requires approval, is shown once, and can be revoked", async ({
   approved = true;
   await expect(dialog).toContainText(secret);
   await expect(dialog).toContainText(
-    "cxz hub login --token-file - http://127.0.0.1:18083",
+    "cxz auth login --with-token http://127.0.0.1:18083",
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toContainText(secret);

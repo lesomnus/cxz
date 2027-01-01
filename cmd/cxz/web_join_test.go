@@ -28,6 +28,7 @@ import (
 
 // joinFixture is a real hub, and what its owner does to have a node there.
 type joinFixture struct {
+	issuer *oidctest.Issuer
 	roster *hubtest.Directory
 	origin string
 	cookie *http.Cookie
@@ -51,7 +52,11 @@ func startJoinFixture(t *testing.T, roster bool) *joinFixture {
 		issuer.Register(oidctest.Client{Id: "cxz", Secret: "secret", Redirects: []string{f.origin + "/auth/oidc/callback"}})
 		issuer.SignInAs(hubtest.ID("owner").String())
 		identity.OIDC = &webui.OIDC{Issuer: issuer.URL, ClientID: "cxz", ClientSecret: "secret"}
-		identity.Roster = &webui.Roster{Address: f.roster.Address, Tenant: "test", Key: hubtest.AppKey, Insecure: true}
+		issuer.Claims(map[string]any{"name": "owner"})
+		issuer.UntypedAccessToken(true) // Hydra
+		issuer.Register(oidctest.Client{Id: "cxz-cli", Audiences: []string{"urn:example:cxz:api"}})
+		f.issuer = issuer
+		identity.Roster = &webui.Roster{Address: f.roster.Address, Tenant: "test", Key: hubtest.AppKey, Insecure: true, CLIClientID: "cxz-cli", Audience: "urn:example:cxz:api"}
 	}
 	h, stop, err := webui.Handler(webui.Config{Listen: "127.0.0.1:7350", Origin: f.origin, Token: token, Identity: identity},
 		nil, fstest.MapFS{"index.html": {}}, http.NotFoundHandler())

@@ -664,7 +664,7 @@ func TestSessionMoveThroughAHub(t *testing.T) {
 	f := newRosterJoinFixture(t)
 	f.attachManager(t, m.home.state)
 	_, token := f.accessToken(t)
-	if login := (&xlitest.Harness{Cmd: newRoot(m.client), Stdin: token + "\n"}).Run(t, "hub", "login", f.origin); login.Err != nil {
+	if login := (&xlitest.Harness{Cmd: newRoot(m.client), Stdin: token + "\n"}).Run(t, "auth", "login", "--with-token", f.origin); login.Err != nil {
 		t.Fatal(login.Err)
 	}
 	waitAttached(t, m.client)

@@ -18,6 +18,8 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/lesomnus/payday/auth/authoidc"
+	"github.com/lesomnus/payday/pderr"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -44,6 +46,7 @@ const maxAnswer = 24 << 20
 // the hub refuses to a token anyway.
 type Conn struct {
 	client *http.Client
+	token  bearer
 	base   string
 }
 
@@ -52,7 +55,11 @@ var _ grpc.ClientConnInterface = (*Conn)(nil)
 // Dial makes the connection to a node, by its name or id. Nothing is sent before
 // the first call.
 func (l Login) Dial(node string) (*Conn, error) {
-	client, err := l.client()
+	token, err := l.credential()
+	if err != nil {
+		return nil, err
+	}
+	client, err := l.client(token, true)
 	if err != nil {
 		return nil, err
 	}
@@ -60,29 +67,18 @@ func (l Login) Dial(node string) (*Conn, error) {
 	if _, err := uuid.Parse(node); err != nil && !strings.HasPrefix(node, "@") {
 		node = "@" + node
 	}
-	return &Conn{client: client, base: l.Origin + "/c/" + url.PathEscape(node)}, nil
+	return &Conn{client: client, token: token, base: l.Origin + "/c/" + url.PathEscape(node)}, nil
 }
 
-func (l Login) client() (*http.Client, error) {
-	origin, err := url.Parse(l.Origin)
-	if err != nil {
-		return nil, fmt.Errorf("hub origin is not a URL")
-	}
-	if err = attach.ValidateOrigin(origin); err != nil {
-		return nil, err
-	}
-	verify, err := attach.VerifyWith(l.CAFile)
+// client asks the hub with what as gives. With hint, a refusal that signing in
+// again helps with says so.
+func (l Login) client(as bearer, hint bool) (*http.Client, error) {
+	base, err := l.transport()
 	if err != nil {
 		return nil, err
-	}
-	a := &authorized{base: attach.Target{Origin: origin, TLS: verify}.Transport(), login: l}
-	if l.Device != nil {
-		if a.device, err = l.Device.terminal(); err != nil {
-			return nil, err
-		}
 	}
 	return &http.Client{
-		Transport: a,
+		Transport: &authorized{base: base, login: l, token: as, hint: hint},
 		// The token is for the hub that was named, and nowhere it points to.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}, nil
@@ -104,7 +100,10 @@ type Node struct {
 	KeptAccounts []string `json:"kept_accounts,omitempty"`
 }
 
-// Nodes asks the hub for the nodes of whoever the token is.
+// statusPath is where a hub says who a credential is.
+const statusPath = "/auth/status"
+
+// Nodes asks the hub for the nodes of whoever is signed in.
 func (l Login) Nodes(ctx context.Context) ([]Node, error) {
 	var v struct {
 		Nodes []Node `json:"nodes"`
@@ -152,7 +151,7 @@ type Update struct {
 	Finished *time.Time `json:"date_finished,omitempty"`
 }
 
-// Updates asks the hub which versions the nodes of whoever the token is run, and
+// Updates asks the hub which versions the nodes of whoever is signed in run, and
 // what came of updating them.
 func (l Login) Updates(ctx context.Context) ([]NodeUpdate, error) {
 	var v struct {
@@ -168,7 +167,15 @@ func (l Login) Updates(ctx context.Context) ([]NodeUpdate, error) {
 }
 
 func (l Login) get(ctx context.Context, path string, into any) error {
-	client, err := l.client()
+	as, err := l.credential()
+	if err != nil {
+		return err
+	}
+	return l.getAs(ctx, as, path, into)
+}
+
+func (l Login) getAs(ctx context.Context, as bearer, path string, into any) error {
+	client, err := l.client(as, path != statusPath)
 	if err != nil {
 		return err
 	}
@@ -206,47 +213,51 @@ func plain(err error) error {
 // refuses into an error in the hub's words. A node's own answers pass as they
 // are: those are Connect's, errors too.
 type authorized struct {
-	base   *http.Transport
-	login  Login
-	device *authoidc.Terminal
+	base  *http.Transport
+	login Login
+	token bearer
+	hint  bool
 }
 
 func (t *authorized) CloseIdleConnections() { t.base.CloseIdleConnections() }
 
-func (t *authorized) credential(ctx context.Context) (string, error) {
-	if t.device != nil {
-		token, err := t.device.Token(ctx)
-		if err == nil {
-			return token, nil
-		}
-		if ctx.Err() != nil {
-			return "", ctx.Err()
-		}
-		if !errors.Is(err, authoidc.ErrNotSignedIn) {
-			return "", connect.NewError(connect.CodeUnavailable, errors.New("could not renew the hub login"))
-		}
-	} else if IsAppKey(t.login.Token) {
-		return t.login.Token, nil
+// signIn is what to do about a refusal that signing in again helps with.
+func (t *authorized) signIn() string {
+	if !t.hint {
+		return ""
 	}
-	return "", connect.NewError(connect.CodeUnauthenticated, fmt.Errorf("%w. Run cxz hub login %s", ErrNoLogin, t.login.Origin))
+	return ". Run cxz auth login " + t.login.Origin
 }
+
+// unsent is why there is nothing to ask the hub with.
+func (t *authorized) unsent(ctx context.Context, err error) error {
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case errors.Is(err, authoidc.ErrNotSignedIn):
+		return connect.NewError(connect.CodeUnauthenticated, fmt.Errorf("%w%s", ErrNoLogin, t.signIn()))
+	case errors.Is(err, authoidc.ErrIssuerUnavailable):
+		return connect.NewError(connect.CodeUnavailable, errors.New("could not renew the sign-in to the hub: its issuer did not answer"))
+	}
+	return connect.NewError(connect.CodeUnauthenticated, err)
+}
+
+// sentKey is where a request's context has room for the token it went with.
+type sentKey struct{}
 
 func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
-	var token string
-	if r.URL.Path == "/auth/cli" {
-		// Always ask for the public configuration without a credential.
-		r.Header.Del("Authorization")
-	} else {
-		var err error
-		if token, err = t.credential(r.Context()); err != nil {
-			if r.Body != nil {
-				r.Body.Close()
-			}
-			return nil, err
+	token, err := t.token(r.Context())
+	if err != nil {
+		if r.Body != nil {
+			r.Body.Close()
 		}
-		r.Header.Set("Authorization", "Bearer "+token)
+		return nil, t.unsent(r.Context(), err)
 	}
+	if sent, ok := r.Context().Value(sentKey{}).(*string); ok {
+		*sent = token
+	}
+	r.Header.Set("Authorization", "Bearer "+token)
 	var sending *untilAnswered
 	if r.Body != nil && r.ContentLength < 0 {
 		sending = &untilAnswered{ReadCloser: r.Body}
@@ -281,15 +292,18 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 		b, _ := io.ReadAll(io.LimitReader(res.Body, 512))
 		// A JWT can be longer than the part read. Even a prefix of
 		// an echoed credential is not part of a diagnostic.
-		if text := printable(string(b)); text != "" && token != "" && !strings.Contains(text, token[:min(len(token), 12)]) {
+		if text := printable(string(b)); text != "" && !strings.Contains(text, token[:min(len(token), 12)]) {
 			said = text
 		}
 	}
+	reason, _ := attach.ParseReason(res.Header.Get(attach.ReasonHeader))
 	code := connect.CodeUnknown
 	switch res.StatusCode {
 	case http.StatusUnauthorized:
 		code = connect.CodeUnauthenticated
-		said += ". Run cxz hub login " + t.login.Origin
+		if reason != notAdmitted {
+			said += t.signIn()
+		}
 	case http.StatusForbidden:
 		code = connect.CodePermissionDenied
 	case http.StatusNotFound, http.StatusMethodNotAllowed:
@@ -299,8 +313,18 @@ func (t *authorized) RoundTrip(r *http.Request) (*http.Response, error) {
 	case http.StatusTooManyRequests, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		code = connect.CodeUnavailable
 	}
-	return nil, connect.NewError(code, fmt.Errorf("hub %s: %s", t.login.Host(), said))
+	refused := connect.NewError(code, fmt.Errorf("hub %s: %s", t.login.Host(), said))
+	if reason != (attach.Reason{}) {
+		if d, err := connect.NewErrorDetail(&errdetails.ErrorInfo{Domain: reason.Domain, Reason: reason.Reason}); err == nil {
+			refused.AddDetail(d)
+		}
+	}
+	return nil, refused
 }
+
+// notAdmitted is somebody whom signing in again does not help. The words are
+// those of roster's relying package.
+var notAdmitted = attach.Reason{Domain: "roster", Reason: "NOT_ADMITTED"}
 
 // readAhead is an answer of which the beginning, or all, was read already.
 type readAhead struct {
@@ -419,13 +443,17 @@ func (c *Conn) NewStream(ctx context.Context, desc *grpc.StreamDesc, method stri
 		// Not Unimplemented, which callers take for a Manager to be updated.
 		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "%s is not available through a hub; use a direct connection to the machine", method[strings.LastIndexByte(method, '/')+1:])
 	}
-	return &stream{ctx: ctx, client: c.procedure(method), opened: make(chan struct{})}, nil
+	s := &stream{token: c.token, client: c.procedure(method), opened: make(chan struct{})}
+	s.ctx = context.WithValue(ctx, sentKey{}, &s.with)
+	return s, nil
 }
 
 // stream is an answer in many messages to one request.
 type stream struct {
 	ctx    context.Context
 	client *connect.Client[frame, frame]
+	token  bearer
+	with   string // the token it was opened with, once it is opened
 
 	sent   bool
 	opened chan struct{}
@@ -475,7 +503,20 @@ func (s *stream) RecvMsg(message any) error {
 	if err == nil {
 		return io.EOF
 	}
+	if s.outlived(err) {
+		return pderr.Refusef(pderr.CredentialExpired, "the hub ended the stream with the sign-in's token, which is renewed since")
+	}
 	return asStatus(err)
+}
+
+// outlived reports a stream that broke off after the token it was opened with
+// was renewed: a hub ends a stream with its token. Opened again it goes on.
+func (s *stream) outlived(err error) bool {
+	if s.ctx.Err() != nil || connect.IsWireError(err) {
+		return false
+	}
+	now, err := s.token(s.ctx)
+	return err == nil && now != s.with
 }
 
 func (s *stream) Header() (metadata.MD, error) {

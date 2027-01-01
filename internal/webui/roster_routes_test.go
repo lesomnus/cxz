@@ -16,7 +16,7 @@ import (
 
 func routeDirectory(t *testing.T, server *hubtest.Directory) *directory {
 	t.Helper()
-	d, err := openDirectory(Roster{Address: server.Address, Tenant: "test", Key: hubtest.AppKey, Insecure: true}, hubClient())
+	d, err := openDirectory(Roster{Address: server.Address, Tenant: "test", Key: hubtest.AppKey, Insecure: true}, "", hubClient())
 	if err != nil {
 		t.Fatal(err)
 	}

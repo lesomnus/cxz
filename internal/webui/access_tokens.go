@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -11,19 +12,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"
 	"github.com/lesomnus/payday/auth"
-	"github.com/lesomnus/payday/auth/authoidc"
+	"github.com/lesomnus/payday/pderr"
 	"github.com/lesomnus/payday/pdid"
-	"github.com/lesomnus/payday/pdpb"
 	pdweb "github.com/lesomnus/payday/web"
+	"github.com/lesomnus/roster/person"
 	"github.com/lesomnus/roster/reach"
+	"github.com/lesomnus/roster/relying"
 	"github.com/lesomnus/roster/rstr"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/hubstore"
@@ -31,8 +31,6 @@ import (
 )
 
 const accessTokensPath = "/hub/tokens"
-
-var errCredential = errors.New("invalid or expired roster credential")
 
 // interactive are the calls that put a person at a terminal, or an editor, on
 // somebody's machine. A browser has them and a token does not. They are refused
@@ -83,13 +81,13 @@ func (u *tokenUses) end(which func(*tokenUse) bool) {
 	}
 }
 
-// accessTokenRoute reports what a program may ask with a token: which nodes and
-// connections there are, and calls to them. It goes by the path as it arrived,
-// and by a list of what is taken, so that whatever is added to the hub is
-// refused until it is added here.
+// accessTokenRoute reports what a program may ask with a token: whose it is,
+// which nodes and connections there are, and calls to them. It goes by the path
+// as it arrived, and by a list of what is taken, so that whatever is added to the
+// hub is refused until it is added here.
 func accessTokenRoute(r *http.Request) bool {
 	path := r.URL.Path
-	if path == nodesPath || path == updatesPath {
+	if path == nodesPath || path == updatesPath || path == statusPath {
 		return r.Method == http.MethodGet
 	}
 	if _, rest, ok := splitConnection(path); ok {
@@ -127,133 +125,81 @@ func programMethod(path string) string {
 		return nodesMethod
 	case updatesPath:
 		return updatesMethod
+	case statusPath:
+		return useMethod
 	}
 	return path
 }
 
 type credential struct {
 	holder, key, node uuid.UUID
-	issued, expires   time.Time
+	expires           time.Time
 	grant             reach.Reach
 }
 
+// credential is who roster says a program is and what it may call: by an
+// access token of the issuer's, or by a key of roster's for this app.
 func (m *members) credential(ctx context.Context, value string) (credential, error) {
 	var none credential
 	d := m.directory
 	if d == nil {
-		return none, errCredential
+		return none, auth.ErrUnknownToken
 	}
-	if !strings.HasPrefix(value, attach.AccessTokenPrefix) {
-		return m.device(ctx, value)
+	id, err := d.callers.Handle(metadata.NewIncomingContext(ctx, metadata.Pairs(auth.Header, auth.BearerScheme+" "+value)))
+	if err != nil {
+		return none, err
 	}
 	owner, err := d.tenants.One(ctx)
 	if err != nil {
-		return none, err
+		return none, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
 	}
-	as, err := d.tenants.Roster(ctx, owner.Id)
+	// A grant within a part of a tenant names nothing that is here.
+	if id.TenantId != owner.Id.String() || !id.Grant.AnyTenant() || !id.Grant.AnySet() {
+		return none, auth.ErrUnknownToken
+	}
+	holder, err := pdid.Parse(id.Id)
 	if err != nil {
 		return none, err
 	}
-	as, cancel := context.WithTimeout(as, 5*time.Second)
-	defer cancel()
-	v, err := pdpb.NewTokenServiceClient(d.conn).Introspect(as, pdpb.TokenIntrospectRequest_builder{Token: value}.Build())
-	if status.Code(err) == codes.NotFound {
-		return none, errCredential
-	}
-	if err != nil {
-		return none, err
-	}
-	grant := v.GetGrant()
-	tenant, err := pdid.From(v.GetTenantId())
-	if err != nil || tenant != owner.Id || !grant.GetAnyTenant() || !grant.GetAnySet() {
-		return none, errCredential
-	}
-	holder, err := pdid.From(v.GetId())
-	if err != nil {
-		return none, errCredential
-	}
-	key, err := pdid.From(v.GetCredentialId())
-	if err != nil {
-		return none, errCredential
-	}
-	// Introspection answers whether the key is active. The hub additionally
-	// enforces the holder's sign-out epoch against the key's original issue
-	// time. Looking up the key via the relay also checks its app and owner.
-	keyCtx := context.WithValue(ctx, keyOwner{}, uuid.UUID(holder))
-	record, err := d.keys.ApiKeys().Get(keyCtx, rstr.ApiKeyGetRequest_builder{
-		Ref:    rstr.ApiKeyRef_builder{Id: key.Bytes()}.Build(),
-		Select: rstr.ApiKeySelect_builder{DateCreated: proto.Bool(true), DateRevoked: proto.Bool(true)}.Build(),
-	}.Build())
-	if status.Code(err) == codes.NotFound {
-		return none, errCredential
-	}
-	if err != nil {
-		return none, err
-	}
-	if !record.GetDateCreated().IsValid() || record.HasDateRevoked() {
-		return none, errCredential
-	}
-	c := credential{holder: uuid.UUID(holder), key: uuid.UUID(key), issued: record.GetDateCreated().AsTime(), grant: reach.Reach{Everywhere: grant.GetActions()}}
-	if grant.GetAnyAction() {
+	c := credential{holder: uuid.UUID(holder), expires: id.DateExpired, grant: reach.Reach{Everywhere: id.Grant.Actions()}}
+	if id.Grant.AnyAction() {
 		c.grant.Everywhere = []string{"/*.*/*"}
 	}
-	if end := v.GetDateExpired(); end != nil {
-		if !end.IsValid() || !end.AsTime().After(time.Now()) {
-			return none, errCredential
+	if len(id.CredentialId) > 0 {
+		key, err := pdid.From(id.CredentialId)
+		if err != nil {
+			return none, err
 		}
-		c.expires = end.AsTime()
+		c.key = uuid.UUID(key)
 	}
-	if v.GetScope() != "" {
-		raw, ok := strings.CutPrefix(v.GetScope(), "node:")
-		if !ok {
-			return none, errCredential
-		}
-		c.node, err = uuid.Parse(raw)
-		if err != nil || c.node == uuid.Nil {
-			return none, errCredential
+	if id.Scope != "" {
+		raw, ok := strings.CutPrefix(id.Scope, "node:")
+		if c.node, err = uuid.Parse(raw); !ok || err != nil || c.node == uuid.Nil {
+			return none, auth.ErrUnknownToken
 		}
 	}
 	return c, nil
 }
 
-// Hydra signs access and ID tokens with the same keys. The API audience,
-// OAuth client and access-token claims must all match before using sub.
-func (m *members) device(ctx context.Context, value string) (credential, error) {
-	cfg := m.config.Roster
-	if cfg.Audience == "" || strings.Count(value, ".") != 2 {
-		return credential{}, errCredential
+// refuseCredential answers a program whose credential is not taken, with the
+// reason beside the words, so that its command line can tell one that ended
+// from a person who is not admitted.
+func (m *members) refuseCredential(w http.ResponseWriter, r *http.Request, value string, err error) {
+	says := "access token refused; it is wrong, expired or was revoked"
+	// An error that is no status is a token that does not verify.
+	code := status.Code(err)
+	switch reason := attach.ReasonOf(err); {
+	case errors.Is(err, auth.ErrUnavailable) || code != codes.Unauthenticated && code != codes.Unknown || r.Context().Err() != nil:
+		http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+		return
+	case reason.Domain == relying.Domain:
+		w.Header().Set(attach.ReasonHeader, reason.String())
+		says = status.Convert(err).Message()
+	default:
+		m.tokens.addOnce(r, value)
+		w.Header().Set(attach.ReasonHeader, attach.Reason{Domain: pderr.Domain, Reason: string(pderr.UnknownToken)}.String())
 	}
-	p, err := m.oidc.discover(ctx)
-	if err != nil {
-		return credential{}, err
-	}
-	ctx = metadata.NewIncomingContext(oidc.ClientContext(ctx, m.oidc.client), metadata.Pairs(auth.Header, "Bearer "+value))
-	var claim authoidc.AccessClaims
-	verifier := authoidc.UntypedAccessVerifier(p.Verifier(&oidc.Config{ClientID: cfg.Audience}), cfg.Audience, func(ctx context.Context, t *oidc.IDToken) (auth.Identity, error) {
-		var e error
-		claim, e = authoidc.ReadAccess(t, cfg.Audience)
-		if e != nil {
-			return auth.Identity{}, e
-		}
-		return authoidc.Subject(ctx, t)
-	})
-	_, err = verifier.Handle(ctx)
-	if errors.Is(err, auth.ErrUnavailable) {
-		return credential{}, err
-	}
-	if err != nil || claim.ClientId != cfg.CLIClientID {
-		return credential{}, errCredential
-	}
-	holder, err := pdid.Parse(claim.Subject)
-	if err != nil {
-		return credential{}, errCredential
-	}
-	// Refreshing an access token does not move the authentication time.
-	began := claim.DateAuthenticated
-	if began.IsZero() {
-		began = claim.DateIssued
-	}
-	return credential{holder: uuid.UUID(holder), issued: began, expires: claim.DateExpired, grant: reach.Reach{Everywhere: []string{"/*.*/*"}}}, nil
+	http.Error(w, says, http.StatusUnauthorized)
 }
 
 // The browser-only routes remain closed to every program, even one whose
@@ -286,18 +232,17 @@ func (a *browserAuth) byAccessToken(next http.Handler) http.Handler {
 			a.refuseProgram(w, r, c, err)
 			return
 		}
-		if errors.Is(err, errCredential) {
-			m.tokens.addOnce(r, value)
-			http.Error(w, "access token refused; it is wrong, expired or was revoked", 401)
-			return
-		}
 		if err != nil {
-			http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
+			m.refuseCredential(w, r, value, err)
 			return
 		}
 		method := programMethod(r.URL.Path)
-		rights, err := m.permissions(r.Context(), c.holder, c.issued)
+		rights, err := m.directory.admits(r.Context(), c.holder)
 		if errors.Is(err, errSuspended) || err == nil && (!rights.Covers(method) || !c.grant.Covers(method)) {
+			if err == nil && !c.grant.Covers(method) {
+				// The person was not asked about: a narrower key says nothing of them.
+				w.Header().Set(attach.ReasonHeader, attach.Reason{Domain: pderr.Domain, Reason: string(pderr.MethodNotGranted)}.String())
+			}
 			http.Error(w, "access token refused for this method", 403)
 			return
 		}
@@ -308,7 +253,10 @@ func (a *browserAuth) byAccessToken(next http.Handler) http.Handler {
 		// First access may be from the CLI before the holder has used the browser.
 		user, err := m.store.User(r.Context(), c.holder)
 		if errors.Is(err, hubstore.ErrNotFound) {
-			user, err = m.store.SignIn(r.Context(), hubstore.SignIn{ID: c.holder, Issued: c.issued})
+			var who person.Person
+			if who, err = m.directory.people.Of(r.Context(), pdid.Id(c.holder)); err == nil {
+				user, err = m.store.SignIn(r.Context(), hubstore.SignIn{ID: c.holder, Name: who.Name})
+			}
 		}
 		if err != nil {
 			http.Error(w, "roster unavailable", http.StatusServiceUnavailable)
@@ -316,13 +264,12 @@ func (a *browserAuth) byAccessToken(next http.Handler) http.Handler {
 		}
 		user.Admin = c.node == uuid.Nil && rights.Covers(adminMethod) && c.grant.Covers(adminMethod)
 		user.NodeScope = c.node
-		user.Issued = c.issued
 		session, done := m.uses.track(r.Context(), user, c, rights, func(ctx context.Context) bool {
 			again, err := m.credential(ctx, value)
 			if err != nil || again.key != c.key || again.holder != c.holder || again.node != c.node || !again.grant.Covers(method) {
 				return false
 			}
-			allowed, err := m.permissions(ctx, c.holder, c.issued)
+			allowed, err := m.directory.admits(ctx, c.holder)
 			return err == nil && allowed.Covers(method) && (!user.Admin || allowed.Covers(adminMethod) && again.grant.Covers(adminMethod))
 		})
 		defer done()

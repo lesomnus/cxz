@@ -56,7 +56,7 @@ reach the provider's command line as an option. It does not judge what was said:
 conversation can hold instructions, and its permission mode comes with it. Import
 only what you would let your agent read.
 
-A device login or roster app key can export, import, move or erase sessions
+A CLI sign-in or roster app key can export, import, move or erase sessions
 only on permitted nodes and with the corresponding method grants. The hub
 refuses agent login and trust decisions through program credentials.
 Account logout can still remove a saved login if granted. A hub that forwards
@@ -298,24 +298,25 @@ A [multi-user hub](roster.md) trusts one roster tenant and its Hydra issuer.
   A scope of `node:<UUID>` limits the caller to that node and excludes
   administrator access. An empty scope leaves the holder's normal boundaries
   in place. Other scopes are refused.
-- **A device login** presents a signed access token for the configured issuer,
-  API audience and public CLI client. The CLI obtains it after the person
-  approves a device code. Its refresh credentials stay on that client.
+- **A CLI sign-in** presents a signed access token for the configured issuer,
+  API audience and public CLI client. The hub checks those and asks roster about
+  the person. The refresh credentials stay on that client. One narrowed with
+  `--allow` is a roster API key marked as a sign-in.
 - **Programs** may read `/hub/nodes` and `/hub/updates` and use permitted
   Connect POSTs, including connection discovery. The hub refuses browser
   sign-in, node changes, key management, update requests, host settings,
   interactive agent logins, terminals and editors through these credentials.
   Even a narrowly scoped session method may let someone instruct an agent
   that can run commands. Limit each key to the [methods and node](web.md#a-key-for-a-script)
-  it needs. Keep the client files `STATE/hub-logins.json` and
-  `STATE/hub-devices/` private. A key can outlive the client login. Revoke it
+  it needs. Keep the client's `STATE/hub-sign-ins/` private. A key can outlive the client login. Revoke it
   in roster or in the hub's **Access tokens** section when a machine is lost.
 - **Revocation affects live access.** The hub subscribes to
   `SyncService/Watch` and refreshes affected holders. It rechecks people
   with nodes, browser sessions or active program calls when the stream
   reconnects and every 30 seconds. A grant change can end a browser session.
-  The hub also revalidates active program calls. It refuses app keys created
-  before the holder's invalidation time. Revoking a key through this hub
+  The hub also revalidates active program calls. Signing out everywhere at
+  roster ends browser sessions and CLI sign-ins. It does not end a key made for a
+  script, which is revoked by itself. Revoking a key through this hub
   cancels its in-flight calls here immediately. A lost
   notification or an unavailable directory can delay a refresh.
 - **Withdrawal of admission** ends the person's sessions, disconnects their
@@ -388,7 +389,7 @@ That limits this feature, not the hub: a hub that was taken over still
   A roster holder needs `/cxz.Hub/Updates` and must own the node or have
   `/cxz.Hub/Administer`. A local owner can administer updates with
   `token_login` enabled. The node records who the hub says asked.
-  App keys and device logins can only read status.
+  App keys and CLI sign-ins can only read status.
 - **A request is good once.** It has a random id, the installation it is for and an
   expiry of 24 hours. The node remembers the ids it has seen, across restarts, and
   refuses one for another installation, one that expired, and one with an expiry further
@@ -414,7 +415,7 @@ With it on, a change also needs all of this:
   owner. An administrator of the hub cannot change somebody else's node.
 - **The gateway's exact origin** on the request, as for every other change.
 - **A browser.** The hub refuses both reading and changing these settings
-  with a roster app key or a device login.
+  with a roster app key or a CLI sign-in.
 
 What it lets a session do is a fixed list of settings and actions. None takes a
 command or the path of a host file, and none answers with a token or a key.
