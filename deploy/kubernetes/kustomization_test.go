@@ -2,9 +2,11 @@ package kubernetes_test
 
 import (
 	"bytes"
+	"cmp"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -80,13 +82,13 @@ func TestInstallations(t *testing.T) {
 	for _, tc := range []struct {
 		path                      string
 		attach, externalDB, relay bool
-		ca                        string
+		ca, origin                string
 	}{
 		{path: "standalone"},
 		{path: "worker", attach: true},
 		{path: "examples/private-ca", attach: true, ca: "/hub/ca.crt"},
 		{path: "examples/external-clickhouse", attach: true, externalDB: true},
-		{path: "examples/alice", externalDB: true, relay: true},
+		{path: "examples/alice", externalDB: true, relay: true, origin: "https://alice.cxz.example"},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			objects := render(t, tc.path)
@@ -114,6 +116,10 @@ func TestInstallations(t *testing.T) {
 			}
 			if tc.attach && (web.env("CXZ_HUB_ORIGIN").From.Secret != (ref{"cxz-hub", "origin"}) || !slices.Contains(web.Args, "/hub/token")) {
 				t.Error("expected hub origin and attachment credential from cxz-hub")
+			}
+			origin := cmp.Or(tc.origin, "http://127.0.0.1:7350")
+			if got := web.env("CXZ_WEB_ORIGIN").Value; got != origin || !slices.Contains(web.Args, "$(CXZ_WEB_ORIGIN)") {
+				t.Errorf("web origin %q, want %q: %q", got, origin, web.Args)
 			}
 			for _, kind := range []string{"Deployment", "Service", "PersistentVolumeClaim", "ConfigMap"} {
 				if _, ok := objects[kind+"/cxz-telemetry-db"]; ok == tc.externalDB {
@@ -148,6 +154,111 @@ func TestInstallations(t *testing.T) {
 			}
 			if got := manager.env("CXZ_TELEMETRY_PASSWORD").From.Secret; got != password {
 				t.Errorf("database password reference %v, want %v", got, password)
+			}
+		})
+	}
+}
+
+// Put components on an installation the way an overlay does, in this order.
+func overlay(t *testing.T, resource string, components ...string) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// kustomize takes directories relative to the overlay only.
+	relative := func(path string) string {
+		path, err := filepath.Abs(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path, err = filepath.Rel(dir, path); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	text := "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n"
+	text += "resources:\n  - " + relative(resource) + "\ncomponents:\n"
+	for _, name := range components {
+		text += "  - " + relative("components/"+name) + "\n"
+	}
+	if err := os.WriteFile(filepath.Join(dir, "kustomization.yaml"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// Each component adds its own flags to the web container, whatever the order.
+func TestWebComponentsCompose(t *testing.T) {
+	if _, err := exec.LookPath("kubectl"); err != nil {
+		t.Skip("kubectl is needed to render the Kubernetes overlays")
+	}
+	flags := map[string][]string{
+		"attach":  {"--hub", "$(CXZ_HUB_ORIGIN)", "--hub-token-file", "/hub/token", "--hub-ca-file", "$(CXZ_HUB_CA_FILE)"},
+		"ingress": {"--tls-proxy"},
+		"tls":     {"--tls-cert", "/web-tls/tls.crt", "--tls-key", "/web-tls/tls.key"},
+	}
+	for _, tc := range []struct {
+		resource   string
+		components []string
+	}{
+		{"worker", []string{"ingress"}},
+		{"worker", []string{"tls"}},
+		{"base", []string{"clickhouse", "attach", "ingress"}},
+		{"base", []string{"clickhouse", "ingress", "attach"}},
+		{"base", []string{"attach", "tls"}},
+		{"base", []string{"tls", "attach"}},
+		// relay adds a container, which moves web in the list.
+		{"worker", []string{"relay", "ingress"}},
+		{"worker", []string{"ingress", "relay"}},
+	} {
+		t.Run(tc.resource+"+"+strings.Join(tc.components, "+"), func(t *testing.T) {
+			var web container
+			for _, c := range render(t, overlay(t, tc.resource, tc.components...))["Deployment/cxz-manager"].Spec.Template.Spec.Containers {
+				if c.Name == "web" {
+					web = c
+				}
+			}
+			want := []string{"--state", "/var/lib/cxz", "-x", "_web-serve", "--listen", "0.0.0.0:7350", "--origin", "$(CXZ_WEB_ORIGIN)", "--access-token-file", "/web/token"}
+			if tc.resource == "worker" {
+				want = append(want, flags["attach"]...)
+			}
+			for _, name := range tc.components {
+				want = append(want, flags[name]...)
+			}
+			if !slices.Equal(web.Args, want) {
+				t.Errorf("web arguments\n got %q\nwant %q", web.Args, want)
+			}
+			if got := web.env("CXZ_WEB_ORIGIN").Value; got != "https://cxz.example" {
+				t.Errorf("web origin %q", got)
+			}
+			if got := web.env("CXZ_HUB_ORIGIN").From.Secret; got != (ref{"cxz-hub", "origin"}) {
+				t.Errorf("hub origin from %v", got)
+			}
+		})
+	}
+}
+
+func TestHub(t *testing.T) {
+	if _, err := exec.LookPath("kubectl"); err != nil {
+		t.Skip("kubectl is needed to render the Kubernetes overlays")
+	}
+	for path, service := range map[string]string{"hub": "", "examples/hub": "LoadBalancer"} {
+		t.Run(path, func(t *testing.T) {
+			objects := render(t, path)
+			containers := objects["Deployment/cxz-hub"].Spec.Template.Spec.Containers
+			if len(containers) != 1 {
+				t.Fatalf("containers: %+v", containers)
+			}
+			hub := containers[0]
+			if !slices.Contains(hub.Args, "$(CXZ_HUB_ORIGIN)") || hub.env("CXZ_HUB_ORIGIN").Value != "https://cxz.example" {
+				t.Errorf("unexpected origin: %+v", hub)
+			}
+			if !slices.Contains(hub.Args, "--tls-cert") || !slices.Contains(hub.Args, "--identity-file") {
+				t.Errorf("expected a certificate and identity settings: %q", hub.Args)
+			}
+			if got := objects["Service/cxz-hub"].Spec.Type; got != service {
+				t.Errorf("service type %q, want %q", got, service)
 			}
 		})
 	}
