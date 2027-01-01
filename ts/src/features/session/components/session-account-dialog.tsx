@@ -55,7 +55,8 @@ export function SessionAccountDialog({
   const chosen = !!alias && alias !== currentAlias;
   // Read anew for each choice, never from the account page's cache: it is what
   // a person goes by before work is stopped. The dialog says a failure itself,
-  // so that raises no alert for the whole app.
+  // so that raises no alert for the whole app. The change waits for the answer,
+  // and a read that fails or runs out of time is one.
   const status = useRemote(
     (signal) =>
       accountStatus(c, alias, signal, errorNotificationOptions(false)),
@@ -98,7 +99,7 @@ export function SessionAccountDialog({
       failureMessage={t(
         "Could not change the account. Check session status before retrying.",
       )}
-      confirmDisabled={!chosen}
+      confirmDisabled={!chosen || status.loading}
       execute={async () => {
         setSwitching(true);
         try {

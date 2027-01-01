@@ -506,18 +506,27 @@ for (const { name, answer, text, login, reason } of [
   test(`choosing an account that ${name} says so and stops nothing`, async ({
     page,
   }) => {
+    const asked = Promise.withResolvers();
     const f = await fixture(page, {
       state: "working",
       authFailure: false,
-      accountStatus: () => answer,
+      accountStatus: async () => {
+        await asked.promise;
+        return answer;
+      },
     });
     const dialog = await openAccountDialog(page);
+    const confirm = dialog.getByRole("button", {
+      name: "Stop and change",
+      exact: true,
+    });
     await expect(dialog.getByRole("status")).toHaveCount(0);
     await chooseAccount(page, dialog, /Second Claude account/);
+    await expect(dialog.getByRole("status")).toHaveText("Checking login…");
+    await expect(confirm).toBeDisabled();
+    asked.resolve();
     await expect(dialog.getByRole("status")).toContainText(text);
-    await expect(
-      dialog.getByRole("button", { name: "Stop and change", exact: true }),
-    ).toBeEnabled();
+    await expect(confirm).toBeEnabled();
     const open = dialog.getByRole("button", { name: "Open account" });
     await expect(open).toHaveCount(login ? 1 : 0);
     if (reason) await expect(dialog.getByRole("alert")).toContainText(reason);
@@ -539,6 +548,32 @@ for (const { name, answer, text, login, reason } of [
     }
     expect(accountSwitchRequests(f.requests)).toEqual([]);
   });
+
+test("a login status that never comes holds a stopped session's change only until it times out", async ({
+  page,
+}) => {
+  const never = Promise.withResolvers();
+  const f = await fixture(page, {
+    state: "stopped",
+    authFailure: false,
+    accountStatus: () => never.promise,
+  });
+  const dialog = await openAccountDialog(page);
+  const confirm = dialog.getByRole("button", { name: "Change", exact: true });
+  await chooseAccount(page, dialog, /Second Claude account/);
+  await expect(dialog.getByRole("status")).toHaveText("Checking login…");
+  await expect(confirm).toBeDisabled();
+  await expect(dialog.getByRole("status")).toContainText(
+    "Could not check whether this account is logged in.",
+  );
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  expect(accountSwitchRequests(f.requests)).toMatchObject([
+    { operation: "SwitchAccount", account: { alias: "work2" } },
+  ]);
+  never.resolve({ json: {} });
+});
 
 test("a late login status is not shown for the account chosen after it", async ({
   page,

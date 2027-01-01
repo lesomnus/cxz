@@ -263,8 +263,9 @@ session menu; a running session is stopped first, after confirmation. Choosing a
 account there shows its login state before anything is stopped, as the account
 page would: that it needs a login, with a button to its page; that it logs in for
 each session or could not be checked, so nothing can be said beforehand; or that a
-login is saved as of now. None of these prevents the change, and a saved login
-may still be refused when the session starts again.
+login is saved as of now. The change can be confirmed once that answer is there,
+or the read has failed or taken 10 seconds. No answer prevents it, and a saved
+login may still be refused when the session starts again.
 
 The conversation stays with the session: its journal, settings and provider
 history. Inside the session's own profile, the provider history folder —
