@@ -476,7 +476,7 @@ test("a failed automatic start reports the account change separately", async ({
   ).toEqual(["Stop", "SwitchAccount", "Resume"]);
 });
 
-for (const { name, answer, text, login } of [
+for (const { name, answer, text, login, reason } of [
   {
     name: "needs a login",
     answer: { json: { state: "STATE_LOGIN_REQUIRED", scope: "account" } },
@@ -495,6 +495,7 @@ for (const { name, answer, text, login } of [
       json: { code: "unavailable", message: "manager unreachable" },
     },
     text: "Could not check whether this account is logged in.",
+    reason: "manager unreachable",
   },
   {
     name: "has a saved login",
@@ -519,6 +520,15 @@ for (const { name, answer, text, login } of [
     ).toBeEnabled();
     const open = dialog.getByRole("button", { name: "Open account" });
     await expect(open).toHaveCount(login ? 1 : 0);
+    if (reason) await expect(dialog.getByRole("alert")).toContainText(reason);
+    // What the dialog says itself does not turn on the alert of the whole app.
+    await expect(
+      page.getByRole("button", {
+        name: "Errors",
+        exact: true,
+        includeHidden: true,
+      }),
+    ).not.toHaveAttribute("data-active", "true");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).toBeHidden();
     if (login) {

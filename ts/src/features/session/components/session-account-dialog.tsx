@@ -14,6 +14,7 @@ import {
 import { ConfirmationDialog } from "#src/shared/components/confirmation-dialog.tsx";
 import { AgentBrand } from "#src/shared/components/agent-brand.tsx";
 import { ErrorNotice } from "#src/shared/errors/error-notice.tsx";
+import { errorNotificationOptions } from "#src/shared/errors/error-notification.ts";
 import { t } from "#src/shared/i18n/i18n.ts";
 import { useLocale } from "#src/shared/i18n/i18n-react.tsx";
 import { isSessionRunning } from "#src/features/session/model/session-actions.ts";
@@ -53,9 +54,11 @@ export function SessionAccountDialog({
   const running = isSessionRunning(session);
   const chosen = !!alias && alias !== currentAlias;
   // Read anew for each choice, never from the account page's cache: it is what
-  // a person goes by before work is stopped.
+  // a person goes by before work is stopped. The dialog says a failure itself,
+  // so that raises no alert for the whole app.
   const status = useRemote(
-    (signal) => accountStatus(c, alias, signal),
+    (signal) =>
+      accountStatus(c, alias, signal, errorNotificationOptions(false)),
     [c, alias],
     { enabled: chosen },
   );
@@ -144,7 +147,7 @@ export function SessionAccountDialog({
       {chosen && (
         <>
           <p role="status">{statusText()}</p>
-          {status.error && <ErrorNotice error={status.error} />}
+          {status.error && <ErrorNotice local error={status.error} />}
           {loginRequired && (
             <Button
               type="button"
