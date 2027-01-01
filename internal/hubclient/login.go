@@ -40,6 +40,7 @@ type Login struct {
 	Origin string `json:"origin"`
 	// CAFile verifies a hub with a private certificate.
 	CAFile string `json:"ca_file,omitempty"`
+	leftover
 	// state is the client state directory it is kept in.
 	state string
 }
@@ -124,6 +125,10 @@ func (l Login) Holds() bool {
 func (l Login) Keep(ctx context.Context) error {
 	return change(ctx, l.state, func(all []Login) []Login {
 		// Targets name a hub by its host alone.
+		l.leftover = leftover{}
+		if i := slices.IndexFunc(all, func(v Login) bool { return v.Host() == l.Host() }); i >= 0 {
+			l.leftover = all[i].leftover
+		}
 		all = slices.DeleteFunc(all, func(v Login) bool { return v.Host() == l.Host() })
 		all = append(all, l)
 		slices.SortFunc(all, func(a, b Login) int { return strings.Compare(a.Origin, b.Origin) })
@@ -131,13 +136,14 @@ func (l Login) Keep(ctx context.Context) error {
 	})
 }
 
-// Forget removes the hub, and what is left of a sign-in that ended.
+// Forget removes the hub, and what is left of a sign-in that ended. A hub that
+// an older version kept something for stays; see [Login.Retire].
 func (l Login) Forget(ctx context.Context) error {
 	if err := os.RemoveAll(l.directory()); err != nil {
 		return err
 	}
 	return change(ctx, l.state, func(all []Login) []Login {
-		return slices.DeleteFunc(all, func(v Login) bool { return v.Origin == l.Origin })
+		return slices.DeleteFunc(all, func(v Login) bool { return v.Origin == l.Origin && v.none() })
 	})
 }
 

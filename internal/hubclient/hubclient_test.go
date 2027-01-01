@@ -16,6 +16,7 @@ import (
 	"net/http/httptrace"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -68,7 +69,7 @@ func TestLoginsAreKeptPrivately(t *testing.T) {
 	if err != nil || len(all) != 2 || all[0].Origin != "https://a.example" || all[1].CAFile != "/ca" {
 		t.Fatalf("%+v %v", all, err)
 	}
-	if l, err := Find(state, "B.example:443"); err != nil || l != all[1] {
+	if l, err := Find(state, "B.example:443"); err != nil || !reflect.DeepEqual(l, all[1]) {
 		t.Fatal(l, err)
 	}
 	if _, err := Find(state, "c.example"); !errors.Is(err, ErrNoLogin) {

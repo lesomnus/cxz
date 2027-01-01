@@ -58,11 +58,26 @@ func ofHub(run xli.Handler) xli.Handler {
 		}
 		// The context may have ended with the command: what came of it is kept.
 		ctx = context.WithoutCancel(ctx)
+		if c.Name == "status" && hub.Leftover() {
+			fmt.Fprintf(c.ErrWriter, "Ignoring what an older cxz kept to sign in to %s. cxz auth login %s removes it once you are signed in, and so does cxz auth logout %s.\n", hub.Host(), hub.Origin, hub.Origin)
+		}
+		retire := func() {
+			if e := hub.Retire(ctx, c.ErrWriter); e != nil {
+				fmt.Fprintf(c.ErrWriter, "Warning: %s\n", e)
+			}
+		}
 		switch {
 		case !hub.Holds():
+			if c.Name == "logout" {
+				retire()
+			}
 			err = errors.Join(err, hub.Forget(ctx))
 		case c.Name == "login" && (err == nil || pdcmd.ExitCode(err) == unanswered):
-			err = errors.Join(err, hub.Keep(ctx))
+			signed := err == nil && hub.SignedIn()
+			if err = errors.Join(err, hub.Keep(ctx)); err == nil && signed {
+				// Only now that there is another, which one begun is not.
+				retire()
+			}
 		}
 		return exiting(err)
 	})
