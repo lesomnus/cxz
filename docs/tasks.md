@@ -274,6 +274,8 @@ message, including the task's alias and UUID. Confirm sends a chat to the captur
 current run using SessionService.Send. A fresh task read prevents sending after
 the task has changed; the run ID prevents retargeting a restarted session. Retries
 within the confirmation keep the same client ID to avoid duplicate messages.
+If delivery to the agent could not be confirmed, the confirmation says so and
+stays open instead of reporting the request as sent.
 The review asks the agent to read the latest task and assess it without silently
 changing ownership. Other states show a disabled button with a small centered dot.
 Assignment and review preserve unsaved edits and the session's composer draft.

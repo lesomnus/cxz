@@ -180,6 +180,38 @@ test("an accepted answer settles the question without a warning", async ({
   expect(replies).toHaveLength(1);
 });
 
+for (const { status, warning } of [
+  { status: "delivery_unknown", warning: unknown },
+  { status: "rejected", warning: "Provider rejected the interrupt" },
+  { status: "accepted", warning: "" },
+]) {
+  test(`an interrupt whose delivery is ${status} ${warning ? "warns" : "says nothing"}`, async ({
+    page,
+  }) => {
+    await openPending(page, "AskUserQuestion", question, { agent: "claude" });
+    let interrupts = 0;
+    await page.route("**/cxz.SessionService/Interrupt", (route) => {
+      interrupts++;
+      return route.fulfill({
+        json: { clientId: route.request().postDataJSON().clientId, status },
+      });
+    });
+    const stop = page.getByRole("button", {
+      name: "Stop response",
+      exact: true,
+    });
+    await stop.click();
+    await expect(stop).toHaveAttribute("data-armed", "true");
+    await stop.click();
+    await expect.poll(() => interrupts).toBe(1);
+    await expect(stop).toBeEnabled();
+    const alert = page.getByRole("alert");
+    if (warning) await expect(alert.filter({ hasText: warning })).toBeVisible();
+    else await expect(alert).toHaveCount(0);
+    expect(interrupts).toBe(1);
+  });
+}
+
 for (const { status, draft, warning } of [
   { status: "delivery_unknown", draft: "Is this sent?", warning: unknown },
   { status: "accepted", draft: "", warning: "" },

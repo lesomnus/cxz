@@ -278,3 +278,62 @@ test("Tasks kept under an unescaped name are deleted", async ({ page }) => {
   await expect.poll(disks).not.toContain(left);
   expect(await disks()).toContain("another");
 });
+
+for (const status of ["delivery_unknown", "accepted"]) {
+  test(`a review request whose delivery is ${status} ${status === "accepted" ? "is reported as sent" : "warns and is not reported as sent"}`, async ({
+    page,
+  }) => {
+    const value = create(TaskSchema, {
+      id: Buffer.from("0000000000008000800b000000000003", "hex"),
+      alias: "left-work",
+      name: "Task of an earlier run",
+      priority: 2,
+      status: TaskStatus.IN_PROGRESS,
+      assignee: "session",
+      assigneeRun: "earlier-run",
+      dateUpdated: { seconds: 1793358000n },
+    });
+    await readyWatch(page);
+    await page.route("**/cxz.TaskService/Get", (route) =>
+      route.fulfill({ json: toJson(TaskSchema, value) }),
+    );
+    await page.route("**/cxz.TaskService/List", (route) =>
+      route.fulfill({ json: { items: [toJson(TaskSchema, value)] } }),
+    );
+    const sends: string[] = [];
+    await page.route("**/cxz.SessionService/Send", (route) => {
+      const { clientId } = route.request().postDataJSON();
+      sends.push(clientId);
+      return route.fulfill({ json: { clientId, status } });
+    });
+    await page.goto("/project/demo/task");
+    await page
+      .getByRole("link", { name: `Open task: ${value.name}`, exact: true })
+      .click();
+    const detail = page.getByRole("region", {
+      name: "Task details",
+      exact: true,
+    });
+    await detail
+      .getByRole("button", { name: "Request task review", exact: true })
+      .click();
+    const modal = page.getByRole("dialog", {
+      name: "Request task review?",
+      exact: true,
+    });
+    await modal.getByRole("button", { name: "Send", exact: true }).click();
+    const sent = detail.getByText("Task review request sent to demo-chat.", {
+      exact: true,
+    });
+    if (status === "accepted") {
+      await expect(modal).toHaveCount(0);
+      await expect(sent).toBeVisible();
+    } else {
+      await expect(modal.getByRole("alert")).toContainText(
+        "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.",
+      );
+      await expect(sent).toHaveCount(0);
+    }
+    expect(sends).toHaveLength(1);
+  });
+}
