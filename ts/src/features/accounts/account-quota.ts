@@ -29,11 +29,11 @@ export function accountQuota(
         ),
     )
     .sort((a, b) => (a.timeMs < b.timeMs ? -1 : a.timeMs > b.timeMs ? 1 : 0));
-  return sessionInfo(session, snapshots)
+  return sessionInfo(session, snapshots, now)
     .quotas?.filter(
       (window) =>
         window.remaining !== undefined &&
-        (window.reset === undefined || window.reset > now) &&
+        !window.expired &&
         (agent !== "codex" || window.bucket === "codex"),
     )
     .sort((a, b) => a.remaining! - b.remaining!)[0];

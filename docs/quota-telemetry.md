@@ -13,6 +13,12 @@ model name contains `spark`, otherwise `codex`. Claude considers all reported
 windows, including model-specific weekly limits. This is cxz's selection policy;
 the parser does not use a provider-designated default-display flag.
 
+A window counts until its reset time. From then on its last value describes a
+past period, so the graph moves to the most constrained window that is still
+running, at that moment and without a new event. With none left, the remaining
+quota is unknown until the provider reports again; it is not assumed to be 100%.
+The hover panel keeps the expired window and shows its remaining value as unknown.
+
 The hover panel preserves the other windows instead of discarding them after
 this selection. Codex bucket names distinguish multiple model groups. Window
 labels use `session` for a reported five-hour window and `weekly` for seven days;
@@ -147,6 +153,8 @@ because a credential does not always say.
   and the recorded usage event.
 - `ts/src/features/session/model/session-info.ts`: preserve windows and select
   the compact-graph value.
+- `ts/src/features/session/model/use-session-info.ts`: select again when a window
+  resets or the tab returns.
 - `ts/src/features/session/composer/usage-info.tsx`: per-window hover rows.
 - Storybook `Conversation/Usage`: `SessionAndWeekly`, `MultipleBuckets`, and
   `ClaudeWindows` exercise combined windows and unknown values.
