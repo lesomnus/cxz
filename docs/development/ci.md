@@ -2,7 +2,8 @@
 
 CI runs the full Go tests, Docker integration tests, race tests, generated-code checks,
 web/browser/sandbox tests, and native Windows frontend checks. Documentation-only
-changes retain the existing workflow filters.
+changes retain the existing workflow filters. For those, `docs.yml` checks that
+[the documentation index](../README.md) links to every reference page.
 
 ## Build and cache ownership
 
