@@ -27,6 +27,13 @@ type container struct {
 	From []struct {
 		Config ref `yaml:"configMapRef"`
 	} `yaml:"envFrom"`
+	Startup   *probe `yaml:"startupProbe"`
+	Readiness *probe `yaml:"readinessProbe"`
+	Liveness  *probe `yaml:"livenessProbe"`
+}
+type probe struct {
+	TCP  struct{ Port string }       `yaml:"tcpSocket"`
+	HTTP struct{ Path, Port string } `yaml:"httpGet"`
 }
 
 func (c container) env(name string) variable {
@@ -108,6 +115,16 @@ func TestInstallations(t *testing.T) {
 			web, manager := containers["web"], containers["manager"]
 			if web.Name == "" || containers["collector"].Name == "" || len(manager.From) != 1 {
 				t.Fatal("missing gateway, collector or manager configuration")
+			}
+			if manager.Readiness == nil || manager.Readiness.TCP.Port != "broker" || web.Startup == nil || web.Startup.TCP.Port != "web" {
+				t.Error("rollout status must wait for the manager's broker and the gateway")
+			}
+			// It waits for good without a database, and must not hold the pod.
+			if c := containers["collector"]; c.Startup != nil || c.Readiness != nil || c.Liveness != nil {
+				t.Error("the collector must have no probe")
+			}
+			if db := objects["Deployment/cxz-telemetry-db"].Spec.Template.Spec.Containers; !tc.externalDB && (len(db) != 1 || db[0].Readiness == nil || db[0].Readiness.HTTP != struct{ Path, Port string }{"/ping", "http"}) {
+				t.Error("rollout status must wait for the bundled database")
 			}
 			if slices.Contains(web.Args, "--hub") != tc.attach || web.env("CXZ_HUB_CA_FILE").Value != tc.ca {
 				t.Errorf("unexpected attachment configuration: %+v", web)

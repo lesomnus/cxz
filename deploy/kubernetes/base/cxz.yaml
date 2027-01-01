@@ -113,6 +113,12 @@ spec:
           envFrom:
             - configMapRef: {name: cxz-telemetry}
           ports: [{name: broker, containerPort: 7351}]
+          # Readiness, not startup: the manager reads every project on the volume
+          # before it opens the broker, and a restart in the middle would only
+          # begin that again.
+          readinessProbe:
+            tcpSocket: {port: broker}
+            periodSeconds: 5
           volumeMounts:
             - {name: state, mountPath: /var/lib/cxz}
             # The manager's own sockets and tools. Projects have their own.
@@ -122,6 +128,11 @@ spec:
         # The usage collector. It reads the configuration and the project
         # registries the manager writes, and starts once the configuration is
         # there. Projects send to it over the cluster network, signed.
+        #
+        # No probe, on purpose. Usage is optional: with no database, or settings
+        # the manager refuses, the configuration is never written and this
+        # container waits for good. A probe would keep the whole pod unready, and
+        # take cxz-web and cxz-broker down with it.
         - name: collector
           image: ghcr.io/lesomnus/cxz:edge
           command: [/bin/sh, -ec]
@@ -146,6 +157,13 @@ spec:
             # Only the manager's sockets, read-only: no database, no projects.
             - {name: state, subPath: run, mountPath: /var/lib/cxz/run, readOnly: true}
             - {name: web-token, mountPath: /web, readOnly: true}
+          # A request without the origin's Host is refused, so the probe only
+          # connects. Once, as the hub's: with the tls component each try is a
+          # failed handshake in the log. It does not wait for the manager.
+          startupProbe:
+            tcpSocket: {port: web}
+            periodSeconds: 1
+            failureThreshold: 60
       volumes:
         - name: web-token
           secret: {secretName: cxz-manager, items: [{key: web-token, path: token}]}

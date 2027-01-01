@@ -55,6 +55,15 @@ spec:
           ports:
             - {name: http, containerPort: 8123}
             - {name: native, containerPort: 9000}
+          # Readiness, not startup: loading the tables after a crash can take
+          # long, and a restart would begin it again. Patient, because a busy
+          # server that turns unready loses its only endpoint. /ping needs no
+          # account.
+          readinessProbe:
+            httpGet: {path: /ping, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 6
           volumeMounts:
             - {name: data, mountPath: /var/lib/clickhouse}
             - {name: config, mountPath: /etc/clickhouse-server/config.d/cxz.xml, subPath: cxz.xml, readOnly: true}

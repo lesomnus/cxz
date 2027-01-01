@@ -121,6 +121,10 @@ kubectl -n "$ns" get pods,pvc,svc
 kubectl -n "$ns" exec deploy/cxz-manager -c manager -- cxz --state /var/lib/cxz project ls
 ```
 
+`rollout status` returns once ClickHouse answers, and once the manager's broker
+and the web gateway accept connections. It says nothing about usage collection,
+which is optional: check the `manager` and `collector` logs for that.
+
 An empty project list is expected. For a worker, wait for the node to appear
 as attached under **Connections** and choose **Open**. If it stays offline,
 check `kubectl -n "$ns" logs deploy/cxz-manager -c web` for DNS, certificate or
@@ -286,9 +290,10 @@ list with the following to use the default ports. Keep `behavior: replace`.
 Reapply the overlay after editing it. The generated ConfigMap name changes
 with the connection and rolls the manager and collector together. After a
 password-only change, run `kubectl -n "$ns" rollout restart deploy/cxz-manager`.
-Check both `manager` and `collector` logs for connection errors. A new
-database starts with its own usage history. Changing the connection does
-not copy the old rows. Plain `kubectl apply` leaves previously deployed
+`rollout status` succeeds even if the database cannot be reached: check both
+`manager` and `collector` logs for connection errors. A new database starts
+with its own usage history. Changing the connection does not copy the old
+rows. Plain `kubectl apply` leaves previously deployed
 database resources in place. Keep the old volume until you have verified
 the new database and backed up any history you need.
 
