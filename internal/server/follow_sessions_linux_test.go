@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/observe"
 	"github.com/lesomnus/cxz/internal/supervisor"
 	"github.com/lesomnus/cxz/internal/testwait"
 	"github.com/lesomnus/cxz/internal/workspace"
@@ -47,7 +48,7 @@ func (r *followedRuntime) start(t *testing.T) {
 	if !testwait.Until(t, func() bool { ln, err = net.Listen("tcp", r.address); return err == nil }) {
 		t.Fatal(err)
 	}
-	r.server = grpc.NewServer(servingOptions(t.Context())...)
+	r.server = grpc.NewServer(servingOptions(t.Context(), observe.New(""))...)
 	resource.RegisterServer(r.server, r.stack)
 	go r.server.Serve(ln)
 	t.Cleanup(r.server.Stop)

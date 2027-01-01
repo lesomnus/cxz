@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"net"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/observe"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -30,7 +32,8 @@ func (f failingHealth) Watch(*healthpb.HealthCheckRequest, grpc.ServerStreamingS
 }
 
 // What a workspace or an agent refused is a plain error, and its words are what
-// the operator has to act on. They reach the client, on calls and on streams.
+// the operator has to act on. They reach the client, on calls and on streams, and
+// the call is recorded with the code that reached it.
 func TestPlainErrorsKeepTheirWords(t *testing.T) {
 	refused := status.Error(codes.FailedPrecondition, "stop the session first")
 	for _, c := range []struct {
@@ -48,7 +51,8 @@ func TestPlainErrorsKeepTheirWords(t *testing.T) {
 		{"context", fmt.Errorf("docker exec: %w", context.DeadlineExceeded), codes.DeadlineExceeded, "docker exec: context deadline exceeded"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			g := grpc.NewServer(servingOptions(t.Context())...)
+			watching := observe.New("")
+			g := grpc.NewServer(servingOptions(t.Context(), watching)...)
 			defer g.Stop()
 			healthpb.RegisterHealthServer(g, failingHealth{err: c.err})
 			listener := bufconn.Listen(1 << 20)
@@ -70,6 +74,10 @@ func TestPlainErrorsKeepTheirWords(t *testing.T) {
 			_, err = stream.Recv()
 			if got := status.Convert(err); got.Code() != c.code || got.Message() != c.text {
 				t.Fatalf("stream ended with %v", err)
+			}
+			got := watching.Records(time.Time{}, "", 0)
+			if len(got) != 2 || got[0].Code != c.code.String() || got[1].Code != c.code.String() {
+				t.Fatalf("recorded %v", got)
 			}
 		})
 	}

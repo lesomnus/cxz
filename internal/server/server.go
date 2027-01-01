@@ -416,10 +416,10 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 	if e = telemetry.Start(ctx); e != nil {
 		return e
 	}
-	opts := servingOptions(ctx)
-	// observe wraps the gate, so a call that waited on an update shows the wait
-	// as part of what it took.
-	opts = append(opts, grpc.ChainUnaryInterceptor(watching.Unary(), versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(watching.Stream(), versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(transport.MaxRecvMsgSize), grpc.MaxSendMsgSize(20*1024*1024))
+	opts := servingOptions(ctx, watching)
+	// watching, in servingOptions, wraps the gate, so a call that waited on an
+	// update shows the wait as part of what it took.
+	opts = append(opts, grpc.ChainUnaryInterceptor(versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(transport.MaxRecvMsgSize), grpc.MaxSendMsgSize(20*1024*1024))
 	g := grpc.NewServer(opts...)
 	resource.RegisterServer(g, resources)
 	registerInstallation(g, resources)
@@ -442,8 +442,8 @@ func Run(ctx context.Context, root, agent, configDir string) error {
 			return e
 		}
 		defer tcp.Close()
-		projectOptions := servingOptions(ctx)
-		projectOptions = append(projectOptions, grpc.ChainUnaryInterceptor(watching.Unary(), versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(watching.Stream(), versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(8*1024*1024), grpc.MaxSendMsgSize(24*1024*1024), grpc.ChainUnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		projectOptions := servingOptions(ctx, watching)
+		projectOptions = append(projectOptions, grpc.ChainUnaryInterceptor(versionpin.Unary(root), s.updateGate.Unary), grpc.ChainStreamInterceptor(versionpin.Stream(root), s.updateGate.Stream), grpc.MaxRecvMsgSize(8*1024*1024), grpc.MaxSendMsgSize(24*1024*1024), grpc.ChainUnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 			if e := transport.RequireToken(ctx, runtime.Token); e != nil {
 				return nil, status.Error(codes.Unauthenticated, e.Error())
 			}
