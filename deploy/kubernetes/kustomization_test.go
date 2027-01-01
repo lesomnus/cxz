@@ -52,6 +52,7 @@ type resource struct {
 	Rules    []struct{ Resources, Verbs []string }
 	Spec     struct {
 		Type     string
+		NotReady bool `yaml:"publishNotReadyAddresses"`
 		Template struct {
 			Spec struct{ Containers []container }
 		}
@@ -118,6 +119,12 @@ func TestInstallations(t *testing.T) {
 			}
 			if manager.Readiness == nil || manager.Readiness.TCP.Port != "broker" || web.Startup == nil || web.Startup.TCP.Port != "web" {
 				t.Error("rollout status must wait for the manager's broker and the gateway")
+			}
+			// What project pods dial once must not wait for the next probe.
+			for name, want := range map[string]bool{"cxz-broker": true, "cxz-telemetry": true, "cxz-web": false} {
+				if service, ok := objects["Service/"+name]; !ok || service.Spec.NotReady != want {
+					t.Errorf("%s publishes an unready pod: %t, want %t", name, service.Spec.NotReady, want)
+				}
 			}
 			// It waits for good without a database, and must not hold the pod.
 			if c := containers["collector"]; c.Startup != nil || c.Readiness != nil || c.Liveness != nil {

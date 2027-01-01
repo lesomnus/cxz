@@ -131,8 +131,8 @@ spec:
         #
         # No probe, on purpose. Usage is optional: with no database, or settings
         # the manager refuses, the configuration is never written and this
-        # container waits for good. A probe would keep the whole pod unready, and
-        # take cxz-web and cxz-broker down with it.
+        # container waits for good. A probe would keep the whole pod unready: no
+        # rollout would finish, and cxz-web would have no endpoint.
         - name: collector
           image: ghcr.io/lesomnus/cxz:edge
           command: [/bin/sh, -ec]
@@ -189,6 +189,9 @@ kind: Service
 metadata:
   name: cxz-broker
 spec:
+  # Project pods outlive a manager restart, and a session asks for its token
+  # once: it fails if the broker listens but the pod is not ready yet.
+  publishNotReadyAddresses: true
   selector: {app.kubernetes.io/name: cxz-manager}
   ports:
     - {name: broker, port: 7351, targetPort: broker}
@@ -199,6 +202,8 @@ kind: Service
 metadata:
   name: cxz-telemetry
 spec:
+  # As for the broker: a batch of usage is sent once, and lost if it cannot be.
+  publishNotReadyAddresses: true
   selector: {app.kubernetes.io/name: cxz-manager}
   ports:
     - {name: otlp, port: 4317, targetPort: otlp}
