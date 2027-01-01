@@ -174,6 +174,29 @@ func TestStreamsAreNeverSlowAndAreMarked(t *testing.T) {
 	}
 }
 
+// A handler that returns its context's error has no gRPC status of its own.
+// The record carries the code the server sends for it, so a client that left
+// does not read as Unknown, which is what a fault in the manager reads as.
+func TestContextErrorsAreRecordedWithTheCodeTheClientIsSent(t *testing.T) {
+	l := New("")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	e := l.Stream()(nil, nopStream{ctx: ctx}, &grpc.StreamServerInfo{FullMethod: "/cxz.SessionService/Watch"},
+		func(_ any, s grpc.ServerStream) error {
+			<-s.Context().Done()
+			return s.Context().Err()
+		})
+	if e != context.Canceled {
+		t.Fatal("interceptor changed the result", e)
+	}
+	call(t, l, "/cxz.SessionService/Send", fmt.Errorf("send: %w", context.DeadlineExceeded), nil)
+	call(t, l, "/cxz.SessionService/Get", fmt.Errorf("not a status"), nil)
+	got := l.Records(time.Time{}, "", 0)
+	if len(got) != 3 || got[0].Code != "Canceled" || got[1].Code != "DeadlineExceeded" || got[2].Code != "Unknown" {
+		t.Fatal("codes", got)
+	}
+}
+
 type nopStream struct {
 	grpc.ServerStream
 	ctx context.Context

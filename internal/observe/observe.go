@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
@@ -166,7 +167,7 @@ func (l *Log) end(method string, start time.Time, err error, w *wait, stream boo
 	w.mu.Lock()
 	waited, on := w.d, w.on
 	w.mu.Unlock()
-	code := status.Code(err)
+	code := codeOf(err)
 	r := Record{
 		At: start, Method: method, Code: code.String(), ElapsedMs: elapsed.Milliseconds(),
 		WaitedMs: waited.Milliseconds(), WaitedOn: on, Stream: stream,
@@ -191,6 +192,17 @@ func (l *Log) end(method string, start time.Time, err error, w *wait, stream boo
 	if code != 0 || (!stream && elapsed >= Slow) || time.Now().Before(l.verbose) {
 		l.persist(r)
 	}
+}
+
+// codeOf is the status the client is sent. A handler that returns its context's
+// error returns no gRPC status, and the server turns that into Canceled or
+// DeadlineExceeded only after the interceptors have seen it; status.Code alone
+// would call a client that left Unknown, which is what a real fault is called.
+func codeOf(err error) codes.Code {
+	if s, ok := status.FromError(err); ok {
+		return s.Code()
+	}
+	return status.FromContextError(err).Code()
 }
 func (l *Log) stat(method string) *stat {
 	s := l.methods[method]
