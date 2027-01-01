@@ -605,6 +605,11 @@ conversation go on past the end of a token. If the issuer refuses renewal, sign 
 again. A command that is running does not become somebody else who signs in
 meanwhile.
 
+What cxz v0.2 and earlier kept for a hub is never used. `cxz auth login` removes
+it once you are signed in, and `cxz auth logout ORIGIN` removes it without signing
+in. A device sign-in is also revoked at the issuer. An app key is not, and the
+command says so.
+
 `logout` ends the sign-in where it was made and removes it here. A key given with
 `--with-token` is only forgotten: it remains valid until it expires or you revoke
 it.
