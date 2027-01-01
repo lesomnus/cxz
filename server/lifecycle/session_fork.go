@@ -3,7 +3,6 @@ package lifecycle
 import (
 	"bytes"
 	"context"
-	"time"
 
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionalias"
@@ -86,7 +85,7 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 // for the source, and on any other all of them. Never after the child was made,
 // for a fork asked for again once the source was switched.
 func forkBound(source *resource.Session, child *api.Session) *timestamppb.Timestamp {
-	made := timestamppb.New(time.UnixMilli(child.CreatedAt))
+	made := madeAt(child)
 	if child.Account == "" {
 		return nil
 	}

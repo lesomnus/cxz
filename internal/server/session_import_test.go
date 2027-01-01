@@ -273,6 +273,18 @@ func TestImportIsRelayedInTermsTheProjectKnows(t *testing.T) {
 	if err != nil || account.GetLoginIdentity() != "provider-one" {
 		t.Fatal("the account did not arrive pinned", account, err)
 	}
+	// What it brought was not measured on an account here, pinned alike or not.
+	bound := func(id string) *resource.Session {
+		v, err := in.client.Session(t.Context(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !v.HasDateAccountBound() || !proto.Equal(v.GetDateAccountBound(), v.GetDateCreated()) {
+			t.Fatal("the records it came with count for its account here", v.GetDateAccountBound(), v.GetDateCreated())
+		}
+		return v
+	}
+	bound(first.Id)
 	inside, err := in.manager.runtime.Get(t.Context(), &api.SessionRef{Id: first.Id})
 	if err != nil || inside.Alias == "moved" {
 		t.Fatal("the project's private replica was given the public alias", inside, err)
@@ -309,6 +321,7 @@ func TestImportIsRelayedInTermsTheProjectKnows(t *testing.T) {
 	if err != nil || chosen.Account != "renamed" || chosen.Id == first.Id {
 		t.Fatal("the chosen account was not used", chosen, err)
 	}
+	bound(chosen.Id)
 
 	relays := len(in.manager.agents)
 	_, err = in.client.ImportSession(t.Context(), framesOf(append([]*resource.Archive{placedAt(in.project, aliasRef("work"), "three", "moved")}, frames...)...))
@@ -671,6 +684,9 @@ func TestAMoveThroughAManager(t *testing.T) {
 	if m := v.GetMove(); m.GetState() != "arriving" || m.GetInstallation() != "source-installation" || m.GetLabel() != "office::lamp" || !bytes.Equal(m.GetDigest(), digest) {
 		t.Fatal(m)
 	}
+	if !v.HasDateAccountBound() || !proto.Equal(v.GetDateAccountBound(), v.GetDateCreated()) {
+		t.Fatal("the records it came with count for its account here", v.GetDateAccountBound(), v.GetDateCreated())
+	}
 	start := func() error {
 		_, err := in.client.Resume(t.Context(), &api.Control{SessionId: s.Id, RunId: s.RunId, ClientId: core.ID()})
 		return err
@@ -753,6 +769,10 @@ func TestAMoveWhoseAnswerWasLostIsStillHeld(t *testing.T) {
 		t.Fatal(list, err)
 	}
 	found := list.Sessions[0]
+	// Nobody may ever ask again, and then this is all that is recorded of it.
+	if v, err := in.client.Session(t.Context(), found.Id); err != nil || !v.HasDateAccountBound() || !proto.Equal(v.GetDateAccountBound(), v.GetDateCreated()) {
+		t.Fatal("the records it came with count for its account here", v, err)
+	}
 	if _, err = in.client.Resume(t.Context(), &api.Control{SessionId: found.Id, RunId: found.RunId, ClientId: core.ID()}); err == nil || !strings.Contains(err.Error(), "not finished moving") {
 		t.Fatal(err)
 	}

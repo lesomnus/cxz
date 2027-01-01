@@ -386,9 +386,9 @@ type Session_builder struct {
 	Move *SessionMove
 	// Since when what the session's records say of an account's quota is about the
 	// account it has now: when it was last switched to that account, or when it
-	// was forked onto it from a session on another. A fork on the same account has
-	// its source's. Absent when no record is about another account. Only Fork and
-	// SwitchAccount write it.
+	// was forked onto it from a session on another, or was imported. A fork on the
+	// same account has its source's. Absent when no record is about another
+	// account. Only Fork, Import and SwitchAccount write it.
 	DateAccountBound *timestamppb.Timestamp
 }
 

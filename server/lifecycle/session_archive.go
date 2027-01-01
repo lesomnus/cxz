@@ -244,6 +244,10 @@ func (s SessionServer) relayImport(stream grpc.ClientStreamingServer[resource.Ar
 // itself and may have made it a moment earlier, under a word of its choosing;
 // the alias that was asked for still wins.
 //
+// What came with it was measured on an account of another installation. That
+// account's pin may be this one's, but the archive does not say since when the
+// session was on it, so none of it counts for the account here.
+//
 // arrival, when the session is moved here, is what keeps it from being started.
 // A repeated import finds the mark already made, and one that was released since
 // is not held again. A mark a sweep made says no more than that, and is completed.
@@ -253,7 +257,7 @@ func (s SessionServer) publishImported(ctx context.Context, child *api.Session, 
 	}
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
-	saved, err := s.saveCopy(ctx, child, target.GetClientId(), target.GetAlias(), nil)
+	saved, err := s.saveCopy(ctx, child, target.GetClientId(), target.GetAlias(), madeAt(child))
 	if err != nil {
 		return nil, err
 	}

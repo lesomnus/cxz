@@ -257,6 +257,12 @@ func (s Layer) saveProject(ctx context.Context, v *api.Project) (*resource.Proje
 	}
 	return srv.Patch(ctx, resource.ProjectPatchRequest_builder{Ref: ref, Config: &v.Config, Status: state, DateUpdatedForce: ptr(true)}.Build())
 }
+
+// madeAt is when the runtime made a session.
+func madeAt(v *api.Session) *timestamppb.Timestamp {
+	return timestamppb.New(time.UnixMilli(v.CreatedAt))
+}
+
 func (s Layer) saveSession(ctx context.Context, v *api.Session, clientID string) (*resource.Session, error) {
 	return s.saveCopy(ctx, v, clientID, "", nil)
 }
@@ -301,8 +307,11 @@ func (s Layer) saveCopy(ctx context.Context, v *api.Session, clientID, alias str
 		var move *resource.SessionMove
 		if s.shared.manager && strings.HasPrefix(v.CreateId, arrivingClient) {
 			move = resource.SessionMove_builder{State: moveArriving, Date: timestamppb.Now()}.Build()
+			if bound == nil {
+				bound = madeAt(v)
+			}
 		}
-		return srv.Add(ctx, resource.SessionAddRequest_builder{Move: move, Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: timestamppb.New(time.UnixMilli(v.CreatedAt)), DateAccountBound: bound, Status: state}.Build())
+		return srv.Add(ctx, resource.SessionAddRequest_builder{Move: move, Id: resourceID(8, v.Id), Alias: &alias, Name: v.Title, Project: projectRef(v.ProjectId), Agent: v.Agent, Model: v.Model, Account: account, AuthBinding: bindingRef(v.AuthBinding), RuntimeId: v.Id, ClientId: clientID, DateCreated: madeAt(v), DateAccountBound: bound, Status: state}.Build())
 	}
 	if err != nil {
 		return nil, err

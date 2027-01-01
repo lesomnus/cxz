@@ -277,11 +277,26 @@ this session. Retrying an interrupted switch completes it. The session's
 the session had when it was produced: turns before the switch stay with the old
 account and later ones count toward the new one. `Session.date_account_bound`
 says when the account was last switched, and the web shows no remaining quota for
-the new account from what the session measured before then. A fork copies those
-measurements: on the source's account it takes the source's time with them, and
-on another account its time is when it was made.
+the new account from what the session measured before then.
 
-Forking into another account is a fork followed by a switch of the child.
+### Forking onto another account
+
+`SessionService.Fork` takes an account together with a project, which may be the
+source's own, and makes the child there directly; nothing is switched. Without
+them the child is on the source's project and account, and can be
+[switched](#changing-a-sessions-account) like any other session. The web's fork
+dialog asks for an account only when another project is chosen, so within a
+project a fork onto another account is a fork and then **Change account**.
+
+A fork and an import copy the source's measurements, so the new session's
+`date_account_bound` says which of them are not its account's:
+
+| How the session came to its account | `date_account_bound` |
+| --- | --- |
+| Fork on the source's account | The source's, or unset if it has none |
+| Fork onto another account | When the child was made |
+| Fork on the source's account, then a switch | When it was switched |
+| Import, or the arriving side of a move | When the session was made here |
 
 `session new` requires `--account`; the web has a picker.
 
