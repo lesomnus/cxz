@@ -1804,6 +1804,8 @@ export const messages = {
   Accounts: "계정",
   "Configure server-side helpers. Changes are saved to this server, separately from settings.json.":
     "서버의 보조 AI를 설정합니다. 변경사항은 settings.json과 별도로 이 서버에 저장됩니다.",
+  "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.":
+    "에이전트에 전달됐는지 확인할 수 없습니다. 다시 보내기 전에 대화 내용을 확인하세요.",
   "The result may be unknown after a disconnect; inspect the conversation before retrying.":
     "연결이 끊긴 경우 작업 결과가 불확실할 수 있습니다. 다시 시도하기 전에 대화 내용을 확인하세요.",
   "Could not confirm the fork. {error} Check the session list before retrying.":

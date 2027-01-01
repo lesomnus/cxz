@@ -92,6 +92,7 @@ import {
   isQuestionEvent,
   mergeEvents,
   payload,
+  pendingAfter,
 } from "#src/features/session/model/journal.ts";
 import { mergeMetadata } from "#src/features/session/model/session-metadata.ts";
 import { sessionInfo } from "#src/features/session/model/session-info.ts";
@@ -175,6 +176,9 @@ function forkFailure(error: unknown) {
     );
   return t("Fork failed. {error}", { error: detail });
 }
+
+const deliveryUnknown =
+  "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.";
 
 export function Conversation(props: ConversationProps) {
   useLocale();
@@ -1212,6 +1216,13 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
             if (motion) sendMotion.cancel(motion);
             return;
           }
+          if (receipt.status === "delivery_unknown") {
+            // The journal already shows it as sent, which is not proof that
+            // the agent has it. Whether to send it again is the person's call.
+            setError(t(deliveryUnknown));
+            if (motion) sendMotion.cancel(motion);
+            return;
+          }
         } finally {
           setSending(false);
         }
@@ -1235,7 +1246,8 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
   }
   async function reply(e: SessionEvent, allow: boolean, answersJson = "") {
     await action(async () => {
-      await c.sessions.reply({
+      const afterSeq = latestSeq.current;
+      const receipt = await c.sessions.reply({
         ref: ref(id),
         runId: e.runId,
         clientId: crypto.randomUUID(),
@@ -1243,6 +1255,19 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
         allow,
         answersJson,
       });
+      if (receipt.status === "delivery_unknown") {
+        setError(t(deliveryUnknown));
+        // The journal says whether the request still waits. Without an answer
+        // it stays shown until the event stream says so.
+        const page = await history
+          .nativePage(afterSeq, AbortSignal.timeout(10_000))
+          .catch(() => undefined);
+        const own = page?.events.filter(
+          (p) => p.requestId === e.requestId && p.runId === e.runId,
+        );
+        if (own) setPending((old) => pendingAfter(old, own));
+        return;
+      }
       c.questionDrafts.delete(id, e);
       setPending((old) =>
         old.filter((p) => p.requestId !== e.requestId || p.runId !== e.runId),

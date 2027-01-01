@@ -1802,6 +1802,8 @@ export const messages = {
   Accounts: "Accounts",
   "Configure server-side helpers. Changes are saved to this server, separately from settings.json.":
     "Configure server-side helpers. Changes are saved to this server, separately from settings.json.",
+  "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.":
+    "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.",
   "The result may be unknown after a disconnect; inspect the conversation before retrying.":
     "The result may be unknown after a disconnect; inspect the conversation before retrying.",
   "Could not confirm the fork. {error} Check the session list before retrying.":

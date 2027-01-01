@@ -15,7 +15,11 @@ export function ApprovalControls({
 }: {
   requests: readonly SessionEvent[];
   busy: boolean;
-  reply: (event: SessionEvent, allow: boolean) => Promise<void>;
+  reply: (
+    event: SessionEvent,
+    allow: boolean,
+    answers?: string,
+  ) => Promise<void>;
 }) {
   useLocale();
   const active = requests[0];
@@ -51,18 +55,14 @@ export function ApprovalControls({
   useLayoutEffect(() => {
     setHost(controls.current?.closest<HTMLElement>(".conversation") ?? null);
   }, [key]);
-  const data = active ? payload(active) : {};
-  const unsupported = !!(
-    active?.text === "mcpServer/elicitation/request" &&
-    data.params?.requestedSchema
-  );
+  const unsupported = !!active && unsupportedRequest(active);
   const disabled = !active || busy || deciding;
   async function decide(allow: boolean) {
     if (disabled || locked.current || !active) return;
     locked.current = true;
     setDeciding(true);
     try {
-      await reply(active, allow);
+      await reply(active, allow, allow ? acceptance(active) : undefined);
     } finally {
       locked.current = false;
       setDeciding(false);
@@ -168,6 +168,14 @@ const unsupportedRequest = (event: SessionEvent) =>
     event.text === "mcpServer/elicitation/request" &&
     payload(event).params?.requestedSchema
   );
+
+// An MCP request is accepted only by naming the choice; allow alone is refused
+// and leaves it pending. TestCodexElicitationAcceptsWebReply holds the server to
+// this text.
+const acceptance = (event: SessionEvent) =>
+  event.text === "mcpServer/elicitation/request"
+    ? JSON.stringify({ "cxz:action": { selected: ["Accept"] } })
+    : undefined;
 
 function ApprovalContent({ event }: { event: SessionEvent }) {
   const root = payload(event);
