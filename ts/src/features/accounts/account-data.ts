@@ -1,4 +1,4 @@
-import { Code, ConnectError } from "@connectrpc/connect";
+import { Code, ConnectError, type CallOptions } from "@connectrpc/connect";
 import type { Connection } from "#src/shared/api/connection.ts";
 import type { Account } from "#gen/cxz/account_pb";
 import type { Session } from "#gen/cxz/session_pb";
@@ -126,14 +126,16 @@ export async function listAccounts(
   return items;
 }
 export async function accountStatus(
-  c: Connection,
+  c: Pick<Connection, "accounts">,
   alias: string,
   signal: AbortSignal,
+  options?: CallOptions,
 ) {
   try {
     return await c.accounts.status(accountRef(alias), {
       signal,
       timeoutMs: 10000,
+      ...options,
     });
   } catch (error) {
     if (ConnectError.from(error).code === Code.Unimplemented)

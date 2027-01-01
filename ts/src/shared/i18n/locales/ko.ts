@@ -1821,6 +1821,17 @@ export const messages = {
     "진행 중인 작업은 중단됩니다. 계정을 바꾼 뒤 세션을 다시 시작합니다.",
   "Account changed. Could not start the session. {error}":
     "계정을 바꿨습니다. 세션을 다시 시작하지 못했습니다. {error}",
+  "Checking login…": "로그인 확인 중…",
+  "A login is saved for this account as of now. Whether the provider still accepts it is not checked.":
+    "현재 이 계정에 저장된 로그인이 있습니다. 제공자가 이 로그인을 계속 받아들이는지는 확인하지 않았습니다.",
+  "This account needs a login. If you change now, the running work stops and the session cannot start again until you log in.":
+    "이 계정은 로그인이 필요합니다. 지금 바꾸면 진행 중인 작업이 중단되고, 로그인할 때까지 세션을 다시 시작할 수 없습니다.",
+  "This account needs a login. The session cannot start with it until you log in.":
+    "이 계정은 로그인이 필요합니다. 로그인할 때까지 이 계정으로 세션을 시작할 수 없습니다.",
+  "This account logs in for each session, so whether this session will ask for a login cannot be checked here.":
+    "이 계정은 세션마다 로그인하므로, 이 세션에 로그인이 필요한지 여기서 확인할 수 없습니다.",
+  "Could not check whether this account is logged in. The session may not start until you log in.":
+    "이 계정의 로그인 상태를 확인하지 못했습니다. 로그인할 때까지 세션이 시작되지 않을 수 있습니다.",
   "No other account is registered for this agent.":
     "이 에이전트에 등록된 다른 계정이 없습니다.",
   "Shared accounts are preserved. A workspace folder on the host is kept; a Kubernetes project's workspace is on its own volume and is deleted with it.":

@@ -1622,6 +1622,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
           session={s}
           account={account}
           switchAccount={switchAccount}
+          openAccount={(alias) => void navigate(accountLocation(alias))}
           close={() => setAccountDialog(false)}
         />
       )}
