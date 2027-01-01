@@ -535,9 +535,11 @@ cxz diag capture [--for DURATION]   # keep every call for a while
 status code and the times, never a request or a reply. It asks this machine's
 manager and is not available on Windows.
 
-- `stats` has one row per method, busiest first: `calls`, `failed` (calls that
-  ended with a code other than `OK`), `in_flight`, `p50_ms`, `p99_ms` and `max_ms`.
-  The two percentiles are bucket bounds, so read them as "at or under".
+- `stats` has one row per method, busiest first: `calls`, `failed`, `in_flight`,
+  `p50_ms`, `p99_ms` and `max_ms`. `failed` counts the calls that ended with a code
+  other than `OK`, except a stream that ended `Canceled` because its client left, as
+  when a browser tab is closed. The two percentiles are bucket bounds, so read them
+  as "at or under".
 - `calls` prints `at`, `method`, `code`, `elapsed_ms`, `waited_ms` and `waited_on`
   (what the call waited for, if it did). The manager keeps the last 4096 calls in
   memory, so a restart empties the list. `--method` takes the full gRPC name as
@@ -549,7 +551,9 @@ manager and is not available on Windows.
   every call for `--for`, 15 minutes by default and at most `1h`, and prints until
   when and the path of the file **on the manager's filesystem**. The window ends on
   its own; `--for 0` ends it now. The file is rotated at 4 MiB, with one previous
-  file kept as `rpc.jsonl.1`.
+  file kept as `rpc.jsonl.1`. A stream that ended `Canceled` because its client left
+  is not a failure, so it is written only during a `capture` window; `calls` lists it
+  either way.
 
 ## Remote access
 
