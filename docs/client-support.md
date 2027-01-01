@@ -6,8 +6,7 @@ Scheduling belongs in [the mobile web plan](plans/mobile-web.md), not this table
 Baseline audited against main `df35808` on 2026-10-03. This is source/documentation
 coverage, not a claim that every combination has been exercised on every device. The
 TUI column was audited again when its screens were removed (issue #469), with the web
-cells that take their place. Every web cell that said Not implemented was audited again
-at `e858b954` (issue #536).
+cells that take their place.
 Web support requires a user-facing implementation: an existing server RPC is not a web UI.
 Open PRs remain pending until merged. In particular,
 [#79](https://github.com/lesomnus/cxz/pull/79) is not counted as shipped here.
