@@ -264,7 +264,7 @@ func Handler(c Config, conn grpc.ClientConnInterface, assets fs.FS, rpc http.Han
 			return nil, nil, err
 		}
 		if v.Roster != nil {
-			auth.members.directory, err = openDirectory(*v.Roster, auth.members.oidc.client)
+			auth.members.directory, err = openDirectory(*v.Roster, v.OIDC.Issuer, auth.members.oidc.client)
 			if err != nil {
 				_ = auth.members.store.Close()
 				return nil, nil, fmt.Errorf("identity roster: %w", err)

@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/attach"
+	"github.com/lesomnus/cxz/internal/hubtest"
 	"github.com/lesomnus/cxz/internal/settings"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webui"
@@ -47,8 +49,11 @@ func (n *hubNode) Send(_ context.Context, r *resource.SessionSendRequest) (*reso
 	n.sent <- r.GetRef().GetAlias() + " " + r.GetRunId() + " " + r.GetText()
 	return resource.SessionReceipt_builder{Status: ptr("accepted")}.Build(), nil
 }
-func (n *hubNode) Events(_ *resource.SessionEventsRequest, s grpc.ServerStreamingServer[resource.SessionEvent]) error {
+func (n *hubNode) Events(r *resource.SessionEventsRequest, s grpc.ServerStreamingServer[resource.SessionEvent]) error {
 	for seq, text := range []string{"first", "second"} {
+		if uint64(seq+1) <= r.GetAfterSeq() {
+			continue
+		}
 		if err := s.Send(resource.SessionEvent_builder{RunId: "run", Seq: uint64(seq + 1), Kind: "text", Text: text}.Build()); err != nil {
 			return err
 		}
@@ -158,11 +163,11 @@ func TestUsingANodeThroughAHub(t *testing.T) {
 	state := t.TempDir()
 
 	// There is no installation here, and until there is a login no hub either.
-	if r := xlitest.Run(t, newRoot(state), "--endpoint", "hub://"+host+"/box", "session", "ls"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz hub login") {
+	if r := xlitest.Run(t, newRoot(state), "--endpoint", "hub://"+host+"/box", "session", "ls"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz auth login") {
 		t.Fatal(r.Err)
 	}
-	login := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "hub", "login", f.origin+"/")
-	if login.Err != nil || !strings.Contains(login.Stdout, "hub://"+host+"/box") || strings.Contains(login.Stdout+login.Stderr, token) {
+	login := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "auth", "login", "--with-token", f.origin+"/")
+	if login.Err != nil || !strings.Contains(login.Stdout, "signed in as") || strings.Contains(login.Stdout+login.Stderr, token) {
 		t.Fatal(login)
 	}
 	if info, err := os.Stat(filepath.Join(state, "hub-logins.json")); err != nil || info.Mode().Perm() != 0600 {
@@ -247,17 +252,17 @@ func TestUsingANodeThroughAHub(t *testing.T) {
 	if r := <-events; ctx.Err() != nil || r.Err == nil || !strings.Contains(r.Stdout, "first") || !strings.Contains(r.Stdout, "second") {
 		t.Fatal(ctx.Err(), r)
 	}
-	if r := xlitest.Run(t, newRoot(state), "session", "ls"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz hub login") || strings.Contains(r.Err.Error(), token) {
+	if r := xlitest.Run(t, newRoot(state), "session", "ls"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz auth login") || strings.Contains(r.Err.Error(), token) {
 		t.Fatal(r.Err)
 	}
 
-	if r := xlitest.Run(t, newRoot(state), "hub", "logout"); r.Err != nil {
+	if r := xlitest.Run(t, newRoot(state), "auth", "logout"); r.Err != nil {
 		t.Fatal(r.Err)
 	}
 	if _, err := os.Stat(filepath.Join(state, "hub-logins.json")); !os.IsNotExist(err) {
 		t.Fatal("the token stayed", err)
 	}
-	if r := xlitest.Run(t, newRoot(state), "connection", "ls"); r.Err != nil || !strings.Contains(r.Stdout, "not logged in; cxz hub login") {
+	if r := xlitest.Run(t, newRoot(state), "connection", "ls"); r.Err != nil || !strings.Contains(r.Stdout, "not signed in; cxz auth login") {
 		t.Fatal(r)
 	}
 }
@@ -273,44 +278,167 @@ func TestWhatIsNotAvailableThroughAHub(t *testing.T) {
 	}
 }
 
-func TestHubLoginRefusals(t *testing.T) {
+func TestSignInRefusals(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
 	f := newRosterJoinFixture(t)
 	_, token := f.accessToken(t)
+	f.roster.Allow("stranger")
+	_, stranger := f.roster.Key(hubtest.ID("stranger"), "", time.Now().Add(time.Hour), "/*.*/*")
 	for _, tc := range []struct {
 		name, stdin string
 		args        []string
 		says        string
+		code        int
 	}{
-		{"wrong", attach.AccessTokenPrefix + "wrong", []string{f.origin}, "cxz hub login"},
-		{"invalid app key", attach.AccessTokenPrefix + "nöt+valid", []string{f.origin}, "begins with"},
-		{"mixed options", "", []string{"--device", "--token-file", "/absent", f.origin}, "cannot be used together"},
-		{"another secret", strings.Repeat("t", 32), []string{f.origin}, "begins with"},
-		{"nothing", "", []string{f.origin}, "begins with"},
-		{"plaintext", token, []string{"http://cxz.example"}, "https"},
-		{"no file", token, []string{"--token-file", "/absent", f.origin}, "absent"},
-		{"no CA", token, []string{"--hub-ca-file", "/absent.pem", f.origin}, "hub CA"},
+		{"wrong", attach.AccessTokenPrefix + "wrong", []string{"--with-token", f.origin}, "wrong, expired or was revoked", 4},
+		{"no access to the hub", stranger, []string{"--with-token", f.origin}, "refused for this method", 4},
+		{"another secret", strings.Repeat("t", 32), []string{"--with-token", f.origin}, "did not take", 4},
+		{"nothing", "", []string{"--with-token", f.origin}, "token", 2},
+		{"nobody to ask", "", []string{f.origin}, "--with-token", 2},
+		{"no hub", token, []string{"--with-token"}, "which hub", 2},
+		{"plaintext", token, []string{"--with-token", "http://cxz.example"}, "https", 1},
+		{"no CA", token, []string{"--with-token", "--hub-ca-file", "/absent.pem", f.origin}, "hub CA", 1},
 	} {
 		state := t.TempDir()
-		r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: tc.stdin}).Run(t, append([]string{"hub", "login"}, tc.args...)...)
-		if r.Err == nil || !strings.Contains(r.Err.Error(), tc.says) || (tc.stdin != "" && strings.Contains(r.Err.Error(), tc.stdin)) {
-			t.Errorf("%s: %v", tc.name, r.Err)
+		r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: tc.stdin}).Run(t, append([]string{"auth", "login"}, tc.args...)...)
+		var exit *exitError
+		if r.Err == nil || !strings.Contains(r.Err.Error(), tc.says) || (tc.stdin != "" && strings.Contains(r.Err.Error(), tc.stdin)) || !errors.As(r.Err, &exit) || exit.code != tc.code {
+			t.Errorf("%s: %v, %+v", tc.name, r.Err, exit)
 		}
 		if _, err := os.Stat(filepath.Join(state, "hub-logins.json")); !os.IsNotExist(err) {
 			t.Errorf("%s was kept", tc.name)
 		}
+		if left, _ := filepath.Glob(filepath.Join(state, "hub-sign-ins", "*")); len(left) != 0 {
+			t.Errorf("%s left %v", tc.name, left)
+		}
 	}
-	if r := xlitest.Run(t, newRoot(t.TempDir()), "hub", "nodes"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz hub login") {
+	if r := xlitest.Run(t, newRoot(t.TempDir()), "hub", "nodes"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz auth login") {
 		t.Fatal(r.Err)
 	}
 	private := httptest.NewTLSServer(http.NotFoundHandler())
 	defer private.Close()
-	if r := (&xlitest.Harness{Cmd: newRoot(t.TempDir()), Stdin: token}).Run(t, "hub", "login", private.URL); r.Err == nil || !strings.Contains(r.Err.Error(), "--hub-ca-file") {
-		t.Fatal("a hub behind a private CA does not say what to give:", r.Err)
+	for _, args := range [][]string{{"--with-token"}, {"--device"}} {
+		if r := (&xlitest.Harness{Cmd: newRoot(t.TempDir()), Stdin: token}).Run(t, append(append([]string{"auth", "login"}, args...), private.URL)...); r.Err == nil || !strings.Contains(r.Err.Error(), "--hub-ca-file") {
+			t.Fatal("a hub behind a private CA does not say what to give:", args, r.Err)
+		}
 	}
-	file := filepath.Join(t.TempDir(), "token")
-	os.WriteFile(file, []byte(token+"\n"), 0600)
-	if r := xlitest.Run(t, newRoot(t.TempDir()), "hub", "login", "--token-file", file, f.origin); r.Err != nil || !strings.Contains(r.Stdout, "no nodes") {
+}
+
+// A key for one thing is good for it. What it may not do is ask whose it is.
+func TestSigningInWithANarrowKey(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
+	f := newRosterJoinFixture(t)
+	_, key := f.roster.Key(hubtest.ID("owner"), "", time.Now().Add(time.Hour), "/cxz.Hub/Nodes")
+	state := t.TempDir()
+	r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: key}).Run(t, "auth", "login", "--with-token", f.origin)
+	if r.Err != nil || !strings.Contains(r.Stdout, "may not ask who it is") {
 		t.Fatal(r)
+	}
+	for _, args := range [][]string{{"auth", "status"}, {"hub", "nodes"}} {
+		if r := xlitest.Run(t, newRoot(state), args...); r.Err != nil {
+			t.Fatal(args, r)
+		}
+	}
+}
+
+// Each hub has a sign-in of its own, and a command that is about one of several
+// does not guess which.
+func TestSignedInToSeveralHubs(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
+	one, two := newRosterJoinFixture(t), newRosterJoinFixture(t)
+	state := t.TempDir()
+	run := func(stdin string, args ...string) xlitest.Result {
+		return (&xlitest.Harness{Cmd: newRoot(state), Stdin: stdin}).Run(t, args...)
+	}
+	for _, f := range []*joinFixture{one, two} {
+		_, token := f.accessToken(t)
+		if r := run(token, "auth", "login", "--with-token", f.origin); r.Err != nil {
+			t.Fatal(r)
+		}
+	}
+	for _, name := range []string{"status", "logout"} {
+		if r := run("", "auth", name); r.Err == nil || !strings.Contains(r.Err.Error(), "signed in to 2 hubs") {
+			t.Fatal(r)
+		}
+	}
+	if r := run("", "auth", "logout", one.origin); r.Err != nil {
+		t.Fatal(r)
+	}
+	if r := run("", "auth", "status"); r.Err != nil || !strings.Contains(r.Stdout, " at "+strings.TrimPrefix(two.origin, "http://")) {
+		t.Fatal(r)
+	}
+	if r := run("", "auth", "status", one.origin); r.Err == nil || !strings.Contains(r.Err.Error(), "not signed in") {
+		t.Fatal(r)
+	}
+}
+
+// A person approves a code, and goes on as themselves past the end of each token
+// until they sign out.
+func TestSigningInAtTheIssuer(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
+	t.Setenv("CXZ_PROJECT_ID", "")
+	f := newRosterJoinFixture(t)
+	f.attachNode(t)
+	// Less than what a token is renewed ahead of.
+	f.issuer.Lifetime(3 * time.Second)
+	f.issuer.ApproveAfter(1)
+	state := t.TempDir()
+	run := func(args ...string) xlitest.Result { return xlitest.Run(t, newRoot(state), args...) }
+	login := run("auth", "login", "--device", f.origin)
+	if login.Err != nil || !strings.Contains(login.Stderr, f.issuer.URL) || !strings.Contains(login.Stdout, "signed in as owner at ") {
+		t.Fatal(login)
+	}
+	if asks := f.issuer.DeviceAuthorizations(); len(asks) != 1 || asks[0].Get("audience") != "urn:example:cxz:api" || asks[0].Get("client_id") != "cxz-cli" || !strings.Contains(asks[0].Get("scope"), "offline_access") {
+		t.Fatal(asks)
+	}
+	waitAttached(t, state)
+	if r := run("auth", "status"); r.Err != nil || !strings.Contains(r.Stdout, "renews itself") || !strings.Contains(r.Stdout, "owner at ") {
+		t.Fatal(r)
+	}
+
+	// Each request has a token of its own.
+	if len(f.issuer.TokenRequests()) < 4 {
+		t.Fatal("the sign-in was not renewed")
+	}
+
+	if r := run("auth", "logout"); r.Err != nil || !strings.Contains(r.Stdout, "signed out") {
+		t.Fatal(r)
+	}
+	if len(f.issuer.Revocations()) == 0 {
+		t.Fatal("the issuer was not told")
+	}
+	if left, _ := filepath.Glob(filepath.Join(state, "hub-sign-ins", "*")); len(left) != 0 {
+		t.Fatal(left)
+	}
+	if r := run("hub", "nodes"); r.Err == nil || !strings.Contains(r.Err.Error(), "cxz auth login") {
+		t.Fatal(r)
+	}
+}
+
+// A sign-in begun in one command is finished by the next, which finds its hub.
+func TestFinishingASignInLater(t *testing.T) {
+	t.Setenv("CXZ_ENDPOINT", "")
+	f := newRosterJoinFixture(t)
+	for _, begin := range []struct {
+		args []string
+		code int
+	}{{[]string{"--no-wait"}, 0}, {[]string{"--wait", "1"}, unanswered}} {
+		state := t.TempDir()
+		begun := xlitest.Run(t, newRoot(state), append(append([]string{"auth", "login", "--json"}, begin.args...), f.origin)...)
+		code := 0
+		var exit *exitError
+		if errors.As(begun.Err, &exit) {
+			code = exit.code
+		}
+		if code != begin.code || !strings.Contains(begun.Stdout, `"status":"pending"`) {
+			t.Fatal(begin.args, begun)
+		}
+		if !f.issuer.Approve("") {
+			t.Fatal("nothing waits to be approved")
+		}
+		if r := xlitest.Run(t, newRoot(state), "auth", "login", "--wait", "20"); r.Err != nil || !strings.Contains(r.Stdout, "signed in as owner") {
+			t.Fatal(begin.args, r)
+		}
 	}
 }
 
@@ -323,7 +451,7 @@ func TestAdministeringANodeThroughAHub(t *testing.T) {
 	f.attach(t, far.register)
 	_, token := f.accessToken(t)
 	state := t.TempDir()
-	if r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "hub", "login", f.origin+"/"); r.Err != nil {
+	if r := (&xlitest.Harness{Cmd: newRoot(state), Stdin: token + "\n"}).Run(t, "auth", "login", "--with-token", f.origin+"/"); r.Err != nil {
 		t.Fatal(r)
 	}
 	waitAttached(t, state)

@@ -49,8 +49,8 @@ func connectionTransport(state, name, target string) (scheme, detail string) {
 	case "tcp":
 		return "tcp", "plaintext; token"
 	case "hub":
-		if _, err := hubclient.Find(state, e.Address); err != nil {
-			return "hub", "not logged in; cxz hub login"
+		if login, err := hubclient.Find(state, e.Address); err != nil || !login.SignedIn() {
+			return "hub", "not signed in; cxz auth login"
 		}
 		return "hub", ""
 	default:

@@ -45,9 +45,7 @@ func hubUpdateCommand() *xli.Command {
 	guardHere(start)
 	guardHere(cancel)
 	return &xli.Command{Name: "update", Brief: "Update nodes from the hub", Handler: xli.OnRun(func(_ context.Context, c *xli.Command, _ xli.Next) error { return c.PrintHelp(c.Writer) }), Commands: xli.Commands{
-		{Name: "status", Brief: "Show the version of your nodes, how each is updated and what came of it", Args: arg.Args{
-			&arg.String{Name: "ORIGIN", Brief: "The hub, as https://host[:port]", Optional: true, Default: remoteDefault("")},
-		}, Flags: flg.Flags{
+		{Name: "status", Brief: "Show the version of your nodes, how each is updated and what came of it", Args: arg.Args{originArg()}, Flags: flg.Flags{
 			&flg.String{Name: "format", Brief: "Output format: table or json", Default: remoteDefault("table")},
 		}, Handler: xli.OnRun(hubUpdateStatus)},
 		start,

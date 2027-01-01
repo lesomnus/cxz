@@ -270,7 +270,7 @@ function pause(ms: number, signal: AbortSignal) {
 
 /** Read the key on stdin to keep it out of shell history. */
 export const loginCommand = (origin: string) =>
-  `cxz hub login --token-file - ${origin}`;
+  `cxz auth login --with-token ${origin}`;
 
 async function hubError(response: Response) {
   return new HubError(

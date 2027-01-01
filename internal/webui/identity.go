@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	pdweb "github.com/lesomnus/payday/web"
+	"github.com/lesomnus/roster/terminal"
 
 	"github.com/lesomnus/cxz/internal/attachmenthttp"
 	"github.com/lesomnus/cxz/internal/connectioncatalog"
@@ -78,6 +79,9 @@ func (v *Identity) validate() error {
 		}
 		if len(o.Scopes) > 0 && !slices.Contains(o.Scopes, "openid") {
 			return fmt.Errorf("identity oidc scopes must include openid")
+		}
+		if err := v.way().Check(o.ClientID); err != nil {
+			return fmt.Errorf("identity roster cli_client_id: %w", err)
 		}
 	}
 	return nil
@@ -224,6 +228,9 @@ func (s browserSession) permits(path string, connection bool) bool {
 	return !streamRPCPath.MatchString(method) || s.grants.Covers(method)
 }
 
+// statusPath answers whose session a browser has, or whose credential a program.
+const statusPath = "/auth/status"
+
 // serveMembers is what [browserAuth.wrap] does for a hub with an [Identity],
 // once the request is known to come from this origin.
 func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next http.Handler) {
@@ -247,13 +254,8 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 		case path == "/auth/methods" && r.Method == http.MethodGet:
 			writeJSON(w, a.methods())
 			return
-		case path == "/auth/cli" && r.Method == http.MethodGet:
-			c := a.members.config
-			if c.Roster == nil || c.Roster.CLIClientID == "" {
-				http.NotFound(w, r)
-				return
-			}
-			writeJSON(w, map[string]string{"issuer": c.OIDC.Issuer, "client_id": c.Roster.CLIClientID, "audience": c.Roster.Audience})
+		case path == terminal.WayPath:
+			a.members.config.way().Handler().ServeHTTP(w, r)
 			return
 		case path == oidcLoginPath && r.Method == http.MethodGet && a.members.oidc != nil:
 			a.members.oidc.login(w, r)
@@ -305,7 +307,7 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 			}
 			a.serveAccounts(w, r, session.user)
 			return
-		case path != "/auth/status" && !reachesInstallation(r):
+		case path != statusPath && !reachesInstallation(r):
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -321,7 +323,7 @@ func (a *browserAuth) serveMembers(w http.ResponseWriter, r *http.Request, next 
 	}
 	r, done := session.bind(r)
 	defer done()
-	if !connection && path == "/auth/status" {
+	if !connection && path == statusPath {
 		w.Header().Set("Payday-Identity", a.identityOf(session.user))
 		writeJSON(w, struct {
 			ID    string `json:"id"`

@@ -64,14 +64,19 @@ func newIdentityFixture(t *testing.T, identity Identity, dir string, configure .
 	if identity.OIDC != nil {
 		f.roster = hubtest.New(t)
 		people := []string{"alice", "bob", "carol"}
+		roster := Roster{}
 		if identity.Roster != nil {
+			roster = *identity.Roster
+		}
+		if roster.Tenant != "" {
 			people = strings.Fields(identity.Roster.Tenant)
 		}
 		for _, name := range people {
 			f.roster.Allow(name, regularMethods...)
 		}
 		f.roster.Allow("root", "/*.*/*")
-		identity.Roster = &Roster{Address: f.roster.Address, Key: hubtest.AppKey, Tenant: "test", Insecure: true}
+		roster.Address, roster.Key, roster.Tenant, roster.Insecure = f.roster.Address, hubtest.AppKey, "test", true
+		identity.Roster = &roster
 	}
 	config := Config{
 		Listen: "127.0.0.1:7350", Origin: identityOrigin, Token: identityToken, ConnectionAlias: "mine", Identity: &identity,

@@ -78,15 +78,23 @@ func New(t testing.TB) *Directory {
 func (d *Directory) Allow(name string, methods ...string) {
 	id := ID(name)
 	d.mu.Lock()
-	d.people[id] = rstr.Holder_builder{Id: id.Bytes(), Alias: name, Tenant: d.tenant}.Build()
+	d.people[id] = rstr.Holder_builder{Id: id.Bytes(), Alias: name, Name: name, Tenant: d.tenant}.Build()
 	d.roles[id] = methods
 	d.mu.Unlock()
 	d.events <- id
 }
+
+// Invalidate signs somebody out everywhere, which ends the keys that are
+// sign-ins and no others.
 func (d *Directory) Invalidate(name string) {
 	id := ID(name)
 	d.mu.Lock()
 	d.people[id].SetDateInvalidated(timestamppb.Now())
+	for raw, v := range d.keys {
+		if v.GetSignIn() && bytes.Equal(v.GetHolder().GetId(), id.Bytes()) {
+			delete(d.keys, raw)
+		}
+	}
 	d.mu.Unlock()
 	d.events <- id
 }
@@ -97,6 +105,24 @@ func (d *Directory) Key(id pdid.Id, scope string, expires time.Time, methods ...
 	raw := "rt_" + rand.Text()
 	d.keys[raw] = rstr.ApiKey_builder{Id: key.Bytes(), Name: "test", DateCreated: timestamppb.Now(), DateExpired: timestamppb.New(expires), Methods: methods, Scope: scope, Holder: rstr.Holder_builder{Id: id.Bytes()}.Build(), App: rstr.Holder_builder{Alias: "cxz"}.Build()}.Build()
 	return key.String(), raw
+}
+
+// SignIn is the key a terminal's sign-in at the account app ends with.
+func (d *Directory) SignIn(id pdid.Id, methods ...string) string {
+	_, raw := d.Key(id, "", time.Now().Add(time.Hour), methods...)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.keys[raw].SetSignIn(true)
+	return raw
+}
+
+// Suspend has somebody admitted nowhere until they are [Directory.Allow]ed again.
+func (d *Directory) Suspend(name string) {
+	id := ID(name)
+	d.mu.Lock()
+	d.people[id].SetDateDisabled(timestamppb.Now())
+	d.mu.Unlock()
+	d.events <- id
 }
 
 func (s *tenants) Get(ctx context.Context, req *rstr.TenantGetRequest) (*rstr.Tenant, error) {
@@ -148,7 +174,7 @@ func (d *Directory) Introspect(_ context.Context, req *pdpb.TokenIntrospectReque
 		return nil, missing
 	}
 	v.SetDateUsed(timestamppb.Now())
-	return pdpb.TokenIntrospectResponse_builder{Id: v.GetHolder().GetId(), TenantId: d.tenant.GetId(), CredentialId: v.GetId(), DateExpired: v.GetDateExpired(), Scope: v.GetScope(), Grant: pdpb.Grant_builder{AnyTenant: true, AnySet: true, Actions: v.GetMethods()}.Build()}.Build(), nil
+	return pdpb.TokenIntrospectResponse_builder{Id: v.GetHolder().GetId(), TenantId: d.tenant.GetId(), CredentialId: v.GetId(), DateExpired: v.GetDateExpired(), Scope: v.GetScope(), SignIn: v.GetSignIn(), Grant: pdpb.Grant_builder{AnyTenant: true, AnySet: true, Actions: v.GetMethods()}.Build()}.Build(), nil
 }
 func (s *keys) List(_ context.Context, req *rstr.ApiKeyListRequest) (*rstr.ApiKeyListResponse, error) {
 	s.d.mu.Lock()

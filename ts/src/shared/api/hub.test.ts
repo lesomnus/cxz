@@ -265,7 +265,7 @@ it("stops polling when cancelled, refused, denied or expired", async () => {
 
 it("does not put an access token on a command line", () => {
   expect(loginCommand(origin)).toBe(
-    "cxz hub login --token-file - https://hub.example",
+    "cxz auth login --with-token https://hub.example",
   );
 });
 

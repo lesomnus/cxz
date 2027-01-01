@@ -26,6 +26,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/lesomnus/cxz/internal/attach"
 	"github.com/lesomnus/cxz/internal/transport"
 	"github.com/lesomnus/cxz/internal/webui"
 	"github.com/lesomnus/cxz/resource"
@@ -33,44 +34,72 @@ import (
 
 const token = "rt_0123456789"
 
+// signedIn is a login with a token kept for it.
+func signedIn(t *testing.T, origin, caFile string) Login {
+	t.Helper()
+	l := Login{Origin: origin, CAFile: caFile, state: t.TempDir()}
+	l.keepToken(t, token)
+	return l
+}
+
+func (l Login) keepToken(t *testing.T, token string) {
+	t.Helper()
+	a, err := l.Auth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = a.Login().KeepToken(t.Context(), token); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestLoginsAreKeptPrivately(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "state")
 	if all, err := Logins(state); err != nil || len(all) != 0 {
 		t.Fatal(all, err)
 	}
-	if _, err := (Login{Origin: "https://a.example"}).Logout(t.Context(), state); !errors.Is(err, ErrNoLogin) {
-		t.Fatal(err)
-	}
-	for _, l := range []Login{{Origin: "https://b.example", Token: "1"}, {Origin: "https://a.example", Token: "2"}, {Origin: "https://b.example", Token: "3", CAFile: "/ca"}} {
-		if _, err := replace(t.Context(), state, l, false); err != nil {
+	for _, l := range []Login{{Origin: "https://b.example"}, {Origin: "https://a.example"}, {Origin: "https://b.example", CAFile: "/ca"}} {
+		l.state = state
+		if err := l.Keep(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 	}
 	all, err := Logins(state)
-	if err != nil || len(all) != 2 || all[0].Origin != "https://a.example" || all[1].Token != "3" || all[1].CAFile != "/ca" {
+	if err != nil || len(all) != 2 || all[0].Origin != "https://a.example" || all[1].CAFile != "/ca" {
 		t.Fatalf("%+v %v", all, err)
 	}
-	if info, _ := os.Stat(filepath.Join(state, loginsName)); info.Mode().Perm() != 0600 {
-		t.Fatal(info.Mode())
-	}
-	if l, err := Find(state, "B.example:443"); err != nil || l.Token != "3" {
+	if l, err := Find(state, "B.example:443"); err != nil || l != all[1] {
 		t.Fatal(l, err)
 	}
 	if _, err := Find(state, "c.example"); !errors.Is(err, ErrNoLogin) {
 		t.Fatal(err)
 	}
-	for _, origin := range []string{"https://a.example", "https://b.example"} {
-		if _, err := (Login{Origin: origin}).Logout(t.Context(), state); err != nil {
+
+	// What is kept for one hub is nothing to another.
+	a := all[0]
+	a.keepToken(t, token)
+	if !a.Holds() || !a.SignedIn() || all[1].Holds() {
+		t.Fatal("the token is not the hub's it was kept for")
+	}
+	_ = filepath.WalkDir(state, func(path string, e os.DirEntry, _ error) error {
+		if info, err := e.Info(); err != nil || info.Mode().Perm()&0077 != 0 {
+			t.Error(path, info.Mode())
+		}
+		if b, _ := os.ReadFile(path); strings.Contains(string(b), token) && filepath.Dir(path) != a.directory() {
+			t.Error("the token is in", path)
+		}
+		return nil
+	})
+	for _, l := range all {
+		if err := l.Forget(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 	}
+	if a.Holds() {
+		t.Fatal("the token stayed")
+	}
 	if _, err = os.Stat(filepath.Join(state, loginsName)); !os.IsNotExist(err) {
 		t.Fatal("an empty file of logins stayed", err)
-	}
-	// What is unreadable is not quoted.
-	os.WriteFile(filepath.Join(state, loginsName), []byte(`{"hubs":[{"token":"`+token+`"`), 0600)
-	if _, err = Logins(state); err == nil || strings.Contains(err.Error(), token) {
-		t.Fatal(err)
 	}
 }
 
@@ -173,7 +202,7 @@ func serve(t *testing.T) (*node, Login) {
 		http.StripPrefix("/c/@box", manager).ServeHTTP(w, r)
 	}))
 	t.Cleanup(server.Close)
-	return n, Login{Origin: server.URL, Token: token}
+	return n, signedIn(t, server.URL, "")
 }
 
 func (l Login) sessions(t *testing.T) resource.SessionServiceClient {
@@ -325,7 +354,7 @@ func TestAnAnswerIsReadWhileSending(t *testing.T) {
 		served <- err
 	}()
 	base := &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) { return here, nil }}
-	conn := &Conn{client: &http.Client{Transport: &authorized{base: base, login: Login{Token: token}}}, base: "http://hub"}
+	conn := &Conn{client: &http.Client{Transport: &authorized{base: base, token: func(context.Context) (string, error) { return token, nil }}}, base: "http://hub"}
 	defer conn.Close()
 	s, err := resource.NewSessionServiceClient(conn).Import(t.Context())
 	if err != nil {
@@ -359,7 +388,7 @@ func TestABegunAnswerDoesNotEndTheRequest(t *testing.T) {
 		fmt.Fprintf(w, "%d %v", n, err)
 	}))
 	defer server.Close()
-	client, err := Login{Origin: server.URL, Token: token}.client()
+	client, err := Login{Origin: server.URL}.client(func(context.Context) (string, error) { return token, nil }, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,14 +424,14 @@ func TestWhatTheHubRefuses(t *testing.T) {
 	var answer http.HandlerFunc
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { answer(w, r) }))
 	defer server.Close()
-	login := Login{Origin: server.URL, Token: token}
+	login := signedIn(t, server.URL, "")
 	for _, tc := range []struct {
 		name   string
 		answer http.HandlerFunc
 		code   codes.Code
 		says   string
 	}{
-		{"revoked", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "it was revoked", 401) }, codes.Unauthenticated, "it was revoked. Run cxz hub login"},
+		{"revoked", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "it was revoked", 401) }, codes.Unauthenticated, "it was revoked. Run cxz auth login http://127.0.0.1"},
 		{"not theirs", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "not yours", 403) }, codes.PermissionDenied, "not yours"},
 		{"detached", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "not attached", 503) }, codes.Unavailable, "not attached"},
 		{"control characters", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "a\x1b[2Jb", 403) }, codes.PermissionDenied, "a [2Jb"},
@@ -432,6 +461,14 @@ func TestWhatTheHubRefuses(t *testing.T) {
 			t.Errorf("%s, listing: %v", tc.name, err)
 		}
 	}
+	// Signing in again is no help to somebody who is not admitted.
+	answer = func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set(attach.ReasonHeader, notAdmitted.String())
+		http.Error(w, "no access to it", http.StatusUnauthorized)
+	}
+	if _, err := login.Nodes(t.Context()); err == nil || !strings.Contains(err.Error(), "no access to it") || strings.Contains(err.Error(), "auth login") {
+		t.Fatal(err)
+	}
 	// A gateway of one person answers any path with its page.
 	answer = func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "<html></html>") }
 	if _, err := login.Nodes(t.Context()); err == nil || !strings.Contains(err.Error(), "not a hub") {
@@ -443,18 +480,26 @@ func TestWhatTheHubRefuses(t *testing.T) {
 	}
 }
 
+func caOf(t *testing.T, server *httptest.Server) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(file, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
 func TestAHubWithAPrivateCertificate(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"nodes":[{"id":"1","name":"box","state":"attached"}]}`)
 	}))
 	defer server.Close()
-	login := Login{Origin: server.URL, Token: token}
+	login := signedIn(t, server.URL, "")
 	if _, err := login.Nodes(t.Context()); err == nil {
 		t.Fatal("an unknown certificate was accepted")
 	}
-	login.CAFile = filepath.Join(t.TempDir(), "ca.pem")
-	os.WriteFile(login.CAFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0600)
+	login.CAFile = caOf(t, server)
 	if nodes, err := login.Nodes(t.Context()); err != nil || len(nodes) != 1 || nodes[0].Name != "box" {
 		t.Fatal(nodes, err)
 	}
