@@ -290,10 +290,13 @@ list with the following to use the default ports. Keep `behavior: replace`.
 Reapply the overlay after editing it. The generated ConfigMap name changes
 with the connection and rolls the manager and collector together. After a
 password-only change, run `kubectl -n "$ns" rollout restart deploy/cxz-manager`.
-`rollout status` succeeds even if the database cannot be reached: check both
-`manager` and `collector` logs for connection errors. A new database starts
-with its own usage history. Changing the connection does not copy the old
-rows. Plain `kubectl apply` leaves previously deployed
+`rollout status` succeeds even if the database cannot be reached, and nothing
+shows right after it. The `manager` log reports it only after its wait, about a
+minute and a half, as
+`telemetry maintenance: telemetry database did not become ready: …`.
+The `collector` log need not show it at all.
+A new database starts with its own usage history. Changing the connection does
+not copy the old rows. Plain `kubectl apply` leaves previously deployed
 database resources in place. Keep the old volume until you have verified
 the new database and backed up any history you need.
 
