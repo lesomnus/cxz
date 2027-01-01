@@ -54,6 +54,9 @@ async function fixture(
     forkReady,
     resumeError,
     authBackend = "project-local-oauth",
+    accountStatus = () => ({
+      json: { state: "STATE_READY", scope: "account" },
+    }),
   } = {},
 ) {
   const id = (v) => Buffer.from(v.padEnd(16, "0")).toString("base64");
@@ -76,6 +79,12 @@ async function fixture(
     id: id("account2"),
     alias: "work2",
     name: "Second Claude account",
+  };
+  const thirdAccount = {
+    ...initialAccount,
+    id: id("account3"),
+    alias: "work3",
+    name: "Third Claude account",
   };
   let account = initialAccount;
   let run = "original-run";
@@ -174,7 +183,7 @@ async function fixture(
       const isSession = service === "Session";
       const items =
         service === "Account"
-          ? [initialAccount, nextAccount]
+          ? [initialAccount, nextAccount, thirdAccount]
           : isSession && child
             ? [value, child]
             : [value];
@@ -198,6 +207,11 @@ async function fixture(
           },
         ]);
     }
+    if (path === "/cxz.AccountService/Status")
+      // A choice made since then has canceled the read, which cannot be answered.
+      return route
+        .fulfill(await accountStatus(q.key?.alias ?? q.alias))
+        .catch(() => {});
     if (path === "/cxz.SessionService/Transcript")
       return send({ events, metadata, snapshotSeq: "3" });
     if (path === "/cxz.SessionService/History") return send({ events: [] });
@@ -360,12 +374,21 @@ test("the inline composer Resume slides out after Claude login", async ({
   expect(await slot.evaluate((el) => el.offsetWidth)).toBe(width);
 });
 
-async function changeAccount(page, confirmLabel) {
+async function openAccountDialog(page) {
   await page.getByRole("button", { name: "Session menu" }).click();
   const change = page.getByRole("menuitem", { name: "Change account" });
   await expect(change.locator('[data-icon="switch-account"]')).toBeVisible();
   await change.click();
-  const dialog = page.getByRole("dialog", { name: "Change account" });
+  return page.getByRole("dialog", { name: "Change account" });
+}
+
+async function chooseAccount(page, dialog, name) {
+  await dialog.getByRole("combobox", { name: "Account" }).click();
+  await page.getByRole("option", { name }).click();
+}
+
+async function changeAccount(page, confirmLabel) {
+  const dialog = await openAccountDialog(page);
   const menu = dialog.getByRole("combobox", { name: "Account" });
   const confirm = dialog.getByRole("button", {
     name: confirmLabel,
@@ -451,6 +474,95 @@ test("a failed automatic start reports the account change separately", async ({
   expect(
     accountSwitchRequests(f.requests).map(({ operation }) => operation),
   ).toEqual(["Stop", "SwitchAccount", "Resume"]);
+});
+
+for (const { name, answer, text, login } of [
+  {
+    name: "needs a login",
+    answer: { json: { state: "STATE_LOGIN_REQUIRED", scope: "account" } },
+    text: "This account needs a login. If you change now, the running work stops",
+    login: true,
+  },
+  {
+    name: "logs in for each session",
+    answer: { json: { state: "STATE_SESSION_SCOPED", scope: "session" } },
+    text: "This account logs in for each session",
+  },
+  {
+    name: "cannot be checked",
+    answer: {
+      status: 503,
+      json: { code: "unavailable", message: "manager unreachable" },
+    },
+    text: "Could not check whether this account is logged in.",
+  },
+  {
+    name: "has a saved login",
+    answer: { json: { state: "STATE_READY", scope: "account" } },
+    text: "A login is saved for this account as of now.",
+  },
+])
+  test(`choosing an account that ${name} says so and stops nothing`, async ({
+    page,
+  }) => {
+    const f = await fixture(page, {
+      state: "working",
+      authFailure: false,
+      accountStatus: () => answer,
+    });
+    const dialog = await openAccountDialog(page);
+    await expect(dialog.getByRole("status")).toHaveCount(0);
+    await chooseAccount(page, dialog, /Second Claude account/);
+    await expect(dialog.getByRole("status")).toContainText(text);
+    await expect(
+      dialog.getByRole("button", { name: "Stop and change", exact: true }),
+    ).toBeEnabled();
+    const open = dialog.getByRole("button", { name: "Open account" });
+    await expect(open).toHaveCount(login ? 1 : 0);
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    if (login) {
+      await openAccountDialog(page);
+      await chooseAccount(page, dialog, /Second Claude account/);
+      await open.click();
+      await expect(page).toHaveURL(/\/account\/.*work2/);
+    }
+    expect(accountSwitchRequests(f.requests)).toEqual([]);
+  });
+
+test("a late login status is not shown for the account chosen after it", async ({
+  page,
+}) => {
+  const late = Promise.withResolvers();
+  const last = Promise.withResolvers();
+  const answered = [];
+  const f = await fixture(page, {
+    state: "working",
+    authFailure: false,
+    accountStatus: async (alias) => {
+      const answer = await (alias === "work2" ? late : last).promise;
+      answered.push(alias);
+      return answer;
+    },
+  });
+  const asked = () =>
+    f.requests.filter((r) => r.path === "/cxz.AccountService/Status").length;
+  const dialog = await openAccountDialog(page);
+  const status = dialog.getByRole("status");
+  await chooseAccount(page, dialog, /Second Claude account/);
+  await expect.poll(asked).toBe(1);
+  await chooseAccount(page, dialog, /Third Claude account/);
+  await expect.poll(asked).toBe(2);
+  late.resolve({ json: { state: "STATE_LOGIN_REQUIRED", scope: "account" } });
+  await expect.poll(() => answered).toEqual(["work2"]);
+  await page.waitForTimeout(300);
+  await expect(status).toHaveText("Checking login…");
+  last.resolve({ json: { state: "STATE_READY", scope: "account" } });
+  await expect(status).toContainText("A login is saved for this account");
+  await expect(
+    dialog.getByRole("button", { name: "Open account" }),
+  ).toHaveCount(0);
+  expect(accountSwitchRequests(f.requests)).toEqual([]);
 });
 
 test("Fork waits for the new session, opens it, and only starts it after login", async ({

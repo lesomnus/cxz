@@ -126,7 +126,7 @@ export async function listAccounts(
   return items;
 }
 export async function accountStatus(
-  c: Connection,
+  c: Pick<Connection, "accounts">,
   alias: string,
   signal: AbortSignal,
 ) {

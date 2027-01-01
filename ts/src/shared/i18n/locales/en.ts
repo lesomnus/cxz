@@ -1819,6 +1819,17 @@ export const messages = {
     "Any work in progress stops. The session starts again after the account changes.",
   "Account changed. Could not start the session. {error}":
     "Account changed. Could not start the session. {error}",
+  "Checking login…": "Checking login…",
+  "A login is saved for this account as of now. Whether the provider still accepts it is not checked.":
+    "A login is saved for this account as of now. Whether the provider still accepts it is not checked.",
+  "This account needs a login. If you change now, the running work stops and the session cannot start again until you log in.":
+    "This account needs a login. If you change now, the running work stops and the session cannot start again until you log in.",
+  "This account needs a login. The session cannot start with it until you log in.":
+    "This account needs a login. The session cannot start with it until you log in.",
+  "This account logs in for each session, so whether this session will ask for a login cannot be checked here.":
+    "This account logs in for each session, so whether this session will ask for a login cannot be checked here.",
+  "Could not check whether this account is logged in. The session may not start until you log in.":
+    "Could not check whether this account is logged in. The session may not start until you log in.",
   "No other account is registered for this agent.":
     "No other account is registered for this agent.",
   "Shared accounts are preserved. A workspace folder on the host is kept; a Kubernetes project's workspace is on its own volume and is deleted with it.":
