@@ -116,10 +116,11 @@ export type Session = Message<"cxz.Session"> & {
   move?: SessionMove | undefined;
 
   /**
-   * When the session was last switched to the account it has now. Absent for one
-   * that has had the same account since it was created. What its records say of
-   * an account's quota before this is about another account. Only SwitchAccount
-   * writes it.
+   * Since when what the session's records say of an account's quota is about the
+   * account it has now: when it was last switched to that account, or when it
+   * was forked onto it from a session on another, or was imported. A fork on the
+   * same account has its source's. Absent when no record is about another
+   * account. Only Fork, Import and SwitchAccount write it.
    *
    * @generated from field: google.protobuf.Timestamp date_account_bound = 21;
    */
