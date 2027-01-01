@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/lesomnus/cxz/internal/accounts"
@@ -282,5 +283,38 @@ func TestSessionWithoutAProfileOrProject(t *testing.T) {
 	}
 	if exists(t, path) {
 		t.Fatal("the conversation survived")
+	}
+}
+
+// SQLite creates its -wal and -shm for a reader too. One that opened the
+// conversation just before it was unlinked puts them back while the directory is
+// being removed, and the erase has to finish all the same.
+func TestPurgeFinishesWhenAReaderPutsAFileBack(t *testing.T) {
+	root := t.TempDir()
+	populate(t, root)
+	dir := core.Dir(root, session)
+	passes := 0
+	t.Cleanup(func() { removeAll = os.RemoveAll })
+	removeAll = func(path string) error {
+		err := os.RemoveAll(path)
+		if path != dir || err != nil {
+			return err
+		}
+		if passes++; passes > 2 {
+			return nil
+		}
+		if err = os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(filepath.Join(dir, "conversation.db-wal"), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return &os.PathError{Op: "unlinkat", Path: path, Err: syscall.ENOTEMPTY}
+	}
+	if _, err := Execute(t.Context(), Runtime, root, subject()); err != nil {
+		t.Fatal(err)
+	}
+	if exists(t, dir) {
+		t.Fatal("purge left what the reader put back")
 	}
 }

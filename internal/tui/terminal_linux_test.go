@@ -141,6 +141,11 @@ func (*screenClient) Rows(context.Context, *api.RowsRequest, ...grpc.CallOption)
 	return nil, fmt.Errorf("fixture has no row stream")
 }
 
+// The one-second tick asks for this, so only a run that takes that long does.
+func (*screenClient) AuxEvents(context.Context, *api.AuxStatusInput, ...grpc.CallOption) (grpc.ServerStreamingClient[api.AuxState], error) {
+	return nil, fmt.Errorf("fixture has no auxiliary stream")
+}
+
 func TestConversationOnATerminal(t *testing.T) {
 	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
 	if err != nil {
