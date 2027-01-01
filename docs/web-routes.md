@@ -6,6 +6,7 @@ and prefer a resource's alias, with its UUID as a fallback.
 
 | Page                  | Address                                                |
 | --------------------- | ------------------------------------------------------ |
+| Start                 | `/` (opens the session library)                        |
 | Session library       | `/session`                                             |
 | Session               | `/session/oak`                                         |
 | Session by UUID       | `/session/00000000-0000-8000-8007-000000000001`           |
@@ -13,12 +14,21 @@ and prefer a resource's alias, with its UUID as a fallback.
 | Session on West when aliases overlap | `/session/oak?conn=%40west`            |
 | Project catalog       | `/project`                                             |
 | Project dashboard     | `/project/cxz`                                         |
+| Accounts              | `/account`                                             |
 | Account               | `/account/work1`                                       |
 | Project task table    | `/project/cxz/task`                                    |
 | Project task          | `/project/cxz/task/fix-login`                          |
+| Tasks, no project named | `/task`                                                |
+| Task, no project named | `/task/fix-login`                                      |
 | Project memories      | `/project/cxz/memory`                                 |
 | Memory document       | `/project/cxz/memory/{memory ID}`                     |
 | Search                | `/search`                                              |
+| Errors                | `/errors`                                              |
+| Logs                  | `/log`                                                 |
+| Settings              | `/setting` (opens General)                             |
+| General settings      | `/setting/general`                                     |
+| Editor settings       | `/setting/editor`                                      |
+| Connections           | `/setting/connection`                                  |
 | Auxiliary AI          | `/setting/auxiliary`                                   |
 | Skills                | `/setting/skill`                                       |
 | MCP servers           | `/setting/mcp`                                         |
@@ -48,10 +58,9 @@ Unsaved edits require confirmation before leaving. Task collection addresses
 omit the task reference. The task session and run filters use the `assignee`
 and `run` query parameters. An unscoped task detail can ask for a project.
 
-Browser settings live at `/setting/general`, `/setting/editor` and
-`/setting/connection`. Open `/log` for local diagnostics and `/errors` for the
-error list. Use a session alias or UUID for links and pass `seq` as a decimal
-integer. An unknown browser path shows a page with a link back to the workspace.
+`/log` shows local diagnostics and `/errors` the error list. Use a session alias
+or UUID for links and pass `seq` as a decimal integer. An unknown browser path
+shows a page with a link back to the workspace.
 
 A directly served installation defaults to `@local`. Configure
 `connection_alias` and `connection_id` on the Web gateway to assign an explicit

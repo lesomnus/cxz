@@ -144,7 +144,7 @@ diagnostic list, not an audit log; older entries can be evicted at the limit.
 Resolved, dismissed and stale entries survive reloads. **Clear history** removes only
 closed entries. Browser storage failure falls back to the current tab's memory.
 
-This list is separate from Settings → Logs, whose detailed client logs rotate
+This list is separate from the Logs page (`/log`), whose detailed client logs rotate
 in OPFS within a 32 MiB budget. Error summaries contain diagnostic messages and
 resource references, never serialized request bodies, response bodies or login
 output. The existing diagnostic redactor strips recognized credentials and URL

@@ -298,7 +298,7 @@ else sees that instead of the controls. Each person's own nodes are not affected
 
 ## Browser preferences
 
-**Logs** is a separate settings topic at `/setting/logs` for browser diagnostics,
+**Logs** is a page of its own at `/log`, not a settings topic, for browser diagnostics,
 filters, JSONL download and deletion. Its rotating OPFS data is separate from
 settings.json; see [browser client logs](web-client-logs.md).
 
