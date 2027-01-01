@@ -115,26 +115,11 @@ func (s *Server) requireManagerAuthority(ctx context.Context, refusal string) er
 
 // forgetSession drops the derived projection, in memory and in the database. The
 // per-session lock is taken so a reader mid-projection finishes first rather
-// than committing rows back behind the delete.
+// than losing the store it is reading.
 func (s *Server) forgetSession(ctx context.Context, id string) error {
 	// The index is derived, so this is not a record being destroyed: it is a
 	// copy being kept honest about what the installation still holds.
 	s.forgetConversation(ctx, id)
-	s.projectionMu.Lock()
-	p := s.projections[id]
-	delete(s.projections, id)
-	s.projectionMu.Unlock()
-	if p != nil {
-		p.mu.Lock()
-		defer p.mu.Unlock()
-		// The projection held this session's store open. The map entry is gone,
-		// so nothing will ask for it again and the connection goes with it
-		// rather than staying for the life of the process. See cxz#314.
-		if p.store != nil {
-			_ = p.store.Close()
-			p.store = nil
-		}
-	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -151,7 +136,27 @@ func (s *Server) forgetSession(ctx context.Context, id string) error {
 			return err
 		}
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	// After the commit, so that a reader that opens the store again finds the
+	// session is not listed any more.
+	s.projectionMu.Lock()
+	p := s.projections[id]
+	delete(s.projections, id)
+	s.projectionMu.Unlock()
+	if p != nil {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		// The projection held this session's store open. The map entry is gone,
+		// so nothing will ask for it again and the connection goes with it
+		// rather than staying for the life of the process. See cxz#314.
+		if p.store != nil {
+			_ = p.store.Close()
+			p.store = nil
+		}
+	}
+	return nil
 }
 
 func receipt(reply sessionpurge.Reply) (*api.Receipt, error) {

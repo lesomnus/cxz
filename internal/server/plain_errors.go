@@ -2,10 +2,13 @@ package server
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"strings"
 
 	"github.com/lesomnus/cxz/internal/dockerx"
 	"github.com/lesomnus/payday/grpcx"
+	"github.com/ncruces/go-sqlite3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -25,6 +28,10 @@ import (
 // A container engine's words are not among them: they are about its API and its
 // sockets, and say nothing of what was asked of cxz. They go to the log, and the
 // caller is told in cxz's.
+//
+// Nor is what the system said to SQLite, which names the file in the state
+// directory it was said about. The caller keeps SQLite's own words, and the log
+// has both.
 func servingOptions(ctx context.Context) []grpc.ServerOption {
 	return append(grpcx.ServerOptions(ctx), grpc.ChainUnaryInterceptor(plainErrorsUnary), grpc.ChainStreamInterceptor(plainErrorsStream))
 }
@@ -53,6 +60,11 @@ func plainError(err error) error {
 			return status.Error(codes.Unavailable, said.Text)
 		}
 		return status.Error(codes.Unknown, said.Text)
+	}
+	var stored *sqlite3.Error
+	if errors.As(err, &stored) && stored.Unwrap() != nil {
+		slog.Error("database", "error", err)
+		return status.Error(codes.Unknown, strings.ReplaceAll(err.Error(), ": "+stored.Unwrap().Error(), ""))
 	}
 	return status.FromContextError(err).Err()
 }

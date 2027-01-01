@@ -9,6 +9,8 @@ import (
 	"github.com/lesomnus/cxz/internal/core"
 	"github.com/lesomnus/cxz/internal/cxzupdate"
 	"github.com/lesomnus/cxz/internal/supervisor"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // quietSweep bounds a readiness sweep. The caller that asks for one -- the
@@ -77,6 +79,9 @@ func (s *Server) sessionQuiet(ctx context.Context, m core.Session) (a struct {
 }) {
 	a.id = m.ID
 	snap, e := s.snapshot(ctx, m)
+	if status.Code(e) == codes.NotFound {
+		return a // erased since the sweep listed it
+	}
 	if e != nil {
 		a.blocked = fmt.Errorf("session %s: %w", m.ID, e)
 		return a

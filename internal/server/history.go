@@ -21,8 +21,9 @@ func (s *Server) History(ctx context.Context, r *api.WatchRequest) (*api.EventBa
 	if e != nil {
 		return nil, e
 	}
+	// Held for the whole page, or an erase could close the store under it.
+	defer p.mu.Unlock()
 	db := s.conversation(p)
-	p.mu.Unlock()
 	if db == nil {
 		return &api.EventBatch{}, nil
 	}
