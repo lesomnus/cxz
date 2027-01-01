@@ -1,0 +1,25 @@
+name: Docs
+# ci.yml skips changes that touch only these files, so the index is checked here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '*.md'
+      - scripts/check-docs-index.py
+      - .github/workflows/docs.yml
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '*.md'
+      - scripts/check-docs-index.py
+      - .github/workflows/docs.yml
+permissions:
+  contents: read
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/check-docs-index.py

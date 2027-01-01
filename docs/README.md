@@ -24,18 +24,22 @@ start. This is the map of everything else.
 | | |
 |---|---|
 | [projects.md](projects.md) | Lifecycle, what survives what, names and aliases, purge |
+| [tasks.md](tasks.md) | A project's shared TODO records: the Task API, agent tools and the web board |
 | [tui.md](tui.md) | Keys, slash commands, reading a conversation, scrolling, attachments |
 | [approvals.md](approvals.md) | The approval box, question dialogs, permission modes |
 | [skills.md](skills.md) | The Agent Skills library and per-project scope |
 | [mcp.md](mcp.md) | MCP registrations, global defaults, project activation |
 | [memory.md](memory.md) | Retained agent data and shared project memory |
+| [conversation-tools.md](conversation-tools.md) | Agent tools that find, search and read another session's conversation |
 | [auxiliary-ai.md](auxiliary-ai.md) | Background summaries and next-message suggestions |
 | [cli.md](cli.md) | Every command |
 | [feature-spec.md](feature-spec.md) | Stable feature IDs and client-independent behavioral contracts |
 | [client-support.md](client-support.md) | Current CLI, TUI and web support, partial implementations and gaps |
 | [web-design.md](web-design.md) | Web design direction: visual simplicity, compact spacing, comfortable controls, stable alignment and meaningful motion |
 | [web-settings.md](web-settings.md) | Browser settings file, editor inheritance, language and theme |
+| [web-routes.md](web-routes.md) | Addresses of the web pages, and how links name a connection |
 | [client-errors.md](client-errors.md) | Browser API error center, recovery signals and bounded history |
+| [web-client-logs.md](web-client-logs.md) | Browser diagnostics: what is collected, storage, rotation and download |
 | [web-conversation-scroll.md](web-conversation-scroll.md) | Accepted conversation scroll experience and regression reference |
 | [storybook.md](storybook.md) | Shared web component previews |
 
@@ -46,6 +50,7 @@ start. This is the map of everything else.
 | [updates.md](updates.md) | Channels, what waits for what, pinning, recovering a failed switch |
 | [managed-telemetry.md](managed-telemetry.md) | Local Collector/ClickHouse, native and fallback usage, retention and outages |
 | [history.md](history.md) | Journals, the two retention budgets, compaction, backups |
+| [storage-maintenance.md](storage-maintenance.md) | Background cleanup policy, `maintenance.json`, disk pressure |
 | [security.md](security.md) | What cxz protects you from and what it does not |
 
 ## Internals
@@ -54,8 +59,30 @@ start. This is the map of everything else.
 |---|---|
 | [architecture.md](architecture.md) | Ownership, the chain, durability, the resource API |
 | [task-synchronization.md](task-synchronization.md) | Task List baselines, changes-only Watch readiness, caching and reconnects |
+| [session-lifecycle.md](session-lifecycle.md) | Creating and starting a session, forking, moving, slow project runtimes |
+| [project-identity.md](project-identity.md) | Project UUID, alias and container ID, and which references clients use |
+| [conversation-stats.md](conversation-stats.md) | The usage statistics API behind the web reports and `cxz account usage` |
+| [quota-telemetry.md](quota-telemetry.md) | Account quota windows: which one the graph shows, and how Codex and Claude report them |
 | [glossary.md](glossary.md) | Names for the parts, and names to avoid |
 | [development.md](development.md) | Building, tests, images, diagnostic recordings |
+| [development/ci.md](development/ci.md) | CI jobs, build caches, publication ordering of `edge` |
+| [development/editor.md](development/editor.md) | What the TUI composer leaves to the `bed` editor module and what cxz owns |
+| [roster-probe.md](roster-probe.md) | Checking roster login and app keys in Chromium against a disposable stack |
+
+## Web client internals
+
+| | |
+|---|---|
+| [web-structure.md](web-structure.md) | Source layout of `ts/`, shared UI ownership, module imports |
+| [web-routing.md](web-routing.md) | The router, SPA fallback, sandbox hash history and routing tests |
+| [web-parity.md](web-parity.md) | TUI features in the web workspace, and what the web does not have |
+| [web-browser-state.md](web-browser-state.md) | What the browser keeps, where, and for how long |
+| [web-conversation-history.md](web-conversation-history.md) | Transcript rows derived from session events, and how the browser pages them |
+| [web-search.md](web-search.md) | Conversation search page and its server path |
+| [web-session-attention.md](web-session-attention.md) | Unread markers, completion notifications and drafts |
+| [web-performance.md](web-performance.md) | Conversation rendering rules and development diagnostics |
+| [web-sandbox.md](web-sandbox.md) | The web UI against an in-browser Go/WASM simulator |
+| [nox-development.md](nox-development.md) | Changing the Nox component library from inside cxz |
 
 ## Records
 
