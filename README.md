@@ -72,7 +72,7 @@ What each step does:
 | **Project** | A registered workspace directory plus the container cxz owns for it. |
 | **Session** | One conversation: its own agent, account, configuration and history. |
 | **Run** | One agent process serving a session. Resuming starts a new run; the conversation carries on. |
-| **Account** | An agent authentication profile. Fixed for a session once created. |
+| **Account** | An agent authentication profile. A stopped session can [change to another](docs/accounts.md#changing-a-sessions-account) of the same agent. |
 
 Full list in the [glossary](docs/glossary.md).
 
@@ -131,7 +131,8 @@ Index: [docs/README.md](docs/README.md).
 
 ## Limits worth knowing before you rely on it
 
-- **One live session per project at a time.** Stop one to start another.
+- **Sessions of a project share its workspace.** Several can run at once, and nothing
+  keeps two agents from editing the same file.
 - **Journals hold your source and may hold secrets.** Do not publish them.
 - **Back up the state volumes and your workspace.** SQLite alone is not a backup.
 - **Crashes can leave a tool call in an unknown state.** There is no exactly-once
