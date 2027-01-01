@@ -32,6 +32,10 @@ import {
   containerDownload,
   saveContainerDownload,
 } from "#src/features/session/composer/composer-download.ts";
+import {
+  DownloadStatus,
+  type RunningDownload,
+} from "#src/features/session/composer/download-status.tsx";
 import { SessionMenu } from "#src/features/session/components/session-menu.tsx";
 import { SessionAccountDialog } from "#src/features/session/components/session-account-dialog.tsx";
 import { SessionPermissionDialog } from "#src/features/session/components/session-permission-dialog.tsx";
@@ -229,6 +233,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
   const composer = useRef<HTMLFormElement>(null);
   const downloadRequest = useRef<AbortController | null>(null);
   useEffect(() => () => downloadRequest.current?.abort(), []);
+  const [download, setDownload] = useState<RunningDownload>();
   const visibleApprovals = useVisibleApprovals(pending);
   const permissionRequests = visibleApprovals.filter(
     (event) => !isQuestionEvent(event),
@@ -1099,7 +1104,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
   }
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.trim() || !s?.status?.runId) return;
+    if (downloadRequest.current || !draft.trim() || !s?.status?.runId) return;
     if (!attachmentsReady(draft, c.pastes)) {
       setError(t("Wait for uploads to finish, or remove the failed chip."));
       return;
@@ -1140,28 +1145,30 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
         return;
       }
       const controller = new AbortController();
+      const path = downloadPath;
+      // Only the composer waits for the file. A transfer may be long, and an
+      // approval or an interrupt must not wait for it.
       downloadRequest.current = controller;
-      lock.current = true;
       setSending(true);
-      setBusy(true);
+      setDownload({ path, received: 0 });
       setError("");
       try {
         const blob = await containerDownload(
           c.projects,
           projectId,
-          downloadPath,
+          path,
           controller.signal,
+          (received, total) => setDownload({ path, received, total }),
         );
         if (controller.signal.aborted) return;
-        saveContainerDownload(blob, downloadPath);
+        saveContainerDownload(blob, path);
         clearCommand();
       } catch (error) {
         if (!controller.signal.aborted) setError(String(error));
       } finally {
         downloadRequest.current = null;
-        lock.current = false;
         setSending(false);
-        setBusy(false);
+        setDownload(undefined);
       }
       return;
     }
@@ -1452,7 +1459,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
         commands={sessionCommands(s?.agent ?? "", catalog)}
         lookupPaths={projectId ? lookupPaths : undefined}
         workspace={sessionProject?.status?.remoteWorkspace}
-        canSend={!busy && !!s?.status?.runId && !!draft.trim()}
+        canSend={!busy && !download && !!s?.status?.runId && !!draft.trim()}
         start={
           startLabel && {
             label: startLabel,
@@ -1479,6 +1486,12 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
                 setQueued("");
               })
             }
+          />
+        }
+        download={
+          <DownloadStatus
+            download={download}
+            cancel={() => downloadRequest.current?.abort()}
           />
         }
         sending={sending}

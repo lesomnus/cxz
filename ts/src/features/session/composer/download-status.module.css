@@ -1,0 +1,9 @@
+.download {
+  padding-block-start: var(--space);
+}
+.percent {
+  color: var(--ui-text-separator);
+}
+.size {
+  font-variant-numeric: tabular-nums;
+}
