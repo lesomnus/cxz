@@ -10,12 +10,14 @@ package sessionpurge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 
 	"github.com/lesomnus/cxz/internal/accounts"
 	"github.com/lesomnus/cxz/internal/assets"
@@ -187,7 +189,26 @@ func erase(ctx context.Context, root string, s Subject, t Target) error {
 	if t.Kind == "uploads" {
 		return assets.Forget(ctx, filepath.Join(root, "assets"), s.Project, s.Session)
 	}
-	return os.RemoveAll(t.Path)
+	return removeTree(t.Path)
+}
+
+// A variable so a test can put a file back between two passes.
+var removeAll = os.RemoveAll
+
+// removeTree removes a directory a reader may still be opening. One that opened
+// the conversation just before it was unlinked has SQLite create its -wal and
+// -shm beside it, even to read, and after RemoveAll has listed the directory
+// they keep it from being removed. With the database gone it cannot be opened
+// again, so only opens already under way can add to it and another pass clears
+// what they left.
+func removeTree(path string) error {
+	var err error
+	for range 10 {
+		if err = removeAll(path); !errors.Is(err, syscall.ENOTEMPTY) {
+			return err
+		}
+	}
+	return err
 }
 
 // measure refuses a symlinked target instead of following it out of the state
