@@ -1,4 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import { archiveDirectory, droppedFiles, pickedFiles } from "./composer-files";
 import {
@@ -18,19 +21,18 @@ test("directory tar preserves nested, Unicode, long paths and empty directories"
     { path, file: new File([source], "report.txt") },
   ]);
   const input = Buffer.from(await archive.file.arrayBuffer());
-  const listing = execFileSync("tar", ["-tf", "-"], {
-    input,
-    timeout: 5000,
-    encoding: "utf8",
-  });
-  expect(listing.split("\n")).toEqual([name + "/", name + "/empty/", path, ""]);
-  expect(
-    execFileSync("tar", ["-xOf", "-", path], {
-      input,
-      timeout: 5000,
-      encoding: "utf8",
-    }),
-  ).toBe(source);
+  // Read the names back from disk: how tar prints a non-ASCII name depends on
+  // the locale.
+  const root = mkdtempSync(join(tmpdir(), "cxz-composer-files-"));
+  try {
+    execFileSync("tar", ["-xf", "-", "-C", root], { input, timeout: 5000 });
+    expect(readdirSync(root)).toEqual([name]);
+    expect(readdirSync(join(root, name)).sort()).toEqual(["empty", "nested"]);
+    expect(readdirSync(join(root, name, "empty"))).toEqual([]);
+    expect(readFileSync(join(root, path), "utf8")).toBe(source);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
   expect(() => archiveDirectory(name, [{ path: name + "/../escape" }])).toThrow(
     "Invalid upload filename",
   );
