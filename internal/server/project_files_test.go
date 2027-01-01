@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
+	"github.com/lesomnus/cxz/internal/observe"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/workspace"
 	"github.com/lesomnus/cxz/resource"
@@ -96,7 +97,7 @@ func newManagerFiles(t *testing.T) managerFiles {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := grpc.NewServer(servingOptions(t.Context())...)
+	g := grpc.NewServer(servingOptions(t.Context(), observe.New(""))...)
 	resource.RegisterServer(g, stack)
 	registerInstallation(g, stack)
 	listener := bufconn.Listen(1 << 20)

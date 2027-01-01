@@ -174,6 +174,76 @@ func TestStreamsAreNeverSlowAndAreMarked(t *testing.T) {
 	}
 }
 
+// A handler that returns its context's error has no gRPC status of its own.
+// The record carries the code the server sends for it, so a client that left
+// does not read as Unknown, which is what a fault in the manager reads as.
+func TestContextErrorsAreRecordedWithTheCodeTheClientIsSent(t *testing.T) {
+	l := New("")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	e := l.Stream()(nil, nopStream{ctx: ctx}, &grpc.StreamServerInfo{FullMethod: "/cxz.SessionService/Watch"},
+		func(_ any, s grpc.ServerStream) error {
+			<-s.Context().Done()
+			return s.Context().Err()
+		})
+	if e != context.Canceled {
+		t.Fatal("interceptor changed the result", e)
+	}
+	call(t, l, "/cxz.SessionService/Send", fmt.Errorf("send: %w", context.DeadlineExceeded), nil)
+	call(t, l, "/cxz.SessionService/Get", fmt.Errorf("not a status"), nil)
+	got := l.Records(time.Time{}, "", 0)
+	if len(got) != 3 || got[0].Code != "Canceled" || got[1].Code != "DeadlineExceeded" || got[2].Code != "Unknown" {
+		t.Fatal("codes", got)
+	}
+}
+
+// A stream stays open until its client leaves, so that end is not a failure and
+// must not push the real ones out of the file.
+func TestAStreamItsClientLeftIsNotAFailure(t *testing.T) {
+	left, cancel := context.WithCancel(context.Background())
+	cancel()
+	expired, cancel := context.WithTimeout(context.Background(), 0)
+	defer cancel()
+	here := context.Background()
+	stream := func(l *Log, ctx context.Context, err error) {
+		got := l.Stream()(nil, nopStream{ctx: ctx}, &grpc.StreamServerInfo{FullMethod: "/m"},
+			func(any, grpc.ServerStream) error { return err })
+		if got != err {
+			t.Fatal("interceptor changed the result", got)
+		}
+	}
+	for _, c := range []struct {
+		name   string
+		end    func(*Log)
+		code   string
+		failed int64
+	}{
+		{"client left", func(l *Log) { stream(l, left, context.Canceled) }, "Canceled", 0},
+		{"client left, as a status", func(l *Log) { stream(l, left, status.Error(codes.Canceled, "gone")) }, "Canceled", 0},
+		{"canceled with the client there", func(l *Log) { stream(l, here, context.Canceled) }, "Canceled", 1},
+		{"deadline", func(l *Log) { stream(l, expired, context.DeadlineExceeded) }, "DeadlineExceeded", 1},
+		{"stream error", func(l *Log) { stream(l, here, status.Error(codes.Internal, "no")) }, "Internal", 1},
+		{"error as the client left", func(l *Log) { stream(l, left, status.Error(codes.Internal, "no")) }, "Internal", 1},
+		{"unary", func(l *Log) { call(t, l, "/m", context.Canceled, nil) }, "Canceled", 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			l := New(root)
+			defer l.Close()
+			c.end(l)
+			if got := l.Records(time.Time{}, "", 0); len(got) != 1 || got[0].Code != c.code {
+				t.Fatal("record", got)
+			}
+			if got := l.Stats(); len(got) != 1 || got[0].Calls != 1 || got[0].Failed != c.failed {
+				t.Fatal("stats", got)
+			}
+			if got := lines(t, root); int64(len(got)) != c.failed {
+				t.Fatal("file", got)
+			}
+		})
+	}
+}
+
 type nopStream struct {
 	grpc.ServerStream
 	ctx context.Context

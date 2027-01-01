@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/lesomnus/cxz/internal/dockerx"
+	"github.com/lesomnus/cxz/internal/observe"
 	"github.com/lesomnus/payday/grpcx"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -25,8 +26,11 @@ import (
 // A container engine's words are not among them: they are about its API and its
 // sockets, and say nothing of what was asked of cxz. They go to the log, and the
 // caller is told in cxz's.
-func servingOptions(ctx context.Context) []grpc.ServerOption {
-	return append(grpcx.ServerOptions(ctx), grpc.ChainUnaryInterceptor(plainErrorsUnary), grpc.ChainStreamInterceptor(plainErrorsStream))
+//
+// watching is outside that rule, so what it records is the status the caller is
+// sent and not the error the status was made of.
+func servingOptions(ctx context.Context, watching *observe.Log) []grpc.ServerOption {
+	return append(grpcx.ServerOptions(ctx), grpc.ChainUnaryInterceptor(watching.Unary(), plainErrorsUnary), grpc.ChainStreamInterceptor(watching.Stream(), plainErrorsStream))
 }
 
 func plainErrorsUnary(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {

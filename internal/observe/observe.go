@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
@@ -133,7 +134,7 @@ func (l *Log) Unary() grpc.UnaryServerInterceptor {
 		start := time.Now()
 		l.begin(info.FullMethod)
 		res, err := next(context.WithValue(ctx, waitKey{}, w), req)
-		l.end(info.FullMethod, start, err, w, false)
+		l.end(info.FullMethod, start, err, w, false, false)
 		return res, err
 	}
 }
@@ -151,7 +152,7 @@ func (l *Log) Stream() grpc.StreamServerInterceptor {
 		start := time.Now()
 		l.begin(info.FullMethod)
 		err := next(srv, observedStream{stream, context.WithValue(stream.Context(), waitKey{}, w)})
-		l.end(info.FullMethod, start, err, w, true)
+		l.end(info.FullMethod, start, err, w, true, stream.Context().Err() == context.Canceled)
 		return err
 	}
 }
@@ -161,12 +162,18 @@ func (l *Log) begin(method string) {
 	defer l.mu.Unlock()
 	l.stat(method).inFlight++
 }
-func (l *Log) end(method string, start time.Time, err error, w *wait, stream bool) {
+
+// end records a finished call. left is that the client of a stream went away.
+// That is how a stream that is open by design ends, so a Canceled it ends with
+// is not a failure. Canceled with the client still there is one, and so is a
+// unary call the client gave up on.
+func (l *Log) end(method string, start time.Time, err error, w *wait, stream, left bool) {
 	elapsed := time.Since(start)
 	w.mu.Lock()
 	waited, on := w.d, w.on
 	w.mu.Unlock()
-	code := status.Code(err)
+	code := codeOf(err)
+	failed := code != codes.OK && !(left && code == codes.Canceled)
 	r := Record{
 		At: start, Method: method, Code: code.String(), ElapsedMs: elapsed.Milliseconds(),
 		WaitedMs: waited.Milliseconds(), WaitedOn: on, Stream: stream,
@@ -176,7 +183,7 @@ func (l *Log) end(method string, start time.Time, err error, w *wait, stream boo
 	s := l.stat(method)
 	s.inFlight--
 	s.calls++
-	if code != 0 {
+	if failed {
 		s.failed++
 	}
 	if elapsed > s.max {
@@ -188,9 +195,20 @@ func (l *Log) end(method string, start time.Time, err error, w *wait, stream boo
 	if l.next == len(l.ring) {
 		l.next, l.wrapped = 0, true
 	}
-	if code != 0 || (!stream && elapsed >= Slow) || time.Now().Before(l.verbose) {
+	if failed || (!stream && elapsed >= Slow) || time.Now().Before(l.verbose) {
 		l.persist(r)
 	}
+}
+
+// codeOf is the code gRPC answers err with. An interceptor beneath this one may
+// have made err a status already; one that is not, a context's error among them,
+// becomes one only after the interceptors have seen it, and status.Code alone
+// would call a client that left Unknown, which is what a real fault is called.
+func codeOf(err error) codes.Code {
+	if s, ok := status.FromError(err); ok {
+		return s.Code()
+	}
+	return status.FromContextError(err).Code()
 }
 func (l *Log) stat(method string) *stat {
 	s := l.methods[method]
