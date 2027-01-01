@@ -1010,7 +1010,10 @@ RPC availability is independent of which UI controls exist.
 
 A disconnected mutation may have reached the Manager even if the browser did
 not receive its result. The draft remains; check the conversation before
-explicitly retrying. Switching tabs or suspending the phone does not cancel an
+explicitly retrying. The same holds when the Manager answers `delivery_unknown`:
+the message or answer is recorded, but the agent may not have received it. The
+conversation says so, a message stays in the editor, and nothing is sent again by
+itself. Switching tabs or suspending the phone does not cancel an
 agent's turn. A retention gap means the missing journal entries cannot be
 recovered from the browser.
 

@@ -2,8 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 
 type Reply = { allow?: boolean; answersJson?: string; requestId: string };
 
+const unknown =
+  "Delivery to the agent could not be confirmed. Inspect the conversation before sending it again.";
+
 /** Opens a conversation with one request pending and records what answers it. */
-async function openPending(page: Page, text: string, payload: object) {
+async function openPending(
+  page: Page,
+  text: string,
+  payload: object,
+  { status = "accepted", resolved = false, agent = "codex" } = {},
+) {
   const request = {
     seq: "3",
     runId: "run",
@@ -19,7 +27,7 @@ async function openPending(page: Page, text: string, payload: object) {
   await page.route("**/cxz.SessionService/Get", async (route) => {
     const response = await route.fetch();
     const json = await response.json();
-    json.agent = "codex";
+    json.agent = agent;
     json.status = {
       runId: "run",
       state: "waiting_input",
@@ -31,17 +39,33 @@ async function openPending(page: Page, text: string, payload: object) {
   await page.route("**/cxz.SessionService/Transcript", (route) =>
     route.fulfill({ json: { snapshotSeq: "3", events: [request] } }),
   );
+  const replies: Reply[] = [];
+  // As the supervisor does, the journal settles the request before delivery.
   await page.route("**/cxz.SessionService/History", (route) =>
-    route.fulfill({ json: {} }),
+    route.fulfill({
+      json:
+        replies.length && resolved
+          ? {
+              events: [
+                {
+                  seq: "4",
+                  runId: "run",
+                  requestId: "request",
+                  kind: "approval_resolved",
+                  text: "allowed",
+                },
+              ],
+            }
+          : {},
+    }),
   );
   // Nothing but the reply itself may settle the request here.
   await page.route("**/cxz.SessionService/Events", () => {});
-  const replies: Reply[] = [];
   await page.route("**/cxz.SessionService/Reply", async (route) => {
     const reply = route.request().postDataJSON();
     replies.push(reply);
     await route.fulfill({
-      json: { clientId: reply.clientId, status: "accepted" },
+      json: { clientId: reply.clientId, status },
     });
   });
   await page.goto("/session/demo-chat");
@@ -101,5 +125,112 @@ for (const { name, title, text, payload, reply } of [
       requestId: "request",
       ...reply,
     });
+  });
+}
+
+const question = {
+  input: {
+    questions: [
+      {
+        question: "Which environment?",
+        options: [{ label: "Development" }, { label: "Production" }],
+      },
+    ],
+  },
+};
+
+for (const resolved of [true, false]) {
+  test(`an answer of unknown delivery warns and ${resolved ? "follows the journal" : "keeps a request the journal still has"}`, async ({
+    page,
+  }) => {
+    const replies = await openPending(page, "AskUserQuestion", question, {
+      status: "delivery_unknown",
+      resolved,
+      agent: "claude",
+    });
+    const card = page.getByRole("region", { name: "Question", exact: true });
+    const choice = card.getByRole("radio", { name: "Development" });
+    await choice.check();
+    await card.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: unknown }),
+    ).toBeVisible();
+    if (resolved) await expect(card).toHaveCount(0);
+    else {
+      await expect(choice).toBeEnabled();
+      await expect(choice).toBeChecked();
+    }
+    expect(replies).toHaveLength(1);
+  });
+}
+
+test("an accepted answer settles the question without a warning", async ({
+  page,
+}) => {
+  const replies = await openPending(page, "AskUserQuestion", question, {
+    agent: "claude",
+  });
+  const card = page.getByRole("region", { name: "Question", exact: true });
+  await card.getByRole("radio", { name: "Development" }).check();
+  await card.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await expect(
+    page.getByRole("alert").filter({ hasText: unknown }),
+  ).toHaveCount(0);
+  expect(replies).toHaveLength(1);
+});
+
+for (const { status, draft, warning } of [
+  { status: "delivery_unknown", draft: "Is this sent?", warning: unknown },
+  { status: "accepted", draft: "", warning: "" },
+  { status: "queued", draft: "", warning: "" },
+  {
+    status: "rejected",
+    draft: "Is this sent?",
+    warning: "Provider rejected the input",
+  },
+  {
+    status: "lost",
+    draft: "Is this sent?",
+    warning: "The result may be unknown after a disconnect",
+  },
+]) {
+  test(`a message whose delivery is ${status} ${draft ? "keeps" : "clears"} its draft`, async ({
+    page,
+  }) => {
+    await page.request.post("/auth/login", {
+      headers: { Origin: "https://127.0.0.1:18081" },
+      data: { token: "a".repeat(32) },
+    });
+    let sends = 0;
+    await page.route("**/cxz.SessionService/Send", (route) => {
+      sends++;
+      return route.fulfill(
+        status === "lost"
+          ? {
+              status: 503,
+              json: { code: "unavailable", message: "Response lost" },
+            }
+          : {
+              json: {
+                clientId: route.request().postDataJSON().clientId,
+                status,
+              },
+            },
+      );
+    });
+    await page.goto("/session/demo-chat");
+    await expect(page.locator(".conversation")).toHaveAttribute(
+      "aria-description",
+      /Live/,
+    );
+    const input = page.getByRole("textbox", { name: "Message", exact: true });
+    await input.fill("Is this sent?");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    const alert = page.getByRole("alert");
+    if (warning) await expect(alert.filter({ hasText: warning })).toBeVisible();
+    await expect(input).toHaveValue(draft);
+    if (!warning) await expect(alert).toHaveCount(0);
+    expect(sends).toBe(1);
   });
 }
