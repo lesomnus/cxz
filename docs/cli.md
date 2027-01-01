@@ -526,7 +526,7 @@ cxz terminal-info                   # terminal environment and palette; no manag
 cxz --endpoint ssh://user@host
 cxz --endpoint mtls://host:7349             # needs cxz connection enroll
 cxz --endpoint tcp://host:7349 --token-file FILE
-cxz --endpoint hub://cxz.example/box        # needs cxz hub login
+cxz --endpoint hub://cxz.example/box        # needs cxz auth login
 cxz --no-enroll                             # never enroll or renew over SSH this run
 ```
 
@@ -563,40 +563,51 @@ names this machine: with `CXZ_ENDPOINT` set, update this client with
 ### A hub
 
 ```sh
-cxz hub login [--device | --token-file F] [--hub-ca-file F] ORIGIN
+cxz auth login [--hub-ca-file F] [ORIGIN]      # sign in to a hub
+cxz auth status [--json] [ORIGIN]              # how, until when and as whom
+cxz auth logout [ORIGIN]                       # sign out, here and at the issuer
 cxz hub nodes [--format table|json] [ORIGIN]   # your nodes and their targets
-cxz hub logout [ORIGIN]                       # sign out on this machine
 ```
 
 Use your nodes on a [hub](web.md#using-your-nodes-from-the-command-line) from
 Windows or Linux, even if you cannot connect to them directly.
 
-At a terminal, run `cxz hub login https://cxz.example`. Open the address it
-prints in any browser, check the app and approve the code. The command waits
-for approval without opening a browser on this machine. Use `--device` to do
-this even when stdin is redirected.
+At a terminal, run `cxz auth login https://cxz.example`. It lists the ways the
+hub's organization lets you sign in and asks for one: a password here, or a
+browser on this machine or, with `--device`, on any other. `ORIGIN` may be left
+out where this client is signed in to one hub. `cxz auth login --help` lists the
+flags that answer each question ahead.
 
-A script can instead read a roster API key issued **for this app** (`rt_…`)
-from a file or from stdin. Only the first line is read. Use `--token-file -`
-to paste the key at a terminal without echo. The key itself never goes on the
-command line.
+| To | Use |
+|---|---|
+| Approve a code in a browser elsewhere, as over SSH | `--device` |
+| Sign in without a terminal to ask at | `--user NAME --password-file F`, or `--no-wait` and then `--wait SECONDS` |
+| Limit the sign-in to some methods | `--allow /cxz.Hub/Nodes`, once for each. It needs an account app at the hub |
+| Use a roster API key issued **for this app** (`rt_…`) | `--with-token`, which reads it from stdin |
 
 ```sh
-cxz hub login --token-file /run/secrets/cxz-key https://cxz.example
-cxz hub login https://cxz.example < /run/secrets/cxz-key
+cxz auth login --with-token https://cxz.example < /run/secrets/cxz-key
 ```
 
-The CLI checks the node list before saving a login. The holder needs
-`/cxz.Hub/Use` and `/cxz.Hub/Nodes`. A script's key also needs
-`/cxz.Hub/Nodes`. The hub must accept the login before it replaces the previous one.
-`STATE/hub-logins.json` keeps the hubs and app keys. Device credentials are in
-private files under `STATE/hub-devices/`. The CLI renews a device access token
-when needed if the issuer granted refresh. The hub receives only the access
-token. If the issuer refuses renewal, sign in again.
+The holder needs `/cxz.Hub/Use`, and `/cxz.Hub/Nodes` to list nodes. A key's own
+methods limit it further. One without `/cxz.Hub/Use` is accepted, and cannot be
+asked whose it is. A sign-in the hub refuses is undone.
 
-`logout` removes the local login. For a device it also asks the issuer to
-revoke the tokens. An app key remains valid until it expires or you revoke it
-in roster.
+Exit codes of `cxz auth`: 2 for a wrong or missing argument, 4 when refused or not
+signed in, 6 when the hub offers no such way, 7 when there is no answer yet, as
+with a sign-in still to be approved.
+
+`STATE/hub-logins.json` lists the hubs. Each has a private directory under
+`STATE/hub-sign-ins/` with its sign-in or its key, which is sent to that hub and to
+no other. No environment variable is read for a key. An access token is renewed
+when needed, and only it goes to the hub. `cxz session events` and an open
+conversation go on past the end of a token. If the issuer refuses renewal, sign in
+again. A command that is running does not become somebody else who signs in
+meanwhile.
+
+`logout` ends the sign-in where it was made and removes it here. A key given with
+`--with-token` is only forgotten: it remains valid until it expires or you revoke
+it.
 
 `HTTPS_PROXY` and `NO_PROXY` are honoured. `--hub-ca-file` verifies the hub.
 The issuer and any HTTPS proxy use the system's own trust roots.

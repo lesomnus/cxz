@@ -525,8 +525,8 @@ only where the gateway's configuration says so:
 - Every change, refused ones too, is recorded: when, by whom, from which address,
   what and with which answer. `cxz web audit` shows the record on the host, and
   the settings page its last 50. At a hub the hub records it as well, with the
-  person's ID. The hub refuses host changes made with a roster app key or
-  device login. It records the holder and, for an app key, the key ID. A
+  person's ID. The hub refuses host changes made with a roster app key or a
+  CLI sign-in. It records the holder and, for an app key, the key ID. A
   credential that cannot be verified identifies nobody for the record.
 
   The record is in `STATE/web-audit`, private to the host's user, and stays when
@@ -757,21 +757,21 @@ One person may start 20 a minute, and a node takes 10 in ten minutes.
 
 ### Using your nodes from the command line
 
-With device login enabled on a [roster hub](roster.md#register-the-clients),
-run the following from a terminal. Open the address the first command prints
-on any device, check the client and approve the code.
+With [CLI sign-in](roster.md#register-the-clients) set up on a roster hub, run
+the following from a terminal.
 
 ```sh
-cxz hub login https://cxz.example:7350
+cxz auth login https://cxz.example:7350
 cxz hub nodes
 cxz --endpoint hub://cxz.example:7350/box chat SESSION
-cxz hub logout https://cxz.example:7350
+cxz auth logout https://cxz.example:7350
 ```
 
-The CLI asks the hub for the terminal registration at `GET /auth/cli`, then
-obtains an access token from Hydra. Only that access token goes to the hub.
-Both login methods check `GET /hub/nodes` before saving the login. Keep
-`/cxz.Hub/Nodes` in the holder's grants and in a key used by the CLI.
+The CLI asks the hub where to sign in at `GET /.well-known/roster-terminal`, which
+is answered to anybody and is 404 on a hub without CLI sign-in. It signs in
+at the issuer, and only the access token goes to the hub. `GET /auth/status` with
+that token, or with a key that allows `/cxz.Hub/Use`, says whose it is. A hub that
+refuses a credential says why in the `Cxz-Refusal` response header.
 
 #### A key for a script
 
@@ -787,18 +787,16 @@ Both login methods check `GET /hub/nodes` before saving the login. Keep
 3. Select **Request approval**. Leave the dialog open, follow the link to
    your roster account and verify the code, methods and scope. Approve with
    the same account. Copy the returned `rt_` key once and store it privately.
-4. Give the CLI the file containing the key. At a terminal,
-   `--token-file -` prompts without echo. A script can redirect stdin.
-   Use `--device` for device login with redirected stdin.
+4. Give the CLI the key on stdin.
 
 ```sh
-cxz hub login --token-file /run/secrets/cxz-key https://cxz.example:7350
+cxz auth login --with-token https://cxz.example:7350 < /run/secrets/cxz-key
 cxz hub nodes https://cxz.example:7350
 ```
 
-**Revoke** ends the key at roster. `cxz hub logout` forgets a key locally
-and leaves it valid elsewhere. For device login it also asks Hydra to revoke
-the device credentials. See [CLI storage and restrictions](cli.md#a-hub)
+**Revoke** ends the key at roster. Signing out everywhere at roster does not: it
+ends sign-ins, and this is a key for a script. `cxz auth logout` forgets a key
+locally and leaves it valid elsewhere. See [CLI storage and restrictions](cli.md#a-hub)
 and [credential security](security.md#several-people-on-one-web-gateway).
 
 The following HTTP calls require the holder's hub browser session. Send

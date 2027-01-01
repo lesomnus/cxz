@@ -409,7 +409,7 @@ Codex, is logged in there with `cxz --endpoint NAME ai login ALIAS`. A session o
 account that logs in per session is logged in on your terminal by [`session new`](cli.md#a-session-on-another-machine), or by
 `session resume` when it is there and needs one.
 
-Through a [hub](cli.md#a-hub), a device login or roster app key can use the
+Through a [hub](cli.md#a-hub), a CLI sign-in or roster app key can use the
 account and session methods [granted to it](roster.md#bind-a-role). These can
 include listing, adding, retiring or logging out an account, changing how a
 Claude account logs in, and starting a session with a stored login. These
