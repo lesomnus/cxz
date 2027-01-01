@@ -8,7 +8,7 @@ hub state directory. This probe accepts the local hub's self-signed certificate.
 
 ## Local setup
 
-Use [roster's Compose stack](https://github.com/lesomnus/roster/blob/8bd3ba233afa613be2b9d46e02536a1b2bc6275e/compose.yaml)
+Use [roster's Compose stack](https://github.com/lesomnus/roster/blob/v0.3.0/compose.yaml)
 with a unique project name, private volumes and all host ports bound to
 `127.0.0.1`. Set `SEED_PASSWORD` to a fresh password kept in a private file,
 and set a separate `ROSTER_ROOT_PASSWORD`. Start the `login` and `account`

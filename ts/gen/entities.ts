@@ -8,318 +8,161 @@
  * run time -- and implements reading, writing, normalizing and reconciling
  * once, for every entity there is.
  *
+ * What the ORM's schema says of an entity is in `entities.g.ts`; what is added
+ * here is payday's.
+ *
  * @module
  */
 
 import type { EntityDesc } from '@lesomnus/payday/store'
 
-import { AccessSchema } from './cxz/payday/access_pb.js'
-import { AccountSchema } from './cxz/account_pb.js'
-import { ArchivedSchema } from './cxz/payday/archived_pb.js'
-import { AuditSchema } from './cxz/payday/audit_pb.js'
-import { AuthBindingSchema } from './cxz/auth_binding_pb.js'
-import { ConnectionSchema } from './cxz/connection_pb.js'
-import { HolderSchema } from './cxz/payday/holder_pb.js'
-import { MemorySchema } from './cxz/memory_pb.js'
-import { NotificationReceiptRecordSchema } from './cxz/payday/notification_receipt_pb.js'
-import { NotificationRecordSchema } from './cxz/payday/notification_pb.js'
-import { OperatorSchema } from './cxz/operator_pb.js'
-import { OutboxSchema } from './cxz/payday/outbox_pb.js'
-import { OwedSchema } from './cxz/payday/owed_pb.js'
-import { ProjectSchema } from './cxz/project_pb.js'
-import { RowSealSchema } from './cxz/payday/rowseal_pb.js'
-import { SessionSchema } from './cxz/session_pb.js'
-import { SessionReadSchema } from './cxz/session_read_pb.js'
-import { SkillSchema, SkillActivationSchema } from './cxz/skill_pb.js'
-import { StoreMarkSchema } from './cxz/payday/storemark_pb.js'
-import { TaskSchema } from './cxz/task_pb.js'
-import { TaskLinkSchema } from './cxz/task_link_pb.js'
-import { TenantSchema } from './cxz/payday/tenant_pb.js'
-import { AccessService } from './cxz/payday/access_svc_pb.js'
-import { AccountService } from './cxz/account_svc_pb.js'
-import { ArchivedService } from './cxz/payday/archived_svc_pb.js'
-import { AuditService } from './cxz/payday/audit_svc_pb.js'
-import { AuthBindingService } from './cxz/auth_binding_svc_pb.js'
-import { ConnectionService } from './cxz/connection_svc_pb.js'
-import { HolderService } from './cxz/payday/holder_svc_pb.js'
-import { MemoryService } from './cxz/memory_svc_pb.js'
-import { NotificationReceiptRecordService } from './cxz/payday/notification_receipt_svc_pb.js'
-import { NotificationRecordService } from './cxz/payday/notification_svc_pb.js'
-import { OperatorService } from './cxz/operator_svc_pb.js'
-import { OutboxService } from './cxz/payday/outbox_svc_pb.js'
-import { OwedService } from './cxz/payday/owed_svc_pb.js'
-import { ProjectService } from './cxz/project_svc_pb.js'
-import { RowSealService } from './cxz/payday/rowseal_svc_pb.js'
-import { SessionService } from './cxz/session_svc_pb.js'
-import { SessionReadService } from './cxz/session_read_svc_pb.js'
-import { SkillService, SkillActivationService } from './cxz/skill_svc_pb.js'
-import { StoreMarkService } from './cxz/payday/storemark_svc_pb.js'
-import { TaskService } from './cxz/task_svc_pb.js'
-import { TaskLinkService } from './cxz/task_link_svc_pb.js'
-import { TenantService } from './cxz/payday/tenant_svc_pb.js'
+import * as orm from './entities.g.js'
 
 /** cxz.Access, as the store holds it. */
 export const Access = {
-	typeName: "cxz.Access",
-	schema: AccessSchema,
+	...orm.Access,
 	domain: 6,
-	key: "id",
-	ids: ["id", "tenantId", "actorId", "actorTenantId", "subjects"],
-	service: AccessService,
 } as const satisfies EntityDesc
 
 /** cxz.Account, as the store holds it. */
 export const Account = {
-	typeName: "cxz.Account",
-	schema: AccountSchema,
+	...orm.Account,
 	domain: 9,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: AccountService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.Archived, as the store holds it. */
 export const Archived = {
-	typeName: "cxz.Archived",
-	schema: ArchivedSchema,
+	...orm.Archived,
 	domain: 5,
-	version: "dateUpdated",
-	key: "id",
-	ids: ["id"],
-	service: ArchivedService,
 } as const satisfies EntityDesc
 
 /** cxz.Audit, as the store holds it. */
 export const Audit = {
-	typeName: "cxz.Audit",
-	schema: AuditSchema,
+	...orm.Audit,
 	domain: 3,
-	key: "id",
-	ids: ["id", "tenantId", "actorId", "callerId", "callerTenantId", "objectId", "actorTenantId", "counterpartTenantId"],
-	service: AuditService,
 } as const satisfies EntityDesc
 
 /** cxz.AuthBinding, as the store holds it. */
 export const AuthBinding = {
-	typeName: "cxz.AuthBinding",
-	schema: AuthBindingSchema,
+	...orm.AuthBinding,
 	domain: 10,
-	version: "dateUpdated",
-	refs: [{ field: "account", to: "cxz.Account" }, { field: "project", to: "cxz.Project" }],
-	key: "id",
-	ids: ["id"],
-	service: AuthBindingService,
 } as const satisfies EntityDesc
 
 /** cxz.Connection, as the store holds it. */
 export const Connection = {
-	typeName: "cxz.Connection",
-	schema: ConnectionSchema,
+	...orm.Connection,
 	domain: 12,
-	version: "dateUpdated",
-	key: "id",
-	ids: ["id"],
-	service: ConnectionService,
 } as const satisfies EntityDesc
 
 /** cxz.Holder, as the store holds it. */
 export const Holder = {
-	typeName: "cxz.Holder",
-	schema: HolderSchema,
+	...orm.Holder,
 	domain: 2,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "cxz.Tenant" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: HolderService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.Memory, as the store holds it. */
 export const Memory = {
-	typeName: "cxz.Memory",
-	schema: MemorySchema,
+	...orm.Memory,
 	domain: 18,
-	version: "dateUpdated",
-	refs: [{ field: "project", to: "cxz.Project" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: MemoryService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.NotificationReceiptRecord, as the store holds it. */
 export const NotificationReceiptRecord = {
-	typeName: "cxz.NotificationReceiptRecord",
-	schema: NotificationReceiptRecordSchema,
+	...orm.NotificationReceiptRecord,
 	domain: 15,
-	version: "dateUpdated",
-	key: "id",
-	ids: ["id", "notificationId", "readerId"],
-	service: NotificationReceiptRecordService,
 } as const satisfies EntityDesc
 
 /** cxz.NotificationRecord, as the store holds it. */
 export const NotificationRecord = {
-	typeName: "cxz.NotificationRecord",
-	schema: NotificationRecordSchema,
+	...orm.NotificationRecord,
 	domain: 14,
-	version: "dateUpdated",
-	key: "id",
-	ids: ["id", "sourceId"],
-	secrets: ["payloadValue"],
-	service: NotificationRecordService,
+	secrets: ['payloadValue'],
 } as const satisfies EntityDesc
 
 /** cxz.Operator, as the store holds it. */
 export const Operator = {
-	typeName: "cxz.Operator",
-	schema: OperatorSchema,
+	...orm.Operator,
 	domain: 16,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: OperatorService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.Outbox, as the store holds it. */
 export const Outbox = {
-	typeName: "cxz.Outbox",
-	schema: OutboxSchema,
+	...orm.Outbox,
 	domain: 4,
-	key: "id",
-	ids: ["id", "tenantId", "actorId", "objectId"],
-	service: OutboxService,
 } as const satisfies EntityDesc
 
 /** cxz.Owed, as the store holds it. */
 export const Owed = {
-	typeName: "cxz.Owed",
-	schema: OwedSchema,
+	...orm.Owed,
 	domain: 254,
-	key: "id",
-	ids: ["id", "object", "heldBy"],
-	service: OwedService,
 } as const satisfies EntityDesc
 
 /** cxz.Project, as the store holds it. */
 export const Project = {
-	typeName: "cxz.Project",
-	schema: ProjectSchema,
+	...orm.Project,
 	domain: 7,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: ProjectService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.RowSeal, as the store holds it. */
 export const RowSeal = {
-	typeName: "cxz.RowSeal",
-	schema: RowSealSchema,
+	...orm.RowSeal,
 	domain: 255,
-	key: "id",
-	ids: ["id", "tenantId"],
-	service: RowSealService,
 } as const satisfies EntityDesc
 
 /** cxz.Session, as the store holds it. */
 export const Session = {
-	typeName: "cxz.Session",
-	schema: SessionSchema,
+	...orm.Session,
 	domain: 8,
-	version: "dateUpdated",
-	refs: [{ field: "project", to: "cxz.Project" }, { field: "account", to: "cxz.Account" }, { field: "authBinding", to: "cxz.AuthBinding" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: SessionService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.SessionRead, as the store holds it. */
 export const SessionRead = {
-	typeName: "cxz.SessionRead",
-	schema: SessionReadSchema,
+	...orm.SessionRead,
 	domain: 17,
-	version: "dateUpdated",
-	refs: [{ field: "session", to: "cxz.Session" }],
-	key: "id",
-	ids: ["id", "readerId"],
-	service: SessionReadService,
 } as const satisfies EntityDesc
 
 /** cxz.Skill, as the store holds it. */
 export const Skill = {
-	typeName: "cxz.Skill",
-	schema: SkillSchema,
+	...orm.Skill,
 	domain: 19,
-	version: "dateUpdated",
-	key: "id",
-	ids: ["id"],
-	service: SkillService,
 } as const satisfies EntityDesc
 
 /** cxz.SkillActivation, as the store holds it. */
 export const SkillActivation = {
-	typeName: "cxz.SkillActivation",
-	schema: SkillActivationSchema,
+	...orm.SkillActivation,
 	domain: 20,
-	version: "dateUpdated",
-	refs: [{ field: "skill", to: "cxz.Skill" }, { field: "project", to: "cxz.Project" }, { field: "session", to: "cxz.Session" }],
-	key: "id",
-	ids: ["id"],
-	service: SkillActivationService,
 } as const satisfies EntityDesc
 
 /** cxz.StoreMark, as the store holds it. */
 export const StoreMark = {
-	typeName: "cxz.StoreMark",
-	schema: StoreMarkSchema,
+	...orm.StoreMark,
 	domain: 253,
-	key: "id",
-	ids: ["id"],
-	service: StoreMarkService,
 } as const satisfies EntityDesc
 
 /** cxz.Task, as the store holds it. */
 export const Task = {
-	typeName: "cxz.Task",
-	schema: TaskSchema,
+	...orm.Task,
 	domain: 11,
-	version: "dateUpdated",
-	refs: [{ field: "project", to: "cxz.Project" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: TaskService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** cxz.TaskLink, as the store holds it. */
 export const TaskLink = {
-	typeName: "cxz.TaskLink",
-	schema: TaskLinkSchema,
+	...orm.TaskLink,
 	domain: 13,
-	version: "dateUpdated",
-	refs: [{ field: "project", to: "cxz.Project" }, { field: "source", to: "cxz.Task" }, { field: "target", to: "cxz.Task" }],
-	key: "id",
-	ids: ["id"],
-	service: TaskLinkService,
 } as const satisfies EntityDesc
 
 /** cxz.Tenant, as the store holds it. */
 export const Tenant = {
-	typeName: "cxz.Tenant",
-	schema: TenantSchema,
+	...orm.Tenant,
 	domain: 1,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: TenantService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** Every entity of this app, which is what a store is opened over. */

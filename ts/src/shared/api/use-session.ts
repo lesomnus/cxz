@@ -33,7 +33,7 @@ export function useSession(
         },
         { signal, timeoutMs: 10000, ...errorNotificationOptions(false) },
       );
-      c.store.apply("cxz.Session", [{ id: session.id, value: session }]);
+      c.store.apply("cxz.Session", [{ key: session.id, value: session }]);
       return { handle, session };
     },
     [c, handle, !!found],

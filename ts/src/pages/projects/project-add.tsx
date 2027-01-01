@@ -131,7 +131,7 @@ export function ProjectAdd({
       );
       if (controller.signal.aborted) return;
       connection.store.apply("cxz.Project", [
-        { id: project.id, value: project },
+        { key: project.id, value: project },
       ]);
       dialog.complete(() => added(project, target.handle));
     } catch (error) {

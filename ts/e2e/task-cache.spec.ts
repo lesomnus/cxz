@@ -66,7 +66,7 @@ async function readyWatch(page: Page) {
 async function cachedRows(page: Page) {
   return page.evaluate(async () => {
     const names = (await indexedDB.databases()).flatMap((db) =>
-      db.name?.startsWith("payday/cxz.tasks:") ? [db.name] : [],
+      db.name?.startsWith("payday/cxz.tasks%3A") ? [db.name] : [],
     );
     let count = 0;
     for (const name of names) {
@@ -243,4 +243,38 @@ test("Tasks remain live when IndexedDB is unavailable", async ({ page }) => {
     }),
   ).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("Tasks kept under an unescaped name are deleted", async ({ page }) => {
+  const disks = () =>
+    page.evaluate(async () =>
+      (await indexedDB.databases()).flatMap((db) => db.name ?? []),
+    );
+  await readyWatch(page);
+  await page.route("**/cxz.TaskService/List", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  await page.goto("/settings");
+  const left = "payday/cxz.tasks:https://127.0.0.1:18081:somebody";
+  await page.evaluate(
+    (names) =>
+      Promise.all(
+        names.map(
+          (name) =>
+            new Promise<void>((resolve, reject) => {
+              const request = indexedDB.open(name);
+              request.onerror = () => reject(request.error);
+              request.onsuccess = () => {
+                request.result.close();
+                resolve();
+              };
+            }),
+        ),
+      ),
+    [left, "another"],
+  );
+  expect(await disks()).toContain(left);
+  await page.goto("/project/demo/task");
+  await expect.poll(disks).not.toContain(left);
+  expect(await disks()).toContain("another");
 });

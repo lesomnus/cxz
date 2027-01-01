@@ -32,8 +32,8 @@ export class TaskCache {
     this.store.apply(TaskEntity.typeName, [
       ...previous
         .filter((task) => !ids.has(key(task.id)))
-        .map(({ id }) => ({ id })),
-      ...tasks.map((value) => ({ id: value.id, value })),
+        .map(({ id }) => ({ key: id })),
+      ...tasks.map((value) => ({ key: value.id, value })),
     ]);
     this.store.setBlob(
       listKey(project),
@@ -65,5 +65,17 @@ export async function openTaskCache(baseUrl: string, identity: string) {
     throw error;
   }
   void deleteOtherDisks(at);
+  void deleteUnescapedDisks(at.name);
   return new TaskCache(store);
+}
+
+// Payday escapes this name in a database's own. One that holds it as it is was
+// written before that: nothing reads it or sweeps it, and there are tasks in it.
+async function deleteUnescapedDisks(name: string) {
+  try {
+    for (const { name: disk } of await indexedDB.databases())
+      if (disk?.startsWith(`payday/${name}:`)) indexedDB.deleteDatabase(disk);
+  } catch {
+    // A browser that cannot list them keeps them.
+  }
 }

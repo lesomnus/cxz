@@ -29,10 +29,10 @@ export async function eraseProject(
       .filter((s) => s.project && key(s.project.id) === key(target.id))
       .map((s) => [s.runtimeId, s]),
   );
-  c.store.apply("cxz.Project", [{ id: target.id }]);
+  c.store.apply("cxz.Project", [{ key: target.id }]);
   c.store.apply(
     "cxz.Session",
-    [...sessions.values()].map((s) => ({ id: s.id })),
+    [...sessions.values()].map((s) => ({ key: s.id })),
   );
   for (const s of sessions.values()) {
     c.drafts.delete(s.runtimeId);

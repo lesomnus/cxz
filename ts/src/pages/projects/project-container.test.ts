@@ -70,7 +70,7 @@ describe("project container controls", () => {
       expect(f.c.projects.erase).not.toHaveBeenCalled();
       expect(result.alias).toBe("web");
       expect(f.c.store.apply).toHaveBeenCalledWith("cxz.Project", [
-        { id: f.answered.id, value: f.answered },
+        { key: f.answered.id, value: f.answered },
       ]);
       expect(f.c.inventory.refresh).toHaveBeenCalledOnce();
     });
@@ -145,7 +145,7 @@ describe("a start that its caller did not see the end of", () => {
       );
       expect(f.c.projects.start).toHaveBeenCalledOnce();
       expect(f.c.store.apply).toHaveBeenCalledWith("cxz.Project", [
-        { id: f.now.id, value: f.now },
+        { key: f.now.id, value: f.now },
       ]);
     },
   );

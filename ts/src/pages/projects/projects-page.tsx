@@ -303,12 +303,12 @@ function ProjectDashboard({
   );
   async function save(field: ProjectField, value: string) {
     const updated = await editProject(c.projects, p, field, value);
-    c.store.apply("cxz.Project", [{ id: updated.id, value: updated }]);
+    c.store.apply("cxz.Project", [{ key: updated.id, value: updated }]);
     saved(updated);
   }
   async function saveIcon(name: ProjectIconName | undefined) {
     const updated = await setProjectIcon(c.projects, p, name);
-    c.store.apply("cxz.Project", [{ id: updated.id, value: updated }]);
+    c.store.apply("cxz.Project", [{ key: updated.id, value: updated }]);
     saved(updated);
   }
   const editable = (field: ProjectField, label: string) => (
@@ -343,7 +343,7 @@ function ProjectDashboard({
         reloadAccounts(),
       ]);
       controller.signal.throwIfAborted();
-      c.store.apply("cxz.Project", [{ id: updated.id, value: updated }]);
+      c.store.apply("cxz.Project", [{ key: updated.id, value: updated }]);
       saved(updated);
     } finally {
       if (refreshRequest.current === controller)
