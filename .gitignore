@@ -5,6 +5,7 @@
 /.cxz-test-workspaces/
 *.test
 coverage.out
+__pycache__/
 
 # Local executable and self-update artifacts. GOOS=windows writes the .exe
 # suffix, which the bare name does not cover.
