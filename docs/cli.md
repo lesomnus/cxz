@@ -121,7 +121,7 @@ cxz session stop ID
 cxz session events ID [AFTER_SEQ]
 cxz session export [-o FILE] [--force] ID
 cxz session import --project PROJECT [--account ACCOUNT] [--name NAME] [--alias ALIAS] FILE
-cxz session move [--account ACCOUNT] [--erase-source] ID CONNECTION[::PROJECT]
+cxz session move [--account ACCOUNT] [--dry-run | --erase-source] ID CONNECTION[::PROJECT]
 cxz session move --finish ID         # let what arrived start when its source is gone
 ```
 
@@ -257,6 +257,17 @@ command again to finish it. `--account` names the destination's account where th
 two installations do not share one. A connection has to be configured by name; an
 address is not taken for the destination. `--format json` prints `session`, `alias`,
 `connection`, `ref` and `source_erased`.
+
+`--dry-run` shows the source, the destination's project, the account the session
+would continue under, what moves and what does not, and changes nothing at either
+end. What can be seen without sending the conversation, such as a running session,
+several projects to choose from or an account the destination does not have, is
+refused with the error the move gives. What only the transfer can tell is listed as
+not checked. A session that is still stopping is not waited for. For a session
+already marked as moved it says whether anything is left to finish. It cannot be
+used with `--finish` or `--erase-source`. With `--format json` it prints `dry_run`,
+`step` (`move`, `finish` or `none`), `source`, `destination` and `account`, and for
+`move` also `account_reason`, `moved`, `not_moved` and `not_checked`.
 
 What is carried, what is not and what happens on a failure is in
 [moving a session](projects.md#moving-a-session-to-another-installation).

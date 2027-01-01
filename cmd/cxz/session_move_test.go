@@ -10,7 +10,9 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -515,6 +517,125 @@ func TestSessionMoveRefusals(t *testing.T) {
 	m.must(t, "--account", "work", source, "home::second")
 }
 
+// unchanged answers a check that neither end has other sessions, or other marks
+// on them, than now.
+func (m moving) unchanged(t *testing.T) func() {
+	t.Helper()
+	look := func() (all []*resource.Session, files []string) {
+		for _, in := range []installation{m.office, m.home} {
+			files = append(files, leftovers(t, in)...)
+			list, err := in.client.List(t.Context(), &api.Empty{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range list.Sessions {
+				all = append(all, in.session(t, s.Id))
+			}
+		}
+		return all, files
+	}
+	sessions, files := look()
+	return func() {
+		t.Helper()
+		now, left := look()
+		if !slices.EqualFunc(sessions, now, func(a, b *resource.Session) bool { return proto.Equal(a, b) }) || !slices.Equal(files, left) {
+			t.Fatal("something changed:", sessions, files, "is now", now, left)
+		}
+	}
+}
+
+// calls keeps what a link was asked that could change something.
+type calls struct {
+	mu   sync.Mutex
+	made []string
+}
+
+func (c *calls) see(method string, request []byte) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	name := method[strings.LastIndex(method, "/")+1:]
+	if name != "Get" && name != "List" && (name != "Move" || step("moved")(method, request) || step("arrived")(method, request)) {
+		c.made = append(c.made, method)
+	}
+	return false
+}
+
+func TestSessionMoveDryRun(t *testing.T) {
+	m := startMoving(t, conversationOf("stopped"))
+	c := &calls{}
+	f := &faults{refuse: c.see}
+	body, _ := json.Marshal(map[string]any{"connections": map[string]any{
+		"office": map[string]string{"target": m.office.link(t, f)}, "home": map[string]string{"target": m.home.link(t, f)},
+	}})
+	if err := os.WriteFile(filepath.Join(m.client, "settings.jsonc"), body, 0600); err != nil {
+		t.Fatal(err)
+	}
+	source := "office::" + movedID
+	same := m.unchanged(t)
+	for range 2 {
+		got := m.run(t, "--dry-run", "--account", "work", source, "home")
+		if got.Err != nil {
+			t.Fatal(got.Err, got.Stderr)
+		}
+		for _, want := range []string{"nothing was sent or changed", source, "stopped", "Agent: claude", "To: home::dest", "work (named with --account)", "Moved: " + moveCarries, "Not moved: " + moveLeaves, "Not checked until the transfer: "} {
+			if !strings.Contains(got.Stdout, want) {
+				t.Error("not said:", want, "in", got.Stdout)
+			}
+		}
+		same()
+	}
+	got := m.run(t, "--format", "json", "--dry-run", "--account", "work", source, "home")
+	var v struct {
+		DryRun      bool `json:"dry_run"`
+		Step        string
+		Destination struct{ Project string }
+	}
+	if err := json.Unmarshal([]byte(got.Stdout), &v); got.Err != nil || err != nil || !v.DryRun || v.Step != "move" || v.Destination.Project != "dest" {
+		t.Fatal(got.Err, err, got.Stdout)
+	}
+
+	// Refused as the move is.
+	for _, args := range [][]string{{source, "home::attic"}, {"--account", "nobody", source, "home"}, {source, "nowhere"}} {
+		real, dry := m.run(t, args...), m.run(t, append([]string{"--dry-run"}, args...)...)
+		if real.Err == nil || dry.Err == nil || real.Err.Error() != dry.Err.Error() || dry.Stdout != "" {
+			t.Error(args, real.Err, dry.Err, dry.Stdout)
+		}
+	}
+	for _, args := range [][]string{{"--finish", source}, {"--erase-source", source, "home"}} {
+		if got := m.run(t, append([]string{"--dry-run"}, args...)...); got.Err == nil || !strings.Contains(got.Err.Error(), "--dry-run cannot be used with") {
+			t.Error(args, got.Err)
+		}
+	}
+	same()
+	if len(c.made) != 0 {
+		t.Fatal("asked for", c.made)
+	}
+
+	// Cut off after the source was marked, only the release is left.
+	f.refuse = step("arrived")
+	if got := m.run(t, source, "home"); got.Err == nil {
+		t.Fatal("it was not cut off")
+	}
+	f.refuse = c.see
+	same = m.unchanged(t)
+	if got := m.run(t, "--dry-run", source, "home"); got.Err != nil || !strings.Contains(got.Stdout, "would let it be started") {
+		t.Fatal(got.Err, got.Stdout)
+	}
+	same()
+	if len(c.made) != 0 {
+		t.Fatal("asked for", c.made)
+	}
+	id := m.must(t, source, "home")
+	if m.startable(t, m.office, movedID) || !m.startable(t, m.home, id) {
+		t.Fatal("the wrong one can be started")
+	}
+	same = m.unchanged(t)
+	if got := m.run(t, "--dry-run", source, "home"); got.Err != nil || !strings.Contains(got.Stdout, "Nothing is left to do") {
+		t.Fatal(got.Err, got.Stdout)
+	}
+	same()
+}
+
 // movingNode says it runs, which nothing here can.
 type movingNode struct {
 	resource.UnimplementedSessionServiceServer
@@ -529,7 +650,7 @@ func (n *movingNode) Get(context.Context, *resource.SessionGetRequest) (*resourc
 	if n.stops--; n.stops == 0 {
 		n.state = "stopped"
 	}
-	return resource.Session_builder{RuntimeId: movedID, Alias: "lamp", Status: resource.SessionStatus_builder{State: n.state, RunId: "run"}.Build()}.Build(), nil
+	return resource.Session_builder{RuntimeId: movedID, Alias: "lamp", Agent: "claude", Status: resource.SessionStatus_builder{State: n.state, RunId: "run"}.Build()}.Build(), nil
 }
 func (n *movingNode) Move(_ context.Context, r *resource.SessionMoveRequest) (*resource.Session, error) {
 	if !n.knows {
@@ -583,6 +704,16 @@ func TestSessionMoveOfARunningSession(t *testing.T) {
 		got := xlitest.Run(t, newRoot(client), "session", "move", "office::lamp", "home")
 		if got.Err == nil || !strings.Contains(got.Err.Error(), tc.says) || len(n.asked) != 0 {
 			t.Errorf("%s: %v %v", tc.state, got.Err, n.asked)
+		}
+		if tc.stops == 0 {
+			dry := xlitest.Run(t, newRoot(client), "session", "move", "--dry-run", "office::lamp", "home")
+			says := tc.says
+			if tc.state == "stopping" {
+				says = "home has no project" // Not waited for, and no reason to refuse.
+			}
+			if dry.Err == nil || !strings.Contains(dry.Err.Error(), says) || len(n.asked) != 0 {
+				t.Errorf("dry run, %s: %v %v", tc.state, dry.Err, n.asked)
+			}
 		}
 		g.Stop()
 	}
@@ -677,6 +808,11 @@ func TestSessionMoveThroughAHub(t *testing.T) {
 	if got := m.run(t, "office::"+movedID, "home"); got.Err == nil || !strings.Contains(got.Err.Error(), "home::dest, home::other") {
 		t.Fatal(got.Err)
 	}
+	same := m.unchanged(t)
+	if got := m.run(t, "--dry-run", "office::"+movedID, "home::dest"); got.Err != nil || !strings.Contains(got.Stdout, "To: home::dest") {
+		t.Fatal(got.Err, got.Stdout)
+	}
+	same()
 	id := m.must(t, "office::"+movedID, "home::dest")
 	if a, b := storedEvents(t, m.office.state, movedID), storedEvents(t, m.home.state, id); len(b) <= len(a) || b[20].Text != a[20].Text {
 		t.Fatal("the conversation did not arrive", len(a), len(b))
