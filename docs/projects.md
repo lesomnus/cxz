@@ -78,11 +78,19 @@ on Kubernetes, and for `stop`, `down` and starting a session.
 A client that leaves during the removal leaves the project without a container;
 start it to finish.
 
-## One live session per project
+## Several sessions in one project
 
-A project runs one agent at a time. Stop the current session (`s` in the project
-list, or `cxz session stop`) before starting another. Sessions you are not running
-stay resumable indefinitely.
+A project can run several sessions at once, with the same account or different ones,
+and the same agent or different ones. cxz sets no limit on their number, on Docker or
+Kubernetes. Each has an agent process of its own, and stopping one leaves the others
+running. One session runs once: starting it while it runs starts no second agent.
+
+They run in the project's one container and edit the same workspace files. cxz does
+not create worktrees and [does not coordinate edits](accounts.md#sessions-are-isolated-from-each-other).
+Stopping, recreating or removing the container ends all of them.
+
+`cxz session stop` ends one session's agent. Sessions you are not running stay
+resumable indefinitely.
 
 ## Names and aliases
 

@@ -249,7 +249,7 @@ account [changed how it logs in](#changing-how-a-claude-account-logs-in).
 Existing accounts keep the backend they were registered with; changing the default
 does not migrate them.
 
-## Account and agent are fixed
+## A session's account and agent
 
 The account determines the agent, so an explicit `--agent` that disagrees is
 rejected. The agent is fixed for the life of a session; resume and container
@@ -259,7 +259,13 @@ recreation preserve both.
 
 `SessionService.SwitchAccount(ref, account)` rebinds a stopped session to another
 account **of the same agent**. In the web UI it is **Change account** in the
-session menu; a running session is stopped first, after confirmation.
+session menu. The CLI and the TUI have no command for it.
+
+- A stopped session changes its account and stays stopped.
+- A running session is stopped first, after confirmation with **Stop and change**,
+  which ends any work in progress. The web then changes the account and resumes the
+  session. If it cannot be resumed, the account stays changed and the conversation
+  says why it did not start.
 
 The conversation stays with the session: its journal, settings and provider
 history. Inside the session's own profile, the provider history folder —
