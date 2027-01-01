@@ -144,7 +144,9 @@ export function UsageInfo({ info }: { info: SessionInfo; agent: string }) {
                   data-selected={
                     windows.length > 1 && window.key === info.quotaKey
                   }
-                  data-quota-level={quotaLevel(window.remaining)}
+                  data-quota-level={quotaLevel(
+                    window.expired ? undefined : window.remaining,
+                  )}
                 >
                   <span className={styles.period} role="cell">
                     {window.bucket &&
@@ -166,7 +168,7 @@ export function UsageInfo({ info }: { info: SessionInfo; agent: string }) {
                     />
                   </span>
                   <span className={styles.percent} role="cell">
-                    {window.remaining === undefined
+                    {window.expired || window.remaining === undefined
                       ? "—"
                       : `${Math.round(window.remaining)}%`}
                   </span>

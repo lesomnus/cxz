@@ -23,6 +23,8 @@ export type QuotaWindow = {
   remaining?: number;
   reset?: number;
   status?: string;
+  /** The reset time has been reached, so `remaining` is of a past period. */
+  expired?: boolean;
 };
 export type SessionInfo = {
   model: string;
@@ -32,6 +34,8 @@ export type SessionInfo = {
   quotaLabel?: string;
   quotaKey?: string;
   quotas?: QuotaWindow[];
+  /** When the next reported window expires, and this has to be read again. */
+  nextReset?: number;
   contextUsed?: number;
   contextWindow?: number;
 };
@@ -40,6 +44,7 @@ export type SessionInfo = {
 export function sessionInfo(
   s: Session | undefined,
   events: SessionEvent[],
+  now = Date.now(),
 ): SessionInfo {
   const info: SessionInfo = { model: s?.model ?? "", effort: "" };
   const quotas = new Map<string, QuotaWindow>();
@@ -55,6 +60,7 @@ export function sessionInfo(
   ) => {
     const v = object(value);
     if (!Object.keys(v).length) return;
+    const reset = resetTime(v.resetsAt ?? v.resets_at);
     const used = count(v[field]);
     quotas.set(key, {
       key,
@@ -65,7 +71,8 @@ export function sessionInfo(
         used === undefined
           ? undefined
           : Math.max(0, Math.min(100, 100 - used * multiplier)),
-      reset: resetTime(v.resetsAt ?? v.resets_at),
+      reset,
+      expired: reset !== undefined && reset <= now,
     });
   };
   for (const e of events) {
@@ -221,10 +228,15 @@ export function sessionInfo(
       Number(a.key.startsWith("model_scoped/")) -
         Number(b.key.startsWith("model_scoped/")) || a.key.localeCompare(b.key),
   );
+  for (const { reset, expired } of info.quotas)
+    if (reset !== undefined && !expired)
+      info.nextReset = Math.min(reset, info.nextReset ?? Infinity);
   const bucket = /spark/i.test(info.model) ? "spark" : "codex";
   const candidates = [...quotas.entries()]
     .filter(([key]) => s?.agent !== "codex" || key.startsWith(`${bucket}/`))
     .map(([, value]) => value)
+    // What is left after a reset is unknown until the provider reports it.
+    .filter((value) => !value.expired)
     .sort((a, b) => (a.remaining ?? Infinity) - (b.remaining ?? Infinity));
   const quota = candidates[0];
   info.remaining = quota?.remaining;

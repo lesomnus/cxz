@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionSchema, SessionEventSchema } from "#gen/cxz/session_pb";
+import { accountQuota } from "#src/features/accounts/account-quota.ts";
 import { sessionInfo } from "./session-info";
 
 const session = (agent = "codex") =>
@@ -295,5 +296,97 @@ describe("composer session information", () => {
         }),
       ]).contextWindow,
     ).toBeUndefined();
+  });
+});
+
+describe("a quota window that reaches its reset", () => {
+  const start = Date.parse("2026-01-01T00:00:00Z");
+  const at = (seconds: number) => start / 1000 + seconds;
+  const exhausted = {
+    claude: event("usage", "get_usage", {
+      rate_limits: {
+        five_hour: { utilization: 100, resets_at: at(10) },
+        seven_day: { utilization: 40, resets_at: at(20) },
+      },
+    }),
+    codex: event("usage", "account/rateLimits/updated", {
+      rateLimits: {
+        primary: {
+          usedPercent: 100,
+          windowDurationMins: 300,
+          resetsAt: at(10),
+        },
+        secondary: {
+          usedPercent: 40,
+          windowDurationMins: 10080,
+          resetsAt: at(20),
+        },
+      },
+    }),
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it.each(["claude", "codex"] as const)(
+    "gives way to the next %s limit, then to unknown, as on the account card",
+    (agent) => {
+      vi.useFakeTimers({ now: start });
+      const events = [exhausted[agent]];
+      for (const [elapsed, remaining, nextReset] of [
+        [0, 0, 10000],
+        [9999, 0, 10000],
+        [10000, 60, 20000],
+        [10001, 60, 20000],
+        [19999, 60, 20000],
+        [20000, undefined, undefined],
+      ] as const) {
+        vi.setSystemTime(start + elapsed);
+        const info = sessionInfo(session(agent), events);
+        expect(info.remaining, `${elapsed}ms`).toBe(remaining);
+        expect(accountQuota(agent, events)?.remaining).toBe(remaining);
+        expect(info.nextReset).toBe(nextReset && start + nextReset);
+      }
+      const info = sessionInfo(session(agent), events);
+      expect(info.quotaKey).toBeUndefined();
+      expect(info.reset).toBeUndefined();
+      // The reported windows stay listed, each marked as past.
+      expect(info.quotas).toMatchObject([{ expired: true }, { expired: true }]);
+    },
+  );
+  it("does not borrow a limit from another Codex bucket", () => {
+    const events = [
+      event("usage", "account/rateLimits/updated", {
+        rateLimitsByLimitId: {
+          codex: { primary: { usedPercent: 100, resetsAt: at(10) } },
+          spark: { primary: { usedPercent: 30, resetsAt: at(20) } },
+        },
+      }),
+    ];
+    const spark = session();
+    spark.model = "codex-spark";
+    const now = start + 10000;
+    expect(sessionInfo(session(), events, now).remaining).toBeUndefined();
+    expect(sessionInfo(spark, events, now).remaining).toBe(70);
+  });
+  it("keeps a limit without a reset time and takes a new measurement", () => {
+    const events = [
+      event("usage", "get_usage", {
+        rate_limits: {
+          five_hour: { utilization: 100, resets_at: at(10) },
+          seven_day_opus: { utilization: 20 },
+        },
+      }),
+    ];
+    const now = start + 10000;
+    expect(sessionInfo(session("claude"), events, now).remaining).toBe(80);
+    events.push(
+      event("usage", "rate_limit_event", {
+        rate_limit_info: {
+          rateLimitType: "five_hour",
+          utilization: 0.5,
+          resetsAt: at(30),
+        },
+      }),
+    );
+    expect(sessionInfo(session("claude"), events, now).remaining).toBe(50);
   });
 });

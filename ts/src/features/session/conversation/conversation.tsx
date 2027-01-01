@@ -94,7 +94,7 @@ import {
   payload,
 } from "#src/features/session/model/journal.ts";
 import { mergeMetadata } from "#src/features/session/model/session-metadata.ts";
-import { sessionInfo } from "#src/features/session/model/session-info.ts";
+import { useSessionInfo } from "#src/features/session/model/use-session-info.ts";
 import {
   ModelSettings,
   modelCatalog,
@@ -662,7 +662,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
       ].sort((a, b) => (a.seq < b.seq ? -1 : a.seq > b.seq ? 1 : 0)),
     [events, metadata],
   );
-  const info = useMemo(() => sessionInfo(s, combined), [s, combined]);
+  const info = useSessionInfo(s, combined);
   const catalog = useMemo(() => modelCatalog(s, combined), [s, combined]);
   // Model choices have a dedicated projection; avoid scanning the journal.
   useEffect(() => {
