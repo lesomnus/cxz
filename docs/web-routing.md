@@ -1,22 +1,12 @@
 # Web routing
 
 The browser uses TanStack Router with a code-defined, typed route tree in
-`ts/src/app/router.tsx`. Route paths and search parameters are the source of truth for the
-selected resource, session and settings topic. The root shell keeps authentication,
+`ts/src/app/router.tsx`. The path and search parameters of the address select the
+resource, session and settings topic. [Web addresses](web-routes.md) lists the
+addresses. The root shell keeps authentication,
 each authenticated Connection and its shared resource inventory alive during navigation. RPC,
 SessionHistory, draft caching and transcript scroll physics remain in their existing
 components; the router does not preload session data or restore transcript scroll.
-
-| Route                                  | View                                     |
-| -------------------------------------- | ---------------------------------------- |
-| `/session`                         | Session catalog                          |
-| `/session/$sessionId`              | Conversation identified by alias or UUID |
-| `/project`                         | Project catalog                          |
-| `/project/$projectId`              | Project dashboard                        |
-| `/project/$projectId/task`         | Project task table                       |
-| `/project/$projectId/task/$taskId` | Task details                             |
-| `/setting/general`                     | General settings                         |
-| `/setting/editor`                      | Editor settings                          |
 
 `/` redirects to the combined session list, and `/setting` redirects to `/setting/general`.
 Unknown routes show a recoverable page within the workspace. Signing in preserves
