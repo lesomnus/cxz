@@ -74,7 +74,8 @@ patches:
           spec:
             containers:
               - name: web
-                args: [--state, /var/lib/cxz, -x, _web-serve, --listen, "0.0.0.0:7350", --origin, "https://alice.cxz.example", --tls-proxy, --access-token-file, /web/token] # CHANGE the origin
+                env:
+                  - {name: CXZ_WEB_ORIGIN, value: "https://alice.cxz.example"} # CHANGE
   - target: {kind: Ingress, name: cxz-web}
     patch: |
       - {op: replace, path: /spec/tls/0/hosts/0, value: alice.cxz.example} # CHANGE

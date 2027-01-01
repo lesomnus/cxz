@@ -137,10 +137,14 @@ spec:
         # treats as secure without a certificate: reach it with
         #   kubectl -n NAMESPACE port-forward svc/cxz-web 7350
         # and open http://127.0.0.1:7350. For https on a DNS name, add the
-        # ingress or the tls component (docs/kubernetes.md).
+        # ingress or the tls component (docs/kubernetes.md). An overlay sets
+        # CXZ_WEB_ORIGIN rather than args: a patch of args replaces the whole
+        # list, and with it the flags that components appended.
         - name: web
           image: ghcr.io/lesomnus/cxz:edge
-          args: [--state, /var/lib/cxz, -x, _web-serve, --listen, "0.0.0.0:7350", --origin, "http://127.0.0.1:7350", --access-token-file, /web/token]
+          args: [--state, /var/lib/cxz, -x, _web-serve, --listen, "0.0.0.0:7350", --origin, $(CXZ_WEB_ORIGIN), --access-token-file, /web/token]
+          env:
+            - {name: CXZ_WEB_ORIGIN, value: "http://127.0.0.1:7350"}
           ports: [{name: web, containerPort: 7350}]
           volumeMounts:
             # Only the manager's sockets, read-only: no database, no projects.

@@ -29,8 +29,9 @@
 # The proxy must allow CONNECT to the hub. Take the value from a Secret
 # (valueFrom) when it carries credentials.
 #
-# The gateway's own origin stays loopback: port-forward still works, and is
-# the way in when the hub is down.
+# The gateway's own origin stays loopback unless the ingress or the tls
+# component sets another: port-forward still works, and is the way in when the
+# hub is down.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 patches:
@@ -44,23 +45,6 @@ patches:
           spec:
             containers:
               - name: web
-                args:
-                  - --state
-                  - /var/lib/cxz
-                  - -x
-                  - _web-serve
-                  - --listen
-                  - 0.0.0.0:7350
-                  - --origin
-                  - http://127.0.0.1:7350
-                  - --access-token-file
-                  - /web/token
-                  - --hub
-                  - $(CXZ_HUB_ORIGIN)
-                  - --hub-token-file
-                  - /hub/token
-                  - --hub-ca-file
-                  - $(CXZ_HUB_CA_FILE)
                 env:
                   - name: CXZ_HUB_ORIGIN
                     valueFrom: {secretKeyRef: {name: cxz-hub, key: origin}}
@@ -70,3 +54,14 @@ patches:
             volumes:
               - name: hub
                 secret: {secretName: cxz-hub}
+  # Appended, so that the flags of other components stay. The patch above moved
+  # web to the front of the containers; the test fails the build if it did not.
+  - target: {kind: Deployment, name: cxz-manager}
+    patch: |
+      - {op: test, path: /spec/template/spec/containers/0/name, value: web}
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: --hub}
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: $(CXZ_HUB_ORIGIN)}
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: --hub-token-file}
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: /hub/token}
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: --hub-ca-file}
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: $(CXZ_HUB_CA_FILE)}

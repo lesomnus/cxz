@@ -165,7 +165,7 @@ references with Git URLs like the ones above, pinned to the same revision.
 | `components/clickhouse/` | Run the local ClickHouse service and its PVC. |
 | `components/attach/` | Dial a hub using the worker's `cxz-hub` Secret. |
 | `components/relay/` | Enable the optional [TUI relay](#using-it) and its NodePort. |
-| `components/ingress/`, `components/tls/` | Configure [direct HTTPS access](#using-it). |
+| `components/ingress/`, `components/tls/` | Configure [direct HTTPS access](#using-it): one of the two, with or without `components/attach`. |
 | [`examples/alice/`](../deploy/kubernetes/examples/alice/kustomization.yaml) | Direct HTTPS, relay, shared database, Git credentials and a build service. Replace every placeholder. |
 
 For example, save this as `deploy/kubernetes/examples/mine/kustomization.yaml`
@@ -684,10 +684,18 @@ components:
 | `ingress` | the Ingress, with the Secret `cxz-web-tls` | plain HTTP on the pod network, `--tls-proxy` |
 | `tls` | the gateway, with the Secret `cxz-web-tls` mounted | `--tls-cert`, `--tls-key`; route it with TLS passthrough or a LoadBalancer Service |
 
-Both replace the `web` container's `--origin` with `https://cxz.example`, and
+Both set `CXZ_WEB_ORIGIN` on the `web` container to `https://cxz.example`, and
 `ingress` sets the Ingress host to the same name: patch all of them to the
-installation's name. A wildcard certificate serves every installation from one
-Secret.
+installation's name, as [`examples/alice`](../deploy/kubernetes/examples/alice/kustomization.yaml)
+does. A wildcard certificate serves every installation from one Secret.
+
+Either one also goes on a `worker`, or beside `components/attach` in any order:
+the node stays attached to its hub and has an address of its own.
+
+Each component appends its flags to the `web` container's `args`. An overlay
+that patches `args` itself replaces the whole list, so those flags are lost
+unless it repeats them. An overlay written that way to set the origin should
+patch `CXZ_WEB_ORIGIN` under `env` instead.
 
 `--tls-proxy` trusts the proxy for encryption only. Sign-in, the exact
 `Origin` and the `Host` check are still the gateway's, so the Ingress must pass
