@@ -94,6 +94,12 @@ It is not in the conversation until the agent has it. That is also where the
 journal records it, so reading the transcript later shows the message where the
 agent actually saw it rather than where it was typed.
 
+If cxz cannot confirm that the agent received a message, an answer or an
+interrupt, it says so and does not send it again. A message comes back to the
+composer, without the secrets of its `/@redact` chips, and a request stays as
+long as the session still waits for it. Check the conversation before sending
+again: the agent may have it.
+
 ## Slash commands
 
 Typing `@` shows a grid of other session aliases in the current project.

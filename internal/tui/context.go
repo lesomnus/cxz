@@ -37,8 +37,8 @@ func (m *model) contextCommand() tea.Cmd {
 		return func() tea.Msg {
 			ctx, cancel := context.WithTimeout(m.ctx, 30*time.Second)
 			defer cancel()
-			_, err := m.client.Send(ctx, &api.Input{SessionId: id, RunId: run, ClientId: request, Text: "/context"})
-			return contextSent{request: request, err: err}
+			receipt, err := m.client.Send(ctx, &api.Input{SessionId: id, RunId: run, ClientId: request, Text: "/context"})
+			return contextSent{request: request, err: unconfirmed(receipt, err)}
 		}
 	}
 	m.openReport("/context", "")

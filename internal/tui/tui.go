@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/viewport"
@@ -1010,6 +1011,7 @@ func (m *model) action(kind, text string) tea.Cmd {
 		case "stop":
 			receipt, e = m.client.Stop(ctx, ctrl)
 		}
+		e = unconfirmed(receipt, e)
 		message := kind
 		if receipt != nil {
 			message += " · " + receipt.Status
@@ -1131,7 +1133,13 @@ func (m *model) Update(msg tea.Msg) (next tea.Model, cmd tea.Cmd) {
 		}
 		m.redactSending = false
 		m.pruneRedactions()
-		if v.err != nil {
+		if v.draft != "" && strings.TrimSpace(m.input.Value()) == "" {
+			m.input.SetValue(v.draft)
+			m.resize()
+		}
+		if errors.Is(v.err, errDeliveryUnknown) {
+			m.showError(v.err.Error() + " To send it again, reenter the secret with /@redact.")
+		} else if v.err != nil {
 			m.showError(v.err.Error() + "; reenter the secret with /@redact")
 		} else if v.status == "queued" {
 			m.notice = "send · waiting for the agent (secret files swept after 8 hours idle)"
@@ -1479,6 +1487,16 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if current := m.questionDialog; current != nil && current.id == v.id && current.run == v.run && current.request == v.request {
 			d = current
 		}
+		var failure, answerFailure string
+		if errors.Is(v.err, errDeliveryUnknown) {
+			// The next listing says whether the request still waits. If it
+			// does, it can be answered again.
+			failure, answerFailure = v.err.Error(), v.err.Error()
+			delete(m.approvalSent, key)
+		} else if v.err != nil {
+			failure = "Approval failed; not retried. " + v.err.Error()
+			answerFailure = "Answer failed: " + v.err.Error() + ". Not retried automatically."
+		}
 		if d != nil {
 			if v.err == nil {
 				delete(m.questionDrafts, key)
@@ -1487,12 +1505,12 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			} else {
 				d.sending = false
-				d.message = "Answer failed: " + v.err.Error() + ". Not retried automatically."
+				d.message = answerFailure
 				delete(m.approvalSent, key)
 			}
 		}
 		if v.err != nil {
-			m.showError("Approval failed; not retried. " + v.err.Error())
+			m.showError(failure)
 		} else {
 			for _, s := range m.sessions {
 				if s.Id == v.id && s.RunId == v.run {
