@@ -30,6 +30,8 @@ type redactSent struct {
 	status      string
 	err         error
 	tokens      []string
+	// draft is the message to give back, with chips whose secrets are gone.
+	draft string
 }
 
 // secretStore picks who writes the file. A client on the daemon host does it
@@ -315,6 +317,10 @@ func (m *model) sendRedactions(draft string) tea.Cmd {
 		receipt, err := client.Send(ctx, &api.Input{SessionId: id, RunId: run, ClientId: request, Text: text})
 		if err != nil {
 			return fail(fmt.Errorf("secret message send failed; not retried automatically"))
+		}
+		if err := unconfirmed(receipt, nil); err != nil {
+			// The agent may have been told where the files are, so they stay.
+			return redactSent{err: err, tokens: tokens, id: id, request: request, draft: draft}
 		}
 		return redactSent{tokens: tokens, id: id, request: request, status: receipt.GetStatus()}
 	}

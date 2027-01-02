@@ -98,8 +98,8 @@ func (m *model) replyApproval(p *api.Event, allow bool, answers string) tea.Cmd 
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(m.ctx, 30*time.Second)
 		defer cancel()
-		_, err := m.client.Reply(ctx, &api.Answer{SessionId: id, RunId: run, RequestId: request, ClientId: core.ID(), Allow: allow, AnswersJson: answers})
-		return approvalResult{id: id, run: run, request: request, err: err}
+		receipt, err := m.client.Reply(ctx, &api.Answer{SessionId: id, RunId: run, RequestId: request, ClientId: core.ID(), Allow: allow, AnswersJson: answers})
+		return approvalResult{id: id, run: run, request: request, err: unconfirmed(receipt, err)}
 	}
 }
 
