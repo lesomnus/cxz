@@ -63,10 +63,18 @@ so refining a filename filters locally rather than issuing a request per charact
 The same hints work in `/download <path>`, including workspace-relative arguments.
 This command downloads a regular file using ProjectService.Download and the
 browser's save behavior without sending an agent prompt. Quoted paths with spaces,
-absolute paths and container-user home paths are supported. A failed transfer keeps
-the command for retry; switching sessions cancels it. Web path access remains scoped
-to the owned project container and its remote user. File previews retain their
-frontend size limit; downloads use the full file stream.
+absolute paths and container-user home paths are supported.
+
+While it runs, a line below the composer shows the file, the percentage and the
+received and total size, and **Cancel download** ends it. One download runs at a
+time and the composer waits for it; approvals and the interrupt button do not. A
+transfer that receives nothing for 30 seconds fails, and the Manager ends any
+download after 30 minutes. A failed or canceled transfer saves no file and keeps
+the command for retry; leaving the session cancels it. The browser holds the whole
+file until it is complete, so its memory and storage limit the size.
+
+Web path access remains scoped to the owned project container and its remote user.
+File previews retain their frontend size limit; downloads use the full file stream.
 
 The browser shares project and session inventories across navigation. Each
 connection starts one Watch per resource type. A one-row List first checks

@@ -68,7 +68,7 @@ offered from Windows either (AI-01).
 | INPUT-03 | N/A: no composer/chips | Supported: `/paste`, Ctrl+P, text/file modes and expansion | Not implemented |
 | INPUT-04 | N/A: no conversation composer | Supported: path hints and previews | Not implemented |
 | FILE-01 | Not implemented: no user-facing attachment command | Supported: host-file references and upload chips | Not implemented |
-| FILE-02 | Not implemented: no user-facing download command | Supported: `/download` and transfer progress/cancel | Not implemented |
+| FILE-02 | Not implemented: no user-facing download command | Supported: `/download` and transfer progress/cancel | Partial: `/download` with transfer progress/cancel, saved through the browser, which refuses an incomplete file ([client](../ts/src/features/session/composer/composer-download.ts), [use](web.md)). One at a time; leaving the session ends it. [Docker projects only](kubernetes.md#what-does-not-work-yet) |
 | INPUT-05 | Not implemented: no user-facing redact command | Supported: `/@redact` on supported local/SSH transports; plaintext TCP refused | Not implemented |
 | INPUT-06 | External: shell/terminal text input; no cxz STT | External: OS/terminal text input; Win+H observed working, no cxz STT | Not implemented |
 | INPUT-07 | N/A: shell supplies text | Supported: `@` alias grid with filtering, keyboard/mouse selection and title preview | Supported: sessions of the current project ([client](../ts/src/features/session/composer/mention-suggestions.tsx)) |

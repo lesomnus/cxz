@@ -65,6 +65,7 @@ export function ConversationComposer({
   downloadAttachment,
   onDraftAssetsChange,
   queued,
+  download,
   start,
   children,
   autoFocus = false,
@@ -102,6 +103,8 @@ export function ConversationComposer({
   downloadAttachment?: DownloadAttachment;
   onDraftAssetsChange?: () => void;
   queued?: ReactNode;
+  /** Below the input: a question card covers what is above it. */
+  download?: ReactNode;
   start?: TurnStartAction;
   children?: ReactNode;
   autoFocus?: boolean;
@@ -318,6 +321,7 @@ export function ConversationComposer({
           />
         </div>
       </div>
+      {download}
       {children && (
         <div className="composer-meta" aria-label={t("Session information")}>
           {children}
