@@ -31,7 +31,7 @@ func (m *Manager) ForkSession(ctx context.Context, r *api.SessionForkInput) (*ap
 	if err != nil {
 		return nil, err
 	}
-	if err = auxiliary.InheritSession(r.SessionId, child.Id); err != nil {
+	if err = auxiliary.InheritSessionAs(r.SessionId, child.Id, r.Title); err != nil {
 		return nil, err
 	}
 	if title, err := auxiliary.Title(child.Id); err != nil {

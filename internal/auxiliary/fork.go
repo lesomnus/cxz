@@ -12,6 +12,13 @@ import (
 // InheritSession copies preferences and title metadata, never running jobs or
 // their accounting. Existing child preferences make disconnected retries safe.
 func (c *Controller) InheritSession(source, target string) error {
+	return c.InheritSessionAs(source, target, "")
+}
+
+// InheritSessionAs is InheritSession for a target that was given a name, which
+// takes the place of the source's title. It is saved before the preferences,
+// whose presence ends the work, so a retry neither loses it nor brings it back.
+func (c *Controller) InheritSessionAs(source, target, name string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if source == "" || target == "" || source == target {
@@ -35,6 +42,9 @@ func (c *Controller) InheritSession(source, target string) error {
 	title.Job, title.Error = "", ""
 	if title.Status == "running" || title.Status == "queued" {
 		title.Status = "interrupted"
+	}
+	if name = cleanTitle(name); name != "" {
+		title.Text, title.Phase, title.Status, title.Manual = name, "manual", "completed", true
 	}
 	if err = c.saveTitle(target, title); err != nil {
 		return err
