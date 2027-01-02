@@ -4,12 +4,16 @@ import (
 	"context"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/projectid"
 )
 
 func (m *Manager) ForkSession(ctx context.Context, r *api.SessionForkInput) (*api.Session, error) {
 	p, err := m.projectOf(ctx, r.SessionId)
 	if err != nil {
 		return nil, err
+	}
+	if r.ProjectId != "" && !projectid.Same(r.ProjectId, p.ID) {
+		return m.forkInto(ctx, p, r)
 	}
 	lock := m.projectLock(p.ID)
 	lock.Lock()

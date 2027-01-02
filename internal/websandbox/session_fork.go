@@ -54,6 +54,9 @@ func (x *Sessions) Fork(_ context.Context, r *resource.SessionForkRequest) (*res
 	default:
 		return nil, status.Error(codes.FailedPrecondition, "fork requires a settled conversation")
 	}
+	if state.GetState() == "idle" && !proto.Equal(project, source.value.GetProject()) {
+		return nil, status.Error(codes.FailedPrecondition, "stop the session before forking it into another project")
+	}
 	if len(state.GetPending()) > 0 || state.GetQueued() != "" {
 		return nil, status.Error(codes.FailedPrecondition, "resolve pending questions and queued input before forking")
 	}

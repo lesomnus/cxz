@@ -74,6 +74,28 @@ its own line with the whole supervisor call and `register`, or with every phase
 when the source had no supervisor. A supervisor started before this behaviour
 keeps its old 45-second limit and lock until the session is restarted.
 
+### Into another project
+
+A project's runtime has only its own state, so the Manager has the source's
+runtime write the conversation as an [archive](projects.md#what-moves-and-what-does-not) and
+the other project's runtime make the child from it. What differs from a fork in
+the same project:
+
+- **The source must be stopped** (`stopped`, `interrupted` or `failed`).
+  Otherwise the fork is refused with `FailedPrecondition`; stop the session
+  first. Writing an archive does not hold a running session still.
+- Both projects must be running, and the other one must be able to run the
+  agent; its CLI is installed if it is missing. The refusal names the project.
+- The request names the account to use there. Its login is not copied, so an
+  account that logs in per session asks for one when the child starts.
+- While the conversation is copied, other commands that change the source's
+  project, such as starting a session in it, wait.
+- Repeating the request with the same `client_id` answers the child that was
+  made, also when the source has run again since.
+
+A fork that fails before the child is complete leaves nothing in either project.
+The three minutes apply to the copy.
+
 ## Moving
 
 `SessionService.Move` and the target of an `Import` keep a mark on the session,

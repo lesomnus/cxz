@@ -21,6 +21,9 @@ authentication store, search index, or memory library.
   forking and Claude uses native session forking, with separate private provider
   histories. The project workspace files remain shared. Pending questions and
   queued input must be resolved first, and running turns cannot be forked.
+  Another project can be chosen in the dialog, with the account to use there, for
+  a session that is stopped; the dialog says so for one that is running. See
+  [into another project](session-lifecycle.md#into-another-project).
   Input sent to the source while its files are being copied waits for the copy;
   see [session lifecycle](session-lifecycle.md#forking).
   Fork saves the copy as a stopped session and opens its conversation.

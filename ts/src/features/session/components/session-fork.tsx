@@ -54,6 +54,7 @@ export function SessionFork({
   projects,
   parentProject,
   agent,
+  running,
   close,
   fork,
 }: {
@@ -64,6 +65,8 @@ export function SessionFork({
   parentProject: string;
   /** Only accounts for the parent's agent can run its conversation. */
   agent: string;
+  /** Only a child beside its parent can be taken of a session that runs. */
+  running: boolean;
   close: () => void;
   fork: (target: ForkTarget) => Promise<unknown>;
 }) {
@@ -98,8 +101,13 @@ export function SessionFork({
   });
   const usable = (accounts.data ?? []).filter((a) => a.agent === agent);
   const aliasProblem = alias ? validateSessionField("alias", alias) : undefined;
+  const unsettled = moved && running;
   const valid =
-    !!project && !elsewhere && (!moved || !!account) && !aliasProblem;
+    !!project &&
+    !elsewhere &&
+    !unsettled &&
+    (!moved || !!account) &&
+    !aliasProblem;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -229,6 +237,14 @@ export function SessionFork({
                   local
                   error={t(
                     "Forking into another connection is not available from the browser yet.",
+                  )}
+                />
+              )}
+              {unsettled && (
+                <ErrorNotice
+                  local
+                  error={t(
+                    "Stop this session before forking it into another project.",
                   )}
                 />
               )}

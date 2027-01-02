@@ -21,6 +21,13 @@ type forkFixture struct {
 	request *api.SessionForkInput
 }
 
+func (f *forkFixture) RegisterProject(_ context.Context, workspace, _ string) (*api.Project, error) {
+	if workspace == f.p.Workspace {
+		return f.p, nil
+	}
+	return &api.Project{Id: filepath.Base(workspace), Workspace: workspace}, nil
+}
+
 func (f *forkFixture) ForkSession(_ context.Context, r *api.SessionForkInput) (*api.Session, error) {
 	f.request = r
 	if r.RunId != f.sessions[0].RunId {
@@ -28,9 +35,15 @@ func (f *forkFixture) ForkSession(_ context.Context, r *api.SessionForkInput) (*
 	}
 	child := proto.Clone(f.sessions[0]).(*api.Session)
 	child.Id = "child"
+	if len(f.sessions) > 1 && f.sessions[len(f.sessions)-1].Id != "other" {
+		child.Id += "-" + r.ClientId
+	}
 	child.CreateId = r.ClientId
 	child.State = "stopped"
 	child.RunId = ""
+	if r.ProjectId != "" {
+		child.ProjectId, child.Account, child.AuthBackend, child.AuthBinding = r.ProjectId, r.Account, r.AuthBackend, r.AuthBinding
+	}
 	f.sessions = append(f.sessions, child)
 	return child, nil
 }

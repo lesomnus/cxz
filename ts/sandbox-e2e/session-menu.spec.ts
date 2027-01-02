@@ -171,6 +171,41 @@ test("Fork takes the title and alias it is given, and refuses one no address can
   ).toBeVisible();
   await expect(page.getByText("Second direction").first()).toBeVisible();
 });
+test("Fork into another project is for a session that was stopped", async ({
+  page,
+}) => {
+  await ready(page);
+  const dialog = page.getByRole("dialog", { name: "Fork session" });
+  const reason = dialog.getByText(
+    "Stop this session before forking it into another project.",
+  );
+  const elsewhere = async () => {
+    await choose(page, "Fork");
+    await expect(reason).toHaveCount(0);
+    await dialog
+      .getByRole("combobox", { name: "Project", exact: true })
+      .click();
+    await page
+      .getByRole("option", { name: "Secondary project", exact: true })
+      .click();
+  };
+  await elsewhere();
+  await expect(reason).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Fork", exact: true }),
+  ).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await choose(page, "Stop");
+  await page
+    .getByRole("dialog", { name: "Stop session" })
+    .getByRole("button", { name: "Stop", exact: true })
+    .click();
+  await elsewhere();
+  await expect(
+    dialog.getByRole("combobox", { name: "Account", exact: true }),
+  ).toBeVisible();
+  await expect(reason).toHaveCount(0);
+});
 test("Stop and Resume toggle, while Restart requires confirmation and preserves conversation history", async ({
   page,
 }) => {

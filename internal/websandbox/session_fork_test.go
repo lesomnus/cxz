@@ -63,12 +63,17 @@ func TestForkTakesTheNameProjectAndAliasItIsGiven(t *testing.T) {
 	source, _ := s.find(ref("session-1"))
 	run := source.value.GetStatus().GetRunId()
 	elsewhere := s.projects[1]
-	child, err := x.Fork(t.Context(), resource.SessionForkRequest_builder{
+	request := resource.SessionForkRequest_builder{
 		Ref: ref("session-1"), RunId: proto.String(run), ClientId: proto.String("asked"),
 		Project: resource.ProjectRef_builder{Alias: proto.String(elsewhere.GetAlias())}.Build(),
 		Account: resource.AccountRef_builder{Alias: proto.String("work")}.Build(),
 		Name:    proto.String("Second direction"), Alias: proto.String("juniper"),
-	}.Build())
+	}.Build()
+	if _, err := x.Fork(t.Context(), request); status.Code(err) != codes.FailedPrecondition {
+		t.Fatal("forked a running session into another project", err)
+	}
+	source.value.GetStatus().SetState("stopped")
+	child, err := x.Fork(t.Context(), request)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1612,6 +1612,7 @@ function ConversationContent({ c, id, projects, waker }: ConversationProps) {
           projects={projects}
           parentProject={projectId}
           agent={s.agent}
+          running={isSessionRunning(s)}
           fork={forkConversation}
           close={closeFork}
         />

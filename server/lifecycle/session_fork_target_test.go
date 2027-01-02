@@ -1,12 +1,14 @@
 package lifecycle
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/accounts"
+	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/resource"
 	"github.com/lesomnus/payday/config"
 	"google.golang.org/grpc/codes"
@@ -43,23 +45,24 @@ func TestForkTakesAProjectAnAccountATitleAndAnAlias(t *testing.T) {
 	}
 
 	t.Run("a project and account place the child", func(t *testing.T) {
-		_, err := stack.Session().Fork(t.Context(), resource.SessionForkRequest_builder{
+		child, err := stack.Session().Fork(t.Context(), resource.SessionForkRequest_builder{
 			Ref: sessionRef("parent"), RunId: ptr("parent-run"), ClientId: ptr("placed"),
 			Project: resource.ProjectRef_builder{Id: elsewhere.GetId()}.Build(),
 			Account: resource.AccountRef_builder{Id: away.GetId()}.Build(),
 			Name:    ptr("A different thread"), Alias: ptr("offshoot"),
 		}.Build())
-		// The fixture's runtime does not place anything, so the layer refuses
-		// the child it gets back; what is under test is what it asked for.
-		if err != nil && status.Code(err) != codes.FailedPrecondition {
+		if err != nil {
 			t.Fatal(err)
+		}
+		if !bytes.Equal(child.GetProject().GetId(), elsewhere.GetId()) || !bytes.Equal(child.GetAccount().GetId(), away.GetId()) || child.GetAlias() != "offshoot" {
+			t.Fatal("the child is not where it was asked for", child)
 		}
 		// The workspace is whatever the target project says it is; the point
 		// is that both came from the target rather than from the source.
 		if f.request.ProjectId == "" || f.request.Workspace != elsewhere.GetWorkspace() {
 			t.Fatal("the target project did not reach the runtime", f.request)
 		}
-		if f.request.ProjectId == "project" {
+		if projectid.Same(f.request.ProjectId, "project") {
 			t.Fatal("the fork went to the source's project", f.request.ProjectId)
 		}
 		if f.request.Account != "away" || f.request.AuthBackend != accounts.ProjectLocalOAuth {
@@ -71,6 +74,23 @@ func TestForkTakesAProjectAnAccountATitleAndAnAlias(t *testing.T) {
 		}
 		if f.request.Title != "A different thread" {
 			t.Fatal("the title did not reach the runtime", f.request.Title)
+		}
+	})
+
+	t.Run("what the child could not be registered under is refused before it is made", func(t *testing.T) {
+		if _, err := stack.Session().Fork(t.Context(), resource.SessionForkRequest_builder{Ref: sessionRef("parent"), RunId: ptr("parent-run"), ClientId: ptr("beside")}.Build()); err != nil {
+			t.Fatal(err)
+		}
+		before := f.request
+		for client, alias := range map[string]string{"beside": "", "named": "offshoot"} {
+			_, err := stack.Session().Fork(t.Context(), resource.SessionForkRequest_builder{
+				Ref: sessionRef("parent"), RunId: ptr("parent-run"), ClientId: &client, Alias: &alias,
+				Project: resource.ProjectRef_builder{Id: elsewhere.GetId()}.Build(),
+				Account: resource.AccountRef_builder{Id: away.GetId()}.Build(),
+			}.Build())
+			if status.Code(err) != codes.AlreadyExists || f.request != before {
+				t.Fatal(client, alias, err)
+			}
 		}
 	})
 
