@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/lesomnus/cxz/internal/assets"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 // Fork metadata survives display-history retention and project restarts.
@@ -31,7 +33,7 @@ func (m *Manager) NotificationBoundary(ctx context.Context, id string) (uint64, 
 		return 0, nil
 	}
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("session %s manifest: %w", id, withoutPath(err))
 	}
 	var session core.Session
 	if err := json.Unmarshal(b, &session); err != nil {
@@ -44,15 +46,12 @@ func (m *Manager) NotificationBoundary(ctx context.Context, id string) (uint64, 
 }
 
 func (m *Manager) NotificationHead(ctx context.Context, id string) (uint64, error) {
-	store, err := m.conversationStore(ctx, id)
+	var head uint64
+	err := m.readConversation(ctx, id, func(store *sessionstore.Store) error {
+		return store.DB().QueryRowContext(ctx, `SELECT COALESCE(MAX(seq),0) FROM events WHERE session_id=?`, id).Scan(&head)
+	})
 	if errors.Is(err, errNoConversation) || errors.Is(err, errPodConversation) {
 		return 0, nil
 	}
-	if err != nil {
-		return 0, err
-	}
-	defer store.Close()
-	var head uint64
-	err = store.DB().QueryRowContext(ctx, `SELECT COALESCE(MAX(seq),0) FROM events WHERE session_id=?`, id).Scan(&head)
 	return head, err
 }

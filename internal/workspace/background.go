@@ -6,6 +6,9 @@ import (
 	"errors"
 
 	"github.com/lesomnus/cxz/api"
+	"github.com/lesomnus/cxz/internal/agentview"
+	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 func (m *Manager) Background(ctx context.Context, r *api.SessionRef) (*api.BackgroundReply, error) {
@@ -17,21 +20,19 @@ func (m *Manager) Background(ctx context.Context, r *api.SessionRef) (*api.Backg
 		defer conn.Close()
 		return c.Background(ctx, r)
 	}
-	store, err := m.conversationStore(ctx, r.Id)
+	var snapshot core.Snapshot
+	var background map[string]*agentview.BackgroundState
+	err := m.readConversation(ctx, r.Id, func(store *sessionstore.Store) (err error) {
+		// Read the saved fence first: newly appended records may not have been
+		// reduced yet, so the events table's highest sequence is not a safe fence.
+		if snapshot, _, err = store.State(ctx); err == nil {
+			background, err = store.Background(ctx)
+		}
+		return err
+	})
 	if errors.Is(err, errNoConversation) {
 		return &api.BackgroundReply{Data: []byte(`{}`)}, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	defer store.Close()
-	// Read the saved fence first: newly appended records may not have been
-	// reduced yet, so the events table's highest sequence is not a safe fence.
-	snapshot, _, err := store.State(ctx)
-	if err != nil {
-		return nil, err
-	}
-	background, err := store.Background(ctx)
 	if err != nil {
 		return nil, err
 	}

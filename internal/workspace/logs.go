@@ -60,5 +60,5 @@ func (m *Manager) Logs(ctx context.Context, r *api.LogsRequest) (*api.LogsReply,
 		}
 		return &api.LogsReply{Text: report.String()}, nil
 	}
-	return nil, fmt.Errorf("session not found: %s", r.SessionId)
+	return nil, errSessionNotFound
 }

@@ -36,8 +36,11 @@ type followedRuntime struct {
 	project string
 	log     *recordingLog
 	address string
+	root    string
 	stack   resource.Server
 	server  *grpc.Server
+	// erased runs once a session is erased here and the caller is not told yet.
+	erased func() error
 }
 
 func (r *followedRuntime) start(t *testing.T) {
@@ -47,7 +50,13 @@ func (r *followedRuntime) start(t *testing.T) {
 	if !testwait.Until(t, func() bool { ln, err = net.Listen("tcp", r.address); return err == nil }) {
 		t.Fatal(err)
 	}
-	r.server = grpc.NewServer(servingOptions(t.Context())...)
+	r.server = grpc.NewServer(append(servingOptions(t.Context()), grpc.ChainUnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
+		v, err := next(ctx, req)
+		if r.erased != nil && err == nil && strings.HasSuffix(info.FullMethod, "SessionService/Erase") {
+			err = r.erased()
+		}
+		return v, err
+	}))...)
 	resource.RegisterServer(r.server, r.stack)
 	go r.server.Serve(ln)
 	t.Cleanup(r.server.Stop)
@@ -81,7 +90,7 @@ func newFollowedRuntime(t *testing.T, address string) *followedRuntime {
 	if _, err = s.db.Exec("UPDATE sessions SET manifest=? WHERE id=?", manifest, m.ID); err != nil {
 		t.Fatal(err)
 	}
-	r := &followedRuntime{id: m.ID, project: project, log: l, address: address}
+	r := &followedRuntime{id: m.ID, project: project, log: l, address: address, root: s.root}
 	r.record(t, core.Event{Kind: "state", Text: "working"})
 	// A supervisor answers what it has recorded, and not while it records.
 	sock := core.Socket(s.root, m.ID)
@@ -126,6 +135,69 @@ func newFollowedRuntime(t *testing.T, address string) *followedRuntime {
 	return r
 }
 
+// manager is one whose only project is this runtime's.
+func (r *followedRuntime) manager(t *testing.T, kind, owner string) *workspace.Manager {
+	t.Helper()
+	ip, _, _ := net.SplitHostPort(r.address)
+	project := r.project
+	labels := map[string]string{"devcontainer.local_folder": "/work", "cxz.owner": owner, "cxz.project": project}
+	p := workspace.Project{ID: project, Workspace: "/work", Name: "work", ContainerID: "container", Network: "net", Token: "token"}
+	if kind == "docker" {
+		inspected, _ := json.Marshal([]any{map[string]any{"Id": p.ContainerID, "Config": map[string]any{"Labels": labels}, "State": map[string]any{"Running": true, "Status": "running"}, "NetworkSettings": map[string]any{"Networks": map[string]any{"net": map[string]string{"IPAddress": ip}}}}})
+		bin := t.TempDir()
+		script := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\ninspect) echo '%s' ;;\nps) echo container ;;\n*) exit 90 ;;\nesac\n", inspected)
+		if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0700); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	} else {
+		pod := map[string]any{"metadata": map[string]any{"labels": labels}, "status": map[string]any{"phase": "Running", "podIP": ip, "containerStatuses": []any{map[string]any{"name": "runtime", "ready": true}}}}
+		cluster := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+			if strings.HasSuffix(q.URL.Path, "/pods") {
+				_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{pod}})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(pod)
+		}))
+		t.Cleanup(cluster.Close)
+		file := filepath.Join(t.TempDir(), "kubeconfig")
+		text := fmt.Sprintf("current-context: c\nclusters: [{name: c, cluster: {server: %q}}]\nusers: [{name: c, user: {token: t}}]\ncontexts: [{name: c, context: {cluster: c, user: c, namespace: ns}}]\n", cluster.URL)
+		if err := os.WriteFile(file, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("CXZ_BACKEND", "kubernetes")
+		t.Setenv("CXZ_MANAGER_IMAGE", "cxz:test")
+		t.Setenv("KUBERNETES_SERVICE_HOST", "")
+		t.Setenv("KUBECONFIG", file)
+	}
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "projects", project), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := core.WriteJSON(filepath.Join(root, "projects", project, "project.json"), p); err != nil {
+		t.Fatal(err)
+	}
+	// A Docker Manager reads what the runtime keeps in its own volume.
+	if err := os.MkdirAll(filepath.Join(root, "projects", project, "state"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(r.root, filepath.Join(root, "projects", project, "state", "data")); err != nil {
+		t.Fatal(err)
+	}
+	registry, err := sql.Open("sqlite3", filepath.Join(root, "registry.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { registry.Close() })
+	m, err := workspace.New(registry, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	m.StateVolume = "state"
+	return m
+}
+
 // What a session waits for was up to 30 seconds late on a Manager, whose only
 // news of it was the periodic sweep. No sweep runs in this test: all that
 // changes here can only come from the runtime saying so. See cxz#493.
@@ -138,54 +210,8 @@ func TestTheManagerFollowsWhatRuntimesSay(t *testing.T) {
 			t.Setenv("CXZ_BACKEND", "")
 			runtime := newFollowedRuntime(t, ip+":7348")
 			runtime.start(t)
-			project := runtime.project
-			labels := map[string]string{"devcontainer.local_folder": "/work", "cxz.owner": owner, "cxz.project": project}
-			p := workspace.Project{ID: project, Workspace: "/work", Name: "work", ContainerID: "container", Network: "net", Token: "token"}
-			if kind == "docker" {
-				inspected, _ := json.Marshal([]any{map[string]any{"Id": p.ContainerID, "Config": map[string]any{"Labels": labels}, "State": map[string]any{"Running": true, "Status": "running"}, "NetworkSettings": map[string]any{"Networks": map[string]any{"net": map[string]string{"IPAddress": ip}}}}})
-				bin := t.TempDir()
-				script := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\ninspect) echo '%s' ;;\nps) echo container ;;\n*) exit 90 ;;\nesac\n", inspected)
-				if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0700); err != nil {
-					t.Fatal(err)
-				}
-				t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
-			} else {
-				pod := map[string]any{"metadata": map[string]any{"labels": labels}, "status": map[string]any{"phase": "Running", "podIP": ip, "containerStatuses": []any{map[string]any{"name": "runtime", "ready": true}}}}
-				cluster := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					if strings.HasSuffix(r.URL.Path, "/pods") {
-						_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{pod}})
-						return
-					}
-					_ = json.NewEncoder(w).Encode(pod)
-				}))
-				t.Cleanup(cluster.Close)
-				file := filepath.Join(t.TempDir(), "kubeconfig")
-				text := fmt.Sprintf("current-context: c\nclusters: [{name: c, cluster: {server: %q}}]\nusers: [{name: c, user: {token: t}}]\ncontexts: [{name: c, context: {cluster: c, user: c, namespace: ns}}]\n", cluster.URL)
-				if err := os.WriteFile(file, []byte(text), 0600); err != nil {
-					t.Fatal(err)
-				}
-				t.Setenv("CXZ_BACKEND", "kubernetes")
-				t.Setenv("CXZ_MANAGER_IMAGE", "cxz:test")
-				t.Setenv("KUBERNETES_SERVICE_HOST", "")
-				t.Setenv("KUBECONFIG", file)
-			}
+			m := runtime.manager(t, kind, owner)
 			root := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(root, "projects", project), 0700); err != nil {
-				t.Fatal(err)
-			}
-			if err := core.WriteJSON(filepath.Join(root, "projects", project, "project.json"), p); err != nil {
-				t.Fatal(err)
-			}
-			registry, err := sql.Open("sqlite3", filepath.Join(root, "registry.db"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { registry.Close() })
-			m, err := workspace.New(registry, root)
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(m.Close)
 			db, _, err := (config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(root, "manager.db") + "?_pragma=foreign_keys(1)", MaxOpenConns: 1}).Open(t.Context())
 			if err != nil {
 				t.Fatal(err)
