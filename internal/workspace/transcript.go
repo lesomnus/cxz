@@ -22,15 +22,15 @@ func (m *Manager) Transcript(ctx context.Context, r *api.TranscriptRequest) (*ap
 		defer conn.Close()
 		return c.Transcript(ctx, r)
 	}
-	store, err := m.conversationStore(ctx, r.SessionId)
+	var out *api.TranscriptReply
+	err := m.readConversation(ctx, r.SessionId, func(store *sessionstore.Store) (err error) {
+		out, err = transcripthistory.Page(ctx, store.DB(), r, sessionstore.Decode)
+		return err
+	})
 	if errors.Is(err, errNoConversation) {
 		return &api.TranscriptReply{}, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	defer store.Close()
-	return transcripthistory.Page(ctx, store.DB(), r, sessionstore.Decode)
+	return out, err
 }
 
 // EventDetails is one event's full record, read from the same store. A reader
@@ -45,10 +45,10 @@ func (m *Manager) EventDetails(ctx context.Context, r *api.EventDetailsRequest) 
 		defer conn.Close()
 		return c.EventDetails(ctx, r)
 	}
-	store, err := m.conversationStore(ctx, r.SessionId)
-	if err != nil {
-		return nil, err
-	}
-	defer store.Close()
-	return transcripthistory.Details(ctx, store.DB(), r, sessionstore.Decode)
+	var out *api.EventBatch
+	err := m.readConversation(ctx, r.SessionId, func(store *sessionstore.Store) (err error) {
+		out, err = transcripthistory.Details(ctx, store.DB(), r, sessionstore.Decode)
+		return err
+	})
+	return out, err
 }

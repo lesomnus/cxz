@@ -16,6 +16,8 @@ import (
 	"github.com/lesomnus/cxz/internal/eventview"
 	"github.com/lesomnus/cxz/internal/historypage"
 	"github.com/lesomnus/cxz/internal/sessionstore"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // errNoConversation is a session with nothing written yet: a store is created
@@ -23,9 +25,17 @@ import (
 // better answer than an error for a session that simply has no history.
 var errNoConversation = errors.New("no conversation store")
 
+// errSessionNotFound is what the project runtime says of a session it does not
+// have.
+var errSessionNotFound = status.Error(codes.NotFound, "session not found")
+
 // sessionProject is the project a session belongs to, from the inventory the
-// manager already keeps.
+// manager already keeps. One being erased belongs to none any more.
 func (m *Manager) sessionProject(ctx context.Context, session string) (*Project, error) {
+	// Before the inventory, which an erase leaves before it is over.
+	if _, erasing := m.erasing.Load(session); erasing {
+		return nil, errSessionNotFound
+	}
 	projects, err := m.all(ctx)
 	if err != nil {
 		return nil, err
@@ -37,7 +47,7 @@ func (m *Manager) sessionProject(ctx context.Context, session string) (*Project,
 			}
 		}
 	}
-	return nil, fmt.Errorf("session not found: %s", session)
+	return nil, errSessionNotFound
 }
 
 // conversationStore opens a session's own conversation database, read-only,
@@ -79,7 +89,7 @@ func (m *Manager) conversationStore(ctx context.Context, session string) (*sessi
 	if _, err = os.Stat(path); os.IsNotExist(err) {
 		return nil, errNoConversation
 	} else if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("session %s store: %w", session, withoutPath(err))
 	}
 	store, err := sessionstore.Open(ctx, path, session, false)
 	if err != nil {
@@ -88,9 +98,35 @@ func (m *Manager) conversationStore(ctx context.Context, session string) (*sessi
 	// A read-only connection can create SQLite sidecars in the session directory.
 	if err = ownLikeDir(sessionDir, storeFiles(path)...); err != nil {
 		store.Close()
-		return nil, fmt.Errorf("hand session %s store back to its runtime: %w", session, err)
+		return nil, fmt.Errorf("hand session %s store back to its runtime: %w", session, withoutPath(err))
 	}
 	return store, nil
+}
+
+// readConversation reads a session's store. Whether the session is still there is
+// asked after the read, whatever came of it: an erase that began meanwhile may
+// have taken the store, or only the part of it not yet checkpointed.
+func (m *Manager) readConversation(ctx context.Context, session string, read func(*sessionstore.Store) error) error {
+	store, err := m.conversationStore(ctx, session)
+	if err == nil {
+		err = read(store)
+		store.Close()
+	}
+	if _, gone := m.sessionProject(ctx, session); status.Code(gone) == codes.NotFound {
+		return gone
+	}
+	return err
+}
+
+// withoutPath is what went wrong with a file in the state directory, for a
+// client that has no use for where that is. The log gets all of it.
+func withoutPath(err error) error {
+	var file *os.PathError
+	if !errors.As(err, &file) {
+		return err
+	}
+	fmt.Fprintln(os.Stderr, "session store:", err)
+	return file.Err
 }
 
 // Seams, so the thing that broke can be tested without being root.

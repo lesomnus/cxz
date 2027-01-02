@@ -61,6 +61,7 @@ type Manager struct {
 	// through telemetryClient from request handlers.
 	telemetry       atomic.Pointer[telemetrystore.Client]
 	telemetryAux    map[string]map[string]telemetryauth.Session // protected by writeMu
+	erasing         sync.Map                                    // IDs of sessions being erased, which a project lists until that is over
 	removedSessions map[string]bool                             // protected by writeMu; rejects late frames after removal
 	auxStop         context.CancelFunc
 	auxDone         chan struct{}
@@ -354,7 +355,7 @@ func (m *Manager) ClientFor(ctx context.Context, id string) (*grpc.ClientConn, a
 			}
 		}
 	}
-	return nil, nil, fmt.Errorf("session not found: %s", id)
+	return nil, nil, errSessionNotFound
 }
 
 // ClientForProject uses the same ownership, running-state and private token
@@ -377,7 +378,7 @@ func (m *Manager) Get(ctx context.Context, id string) (*api.Session, error) {
 			return s, nil
 		}
 	}
-	return nil, fmt.Errorf("session not found: %s", id)
+	return nil, errSessionNotFound
 }
 func (m *Manager) Projects(ctx context.Context) (*api.ProjectList, error) {
 	all, e := m.all(ctx)

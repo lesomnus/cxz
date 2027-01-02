@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/projectid"
@@ -38,6 +39,16 @@ func (m *Manager) EraseSession(ctx context.Context, in *api.SessionEraseInput) (
 		if err = m.eraseTelemetry(ctx, project.ID, r.Session); err != nil {
 			return nil, err
 		}
+	}
+	listed := !r.DryRun
+	if listed {
+		m.erasing.Store(r.Session, true)
+		defer m.erasing.Delete(r.Session)
+		defer func() {
+			if listed {
+				m.relist(ctx, project.ID, client)
+			}
+		}()
 	}
 	reply, err := client.EraseSession(ctx, in)
 	if err != nil {
@@ -91,6 +102,7 @@ func (m *Manager) EraseSession(ctx context.Context, in *api.SessionEraseInput) (
 		if err = m.save(ctx, project); err != nil {
 			return nil, err
 		}
+		listed = false
 	}
 	// Say what survives, so a caller reading the reply is not left to assume the
 	// session was scrubbed out of places purge has no authority over.
@@ -100,6 +112,30 @@ func (m *Manager) EraseSession(ctx context.Context, in *api.SessionEraseInput) (
 		"manager and project logs that mention the session id",
 	}
 	return reply, nil
+}
+
+// relist takes a project's sessions from its runtime after an erase that
+// failed, which may have been after the runtime let go of the session: it would
+// read as one with nothing recorded until the next sweep. A runtime that does
+// not answer leaves that to the sweep. The caller holds the project's lock.
+func (m *Manager) relist(ctx context.Context, project string, client api.SessionsClient) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sessionSweepTimeout)
+	defer cancel()
+	list, err := client.List(ctx, &api.Empty{})
+	if err != nil {
+		return
+	}
+	p, err := m.resolve(ctx, project)
+	if err != nil {
+		return
+	}
+	for _, s := range list.Sessions {
+		s.ProjectId = p.ID
+	}
+	p.Sessions = list.Sessions
+	if err = m.save(ctx, p); err != nil {
+		fmt.Fprintf(os.Stderr, "project %s: sessions after a failed erase: %v\n", p.ID, err)
+	}
 }
 
 func (m *Manager) projectOf(ctx context.Context, session string) (*Project, error) {
@@ -114,5 +150,5 @@ func (m *Manager) projectOf(ctx context.Context, session string) (*Project, erro
 			}
 		}
 	}
-	return nil, fmt.Errorf("session not found: %s", session)
+	return nil, errSessionNotFound
 }

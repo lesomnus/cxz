@@ -135,8 +135,8 @@ func (s SessionServer) rebind(ctx context.Context, v *resource.Session, a *resou
 	return nil
 }
 
-// The project runtime answers NotFound; the host manager routing to it answers
-// with an untyped error before it can ask.
+// The project runtime and the host manager routing to it answer NotFound. An
+// error that lost its status on the way still says so.
 func runtimeSessionMissing(err error) bool {
 	return status.Code(err) == codes.NotFound || strings.Contains(err.Error(), "session not found")
 }

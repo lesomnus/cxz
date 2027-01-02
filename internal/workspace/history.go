@@ -9,6 +9,7 @@ import (
 	"github.com/lesomnus/cxz/api"
 	"github.com/lesomnus/cxz/internal/convindex"
 	"github.com/lesomnus/cxz/internal/core"
+	"github.com/lesomnus/cxz/internal/sessionstore"
 )
 
 // History is a page of a session's conversation, read from the session's own
@@ -25,15 +26,15 @@ func (m *Manager) History(ctx context.Context, r *api.WatchRequest) (*api.EventB
 		defer conn.Close()
 		return c.History(ctx, r)
 	}
-	store, err := m.conversationStore(ctx, r.SessionId)
+	var out *api.EventBatch
+	err := m.readConversation(ctx, r.SessionId, func(store *sessionstore.Store) (err error) {
+		out, err = storedHistory(ctx, store.DB(), r)
+		return err
+	})
 	if errors.Is(err, errNoConversation) {
 		return &api.EventBatch{}, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	defer store.Close()
-	return storedHistory(ctx, store.DB(), r)
+	return out, err
 }
 
 // extractConversation keeps the searchable record level with the events as they
