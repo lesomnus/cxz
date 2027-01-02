@@ -819,6 +819,8 @@ export const messages = {
   "Inherited from this conversation when empty":
     "Inherited from this conversation when empty",
   "Assigned automatically when empty": "Assigned automatically when empty",
+  "Stop this session before forking it into another project.":
+    "Stop this session before forking it into another project.",
   "Forking into another connection is not available from the browser yet.":
     "Forking into another connection is not available from the browser yet.",
   Live: "Live",

@@ -819,6 +819,8 @@ export const messages = {
   "Inherited from this conversation when empty":
     "비워두면 이 대화의 제목을 물려받습니다",
   "Assigned automatically when empty": "비워두면 자동으로 지정됩니다",
+  "Stop this session before forking it into another project.":
+    "다른 프로젝트로 분기하려면 먼저 이 세션을 중지하세요.",
   "Forking into another connection is not available from the browser yet.":
     "다른 connection으로 분기하는 기능은 아직 브라우저에서 쓸 수 없습니다.",
   Live: "실시간",

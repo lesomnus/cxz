@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
 	"github.com/lesomnus/cxz/internal/projectid"
 	"github.com/lesomnus/cxz/internal/sessionalias"
@@ -31,7 +32,7 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 		return nil, err
 	}
 	input := &api.SessionForkInput{SessionId: source.GetRuntimeId(), RunId: r.GetRunId(), ClientId: r.GetClientId(), Title: r.GetName()}
-	target := projectid.String(source.GetProject().GetId())
+	target, elsewhere := projectid.String(source.GetProject().GetId()), false
 	if r.HasProject() {
 		project, err := s.Next().Project().Get(ctx, resource.ProjectGetRequest_builder{Ref: r.GetProject(), Select: resource.ProjectSelect_builder{All: ptr(true)}.Build()}.Build())
 		if err != nil {
@@ -49,6 +50,13 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 		}
 		key := account.GetProfileKey()
 		target = projectid.String(project.GetId())
+		if elsewhere = target != projectid.String(source.GetProject().GetId()); elsewhere {
+			// The two runtimes know only their own sessions. What the child
+			// could not be registered under is refused before it is made.
+			if err = s.forkIsFree(ctx, project, r.GetClientId(), r.GetAlias()); err != nil {
+				return nil, err
+			}
+		}
 		binding, err := s.ensureBinding(ctx, target, key, account.GetAgent(), account.GetAuthBackend())
 		if err != nil {
 			return nil, err
@@ -74,5 +82,26 @@ func (s SessionServer) Fork(ctx context.Context, r *resource.SessionForkRequest)
 	}
 	s.shared.mu.Lock()
 	defer s.shared.mu.Unlock()
-	return s.saveSession(ctx, child, r.GetClientId(), r.GetAlias())
+	saved, err := s.saveSession(ctx, child, r.GetClientId(), r.GetAlias())
+	if err != nil || !elsewhere || r.GetAlias() == "" || saved.GetAlias() == r.GetAlias() {
+		return saved, err
+	}
+	// A sweep found the child first, as for an import: see publishImported.
+	return s.Next().Session().Patch(projectionContext(ctx), resource.SessionPatchRequest_builder{Ref: sessionRef(child.Id), Alias: ptr(r.GetAlias()), DateUpdatedForce: ptr(true)}.Build())
+}
+
+// forkIsFree refuses an alias that is taken and a client id of a session in
+// another project than the one the child is for.
+func (s SessionServer) forkIsFree(ctx context.Context, project *resource.Project, client, alias string) error {
+	if err := s.aliasIsFree(ctx, alias, client); err != nil {
+		return err
+	}
+	v, err := s.Next().Session().Get(ctx, resource.SessionGetRequest_builder{Ref: resource.SessionRef_builder{ClientId: &client}.Build(), Select: resource.SessionSelect_builder{All: ptr(true)}.Build()}.Build())
+	if status.Code(err) == codes.NotFound {
+		return nil
+	}
+	if err == nil && !bytes.Equal(v.GetProject().GetId(), project.GetId()) {
+		err = status.Error(codes.AlreadyExists, "client_id reused")
+	}
+	return err
 }
